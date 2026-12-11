@@ -1,0 +1,60 @@
+---
+name: conveyor-refusals
+description: Use the moment a hook, guard or classifier refuses a command in this repository — the exact message, what it actually checked, and the sanctioned command that replaces it.
+---
+
+# conveyor-refusals
+
+A refusal is a hook doing its job, not an obstacle to route around. Every row below is a message
+measured in this repo's own sessions (2026-12-03..10): name the message, do what the hook's
+sanctioned route says, and carry on. Re-issuing the refused command, or a variant of it, is the
+failure the hook exists to stop.
+
+## The catalog
+
+| Refusal (verbatim) | What the hook checked | Do this instead |
+|---|---|---|
+| `BLOCKED: bare cargo test compiles locally.` | the command compiles Cargo outside the build guard (owner ruling 2026-11-07, no exception 2026-11-09) | the same command through the guard: `~/.claude/scripts/cargo-guard.py test <same args>`. The compile/lint verdict is the repo's `preflight.yml`, not a local build — see `rust-build` |
+| `Refused: this reports success from a pipeline that threw the exit code away.` | a pipeline whose first stage's status is discarded by `\|` (`cmd \| tail`, `… && echo ok`) | keep the status: `set -o pipefail`, or capture `PIPESTATUS`, or run the command unwrapped and let its exit stand. Report the exit code you measured |
+| `Blocked: sleep N followed by: <command>` | a bare `sleep` used as a wait | wait on a condition — `Monitor` with an until-loop (`until <check>; do sleep 2; done`); for a command you started, `run_in_background: true`. Never chain shorter sleeps |
+| `nonagenticai/conveyor#NNNN was MERGED from \`<branch>\` and covers this work -- share 2 distinctive words: …` | a merged PR in the last 7 days whose title/body shares ≥2 distinctive words with the command | dispatch `conveyor-scout` for this issue before deciding: it returns `CLAIMABLE`, `RESUME`, `CLOSED` or `COLLIDED` naming the branch or PR that decides it. If it is this unit, the work is on `main` — report where and take the next real unit. If it is a different unit, say why and re-run with `FLEET_CLAIM_OVERRIDE="why this differs"` |
+| `` `issue/<n>-<slug>` is already pushed … and claims this work -- share 2 distinctive words: …`` | a remote branch claims the unit you are about to create | dispatch `conveyor-scout`; for a real claim, resume it: fetch, work in a worktree on **that** branch, push to it. Never force-push, never create a parallel branch |
+| `❌ Push blocked by the secret gate — see .local-ci-push.txt` | the pre-push secret scan (betterleaks, tier A) found a candidate in a commit being pushed | read `.local-ci-push.txt`; remove the secret from the commit (amend/rewrite the unpushed commit, rotate if it was real). Never `--no-verify` |
+| `Permission … denied by the Claude Code auto mode classifier. Reason: [Production Reads]` / `[External System Writes]` | the command reads production or writes shared state this session's request did not name | stop and narrow: use the sanctioned read wrapper or the repo's own script for that data; if the ask genuinely needs it, record it as blocked in the handoff. Do not rephrase to slip past the classifier |
+| `403 human_only_gate` / `409 the requester cannot decide their own gate` | a conveyor gate requires a human actor | global skill `conveyor-gate-approval`: the designated approver account, the change request and the decider — requester and decider must differ |
+| `Refused: a shell loop that sleeps on `gh` …` | `block-session-thrash.py`: a `for … $(seq) … gh … sleep` poll loop — 52 of 72 sessions spent their budget here | `Monitor` with an until-condition, `run_in_background: true`, or one bounded check and leave. Never re-shape the loop |
+| `Refused: this waits on nothing …` | `block-session-thrash.py`: a `sleep` with only a filler (`echo`, `true`) after it | name the condition and wait on it with `Monitor`; a `sleep 2 && <real command>` is still allowed |
+| `Refused: this exact command would run its N time …` | `block-session-thrash.py`: the same command 8 times among the last 12 Bash calls | change the input, read the file once, or `Monitor`. A justified repeat carries `THRASH_OVERRIDE="why"` and is logged |
+| `GATE BUSY: both build slots held; waited Ns` (exit 75) | `gate-affected.sh`/`gate.sh`: the machine-wide build queue was saturated for the bound | not a failing gate: hand off or wait on a condition. Never retry in a loop; the default bound is 600 s |
+
+## Command failures that are not refusals
+
+Measured in the same 72 sessions. These are CLI errors, not gates: the route is a different
+command, not an override.
+
+| Failure (verbatim, first line) | What actually happened | Do this instead |
+|---|---|---|
+| `Found N matches of the string to replace, but replace_all is false` (87) | the anchor is not unique | anchor a unique multi-line span (≥3 lines of context), or pass `replace_all` when every match is the change |
+| `Unknown JSON field: "isInMergeQueue"` / `"mergeQueueEntry"` (31) | `gh pr view --json` has no queue field; the error lists the valid ones | read `mergeable` and `mergeStateStatus`, or `python3 scripts/ci/pr_state.py <pr>` for the queue entry |
+| `Working directory "…" no longer exists` (32) | the worktree was reaped under you | use absolute paths and `git -C <repo>`; never rely on a remembered cwd |
+| `sed: 1: ",+3p": invalid command code` (18) | GNU relative-range syntax on BSD `sed` | an explicit range (`sed -n 'N,Mp'`) or `awk` |
+| `File content (N KB) exceeds maximum allowed size` (9) | the whole file was requested | `Read` with `offset`/`limit`; never the whole `SPEC_V2.md` |
+| `File has been modified since read` (9) | another session or a formatter moved the bytes | re-read the exact region, then edit |
+
+## After a failed `Edit`
+
+`String to replace not found in file` means the bytes moved, not that the edit is wrong. Re-read the
+exact region (`Read` with `offset`/`limit`), anchor on a unique multi-line span rather than a short
+line, and diagnose the file at `origin/main` when your worktree may be behind. Never retry the same
+`old_string` — it will fail the same way.
+
+`No changes to make: old_string and new_string are exactly the same` (13 measured) is not a failed
+edit but a no-op one: the file already reads that way. Re-read the region and change the value you
+actually want changed — never re-issue the same pair.
+
+## Never
+
+- Re-issue a refused command with small rewrites to get past the hook.
+- Treat a classifier deny as a permission bug; it names the act, and the narrow sanctioned route
+  exists for every one of them.
+- End the session on a refusal without the `<!-- handoff -->` comment (`conveyor-lane-handoff`).

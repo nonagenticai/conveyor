@@ -704,8 +704,8 @@
       "concept": "production",
       "verdict": "extend",
       "evidence": [
-        "actions: produce.* found (produce.script)",
-        "actions: produce.* missing (produce.asset, produce.brief, produce.deck, produce.publish_youtube, produce.qc, produce.render, produce.speech, produce.still)"
+        "actions: produce.* found (produce.brief, produce.script, produce.speech…)",
+        "actions: produce.* missing (produce.asset, produce.deck, produce.publish_youtube, produce.render)"
       ]
     },
     {
@@ -720,7 +720,7 @@
         "actions: tool_calls.* found (tool_calls.list)",
         "actions: toolkits.* found (toolkits.import_openapi, toolkits.publish, toolkits.list)",
         "actions: tools.* found (tools.list, tools.get, tools.probe…)",
-        "actions: tools.* missing (tools.call, tools.publish)"
+        "actions: tools.* missing (tools.call)"
       ]
     },
     {

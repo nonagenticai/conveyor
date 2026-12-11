@@ -583,6 +583,250 @@ else
   bad "the pr-contract job does not read the live PR body from the API"
 fi
 
+# T1/T2 — a `.cjs` design-pack proof under docs/design/scripts binds its id; the same id in a
+# non-test file does not (#1930, live case #1916).
+# @verify=cjs-binding.1 the executed .cjs design proof binds its id
+# @verify=cjs-binding.2 the prose mention in a non-test file is not a binding
+design_issue="$tmp/design-issue.md"
+cat >"$design_issue" <<'EOF'
+## Goal
+One design-pack scenario, bound by its executed proof.
+
+## User story
+As a maintainer, I want the browser proof checked, so that the gate is evidenced.
+
+## Parts and acceptance criteria
+
+### P1 — the surface
+
+@verify=cjs-binding.1
+Scenario: the proof binds
+  Given a tree with an executed proof
+  When the contract runs
+  Then the id binds
+
+## Definition of ready
+- [x] **Independent** — one script under docs/design/scripts
+- [x] **Negotiable** — the outcome is fixed; the tag placement is settled at delivery
+- [x] **Valuable** — the gate is evidenced without a fabricated tag
+- [x] **Estimable** — baseline main@28449e8e and one script
+- [x] **Small** — one script, one PR
+- [x] **Testable** — the fixture matrix runs the binding
+
+## Definition of done
+| Scenario | Evidence at completion | Verify: |
+|---|---|---|
+| cjs-binding.1 | to fill | `bash scripts/ci/tests/pr_contract.sh` |
+EOF
+
+design_pr="$tmp/design-pr.md"
+cat >"$design_pr" <<'EOF'
+Closes #1930
+
+## User story
+As a maintainer, I want the browser proof checked, so that the gate is evidenced.
+
+## Acceptance criteria
+
+```gherkin
+@verify=cjs-binding.1
+Scenario: the proof binds
+  Given a tree with an executed proof
+  When the contract runs
+  Then the id binds
+```
+
+## Definition of ready
+- [x] **Independent** — one script under docs/design/scripts, no blocked-by
+- [x] **Negotiable** — the outcome is fixed; the tag placement is settled at delivery
+- [x] **Valuable** — the gate is evidenced without a fabricated tag
+- [x] **Estimable** — baseline main@28449e8e and one script
+- [x] **Small** — one script, one PR
+- [x] **Testable** — the fixture matrix runs the binding
+
+## Definition of done
+| Scenario | Command / test | Result | SHA |
+|---|---|---|---|
+| cjs-binding.1 | `node docs/design/scripts/check-foo.cjs` | pass | abc1234 |
+EOF
+
+tree="$tmp/tree"
+mkdir -p "$tree/docs/design/scripts"
+printf '%s\n' '// @verify=cjs-binding.1' >"$tree/docs/design/scripts/check-foo.cjs"
+if out=$($P --pr-body "$design_pr" --issue-body "$design_issue" --issue-number 1930 \
+        --issue-created 2026-12-02 --tree "$tree" --head-sha abc1234 2>&1); then
+  ok "T1 an executed .cjs design proof binds its id"
+else
+  bad "T1 the executed .cjs proof was refused: $out"
+fi
+
+prose_tree="$tmp/prose-tree"
+mkdir -p "$prose_tree/docs/design/scripts"
+printf '%s\n' 'the proof mentions @verify=cjs-binding.1 in prose' >"$prose_tree/docs/design/scripts/notes.txt"
+rc=0
+out=$($P --pr-body "$design_pr" --issue-body "$design_issue" --issue-number 1930 \
+        --issue-created 2026-12-02 --tree "$prose_tree" --head-sha abc1234 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"cjs-binding.1"* ]]; then
+  ok "T2 a prose mention in a non-test file is still not a binding"
+else
+  bad "T2 expected exit 1 naming cjs-binding.1, got exit $rc: $out"
+fi
+
+# T3 — a tag inside a proof's fixture STRING is data, not a declaration: check-console.cjs carries
+# `@verify=SPEC.1` in its own fixtures, and counting it would make SPEC.1 ambiguous with
+# crates/store/tests/snapshot_scope.rs.
+fixture_tree="$tmp/fixture-tree"
+mkdir -p "$fixture_tree/docs/design/scripts"
+printf '%s\n' 'const spec = "@verify=cjs-binding.1";' >"$fixture_tree/docs/design/scripts/check-bar.cjs"
+rc=0
+out=$($P --pr-body "$design_pr" --issue-body "$design_issue" --issue-number 1930 \
+        --issue-created 2026-12-02 --tree "$fixture_tree" --head-sha abc1234 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"cjs-binding.1"* ]]; then
+  ok "T3 a tag inside a proof's fixture string is not a declaration"
+else
+  bad "T3 expected exit 1 naming cjs-binding.1, got exit $rc: $out"
+fi
+
+# ── #1990 PCART.1/PCART.2 — a build artefact under a test directory never binds an id ────────
+# @verify=PCART.1 a .pyc under tests/__pycache__ does not bind the id
+# @verify=PCART.2 the verdict with the artefact equals the clean-tree verdict
+# Measured 2026-12-09 on the #1942 lane (PR #1973): after a test run left
+# tests/__pycache__/*.pyc beside the source, its compiled docstring bound RENDERKEY.1 a second
+# time and the local check reported "the tag appears in 2" — an ambiguity CI (a clean checkout)
+# cannot see. The source test binds the id; the artefact beside it must not.
+artefact_tree="$tmp/artefact-tree"
+mkdir -p "$artefact_tree/scripts/ci/tests/__pycache__"
+printf '# @verify=CI-x1\n' >"$artefact_tree/scripts/ci/tests/fixture_ids.sh"
+printf '# @verify=CI-x1\n' >"$artefact_tree/scripts/ci/tests/__pycache__/fixture_ids.cpython-315.pyc"
+rc=0
+out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$artefact_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+  ok "PCART.1 a .pyc artefact under tests/__pycache__ does not bind the id"
+else
+  bad "PCART.1 the artefact bound the id (a phantom ambiguity): $out"
+fi
+
+# The same tree with the artefact removed reports the same verdict, so the artefact changes none.
+rm -rf "$artefact_tree/scripts/ci/tests/__pycache__"
+rc=0
+out_clean=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$artefact_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [ "$out_clean" = "$out" ]; then
+  ok "PCART.2 the verdict with the artefact equals the clean-tree verdict"
+else
+  bad "PCART.2 the artefact changed the verdict (exit $rc): $out_clean"
+fi
+
+# ── #2054 PC.9 — the binding must come from this change ───────────────────────────────────
+# The tree is `$T` (scripts/ci/tests/fixture_ids.sh tags P1.1 and P1.2). `CC` passes the pull
+# request's changed files explicitly, the way the CI job does.
+CC() {
+  local pr="$1" issue="$2" changed="$3" tree="${4:-$T}"
+  $P --pr-body "$pr" --issue-body "$issue" --issue-number 1233 \
+    --issue-created 2026-12-02 --tree "$tree" --head-sha abc1234 \
+    --changed-files "$changed"
+}
+
+# @verify=PRCB.1.2 — a unique binding inside the changed files passes.
+changed="$tmp/changed-9a.txt"
+printf 'scripts/ci/tests/fixture_ids.sh\n' >"$changed"
+if out=$(CC "$pr" "$issue" "$changed" 2>&1); then
+  ok "PC.9a an id tagged in a changed test binds"
+else
+  bad "PC.9a a changed-file binding was refused: $out"
+fi
+
+# @verify=PRCB.1.1 — a lone tag in a file the PR does not change is refused, naming the path.
+changed="$tmp/changed-9b.txt"
+printf 'apps/web/src/app.rs\n' >"$changed"
+rc=0
+out=$(CC "$pr" "$issue" "$changed" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"scripts/ci/tests/fixture_ids.sh"* ]] \
+    && [[ "$out" == *"does not change"* ]] && [[ "$out" == *"P1.1"* ]] \
+    && [[ "$out" == *"P1.2"* ]]; then
+  ok "PC.9b a lone tag in a file this PR does not change is refused and named"
+else
+  bad "PC.9b expected exit 1 naming the unchanged path, got exit $rc: $out"
+fi
+
+# @verify=PRCB.1.3 — two changed files tagging the id are a tie, and both are named.
+changed="$tmp/changed-9c.txt"
+printf 'scripts/ci/tests/fixture_ids.sh\n' >"$changed"
+tie_tree="$tmp/tie-tree"
+mkdir -p "$tie_tree/scripts/ci/tests"
+printf '# @verify=P1.1\n# @verify=P1.2\n' >"$tie_tree/scripts/ci/tests/one_test.sh"
+printf '# @verify=P1.1\n# @verify=P1.2\n' >"$tie_tree/scripts/ci/tests/two_test.sh"
+printf 'scripts/ci/tests/one_test.sh\nscripts/ci/tests/two_test.sh\n' >"$changed"
+rc=0
+out=$(CC "$pr" "$issue" "$changed" "$tie_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"among the files this pull request changes"* ]] \
+    && [[ "$out" == *"one_test.sh"* ]] && [[ "$out" == *"two_test.sh"* ]]; then
+  ok "PC.9c a tie inside the changed files is refused and names both"
+else
+  bad "PC.9c expected exit 1 naming both changed files, got exit $rc: $out"
+fi
+
+# @verify=PRCB.1.4 — a unique changed binding wins over a duplicate elsewhere in the tree.
+changed="$tmp/changed-9d.txt"
+printf 'scripts/ci/tests/fixture_ids.sh\n' >"$changed"
+dup_tree="$tmp/dup-tree"
+mkdir -p "$dup_tree/scripts/ci/tests"
+printf '# @verify=P1.1\n# @verify=P1.2\n' >"$dup_tree/scripts/ci/tests/fixture_ids.sh"
+printf '# @verify=P1.1\n# @verify=P1.2\n' >"$dup_tree/scripts/ci/tests/other_test.sh"
+if out=$(CC "$pr" "$issue" "$changed" "$dup_tree" 2>&1); then
+  ok "PC.9d a unique changed binding wins over a duplicate elsewhere"
+else
+  bad "PC.9d a changed binding was refused because another file also tags it: $out"
+fi
+
+# @verify=PRCB.1.5 — an unchanged binding passes on a cited successful recorded run.
+changed="$tmp/changed-9e.txt"
+printf 'apps/web/src/app.rs\n' >"$changed"
+run_pr_2054="$tmp/pc9-run-pr.md"
+python3 - "$pr" "$run_pr_2054" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+citation = "Recorded run: https://github.com/nonagenticai/conveyor/actions/runs/123456\n\n"
+text = text.replace("Closes #1233\n", "Closes #1233\n\n" + citation, 1)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$($P --pr-body "$run_pr_2054" --issue-body "$issue" --issue-number 1233 \
+  --issue-created 2026-12-02 --tree "$T" --head-sha abc1234 \
+  --changed-files "$changed" --runs "$runs_fixture" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+  ok "PC.9e an unchanged binding passes on a cited successful recorded run"
+else
+  bad "PC.9e a recorded-run proof was refused: $out"
+fi
+
+# ── #2054 PC.10 — the measured false pass: the #2034 shape is refused ─────────────────────
+# @verify=PRCB.2.1 — no DoD row may bind to an unrelated, unchanged spec.
+# Issue #2034's generic ids were tagged only in crates/walk-game/e2e/board.spec.ts, an
+# unrelated file the PR changed nothing in; the gate certified two DoD rows (PR #2050).
+replay_tree="$tmp/replay-tree"
+mkdir -p "$replay_tree/crates/walk-game/e2e"
+printf '// @verify=P1.1\n// @verify=P1.2\n' >"$replay_tree/crates/walk-game/e2e/board.spec.ts"
+changed="$tmp/changed-10.txt"
+printf 'apps/inference-router/src/router/messages.rs\n' >"$changed"
+rc=0
+out=$(CC "$pr" "$issue" "$changed" "$replay_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"crates/walk-game/e2e/board.spec.ts"* ]] \
+    && [[ "$out" == *"P1.1"* ]] && [[ "$out" == *"P1.2"* ]]; then
+  ok "PC.10 the #2034 shape is refused: no DoD row bound to an unrelated unchanged spec"
+else
+  bad "PC.10 the measured false pass survived, exit $rc: $out"
+fi
+
+# ── #2054 PC.11 — the CI job hands the gate the PR's own file list ────────────────────────
+# Without this the strict rule is dormant in exactly the environment that certifies merges.
+# @verify=PRCB.2.2
+job=$(sed -n '/^  pr-contract:/,/^  [a-z-]*:$/p' .github/workflows/ci-public.yml)
+if [[ "$job" == *'pulls/${PR_NUMBER}/files'* ]] && [[ "$job" == *'--changed-files "$work/changed.txt"'* ]]; then
+  ok "PC.11 the pr-contract job passes the pull request's own file list"
+else
+  bad "PC.11 the pr-contract job does not pass --changed-files: the strict rule is dormant in CI"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "pr_contract: FAILED"
   exit 1

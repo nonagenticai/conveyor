@@ -31,6 +31,10 @@ cd "$(git rev-parse --show-toplevel)"
 export RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/design-pack.XXXXXX")}"
 
 DATA=(
+  # #2071: a delivered status exists only on a PROVEN claim row. The ledger is committed; the
+  # statuses build-coverage publishes are taken from it, and a live/built row without proof is red.
+  "python3 -I scripts/verify-claims.py --check"
+  "python3 -I scripts/ci/tests/test_verify_claims.py"
   "python3 scripts/build-coverage.py --check"
   "python3 scripts/build-v2-coverage.py --check"
   # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's
@@ -39,6 +43,15 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
+  "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
+  # #1987: the corpus finish line — every approved diagram row is backed or authored+evidenced,
+  # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
+  # self-test above proves the refusal's negative arm.
+  "python3 -I scripts/model-artefacts.py --coverage --complete"
+  # #2163: the merged contract states the bound the binary enforces (32), the S15 plan names the
+  # widened caps, and the S18 evidence file carries the measured probe receipts.
+  "bash scripts/ci/tests/ceiling_docs.sh"
   # #1633: P0's standing notation findings are asserted over the committed models (the
   # profile check does not police layer-skipping serving, parallel edges, row layers or the
   # pinned motivation edges of the two principle views), and the two live scenarios assert
@@ -70,6 +83,9 @@ DATA=(
   "bash scripts/ci/tests/prepush_actionlint.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
   "bash scripts/ci/tests/acceptance_pages.sh"
+  # #1939: the queue gate's disk budget — the floor and account at the gate boundary, and
+  # check 2b's cache-compatible whole-workspace nextest build filtered to the affected packages.
+  "bash scripts/ci/tests/merge_gate_budget.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
@@ -80,13 +96,37 @@ DATA=(
   "python3 -I scripts/check-registers.py --self-test"
   "python3 -I scripts/check-registers.py --snapshot docs/design/data --out \"\$RUNNER_TEMP/conformance/registers.json\""
   "python3 -I scripts/check-evidence-ratchet.py --registers \"\$RUNNER_TEMP/conformance/registers.json\""
+  # #1943: every open register issue carries a review date after the review day, the three
+  # evidence-resolved rows are closed, and the two register gates agree on the same pack.
+  "bash scripts/ci/tests/register_review.sh"
+  # #1980: open risk rows inside the 14-day look-ahead are re-dated before they cross, so a
+  # merge group does not red on an overdue review date.
+  "bash scripts/ci/tests/risk_review_renewal.sh"
+  # #1944: the scheduled PMO review card lists exactly the due cohort, updates the one card and
+  # mutates no register.
+  "bash scripts/ci/tests/pmo_review_card.sh"
+  # #1978: the hourly catch-up dispatches a daily workflow only when its newest run is stale (and
+  # suppresses fresh and in-flight runs); the fake gh covers stale, fresh, missing, in-flight and
+  # forced, and the workflow's shape is asserted in the same fixture.
+  "bash scripts/ci/tests/assurance_catchup.sh"
+  # #1993: a failing web run uploads its Playwright evidence — the failure condition, the pin,
+  # the path and the empty-directory rule are asserted on the workflow itself.
+  "bash scripts/ci/tests/web_trace_upload.sh"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
   "bash scripts/ci/tests/conformance_instrument.sh"
-  # #1481: the typed MSP set — the 15 composes and 5 archives, the refined_vision determination
-  # and the untouched GEMBA-WALK rows, witnessed from the committed receipts.
+  # #1481/#1977: the typed MSP set — 20 kinds composed across two applies (15 + 5), 5 archives,
+  # the refined_vision determination and the untouched GEMBA-WALK rows, witnessed from the
+  # committed receipts.
   "bash scripts/ci/tests/msp_definition_set.sh"
+  # #1977: the five guide-paired plan artefacts — the four standard categories, the coverage
+  # entries, the P0 determination, the published source document, the live apply's receipts and
+  # the study evidence, in one fixture the PR contract binds the unit's scenarios to.
+  "bash scripts/ci/tests/msp_plan_artefacts.sh"
+  # #2033: the four categorised plan documents — the live compose/publish receipts, the record
+  # rows and the in-scope flags, in one fixture the PR contract binds the unit's scenarios to.
+  "bash scripts/ci/tests/msp_plan_documents.sh"
   # #1468: the record packages — the 52 determinations, the 68 published outputs and the 2
   # GEMBA-WALK archives, witnessed from the committed receipts.
   "bash scripts/ci/tests/rework_record_packages.sh"
@@ -114,9 +154,21 @@ DATA=(
   # the record before this list runs; an absent record is exit 2 with a named remedy, never a pass.
   "bash scripts/ci/tests/standards_coverage.sh --self-test"
   "bash scripts/ci/tests/standards_coverage.sh"
+  # conveyor#1925: the decision artefact's subject and section cases.
+  "bash scripts/ci/tests/standards_decisions.sh"
+  # #1928: the standards generator's acceptance cases (evidence from terminal runs; the epic
+  # trigger) and the exemption discipline's post-publish wiring.
+  "bash scripts/ci/tests/generate_standards.sh"
+  "bash scripts/ci/tests/exemption_discipline.sh"
+  # #1950: every absent, due epic owes a published package; the register must carry them all.
+  "bash scripts/ci/tests/epic_register_keys.sh --self-test"
+  "bash scripts/ci/tests/epic_register_keys.sh"
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
+  # #1929: the freshness check's transfer fixtures (slow, retry, exhausted exit 3) and the
+  # agreement divergence case, offline against a local stub.
+  "bash scripts/ci/tests/record_transfer.sh"
   # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
   "bash scripts/ci/tests/documents_library.sh"
   "bash scripts/ci/tests/publish_audit.sh"
@@ -124,6 +176,10 @@ DATA=(
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
+  # conveyor#2037: the walk-gate decision names the census, and the suite is never vetoed by it.
+  "bash scripts/ci/tests/walk_gate_decision.sh"
+  # conveyor#2038: the committed v2 coverage must be the generator's projection (COV.1).
+  "bash scripts/ci/tests/v2_coverage_current.sh"
   # #1200: the walk coverage is a build output on walk-live; a tree that tracks it fails here.
   "bash scripts/ci/check-walk-coverage-untracked.sh --self-test"
   "bash scripts/ci/check-walk-coverage-untracked.sh"
@@ -157,6 +213,11 @@ DATA=(
   "bash scripts/ci/tests/t20_delivery.sh"
   # #1808: the T20 design document states its delivered typed rows; the check binds it to the pack.
   "REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh"
+  # #1987: the live backing's committed receipts (the operator path cannot run in CI), tagged
+  # T20LIVE.1-4 so the PR contract binds every scenario of the unit.
+  "bash scripts/ci/tests/t20_live_evidence.sh"
+  # #1811: the publication gate's policy row follows the action to tools.publish (carrier proof).
+  "bash scripts/ci/tests/tools_publish_gate.sh"
   # #1769: the YAML swap keeps unsafe-libyaml (RUSTSEC-2024-0449) out of the lock, never ignored.
   "bash scripts/ci/tests/yaml_lock.sh"
   "bash scripts/ci/tests/design_pack.sh"
@@ -208,6 +269,10 @@ DATA=(
   "bash scripts/ci/tests/live_contract_reviews.sh"
   # #1607: the role bindings — three bound roles, the authority matrix and the refusal probe.
   "bash scripts/ci/tests/role_bindings.sh"
+  # #1921: the agent layer's durable wiring — the repo check (dispositions, grants, role text,
+  # models) and the committed live receipts the operator path recorded, plus their negative arms.
+  "bash scripts/ci/tests/agent_wiring_check.sh"
+  "SELFTEST=1 bash scripts/ci/tests/agent_wiring.sh"
   # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
   "bash scripts/ci/tests/coach_run_proof.sh"
   # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,
@@ -219,6 +284,8 @@ DATA=(
   # #1781: the safe-portfolio outputs derive from the live record — the proxy sources are gone
   # and every declared pointer resolves in the materialised pack.
   "REQUIRE_PACK=1 bash scripts/ci/tests/safe_portfolio_sources.sh"
+  # #2043: the delivery assessment producer — fixtures, NOT MEASURED, determinism.
+  "bash scripts/ci/tests/design_pack_assessment.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"
@@ -226,6 +293,9 @@ DATA=(
   "node docs/design/scripts/check-outputs.cjs --self-test"
   "node docs/design/scripts/check-outputs.cjs"
   "node docs/design/scripts/check-docs.cjs"
+  # #1915: the P3.2 refusal wait is a shared helper; its unit test pins the order, the bound
+  # and the non-throwing timeout, none of which the browser half can fail on for the right reason.
+  "node --test docs/design/scripts/p32-refusal.test.js"
   "node docs/design/scripts/check-vocabulary.cjs --self-test"
   "node docs/design/scripts/check-vocabulary.cjs"
   "python3 docs/design/scripts/build-docs.py --check"

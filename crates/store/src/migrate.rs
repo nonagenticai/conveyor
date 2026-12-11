@@ -667,6 +667,53 @@ mod tests {
                 // conveyor#1820 U2: the tenant music library and the run's one attached bed
                 // (0155_music_track.sql).
                 (155, "music track".to_owned()),
+                // conveyor#1821 (W2V gap U3): the needs-review queue — one open item per
+                // (tenant, run) and the once-only 24-hour reminder stamp (0156_review_item.sql).
+                (156, "review item".to_owned()),
+                // conveyor#1725 P6 (M5T): the per-tenant service endpoint registry — one
+                // destination per (tenant, service), the inference row copied, and the
+                // rolling-deploy compatibility view (0157_tenant_service_endpoint.sql; renumbered
+                // above main's 0156 at the 2026-12-09 merge; CR-M5T-007).
+                (157, "tenant service endpoint".to_owned()),
+                // conveyor#1725 P6 (M5T): the contract step — the compatibility view and the
+                // retired single-purpose table are dropped (0158_drop_tenant_inference_view.sql).
+                (158, "drop tenant inference view".to_owned()),
+                // #1822 U4: timecoded annotations on run stages — the author, the optional
+                // millisecond timecode and the open -> applied | dismissed lifecycle
+                // (0159_run_annotation.sql; renumbered above main's 0157/0158 at the 2026-12-09 merge).
+                (159, "run annotation".to_owned()),
+                // conveyor#1942 P3: the producer's note persisted on the measured case
+                // (0160_benchmark_case_note.sql; renumbered from 0159 above main's
+                // 0159_run_annotation.sql at the 2026-12-10 merge).
+                (160, "benchmark case note".to_owned()),
+                // conveyor#1953 U5: storyboard branches — the hidden child project columns, the
+                // branch link (root, base, head) and the recorded three-way merge
+                // (0161_storyboard_branch.sql; renumbered above main's 0160_benchmark_case_note.sql
+                // at the 2026-12-10 merge).
+                (161, "storyboard branch".to_owned()),
+                // conveyor#2030 (M5T CR-M5T-008): the closed provider settings a tenant
+                // registers with a service destination (0162_tenant_service_endpoint_settings.sql;
+                // renumbered from 0161 above main's 0161_storyboard_branch.sql at the merge).
+                (162, "tenant service endpoint settings".to_owned()),
+                // conveyor#2070: #2047's widening of tenant_service_endpoint's destination check
+                // could not be an edit to the already-applied 0157 (its checksum is in the live
+                // ledger); it ships as this new expand step (0163_tenant_service_endpoint_http_carry.sql;
+                // renumbered from 0162 above main's 0162_tenant_service_endpoint_settings.sql at the
+                // 2026-12-10 merge).
+                (163, "tenant service endpoint http carry".to_owned()),
+                // conveyor#2042 P1: the turn ceiling is the estate's 32
+                // (0164_capability_max_iterations_32.sql; 0161-0163 are on main).
+                (164, "capability max iterations 32".to_owned()),
+                // #1992 W2V gap U6: a mobile-app screen capture bound to one store document and
+                // the running -> complete review that scores it (0165_app_review.sql; renumbered
+                // from 0164 after conveyor#2042 took 0164 on main).
+                (165, "app review".to_owned()),
+                // #1811: the publication gate's approval_policy row moves from the old key
+                // `tool_authoring.publish` to the documented `tools.publish`
+                // (0166_tools_publish_gate.sql; renumbered from 0164 behind main's
+                // 0164_capability_max_iterations_32 and 0165_app_review set; the ledger
+                // is gapless, so no buffer number is possible).
+                (166, "tools publish gate".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

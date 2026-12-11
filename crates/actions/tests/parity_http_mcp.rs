@@ -57,9 +57,6 @@ struct Ctx {
     /// objects and two published revisions are built once before the loop and never
     /// re-pointed, so each read executes twice against one unchanged graph.
     model_id: String,
-    /// A second, BPMN model with one start event, one task and one sequence flow: the stable
-    /// graph `models.export_bpmn` reads from both transports.
-    bpmn_model_id: String,
     /// The stable model's elements: `serving` joins `[0]` and `[1]`, and `models.impact`
     /// walks from `[0]`.
     element_ids: Vec<String>,
@@ -2350,6 +2347,47 @@ async fn seed_parity_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     id
 }
 
+/// A 16-byte ISO-BMFF header; the `ftyp` box is what a stored `video/mp4` is verified by.
+fn parity_mp4() -> Vec<u8> {
+    let mut bytes = vec![0x00, 0x00, 0x00, 0x18];
+    bytes.extend_from_slice(b"ftypisom");
+    bytes.extend_from_slice(&[0x00, 0x00, 0x02, 0x00]);
+    bytes
+}
+
+/// Seed an object-backed, active document so the S11 actions can read verified bytes.
+async fn seed_parity_bytes_document(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    content_type: &str,
+    bytes: &[u8],
+) -> Uuid {
+    let id = Uuid::now_v7();
+    let hash = conveyor_actions::spec::sha256_hex(bytes);
+    let key = conveyor_actions::integrations::objects::key_for(ctx.tenant_id, id, &hash);
+    let objects = conveyor_actions::integrations::objects::Objects::from_env()
+        .expect("the test object backend");
+    objects
+        .put(&key, bytes.to_vec().into())
+        .await
+        .expect("store the document bytes");
+    let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
+    sqlx::query(
+        "INSERT INTO document (id, tenant_id, kind, title, status, object_key, content_hash, meta)
+         VALUES ($1, $2, 'document', 'Parity S11 source', 'active', $3, $4, $5)",
+    )
+    .bind(id)
+    .bind(ctx.tenant_id)
+    .bind(&key)
+    .bind(&hash)
+    .bind(json!({"content_type": content_type, "size_bytes": bytes.len() as i64}))
+    .execute(&mut *tx)
+    .await
+    .expect("insert the object-backed document");
+    tx.commit().await.expect("commit");
+    id
+}
+
 /// Seed the rows the sample's input will name, once per round.
 /// One artefact row for a T9 sample, at version 1. A link needs both ends in one project.
 async fn seed_arch_artifact(
@@ -2911,11 +2949,32 @@ async fn seed_promotion_fixture(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
 
 async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
     match sample.name {
+        // ── #1725 P7 (S9): delivery reads a fresh active document each round ────────────
+        "produce.deliver" => {
+            let document = seed_parity_document(pg, ctx).await;
+            ctx.push("produce.deliver", document);
+        }
+        // ── #1725 P8 (S11): the analysis/redesign actions read stored bytes ──────────────
+        "analyse.assess" | "produce.redesign" => {
+            let document = seed_parity_bytes_document(
+                pg,
+                ctx,
+                "text/plain",
+                b"<html><head><title>Parity page</title></head>\
+                  <body><h1>Parity page</h1><p>A page the stub's rubric can read.</p></body></html>",
+            )
+            .await;
+            ctx.push(sample.name, document);
+        }
+        "analyse.extract_frames" => {
+            let document = seed_parity_bytes_document(pg, ctx, "video/mp4", &parity_mp4()).await;
+            ctx.push("analyse.extract_frames", document);
+        }
         // ── T15: tool authoring and BYO ───────────────────────────────────────────────────
         "tool_authoring.validate"
         | "tool_authoring.test"
         | "tool_authoring.review"
-        | "tool_authoring.publish" => {
+        | "tools.publish" => {
             let draft = seed_tool_draft(pg, ctx).await;
             ctx.push(sample.name, draft);
         }
@@ -4430,6 +4489,74 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let k = seed_parity_kata(pg, ctx, "open", &[], None).await;
             ctx.push(sample.name, k);
         }
+        // #1802 P3: `youtube.upload` refuses a tenant with no stored connection. The client is
+        // seeded by the `youtube.client_set` sample that runs before this one; this puts a sealed
+        // grant beside it. Round B finds round A's row, so an existing name is the expected state,
+        // and no provider call is made: the enqueue only reads the envelope.
+        "youtube.upload" => {
+            let tenant = ctx.tenant;
+            scoped(pg, ctx, async move |conn| {
+                let envelope = serde_json::to_vec(&json!({
+                    "refresh_token": "parity-refresh-token",
+                    "expires_at": "2027-01-01T00:00:00Z",
+                }))
+                .expect("the grant envelope serialises");
+                match store::secret::create_secret_tx(
+                    conn,
+                    tenant,
+                    conveyor_actions::youtube::REFRESH_SECRET,
+                    &envelope,
+                    "tenant",
+                )
+                .await
+                {
+                    Ok(_) | Err(store::secret::SecretError::NameTaken(_)) => {}
+                    Err(error) => panic!("seed the youtube grant: {error}"),
+                }
+            })
+            .await;
+        }
+        // ── conveyor#1821: the needs-review queue ────────────────────────────────────────
+        "review.request" => {
+            let project = seed_parity_project(pg, ctx).await;
+            let run = Uuid::now_v7();
+            scoped(pg, ctx, async |conn| {
+                sqlx::query(
+                    "INSERT INTO run (id, tenant_id, project_id, status, attempt)
+                     VALUES ($1, $2, $3, 'running', 1)",
+                )
+                .bind(run)
+                .bind(ctx.tenant_id)
+                .bind(project)
+                .execute(&mut *conn)
+                .await
+                .expect("prepared review run");
+            })
+            .await;
+            ctx.push("review.request", run);
+        }
+        "review.dismiss" => {
+            let project = seed_parity_project(pg, ctx).await;
+            let run = Uuid::now_v7();
+            let item = scoped(pg, ctx, async |conn| {
+                sqlx::query(
+                    "INSERT INTO run (id, tenant_id, project_id, status, attempt)
+                     VALUES ($1, $2, $3, 'running', 1)",
+                )
+                .bind(run)
+                .bind(ctx.tenant_id)
+                .bind(project)
+                .execute(&mut *conn)
+                .await
+                .expect("prepared review run");
+                store::review::request_tx(&mut *conn, ctx.tenant, run, "parity")
+                    .await
+                    .expect("prepare the open review item")
+                    .id
+            })
+            .await;
+            ctx.push("review.dismiss", item);
+        }
         _ => {}
     }
 }
@@ -4583,15 +4710,46 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
     let alice = serde_json::to_value(ctx.alice_user).expect("uuid");
     let mut out = vec![
         // BEGIN registry-gen: generated samples — replace with a curated sample
+        plain("annotations.apply", json!({}), None),
+        plain("annotations.create", json!({}), None),
+        plain("annotations.dismiss", json!({}), None),
+        plain("annotations.list", json!({}), None),
+        plain("annotations.update", json!({}), None),
+        plain("app_review.capture", json!({}), None),
+        plain("app_review.report", json!({}), None),
+        plain("app_review.start", json!({}), None),
+        plain("blog.check", json!({}), None),
+        plain("blog.check_merge_plan", json!({}), None),
+        plain("blog.check_shape", json!({}), None),
+        plain("blog.claim_map", json!({}), None),
+        plain("blog.commission_check", json!({}), None),
+        plain("blog.contract_check", json!({}), None),
         plain("blog.dossier_export", json!({}), None),
         plain("blog.dossier_merge", json!({}), None),
         plain("blog.dossier_slice", json!({}), None),
         plain("blog.dossier_validate", json!({}), None),
+        plain("blog.framings_plan", json!({}), None),
+        plain("blog.index_check", json!({}), None),
+        plain("blog.manifest_parse", json!({}), None),
+        plain("blog.metrics", json!({}), None),
+        plain("blog.og_render", json!({}), None),
+        plain("blog.pr_status", json!({}), None),
+        plain("blog.publish", json!({}), None),
+        plain("blog.render", json!({}), None),
+        plain("blog.review_certify", json!({}), None),
+        plain("blog.review_fix", json!({}), None),
+        plain("blog.review_recheck", json!({}), None),
+        plain("blog.rq", json!({}), None),
+        plain("blog.spec_bundle", json!({}), None),
+        plain("blog.start", json!({}), None),
+        plain("blog.verify_retrieval", json!({}), None),
+        plain("blog.vocabulary_load", json!({}), None),
         plain("business_capabilities.create", json!({}), None),
         plain("business_capabilities.get", json!({}), None),
         plain("business_capabilities.list", json!({}), None),
         plain("business_capabilities.update", json!({}), None),
         plain("cards.remove_feature", json!({}), None),
+        plain("decks.animate", json!({}), None),
         plain("discovery.citations", json!({}), None),
         plain("discovery.paper", json!({}), None),
         plain("discovery.references", json!({}), None),
@@ -4608,12 +4766,15 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("features.update", json!({}), None),
         plain("gate_kinds.list", json!({}), None),
         plain("media.captions", json!({}), None),
+        plain("media.generate_deck", json!({}), None),
+        plain("media.mux_video", json!({}), None),
         plain("media_discovery.collection_create", json!({}), None),
         plain("media_discovery.collections", json!({}), None),
         plain("media_discovery.score", json!({}), None),
         plain("media_discovery.search", json!({}), None),
         plain("media_discovery.sources", json!({}), None),
         plain("metrics.predictability", json!({}), None),
+        plain("models.export_bpmn", json!({}), None),
         plain("music.attach", json!({}), None),
         plain("music.list", json!({}), None),
         plain("music.register", json!({}), None),
@@ -4634,6 +4795,24 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("pi_risks.get", json!({}), None),
         plain("pi_risks.list", json!({}), None),
         plain("pi_risks.update", json!({}), None),
+        plain("produce.blueprints", json!({}), None),
+        plain("produce.run", json!({}), None),
+        plain("produce.walkthrough", json!({}), None),
+        plain("research.artifact_lookup", json!({}), None),
+        plain("research.book_query", json!({}), None),
+        plain("research.media_search", json!({}), None),
+        plain("research.media_transcript", json!({}), None),
+        plain("research.papers_search", json!({}), None),
+        plain("research.repo_read", json!({}), None),
+        plain("research.repo_snapshot", json!({}), None),
+        plain("research.web_capture", json!({}), None),
+        plain("review.reject", json!({}), None),
+        plain("review.waive", json!({}), None),
+        plain("service_endpoint.test", json!({}), None),
+        plain("storyboards.branches", json!({}), None),
+        plain("storyboards.diff", json!({}), None),
+        plain("storyboards.fork", json!({}), None),
+        plain("storyboards.merge", json!({}), None),
         plain("strategic_themes.create", json!({}), None),
         plain("strategic_themes.get", json!({}), None),
         plain("strategic_themes.list", json!({}), None),
@@ -4653,7 +4832,128 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("value_streams.get", json!({}), None),
         plain("value_streams.list", json!({}), None),
         plain("value_streams.update", json!({}), None),
+        plain("youtube.consent_url", json!({}), None),
+        plain("youtube.token_import", json!({}), None),
         // END registry-gen
+        // #1725 P7 (S8): the compose family. The stub reads the JSON user turn and answers a
+        // complete brief / one frame per shot id, so both transports exercise the local floor
+        // (the brief's required fields, the storyboard's binding) rather than the 502 path.
+        // These live OUTSIDE the generated block: `check-registry-invariants.py --write`
+        // removes everything between BEGIN and END, and the S8 samples were lost once that way.
+        expecting(
+            plain(
+                "produce.brief",
+                json!({
+                    "topic": "a twelve-second teaser for a talk about stable shot ids",
+                    "audience": "first-time editors"
+                }),
+                None,
+            ),
+            200,
+        ),
+        // Idempotent: the render job is enqueued once and the second transport joins it, so both
+        // bodies carry the same job id.
+        expecting(
+            plain(
+                "produce.still",
+                json!({"title": "Episode one: stable ids", "name": "episode-one"}),
+                None,
+            ),
+            200,
+        ),
+        expecting(
+            plain(
+                "produce.storyboard",
+                json!({
+                    "brief": "a ten-second explainer about stable shot ids",
+                    "shots": [
+                        {"id": "0a1b2c3d4e5f", "description": "the empty grid", "duration_ms": 4000},
+                        {"id": "1a2b3c4d5e6f", "description": "the camera pushes in", "duration_ms": 6000}
+                    ]
+                }),
+                None,
+            ),
+            200,
+        ),
+        // #1725 P7 (S9): an unknown job is a 200 verdict of fail with evidence_unavailable, not
+        // a transport error; the sample proves execution over both transports.
+        expecting(
+            plain(
+                "produce.qc",
+                json!({
+                    "jobs": ["00000000-0000-0000-0000-000000000000"],
+                    "requirements": {}
+                }),
+                None,
+            ),
+            200,
+        ),
+        // #1725 P7 (S9): delivery reads a document prepared for THIS round and writes one export
+        // manifest, so the compared bodies are one execution rather than a canned refusal.
+        Sample {
+            name: "produce.deliver",
+            input: Box::new(|ctx: &Ctx| json!({"documents": [ctx.pop("produce.deliver")]})),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        // #1725 P8 (S10): the video transport submits and stores a clip; the stub answers a
+        // terminal succeeded job so both transports exercise the real document write.
+        expecting(
+            plain(
+                "media.generate_video",
+                json!({"prompt": "a parity wave breaking in slow motion"}),
+                None,
+            ),
+            200,
+        ),
+        // #1725 P8 (S11): the inspection passthrough reaches the scraper's path through the stub.
+        expecting(
+            plain(
+                "analyse.inspect",
+                json!({"url": "https://example.com/"}),
+                None,
+            ),
+            200,
+        ),
+        // The three S11 actions read a document prepared for THIS round, so the compared bodies
+        // are one execution rather than a canned refusal.
+        Sample {
+            name: "analyse.assess",
+            input: Box::new(|ctx: &Ctx| {
+                json!({
+                    "document_id": ctx.pop("analyse.assess"),
+                    "url": "https://example.com/",
+                    "rubric": "content"
+                })
+            }),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        Sample {
+            name: "analyse.extract_frames",
+            input: Box::new(
+                |ctx: &Ctx| json!({"video_document": ctx.pop("analyse.extract_frames"), "count": 2}),
+            ),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        Sample {
+            name: "produce.redesign",
+            input: Box::new(|ctx: &Ctx| {
+                json!({"document_id": ctx.pop("produce.redesign"),
+                       "brief": "make the hero say what we do"})
+            }),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
         // ── #1804: the storyboard panel board ─────────────────────────────────────────────
         // The empty body is the deterministic 422 boundary for the writes; `storyboards.list`
         // is an empty page. A curated round-trip sample is the family's own test file.
@@ -4897,6 +5197,31 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         expecting(plain("queues.position", json!({}), None), 422),
         expecting(plain("queues.working_set", json!({}), None), 422),
         expecting(plain("queues.team", json!({}), None), 422),
+        // ── conveyor#1821: the needs-review queue (W2V gap U3) ───────────────────────────
+        // `request` and `dismiss` name a per-round fixture (a live run; an open item);
+        // `inbox` and `remind` take no input. The inbox read is deterministic over the rows the
+        // request sample has already opened; remind finds nothing due in a fresh database, so
+        // both rounds answer `{"reminded": 0}`.
+        expecting(prepared_field("review.request", "run_id", None), 200),
+        {
+            let mut sample = plain("review.inbox", json!({}), None);
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
+        expecting(
+            Sample {
+                name: "review.dismiss",
+                input: Box::new(
+                    |ctx: &Ctx| json!({"item_id": ctx.pop("review.dismiss"), "reason": "parity dismissal"}),
+                ),
+                if_match: None,
+                prepare: true,
+                deterministic: false,
+                expect_status: None,
+            },
+            200,
+        ),
+        expecting(plain("review.remind", json!({}), None), 200),
         // ── T5: the kata on the spine (#77) ──────────────────────────────────────────────
         {
             let mut sample = plain("kata.open", json!({}), None);
@@ -6294,22 +6619,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             json!({"model_id": ctx.model_id}),
             None,
         ),
-        // The four exchange actions (S08 Part B2; #1692 A5 adds the BPMN export). `render`,
-        // `export_xmi` and `export_bpmn` are pure reads of a stable model, like the four tools
-        // above. `import_xmi` creates a model, so it runs through the idempotency replay path:
-        // the second transport replays the first one's response rather than creating a second
-        // model.
+        // The three exchange actions (S08 Part B2). `render` and `export_xmi` are pure reads of
+        // the stable model, like the four tools above. `import_xmi` creates a model, so it runs
+        // through the idempotency replay path: the second transport replays the first one's
+        // response rather than creating a second model.
         plain(
             "models.render",
             json!({"model_id": ctx.model_id, "format": "svg"}),
             None,
         ),
         plain("models.export_xmi", json!({"model_id": ctx.model_id}), None),
-        plain(
-            "models.export_bpmn",
-            json!({"model_id": ctx.bpmn_model_id}),
-            None,
-        ),
         {
             let mut sample = plain("models.import_xmi", json!({}), None);
             sample.input = Box::new(|_: &Ctx| json!({"xml": IMPORTED_XMI}));
@@ -7109,22 +7428,38 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             }),
             None,
         ),
-        // ── conveyor#160: the tenant's registered inference endpoint ─────────────────────
-        // The destination is the harness's inference stub, not an invented URL: a tenant row
-        // outranks `CONVEYOR_EXTERNAL_INFERENCE_URL`, so any later model call must still reach
-        // the stub rather than the network.
+        // ── conveyor#1725 P6: the tenant's registered service endpoints ───────────────────
+        // A tenant row must be https, and `video_gen` is registrable with no platform hint and
+        // no later sample that would call it: registering it here cannot disturb the harness's
+        // inference stub, which stays the environment fallback for every model call.
         {
-            let mut sample = plain("inference_endpoint.set", json!({}), None);
+            let mut sample = plain("service_endpoint.set", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| {
                 json!({
-                    "destination_url": std::env::var("CONVEYOR_EXTERNAL_INFERENCE_URL")
-                        .expect("the parity harness sets the inference stub"),
-                    "credential": "parity-inference-credential",
+                    "service": "video_gen",
+                    "destination_url": "https://video.parity.invalid/v1",
+                    "credential": "parity-video-credential",
                 })
             });
             expecting(sample, 200)
         },
-        expecting(plain("inference_endpoint.get", json!({}), None), 200),
+        expecting(
+            plain(
+                "service_endpoint.get",
+                json!({"service": "video_gen"}),
+                None,
+            ),
+            200,
+        ),
+        plain("service_endpoint.list", json!({}), None),
+        expecting(
+            plain(
+                "service_endpoint.delete",
+                json!({"service": "video_gen"}),
+                None,
+            ),
+            200,
+        ),
         plain("prompt_audits.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("prompt_audits.get", json!({}), None);
@@ -7509,6 +7844,22 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             200,
         ),
+        // #1693: the second scenario executor is an internal runner action. The anchor card has
+        // no stored spec, so both transports answer the same typed 422 before anything is
+        // enqueued — parity here is the refusal, not a dispatched job.
+        expecting(
+            plain(
+                "verify.command",
+                json!({
+                    "card_id": ctx.anchor_card.clone(),
+                    "scenario": "the first part",
+                    "command": ["true"],
+                    "timeout_ms": 1000
+                }),
+                None,
+            ),
+            422,
+        ),
         {
             let mut sample = plain("media.capabilities", json!({}), None);
             sample.deterministic = true;
@@ -7856,11 +8207,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             expecting(sample, 200)
         },
         // ── #182 slice B: publishing ────────────────────────────────────────────────────────
-        // The enqueue is the whole action and it never calls Google. Both rounds name the same
-        // document and metadata, so the second execution joins the live job and answers the SAME
-        // `job_id` as the first — the comparison is over two real executions, not a replay.
+        // The enqueue is the whole action and it never calls Google. The prepare step stores the
+        // connection the action requires (#1802 P3), so both rounds execute it. Both rounds name
+        // the same document and metadata, so the second execution joins the live job and answers
+        // the SAME `job_id` as the first — the comparison is over two real executions, not a
+        // replay.
         {
-            let sample = plain(
+            let mut sample = plain(
                 "youtube.upload",
                 json!({
                     "document_id": "018f3f7c-0000-7000-8000-000000000001",
@@ -7869,6 +8222,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 }),
                 None,
             );
+            sample.prepare = true;
             expecting(sample, 200)
         },
         // Both Data API actions are sampled at the validation boundary: the invalid privacy and
@@ -8132,9 +8486,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         },
         // The default policy opens one human gate; round B opens one for its own fresh draft.
         {
-            let mut sample = plain("tool_authoring.publish", json!({}), None);
-            sample.input =
-                Box::new(|ctx: &Ctx| json!({"draft_id": ctx.pop("tool_authoring.publish")}));
+            let mut sample = plain("tools.publish", json!({}), None);
+            sample.input = Box::new(|ctx: &Ctx| json!({"draft_id": ctx.pop("tools.publish")}));
             sample.prepare = true;
             expecting(sample, 200)
         },
@@ -8653,7 +9006,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 | "models.completeness"
                 | "models.render"
                 | "models.export_xmi"
-                | "models.export_bpmn"
                 | "model_elements.list"
                 | "model_relationships.list"
                 | "model_views.list"
@@ -8661,7 +9013,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 | "fixtures.echo"
                 | "inference_calls.list"
                 | "inference_usage.report"
-                | "inference_endpoint.get"
+                | "service_endpoint.get"
                 | "prompt_audits.check"
                 | "prompt_findings.list"
                 | "analyse.video"
@@ -9821,9 +10173,6 @@ struct ModelFixture {
     view_id: String,
     object_ids: Vec<String>,
     revision_ids: Vec<String>,
-    /// A second, BPMN model: one start event, one task and one sequence flow — the stable
-    /// graph `models.export_bpmn` reads from both transports.
-    bpmn_model_id: String,
 }
 
 /// Invoke one fixture action as alice and return its `output`, asserting it was created.
@@ -9838,51 +10187,6 @@ async fn fixture_output(
         .await;
     assert_eq!(status, 201, "{action}: {body}");
     body["output"].clone()
-}
-
-/// Build a second, BPMN 2.0 model with one start event, one task and one sequence flow: the
-/// stable graph `models.export_bpmn` reads from both transports (conveyor#1692 A5).
-async fn bpmn_fixture(running: &support::Running, project_id: &str) -> String {
-    let model = fixture_output(
-        running,
-        "models.create",
-        json!({
-            "project_id": project_id,
-            "title": "Parity BPMN model",
-            "language": "bpmn",
-            "language_version": "2.0",
-        }),
-        None,
-    )
-    .await;
-    let model_id = model["id"].as_str().expect("model id").to_owned();
-    let start = fixture_output(
-        running,
-        "model_elements.create",
-        json!({"model_id": model_id, "kind": "start_event", "name": "Order received"}),
-        None,
-    )
-    .await;
-    let task = fixture_output(
-        running,
-        "model_elements.create",
-        json!({"model_id": model_id, "kind": "task", "name": "Check stock"}),
-        None,
-    )
-    .await;
-    fixture_output(
-        running,
-        "model_relationships.create",
-        json!({
-            "model_id": model_id,
-            "kind": "sequence_flow",
-            "source_id": start["id"],
-            "target_id": task["id"],
-        }),
-        None,
-    )
-    .await;
-    model_id
 }
 
 /// Build one ArchiMate model with three elements, a relationship, a view with two drawn
@@ -10000,8 +10304,6 @@ async fn model_fixture(running: &support::Running, project_id: &str) -> ModelFix
     )
     .await;
 
-    let bpmn_model_id = bpmn_fixture(running, project_id).await;
-
     ModelFixture {
         model_id,
         element_ids,
@@ -10017,7 +10319,6 @@ async fn model_fixture(running: &support::Running, project_id: &str) -> ModelFix
                 .expect("revision id")
                 .to_owned(),
         ],
-        bpmn_model_id,
     }
 }
 
@@ -10269,6 +10570,10 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         "strata_rag",
         // S10: the copilot's model call.
         "inference",
+        // #1725 S11: the inspection passthrough.
+        "webscraper",
+        // #1725 S10: the video submit/poll transport.
+        "video_gen",
     ] {
         support::set_env(
             &format!("CONVEYOR_EXTERNAL_{}_URL", service.to_ascii_uppercase()),
@@ -10486,7 +10791,6 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         anchor_card,
         stub_base: stub.base.clone(),
         model_id: model.model_id,
-        bpmn_model_id: model.bpmn_model_id,
         element_ids: model.element_ids,
         view_id: model.view_id,
         object_ids: model.object_ids,

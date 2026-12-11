@@ -1,10 +1,10 @@
-// The Settings destination (S3): the four tabs — admin, inference, members and roles — as the
-// app reads them, each write behind its action sheet, and every state the server can return.
-// The tab is the pathname's last segment; `/settings` alone lands on admin.
+// The Settings destination (S3): the five tabs — admin, inference, members, roles and services —
+// as the app reads them, each write behind its action sheet, and every state the server can
+// return. The tab is the pathname's last segment; `/settings` alone lands on admin.
 
 import { el, clear } from "../dom.js";
 
-const TABS = ["admin", "inference", "members", "roles"];
+const TABS = ["admin", "inference", "members", "roles", "services"];
 
 /** @param {any} value @returns {any[]} */
 function rows(value) {
@@ -333,6 +333,49 @@ export async function render(ctx) {
     }
   }
 
+  async function loadServices() {
+    if (!ctx.hasAction("service_endpoint.list")) {
+      body.append(
+        el("div", { class: "panel" },
+          el("h2", { text: "Not yet live" }),
+          el("p", { class: "field-hint", text: "service_endpoint.list is not in this principal's manifest" }),
+        ),
+      );
+      return;
+    }
+    const page = (await ctx.api.invoke("service_endpoint.list", {})).output;
+    const services = rows(page?.items ?? page);
+    if (services.length > 0) {
+      body.append(
+        table(
+          "Service endpoints",
+          ["Service", "URL", "Credential", "Probe"],
+          services.map((row) => [
+            text(row, "service"),
+            text(row, "url"),
+            text(row, "credential_present"),
+            ctx.hasAction("service_endpoint.test")
+              ? button("service_endpoint.test", "Test", { service: row.service })
+              : el("span", { class: "field-hint", text: "—" }),
+          ]),
+          "settings-services",
+        ),
+      );
+    } else {
+      body.append(
+        el("div", { class: "empty" },
+          el("p", { text: "No service endpoint registered. This is the empty state, not an error." }),
+        ),
+      );
+    }
+    if (ctx.hasAction("service_endpoint.set")) {
+      actions.append(button("service_endpoint.set", "Register an endpoint"));
+    }
+    if (ctx.hasAction("service_endpoint.delete")) {
+      actions.append(button("service_endpoint.delete", "Remove the endpoint"));
+    }
+  }
+
   async function load() {
     status.textContent = "Loading settings…";
     clear(actions);
@@ -341,6 +384,7 @@ export async function render(ctx) {
       if (tab === "inference") await loadInference();
       else if (tab === "members") await loadMembers();
       else if (tab === "roles") await loadRoles();
+      else if (tab === "services") await loadServices();
       else await loadAdmin();
       status.textContent = "";
     } catch (error) {

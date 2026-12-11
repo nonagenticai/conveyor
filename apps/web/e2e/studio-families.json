@@ -1,0 +1,158 @@
+{
+  "schema": "studio-families/v1",
+  "source": "docs/plans/08-W2V-GAP-REGISTER.md \u00a71 (measured coverage) and \u00a72 (the ten gaps), measured 2026-12-08",
+  "notes": [
+    "Every family carries exactly one disposition: pane (a /studio/<slug> route that must be in the studio PANES), owner (a GitHub issue #N, an unowned unit U#, or main for a capability the register measures as implemented on main with no owning unit), or deployment (a deployment-configuration disposition with no code unit).",
+    "The list is checked, not scraped: a register edit updates this file in the same PR, and the sweep in studio-families.ts then proves no family is left without a disposition."
+  ],
+  "families": [
+    {
+      "family": "Runs lifecycle (cancel/resume/nudge/retry, pause/checkpoints, regenerate, SSE events)",
+      "register": "\u00a71 runs lifecycle",
+      "owner": "main"
+    },
+    {
+      "family": "Storyboard panels, scenes, versions and draft-from-brief",
+      "register": "\u00a71 storyboard panels, scenes, versions, draft-from-brief",
+      "owner": "#1804"
+    },
+    {
+      "family": "Voice preview (speech synthesis)",
+      "register": "\u00a71 voice preview",
+      "pane": "/studio/voice"
+    },
+    {
+      "family": "Narration track and per-line voice-over",
+      "register": "\u00a71 narration track, per-line VO",
+      "owner": "#1804",
+      "note": "the storyboard per-line VO surface; the voice pane synthesises the speech"
+    },
+    {
+      "family": "Transcription",
+      "register": "\u00a73 U1 nearest capability (transcribe/storyboard text)",
+      "pane": "/studio/transcribe"
+    },
+    {
+      "family": "Public (unauthenticated) browser recording",
+      "register": "\u00a71 public (unauthenticated) recording",
+      "pane": "/studio/record"
+    },
+    {
+      "family": "Gherkin runner",
+      "register": "\u00a71 Gherkin runner",
+      "pane": "/studio/record"
+    },
+    {
+      "family": "HTML render",
+      "register": "\u00a71 HTML render",
+      "owner": "main"
+    },
+    {
+      "family": "Compile, concat, thumbnail and probe",
+      "register": "\u00a71 compile / concat / thumbnail / probe",
+      "pane": "/studio/video"
+    },
+    {
+      "family": "Video/audio measurement and OCR",
+      "register": "\u00a71 video/audio measurement, OCR",
+      "owner": "main"
+    },
+    {
+      "family": "Deck rendering",
+      "register": "\u00a71 deck rendering",
+      "pane": "/studio/decks"
+    },
+    {
+      "family": "Web design and redesign",
+      "register": "\u00a71 web design / redesign",
+      "pane": "/studio/design"
+    },
+    {
+      "family": "Site/brand/content analysis, report, inspect and assess",
+      "register": "\u00a71 site/brand/content analysis, report, inspect, assess",
+      "owner": "#1725"
+    },
+    {
+      "family": "Production family produce.*",
+      "register": "\u00a71 production family produce.*",
+      "owner": "#1725"
+    },
+    {
+      "family": "Usage/metering, tenant admin and members/roles",
+      "register": "\u00a71 usage/metering, tenant admin, members/roles",
+      "owner": "main"
+    },
+    {
+      "family": "Provider slots and BYO provider keys",
+      "register": "\u00a71 provider slots / BYO provider keys",
+      "owner": "#1725",
+      "note": "the row's ref names issue/1725 for the provider surface"
+    },
+    {
+      "family": "YouTube publish, OAuth and channel",
+      "register": "\u00a71 YouTube publish / OAuth / channel",
+      "owner": "main"
+    },
+    {
+      "family": "Studio UI shell",
+      "register": "\u00a71 studio UI shell",
+      "owner": "#1814"
+    },
+    {
+      "family": "Multi-track timeline editor (trim/split/ripple/undo)",
+      "register": "\u00a72 gap 1",
+      "owner": "#1749"
+    },
+    {
+      "family": "Captions/subtitles (timing, burn-in/overlay, SRT/VTT)",
+      "register": "\u00a72 gap 2",
+      "pane": "/studio/captions",
+      "note": "the pane is #1823's; the media.captions pipeline is #1819 (U1)"
+    },
+    {
+      "family": "Authenticated browser recording",
+      "register": "\u00a72 gap 3",
+      "owner": "#1802"
+    },
+    {
+      "family": "Music library, audio bed/mix and ducking",
+      "register": "\u00a72 gap 4",
+      "pane": "/studio/music",
+      "note": "the library, the run's bed and the ducked compile are #1820's (U2)"
+    },
+    {
+      "family": "Review inbox (needs-review queue, dismiss, 24 h reminder)",
+      "register": "\u00a72 gap 5",
+      "owner": "#1821"
+    },
+    {
+      "family": "Timecoded annotations on run stages (CRUD, open to applied/dismissed)",
+      "register": "\u00a72 gap 6",
+      "owner": "#1822",
+      "note": "the planned panel is #1823's on /studio/video; the working annotations.* actions are #1822 (U4)"
+    },
+    {
+      "family": "Storyboard branches and three-way merge (root/sibling)",
+      "register": "\u00a72 gap 7",
+      "owner": "#2064",
+      "note": "the actions are #1953; the screen is #2064 P7 on the storyboard screen (not a studio pane)"
+    },
+    {
+      "family": "App-review flow (mobile capture, assess, report)",
+      "register": "\u00a72 gap 8",
+      "owner": "#1992",
+      "note": "composes analyse.* and produce.* (#1725); no device-level inspector"
+    },
+    {
+      "family": "Course assembly executor",
+      "register": "\u00a72 gap 9",
+      "pane": "/studio/blueprints",
+      "note": "produce.run compiles a blueprint into a published workflow and starts a run (#2064 P5); the pane is P6"
+    },
+    {
+      "family": "Generated-video live leg",
+      "register": "\u00a72 gap 10",
+      "deployment": "video_gen endpoint (M5T S10); no code unit"
+    }
+  ]
+}

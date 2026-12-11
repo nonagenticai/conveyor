@@ -19,17 +19,18 @@ on:
       - "docs/design/**"
       - "docs/decisions/**"
       - "docs/evidence/**"
-      # #1675 re-audit: every script the publish executes, not only design-pack.sh. --data
-      # materialises the ref (build-design-pack.sh -> fetch-design-pack.sh), builds the source
-      # half, then runs board.py and the check-*.py checks; the publish commit is built by
-      # build-design-pack-ref.sh and the control snapshot written by control_snapshot.py. A
-      # change to any of them changes what the publish writes, so any of them must trigger it.
-      - "scripts/ci/*design-pack*.sh"
-      - "scripts/ci/*design-pack*.py"
-      - "scripts/ci/control_snapshot.py"
-      - "scripts/ci/board.py"
-      - "scripts/ci/check-*.py"
-      - "scripts/ci/tests/*.sh"
+      # #2028: the filter is the build's inputs, not a hand-typed subset. The publish runs
+      # scripts/ci/design-pack.sh --data (the check list), build-design-pack.sh (which reads
+      # scripts/templates/ and the seed), fetch-design-pack.sh, build-design-pack-ref.sh and
+      # control_snapshot.py (with its local imports); a change to any of them changes what the
+      # publish writes, so all of scripts/ and seed/ trigger it. A superset costs one run; a
+      # missing entry silently publishes a stale pack.
+      - "scripts/**"
+      - "seed/**"
+  # #2028: a path filter can still miss an input no token names (a generated file, or a ref moved
+  # by another writer); the daily run republishes from main regardless.
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
 
 # Never cancel a publish: a force-update of the ref is atomic, and a mid-flight cancel would
@@ -63,7 +64,7 @@ jobs:
           fetch-depth: 2
       - name: mint the ci-bot App token (the machine-refs ruleset bypasses only this app)
         id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
           # secrets by design (no environment holds them); these two publish jobs are their only

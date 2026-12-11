@@ -10,8 +10,12 @@ publish.workspace = true
 [dependencies]
 conveyor-actions-derive = { path = "../actions-derive" }
 conveyor-auth = { path = "../auth" }
+# #1721 (B09): the blog content contract's one parser, vocabulary and contract check.
+conveyor-blog = { path = "../blog" }
 # #161 P3: `decks.render` renders the deck model; the action layer holds no OOXML writer.
 conveyor-deck = { path = "../deck" }
+# #1976 DS4: `decks.animate` composes the deterministic motion pages and the media jobs.
+conveyor-motion = { path = "../motion" }
 # #366: `sheets.export` and `sheets.import` — the workbook model, its writer and its reader.
 conveyor-sheets = { path = "../sheets" }
 conveyor-domain = { path = "../domain" }
@@ -28,7 +32,6 @@ conveyor-workflow = { path = "../workflow" }
 # `analyse.site` calls the analysis library (ADR 0007 §5). The edge is one-way and the library
 # is pure, so this adds no transport, no connection and no clock to the action surface.
 conveyor-analysis = { path = "../analysis" }
-conveyor-blog = { path = "../blog" }
 # The three exchange actions (S08 B2) call the pure renderer; CONTRACT §1 records the edge.
 conveyor-render = { path = "../render" }
 conveyor-store = { path = "../store" }

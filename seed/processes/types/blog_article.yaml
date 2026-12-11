@@ -102,7 +102,7 @@ processes:
     title: Blog article — doing
     outputs: []
     steps:
-      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: readying}}
+      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: readying, brief_document_id: "{{run.inputs.brief_document_id}}"}}
       - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: doing}}
       - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: inspecting}}
       - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: blog_article, sop: blog_article.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: releasing}}

@@ -138,6 +138,10 @@ pub struct State {
     pub artefacts: Option<Artefacts>,
     /// The last artefact-download refusal or success, verbatim.
     pub download_outcome: Option<String>,
+    /// The storyboard review's last outcome: the server refusal verbatim, or a short success
+    /// line. Painted in place (like the write's), so a refusal never rebuilds the panel and
+    /// never clears the typed voice-over values.
+    pub storyboard_outcome: Option<String>,
     /// The open board action (a card/lane sheet or the move picker).
     pub board: Option<BoardAction>,
     /// The board's live topic, when the open screen subscribes.
@@ -150,6 +154,8 @@ pub struct State {
     pub seen_frames: u32,
     /// The manifest length the reads were fetched against (a sign-in reloads them).
     pub manifest_len: usize,
+    session_key: Option<(String, String)>,
+    read_request: u64,
 }
 
 thread_local! {
@@ -166,12 +172,15 @@ impl State {
             console: None,
             artefacts: None,
             download_outcome: None,
+            storyboard_outcome: None,
             board: None,
             live_topic: None,
             writes: 0,
             subscribed: None,
             seen_frames: 0,
             manifest_len: 0,
+            session_key: None,
+            read_request: 0,
         }
     }
 }
@@ -186,7 +195,7 @@ pub fn revision() -> u64 {
     with(|state| state.revision)
 }
 
-fn touch() {
+pub(super) fn touch() {
     with(|state| state.revision += 1);
 }
 
@@ -200,12 +209,30 @@ pub fn manifest_len() -> usize {
     with(|state| state.manifest_len)
 }
 
+pub fn session_changed() -> bool {
+    let session = runtime::session_key();
+    with(|state| state.session_key != session)
+}
+
 /// The open screen's catalog row.
 pub fn open_spec() -> Option<ScreenSpec> {
     with(|state| state.open.as_ref().map(|open| open.spec.clone()))
 }
 
 /// One read block's current state.
+/// Whether every read on the open screen has left the in-flight state. The panel's content is
+/// laid out only then, so the ScrollArea's offset is a real offset and not a clamp against an
+/// empty table — a rebuild that lands mid-load would preserve the clamp, not the player's
+/// scroll.
+pub fn reads_settled() -> bool {
+    with(|state| {
+        !state
+            .reads
+            .iter()
+            .any(|read| matches!(read, ReadStatus::Loading))
+    })
+}
+
 pub fn read_status(index: usize) -> ReadStatus {
     with(|state| state.reads.get(index).cloned().unwrap_or(ReadStatus::Idle))
 }
@@ -228,6 +255,8 @@ pub fn open(path: &str) -> bool {
         return false;
     };
     let reads = spec.read_specs();
+    let session = runtime::session_key();
+    super::meetings::panel::reset();
     let generation = with(|state| {
         state.revision += 1;
         state.reads = vec![ReadStatus::Idle; reads.len()];
@@ -235,8 +264,10 @@ pub fn open(path: &str) -> bool {
         state.console = None;
         state.artefacts = None;
         state.download_outcome = None;
+        state.storyboard_outcome = None;
         state.board = None;
         state.live_topic = None;
+        state.session_key = session;
         state.subscribed = None;
         state.open = Some(Open {
             path: path.to_string(),
@@ -271,6 +302,7 @@ pub fn open(path: &str) -> bool {
 
 /// Closes the screen (Back, Esc or a new room selection).
 pub fn close() {
+    super::meetings::panel::reset();
     with(|state| {
         state.open = None;
         state.reads.clear();
@@ -278,6 +310,7 @@ pub fn close() {
         state.console = None;
         state.artefacts = None;
         state.download_outcome = None;
+        state.storyboard_outcome = None;
         state.board = None;
         state.live_topic = None;
         state.subscribed = None;
@@ -295,11 +328,15 @@ fn stale(generation: u64) -> bool {
     })
 }
 
-fn set_read(generation: u64, index: usize, status: ReadStatus) {
+fn set_read(generation: u64, request: u64, index: usize, status: ReadStatus) {
+    let session = runtime::session_key();
     let changed = with(|state| {
         // The generation guard, checked inside this borrow: a read from a screen the player
         // has left never lands on the one they are on.
-        if state.open.as_ref().map(|open| open.generation) != Some(generation) {
+        if state.open.as_ref().map(|open| open.generation) != Some(generation)
+            || state.read_request != request
+            || state.session_key != session
+        {
             return false;
         }
         if let Some(slot) = state.reads.get_mut(index) {
@@ -327,20 +364,23 @@ pub fn load_reads(generation: u64) {
         return;
     };
     let manifest_len = runtime::manifest_len();
-    with(|state| {
+    let request = with(|state| {
+        state.read_request += 1;
         state.manifest_len = manifest_len;
         state.reads = vec![ReadStatus::Idle; specs.len()];
         state.revision += 1;
+        state.read_request
     });
     spawn_local(async move {
         let mut outputs: Vec<Option<Value>> = vec![None; specs.len()];
         for (index, spec) in specs.iter().enumerate() {
-            if stale(generation) {
+            if stale(generation) || with(|state| state.read_request) != request || session_changed()
+            {
                 return;
             }
             let result = if spec.is_action() {
                 if !runtime::granted(&spec.action) {
-                    set_read(generation, index, ReadStatus::Denied);
+                    set_read(generation, request, index, ReadStatus::Denied);
                     continue;
                 }
                 let borrowed: Vec<Option<&Value>> =
@@ -348,6 +388,7 @@ pub fn load_reads(generation: u64) {
                 let Some(input) = screens::resolve_input(&spec.input, &params, &borrowed) else {
                     set_read(
                         generation,
+                        request,
                         index,
                         ReadStatus::Failed(
                             "this read's input depends on a record above that did not load"
@@ -356,7 +397,7 @@ pub fn load_reads(generation: u64) {
                     );
                     continue;
                 };
-                set_read(generation, index, ReadStatus::Loading);
+                set_read(generation, request, index, ReadStatus::Loading);
                 runtime::invoke_action(&spec.action, input, None, None).await
             } else {
                 let path = spec
@@ -366,6 +407,7 @@ pub fn load_reads(generation: u64) {
                 let Some(path) = path else {
                     set_read(
                         generation,
+                        request,
                         index,
                         ReadStatus::Failed(
                             "this read's path parameter is not in the link".to_string(),
@@ -373,15 +415,22 @@ pub fn load_reads(generation: u64) {
                     );
                     continue;
                 };
-                set_read(generation, index, ReadStatus::Loading);
+                set_read(generation, request, index, ReadStatus::Loading);
                 runtime::get_json(&path).await
             };
             match result {
                 Ok(value) => {
                     outputs[index] = Some(value.clone());
-                    set_read(generation, index, ReadStatus::Ready(value));
+                    set_read(generation, request, index, ReadStatus::Ready(value));
                 }
-                Err(problem) => set_read(generation, index, ReadStatus::Failed(problem.text())),
+                Err(problem) => {
+                    set_read(
+                        generation,
+                        request,
+                        index,
+                        ReadStatus::Failed(problem.text()),
+                    );
+                }
             }
         }
     });
@@ -392,6 +441,7 @@ pub fn refetch() {
     let generation = with(|state| state.open.as_ref().map(|open| open.generation));
     if let Some(generation) = generation {
         load_reads(generation);
+        super::meetings::panel::refresh();
     }
 }
 
@@ -616,6 +666,32 @@ pub fn write_outcome() -> Option<String> {
 
 // ── the board ────────────────────────────────────────────────────────────────────────────
 
+/// The input the game fills before the player types: the row's own id, then every ActionSpec
+/// mapping (input field ← row field), then the autofill constants — `$principal` resolving to
+/// the signed-in principal, so convening a meeting never asks for an identifier.
+fn initial_prefill(spec: &ActionSpec, row: &Value, row_id: &str) -> Value {
+    let mut input = json!({ "id": row_id });
+    let Some(map) = input.as_object_mut() else {
+        return input;
+    };
+    for (input_field, row_field) in &spec.prefill_from_row {
+        if let Some(value) = row.get(row_field) {
+            map.insert(input_field.clone(), value.clone());
+        }
+    }
+    for (input_field, value) in &spec.autofill {
+        let resolved = if value == "$principal" {
+            runtime::with(|rt| rt.principal_id().map(str::to_owned)).unwrap_or_default()
+        } else {
+            value.clone()
+        };
+        if !resolved.is_empty() {
+            map.insert(input_field.clone(), json!(resolved));
+        }
+    }
+    input
+}
+
 /// Opens a card's or lane's action: the lane picker for a move, the schema sheet otherwise.
 pub fn board_action(spec: &ActionSpec, row: &Value) {
     if !runtime::granted(&spec.action) {
@@ -635,7 +711,7 @@ pub fn board_action(spec: &ActionSpec, row: &Value) {
             move_to: spec.move_to.clone(),
             destructive: spec.destructive,
             if_match,
-            prefill: json!({ "id": row_id }),
+            prefill: initial_prefill(spec, row, &row_id),
             form: action_form(&spec.action),
         });
         state.revision += 1;
@@ -1084,6 +1160,14 @@ pub fn snapshot() -> Value {
                 "fields": fields,
             })
         });
+        // The console carries the same describe-driven form as the write, so it publishes the same
+        // field list. Without it a caller sees an action it is asked to fill in and no way to know
+        // which fields that is.
+        let console_fields = state
+            .console
+            .as_ref()
+            .map(fields_snapshot)
+            .unwrap_or_default();
         let console = state.console.as_ref().map(|form| {
             json!({
                 "action": form.action,
@@ -1091,6 +1175,7 @@ pub fn snapshot() -> Value {
                 "destructive": form.destructive,
                 "attempts": form.attempts,
                 "outcome": form.outcome,
+                "fields": console_fields,
             })
         });
         let board = state.open.as_ref().and_then(|open| {

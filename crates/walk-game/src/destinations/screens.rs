@@ -48,6 +48,11 @@ pub struct ReadSpec {
     /// The table's columns (empty renders a JSON line instead of a table).
     #[serde(default)]
     pub columns: Vec<Column>,
+    /// The route a row opens when it names a record (`/card/:card_id`). The row's own `id`
+    /// fills the template's single parameter; a template with more than one is never offered,
+    /// because guessing which value fills which slot draws a link that lands somewhere wrong.
+    #[serde(default)]
+    pub row_route: Option<String>,
 }
 
 impl ReadSpec {
@@ -55,6 +60,27 @@ impl ReadSpec {
     pub fn is_action(&self) -> bool {
         !self.action.is_empty()
     }
+}
+
+/// The route a table row opens, or `None` when the row must stay plain.
+///
+/// The row's `id` fills the template's one parameter. A template with two parameters is refused
+/// rather than guessed: `/evals/:eval_id/:tab` cannot be filled from a single id, and a link that
+/// lands on the wrong record is worse than a row that does nothing.
+pub fn row_route_for(template: &str, row: &Value) -> Option<String> {
+    let params: Vec<&str> = template
+        .split('/')
+        .filter(|segment| segment.starts_with(':'))
+        .map(|segment| &segment[1..])
+        .collect();
+    if params.len() != 1 {
+        return None;
+    }
+    let id = row_id(row);
+    if id.is_empty() {
+        return None;
+    }
+    Some(template.replace(&format!(":{}", params[0]), &id))
 }
 
 /// Substitutes `$name` placeholders in a literal GET path; `None` when one is unresolvable.
@@ -122,6 +148,16 @@ pub struct ActionSpec {
     /// A move: the input field the player picks a lane for (`list_id`); no schema sheet.
     #[serde(default)]
     pub move_to: Option<String>,
+    /// Input fields filled from the row instead of typed: (input field, row field) pairs.
+    /// `meetings.schedule` maps `list_id ← id` — the lane's own id is the meeting's list, so
+    /// the player never types an identifier.
+    #[serde(default)]
+    pub prefill_from_row: Vec<(String, String)>,
+    /// Input values the game fills and the player never types: constants, plus `$principal`,
+    /// resolved to the signed-in principal when the form is built. Convening a meeting names
+    /// the player as convener without a UUID anywhere in sight.
+    #[serde(default)]
+    pub autofill: Vec<(String, String)>,
 }
 
 impl ActionSpec {
@@ -486,6 +522,33 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn a_row_route_fills_its_one_parameter_from_the_rows_id() {
+        let row = json!({ "id": "abc-123", "name": "a card" });
+        assert_eq!(
+            row_route_for("/card/:card_id", &row).as_deref(),
+            Some("/card/abc-123")
+        );
+        assert_eq!(
+            row_route_for("/meetings/:id", &row).as_deref(),
+            Some("/meetings/abc-123")
+        );
+    }
+
+    #[test]
+    fn a_row_route_is_refused_rather_than_guessed() {
+        let row = json!({ "id": "abc-123" });
+        // Two parameters: one id cannot fill both, so the row stays plain.
+        assert_eq!(row_route_for("/evals/:eval_id/:tab", &row), None);
+        // A row with no id has nothing to route to.
+        assert_eq!(
+            row_route_for("/card/:card_id", &json!({ "name": "no id" })),
+            None
+        );
+        // A row whose id is empty is the same as no row.
+        assert_eq!(row_route_for("/card/:card_id", &json!({ "id": "" })), None);
+    }
+
+    #[test]
     fn the_legacy_rows_keep_parsing_unchanged() {
         // A v1 row carries reads and one write and no sections: the v2 model must not move it.
         let screens = load();
@@ -541,11 +604,11 @@ mod tests {
     #[test]
     fn the_catalog_carries_every_census_route_once() {
         let screens = load();
-        assert_eq!(screens.len(), 65, "one screen per census route");
+        assert_eq!(screens.len(), 66, "one screen per census route");
         let mut paths: Vec<&str> = screens.iter().map(|screen| screen.path.as_str()).collect();
         paths.sort_unstable();
         paths.dedup();
-        assert_eq!(paths.len(), 65, "every path appears once");
+        assert_eq!(paths.len(), 66, "every path appears once");
     }
 
     #[test]

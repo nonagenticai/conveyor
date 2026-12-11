@@ -122,9 +122,9 @@ pub const NAV: &[Group] = &[
                 Gate::Action("roles.policy_get"),
             ),
             gated(
-                "Inference endpoint",
-                "/settings/inference",
-                Gate::Action("inference_endpoint.set"),
+                "Services",
+                "/settings/services",
+                Gate::Any(&["service_endpoint.list", "service_endpoint.set"]),
             ),
         ],
     },
@@ -150,6 +150,7 @@ pub const NAV: &[Group] = &[
                 Gate::Any(&[
                     "produce.speech",
                     "media.transcribe",
+                    "media.captions",
                     "music.register",
                     "music.list",
                     "music.attach",
@@ -161,6 +162,7 @@ pub const NAV: &[Group] = &[
                     "media.compile_video",
                     "media.thumbnail",
                     "media.probe_video",
+                    "review.inbox",
                 ]),
             ),
         ],

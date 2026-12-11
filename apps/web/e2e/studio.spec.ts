@@ -1,5 +1,13 @@
-import { expect, test, type APIRequestContext } from "./fixture";
+import { execFileSync } from "node:child_process";
+
+import { expect, test, type APIRequestContext, type Page } from "./fixture";
 import { activateJob, createActiveBinding, createBoardCard, invoke } from "./helpers";
+import families from "./studio-families.json" with { type: "json" };
+import { sweepFamilies, type Family } from "./studio-families";
+
+/** The e2e database the local harness and CI publish; the presence fixture's own seam. */
+const PG_URL =
+  process.env.E2E_PG_URL ?? "postgres://postgres:postgres@127.0.0.1:55432/conveyor_e2e";
 
 /** A tiny mono PCM WAV, so the transcriber is handed a real audio document, not a title. */
 function silentWav(samples = 800): Buffer {
@@ -26,6 +34,19 @@ let sequence = 0;
 function unique(prefix: string): string {
   sequence += 1;
   return `${prefix} ${Date.now()}-${sequence}`;
+}
+
+/** Remove actions from `GET /api/actions`: the manifest the console renders from
+ * (permission-absent.spec.ts's helper). The server still grants them; the pane must not see
+ * them. Action responses are never mocked here. */
+async function hideActions(page: Page, names: string[]): Promise<void> {
+  const hidden = new Set(names);
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    body.actions = (body.actions ?? []).filter((entry) => !hidden.has(entry.name));
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
 }
 
 type Binding = { id: string; release_hash: string };
@@ -79,15 +100,17 @@ async function binding(request: APIRequestContext): Promise<Binding> {
 
 // The /studio route family: the overview and its tab list, then one pane per tool. Every pane
 // runs the registered action and renders its real output; an absent action or an unconfigured
-// service is named, never simulated. Nothing here is route-mocked, and no fixture row is seeded.
+// service is named, never simulated. No action response is mocked: the only route filter is
+// `hideActions`, which removes a grant from the /api/actions manifest (permission-absent.spec.ts's
+// mechanism) to produce a role without it — the server still grants the action.
 //
 // No runtime `test.skip` in this file. A missing precondition fails with a message naming it, so
 // a pane that silently disappears can never turn a case green.
 
 // `root` is a testid that only renders when the pane's action is in the manifest. Only voice,
-// transcribe, music and design carry a `studio-<slug>` root testid; record, decks and video
-// identify their form by their first control. `planned` is the exact <h2> the Planned component
-// renders when the action is absent.
+// transcribe, captions, music, design and reviews carry a `studio-<slug>` root testid; record,
+// decks and video identify their form by their first control. `planned` is the exact <h2> the
+// Planned component renders when the action is absent.
 const PANES = [
   {
     slug: "voice",
@@ -100,6 +123,12 @@ const PANES = [
     label: "Transcript",
     root: "studio-transcribe",
     planned: "Transcription is planned",
+  },
+  {
+    slug: "captions",
+    label: "Captions",
+    root: "studio-captions",
+    planned: "Captions are not in this role's manifest",
   },
   {
     slug: "music",
@@ -131,11 +160,51 @@ const PANES = [
     root: "studio-video-kind",
     planned: "Video is planned",
   },
+  {
+    slug: "reviews",
+    label: "Reviews",
+    root: "studio-reviews",
+    planned: "Reviews is planned",
+  },
+  {
+    slug: "blueprints",
+    label: "Blueprints",
+    root: "studio-blueprints",
+    planned: "Blueprints are not in this role's manifest",
+  },
 ] as const;
 
 const STATE = /^(granted|not in this role's manifest)$/;
 
-test("@verify=studio-shell-1 the overview lists all seven panes, their grant state and the tab bar", async ({ page }) => {
+// The completeness sweep (#1823 P3): every w2v content family the gap register §1/§2 names is
+// either a pane in this file's PANES, another unit's, or a deployment disposition. The checked
+// list is studio-families.json; a register edit updates that file in the same PR, so a family
+// with no pane and no owner cannot land silently.
+const STUDIO_ROUTES = PANES.map(({ slug }) => `/studio/${slug}`);
+
+test("@verify=studio-families-1 every w2v family is a pane or another unit's", () => {
+  const result = sweepFamilies(families.families as Family[], STUDIO_ROUTES);
+  expect(
+    result.problems,
+    `every register family must be a studio pane, an owning unit or a deployment disposition:\n${result.problems.join("\n")}`,
+  ).toEqual([]);
+  expect(result.ok, "a family with no disposition must fail the sweep").toBe(true);
+});
+
+test("@verify=studio-families-2 the sweep fails on an unassigned family", () => {
+  const unassigned: Family = {
+    family: "An unowned w2v family",
+    register: "§3 P3.2 fixture, not a real family",
+  };
+  const result = sweepFamilies([...(families.families as Family[]), unassigned], STUDIO_ROUTES);
+  expect(result.ok, "the sweep accepted a family with no disposition").toBe(false);
+  expect(
+    result.problems.join("\n"),
+    "the failure names the unassigned family",
+  ).toContain(unassigned.family);
+});
+
+test("@verify=studio-shell-1 the overview lists every pane, their grant state and the tab bar", async ({ page }) => {
   await page.goto("/studio");
   await expect(page.getByRole("heading", { name: "Content studio" })).toBeVisible();
 
@@ -316,6 +385,77 @@ test("@verify=studio-asr-1 @verify=studio-asr-2 the transcribe pane picks a stor
   await expect(text).toBeHidden();
 });
 
+test("@verify=studio-captions-1 the captions pane is a planned state naming media.captions", async ({ page }) => {
+  // A role whose manifest lacks the grant: media.captions stays registered server-side, but the
+  // console must not see it. No form, no submit and no request is drawn.
+  await hideActions(page, ["media.captions"]);
+  await page.goto("/studio/captions");
+
+  const panel = page.getByTestId("studio-captions-planned");
+  await expect(
+    panel,
+    "a manifest without media.captions must render the typed planned state",
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(panel.getByText(/media\.captions/), "the planned state names the action").toBeVisible();
+  await expect(page.getByTestId("studio-captions-submit")).toBeHidden();
+  await expect(page.getByTestId("studio-captions-audio")).toBeHidden();
+  await expect(page.getByTestId("studio-captions-document")).toBeHidden();
+  await expect(page.getByTestId("studio-captions")).toBeHidden();
+});
+
+test("@verify=studio-captions-2 the captions pane renders media.captions once granted", async ({ page, request }) => {
+  // A real audio document in the tenant: the picker is only a picker if it has something to
+  // select, and the action is only exercised if a document actually reaches it.
+  const title = `studio captions ${Date.now()}`;
+  await invoke(request, "documents.create", {
+    title,
+    content_type: "audio/wav",
+    content_base64: silentWav().toString("base64"),
+  });
+
+  await page.goto("/studio/captions");
+  const pane = page.getByTestId("studio-captions");
+  await expect(
+    pane,
+    "media.captions must be granted to dev:alice; the pane shows only its planned state",
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Captions are not in this role's manifest")).toBeHidden();
+
+  const picker = page.getByTestId("studio-captions-audio");
+  const option = picker.locator("option", { hasText: title });
+  await expect(option, "the just-created audio document is listed").toHaveCount(1);
+  const id = await option.getAttribute("value");
+  expect(id, "the option carries the document id").toBeTruthy();
+  await picker.selectOption(id!);
+
+  // The form is complete as drawn: the shot plan is prefilled and the format defaults to SRT.
+  await expect(page.getByTestId("studio-captions-shots")).not.toHaveValue("");
+  await expect(page.getByTestId("studio-captions-format")).toHaveValue("srt");
+  const submit = page.getByTestId("studio-captions-submit");
+  await expect(submit, "the submit is enabled once the document is chosen").toBeEnabled();
+  await submit.click();
+
+  const notice = page.getByTestId("studio-captions-notice");
+  const document = page.getByTestId("studio-captions-document");
+  await expect(notice.or(document).first()).toBeVisible({ timeout: 30_000 });
+  if (await document.isVisible()) {
+    // A configured host heard speech: the export is read back through documents.get — its
+    // inline text or its savable bytes — and a document is never assumed.
+    await expect(notice).toBeHidden();
+    await expect(
+      page.getByTestId("studio-captions-text").or(page.getByTestId("studio-captions-save")).first(),
+      "the stored export is readable through the document read path",
+    ).toBeVisible();
+  } else {
+    // No ASR host or no sealed licence (and a silent WAV carries no speech): the server's own
+    // refusal is shown verbatim and no export document is fabricated.
+    await expect(notice).toContainText(
+      /no base URL is configured|sealed "licence\.token"|no segment carrying speech text/i,
+    );
+    await expect(document).toBeHidden();
+  }
+});
+
 test("@verify=studio-record-1 the record pane rejects a non-URL client-side", async ({ page }) => {
   await page.goto("/studio/record");
   const url = page.getByTestId("studio-record-url");
@@ -379,7 +519,7 @@ test("@verify=studio-video-1 @verify=studio-video-2 the video pane shows the kin
   ).toHaveCount(0);
 });
 
-test("@verify=studio-shell-2 an unknown studio pane is a named planned state", async ({ page }) => {
+test("an unknown studio pane is a named planned state", async ({ page }) => {
   await page.goto("/studio/not-a-tool");
 
   await expect(
@@ -391,8 +531,8 @@ test("@verify=studio-shell-2 an unknown studio pane is a named planned state", a
     "an unknown slug names the pane it could not find",
   ).toBeVisible();
   await expect(
-    page.getByText(/voice, transcribe, music, record, design, decks and video/),
-    "the planned detail names the seven panes that do exist",
+    page.getByText(/voice, transcribe, captions, music, record, design, decks, video, reviews and blueprints/),
+    "the planned detail names the panes that do exist",
   ).toBeVisible();
 
   for (const { slug, root } of PANES) {
@@ -431,7 +571,7 @@ test("@verify=studio-shell-2 every pane deep link is either its form or a planne
   }
 });
 
-test("@verify=studio-shell-2 the overview grant state matches the deep link", async ({ page }) => {
+test("the overview grant state matches the deep link", async ({ page }) => {
   for (const { slug, label, root, planned } of PANES) {
     await page.goto("/studio");
     const row = page
@@ -458,6 +598,211 @@ test("@verify=studio-shell-2 the overview grant state matches the deep link", as
       ).toBeVisible();
     }
   }
+});
+
+// @verify=review-inbox-9 conveyor#1821 P5: the Studio Reviews pane lists the tenant's open review
+// items (run identity, requester, age) and dismisses one with a reason; an empty queue is the
+// pane's named empty state, never a fixture row. The queue is seeded through the backend's own
+// actions: a real run, then `review.request`; the pane itself adds no action.
+test("@verify=review-inbox-9 the reviews pane lists and dismisses an item", async ({
+  page,
+  request,
+}) => {
+  // Start from an empty open queue so the named empty state is a real assertion, not whatever
+  // an earlier spec left behind. `review.inbox` answers the Page envelope (or a bare array).
+  const existing = await invoke<{ items?: { id: string }[] } | { id: string }[]>(
+    request,
+    "review.inbox",
+    {},
+  );
+  for (const item of Array.isArray(existing) ? existing : (existing.items ?? [])) {
+    await invoke(request, "review.dismiss", {
+      item_id: item.id,
+      reason: "e2e: clean the review queue before the case",
+    });
+  }
+
+  // `review.request` refuses an unknown run, so seed a real one: a board card, then a plain run.
+  const fixture = await createBoardCard(request, `studio reviews ${Date.now()}`);
+  const run = await invoke<{ id: string }>(request, "runs.create", {
+    card_id: fixture.card.id,
+  });
+  await invoke(request, "review.request", { run_id: run.id });
+
+  await page.goto("/studio/reviews");
+  const pane = page.getByTestId("studio-reviews");
+  await expect(
+    pane,
+    "review.inbox must be granted to dev:alice; the pane shows only 'Reviews is planned'",
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Reviews is planned")).toBeHidden();
+
+  const row = pane.getByTestId("studio-review-item").filter({ hasText: run.id });
+  await expect(row, "the requested run is listed in the queue").toHaveCount(1);
+  // The row carries the run identity, the requester and the age — not just the run id.
+  await expect(row.locator("td").nth(1), "the row names the requester").not.toHaveText("");
+  await expect(row.locator("td").nth(2), "the row carries the item's age").not.toHaveText("");
+
+  // A dismissal without a reason is refused client-side; the item stays in the queue.
+  await row.getByTestId("studio-review-reason").fill("   ");
+  await row.getByTestId("studio-review-dismiss").click();
+  await expect(page.getByTestId("studio-reviews-notice")).toContainText(
+    "A reason is required",
+  );
+  await expect(row, "an empty reason must not remove the item").toHaveCount(1);
+
+  // A reason dismisses it: the item leaves the list, and the queue is the named empty state.
+  await row.getByTestId("studio-review-reason").fill("e2e: reviewed out of band");
+  await row.getByTestId("studio-review-dismiss").click();
+  await expect(page.getByTestId("studio-review-item")).toHaveCount(0, { timeout: 15_000 });
+  await expect(
+    page.getByText(/No review item is open in this tenant/),
+    "an empty queue renders its named empty state",
+  ).toBeVisible();
+});
+
+// @verify=studio-annotations-1 — #1822 ships the real annotation surface; the Planned state is the role that
+// does NOT hold the actions. The seam removes the grants from the console's manifest; the server
+// still grants them, so the panel must render the named planned state and nothing fabricated.
+test("@verify=studio-annotations-1 the annotations panel is a planned state naming annotations.create", async ({ page }) => {
+  await hideActions(page, ["annotations.list", "annotations.create", "annotations.dismiss"]);
+  await page.goto("/studio/video");
+  await expect(
+    page.getByTestId("studio-video-kind"),
+    "no media executor kind is granted to dev:alice; the result area never rendered",
+  ).toBeVisible({ timeout: 15_000 });
+
+  // The panel must be IN the result area, not merely in the pane: the locator is scoped to the
+  // artefacts/result section, so a panel rendered elsewhere fails this test.
+  const panel = page
+    .getByTestId("studio-video-artifacts")
+    .getByTestId("studio-annotations");
+  await expect(panel, "the video result area carries the annotations panel").toBeVisible();
+  await expect(panel.getByText("Annotations are planned", { exact: true })).toBeVisible();
+  await expect(
+    panel.getByText(/annotations\.create/),
+    "the planned panel names the action it waits on",
+  ).toBeVisible();
+  // No fabricated surface: the panel holds no control and no annotation row.
+  await expect(panel.getByRole("button")).toHaveCount(0);
+  await expect(panel.locator("input, select, textarea, li, tr")).toHaveCount(0);
+});
+
+// @verify=studio-annotations-2 — the granted annotations surface: a caller creates one annotation on a video
+// result and the panel lists it with its author, timecode and open state. The stage fixture is
+// the suite's psql seam (annotation-8's); every call the panel drives is the real annotations.*.
+test("@verify=studio-annotations-2 the annotations panel creates and lists annotations once granted", async ({ page, request }) => {
+  const body = `e2e panel annotation ${Date.now()}`;
+  const stage = execFileSync(
+    "psql",
+    [
+      PG_URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-tAc",
+      `WITH t AS (SELECT id FROM tenant WHERE slug = 'dev-a'),
+            p AS (
+              INSERT INTO project (tenant_id, key, name)
+              VALUES ((SELECT id FROM t), 'E2E-P22', 'E2E P2.2 fixture')
+              ON CONFLICT (tenant_id, key) DO UPDATE SET name = EXCLUDED.name
+              RETURNING id
+            ),
+            r AS (
+              INSERT INTO run (tenant_id, project_id, status)
+              VALUES ((SELECT id FROM t), (SELECT id FROM p), 'succeeded')
+              RETURNING id
+            ),
+            s1 AS (
+              INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
+              SELECT (SELECT id FROM t), (SELECT id FROM r), 1, 'media.produce_video',
+                     'succeeded', '{}'::jsonb
+              RETURNING id
+            ),
+            s2 AS (
+              INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
+              SELECT (SELECT id FROM t), (SELECT id FROM r), 2, 'media.probe_video',
+                     'succeeded', '{"duration_seconds": 90.0}'::jsonb
+              RETURNING id
+            )
+       SELECT (SELECT id FROM s1);`,
+    ],
+    { encoding: "utf8" },
+  ).trim();
+
+  const created = await invoke<{ author_id: string }>(request, "annotations.create", {
+    run_step_id: stage,
+    body,
+    timecode_ms: 42500,
+  });
+
+  await page.goto(`/studio/video?step=${stage}`);
+  const panel = page
+    .getByTestId("studio-video-artifacts")
+    .getByTestId("studio-annotations");
+  await expect(panel, "the annotations panel sits inside the video result area").toBeVisible();
+  const row = panel.getByTestId("studio-annotations-list").getByTestId("studio-annotation");
+  await expect(row, "the created annotation is listed").toContainText(body);
+  await expect(row, "the row names the author").toContainText(created.author_id);
+  await expect(row, "the row carries the timecode").toContainText("42.5s");
+  await expect(row, "the row is in the open state").toContainText("open");
+});
+
+// @verify=annotation-8 — the video pane lists one open annotation on the stage the operator
+// names, dismisses it with a reason, and renders the named empty state once nothing is open.
+// The run stage and its probe result are inserted through the suite's superuser seam (the
+// presence fixture's); every action the panel drives is the real `annotations.*` surface.
+test("@verify=annotation-8 the video pane annotates and dismisses", async ({ page, request }) => {
+  const stage = execFileSync(
+    "psql",
+    [
+      PG_URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-tAc",
+      `WITH t AS (SELECT id FROM tenant WHERE slug = 'dev-a'),
+            p AS (
+              INSERT INTO project (tenant_id, key, name)
+              VALUES ((SELECT id FROM t), 'E2E-ANNOTATIONS', 'E2E annotations fixture')
+              ON CONFLICT (tenant_id, key) DO UPDATE SET name = EXCLUDED.name
+              RETURNING id
+            ),
+            r AS (
+              INSERT INTO run (tenant_id, project_id, status)
+              VALUES ((SELECT id FROM t), (SELECT id FROM p), 'succeeded')
+              RETURNING id
+            ),
+            s1 AS (
+              INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
+              SELECT (SELECT id FROM t), (SELECT id FROM r), 1, 'media.produce_video',
+                     'succeeded', '{}'::jsonb
+              RETURNING id
+            ),
+            s2 AS (
+              INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
+              SELECT (SELECT id FROM t), (SELECT id FROM r), 2, 'media.probe_video',
+                     'succeeded', '{"duration_seconds": 90.0}'::jsonb
+              RETURNING id
+            )
+       SELECT (SELECT id FROM s1);`,
+    ],
+    { encoding: "utf8" },
+  ).trim();
+
+  await invoke(request, "annotations.create", {
+    run_step_id: stage,
+    body: "the cut lands too early",
+    timecode_ms: 42500,
+  });
+
+  await page.goto(`/studio/video?step=${stage}`);
+  const list = page.getByTestId("studio-annotations-list");
+  await expect(list).toContainText("the cut lands too early");
+  await expect(list).toContainText("42.5s");
+
+  await page.getByTestId("studio-annotations-reason").fill("out of scope for this cut");
+  await page.getByRole("button", { name: "Dismiss" }).first().click();
+  await expect(page.getByTestId("studio-annotations-list")).toHaveCount(0);
+  await expect(page.getByTestId("studio-annotations-empty")).toBeVisible();
 });
 
 // @verify=music-library-7
@@ -549,4 +894,47 @@ test("the music pane registers and attaches a track", async ({ page, request }) 
   await expect(attached).toContainText(run.id.slice(0, 8));
   await expect(attached).toContainText(title);
   await expect(attached).toContainText(attestation);
+});
+
+// @verify=PRB.6.1 conveyor#2064: the console's Studio carries the blueprint catalogue pane, and
+// the pane lists the sixteen committed blueprints with their phases.
+test("@verify=PRB.6.1 the overview carries the Blueprints pane and it lists the sixteen blueprints", async ({
+  page,
+}) => {
+  await page.goto("/studio");
+  await expect(page.getByTestId("studio-tab-blueprints")).toBeVisible();
+
+  await page.goto("/studio/blueprints");
+  const pane = page.getByTestId("studio-blueprints");
+  await expect(
+    pane,
+    "produce.blueprints must be granted to dev:alice; the pane shows only its planned state",
+  ).toBeVisible();
+  await expect(pane.locator("article")).toHaveCount(16);
+  await expect(page.getByTestId("studio-blueprints-row-course")).toContainText("produce.script");
+  await expect(page.getByTestId("studio-blueprints-row-course")).toContainText("media.thumbnail");
+});
+
+// @verify=PRB.6.2 conveyor#2064: the pane starts a run from a blueprint and links to its detail.
+test("@verify=PRB.6.2 the blueprints pane starts a course run and links to its detail", async ({
+  page,
+  request,
+}) => {
+  const project = await invoke<{ id: string }>(request, "projects.create", {
+    title: unique("e2e blueprints"),
+  });
+
+  await page.goto("/studio/blueprints");
+  await page.getByTestId("studio-blueprints-project").fill(project.id);
+  await expect(
+    page.getByTestId("studio-blueprints-input-course"),
+    "the pane pre-fills one input per phase",
+  ).toHaveValue(/"outline"/);
+
+  await page.getByTestId("studio-blueprints-start-course").click();
+  const started = page.getByTestId("studio-blueprints-run");
+  await expect(started, "the pane reports the started run").toContainText("Run started", {
+    timeout: 30_000,
+  });
+  await expect(started.locator("a")).toHaveAttribute("href", /\/runs\//);
 });

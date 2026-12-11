@@ -1,0 +1,87 @@
+---
+name: issue-verify
+description: Prove a conveyor PR head actually meets its issue — the declared gate at the exact SHA, after a red run, the Definition-of-done gate, the independent verdict for live or gated parts, and the one bounded wait. Use after the work is on the branch and before `issue-deliver` merges it.
+---
+
+# issue-verify
+
+`issue-deliver` owns the GitHub mutations (branch, PR, merge). This card owns the judgement: what
+must be true before that merge is honest. The authority is `docs/plans/03-DELIVERY.md`.
+
+Load `bdd-delivery` for the DoR/DoD vocabulary and `rust-build` when a gate compiles Rust. When a
+gate refuses you, `conveyor-refusals` names the sanctioned route.
+
+## 1. The declared gate, at the exact head
+
+```bash
+cd .worktrees/issue-N && git rev-parse HEAD
+bash scripts/ci/gate-affected.sh
+```
+
+Dispatch `conveyor-gate` to run it when the gate is long or the log will be large: the card
+returns the command, the exit and the SHA, plus at most the first error block — the log never
+enters this context. Run it inline when the answer is already known to be short.
+
+- It is the diff-scoped pre-PR gate: clippy `--all-targets` on the affected crates, their tests
+  through `cargo-guard.py`, a changed constant's old value across the tests that still expect it,
+  the migration version collision against `origin/main`, the migration-ledger name check, the
+  stale-rlib retry. It **refuses a branch that does not include `origin/main`** (CI checks the
+  merge ref) and runs the design-pack data checks CI runs.
+- `gate.sh` is the full gate; the browser surfaces are `bash scripts/ci/design-pack.sh --surfaces`
+  (needs the pinned `playwright@1.62.1` in the checkout; CI always runs them).
+- Docs/skills: `git diff --check`, every relative Markdown link resolves, and
+  `python3 scripts/check-skills.py --check` when a skill or agent changed.
+- Paste command, result and SHA. **The PR does not open until this exits 0.**
+- Exit **75** with `GATE BUSY: both build slots held; waited Ns` is not a failing gate: the
+  shared build queue was saturated for the bound (`CARGO_GUARD_TIMEOUT`, default 600 s). Do not
+  retry in a loop — hand off, or wait on a condition, and report the bound you waited.
+
+## 2. After a red run
+
+- Check `main` first: if main is red on the same job, this issue is the messenger — record it, do
+  not "fix" someone else's red.
+- Otherwise **run the exact failing test locally through `cargo-guard.py` first**. Never push a fix
+  for a red test you have not run. Then push the same branch — a second run is legitimate.
+- Red twice → `status:blocked`, a plain `Blocker: #N` line, an owned dated register row or coach
+  card — then the handoff. Stop pushing.
+
+## 3. The Definition-of-done gate — before merge, at the PR head
+
+- every scenario key (its `@verify` id) in the issue maps to a row in the PR's evidence table with
+  the command, its result and the sha; a scenario with no row, or a row with no
+  command → result → sha, is an open DoD item;
+- the gate passed at that exact sha;
+- the six INVEST rows still hold: no new `blocked-by`, the diff stays inside the unit's files,
+  every scenario ran, none skipped;
+- a PR touching `migrations/**` regenerated `docs/design/architecture/data-entities.json` and the
+  ERD (`python3 scripts/check-data-architecture.py --write`); an architecture change links its ADM
+  artefact; the `delivery-governance` context is green;
+- a unit delivering a WBS work package keeps its `wp:<node-uuid>` label through the merge;
+- every CARRIED-BY-#9 part was re-checked on merged main;
+- a deployment-gated/live or end-to-end part carries an independent verdict (`quality-manager` →
+  `validator-deep` or `aa-pr-auditor`) — never the builder's own evidence.
+
+A green CI check is not the DoD. If an item cannot be met, do not merge: hand off naming the gap.
+
+## 4. One bounded wait
+
+- An enqueued PR, a dated blocker and a dispatched preflight need no supervision.
+- Wait once, for at most **10 min**, with the repository's own instrument:
+
+  ```bash
+  python3 scripts/ci/pr_state.py <pr> --wait 600
+  ```
+
+  It reads the ruleset's required set, prints **one** report and exits `0` clean/queued, `1` for a
+  blocker waiting cannot clear (a failed context, a conflict, an UNMERGEABLE queue entry) or `124`
+  at the deadline. `Monitor` with an until-loop is the fallback for a condition it does not report
+  (a deployed digest, a `/health`).
+- Never `gh pr checks` in a shell loop, never `gh run watch`, never a bare `sleep`.
+- After the check: merge (via `issue-deliver`) or hand off. Both are complete outcomes.
+
+## Never
+
+- Open the PR from this card — that is `issue-deliver`'s step, and the PR body carries this
+  evidence.
+- Iterate in CI / push to probe; run the exact failing test locally first.
+- Claim a scenario ran when its row has no command and result.

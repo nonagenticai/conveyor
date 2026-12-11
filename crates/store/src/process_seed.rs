@@ -59,6 +59,29 @@ use serde_json::Value;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
+/// The role wiring the process catalogue cannot express (ADR 0028): the per-role prompt text a
+/// bound, authority-bearing agent must carry, keyed by the agent key. The same file names the
+/// role agents with no process (`agents`), which the live drill creates.
+const ROLE_AGENTS: &str = include_str!("../../../seed/role-agents.json");
+
+/// The parsed `seed/role-agents.json`; only `role_text` is the seeder's concern.
+#[derive(Debug, Default, Deserialize)]
+struct RoleAgentsFile {
+    #[serde(default)]
+    role_text: HashMap<String, String>,
+}
+
+/// The embedded role texts, parsed once. A malformed file is a build-time seed defect, not a
+/// tenant's: the seeder refuses loudly rather than creating an agent with no role.
+fn role_texts() -> &'static HashMap<String, String> {
+    static ROLE_TEXTS: std::sync::OnceLock<HashMap<String, String>> = std::sync::OnceLock::new();
+    ROLE_TEXTS.get_or_init(|| {
+        serde_json::from_str::<RoleAgentsFile>(ROLE_AGENTS)
+            .expect("the embedded seed/role-agents.json parses")
+            .role_text
+    })
+}
+
 use crate::begin_scoped;
 use crate::capability::{self, CapabilityStoreError};
 use crate::catalogue::{self, CatalogueStoreError};
@@ -99,7 +122,7 @@ pub struct AgentSpec {
     /// The steps the executor may invoke.
     #[serde(default)]
     pub allowed_actions: Vec<String>,
-    /// The loop's iteration ceiling (the database allows `1..=20`).
+    /// The loop's iteration ceiling (the database allows `1..=32`).
     #[serde(default = "default_max_iterations")]
     pub max_iterations: i32,
     /// The loop's wall-clock ceiling (the database allows `1..=1200`).
@@ -1563,11 +1586,18 @@ async fn ensure_agents(
                 // Raw SQL, not `capability::create_agent_tx`: the seed writes `role` and
                 // `process_key` from the file, which that constructor does not take. The parent
                 // capability is resolved in scope above (CONTRACT §2).
+                // ADR 0028: a role that will be bound and authority-bearing must not start on the
+                // generic prompt. The role text travels in `params.role`, which the compiled
+                // `agent@1` role section reads; an agent with no declared text keeps `{}`.
+                let params = match role_texts().get(&agent.key) {
+                    Some(text) if !text.trim().is_empty() => serde_json::json!({ "role": text }),
+                    _ => serde_json::json!({}),
+                };
                 let id: Uuid = sqlx::query_scalar(
                     "INSERT INTO capability_agent
                          (tenant_id, capability_id, key, status, model_ref, prompt_ref, params,
                           allowed_actions, max_iterations, timeout_secs, role, process_key)
-                     VALUES ($1, $2, $3, 'active', $4, $5, '{}'::jsonb, $6, $7, $8, $9, $10)
+                     VALUES ($1, $2, $3, 'active', $4, $5, $6, $7, $8, $9, $10, $11)
                      RETURNING id",
                 )
                 .bind(tenant.as_uuid())
@@ -1575,6 +1605,7 @@ async fn ensure_agents(
                 .bind(&agent.key)
                 .bind(&agent.model)
                 .bind(agent.prompt_ref())
+                .bind(params)
                 .bind(&agent.allowed_actions)
                 .bind(agent.max_iterations)
                 .bind(agent.timeout_secs)

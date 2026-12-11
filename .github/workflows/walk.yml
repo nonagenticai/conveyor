@@ -84,7 +84,7 @@ jobs:
           # #1675 re-audit: proposal D (narrow the walk trigger to dependency-free changes) is
           # reverted. A manifest/lock/Dockerfile change can alter the walk build, so it runs the
           # suite; gate integrity beats the 49-minute cost. Do not re-narrow this line.
-          if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
+          if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/ci/tests/walk_grounding\.sh$|scripts/ci/walk-grounding-check\.py$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
             echo "walk=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -111,6 +111,16 @@ jobs:
           python3 scripts/build-walk-coverage.py --check --game
           python3 scripts/build-walk-coverage.py --self-test
           bash scripts/ci/tests/walk_coverage.sh
+      - name: Every route is grounded in an executable scenario
+        # The census is this branch's population; the walk-live record is main's last measured
+        # one. Both runs are strict: a route in either with no scenario fails. The fetch is the
+        # walk job's recipe; this job only runs on the public repository.
+        run: |
+          set -euo pipefail
+          git fetch -q origin refs/heads/walk-live:refs/heads/walk-live
+          python3 -I scripts/ci/walk-grounding-check.py --routes --record docs/evidence/walk-census.json
+          python3 -I scripts/ci/walk-grounding-check.py --routes --record walk-live:docs/evidence/walk-coverage.json --allow-orphans
+          bash scripts/ci/tests/walk_grounding.sh
 
   publish:
     # The coverage is a build output of main, never a branch artefact: one writer, one rolling
@@ -128,7 +138,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: walk-coverage
           # By name, the artifact's contents extract directly into this path.
@@ -159,7 +169,12 @@ jobs:
 
   walk:
     if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' }}
-    needs: [classify, census]
+    # NOT `needs: census`: a failed dependency vetoes a job whose own `if` is true, so a census
+    # failure used to skip the suite and the gate reported "the walk suite did not pass
+    # (skipped)" for a suite that never ran (measured 2026-12-10, merge-group runs 48487520494
+    # and peers). The suite runs whenever classify says walk; `walk-gate` checks the census
+    # BEFORE judging the suite, so the census's own failure is what a reader sees.
+    needs: [classify]
     runs-on: ubuntu-latest
     # NOT CI-RUNNABLE HERE: crates/walk-game/e2e/workstation.world.spec.ts is a full-profile
     # interaction proof that times out on SwiftShader. Its evidence is a local GPU Chrome run,
@@ -340,24 +355,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The decision is a script, not an inline block, so it is executable in a test:
+      # scripts/ci/tests/walk_gate_decision.sh runs it over every result combination.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: the suite is the gate only when the change can touch the walk
         env:
           CLASSIFY_RESULT: ${{ needs.classify.result }}
           CLASSIFY_WALK: ${{ needs.classify.outputs.walk }}
+          CENSUS_RESULT: ${{ needs.census.result }}
           WALK_RESULT: ${{ needs.walk.result }}
-        run: |
-          set -euo pipefail
-          if [ "$CLASSIFY_RESULT" != "success" ]; then
-            echo "classify did not succeed ($CLASSIFY_RESULT); refusing to pass the gate"
-            exit 1
-          fi
-          if [ "$CLASSIFY_WALK" != "true" ]; then
-            echo "no walk change; the suite is not the gate for this commit"
-            exit 0
-          fi
-          if [ "$WALK_RESULT" = "success" ]; then
-            echo "the walk suite passed"
-            exit 0
-          fi
-          echo "the walk suite did not pass ($WALK_RESULT)"
-          exit 1
+        run: bash scripts/ci/walk-gate-decision.sh

@@ -11,6 +11,8 @@ review_date: 2027-01-15
 
 # D7 — Content creation and analysis: v1 capability scope
 
+> Superseded in part by D10 (2026-12-06): video/render is in v1; the website review/redesign tools are in the first delivery. The remainder of this record stands; it is superseded in part by D10 only as to those two points.
+
 ## Context
 
 D2 fixed the w2v scope as tools plus database-resident procedures, and treated the production
@@ -31,9 +33,11 @@ because the M5 brief's video-inclusive acceptance and the single-project shape n
 **Decided by the owner, 2026-12-04.**
 
 1. **Content creation in v1** covers text and documents, still images, audio/voice, and website
-   analysis/review and redesign. **Video/render is out of v1**: the owner did not select it,
-   `produce.render` stays absent, and the video blueprints' render phases are an honest
-   not-yet-live gate, never an acceptance claim.
+   analysis/review and redesign. **Video/render was out of v1 when D7 was decided**: the owner did
+   not select it, `produce.render` was absent, and the video blueprints' render phases were an
+   honest not-yet-live gate, never an acceptance claim. Superseded in part by D10 (2026-12-06, see
+   the banner): video/render is in v1, and `produce.render` is deferred to M5V (#1749) under
+   CR-M5T-004.
 2. **Content analysis in v1** covers all three domains: production QC, campaign performance, and
    audience/market research.
 3. **Outputs are conveyor documents only.** Conveyor stores the artefact; a human publishes it

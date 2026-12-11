@@ -136,48 +136,70 @@ certification or full conformance; what is claimed is testable: the artefacts an
 organisation uses are rows, the process runs, and a deviation is a decision record rather than a
 silent fork.
 
-## 5. The buildout under its own capability — measured 2026-12-07
+## 5. The buildout under its own capability — measured 2026-12-10
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from a fresh, read-only snapshot of the live programme at **2026-12-07T21:22Z**, produced by the
-deployed engine (manifest migration 151, git sha `45278b8ef`; the record's generated stamp is
-2026-12-07T20:09Z). The command, the image and binary digests and the sha256 of the four source
-projections are committed in `docs/evidence/study-snapshot-2026-12-07-3/figures.json`; no count
-below is typed from memory. This re-measure answers the daily freshness check (#1708): the record
-moved after the 09:54Z measure — documents 1,781→1,784, contracts 265→268 (live 148→150), one
-project back to active and two more open issues — and the page now states the measured record.
+from the served public snapshot of the live programme at **2026-12-10T22:06Z**, served by the
+deployment carrying git sha `a2c2b72af` (the deployed tree's highest migration is 163; the
+record's generated stamp is 2026-12-10T19:55Z). The command, the transport and the sha256 of the
+four served source projections are committed in
+`docs/evidence/study-snapshot-2026-12-10-p2142/figures.json`; no count below is typed from memory.
+This is the re-measure on 2026-12-10, answering the daily freshness check (#1708): #1977 put the
+five guide-paired plans and their source document on the record (against the 15:12Z measure,
+documents moved 1,785→1,859, governed assets 277→283 and approved plan assets 1→6), the 19:29Z
+republish then published two rendered T20 architecture artefacts (documents 1,859→1,861), #2033
+published the four categorised plan documents against the four standard categories (documents
+1,861→1,865; no other cited figure moved), #2126 re-measured after the live probe host
+`CONVEYOR-1921-SRE-GRANT-PROBE` was retired with its receipt (projects 56→55, active 5→4, streams'
+unassigned 1→0), and #2142 re-measured after `M2` and `WEBSITE-PROSPECTS` were registered and the
+record was republished (projects 55→57, active 4→5 with one paused, documents 1,865→1,872,
+governed assets 283→289, contracts 268→269, streams' unassigned 0→2).
 
-- **The programme carries 55 projects**: 45 closed, 8 active, 1 archived and 1 draft
-  (`BLOG-PROGRAMME`, registered 2026-12-06). 48 are declared at ADM phase G and 6 at Preliminary;
-  the draft blog-programme project carries neither yet. The programme stage is the CHECK-constrained
-  `project.programme_stage` — delivery 26, capability 22, definition 6, and the draft project
-  unset; the 0142 repair removed the last legacy `meta.plateau` keys, so no project carries one.
+- **The programme carries 57 projects**: 49 closed, 5 active, 1 paused (`M2`, under the owner's
+  2026-12-10 merqi pause), 1 archived and 1 draft
+  (`BLOG-PROGRAMME`, registered 2026-12-06; `CONVEYOR-1921-SRE-GRANT-PROBE`, the live probe host,
+  retired with its receipt, #2082). 48 are declared at ADM phase G, 6 at Preliminary and 1 at
+  phase A (`M2`); `BLOG-PROGRAMME` and `WEBSITE-PROSPECTS` carry neither yet. The programme stage
+  is the CHECK-constrained `project.programme_stage` — delivery 26, capability 22, definition 6,
+  and 3 unset (`BLOG-PROGRAMME`, `WEBSITE-PROSPECTS`, `M2`); the 0142 repair removed the last
+  legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
-  `closure-review` closure outputs. 1,784 of 1,784 documents are published.
+  `closure-review` closure outputs. 1,872 of 1,872 documents are published.
 - **The 17 live tranches (numbers 0–16) are 14 closed and 3 planned.** Sixteen tranche reviews
   record 13 `continue`, 1 `pause`, 1 `stop` and the terminal `close`. The committed seed carries
-  the same 17 tranches and 54 projects; the record now carries 55 (the seed plus `BLOG-PROGRAMME`,
-  a draft). This study measures the record, not the seed.
+  the same 17 tranches and 55 projects; the record now carries 57 (the seed minus `M5T`, not yet
+  registered live, plus `BLOG-PROGRAMME`, `M2` and `WEBSITE-PROSPECTS`). This study measures the
+  record, not the seed.
 - **The benefit profiles are live.** Nine profiles (4 active, 3 realized, 2 draft), 12
   benefits-map links, 22 measurements and 9 transitions; the realization projection reads 4
   `transitioned`, 1 `baselined` and 4 `realised`. The unmeasured-baseline rule still refuses a
   claim without a reading; the record now carries both measured baselines and post-transition
   readings.
-- **268 architecture contracts: 150 live and 118 superseded.** 52 of the 55 projects carry a live
-  contract; M0, S06a and BLOG-PROGRAMME do not. 124 compliance reviews cover 51 of the 150 live contracts, so
-  **99 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
+- **269 architecture contracts: 151 live and 118 superseded.** 53 of the 57 projects carry a live
+  contract; M0, S06a, BLOG-PROGRAMME and WEBSITE-PROSPECTS do not. 124 compliance
+  reviews cover 51 of the 151 live contracts, so **100 live contracts carry no compliance review** —
+  the Phase-G gap the #526 rework lane tracks.
 - **The six-kind register is live**: 154 risks (141 open, 10 archived, 3 mitigated), 134 issues
-  (96 open, 21 accepted, 16 closed, 1 cancelled), 123 benefits, 118 assumptions, 112 dependencies
+  (93 open, 21 accepted, 19 closed, 1 cancelled), 123 benefits, 118 assumptions, 112 dependencies
   and 69 changes.
-- **One `benefits_realization_plan` is live and approved**
-  (`benefits_realization_plan_programme_definition`), alongside the eight approved strategy assets
-  (the seven governance strategies and the benefits strategy). The 0136 binding table is live; the
-  plan carries **9** plan↔profile bindings, and the approval gate is forward-only — it refuses a
-  **new** approval, never backfills history.
+- **Six plan kinds are live and approved** — the realization plan
+  (`benefits_realization_plan_programme_definition`) and the five guide-paired plans
+  (`information_plan_programme_definition`, `communications_plan_programme_definition`,
+  `quality_plan_programme_definition`, `resource_plan_programme_definition`,
+  `programme_plan_programme_definition`) — alongside the eight approved strategy assets (the seven
+  governance strategies and the benefits strategy). The 0136 binding table is live; the
+  realization plan carries **9** plan↔profile bindings, and the approval gate is forward-only — it
+  refuses a **new** approval, never backfills history. The four guide-paired plan documents carry
+  their standard categories — `information-plan`, `communications-plan`, `quality-plan`,
+  `resource-plan` — one published document each (`artefacts.plan_documents`), and the four
+  categories are in scope for the coverage gate (86 categories, **76** in scope), so the plan
+  population is gated, not merely audited.
 - **Streams, iterations and benefit dependencies are measured, not assumed.** The stream × tranche
-  matrix (0140) reports **5 streams, 85 cells, 17 tranches and 0 unassigned projects**; the
-  architecture iterations (0141) carry **165** rows with **1,760** focus cells, and the benefit
-  dependency edges (0136) number **4**. The public snapshot now carries all three
+  matrix (0140) reports **5 streams, 85 cells, 17 tranches and 2 unassigned projects** (`M2`,
+  `WEBSITE-PROSPECTS`); the
+  architecture iterations (0141) carry **165** rows with
+  **1,760** focus cells, and the benefit dependency edges (0136) number **4**. The public snapshot
+  now carries all three
   (`architecture.iterations`, `msp.benefit_dependencies`, `msp.plan_bindings`), so this page, the
   evidence and the public record read the same rows.
 
@@ -190,8 +212,15 @@ The units that deepened the model are rows in the same programme: #1590 adds the
 assurance fields, #1591 the plan kinds, the plan↔profile binding and the benefit dependencies,
 #1592 the streams and the stream × tranche matrix, and #1593 the programme-stage field and the
 iteration focus matrix. #1594 was the first re-measure; #1637, the #1708 first-run re-measure,
-#1755 (after #1710's projections) and #1829 (this one, after the 20:09Z record refresh) followed,
-with the mapping below.
+#1755 (after #1710's projections) and #1829 followed; #1946 was the 15:12Z re-measure after the
+register repair (#1943) and the 2026-12-09 landings; #2019 was the evening's parallel measure;
+#1977 was the 2026-12-10 re-measure after the five guide-paired plan assets and their source
+document went live, #2033 was that day's re-measure after the four categorised plan documents went
+live (documents 1,861→1,865) and their four categories joined the in-scope set, #2126 re-measured
+after the live probe host's retirement (projects 56→55, streams' unassigned 1→0), and #2142 is
+this one, re-measured after `M2` and `WEBSITE-PROSPECTS` were registered and the record was
+republished (projects 55→57, active 4→5 with one paused, documents 1,865→1,872, contracts
+268→269, streams' unassigned 0→2), with the mapping below.
 
 ### 5.1 Decision forums — where MSP, TOGAF and SAFe meet
 
@@ -295,7 +324,7 @@ metamodel, a portfolio optimiser, a schedule solver or a benefit-forecasting mod
 replace the charging system: `billing_service` remains the charging authority, and the conveyor's
 reconciliation compares its own derived figures with that roll-up and opens an incident on a
 difference; the transport and its TLS policy belong to the platform's external-action path. And it
-does not claim that every programme benefit is yet realized: the 2026-12-07 record reads 4
+does not claim that every programme benefit is yet realized: the 2026-12-09 record reads 4
 `realised`, 4 `transitioned` and 1 `baselined` profiles, and a transitioned benefit is not promoted
 to realized without a post-transition reading — exactly what a benefits discipline is supposed to
 make visible.
@@ -310,8 +339,10 @@ make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-07-3/` — the measured figures behind §5, the command, the
-  deployed image and binary digests, and the sha256 of the source projections.
+- `docs/evidence/study-snapshot-2026-12-10-p2142/` — the measured figures behind §5, the command,
+  the transport and the sha256 of the source projections (the prior measures are
+  `docs/evidence/study-snapshot-2026-12-10-p2126/`,
+  `docs/evidence/study-snapshot-2026-12-10-p2033/` and `docs/evidence/study-snapshot-2026-12-10/`).
 - The units that built the layer: #216 (the rigour layer), #81/T9 (the ADM capability), #82/T10
   (tranches and benefits), #84/T11 (metrics, metering and maturity), #302 (closure gate), #303
   (retirement path), and the deepening units #1590–#1594.

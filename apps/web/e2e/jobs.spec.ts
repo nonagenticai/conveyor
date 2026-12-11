@@ -56,7 +56,8 @@ async function fixture(
     capability_agent_id: agent!.id,
     // #833's spend-budget gate refuses an internal-agent run whose binding declares no
     // ceiling; the fixture declares the smallest honest one.
-    meta: { limits: { cost_budget_usd: 1 } },
+    // #1921 P5: the meta-role is what the Role wiring panel reads its authority cells for.
+    meta: { meta_role: "ops", limits: { cost_budget_usd: 1 } },
   });
   return {
     jobId: position.id,
@@ -66,6 +67,8 @@ async function fixture(
   };
 }
 
+// @verify=AGWIRE.5.2 conveyor#1921 P5: the operator sees each binding's role wiring from the
+// screen, not only from hand-written SQL.
 test("a stale binding refuses with the server code", async ({ page, request }) => {
   test.skip(
     !isDevAuth(),
@@ -84,6 +87,17 @@ test("a stale binding refuses with the server code", async ({ page, request }) =
     built.releaseHash.slice(0, 14),
   );
   await expect(page.locator('[data-testid="jobs-bindings"]')).toContainText("internal_agent");
+
+  // The role wiring panel: the binding's meta-role, its authority cells and its executor agent's
+  // role-prompt readiness.
+  const wiring = page.locator('[data-testid="jobs-wiring"]');
+  await expect(wiring).toBeVisible();
+  await expect(wiring).toContainText("ops");
+  await expect(wiring).toContainText("active");
+  await expect(wiring).toContainText("allowed");
+  await expect(page.locator('[data-testid="job-prompt"]')).toHaveText(
+    /^(ready|missing|procedure|unknown)$/,
+  );
 
   // The card is not assigned to the binding; the requested binding and a wrong pin are enough
   // for the server to refuse the run as stale, before it writes anything.

@@ -434,3 +434,126 @@ async fn messages_refuse_a_vacant_seat_a_bad_subject_and_a_bad_resolution() {
     .expect_err("an unknown intent is refused");
     assert_eq!(bad_intent.status, 422, "{}", bad_intent.detail);
 }
+
+/// @verify=T20P.2 — the message list pages in both modes: the thread list and a note slice each
+/// return a page and a mode-scoped `next_cursor` that continues with no duplicate or gap.
+#[tokio::test]
+async fn messages_list_pages_in_both_modes() {
+    let fx = fixture().await;
+    let (sender, addressee, _) = seats(&fx).await;
+
+    // Three threads on the card; the thread mode pages them.
+    let mut threads = Vec::new();
+    for _ in 0..3 {
+        let thread = call(
+            &fx,
+            "messages.open_thread",
+            json!({"subject_kind": "card", "subject_id": fx.card, "position_id": sender}),
+        )
+        .await
+        .expect("open a thread");
+        threads.push(thread["id"].as_str().expect("id").to_owned());
+    }
+    let first = call(&fx, "messages.list", json!({"limit": 2}))
+        .await
+        .expect("the first thread page");
+    let first_threads = first["threads"].as_array().expect("threads");
+    assert_eq!(first_threads.len(), 2, "{first}");
+    assert_eq!(first["messages"].as_array().map(Vec::len), Some(0));
+    let cursor = first["next_cursor"]
+        .as_str()
+        .expect("a next cursor")
+        .to_owned();
+    let second = call(&fx, "messages.list", json!({"limit": 2, "cursor": cursor}))
+        .await
+        .expect("the second thread page");
+    let rest = second["threads"].as_array().expect("threads");
+    assert_eq!(rest.len(), 1, "{second}");
+    assert!(second["next_cursor"].is_null(), "{second}");
+    let mut seen: Vec<String> = first_threads
+        .iter()
+        .chain(rest.iter())
+        .map(|row| row["id"].as_str().expect("id").to_owned())
+        .collect();
+    let total = seen.len();
+    seen.sort();
+    seen.dedup();
+    assert_eq!(seen.len(), total, "the thread pages share no row");
+    let mut expected = threads.clone();
+    expected.sort();
+    assert_eq!(seen, expected, "every thread is on exactly one page");
+
+    // Three notes in the first thread; a note filter pages that log with its own cursor.
+    let thread_id = threads[0].clone();
+    let mut notes = Vec::new();
+    for body in ["one", "two", "three"] {
+        let note = call(
+            &fx,
+            "messages.post",
+            json!({
+                "from_position_id": sender,
+                "to_position_id": addressee,
+                "thread_id": thread_id,
+                "intent": "inform",
+                "body": body,
+            }),
+        )
+        .await
+        .expect("post a note");
+        notes.push(note["id"].as_str().expect("id").to_owned());
+    }
+    let first = call(
+        &fx,
+        "messages.list",
+        json!({"thread_id": thread_id, "limit": 2}),
+    )
+    .await
+    .expect("the first note page");
+    let first_notes = first["messages"].as_array().expect("messages");
+    assert_eq!(first_notes.len(), 2, "{first}");
+    assert_eq!(first["threads"].as_array().map(Vec::len), Some(0));
+    let cursor = first["next_cursor"]
+        .as_str()
+        .expect("a next cursor")
+        .to_owned();
+    let second = call(
+        &fx,
+        "messages.list",
+        json!({"thread_id": thread_id, "limit": 2, "cursor": cursor}),
+    )
+    .await
+    .expect("the second note page");
+    let rest = second["messages"].as_array().expect("messages");
+    assert_eq!(rest.len(), 1, "{second}");
+    assert!(second["next_cursor"].is_null(), "{second}");
+    let mut seen: Vec<String> = first_notes
+        .iter()
+        .chain(rest.iter())
+        .map(|row| row["id"].as_str().expect("id").to_owned())
+        .collect();
+    let total = seen.len();
+    seen.sort();
+    seen.dedup();
+    assert_eq!(seen.len(), total, "the note pages share no row");
+    let mut expected = notes.clone();
+    expected.sort();
+    assert_eq!(seen, expected, "every note is on exactly one page");
+
+    // A malformed cursor is a field error in either mode.
+    let refused = call_raw(
+        &fx,
+        "messages.list",
+        json!({"thread_id": thread_id, "cursor": "not-a-uuid"}),
+    )
+    .await
+    .expect_err("a malformed cursor is refused");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|row| row.code == "invalid_cursor"),
+        "a malformed cursor names the field: {:?}",
+        refused.errors
+    );
+}

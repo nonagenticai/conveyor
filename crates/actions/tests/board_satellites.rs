@@ -24,9 +24,40 @@ async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
     // A second tenant, so "another tenant's row does not exist" is provable: a principal
     // that does not exist at all would be a 401 and would prove nothing about RLS.
     support::seed(&pg, "dev-b", "bob", "Bob").await;
+    // The worked dev rows (`delivery`, `standard`, `feature`/`bug`) plus the full checked-in
+    // export, imported per tenant exactly as `--seed --tenant <slug>` does. `catalogue()` alone
+    // writes no `crm` project_type and no `crm_*` card types, so a test cannot create against
+    // them. The tenant is named explicitly — the form every other call site in this repo uses
+    // (`Some("dev-a")`) — because the unfiltered call seeded nothing for these tenants and the
+    // omission surfaced only later, as a 422 on `projects.create` (PR #2055, run 48504828821).
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
+    for slug in ["dev-a", "dev-b"] {
+        conveyor_store::seed::seed_catalogue(&pg.runtime, Some(slug))
+            .await
+            .expect("the full catalogue export");
+    }
+    // The import must be observable before the action reads it, so a fixture regression fails
+    // with this sentence instead of a 422 twenty lines later.
+    {
+        let tenant = conveyor_domain::TenantId::from_uuid(seeded.tenant_id).expect("tenant");
+        let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scoped tx");
+        let code = conveyor_domain::Code::parse("crm").expect("a valid code");
+        let entry = conveyor_store::catalogue::get_catalogue_entry_tx(
+            &mut tx,
+            tenant,
+            conveyor_domain::CatalogueKind::ProjectType,
+            &code,
+        )
+        .await
+        .expect("read the crm project type");
+        assert!(
+            entry.is_some_and(|entry| entry.is_active),
+            "the full export imports the `crm` project type for dev-a"
+        );
+        tx.rollback().await.expect("rollback");
+    }
     // Per-tenant, never the whole map: `clear_cache` is process-global and would drop a
     // concurrent test's warm entry (see `matrix::clear_cache_for`).
     matrix::clear_cache_for(seeded.tenant);
@@ -1388,6 +1419,93 @@ async fn the_board_read_model_carries_labels_fields_and_members() {
         ],
         "{types:?}"
     );
+
+    running.shutdown().await;
+}
+
+/// #2052 — the CRM vocabulary: the three types are creatable and the `crm` matrix admits a
+/// lead's first move. Proves the seed reaches `cards.create` and `cards.move`, not only the
+/// catalogue table.
+///
+/// @verify=CRMVOCAB.1
+#[tokio::test]
+async fn the_crm_vocabulary_creates_cards_and_moves_a_lead() {
+    let (_pg, running, _seeded) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "prospect pipeline", "project_type_code": "crm"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = id_of(&output(&view)["boards"][0], "id");
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let mut lanes = HashMap::new();
+    for row in output(&board)["lists"].as_array().expect("lists") {
+        lanes.insert(
+            row["list"]["kind"].as_str().expect("kind").to_owned(),
+            id_of(&row["list"], "id"),
+        );
+    }
+    let intake = lanes.get("intake").expect("intake lane").clone();
+    let active = lanes.get("active").expect("active lane").clone();
+
+    let _contact = create_card(&running, &board_id, &intake, "Ada Lovelace", "crm_contact").await;
+    let _company = create_card(
+        &running,
+        &board_id,
+        &intake,
+        "Analytical Engines",
+        "crm_company",
+    )
+    .await;
+    let lead = create_card(
+        &running,
+        &board_id,
+        &intake,
+        "Ada at Analytical Engines",
+        "crm_lead",
+    )
+    .await;
+
+    let (status, moved) = running
+        .invoke(
+            "cards.move",
+            "dev:alice",
+            json!({"id": lead, "list_id": active}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{moved}");
+    assert_eq!(output(&moved)["list_id"], active.as_str());
 
     running.shutdown().await;
 }

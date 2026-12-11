@@ -1,0 +1,212 @@
+//! The runner-dispatch harness: a stub Kubernetes API server, a config with one image, and a
+//! claimed job. Shared by `runner_dispatch.rs` (the dispatch state machine) and
+//! `executor_binding.rs` (a known runner kind with no image is refused by name, conveyor#1693).
+//!
+//! The stub records the Jobs and artefacts a dispatch creates, so a test can prove that a kind
+//! with no configured image never reaches the API server.
+
+// Each test binary includes this module with its own subset of helpers in use; the shared
+// harness stays whole rather than splitting per caller (the `common` module does the same).
+#![allow(dead_code)]
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use axum::extract::{Path, State};
+use axum::response::IntoResponse;
+use axum::routing::{delete, get, post};
+use axum::{Json, Router};
+use conveyor_api::Config;
+use conveyor_domain::TenantId;
+use conveyor_runner::{Cluster, ClusterConfig};
+use conveyor_store as store;
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+/// The job-token key every test config mints pods with.
+pub const JOB_KEY_HEX: &str = "2a3b4c5d6e7f8091a2b3c4d5e6f70819a2b3c4d5e6f70819a2b3c4d5e6f70819";
+
+/// The smallest Kubernetes API the runner client talks to: create ConfigMap/Secret/Job, read and
+/// delete a Job. Statuses are per Job name, so a test can make one pod die.
+#[derive(Clone, Default)]
+pub struct Stub {
+    jobs: Arc<Mutex<Vec<Value>>>,
+    secrets: Arc<Mutex<HashMap<String, String>>>,
+    status: Arc<Mutex<HashMap<String, Value>>>,
+    deleted: Arc<Mutex<Vec<String>>>,
+}
+
+impl Stub {
+    pub fn job_names(&self) -> Vec<String> {
+        self.jobs
+            .lock()
+            .expect("jobs")
+            .iter()
+            .filter_map(|job| job["metadata"]["name"].as_str().map(str::to_owned))
+            .collect()
+    }
+
+    /// The job token the dispatch wrote into the Job's Secret, by object name.
+    pub fn pod_token(&self, name: &str) -> Option<String> {
+        self.secrets.lock().expect("secrets").get(name).cloned()
+    }
+
+    pub fn fail(&self, name: &str, reason: &str) {
+        self.status.lock().expect("status").insert(
+            name.to_owned(),
+            json!({
+                "failed": 1,
+                "conditions": [{ "type": "Failed", "reason": reason }],
+            }),
+        );
+    }
+
+    /// The Job names the dispatch deleted, newest last.
+    pub fn deleted_names(&self) -> Vec<String> {
+        self.deleted.lock().expect("deleted").clone()
+    }
+}
+
+async fn created(State(stub): State<Stub>, body: Json<Value>) -> impl IntoResponse {
+    let body = body.0;
+    match body["kind"].as_str() {
+        Some("Job") => stub.jobs.lock().expect("jobs").push(body.clone()),
+        Some("Secret") => {
+            if let (Some(name), Some(token)) = (
+                body["metadata"]["name"].as_str(),
+                body["stringData"]["token"].as_str(),
+            ) {
+                stub.secrets
+                    .lock()
+                    .expect("secrets")
+                    .insert(name.to_owned(), token.to_owned());
+            }
+        }
+        _ => {}
+    }
+    (axum::http::StatusCode::CREATED, Json(body))
+}
+
+async fn job_state(
+    State(stub): State<Stub>,
+    Path((_ns, name)): Path<(String, String)>,
+) -> impl IntoResponse {
+    let status = stub
+        .status
+        .lock()
+        .expect("status")
+        .get(&name)
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+    (
+        axum::http::StatusCode::OK,
+        Json(json!({ "metadata": { "name": name }, "status": status })),
+    )
+}
+
+async fn removed(
+    State(stub): State<Stub>,
+    Path((_ns, name)): Path<(String, String)>,
+) -> impl IntoResponse {
+    stub.deleted.lock().expect("deleted").push(name);
+    axum::http::StatusCode::OK
+}
+
+pub async fn start_stub() -> (Stub, String) {
+    let stub = Stub::default();
+    let app = Router::new()
+        .route("/api/v1/namespaces/{ns}/{kind}", post(created))
+        .route("/api/v1/namespaces/{ns}/{kind}/{name}", delete(removed))
+        .route("/apis/batch/v1/namespaces/{ns}/jobs", post(created))
+        .route(
+            "/apis/batch/v1/namespaces/{ns}/jobs/{name}",
+            get(job_state).delete(removed),
+        )
+        .with_state(stub.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the stub");
+    let address = listener.local_addr().expect("stub address");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (stub, format!("http://{address}"))
+}
+
+pub fn config() -> Config {
+    Config::from_lookup(|key| match key {
+        "CONVEYOR_DEV_AUTH" => Some("1".into()),
+        "APP_KEY" => Some("conveyor".into()),
+        "CONVEYOR_JOB_TOKEN_KEY" => Some(JOB_KEY_HEX.into()),
+        "CONVEYOR_RUNNER_IMAGES" => Some("media.compile=registry.invalid/media-ffmpeg:test".into()),
+        "CONVEYOR_RUNNER_BASE_URL" => Some("http://conveyor.invalid".into()),
+        _ => None,
+    })
+    .expect("test config")
+}
+
+pub fn cluster(api_url: &str) -> Cluster {
+    Cluster::new(
+        ClusterConfig::from_parts("conveyor-runners", api_url, "test-token")
+            .with_timeout(Duration::from_secs(5)),
+    )
+    .expect("cluster client")
+}
+
+pub async fn a_tenant(pool: &PgPool) -> TenantId {
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('runner-dispatch', 'Runner') RETURNING id",
+    )
+    .fetch_one(pool)
+    .await
+    .expect("tenant");
+    TenantId::from_uuid(id).expect("non-nil")
+}
+
+pub async fn a_claimed_job(pool: &PgPool, tenant: TenantId) -> store::jobs::Job {
+    a_claimed_job_with(
+        pool,
+        tenant,
+        "media.compile",
+        json!({
+            "params": { "profile": "720p" },
+            "outputs": [{ "name": "report.txt", "content_type": "text/plain", "max_bytes": 1024 }],
+            "limits": {
+                "cpu_millis": 200,
+                "memory_bytes": 268435456,
+                "wall_secs": 60,
+                "max_output_bytes": 1024,
+            },
+        }),
+    )
+    .await
+}
+
+/// The same claim with a caller-supplied kind and payload, so a test can prove the dispatch
+/// refuses a payload the producer should never have written — or a kind with no image.
+pub async fn a_claimed_job_with(
+    pool: &PgPool,
+    tenant: TenantId,
+    kind: &str,
+    payload: Value,
+) -> store::jobs::Job {
+    store::jobs::enqueue(
+        pool,
+        tenant,
+        kind,
+        &format!("run-{}", Uuid::now_v7()),
+        payload,
+        None,
+        // Two attempts: one dispatch plus the single infrastructure retry.
+        2,
+    )
+    .await
+    .expect("enqueue")
+    .expect("a fresh dedupe key");
+    store::jobs::claim(pool, tenant, 60)
+        .await
+        .expect("claim")
+        .expect("the job is due")
+}

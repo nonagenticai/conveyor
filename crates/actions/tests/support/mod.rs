@@ -17,6 +17,7 @@ pub mod kata;
 pub mod lesson;
 pub mod proof;
 pub mod redis;
+pub mod work_package;
 
 use std::net::SocketAddr;
 use std::process::{Command, Stdio};
@@ -195,6 +196,8 @@ pub struct Pg {
     pub name: String,
     /// The shared server's admin URL, so `Drop` can remove the database it created.
     pub server_base: String,
+    /// Armed at `CREATE DATABASE`, dropped with the handle (see [`DbGuard`]).
+    guard: DbGuard,
 }
 
 impl Pg {
@@ -218,6 +221,8 @@ impl Pg {
             .execute(&admin)
             .await
             .expect("create test database");
+        // Arm the guard the instant the database exists — before any step below that can panic.
+        let guard = DbGuard::new(&server.base, &name);
         admin.close().await;
 
         let super_url = with_credentials(&server.base, "postgres", "postgres", &name);
@@ -251,15 +256,37 @@ impl Pg {
             owner_url,
             name,
             server_base: server.base.clone(),
+            guard,
         }
     }
 }
 
-/// Drop the database the test created — see the same impl in `apps/server/tests/common/mod.rs`
-/// for the measurement that made this necessary: with `TEST_DATABASE_URL` set (which
-/// `scripts/ci/gate.sh` does) every binary shares one server and nothing dropped its databases, so
-/// the gate's Postgres filled up mid-run.
-impl Drop for Pg {
+/// A database created on the shared server, dropped on drop.
+///
+/// Armed the instant `CREATE DATABASE` succeeds — not when the rest of setup finishes — so a panic
+/// between the two (a failed `migrate` `expect`, say) unwinds through this guard and still removes
+/// the database. The shared-server measurement that made this necessary: with `TEST_DATABASE_URL`
+/// set (which `scripts/ci/gate.sh` does) every binary shares one server and nothing dropped its
+/// databases, so the gate's Postgres filled up mid-run.
+///
+/// A failed drop is reported on stderr and is never a panic: this runs during unwinding too. The
+/// thread is joined — a detached drop would race the process exiting, which is the leak this exists
+/// to stop.
+struct DbGuard {
+    server_base: String,
+    name: String,
+}
+
+impl DbGuard {
+    fn new(server_base: &str, name: &str) -> DbGuard {
+        DbGuard {
+            server_base: server_base.to_owned(),
+            name: name.to_owned(),
+        }
+    }
+}
+
+impl Drop for DbGuard {
     fn drop(&mut self) {
         let base = self.server_base.clone();
         let name = self.name.clone();
@@ -268,16 +295,27 @@ impl Drop for Pg {
                 .enable_all()
                 .build()
             else {
+                eprintln!("test-db guard: no runtime to drop database {name}");
                 return;
             };
             rt.block_on(async move {
-                if let Ok(admin) = PgPool::connect(&base).await {
-                    let _ = sqlx::query(AssertSqlSafe(format!(
-                        "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
-                    )))
-                    .execute(&admin)
-                    .await;
-                    admin.close().await;
+                match PgPool::connect(&base).await {
+                    Ok(admin) => {
+                        // `WITH (FORCE)` (PostgreSQL 13+) terminates the pools' backends, which
+                        // are still open here: this guard drops before the fields it borrows.
+                        if let Err(error) = sqlx::query(AssertSqlSafe(format!(
+                            "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
+                        )))
+                        .execute(&admin)
+                        .await
+                        {
+                            eprintln!("test-db guard: DROP DATABASE {name} failed: {error}");
+                        }
+                        admin.close().await;
+                    }
+                    Err(error) => {
+                        eprintln!("test-db guard: could not connect to drop {name}: {error}");
+                    }
                 }
             });
         })
@@ -1295,6 +1333,9 @@ impl Stub {
             // `strata_ingest`'s accepted answer, so `documents.ingest`'s real path (202 with a job id) is
             // exercised rather than its refusal path.
             .route("/api/ingest/jobs", post(ingest_accepted))
+            // M5T S10: the video provider accepts the job and answers a terminal succeeded document,
+            // so a parity sample exercises the real transport and the stored clip rather than a refusal.
+            .route("/v1/videos", post(video_submit))
             // S09's external displays: one catch-all answers every path with the same small document, so a
             // parity sample exercises the real call (timeout, breaker, JSON decode) instead of an unconfigured
             // refusal. The body names the path, which is how a test can tell the services apart.
@@ -1708,40 +1749,91 @@ impl LayaStub {
 /// A JSON object naming the path: an external action passes a service's document through unchanged, so the stub
 /// answers the shape the conveyor expects (an object) and lets a test assert which route was called.
 ///
-/// `produce.script` (#163) is the one caller that is not a passthrough: it reads `choices[0].message.content`,
-/// parses it as its own document and binds it to shot ids it derived. A catch-all answer would send it down its
-/// 502 path, which proves nothing, so the stub recognises the ask in the request and answers a valid — empty —
-/// shot list. Empty on purpose: the ids belong to the caller, and a stub that invented them would be testing
-/// the stub.
+/// The compose actions are the callers that are not passthroughs: they read
+/// `choices[0].message.content`, parse it as their own document and bind it to structure they derived. A
+/// catch-all answer would send them down their 502 path, which proves nothing, so the stub recognises each ask
+/// in the request:
+///
+/// * `produce.script` sends a prose user turn containing "shot list" — the stub answers a valid, empty
+///   shot list. Empty on purpose: the ids belong to the caller, and a stub that invented them would be
+///   testing the stub.
+/// * `produce.brief` sends a JSON user turn with a `topic` — the stub answers a complete brief.
+/// * `produce.storyboard` sends a JSON user turn with `shots` — the stub answers one frame per id it was
+///   given, so the caller's binding and completeness check run over a real answer.
 async fn external_answer(
     uri: axum::http::Uri,
     body: Option<axum::Json<Value>>,
 ) -> axum::Json<serde_json::Value> {
-    let asks_for_a_shot_list = body
+    let user_turn = body
         .as_ref()
         .and_then(|axum::Json(body)| body.get("messages"))
         .and_then(Value::as_array)
-        .is_some_and(|messages| {
-            messages.iter().any(|message| {
-                message
-                    .get("content")
-                    .and_then(Value::as_str)
-                    .is_some_and(|content| content.contains("shot list"))
-            })
-        });
+        .and_then(|messages| {
+            messages
+                .iter()
+                .rev()
+                .find(|message| message.get("role").and_then(Value::as_str) == Some("user"))
+        })
+        .and_then(|message| message.get("content"))
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+
+    let asks_for_a_shot_list = user_turn.contains("shot list");
     if asks_for_a_shot_list {
-        return axum::Json(serde_json::json!({
-            "choices": [{
-                "message": {
-                    "role": "assistant",
-                    "content": "{\"storyline\":\"the stub's through-line\",\"shots\":[]}"
-                }
-            }]
-        }));
+        return openai_answer("{\"storyline\":\"the stub's through-line\",\"shots\":[]}");
     }
+
+    // The compose actions send their user turn as JSON, so the stub reads the topic or the shot
+    // ids out of it and answers only structure the caller already decided.
+    if let Ok(request) = serde_json::from_str::<Value>(user_turn) {
+        if request.get("topic").is_some() {
+            return openai_answer(
+                "{\"title\":\"the stub's title\",\"objective\":\"the stub's objective\",\
+                 \"audience\":\"the stub's audience\",\"key_messages\":[\"the stub's first point\",\
+                 \"the stub's second point\"],\"tone\":\"plain\",\
+                 \"success_criteria\":[\"the stub's check\"]}",
+            );
+        }
+        if let Some(shots) = request.get("shots").and_then(Value::as_array) {
+            let frames: Vec<Value> = shots
+                .iter()
+                .filter_map(|shot| shot.get("id").and_then(Value::as_str))
+                .map(|id| {
+                    serde_json::json!({
+                        "id": id,
+                        "visual": format!("the stub's visual for {id}"),
+                        "on_screen_text": "",
+                    })
+                })
+                .collect();
+            let content = serde_json::json!({"frames": frames}).to_string();
+            return openai_answer(&content);
+        }
+        // `produce.redesign` (S11) sends a JSON user turn with the captured document and the
+        // brief — the stub answers two changes the caller's floor can bind.
+        if request.get("document").is_some() && request.get("brief").is_some() {
+            return openai_answer(
+                "{\"title\":\"the stub's redesign\",\"summary\":\"the stub simplifies the hero\",\
+                 \"changes\":[{\"id\":\"c1\",\"section\":\"hero\",\"instruction\":\"shorten it\",\
+                 \"rationale\":\"reads faster\"},{\"id\":\"c2\",\"section\":\"form\",\
+                 \"instruction\":\"remove one field\",\"rationale\":\"fewer decisions\"}]}",
+            );
+        }
+    }
+
     axum::Json(serde_json::json!({
         "stub": true,
         "path": uri.path(),
+    }))
+}
+
+/// The router's OpenAI-shaped envelope around one content document.
+fn openai_answer(content: &str) -> axum::Json<serde_json::Value> {
+    axum::Json(serde_json::json!({
+        "choices": [{
+            "finish_reason": "stop",
+            "message": {"role": "assistant", "content": content}
+        }]
     }))
 }
 
@@ -1770,6 +1862,17 @@ pub const INGEST_JOB: &str = "0197a0c0-7000-7000-8000-00000000cafe";
 /// The real body is `{"jobs":[{"job_id":…,"status":"queued"}]}` — deliberately **no** top-level `job_id`, which
 /// the upstream only adds for a single JSON `source` body. A stub that answered the easier shape would hide a
 /// client bug.
+/// M5T S10: the video provider's submit answer — a terminal job carrying a 16-byte ISO-BMFF clip
+/// (the `ftyp` box at bytes 4..8 is what a stored `video/mp4` is verified by).
+async fn video_submit() -> axum::Json<serde_json::Value> {
+    axum::Json(serde_json::json!({
+        "id": "parity-video-job",
+        "status": "succeeded",
+        "content_type": "video/mp4",
+        "result_base64": "AAAAGGZ0eXBpc29tAAACAA==",
+    }))
+}
+
 async fn ingest_accepted() -> (axum::http::StatusCode, axum::Json<serde_json::Value>) {
     (
         axum::http::StatusCode::ACCEPTED,

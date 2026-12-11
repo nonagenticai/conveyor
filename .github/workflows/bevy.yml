@@ -142,7 +142,16 @@ jobs:
       - name: release wasm build
         run: |
           set -euo pipefail
-          cargo build --release -p walk-game --locked --target wasm32-unknown-unknown
+          # The CR-WALK-005 transfer budget covers every crate in the image, not just the
+          # game, and the dependencies are where the bytes are: at the release default
+          # (opt-level 3) the gzip wasm+glue measured 12,807,736 B — 80,635 over the
+          # ceiling. Compiling the whole graph at opt-level "s" with one codegen unit
+          # measured 8,604,663 B, 4.1 MB under it (#1970 A/B, same tree). Fat LTO measured
+          # +5 KB WORSE and is not adopted. This rides RUSTFLAGS, not a workspace profile
+          # change: the Dockerfile builds conveyor-server with the same release profile and
+          # the server's panic/perf behaviour is not the game's to change.
+          RUSTFLAGS="-C opt-level=s -C codegen-units=1" \
+            cargo build --release -p walk-game --locked --target wasm32-unknown-unknown
           mkdir -p web/pkg
           tools="$RUNNER_TEMP/tools"
           mkdir -p "$tools"
@@ -236,7 +245,7 @@ jobs:
 
       - name: the wasm the suite serves
         # The wasm job's artefact, never rebuilt here: one build, one record.
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: walk-game-wasm
           path: web/pkg

@@ -35,13 +35,18 @@ ALLOW: dict[str, str] = {
     # The engine: the one action path that calls an external engine, with timeout, breaker,
     # idempotency and audit (docs/plans/slices/S09-documents-integrations.md, property f).
     "crates/actions/src/invoke.rs": "engine",
-    "crates/actions/src/produce.rs": "declared transport: streaming producer",
+    "crates/actions/src/produce/compose.rs": "declared transport: the production family's one model transport",
+    "crates/actions/src/integrations/video.rs": "declared transport: the video submit/poll/result transport",
     # The captions composition (#1819): the ASR call is one leg beside the shot-window mapping,
     # the blank-text refusal and the stored export, which no `HandlerRef::External` passthrough
     # can express; the transport owns its own timeout and error mapping.
     "crates/actions/src/captions.rs": "declared transport: captions composition",
     "crates/actions/src/tool_authoring.rs": "declared transport: tool authoring probes",
     "crates/actions/src/toolkits/probe.rs": "declared transport: toolkit probe",
+    # conveyor#2030: the tenant service-endpoint probe — one bounded GET, no redirects, and the
+    # estate's connect-time address policy (loopback/link-local/metadata refused), reporting a
+    # typed result and writing nothing.
+    "crates/actions/src/service_endpoint/probe.rs": "declared transport: tenant service-endpoint probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",
     "crates/actions/src/channel/connectors/webhook.rs": "declared transport: channel webhook",
     "crates/actions/src/control/channels.rs": "declared transport: channel control",
@@ -55,8 +60,18 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/integrations/inference.rs": "declared transport: integration",
     "crates/actions/src/integrations/ingest.rs": "declared transport: integration",
     "crates/actions/src/integrations/registry.rs": "declared transport: integration (closure receipt)",
+    "crates/actions/src/integrations/research_evidence.rs": (
+        "declared transport: integration (research reads reach only the tenant's sealed "
+        "credentials and the shared read-only clients)"
+    ),
     "crates/actions/src/integrations/strata.rs": "declared transport: integration",
     "crates/actions/src/integrations/youtube.rs": "declared transport: integration",
+    # B07's blog verification reads the merge commit through the tenant's sealed credential and
+    # the read-only GitHub client, so it is a declared transport.
+    "crates/actions/src/blog/verify.rs": (
+        "declared transport: blog verification reads the tenant's sealed credential and the "
+        "read-only GitHub client"
+    ),
     # Identity-provider and licence calls: Keycloak discovery/JWKS, machine tokens, licence
     # introspection. These are authentication, not product egress through the engine.
     "crates/auth/src/jwks.rs": "declared transport: identity provider",

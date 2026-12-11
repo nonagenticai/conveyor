@@ -8,17 +8,21 @@
 //! Keys: Ctrl/Cmd+K palette, F3 directory, F2 UI lab, F4 contrast, `[`/`]` zoom (the latter two
 //! live in the render layer). Esc closes a modal through the dialog barrier.
 
+pub(crate) mod andon;
 pub mod directory;
 pub mod hud;
+pub(crate) mod inbox;
 pub mod lab;
+pub(crate) mod lift_panel;
+pub(crate) mod map;
 pub mod palette;
 
 use bevy::input::ButtonState;
 use bevy::input::keyboard::KeyboardInput;
 
 use crate::model::building::Building;
-use crate::ui::render::Theme;
 use crate::ui::render::widgets::modal::{self, ModalStack};
+use crate::ui::render::{KeyboardCapture, Theme};
 use crate::world::{ActiveFloor, BuildingData, PendingFloor, Selection};
 use bevy::prelude::*;
 
@@ -49,6 +53,10 @@ impl Plugin for ShellPlugin {
             .init_resource::<palette::PaletteEntries>()
             .init_resource::<directory::DirectoryState>()
             .init_resource::<lab::LabState>()
+            .init_resource::<inbox::InboxPanel>()
+            .init_resource::<andon::AndonPanelState>()
+            .init_resource::<lift_panel::LiftPanelState>()
+            .init_resource::<map::MapState>()
             .init_resource::<ShellKeys>()
             .add_systems(Startup, palette::build_entries)
             .add_systems(Update, (hud::sync, hud::sync_prompt, shortcuts))
@@ -56,7 +64,17 @@ impl Plugin for ShellPlugin {
                 Update,
                 (palette::sync, palette::keys, palette::activate).chain(),
             )
-            .add_systems(Update, (directory::sync, lab::sync, apply_pending_room));
+            .add_systems(Update, (directory::sync, lab::sync, apply_pending_room))
+            .add_systems(Update, (inbox::poll, inbox::sync).chain())
+            .add_systems(
+                Update,
+                (
+                    hud::sync_inbox_count,
+                    lift_panel::sync,
+                    map::sync,
+                    andon::sync,
+                ),
+            );
     }
 }
 
@@ -83,6 +101,7 @@ fn apply_pending_room(
 fn shortcuts(
     mut input: MessageReader<KeyboardInput>,
     mut held: ResMut<ShellKeys>,
+    capture: Res<KeyboardCapture>,
     mut commands: Commands,
     theme: Res<Theme>,
     building: Res<BuildingData>,
@@ -92,6 +111,9 @@ fn shortcuts(
     mut palette_state: ResMut<palette::PaletteState>,
     mut directory_state: ResMut<directory::DirectoryState>,
     mut lab_state: ResMut<lab::LabState>,
+    mut inbox_panel: ResMut<inbox::InboxPanel>,
+    mut lift_panel: ResMut<lift_panel::LiftPanelState>,
+    mut map_state: ResMut<map::MapState>,
 ) {
     for event in input.read() {
         let pressed = event.state == ButtonState::Pressed;
@@ -105,9 +127,14 @@ fn shortcuts(
             continue;
         }
         let command = held.control || held.command;
+        // A chord typed into a focused text field is text, not a shortcut (#1970 P4.3). The
+        // exception is the key that closes the surface already open: the palette's search box and
+        // the lab's fields hold focus while their modal is up, and the toggles must still close
+        // them. With no modal open, a text field silences every shell key below.
+        let in_field = capture.typing && stack.top().is_none();
         // Ctrl/Cmd+Shift+P is the portable palette binding: Chrome reserves Ctrl/Cmd+K for its
         // omnibox search and never delivers it to the page, so K is only an alias where it does.
-        if command && held.shift && event.key_code == KeyCode::KeyP {
+        if !in_field && command && held.shift && event.key_code == KeyCode::KeyP {
             toggle_palette(
                 &mut commands,
                 &theme.tokens,
@@ -116,7 +143,7 @@ fn shortcuts(
                 &entries.0,
             );
         }
-        if command && !held.shift && event.key_code == KeyCode::KeyK {
+        if !in_field && command && !held.shift && event.key_code == KeyCode::KeyK {
             toggle_palette(
                 &mut commands,
                 &theme.tokens,
@@ -125,7 +152,17 @@ fn shortcuts(
                 &entries.0,
             );
         }
-        if event.key_code == KeyCode::F3 {
+        if !capture.blocked && !command && stack.top().is_none() {
+            match event.key_code {
+                KeyCode::KeyI => {
+                    inbox::toggle(&mut commands, &theme.tokens, &mut stack, &mut inbox_panel)
+                }
+                KeyCode::KeyF => lift_panel.requested = true,
+                KeyCode::KeyM => map_state.requested = true,
+                _ => {}
+            }
+        }
+        if !in_field && event.key_code == KeyCode::F3 {
             if stack.is_open("directory") {
                 modal::close_modal(&mut commands, &mut stack, "directory");
             } else {
@@ -139,7 +176,7 @@ fn shortcuts(
                 );
             }
         }
-        if event.key_code == KeyCode::F2 {
+        if !in_field && event.key_code == KeyCode::F2 {
             if stack.is_open("lab") {
                 modal::close_modal(&mut commands, &mut stack, "lab");
             } else {

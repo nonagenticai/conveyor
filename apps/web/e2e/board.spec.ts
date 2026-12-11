@@ -60,17 +60,55 @@ test("keyboard moves a card between lanes and the move survives a reload", async
   ).toBeVisible();
 });
 
-test("a pointer drag moves a card into another lane", async ({ page, request }) => {
+test("@verify=drag-waits-persisted a pointer drag moves a card into another lane", async ({
+  page,
+  request,
+}) => {
   const title = `e2e drag ${Date.now()}`;
   const fixture = await createBoardCard(request, title);
 
   await page.goto(`/board/${fixture.boardId}`);
   const card = page.locator(".card", { hasText: title });
   await expect(card).toBeVisible();
-  await card.dragTo(page.locator(".lane", { hasText: "Active" }));
+  // The gesture posts `cards.move`; holding its response makes a drag that never reached the
+  // wire fail by name instead of as a screen-read timeout (measured 2026-12-09: one full-suite
+  // run red on this spec, the identical rerun green). A board refetch can rebuild the tile
+  // mid-gesture and swallow the dragstart (#733, the #512 family), so the gesture is re-driven
+  // until the wire carries an accepted move — the same re-drive the file's forms use.
+  const moveRequest = (response: import("@playwright/test").Response) =>
+    response.request().method() === "POST" &&
+    new URL(response.url()).pathname === "/api/actions/cards.move/invocations";
+  let moved: import("@playwright/test").Response | null = null;
+  await expect(async () => {
+    const pending = page.waitForResponse(moveRequest, { timeout: 10_000 }).catch(() => null);
+    await card.dragTo(page.locator(".lane", { hasText: "Active" }));
+    moved = await pending;
+    expect(moved, "the pointer drag reached the wire (cards.move)").not.toBeNull();
+    expect(moved!.ok(), `cards.move answered ${moved!.status()}: ${await moved!.text()}`).toBe(
+      true,
+    );
+  }).toPass({ timeout: 30_000 });
+
+  // The move's effect is proved on the board's own rows before the screen read: under
+  // full-suite load the SSE refetch and the board rebuild can outlast a DOM wait (#733, the
+  // #512 family), which is the same 30 s API-poll guard the other board tests carry.
+  await expect
+    .poll(
+      async () => {
+        const view = await request
+          .get(`/api/boards/${fixture.boardId}/cards?limit=200`)
+          .then((r) => r.json());
+        const row = (view.items ?? []).find(
+          (entry: { id: string }) => entry.id === fixture.card.id,
+        );
+        return row?.list_id;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(fixture.active.id);
   await expect(
     page.locator(".lane", { hasText: "Active" }).locator(".card", { hasText: title }),
-  ).toBeVisible({ timeout: 10_000 });
+  ).toBeVisible({ timeout: 30_000 });
 });
 
 test("the New project form offers the tenant's project types", async ({ page, request }) => {

@@ -39,8 +39,8 @@ import pathlib
 import re
 import sys
 
-STATUSES = ("built", "partial", "planned", "absent", "proposed", "archived", "standing")
-SCREEN_STATUSES = ("live", "mixed", "proposed", "legacy")
+STATUSES = ("built", "partial", "planned", "absent", "proposed", "archived", "standing", "unproven")
+SCREEN_STATUSES = ("live", "mixed", "proposed", "legacy", "unproven")
 
 # A declared module absorbed under another name. The evidence is the code that carries it;
 # the gate verifies every path exists.
@@ -62,6 +62,19 @@ SLICE_EVIDENCE = {
             "docs/plans/P0-programme-definition.md",
             "docs/design/docs/plans/P0-programme-definition.html",
             "seed/programme.json",
+        ],
+        "gap": None,
+    },
+    "M0": {
+        # The merqi M0 definition project: its pack landed (#1513 closed, PR #1517) and the
+        # definition set is published; it declares no tables/actions/modules of its own. The row
+        # was `planned` only because the closed unit left it with no open unit — measured
+        # 2026-12-06 when the M5T registration refreshed the design pack.
+        "status": "built",
+        "evidence": [
+            "docs/plans/merqi/M0-programme-registration.md",
+            "docs/plans/merqi/M0/projects-dossier.md",
+            "docs/design/docs/plans/merqi/M0-programme-registration.html",
         ],
         "gap": None,
     },
@@ -375,7 +388,39 @@ def titles_map(text: str) -> dict[str, str]:
     return titles
 
 
-def screens(root: pathlib.Path) -> tuple[list[dict], list[dict]]:
+def claim_proofs(root: pathlib.Path) -> dict[str, dict]:
+    """The claim ledger's observations, by id. No ledger means no proof for anything.
+
+    The direction is one-way: `docs/evidence/claims.json` records what an agent observed, and a
+    delivered status (`live`, `built`) survives only on a `PROVEN` row. A status can therefore be
+    lost here by a missing probe, never gained by a committed file.
+    """
+    path = root / "docs" / "evidence" / "claims.json"
+    if not path.exists():
+        return {}
+    try:
+        document = json.loads(read(path))
+    except (json.JSONDecodeError, OSError):
+        return {}
+    return {
+        row["id"]: row
+        for row in document.get("rows", [])
+        if isinstance(row, dict) and row.get("id")
+    }
+
+
+def proven(proofs: dict[str, dict], row_id: str, claimed: str) -> tuple[str, str | None, str]:
+    """Return `(status, gap, proof)` for a claim the record would otherwise call delivered."""
+    row = proofs.get(row_id) or {}
+    verdict = row.get("verdict")
+    if verdict == "PROVEN":
+        return claimed, None, "PROVEN"
+    reason = row.get("reason") or "no probe recorded"
+    return "unproven", f"not proven live: {reason}", verdict or "NONE"
+
+
+def screens(root: pathlib.Path, proofs: dict[str, dict] | None = None) -> tuple[list[dict], list[dict]]:
+    proofs = proofs or {}
     text = read(root / "docs" / "design" / "v2.js")
     pages = page_map(text)
     titles = titles_map(text)
@@ -397,11 +442,15 @@ def screens(root: pathlib.Path) -> tuple[list[dict], list[dict]]:
             status, evidence, gap = "live", ["docs/design/v2.js"], None
         if status not in SCREEN_STATUSES:
             raise SystemExit(f"coverage: screen {key} has unknown status {status}")
+        proof = "NONE"
+        if status == "live":
+            status, gap, proof = proven(proofs, f"screen:{key}", status)
         rows.append(
             {
                 "key": key,
                 "title": titles.get(key, key.replace("_", " ").title()),
                 "status": status,
+                "proof": proof,
                 "evidence": evidence,
                 "gap": gap,
             }
@@ -785,7 +834,15 @@ def build(root: pathlib.Path) -> dict:
             if other["key"] != row["key"] and other["tranche"] == row["tranche"]
         )
 
-    page_rows, invoked = screens(root)
+    # The proof rule runs after the dependency edges are computed: `blocked_by` asks whether the
+    # dependency delivered, which is the measured fact, not the proof state of this record.
+    proofs = claim_proofs(root)
+    for row in rows:
+        row["proof"] = "NONE"
+        if row["status"] == "built":
+            row["status"], row["gap"], row["proof"] = proven(proofs, f"project:{row['key']}", "built")
+
+    page_rows, invoked = screens(root, proofs)
     action_names = {item["name"] for item in invoked}
     summary_projects = {
         "total": len(rows),
@@ -795,10 +852,13 @@ def build(root: pathlib.Path) -> dict:
         },
         "with_open_units": sum(1 for row in rows if row["units"]["open"] > 0),
         "without_open_units": sum(1 for row in rows if row["units"]["open"] == 0),
+        # A proof gap is not an unowned delivery gap: `unproven` says the evidence is missing,
+        # and the claim ledger owns that fact. `uncovered` keeps its original meaning — work
+        # that nobody is doing.
         "uncovered": sorted(
             row["key"]
             for row in rows
-            if row["status"] not in ("built", "archived", "standing")
+            if row["status"] in ("partial", "planned", "absent", "proposed")
             and row["units"]["open"] == 0
         ),
     }

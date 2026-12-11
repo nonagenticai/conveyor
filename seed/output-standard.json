@@ -291,7 +291,11 @@
     "definition-of-done",
     "work-package-spec",
     "project-dossier",
-    "tranche-summary"
+    "tranche-summary",
+    "information-plan",
+    "communications-plan",
+    "quality-plan",
+    "resource-plan"
   ],
   "aliases": {
     "brief": "project-brief",
@@ -930,46 +934,26 @@
       "sources": {
         "Context": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ],
         "Decision": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ],
         "Consequences": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ],
         "Evidence": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "decision",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "card_decisions"
           }
         ]
       },
@@ -995,57 +979,32 @@
       "sources": {
         "Claim": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "evidence",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "evidence_runs"
           }
         ],
         "Evidence": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "evidence",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "evidence_runs"
           }
         ],
         "Verification": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "evidence",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "evidence_runs"
           }
         ],
         "Links": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "evidence",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "evidence_runs"
           }
         ],
         "Gap": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "evidence",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "evidence_gap"
           }
         ]
       },
@@ -6206,9 +6165,10 @@
         "Definition of done"
       ],
       "optional": [
+        "Tasks",
         "Links"
       ],
-      "skeleton": "# Work package spec\n\nThe work package's §5.8 delivery artefacts: one story, its Gherkin acceptance, the six INVEST rows and the derived Definition of Done.\n\n## User story\n\nAs a role, I want the capability, so that the value.\n\n## Acceptance criteria\n\nOne Gherkin scenario per criterion, each with its @verify id.\n\n## Definition of ready\n\nThe six INVEST criteria with the work package's own evidence.\n\n## Definition of done\n\nOne row per scenario, with its evidence.\n\n## Links\n\nThe card and the work package's issue.\n",
+      "skeleton": "# Work package spec\n\nThe work package's §5.8 delivery artefacts: one story, its Gherkin acceptance, the six INVEST rows and the derived Definition of Done.\n\n## User story\n\nAs a role, I want the capability, so that the value.\n\n## Acceptance criteria\n\nOne Gherkin scenario per criterion, each with its @verify id.\n\n## Definition of ready\n\nThe six INVEST criteria with the work package's own evidence.\n\n## Definition of done\n\nOne row per scenario, with its evidence.\n\n## Tasks\n\nThe work package's checklists, in position order, with their done state.\n\n## Links\n\nThe card and the work package's issue.\n",
       "standard": "Delivery",
       "level": "work_package",
       "subject_kind": "work_package",
@@ -6263,6 +6223,13 @@
             "fallback": true,
             "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
           }
+        ],
+        "Tasks": [
+          {
+            "kind": "computed",
+            "name": "work_package_spec",
+            "part": "tasks"
+          }
         ]
       },
       "verifier": "generate-standards.py --check-category work-package-spec"
@@ -6279,10 +6246,9 @@
       "standard": "Delivery",
       "level": "project",
       "subject_kind": "project",
-      "mandatory": false,
+      "mandatory": true,
       "spec": "§8.1",
       "document_category": "project-dossier",
-      "due": false,
       "sources": {
         "Why": [
           {
@@ -6346,10 +6312,9 @@
       "standard": "Delivery",
       "level": "programme",
       "subject_kind": "tranche",
-      "mandatory": false,
+      "mandatory": true,
       "spec": "§8.1",
       "document_category": "tranche-summary",
-      "due": false,
       "sources": {
         "Decisions": [
           {
@@ -6398,6 +6363,130 @@
       },
       "document_authored": true,
       "verifier": "generate-standards.py --check-category tranche-summary"
+    },
+    "information-plan": {
+      "required": ["Schedule", "Reviews and templates", "Responsibilities", "Monitoring"],
+      "optional": ["Links"],
+      "skeleton": "# Information plan\n\nThe dates, templates and responsibilities that make the information strategy operational.\n\n## Schedule\n\nWhen storage, configuration and release management, information change control, naming, security, filing and documentation structures happen.\n\n## Reviews and templates\n\nThe governance templates and the extraction and delivery of information for each review.\n\n## Responsibilities\n\nWho performs each scheduled action.\n\n## Monitoring\n\nHow and when information management is monitored and reported, including alerts for serious violations.\n\n## Links\n\nThe strategy this plan implements.\n",
+      "standard": "MSP",
+      "level": "programme",
+      "subject_kind": "programme",
+      "mandatory": true,
+      "spec": "§8.3",
+      "document_category": "information-plan",
+      "sources": {
+        "Schedule": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "information-plan", "scope": "programme"}}
+        ],
+        "Reviews and templates": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "information-plan", "scope": "programme"}}
+        ],
+        "Responsibilities": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "information-plan", "scope": "programme"}}
+        ],
+        "Monitoring": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "information-plan", "scope": "programme"}}
+        ]
+      },
+      "verifier": "generate-standards.py --check-category information-plan",
+      "document_authored": true
+    },
+    "communications-plan": {
+      "required": ["Schedule", "Audience and reaction", "Effort and cost", "Sources of record"],
+      "optional": ["Links"],
+      "skeleton": "# Communications plan\n\nThe schedule, audiences and feedback that carry the programme's communications.\n\n## Schedule\n\nEach communication: its objective, key messages, level of detail, timing, channel and sender.\n\n## Audience and reaction\n\nThe audience, its sensitivities, the likely reaction and how objections and feedback are handled.\n\n## Effort and cost\n\nThe estimated effort and cost of the plan.\n\n## Sources of record\n\nThe information storage systems and the related project and operational communications.\n\n## Links\n\nThe strategy this plan implements.\n",
+      "standard": "MSP",
+      "level": "programme",
+      "subject_kind": "programme",
+      "mandatory": true,
+      "spec": "§8.3",
+      "document_category": "communications-plan",
+      "sources": {
+        "Schedule": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "communications-plan", "scope": "programme"}}
+        ],
+        "Audience and reaction": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "communications-plan", "scope": "programme"}}
+        ],
+        "Effort and cost": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "communications-plan", "scope": "programme"}}
+        ],
+        "Sources of record": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "communications-plan", "scope": "programme"}}
+        ]
+      },
+      "verifier": "generate-standards.py --check-category communications-plan",
+      "document_authored": true
+    },
+    "quality-plan": {
+      "required": ["Schedule", "Assigned activities", "Audits and health checks", "Monitoring and cost"],
+      "optional": ["Links"],
+      "skeleton": "# Quality plan\n\nThe schedule and assignments that make the quality and assurance strategy operational.\n\n## Schedule\n\nThe implementation of the strategy and the assurance reviews.\n\n## Assigned activities\n\nQuality assurance, review and control activities assigned to named roles and aligned with the plans that produce the reviewed items.\n\n## Audits and health checks\n\nWhen audits, health checks and reviews run, including independent assessments.\n\n## Monitoring and cost\n\nThe collection, aggregation and analysis of quality data, and the effort and cost.\n\n## Links\n\nThe strategy this plan implements.\n",
+      "standard": "MSP",
+      "level": "programme",
+      "subject_kind": "programme",
+      "mandatory": true,
+      "spec": "§8.3",
+      "document_category": "quality-plan",
+      "sources": {
+        "Schedule": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "quality-plan", "scope": "programme"}}
+        ],
+        "Assigned activities": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "quality-plan", "scope": "programme"}}
+        ],
+        "Audits and health checks": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "quality-plan", "scope": "programme"}}
+        ],
+        "Monitoring and cost": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "quality-plan", "scope": "programme"}}
+        ]
+      },
+      "verifier": "generate-standards.py --check-category quality-plan",
+      "document_authored": true
+    },
+    "resource-plan": {
+      "required": ["Schedule", "Responsibilities", "Pooled resources", "Effort and cost"],
+      "optional": ["Links"],
+      "skeleton": "# Resource plan\n\nThe schedule and assignments that make the resource strategy operational.\n\n## Schedule\n\nResource activities and the reviews of usage against the programme plan.\n\n## Responsibilities\n\nProcurement, contracting, recruitment, budgeting and resource-sharing responsibilities by name.\n\n## Pooled resources\n\nWhich resources are pooled and which are managed by individual projects.\n\n## Effort and cost\n\nThe estimated effort and cost of the plan.\n\n## Links\n\nThe strategy this plan implements.\n",
+      "standard": "MSP",
+      "level": "programme",
+      "subject_kind": "programme",
+      "mandatory": true,
+      "spec": "§8.3",
+      "document_category": "resource-plan",
+      "sources": {
+        "Schedule": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "resource-plan", "scope": "programme"}}
+        ],
+        "Responsibilities": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "resource-plan", "scope": "programme"}}
+        ],
+        "Pooled resources": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "resource-plan", "scope": "programme"}}
+        ],
+        "Effort and cost": [
+          {"kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+           "match": {"category": "resource-plan", "scope": "programme"}}
+        ]
+      },
+      "verifier": "generate-standards.py --check-category resource-plan",
+      "document_authored": true
     }
   },
   "on_demand": [

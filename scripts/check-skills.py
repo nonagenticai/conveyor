@@ -10,6 +10,16 @@ The checker also pins the architecture skills to the content the ADM gate now re
 Phase C data artefacts and the diagram-as-document rule. Those strings are the regression test
 for #1090's skill edits.
 
+It also keeps the skill set itself honest (#2017):
+
+- every repo-relative `scripts/…` / `bin/…` path a skill or agent names exists;
+- `CLAUDE.md` § Roles and the installed skill directories agree in both directions — the table is
+  the index, and an installed skill with no row is invisible to a session that reads only it;
+- every `.claude/agents/*.md` declares `name`/`description`/`tools`, its `name` is its filename,
+  its description is one line, and it carries the three verdicts `DONE` / `BLOCKED` /
+  `NEEDS-SPLIT` — an agent that cannot say which it returned is not a bounded worker;
+- every relative Markdown path a skill or agent links resolves.
+
 Usage:
     python3 scripts/check-skills.py --check
     python3 scripts/check-skills.py --self-test
@@ -25,7 +35,44 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SKILLS = ROOT / ".claude" / "skills"
+DEFAULT_AGENTS = ROOT / ".claude" / "agents"
+DEFAULT_CLAUDE = ROOT / "CLAUDE.md"
 DEFAULT_ACTIONS = ROOT / "crates" / "actions" / "src"
+
+# A repo-relative path a skill says to run. The lookbehind keeps `~/.claude/scripts/…` out: it is
+# a path on the host, not in this repository, and the checker cannot see the host.
+SCRIPT_REF = re.compile(r"(?<![~\w/])((?:\./)?(?:scripts|bin)/[A-Za-z0-9_./-]+)")
+# `[text](target)`; only repository-relative targets are checked.
+LINK_REF = re.compile(r"\]\(([^)\s]+)\)")
+# A backticked kebab-case token in the Roles table cell: a skill name.
+ROLE_TOKEN = re.compile(r"`([a-z][a-z0-9-]+)`")
+AGENT_REQUIRED = ("name", "description", "tools")
+# Every bounded worker must be able to say it should be split; the rest of its vocabulary is its
+# own (a scout answers CLAIMABLE/RESUME/COLLIDED, an auditor yes/no).
+AGENT_BOUNCE_BACK = "NEEDS-SPLIT"
+# The route to an agent, not the mention of it. A card is dispatched only when a LOADED step says
+# `dispatch <name>`; an index row is a promise, and #2048 measured three installed agents with
+# zero dispatches while their names sat in a table. The token is compared against the installed
+# set, so the heading "dispatch the one that answers the question" names nothing.
+AGENT_DISPATCH = re.compile(r"\bdispatch\s+`?([a-z][a-z0-9-]+)`?", re.I)
+# The one number that must not be restated in prose (#2048): the active-lane cap lives in
+# `scripts/ci/wip.py` and is enforced by `block-over-cap-lane.py`. Two of the three highest-load
+# delivery skills said four while the code enforced eight, so a session at 5-7 lanes was told to
+# stop claiming.
+LANE_CAP_DEF = re.compile(r"^LANE_CAP\s*=\s*(\d+)", re.M)
+LANE_CAP_PHRASE = re.compile(
+    r"\b(?:at\s+most|at|below|under|of)\s+"
+    r"(two|three|four|five|six|seven|eight|nine|ten|\d+)\s+"
+    r"(?:active\s+)?lanes?\b",
+    re.I,
+)
+NUMBER_WORDS = {
+    "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+}
+# The shape the catalog had missed: a no-op edit is not a failed one, and re-issuing it is the
+# loop. Pinned by `check_refusal_catalog`.
+NOOP_EDIT = "No changes to make: old_string and new_string are exactly the same"
 
 # A backticked dotted name is an action reference. The registry filter keeps prose and crate
 # names out: only names the action sources define are checked.
@@ -48,7 +95,13 @@ OTHER_ROLE_ACTS: dict[str, set[str]] = {
     # admin ("you never call `documents.publish`") and the artefact is approved by a distinct
     # approver ("never yours"). Naming the act is the refusal, not a grant.
     "archimate-modeller": {"architecture.artifacts_approve", "documents.publish"},
-    "bpmn-modeller": {"architecture.artifacts_approve", "documents.publish"},
+    "bpmn-modeller": {
+        "architecture.artifacts_approve",
+        "documents.publish",
+        # The seed catalogue is imported by the operator (`catalogues.import`), not by the
+        # modeller; the skill states it as the precondition the publish refuses without.
+        "catalogues.import",
+    },
     "uml-modeller": {"architecture.artifacts_approve", "documents.publish"},
 }
 
@@ -129,8 +182,23 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "document_id",
     ),
     # The delivery skill must send a session through the diff gate and, after a red run, through
-    # the exact failing test locally. This is the process failure that let #1090 push twice.
-    "issue-deliver": ("gate-affected.sh", "exact failing test"),
+    # the exact failing test locally. This is the process failure that let #1090 push twice. Split
+    # at the write/judge seam (#2017): the proof lives in `issue-verify`, the mutations in
+    # `issue-deliver`.
+    "issue-verify": ("gate-affected.sh", "exact failing test", "10 min"),
+    # The failure catalog (#2032): one row per measured shape -- the thrash guard's three
+    # refusals, the busy gate, and the CLI failures that are not refusals. A row without its
+    # route is a complaint; the pin is the route.
+    "conveyor-refusals": (
+        "block-session-thrash",
+        "GATE BUSY",
+        "replace_all is false",
+        "isInMergeQueue",
+        "Working directory",
+        "invalid command code",
+        "exceeds maximum allowed size",
+        "modified since read",
+    ),
 }
 
 
@@ -145,6 +213,250 @@ def load_registry(actions_src: Path) -> set[str]:
 def allowed_actions(text: str) -> set[str]:
     block = ALLOWED_BLOCK.search(text)
     return set(ALLOWED_ITEM.findall(block.group(1))) if block else set()
+
+
+def frontmatter(text: str) -> dict[str, str]:
+    """The `---` block's `key: value` pairs, one per line."""
+    if not text.startswith("---\n"):
+        return {}
+    end = text.find("\n---", 4)
+    if end < 0:
+        return {}
+    fields: dict[str, str] = {}
+    for line in text[4:end].splitlines():
+        key, sep, value = line.partition(":")
+        if sep:
+            fields[key.strip()] = value.strip()
+    return fields
+
+
+def check_script_refs(name: str, text: str, root: Path) -> list[str]:
+    """Every repo-relative `scripts/…` / `bin/…` path the text names must exist."""
+    failures: list[str] = []
+    for ref in sorted(set(SCRIPT_REF.findall(text))):
+        target = ref[2:] if ref.startswith("./") else ref
+        if not (root / target).exists():
+            failures.append(f"{name}: names `{ref}`, which does not exist in the repository")
+    return failures
+
+
+def check_links(name: str, path: Path, text: str, root: Path) -> list[str]:
+    """Every repository-relative Markdown link in the text must resolve."""
+    failures: list[str] = []
+    for target in sorted(set(LINK_REF.findall(text))):
+        if not target or target.startswith(("http://", "https://", "mailto:", "#", "<")):
+            continue
+        target = target.split("#", 1)[0]
+        if not target:
+            continue
+        if target.startswith("/"):
+            candidates = [root / target.lstrip("/")]
+        else:
+            candidates = [(path.parent / target), (root / target)]
+        if not any(candidate.exists() for candidate in candidates):
+            failures.append(f"{name}: links `{target}`, which does not resolve")
+    return failures
+
+
+def roles_section(claude_md: Path) -> set[str]:
+    """The skill names in `CLAUDE.md` § Roles table rows.
+
+    Only the last cell of a row is read, so prose in the work column ("red on main") cannot be
+    mistaken for a skill name.
+    """
+    tokens: set[str] = set()
+    inside = False
+    for line in claude_md.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            inside = line.lower().startswith("## roles")
+            continue
+        if inside and line.startswith("|"):
+            cells = [cell for cell in line.split("|")[1:-1] if cell.strip()]
+            if cells:
+                tokens.update(ROLE_TOKEN.findall(cells[-1]))
+    return tokens
+
+
+def check_roles(skills_dir: Path, claude_md: Path) -> list[str]:
+    """The Roles table and the installed skills must agree in both directions."""
+    installed = {path.parent.name for path in skills_dir.glob("*/SKILL.md")}
+    indexed = roles_section(claude_md)
+    failures = [
+        f"CLAUDE.md § Roles has no row for the installed skill `{name}`"
+        for name in sorted(installed - indexed)
+    ]
+    failures += [
+        f"CLAUDE.md § Roles names `{name}`, which is not an installed skill"
+        for name in sorted(indexed - installed)
+    ]
+    return failures
+
+
+def agents_section(claude_md: Path) -> set[str]:
+    """The agent names in `CLAUDE.md` § Agents table rows.
+
+    Only the last cell of a row is read, so prose in the question column cannot be mistaken for
+    an agent name.
+    """
+    tokens: set[str] = set()
+    inside = False
+    for line in claude_md.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            inside = line.lower().startswith("## agents")
+            continue
+        if inside and line.startswith("|"):
+            cells = [cell for cell in line.split("|")[1:-1] if cell.strip()]
+            if cells:
+                tokens.update(ROLE_TOKEN.findall(cells[-1]))
+    return tokens
+
+
+def check_agent_table(agents_dir: Path, claude_md: Path) -> list[str]:
+    """The Agents table and the installed agents must agree in both directions (#2032).
+
+    An agent with no row is installed and invisible -- a session that reads only `CLAUDE.md`
+    never learns it exists, which is the defect the Roles rule fixed for skills.
+    """
+    installed = {path.stem for path in agents_dir.glob("*.md")}
+    indexed = agents_section(claude_md)
+    failures = [
+        f"CLAUDE.md § Agents has no row for the installed agent `{name}`"
+        for name in sorted(installed - indexed)
+    ]
+    failures += [
+        f"CLAUDE.md § Agents names `{name}`, which is not an installed agent"
+        for name in sorted(indexed - installed)
+    ]
+    return failures
+
+
+def check_agents(agents_dir: Path) -> list[str]:
+    """Each agent declares the contract it needs to be dispatched as a bounded card."""
+    failures: list[str] = []
+    for path in sorted(agents_dir.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        fields = frontmatter(text)
+        for field in AGENT_REQUIRED:
+            if not fields.get(field):
+                failures.append(f"{path.name}: frontmatter has no `{field}`")
+        name = fields.get("name", "")
+        if name and name != path.stem:
+            failures.append(f"{path.name}: name `{name}` does not match the filename")
+        description = fields.get("description", "")
+        if "\n" in description or len(description) > 400:
+            failures.append(f"{path.name}: the description is not one line")
+        if "## Verdicts" not in text:
+            failures.append(f"{path.name}: has no `## Verdicts` section")
+        if AGENT_BOUNCE_BACK not in text:
+            failures.append(f"{path.name}: never returns `{AGENT_BOUNCE_BACK}`")
+    return failures
+
+
+def check_agent_routing(
+    agents_dir: Path, skills_dir: Path, claude_md: Path
+) -> list[str]:
+    """Every installed agent must be reachable from a loaded step (#2048).
+
+    Existence is not reachability: three agents shipped named only in an index table and were
+    dispatched zero times in 72 sessions. The route is a `dispatch <name>` instruction in
+    `CLAUDE.md` or in any skill body -- the text a session is actually holding when the work
+    arrives.
+    """
+    installed = {path.stem for path in agents_dir.glob("*.md")}
+    if not installed:
+        return []
+    named: set[str] = set()
+    sources = [claude_md, *sorted(skills_dir.glob("*/SKILL.md"))]
+    for path in sources:
+        if not path.is_file():
+            continue
+        named |= {
+            token.lower()
+            for token in AGENT_DISPATCH.findall(path.read_text(encoding="utf-8"))
+            if token.lower() in installed
+        }
+    return [
+        f"{name}: installed agent is named by no `dispatch {name}` step in CLAUDE.md or a "
+        "skill body -- an index row is not a route"
+        for name in sorted(installed - named)
+    ]
+
+
+def check_lane_cap(skills_dir: Path, claude_md: Path, root: Path) -> list[str]:
+    """A skill or `CLAUDE.md` may not state an active-lane cap the code does not enforce (#2048).
+
+    Reading the constant out of `scripts/ci/wip.py` keeps the pin on the source, not on a copy:
+    the defect was exactly a copy that drifted.
+    """
+    wip = root / "scripts" / "ci" / "wip.py"
+    if not wip.is_file():
+        return []
+    match = LANE_CAP_DEF.search(wip.read_text(encoding="utf-8"))
+    if not match:
+        return [f"{wip}: no `LANE_CAP = <n>` to pin the prose against"]
+    cap = int(match.group(1))
+    failures: list[str] = []
+    sources = [claude_md, *sorted(skills_dir.glob("*/SKILL.md"))]
+    for path in sources:
+        if not path.is_file():
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for token in LANE_CAP_PHRASE.findall(line):
+                stated = NUMBER_WORDS.get(token.lower())
+                stated = int(token) if stated is None and token.isdigit() else stated
+                if stated is not None and stated != cap:
+                    failures.append(
+                        f"{path.name}:{lineno}: states a cap of {token} active lanes but "
+                        f"`scripts/ci/wip.py` sets LANE_CAP = {cap}"
+                    )
+    return failures
+
+
+def check_refusal_catalog(skills_dir: Path, root: Path) -> list[str]:
+    """Every repo guard's deny message names the catalog, and the catalog covers the no-op edit.
+
+    A refusal whose text stops at "denied" costs the session the next turn; the measured fix is a
+    message that hands back the sanctioned route, and one catalog that carries every shape
+    (#2048: 780 refusals, `conveyor-refusals` loaded zero times).
+    """
+    failures: list[str] = []
+    catalog = skills_dir / "conveyor-refusals" / "SKILL.md"
+    if catalog.is_file() and NOOP_EDIT not in catalog.read_text(encoding="utf-8"):
+        failures.append(f"conveyor-refusals: the catalog has no row for `{NOOP_EDIT}`")
+    for path in sorted((root / ".claude" / "hooks").glob("block-*.py")):
+        if "conveyor-refusals" not in path.read_text(encoding="utf-8"):
+            failures.append(
+                f"{path.name}: the deny message does not name the `conveyor-refusals` skill"
+            )
+    return failures
+
+
+def check_set(
+    skills_dir: Path,
+    *,
+    root: Path,
+    agents_dir: Path,
+    claude_md: Path,
+    registry: set[str],
+) -> tuple[list[str], list[str]]:
+    """`check_skills` plus the set-level rules: paths, links, the Roles index, the agents."""
+    failures, warnings = check_skills(skills_dir, registry)
+    for path in sorted(skills_dir.glob("*/SKILL.md")):
+        text = path.read_text(encoding="utf-8")
+        name = path.parent.name
+        failures += check_script_refs(name, text, root)
+        failures += check_links(name, path, text, root)
+    for path in sorted(agents_dir.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        failures += check_script_refs(f"agent {path.stem}", text, root)
+        failures += check_links(f"agent {path.stem}", path, text, root)
+    failures += check_roles(skills_dir, claude_md)
+    failures += check_agents(agents_dir)
+    failures += check_agent_table(agents_dir, claude_md)
+    failures += check_agent_routing(agents_dir, skills_dir, claude_md)
+    failures += check_lane_cap(skills_dir, claude_md, root)
+    failures += check_refusal_catalog(skills_dir, root)
+    return failures, warnings
 
 
 def check_skills(
@@ -196,7 +508,9 @@ def check_skills(
 
 
 def self_test() -> int:
-    """Fixtures for the gap, the allowed gap, the unknown action and the other-role act."""
+    """Fixtures for the gap, the allowed gap, the unknown action and the other-role act, plus the
+    set-level rules: a missing script path, a host path, the Roles index, the Agents index in both
+    directions, an agent's verdicts and an unresolvable link."""
     registry = {"architecture.artifacts_create", "registers.create", "architecture.board_decide"}
     passed = 0
 
@@ -215,6 +529,45 @@ def self_test() -> int:
             encoding="utf-8",
         )
         return root
+
+    def tree(skills: dict[str, str], *, agents: dict[str, str] | None = None,
+             roles: str | None = None, agents_index: str | None = None) -> Path:
+        """A repository skeleton: `.claude/skills/<name>/SKILL.md`, `.claude/agents/<name>.md`,
+        `CLAUDE.md` § Roles and one real `scripts/` file."""
+        root = Path(tempfile.mkdtemp(dir=tmp))
+        for name, body in skills.items():
+            skill_dir = root / ".claude" / "skills" / name
+            skill_dir.mkdir(parents=True, exist_ok=True)
+            (skill_dir / "SKILL.md").write_text(
+                f"---\nname: {name}\n---\n\n{body}\n", encoding="utf-8"
+            )
+        (root / ".claude" / "agents").mkdir(parents=True, exist_ok=True)
+        for name, body in (agents or {}).items():
+            (root / ".claude" / "agents" / f"{name}.md").write_text(body, encoding="utf-8")
+        (root / "scripts").mkdir(parents=True, exist_ok=True)
+        (root / "scripts" / "real.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+        (root / "scripts" / "ci").mkdir(parents=True, exist_ok=True)
+        (root / "scripts" / "ci" / "wip.py").write_text("LANE_CAP = 8\n", encoding="utf-8")
+        index = roles if roles is not None else "".join(f"| work | `{name}` |\n" for name in skills)
+        agent_index = agents_index if agents_index is not None else "".join(
+            f"| question | `{name}` |\n" for name in (agents or {})
+        )
+        (root / "CLAUDE.md").write_text(
+            f"## Roles — load the skill\n\n{index}\n\n"
+            f"## Agents — dispatch one\n\n| Question | Agent |\n|---|---|\n{agent_index}",
+            encoding="utf-8",
+        )
+        return root
+
+    def run(root: Path) -> list[str]:
+        failures, _ = check_set(
+            root / ".claude" / "skills",
+            root=root,
+            agents_dir=root / ".claude" / "agents",
+            claude_md=root / "CLAUDE.md",
+            registry=set(),
+        )
+        return failures
 
     with tempfile.TemporaryDirectory() as tmp:
         root = fixture("tester", "", "Call `registers.create`.")
@@ -252,6 +605,100 @@ def self_test() -> int:
         )
         passed += 1
 
+        # A missing repo script fails; a host path is not the repository's to resolve.
+        root = tree({"alpha": "Run `scripts/nope.sh`."})
+        assert any("scripts/nope.sh" in finding for finding in run(root)), run(root)
+        passed += 1
+        root = tree({"alpha": "Run `~/.claude/scripts/commit-with-retry.sh`."})
+        assert not run(root), run(root)
+        passed += 1
+        root = tree({"alpha": "Run `scripts/real.sh`."})
+        assert not run(root), run(root)
+        passed += 1
+
+        # The Roles table is the index, in both directions.
+        root = tree({"alpha": "Do the work."}, roles="| work | `ghost` |\n")
+        found = run(root)
+        assert any("no row for the installed skill `alpha`" in f for f in found), found
+        assert any("names `ghost`, which is not an installed skill" in f for f in found), found
+        passed += 1
+
+        # An agent must declare its contract and all three verdicts.
+        good_agent = (
+            "---\nname: worker\ndescription: one line\ntools: Bash\n---\n\n"
+            "## Verdicts\n\nReturn `DONE`, `BLOCKED` or `NEEDS-SPLIT`.\n"
+        )
+        root = tree({"alpha": "Dispatch `worker`. Do the work."}, agents={"worker": good_agent})
+        assert not run(root), run(root)
+        passed += 1
+        root = tree(
+            {"alpha": "Do the work."},
+            agents={"worker": good_agent.replace("`NEEDS-SPLIT`", "")},
+        )
+        assert any("NEEDS-SPLIT" in finding for finding in run(root)), run(root)
+        passed += 1
+        root = tree(
+            {"alpha": "Do the work."},
+            agents={"worker": good_agent.replace("## Verdicts", "## Results")},
+        )
+        assert any("## Verdicts" in finding for finding in run(root)), run(root)
+        passed += 1
+
+        # The Agents table is the agent index, in both directions (#2032).
+        root = tree({"alpha": "Do the work."}, agents={"worker": good_agent}, agents_index="")
+        found = run(root)
+        assert any("no row for the installed agent `worker`" in f for f in found), found
+        passed += 1
+        root = tree(
+            {"alpha": "Do the work."},
+            agents={"worker": good_agent},
+            agents_index="| question | `ghost` |\n",
+        )
+        found = run(root)
+        assert any("names `ghost`, which is not an installed agent" in f for f in found), found
+        passed += 1
+        root = tree(
+            {"alpha": "Dispatch `worker`. Do the work."},
+            agents={"worker": good_agent},
+            agents_index="| question | `worker` |\n",
+        )
+        assert not run(root), run(root)
+        passed += 1
+
+        # An installed agent must be reachable from a loaded step, not only from an index row
+        # (#2048): the index above lists `worker` and this tree still fails.
+        root = tree({"alpha": "Do the work."}, agents={"worker": good_agent})
+        assert any("dispatch worker" in finding for finding in run(root)), run(root)
+        passed += 1
+
+        # The active-lane cap must be the code's, not a number restated in prose.
+        root = tree({"alpha": "At four active lanes a new claim is refused."})
+        assert any("LANE_CAP = 8" in finding for finding in run(root)), run(root)
+        passed += 1
+        root = tree({"alpha": "At most eight active lanes may be claimed."})
+        assert not run(root), run(root)
+        passed += 1
+
+        # The refusal catalog is the route every repo guard names, and it covers the no-op edit.
+        catalog_body = " ".join(CONTENT_RULES.get("conveyor-refusals", ())) + (
+            " No changes to make: old_string and new_string are exactly the same."
+        )
+        root = tree({"conveyor-refusals": catalog_body})
+        (root / ".claude" / "hooks").mkdir(parents=True, exist_ok=True)
+        (root / ".claude" / "hooks" / "block-alpha.py").write_text(
+            "# Full catalog: the `conveyor-refusals` skill.\n", encoding="utf-8"
+        )
+        assert not run(root), run(root)
+        passed += 1
+        (root / ".claude" / "hooks" / "block-beta.py").write_text("# nothing\n", encoding="utf-8")
+        assert any("block-beta.py" in finding for finding in run(root)), run(root)
+        passed += 1
+
+        # A relative link that does not resolve fails.
+        root = tree({"alpha": "See [the plan](../plans/missing.md)."})
+        assert any("missing.md" in finding for finding in run(root)), run(root)
+        passed += 1
+
     print(f"check-skills: self-test OK ({passed} checks)")
     return 0
 
@@ -259,6 +706,8 @@ def self_test() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skills-dir", type=Path, default=DEFAULT_SKILLS)
+    parser.add_argument("--agents-dir", type=Path, default=DEFAULT_AGENTS)
+    parser.add_argument("--claude-md", type=Path, default=DEFAULT_CLAUDE)
     parser.add_argument("--actions-src", type=Path, default=DEFAULT_ACTIONS)
     parser.add_argument("--check", action="store_true", help="check the repository skills")
     parser.add_argument("--self-test", action="store_true", help="run the fixture matrix")
@@ -273,7 +722,13 @@ def main() -> int:
     if not registry:
         print("check-skills: no actions found; is --actions-src correct?", file=sys.stderr)
         return 1
-    failures, warnings = check_skills(args.skills_dir, registry)
+    failures, warnings = check_set(
+        args.skills_dir,
+        root=args.skills_dir.parent.parent,
+        agents_dir=args.agents_dir,
+        claude_md=args.claude_md,
+        registry=registry,
+    )
     for warning in warnings:
         print(f"warning: {warning}")
     for failure in failures:
@@ -281,7 +736,10 @@ def main() -> int:
     if failures:
         print(f"check-skills: {len(failures)} failure(s)", file=sys.stderr)
         return 1
-    print(f"check-skills: {len(list(args.skills_dir.glob('*/SKILL.md')))} skills checked; 0 failures")
+    print(
+        f"check-skills: {len(list(args.skills_dir.glob('*/SKILL.md')))} skills and "
+        f"{len(list(args.agents_dir.glob('*.md')))} agents checked; 0 failures"
+    )
     return 0
 
 

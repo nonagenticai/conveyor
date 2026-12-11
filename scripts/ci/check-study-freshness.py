@@ -167,6 +167,28 @@ def figures(snapshot: dict[str, Any]) -> dict[str, Any]:
         if str(asset.get("kind") or "").endswith("_strategy")
         and asset.get("status") == "approved"
     )
+    plan_kinds = (
+        "benefits_realization_plan",
+        "information_plan",
+        "communications_plan",
+        "quality_plan",
+        "resource_plan",
+        "programme_plan",
+    )
+    plans_approved = sorted(
+        str(asset.get("kind"))
+        for asset in assets
+        if asset.get("kind") in plan_kinds and asset.get("status") == "approved"
+    )
+    # #2033: the guide-paired plan documents carry their standard categories, and the four
+    # categories are in scope for the coverage gate. Each count is the published documents on
+    # the record carrying that category, so the §5 sentence about them is measured, not typed.
+    plan_document_categories = (
+        "information-plan",
+        "communications-plan",
+        "quality-plan",
+        "resource-plan",
+    )
 
     p0 = next((project for project in projects if project.get("key") == "P0"), None)
     if p0 is None:
@@ -243,6 +265,11 @@ def figures(snapshot: dict[str, Any]) -> dict[str, Any]:
             "documents_published": len(published),
             "strategies_approved": strategies_approved,
             "realization_plans": realization_plans,
+            "plans_approved": plans_approved,
+            "plan_documents": {
+                category: sum(1 for doc in published if doc.get("category") == category)
+                for category in plan_document_categories
+            },
         },
         "p0_definition_set": {
             "declared_outputs": len(expected_outputs),

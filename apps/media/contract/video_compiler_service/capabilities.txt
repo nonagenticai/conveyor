@@ -4,3 +4,7 @@
 media.compile_video
 media.thumbnail
 media.concat_audio
+# The reference muxed narration inside its compile request (each shot's `audio_url`). The port
+# splits that branch out (#1802 P4): the composer speaks the narration as `produce.speech` and
+# joins it here, so compile refuses `audio_url` by name and this kind owns the mux.
+media.mux_video

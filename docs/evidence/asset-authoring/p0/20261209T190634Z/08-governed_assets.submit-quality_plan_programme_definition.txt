@@ -1,0 +1,48 @@
+# governed_assets.submit — quality_plan_programme_definition
+
+at: 2026-12-09T19:13:01.795573+00:00
+
+## input
+
+```json
+{
+ "id": "01a25c39-2632-7541-bbfe-4121fdfef4af"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Quality plan \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)** (`01a25c33-715a-72ea-87f7-f5330bbae5bc`).\n\n## Quality plan\n\n**Schedule.** The design-pack gate (fixtures and data checks) runs on every pull request and merge; the daily acceptance harness runs the required contexts, the deployed probes and the freshness check; the strict conformance audit runs with the publish; the tranche review is the end-of-stage assurance.\n\n**Assigned activities.** Each role skill owns its reviews \u2014 the quality manager the standards fixpoint, the programme architect the Phase-G compliance, the release manager the deployed identity and the live probe; CI carries the mechanical checks.\n\n**Audits and health checks.** The four-group register gate, the evidence ratchet, the conformance audit's self-test, and an independent validator's verdict on each unit.\n\n**Monitoring and cost.** CI runs are the measurement; a red gate is the trigger; the cost is the existing runner budget.\n",
+ "created_at": "2026-12-09T19:12:58.674960Z",
+ "id": "01a25c39-2632-7541-bbfe-4121fdfef4af",
+ "key": "quality_plan_programme_definition",
+ "kind": "quality_plan",
+ "lens": {},
+ "links": {},
+ "meta": {
+  "derived_from": [
+   {
+    "category": "quality-plan",
+    "id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+    "kind": "document",
+    "title": "Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "status": "in_review",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Quality plan \u2014 programme definition",
+ "updated_at": "2026-12-09T19:13:01.132248Z",
+ "version": 2
+}
+```

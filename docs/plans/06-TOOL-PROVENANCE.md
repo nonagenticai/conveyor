@@ -75,6 +75,10 @@ and are corrected here, in the same PR that measures them:
 
 - `produce.script` is registered; the production family is not "zero actions".
 - The deck action is `decks.render` (`crates/deck`), not the planned `produce.deck`.
+  `media.generate_deck` (#1802 P5) is the **persisted** path beside it: it renders a PPTX from the
+  same `conveyor-deck` model and stores it as a tenant document with its bytes' hash. The walkthrough
+  chain's one-run composer is `produce.walkthrough` (#1802 P2), and its narration is joined by
+  `media.mux_video` (#1802 P4).
 - `analyse.site` and `analyse.video` are registered; the analysis library is on `main`, not "in
   flight".
 

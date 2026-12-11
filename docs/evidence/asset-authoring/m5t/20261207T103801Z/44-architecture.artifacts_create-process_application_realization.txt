@@ -1,0 +1,3 @@
+# M5T — Tenant endpoint resolution sequence
+
+Action `architecture.artifacts_create` for type process_application_realization at c/hld. Model 01a25013-cd07-753b-afc1-d5c4110d33e9, view 01a25015-98cf-7c55-aee7-c350c1dda4b6, graph 5a623365e486.

@@ -1,0 +1,48 @@
+# governed_assets.approve — communications_plan_programme_definition
+
+at: 2026-12-09T19:12:56.802497+00:00
+
+## input
+
+```json
+{
+ "id": "01a25c39-0893-70ec-89de-b4a0070bb9f9"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Communications plan \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)** (`01a25c33-715a-72ea-87f7-f5330bbae5bc`).\n\n## Communications plan\n\n**Schedule.** Each published page changes with its pull request and the design-pack publish; the PMO review card (05:30Z, `pmo-review.py`) names the register rows due within seven days; audit outcomes and closure packages are announced at the tranche review.\n\n**Audience and reaction.** The audiences are the owner/SRO, the programme board seats and the operating sessions that consume the record; sensitivities are the public repository and the live record. Objections and feedback are recorded as issue rows or decisions, never as private notes.\n\n**Effort and cost.** The communications run inside the existing CI jobs and sessions; there is no standing cost beyond the runner budget.\n\n**Sources of record.** The design pack under `docs/design/`, the GitHub issues and pull requests, and this programme's register items.\n",
+ "created_at": "2026-12-09T19:12:51.091645Z",
+ "id": "01a25c39-0893-70ec-89de-b4a0070bb9f9",
+ "key": "communications_plan_programme_definition",
+ "kind": "communications_plan",
+ "lens": {},
+ "links": {},
+ "meta": {
+  "derived_from": [
+   {
+    "category": "communications-plan",
+    "id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+    "kind": "document",
+    "title": "Programme Plans \u2014 conveyor buildout (retrospective, 2026-12-09)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "status": "approved",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Communications plan \u2014 programme definition",
+ "updated_at": "2026-12-09T19:12:56.098897Z",
+ "version": 3
+}
+```

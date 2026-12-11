@@ -12,9 +12,10 @@ async function as(page: Page, login: string) {
   ]);
 }
 
-// The seeded suite is the embedded verified50 artifact; the two runs are controls (`gold`
-// resolves all eight seeded case rows, `empty` none). S18's conveyor arm is measurable now;
-// the baseline arm is still refused by the action, and the screen must say so.
+// The seeded suite is the embedded verified50 artifact; the five runs are two controls (`gold`
+// resolves all eight seeded case rows, `empty` none), a promoted conveyor baseline and two judged
+// candidates. S18's conveyor arm is measurable now; the baseline arm is still refused by the
+// action, and the screen must say so.
 test("the suite and its control runs render; conveyor is offered and baseline is refused", async ({
   page,
 }) => {
@@ -28,8 +29,8 @@ test("the suite and its control runs render; conveyor is offered and baseline is
   await expect(arm.locator('option[value="baseline"]')).toBeDisabled();
   await expect(arm.locator('option[value="conveyor"]')).toBeEnabled();
 
-  // Two control runs are listed for the selected suite.
-  await expect(page.locator("section.panel", { hasText: "Runs" }).locator("tbody tr")).toHaveCount(2);
+  // Five runs are listed for the selected suite: two controls, the baseline, two candidates.
+  await expect(page.locator("section.panel", { hasText: "Runs" }).locator("tbody tr")).toHaveCount(5);
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
@@ -43,7 +44,10 @@ test("the run detail shows the paired matrix and calls a control comparison what
   await expect(page.locator(".tile", { hasText: "This run" }).locator(".tv")).toHaveText("8 / 8");
 
   // The pair is gold vs empty: a valid comparison of two controls, and the screen says so
-  // before anyone reads the delta as a subject improvement.
+  // before anyone reads the delta as a subject improvement. The suite seeds five runs, so the
+  // detail's default neighbour is a judged candidate; pin the seeded `empty` control explicitly.
+  await page.getByLabel("Compare with").selectOption("0195f4c0-0000-7000-8000-000000000002");
+  await expect(page.locator(".tile", { hasText: "Compared run" }).locator(".tv")).toHaveText("0 / 8");
   await expect(page.getByText("Both runs are controls: this is a suite check, not a subject comparison.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Paired outcomes" })).toBeVisible();
 

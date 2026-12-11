@@ -55,10 +55,12 @@ confirmed autonomy-governance gap; the design is validated by fresh agents, and 
 implementation afterwards. No implementation before that decision. Record:
 `D6-design-first-delivery.md`.
 
-**D7 — Content capability scope: decided 2026-12-04.** V1 creation covers text/documents, still
-images, audio/voice and website review/redesign; video/render is out. V1 analysis covers production
-QC, campaign performance and audience/market research. Outputs are conveyor documents only; website
-work delivers a review report and redesign specification/mockup, never a live change. Record:
+**D7 — Content capability scope: decided 2026-12-04, amended in part by D10.** V1 creation covers
+text/documents, still images, audio/voice and website review/redesign; video/render was out of v1
+when D7 was decided and is in v1 under D10 (tenant-registered external provider; `produce.render`
+deferred to M5V, #1749, CR-M5T-004). V1 analysis covers production QC, campaign performance and
+audience/market research. Outputs are conveyor documents only; website work delivers a review
+report and redesign specification/mockup, never a live change. Record:
 `D7-content-capability-scope.md`.
 
 **D8 — Three content projects: decided 2026-12-04.** M5 is superseded as a delivery key by M5A
@@ -71,6 +73,19 @@ is autonomous with the action audit trail as the control; no per-asset approval.
 programme carries a spend budget, and crossing it requires a person's approval. External publishing
 is out of v1. Record: `D9-autonomous-content-and-budget.md`.
 
+**D10 — M5T content tool estate: decided 2026-12-06.** M5T is a delivery project — the content tool
+estate — delivered before M5A–M5C, which keep their D8 outcomes and consume it. Video/render is in
+v1 and the website review/redesign tools are in the first delivery (D7 superseded in part).
+Per-tenant service credentials are a conveyor capability: tenant row → deployment environment →
+`unconfigured`, with w2v reference only and no runtime dependency. The owner's 2026-12-06 direction
+authorises #1725 and runs the full implementation as a full SAFe project; D6's "no implementation
+before M2" is superseded in part for M5T only, and M5A–M5C remain gated by M2 and the owner's
+implementation decision. Record: `D10-m5t-content-tool-estate.md`.
+
+**D11 — M5V video editing studio: decided 2026-12-07 — in flight on the #1749 lane and lands with
+its PR.** The record, the M5V brief and the M5V registration travel with that lane; this register
+notes the decision as in flight and does not restate its terms until they land on main.
+
 | ID | Decision | Decided by | Decided | Decision point | Status |
 |---|---|---|---|---|---|
 | D1 | Gemba Marketing/Sales placement | Owner/SRO | 2026-12-04 | D5 withdraws the rooms; campaign-as-programme stands | decided, amended in part |
@@ -79,9 +94,10 @@ is out of v1. Record: `D9-autonomous-content-and-budget.md`.
 | D4 | Fresh-build posture: inputs, not platforms | Owner/SRO | 2026-12-04 | M1 source access; M2 native design; M6 re-scope | decided |
 | D5 | Marketing/Sales operating model | Owner/SRO | 2026-12-04 | M2 client-surface reuse; M3/M4 build | decided |
 | D6 | Design-first delivery and validation | Owner/SRO | 2026-12-04 | M2 full design; fresh-agent verdict; owner implementation decision | decided |
-| D7 | Content creation and analysis scope | Owner/SRO | 2026-12-04 | M1 inventory; M2 design; M5A–M5C delivery | decided |
+| D7 | Content creation and analysis scope | Owner/SRO | 2026-12-04 | M1 inventory; M2 design; M5A–M5C delivery | decided, amended in part by D10 |
 | D8 | Three content projects: M5A, M5B, M5C | Owner/SRO | 2026-12-04 | M2 covers all three; M3/M4 on M5A; M7 on M5A–M5C | decided |
 | D9 | Autonomous content, audit and per-programme budget | Owner/SRO | 2026-12-04 | M2 budget design; M5A enforcement | decided |
+| D10 | M5T content tool estate | Owner/SRO | 2026-12-06 | M5T delivery; full SAFe project; D6 superseded in part for M5T | decided |
 
 **Authority.** Per `M0/governance.md` §2, the owner/SRO decides Gemba placement, the consolidation
 posture, the operating model and the implementation gate; the Programme Board approves the
@@ -125,6 +141,7 @@ decision record, not a fork.
 - `D7-content-capability-scope.md`
 - `D8-three-content-projects.md`
 - `D9-autonomous-content-and-budget.md`
+- `D10-m5t-content-tool-estate.md`
 - `../autonomy-governance-coverage.md`
 - `../owner-vision-coverage.md`
 - `../governance.md`

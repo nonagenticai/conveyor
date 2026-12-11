@@ -9,6 +9,7 @@ pub mod canary;
 pub mod completions;
 pub mod health;
 pub mod ledger;
+pub mod messages;
 pub mod models;
 pub mod providers;
 pub mod replay;
@@ -156,6 +157,17 @@ pub fn router(state: AppState) -> Router {
             post(completions::create_chat_completion),
         )
         .route_layer(axum::middleware::from_fn(metrics::count_completion_request));
+    // The Anthropic Messages dialect, for clients that cannot speak OpenAI (Claude Code). It is
+    // an adapter onto `create_chat_completion`, so it is counted by the same admission counter
+    // and metered by the same path. Deliberately outside `ROUTES`/utoipa: the served contract is
+    // the captured Python document, and `--check-lock` compares implementation to capture.
+    // The body limit is raised above axum's 2 MB default because a real Claude Code turn carries
+    // the whole conversation — measured at 3.2 MB against the direct route.
+    let messages: Router<AppState> = Router::new()
+        .route("/v1/messages", post(messages::create_message))
+        .route("/v1/messages/count_tokens", post(messages::count_tokens))
+        .layer(axum::extract::DefaultBodyLimit::max(messages::MAX_BODY))
+        .route_layer(axum::middleware::from_fn(metrics::count_completion_request));
     Router::new()
         .route("/", get(health::root))
         .route("/health", get(health::health))
@@ -173,6 +185,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/api/whoami", get(whoami::whoami))
         .merge(completions)
+        .merge(messages)
         .route(
             "/api/internal/inference-calls",
             get(ledger::list_inference_calls),
