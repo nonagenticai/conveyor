@@ -109,7 +109,6 @@ async fn seed_delegation(running: &support::Running) -> String {
                 "project_id": p0,
                 "body": body,
                 "category": "decision",
-                "publishable": true,
             }),
             None,
             None,
@@ -121,6 +120,8 @@ async fn seed_delegation(running: &support::Running) -> String {
     let version = output(&composed)["version"]
         .as_i64()
         .expect("a document version");
+    // #2083: creation is never publication; the delegation publishes under its own decision.
+    support::approve_publish(running, TOKEN, &document).await;
     let (status, published) = running
         .invoke(
             "documents.publish",

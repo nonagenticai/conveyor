@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "recorded": "2026-12-10",
+  "note": "The S11/S13/S16/S17 open questions as decided records for conveyor package C (#2159 P4, absorbed #2098). Each entry records a decision already taken by the owner, the board or the standing delegation and cites its source; no session signs a decision here.",
+  "decisions": [
+    {
+      "id": "MAP-LIVE-STATUS",
+      "question": "the map's live-status source",
+      "decision": "A map node's live status is derived at read from the tenant's run/project state; the process_map document is static topology only and carries no status column.",
+      "decided_by": "S13 design (process_map, migration 0035; SPEC D30 / CONTRACT 21)",
+      "source": "seed/processes/maps.yaml header: a node's ref is resolved against facts the loader supplies (published processes, capability codes, project-type phases, milestone kinds)",
+      "date": "2026-11-10"
+    },
+    {
+      "id": "MAP-TENANT-NODE",
+      "question": "the tenant map node",
+      "decision": "There is no tenant-authored map node: maps are derived per project type from seed/catalogue.json phases and the published process keys, so adding a phase to a project type adds the node here.",
+      "decided_by": "S13 design",
+      "source": "seed/processes/maps.yaml header (kaizen, meta_procedure, meta_prompt and program declare zero phases, so no map is derived for them)",
+      "date": "2026-11-10"
+    },
+    {
+      "id": "SANDBOX-GAP",
+      "question": "the absent live sandbox proof (no sandbox_live test, no grading node)",
+      "decision": "Carried as a named gap on S17; the live cluster proof is NOT PROVEN until apps/server/tests/sandbox_live.rs and the grading node exist, and is never claimed met.",
+      "tracked_issue": "S17 §7 named gap (carried by conveyor package C #2159 P4 / absorbed #2098); S17 plan step 10 and §7",
+      "claimed_met": false,
+      "date": "2026-12-10"
+    },
+    {
+      "id": "PROCEDURE-DEFAULTS-ZERO",
+      "question": "the default procedure seed and the plan's §7 two-process gate",
+      "decision": "The procedure seed is zero by the 2026-11-09 owner decision (S11 slice closes with zero seeded procedures); the derivation path is S11 §5.6.",
+      "decided_by": "George (owner), 2026-11-09",
+      "source": "docs/plans/slices/S11-procedures.md (steps 11, §10 open questions): the procedure seed is deferred; the count is 0 by decision",
+      "two_process_gate": {
+        "status": "pending-live",
+        "command": "author -> publish -> execute a procedure run, twice, against a live server + database (S11 §7 gate, SPEC §8 S11)",
+        "reason": "the §7 author/publish/execute rehearsal needs a running server and a database; it is not a static check"
+      },
+      "date": "2026-12-10"
+    },
+    {
+      "id": "S15-EXECUTOR-SCOPING",
+      "question": "the S15 executor-scoping arm (S11-R3), unresolved by design",
+      "decision": "Seamed in S11 and filled by S15: the procedure step executor runs as the internal service principal holding the kata_executor tenant-admin role; the capability the step invokes is S15's arm. S11's build is complete with the seam; S15 owns the fill.",
+      "decided_by": "S11 design (executor scoping, D22 / CONTRACT §17) + S15",
+      "source": "docs/plans/slices/S11-procedures.md executor-scoping section (migration 0022 kata_executor role)",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "T6-AUTHORISATION",
+      "question": "Tranche 6 authorisation (S11-I3), carried only by delegation",
+      "decision": "Tranche 6 is authorised by the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 and the tranche review; the authorisation is recorded here in the record rather than left to the delegation alone.",
+      "decided_by": "the board (standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14)",
+      "source": "conveyor package C #2159 P4 / absorbed #2098; S11 closure review S11-I3",
+      "date": "2026-12-10"
+    }
+  ]
+}

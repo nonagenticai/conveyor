@@ -125,7 +125,15 @@ async fn compose(running: &support::Running, project: &str, category: &str) -> (
 }
 
 /// Publish one output through the admin action; the admin decision is what the gate reads.
-async fn publish(running: &support::Running, id: &str, version: i64) {
+async fn publish(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    running: &support::Running,
+    id: &str,
+    version: i64,
+) {
+    // #2083: the publish transition reads an approved `documents.publish` gate for this row.
+    support::publish_gate(pg, tenant, id).await;
     let etag = format!("\"{version}\"");
     let (status, body) = running
         .invoke(
@@ -179,7 +187,7 @@ async fn run_count(pg: &support::Pg, project: &str) -> i64 {
 /// P1.1 — a draft pair refuses the build; publishing both lets the identical start proceed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_draft_inception_pair_refuses_the_build() {
-    let (pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (project, _board, card) = create_project(&running, "Inception draft").await;
     declare_outputs(&running, &project, &PAIR).await;
     let (analysis, analysis_version) = compose(&running, &project, PAIR[0]).await;
@@ -210,8 +218,15 @@ async fn a_draft_inception_pair_refuses_the_build() {
     );
 
     // The same call proceeds once both outputs are published.
-    publish(&running, &analysis, analysis_version).await;
-    publish(&running, &architecture, architecture_version).await;
+    publish(&pg, seeded.tenant, &running, &analysis, analysis_version).await;
+    publish(
+        &pg,
+        seeded.tenant,
+        &running,
+        &architecture,
+        architecture_version,
+    )
+    .await;
     let (status, body) = execute_project(&running, &project).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(

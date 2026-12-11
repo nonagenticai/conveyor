@@ -145,6 +145,18 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "issue-verify",
         "conveyor-ship",
         "conveyor-lane-handoff",
+        "conveyor-git",
+    ),
+    # The owner's commit/push card (#2242): one copy of the commit contract, the three push
+    # events, the pre-push check and the failure route. The tokens are the measured shapes
+    # (6,114 pushes, 330 push errors, 54 of 66 sessions with an error).
+    "conveyor-git": (
+        "commit-with-retry.sh",
+        "Signed-off-by",
+        "push-check.sh",
+        "never force-push",
+        "to see CI",
+        "dispatch conveyor-git-doctor",
     ),
     "issue-sweep": (
         "register",
@@ -211,13 +223,16 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
     "queue-operations": ("conveyor-ship", "--wait 600"),
     # The claim card ends at the claim; the delivery card must be named or the session at 231
     # pickups a cycle never reaches the 57 deliveries (#2145).
-    "issue-pickup": ("issue-deliver", "conveyor-lane-handoff"),
+    "issue-pickup": ("issue-deliver", "conveyor-lane-handoff", "conveyor-git"),
     "issue-create": ("issue-deliver",),
     # The failure catalog (#2032): one row per measured shape -- the thrash guard's three
     # refusals, the busy gate, and the CLI failures that are not refusals. A row without its
     # route is a complaint; the pin is the route.
     "conveyor-refusals": (
         "block-session-thrash",
+        "block-unfinished-push",
+        "unfinished commits",
+        "conveyor-git-doctor",
         "GATE BUSY",
         "replace_all is false",
         "isInMergeQueue",
@@ -226,6 +241,12 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "exceeds maximum allowed size",
         "modified since read",
     ),
+    # Owner ruling 2026-12-11: a closure review carrying ANY open item is not a closure — an item
+    # deferred to a later tranche or named as a follow-up is still open. Pinned so the rule cannot
+    # be softened back into a prose "residual risk" waiver.
+    "quality-manager": ("no open items", "not a closure"),
+    "project-manager": ("No closure with an open item",),
+    "delivery-unit": ("No closure with an open item",),
 }
 
 

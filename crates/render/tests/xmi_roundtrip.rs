@@ -875,7 +875,7 @@ fn foreign_ids_resolve_to_the_elements_the_document_meant() {
     <element identifier="id-9z" xsi:type="BusinessRole"><name xml:lang="en">Target</name></element>
   </elements>
   <relationships>
-    <relationship identifier="id-edge" source="id-1a2b3c" target="id-9z" xsi:type="ServingRelationship"/>
+    <relationship identifier="id-edge" source="id-1a2b3c" target="id-9z" xsi:type="Serving"/>
   </relationships>
   <views>
     <diagrams>
@@ -1027,6 +1027,58 @@ fn every_profile_kind_has_an_xmi_type_and_round_trips() {
         assert_eq!(
             expected, actual,
             "{language}: every relationship kind must be written and read back"
+        );
+    }
+}
+
+/// The third-party round trip (#2100/STD.1): the conveyor's export of the live S08 models was
+/// imported by Archi 5.12.1, exported again, and re-imported here. Nothing may be out of profile
+/// and the canonical element and relationship multisets must match the conveyor export. The
+/// fixtures are the evidence document's files
+/// (`docs/evidence/standards-authoring/archimate/2026-12-10-s08-archi-roundtrip.md`), so a change
+/// to either side of the exchange reds this test.
+#[test]
+fn the_archi_5_12_round_trip_preserves_the_s08_models() {
+    let models = [
+        (
+            "s08 a-psa",
+            include_str!(
+                "../../../docs/evidence/standards-authoring/archimate/s08-a-psa.conveyor.xmi"
+            ),
+            include_str!(
+                "../../../docs/evidence/standards-authoring/archimate/s08-a-psa.archi.xmi"
+            ),
+        ),
+        (
+            "s08 b-hld",
+            include_str!(
+                "../../../docs/evidence/standards-authoring/archimate/s08-b-hld.conveyor.xmi"
+            ),
+            include_str!(
+                "../../../docs/evidence/standards-authoring/archimate/s08-b-hld.archi.xmi"
+            ),
+        ),
+    ];
+    for (name, conveyor, archi) in models {
+        let exported = import_xmi(conveyor)
+            .unwrap_or_else(|error| panic!("{name}: import the export: {error}"));
+        let round_trip = import_xmi(archi)
+            .unwrap_or_else(|error| panic!("{name}: import Archi's export: {error}"));
+        assert!(
+            round_trip.unsupported.is_empty(),
+            "{name}: the Archi document is entirely in profile: {:?}",
+            round_trip.unsupported
+        );
+        assert_eq!(round_trip.language, "archimate", "{name}: dialect");
+        assert_eq!(
+            imported_elements(&exported),
+            imported_elements(&round_trip),
+            "{name}: the element multiset survives the third-party round trip"
+        );
+        assert_eq!(
+            imported_relationships(&exported),
+            imported_relationships(&round_trip),
+            "{name}: the relationship multiset survives the third-party round trip"
         );
     }
 }

@@ -47,11 +47,12 @@ use super::render;
 /// stored-spec refusal code), and again for #1749 (M5V W1: the `studio` action family in §10.4),
 /// and again at the M5V lane's 2026-12-10 merge with main (the lane's §10.4 studio family met
 /// main's §10.5/decks and #1802 edits), and at the 2026-12-10 §10.6 correction (the adopted
-/// Redis bus from V1 §5.6 replaces the "No Redis" contradiction). The Lean
+/// Redis bus from V1 §5.6 replaces the "No Redis" contradiction), and at the #2099 amendment
+/// (§15.2 questions #6/#14/#15/#16/#18/#20/#21 decided and D61–D63 accepted). The Lean
 /// model (`DeliveryModel.lean`) is unchanged,
 /// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
 /// remain valid against the model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "303a026f6b7f74b0dda7b97caa514dd477731773ac04dd0fbab4ff21956abd54";
+pub const SPEC_V2_SHA256: &str = "096aa7670730873328223930f4ffb23767e89d243c89fd084289f2ef9b96d347";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

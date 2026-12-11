@@ -504,6 +504,7 @@ async fn a_failed_probe_unbinds_and_the_call_is_409() {
 /// @verify=t14-webscraper-live-call
 /// @verify=t14-media-discovery-probe-lists-tools
 /// @verify=t14-catalogue-probe-has-no-unconfigured-row
+/// @verify=RESB.4 — the coding toolkit is a published row and its probe runs and answers.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_probe_green_toolkit_is_callable() {
     let _serial = SERIAL.lock().await;

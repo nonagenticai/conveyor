@@ -864,12 +864,22 @@ audit clears `v1-p77-1`, `v1-p77-2` and `v1-w1a-2`; the receipts are
 
 ## Gate
 
-One command reproduces the slice's offline verdict for the receipt (#2094, REL.4):
+The S21 slice verdict — step 11 closes the level (P1 an accepted draft is applied, P2 no model call
+without compiled text and a hash, P3 the recipe ceiling is authorable, P4 the release compiles its
+knowledge layers, P5 the live proof) — is reproduced by one command:
 
-    bash scripts/ci/tests/licence_gated_proofs.sh
+```sh
+bash scripts/ci/tests/licence_gated_proofs.sh
+```
 
-It checks that this section is present, that `v1-p66-1`'s delivery-card marker (the named refusal
-test `moving_an_unbound_delivery_card_into_active_is_refused`) exists, and that the two live legs
-are recorded as MEASURED or GATED with their refusal and the exact command. Exit 0 is the offline
-verdict; the live verdict is the two recorded runs. The per-step receipts in §§9–23 remain the
-detail behind it.
+The command asserts the four evidence receipts exist (`S21-EXECUTION.md`, `S21-RUN.md`,
+`S21-HANDOFF.md`, `T0-RELEASE-LAYERS.md`), that this `## Gate` section carries exactly one command,
+and that the `v1-p66-1` lane-refusal clause is exercised: the marker the clause names is
+`card_unassigned` — a delivery card entering an active lane with no `job_binding_id` is refused
+`422 card_unassigned` (`crates/actions/tests/card_handoff.rs`, the named refusal test
+`moving_an_unbound_delivery_card_into_active_is_refused`). The S21 delivery card must carry this
+marker; the live card query that reads it back is the operator's (`NEEDS-LIVE` in the gate's output
+until a bearer is supplied). The command also checks that the two live licence legs are recorded as
+MEASURED or GATED with their refusal and the exact command
+(`docs/evidence/receipts/2094/P2-licence-gated.md`): exit 0 is the offline verdict; the live verdict
+is the two recorded runs. The per-step receipts in §§9–23 remain the detail behind it.

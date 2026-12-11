@@ -102,7 +102,7 @@ fn the_action_is_declared() {
 }
 
 /// @verify=svg-action-renders
-/// P1.2 — a render stores the SVG as a tenant document and one ledger row.
+/// @verify=M5A-SV-2.1 — a render stores the SVG as a tenant document and one ledger row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_svg_render_stores_a_document() {
     let pg = support::Pg::fresh().await;
@@ -182,7 +182,7 @@ async fn an_svg_render_stores_a_document() {
 }
 
 /// @verify=svg-action-unconfigured
-/// P1.3 — no configured endpoint is a visible refusal, before any call.
+/// @verify=M5A-SV-2.2 — an unconfigured host is a typed refusal, before any call.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_render_without_an_endpoint_refuses() {
     let pg = support::Pg::fresh().await;
