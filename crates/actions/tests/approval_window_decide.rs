@@ -59,10 +59,11 @@ async fn call(
     invoke(&pg.runtime, registry(), seeded.tenant, request).await
 }
 
-/// @verify=REAUTH.1 — a gate outside the newest-200 list window is still decidable.
+/// The regression for the defect that blocked 60 of #2156's gates: a gate outside the
+/// newest-200 list window is still decidable.
 ///
-/// The live witness for REAUTH.1 is the `verify-claims --outputs --live` probe at the PR head;
-/// this pins the engine defect that blocked 60 of its gates on 2026-12-11.
+/// The live witness for the re-authoring scenarios is the `verify-claims --outputs --live`
+/// probe at the PR head; this pins the engine defect measured on 2026-12-11.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_gate_older_than_the_list_window_is_still_decidable() {
     let pg = support::Pg::fresh().await;
