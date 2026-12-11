@@ -254,7 +254,7 @@ async fn thirty_two_app_users_race_one_live_lease() {
 /// racers, so its same-assignee arm is the only grant the store may return; the other 31 are
 /// refused by the live lease, and the fence is monotonic with respect to the live lease's grant.
 #[tokio::test]
-async fn thirty_two_app_users_race_one_live_lease() {
+async fn thirty_two_app_users_race_one_live_lease_holder_wins() {
     let db = support::TestDb::fresh().await;
     let seed = support::seed_tenant(&db.super_pool, "claim-live-lease").await;
     let tenant = TenantId::from_uuid(seed.tenant).expect("non-nil");
