@@ -32,7 +32,7 @@ repo's `proof/` directory bind-mounted at `/proof`, copies the image's Aeneas
 Lean backend sources into `proof/aeneas-lean`, then runs `lake update`,
 `lake exe cache get` and `lake build`. `proof/lakefile.lean` requires the
 `aeneas` package from that copied directory; `proof/Proof.lean` imports
-`Aeneas` and checks `example : True := trivial`.
+`ProofCore` and proves `PROOF-ORDER` over the extracted `Step.requires`.
 
 ## Where the Lean toolchain and package cache live
 
@@ -83,6 +83,11 @@ docker run --rm \
   -v "$PWD/proof:/proof" -w /proof conveyor-proof:local \
   bash -lc 'aeneas -backend lean extracted/proof_core.llbc'
 ```
+
+`proof/scripts/extract.sh` runs exactly these two commands. It omits a
+`--start-from` whose item is no longer present in the crate (a rename) instead
+of letting Charon abort the whole extraction, so a rename surfaces as a failing
+`lake build` at the `#check` in `Proof.lean` — see "Control scripts" below.
 
 Charon drives `charon-driver` on the image's `nightly-2026-11-25` (the
 toolchain the Charon build needs); the workspace's `rust-toolchain.toml`
@@ -151,3 +156,47 @@ extraction does not elaborate against the pinned Aeneas Lean library:
   it is all definitions over `Aeneas.Std` primitives.
 - `Display`/`Debug`/`FromStr` string handling is not modelled here and is not
   part of the decision function the theorem covers.
+
+## The theorem: PROOF-ORDER
+
+`proof/Proof.lean` states and proves one theorem over the extracted definition
+(not over a hand copy of it):
+
+```lean
+theorem requires_precedes (s : Step) (sl : Slice Step)
+    (h : Step.requires s = Result.ok sl) :
+    ∀ p, p ∈ sl.val → stepIndex p < stepIndex s
+```
+
+with `def stepIndex : Step → Nat` naming the delivery order (`Branch` = 0 …
+`RollbackExercise` = 7). `stepIndex` is the *statement*: it says which order the
+code is required to respect; it does not model `Step.requires`. The theorem says
+every predecessor `requires` returns strictly precedes the step itself.
+
+The link to the shipped code is compiler-enforced, not documentary:
+
+```lean
+#check (Step.requires : Step → Result (Slice Step))
+```
+
+A rename or signature change in `crates/proof-core` makes this `#check` fail
+elaboration, so `lake build` fails rather than silently proving a theorem about
+a stale translation. `proof/scripts/extract.sh` regenerates
+`extracted/ProofCore.lean` (Charon → Aeneas) with the two commands above.
+
+## Control scripts
+
+Two scripts prove the theorem is both linked and non-vacuous. Both temporarily
+mutate the shipped source, re-extract, build, then restore. **Contract:** the
+source is backed up before mutation and restored on EXIT/INT/TERM; the
+translation is regenerated from the restored source; and each script ends with
+`git diff --exit-code -- crates/proof-core`, so the branch's source is
+byte-identical to what was checked out.
+
+| Script | Mutation | Assertion |
+|---|---|---|
+| `proof/scripts/negative-control.sh` (P2) | rename `pub fn requires` → `requires_renamed` | the `#check` link is gone, so `lake build` **fails** |
+| `proof/scripts/mutation-check.sh` (P4) | `Ci` requires `Merge` (index 3) instead of `PullRequest` (index 1) | `requires_precedes` is violated, so `lake build` **fails** |
+
+Each script exits 0 only when the mutated build fails *and* the restored build
+is green *and* `git diff` on the crate is empty.
