@@ -75,3 +75,7 @@ apps/walk/test-results/
 # The game's wasm-bindgen package is built by bevy.yml into web/pkg (100 MB raw): generated,
 # never committed, exactly like the walk package above.
 web/pkg/
+
+# build-docs writes the rendered pack into a random .build-docs-<id> directory; the gate runs it
+# on every invocation, so a `git add -A` must never sweep it into a commit (conveyor#2214).
+docs/design/.build-docs-*/
