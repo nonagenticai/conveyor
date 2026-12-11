@@ -2188,7 +2188,16 @@ mod tests {
         let error = preview_window(0, Some(MAX_WINDOW_TICKS + 1), 180_000, [30, 1])
             .expect_err("over the cap");
         assert_eq!(error.status, 422);
-        assert!(error.detail.contains("cap"), "{}", error.detail);
+        // The field-level reason rides `errors[]` (#2164): `detail` is the shared schema
+        // refusal, so the cap is asserted where it is carried.
+        assert!(
+            error
+                .errors
+                .iter()
+                .any(|failure| failure.field == "window_ticks" && failure.detail.contains("cap")),
+            "the refusal names the scrubbing cap: {:?}",
+            error.errors
+        );
     }
 
     #[test]
