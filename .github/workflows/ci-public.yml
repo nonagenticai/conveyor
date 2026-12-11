@@ -39,12 +39,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Never cancel a run for main: its image job is what deploys. Never cancel a merge_group run
-# either: it is the queue's verdict on a queued PR, and a re-run for the same queue ref must not
-# kill the predecessor mid-build (measured 2026-11-17: the rule was true for queue refs).
+# Never cancel a run for main: its image job is what deploys. An in-flight merge_group run MAY be
+# cancelled: a same-ref predecessor that is merely queued blocks its successor forever (measured
+# 2026-12-11, pr-2136: a queued predecessor held its successor pending with zero jobs minted;
+# cancelling the predecessor released it), and a newer run on an identical ref is its replacement.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'merge_group' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
