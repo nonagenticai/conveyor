@@ -97,6 +97,15 @@
       }
     },
     {
+      "action": "storyboards.export",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2188",
+        "state": "a storyboard screen's export control calls storyboards.export to render a board as CSV, EDL, FCPXML or PDF; #2188 delivered only the internal action and defers the control"
+      },
+      "note": "internal read registered by #2188; no live screen exercises it on this branch — #2188 Out of scope defers the studio export control"
+    },
+    {
       "action": "annotations.create",
       "family": "annotations",
       "planned": {
