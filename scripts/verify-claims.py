@@ -611,11 +611,16 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
                 "remediation_issue",
             )
         }
-        # A structurally empty claim is honest even when its previous row was a placeholder: there
-        # is no probe to keep, so the plan's absence of acceptance is the record.
-        if honest and kept["verdict"] in ("UNPROVEN", "MISSING") and not kept["evidence"]:
+        # A document-only project is HONEST-EMPTY even when an earlier probe left a verdict
+        # behind: the plan declares no executable acceptance, so no receipt can witness it. The
+        # claim, not the stale observation, is authoritative here (#2167, PROJ.2).
+        if honest:
             kept["verdict"] = "HONEST-EMPTY"
             kept["reason"] = honest
+            kept["evidence"] = None
+            kept["verified_by"] = None
+            kept.pop("receipt", None)
+            kept.pop("execution", None)
         # A plan that now declares executable acceptance is no longer honestly empty: the claim
         # names the command and the receipt sits at NOT-RUN until it is executed and recorded.
         if (
@@ -1113,6 +1118,12 @@ def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = N
     for row in ledger["rows"]:
         if row.get("kind") != "project":
             continue
+        # A document-only project is HONEST-EMPTY by the lane's own rule (#2167, PROJ.2): its
+        # plan declares no executable acceptance, so a committed rework receipt is not a witness
+        # to an acceptance the plan never declared. `build()` owns the transition out of this
+        # verdict — when a plan now declares a command, the probe is the one that proves it.
+        if row.get("verdict") == "HONEST-EMPTY":
+            continue
         key = row.get("subject") or row["id"].split(":", 1)[1]
         relative = pathlib.PurePosixPath("docs", "evidence", "rework", f"{key}.json")
         receipt_path = root / relative
@@ -1603,8 +1614,13 @@ def record_receipts(ledger: dict, run_id: str | None, revision: str | None) -> l
             )
         else:
             # No exit claim and no run receipt: the run is the programme verdict, not a witness
-            # to this command. The row stays UNPROVEN.
+            # to this command. The row is UNPROVEN — an execution record and a proven verdict
+            # are mutually exclusive (#2167, PROJ.4).
             row.pop("receipt", None)
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = NOT_EXECUTED_REASON
+            row["evidence"] = None
+            row["verified_by"] = None
             row["execution"] = {
                 "executed": False,
                 "command": row["probe"],
