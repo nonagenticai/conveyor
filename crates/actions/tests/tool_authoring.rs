@@ -267,11 +267,7 @@ impl Fixture {
             "the draft must validate: {validated}"
         );
         let (status, pending) = self
-            .invoke(
-                "tool_authoring.publish",
-                "dev:alice",
-                json!({"draft_id": draft_id}),
-            )
+            .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
             .await;
         assert_eq!(status, 200, "publish: {pending}");
         let approval_id = pending["approval_id"].as_str().expect("the gate");
@@ -285,7 +281,7 @@ impl Fixture {
         assert_eq!(status, 200, "decide: {decided}");
         let (status, published) = self
             .invoke(
-                "tool_authoring.publish",
+                "tools.publish",
                 "dev:alice",
                 json!({"draft_id": draft_id, "approval_id": approval_id}),
             )
@@ -355,11 +351,7 @@ async fn a_tool_generated_from_a_spec_is_published_and_called() {
     // version cannot appear under the same draft.
     let draft_id = published["draft_id"].as_str().expect("draft id");
     let (status, again) = fixture
-        .invoke(
-            "tool_authoring.publish",
-            "dev:alice",
-            json!({"draft_id": draft_id}),
-        )
+        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
         .await;
     assert_eq!(status, 200, "{again}");
     assert_eq!(again["outcome"], "unchanged", "{again}");
@@ -539,7 +531,7 @@ async fn publication_refuses_an_unbounded_draft_and_defaults_the_class_to_read()
     assert_eq!(status, 201, "{imported}");
     let (status, refused) = fixture
         .invoke(
-            "tool_authoring.publish",
+            "tools.publish",
             "dev:alice",
             json!({"draft_id": imported["draft_id"]}),
         )
@@ -568,7 +560,7 @@ async fn publication_refuses_an_unbounded_draft_and_defaults_the_class_to_read()
     assert_eq!(status, 201, "{imported}");
     let (status, refused) = fixture
         .invoke(
-            "tool_authoring.publish",
+            "tools.publish",
             "dev:alice",
             json!({"draft_id": imported["draft_id"]}),
         )
@@ -596,7 +588,7 @@ async fn publication_refuses_an_unbounded_draft_and_defaults_the_class_to_read()
     assert_eq!(status, 201, "{imported}");
     let (status, refused) = fixture
         .invoke(
-            "tool_authoring.publish",
+            "tools.publish",
             "dev:alice",
             json!({"draft_id": imported["draft_id"]}),
         )
@@ -649,11 +641,7 @@ async fn publication_waits_for_a_human_by_default() {
     let draft_id = imported["draft_id"].as_str().expect("draft id");
 
     let (status, pending) = fixture
-        .invoke(
-            "tool_authoring.publish",
-            "dev:alice",
-            json!({"draft_id": draft_id}),
-        )
+        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
         .await;
     assert_eq!(status, 200, "{pending}");
     assert_eq!(pending["outcome"], "pending_approval", "{pending}");
@@ -689,7 +677,7 @@ async fn publication_waits_for_a_human_by_default() {
 
     let (status, published) = fixture
         .invoke(
-            "tool_authoring.publish",
+            "tools.publish",
             "dev:alice",
             json!({"draft_id": draft_id, "approval_id": approval_id}),
         )
@@ -713,7 +701,7 @@ async fn a_tenant_policy_changes_the_publication_gate_without_a_code_change() {
     let expires = chrono::Utc::now() + chrono::Duration::hours(1);
     fixture
         .set_policy(store::approval_policy::ApprovalPolicy {
-            action: "tool_authoring.publish".to_owned(),
+            action: "tools.publish".to_owned(),
             approval: store::approval_policy::ApprovalRequirement::Required,
             self_approval: store::approval_policy::SelfApproval::Forbidden,
             approver_kind: conveyor_domain::development::ApproverKind::Auto,
@@ -738,7 +726,7 @@ async fn a_tenant_policy_changes_the_publication_gate_without_a_code_change() {
     assert_eq!(status, 201, "{imported}");
     let (status, published) = fixture
         .invoke(
-            "tool_authoring.publish",
+            "tools.publish",
             "dev:alice",
             json!({"draft_id": imported["draft_id"]}),
         )
@@ -768,7 +756,7 @@ async fn a_tenant_policy_changes_the_publication_gate_without_a_code_change() {
     // (b) A different quorum: two human decisions, the requester included.
     fixture
         .set_policy(store::approval_policy::ApprovalPolicy {
-            action: "tool_authoring.publish".to_owned(),
+            action: "tools.publish".to_owned(),
             approval: store::approval_policy::ApprovalRequirement::Required,
             self_approval: store::approval_policy::SelfApproval::Forbidden,
             approver_kind: conveyor_domain::development::ApproverKind::Human,
@@ -792,11 +780,7 @@ async fn a_tenant_policy_changes_the_publication_gate_without_a_code_change() {
     assert_eq!(status, 201, "{imported}");
     let draft_id = imported["draft_id"].as_str().expect("draft id");
     let (status, pending) = fixture
-        .invoke(
-            "tool_authoring.publish",
-            "dev:alice",
-            json!({"draft_id": draft_id}),
-        )
+        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
         .await;
     assert_eq!(status, 200, "{pending}");
     assert_eq!(pending["required_decisions"], 2, "{pending}");
@@ -817,7 +801,7 @@ async fn a_tenant_policy_changes_the_publication_gate_without_a_code_change() {
     }
     let (status, published) = fixture
         .invoke(
-            "tool_authoring.publish",
+            "tools.publish",
             "dev:alice",
             json!({"draft_id": draft_id, "approval_id": approval_id}),
         )
@@ -826,6 +810,81 @@ async fn a_tenant_policy_changes_the_publication_gate_without_a_code_change() {
     assert_eq!(published["outcome"], "published", "{published}");
     let (_, required, _, _) = fixture.approval_row(approval_id).await;
     assert_eq!(required, 2, "the tenant's quorum is on the gate");
+}
+
+/// PUB.1's fixture: the gate reads the documented `tools.publish` policy row — an absent row
+/// keeps the human default, and a waived row publishes a read tool without a decision.
+// @verify=PUB.1
+#[tokio::test]
+async fn the_tools_publish_policy_row_is_the_gate_the_action_reads() {
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+
+    // (a) No policy row: the missing row is the safe default, one human decision.
+    let (status, imported) = fixture
+        .invoke(
+            "toolkits.import_openapi",
+            "dev:alice",
+            json!({
+                "key": "default_gate",
+                "title": "Default gate",
+                "document": widgets_document("defaultGateOp"),
+                "base_url": &stub.base,
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "{imported}");
+    let (status, pending) = fixture
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": imported["draft_id"]}),
+        )
+        .await;
+    assert_eq!(status, 200, "{pending}");
+    assert!(
+        pending["approval_id"].is_string(),
+        "no policy row asks a human: {pending}"
+    );
+    assert_ne!(pending["outcome"], "published", "{pending}");
+
+    // (b) A waived `tools.publish` row: the documented key is the one the gate reads.
+    fixture
+        .set_policy(store::approval_policy::ApprovalPolicy {
+            action: "tools.publish".to_owned(),
+            approval: store::approval_policy::ApprovalRequirement::Waived,
+            self_approval: store::approval_policy::SelfApproval::Forbidden,
+            approver_kind: conveyor_domain::development::ApproverKind::Auto,
+            conditions: json!({"max_effect": "read"}),
+            expires_at: Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            required_decisions: 1,
+        })
+        .await;
+    let (status, imported) = fixture
+        .invoke(
+            "toolkits.import_openapi",
+            "dev:alice",
+            json!({
+                "key": "waived_gate",
+                "title": "Waived gate",
+                "document": widgets_document("waivedGateOp"),
+                "base_url": &stub.base,
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "{imported}");
+    let (status, published) = fixture
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": imported["draft_id"]}),
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(
+        published["outcome"], "published",
+        "the tools.publish row publishes a read tool with no decision: {published}"
+    );
 }
 
 #[tokio::test]
@@ -868,7 +927,7 @@ async fn a_destructive_tool_needs_a_named_approver() {
     // The policy names no approver: a waiver is not a named approver for a destructive tool.
     fixture
         .set_policy(store::approval_policy::ApprovalPolicy {
-            action: "tool_authoring.publish".to_owned(),
+            action: "tools.publish".to_owned(),
             approval: store::approval_policy::ApprovalRequirement::Waived,
             self_approval: store::approval_policy::SelfApproval::Forbidden,
             approver_kind: conveyor_domain::development::ApproverKind::Human,
@@ -879,11 +938,7 @@ async fn a_destructive_tool_needs_a_named_approver() {
         .await;
 
     let (status, refused) = fixture
-        .invoke(
-            "tool_authoring.publish",
-            "dev:alice",
-            json!({"draft_id": draft_id}),
-        )
+        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
         .await;
     assert_eq!(status, 422, "{refused}");
     assert_eq!(refused["type"], "approver_required", "{refused}");
@@ -892,7 +947,7 @@ async fn a_destructive_tool_needs_a_named_approver() {
         .await
         .expect("scoped tx");
     let gates: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM approval WHERE tenant_id = $1 AND gate = 'tool_authoring.publish'",
+        "SELECT count(*) FROM approval WHERE tenant_id = $1 AND gate = 'tools.publish'",
     )
     .bind(fixture.tenant_id)
     .fetch_one(&mut *tx)
@@ -937,11 +992,7 @@ async fn a_published_tool_carries_its_idempotency_and_output_schema() {
     assert_eq!(status, 200, "{reviewed}");
 
     let (status, pending) = fixture
-        .invoke(
-            "tool_authoring.publish",
-            "dev:alice",
-            json!({"draft_id": draft_id}),
-        )
+        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
         .await;
     assert_eq!(status, 200, "{pending}");
     let approval_id = pending["approval_id"].as_str().expect("the gate");
@@ -955,7 +1006,7 @@ async fn a_published_tool_carries_its_idempotency_and_output_schema() {
     assert_eq!(status, 200, "{decided}");
     let (status, published) = fixture
         .invoke(
-            "tool_authoring.publish",
+            "tools.publish",
             "dev:alice",
             json!({"draft_id": draft_id, "approval_id": approval_id}),
         )
@@ -1027,7 +1078,7 @@ async fn the_publishing_job_cannot_widen_its_own_effect_ceiling() {
 
     let (status, refused) = fixture
         .invoke(
-            "tool_authoring.publish",
+            "tools.publish",
             "dev:alice",
             json!({"draft_id": draft_id, "binding_id": binding_id}),
         )
@@ -1042,11 +1093,7 @@ async fn the_publishing_job_cannot_widen_its_own_effect_ceiling() {
     // The same draft publishes once the job's grant is not the narrower one: the ceiling, not
     // the draft, was the refusal.
     let (status, pending) = fixture
-        .invoke(
-            "tool_authoring.publish",
-            "dev:alice",
-            json!({"draft_id": draft_id}),
-        )
+        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
         .await;
     assert_eq!(status, 200, "{pending}");
     assert_eq!(pending["outcome"], "pending_approval", "{pending}");

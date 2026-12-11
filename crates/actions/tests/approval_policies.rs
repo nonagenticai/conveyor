@@ -990,7 +990,7 @@ async fn the_sole_holder_waiver_round_trip() {
     for gate in [
         "development_projects.review",
         "development_projects.merge_gate",
-        "tool_authoring.publish",
+        "tools.publish",
     ] {
         invoke(&pg.runtime, registry(), seeded.tenant, set(gate))
             .await

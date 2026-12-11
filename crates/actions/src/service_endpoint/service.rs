@@ -40,10 +40,15 @@ pub struct Service {
     /// The closed set of provider settings a registration may carry (conveyor#2030,
     /// CR-M5T-008). A key outside this set is refused by name; an empty set refuses every key.
     pub settings: &'static [&'static str],
+    /// The closed value sets some settings carry (conveyor#2106, CR-M5T-009): a listed key
+    /// accepts only the listed values, while a key absent here accepts any non-empty string.
+    /// The video provider dialects are mapping data over the one submit/poll transport, never a
+    /// second transport.
+    pub setting_values: &'static [(&'static str, &'static [&'static str])],
 }
 
 /// Every service, registrable services first (the spec's order).
-pub static SERVICES: [Service; 12] = [
+pub static SERVICES: [Service; 14] = [
     Service {
         key: INFERENCE,
         label: "Inference",
@@ -51,6 +56,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::DeploymentDefault),
         settings: &["model"],
+        setting_values: &[],
     },
     Service {
         key: "tts",
@@ -59,6 +65,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/tts/")),
         settings: &["model", "voice"],
+        setting_values: &[],
     },
     Service {
         key: "asr",
@@ -67,6 +74,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/asr/")),
         settings: &["language", "model"],
+        setting_values: &[],
     },
     Service {
         key: "image_gen",
@@ -75,6 +83,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/image-gen/")),
         settings: &["model", "size"],
+        setting_values: &[],
     },
     Service {
         key: "video_gen",
@@ -83,7 +92,30 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: true,
         // No local video service exists: the tenant registers an external provider.
         platform_hint: None,
+        settings: &["provider", "model"],
+        // The provider dialect is a mapping-table row over the one submit/poll transport
+        // (`crates/analysis/src/providers/`), not a second transport (M5T §8).
+        setting_values: &[("provider", &["kling", "runway", "veo", "sora", "seedance"])],
+    },
+    Service {
+        key: "vlm",
+        label: "Vision",
+        env_var: "CONVEYOR_EXTERNAL_VLM_URL",
+        tenant_registrable: true,
+        // No verified public route at the baseline: the tenant row is the only destination.
+        platform_hint: None,
         settings: &["model"],
+        setting_values: &[],
+    },
+    Service {
+        key: "ocr",
+        label: "OCR",
+        env_var: "CONVEYOR_EXTERNAL_OCR_URL",
+        tenant_registrable: true,
+        // No verified public route at the baseline: the tenant row is the only destination.
+        platform_hint: None,
+        settings: &["model"],
+        setting_values: &[],
     },
     Service {
         key: "laya",
@@ -92,6 +124,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/laya/")),
         settings: &[],
+        setting_values: &[],
     },
     Service {
         key: "webscraper",
@@ -100,6 +133,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
+        setting_values: &[],
     },
     Service {
         key: "media_discovery",
@@ -108,6 +142,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
+        setting_values: &[],
     },
     Service {
         key: "lean4",
@@ -116,6 +151,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
+        setting_values: &[],
     },
     Service {
         key: "scientific",
@@ -124,6 +160,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
+        setting_values: &[],
     },
     Service {
         key: "coding",
@@ -132,6 +169,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
+        setting_values: &[],
     },
     Service {
         key: "strata_rag",
@@ -140,6 +178,7 @@ pub static SERVICES: [Service; 12] = [
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
+        setting_values: &[],
     },
 ];
 
@@ -196,11 +235,20 @@ mod tests {
     }
 
     #[test]
-    fn exactly_the_first_six_services_are_tenant_registrable() {
+    fn exactly_the_eight_registrable_services() {
         let keys: Vec<&str> = registrable().map(|service| service.key).collect();
         assert_eq!(
             keys,
-            vec!["inference", "tts", "asr", "image_gen", "video_gen", "laya"]
+            vec![
+                "inference",
+                "tts",
+                "asr",
+                "image_gen",
+                "video_gen",
+                "vlm",
+                "ocr",
+                "laya"
+            ]
         );
         assert!(is_registrable("inference"));
         assert!(
@@ -242,6 +290,32 @@ mod tests {
             &["model", "voice"],
             "tts defines model and voice; the set is closed"
         );
+        assert_eq!(
+            lookup("video_gen")
+                .expect("video_gen is a service")
+                .settings,
+            &["provider", "model"],
+            "video_gen defines the provider dialect and the model (conveyor#2106)"
+        );
+        assert_eq!(
+            lookup("video_gen")
+                .expect("video_gen is a service")
+                .setting_values,
+            &[(
+                "provider",
+                &["kling", "runway", "veo", "sora", "seedance"][..]
+            )],
+            "the video provider dialect is a closed set"
+        );
+        for model_only in ["vlm", "ocr"] {
+            assert_eq!(
+                lookup(model_only)
+                    .expect("model_only is a service")
+                    .settings,
+                &["model"],
+                "{model_only} registers its model only (conveyor#2106)"
+            );
+        }
         assert!(
             lookup("laya")
                 .expect("laya is a service")
@@ -255,6 +329,21 @@ mod tests {
                     key.chars()
                         .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'),
                     "{}'s setting {key:?} must be a snake_case key",
+                    service.key
+                );
+            }
+            for (key, values) in service.setting_values {
+                assert!(
+                    service.settings.contains(key),
+                    "{}'s closed value set {key:?} must name a declared setting",
+                    service.key
+                );
+                assert!(
+                    !values.is_empty()
+                        && values.iter().all(|value| {
+                            value.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+                        }),
+                    "{}'s closed value set {key:?} must be a non-empty lowercase list",
                     service.key
                 );
             }
@@ -290,6 +379,8 @@ mod tests {
         );
         for no_hint in [
             "video_gen",
+            "vlm",
+            "ocr",
             "webscraper",
             "media_discovery",
             "lean4",
