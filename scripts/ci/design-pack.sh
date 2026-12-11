@@ -45,6 +45,11 @@ DATA=(
   "python3 -I scripts/model-artefacts.py --coverage --check"
   # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
   "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
+  # #2099: every SPEC-V2 §15.2 open question this slice decides (#6, #14, #15, #16, #18, #20,
+  # #21) and D61–D63 carry a recorded decision in docs/evidence/spec-v2-decisions.json, the
+  # ledger's question set equals the document's, and no ADR row reads "proposed" only. A missing
+  # or mismatched decision is refused naming the question; the negative fixtures run in-script.
+  "python3 -I scripts/ci/tests/spec_v2_open_questions.py"
   # #1987: the corpus finish line — every approved diagram row is backed or authored+evidenced,
   # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
   # self-test above proves the refusal's negative arm.
