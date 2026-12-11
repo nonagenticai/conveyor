@@ -3,7 +3,8 @@
 
 Every test here runs the command the issue's scenario names, or asserts the recorded evidence the
 scenario rests on. The tags are the PR contract's bindings; a tag with no execution would be the
-name-only evidence the contract exists to refuse.
+name-only evidence the contract exists to refuse. The `WRITE.*` tags are issue #2084's script
+half: the bindings gate, the recorded run and the scratch-tenant guard.
 
 The `PRJ.*` tests are issue #2224's acceptance: the project probe reads each committed
 `docs/evidence/rework/<KEY>.json` receipt, the ledger keeps the static status beside the verdict,
@@ -19,6 +20,7 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -125,6 +127,84 @@ def project_ledger(key: str = "FIXTURE") -> dict:
 
 def sha256(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write_row(name: str, effect: str, verdict: str = "UNPROVEN") -> dict:
+    return {
+        "id": f"action:{name}",
+        "kind": "action",
+        "subject": name,
+        "title": name,
+        "source": "docs/design/data/actions.json",
+        "claim": "the action does what its schema says",
+        "probe": "invoke it and read the result back",
+        "claimed_status": "unrecorded",
+        "verdict": verdict,
+        "reason": "no probe",
+        "evidence": {"detail": {"effect": effect}},
+        "verified_by": "verify-claims --actions (Tier A)",
+        "remediation_issue": None,
+    }
+
+
+def write_document() -> dict:
+    return {
+        "version": 1,
+        "schema": "claims/v1",
+        "evidence_window_days": 30,
+        "rows": [
+            write_row("widgets.create", "write"),
+            write_row("widgets.destroy", "destructive"),
+            write_row("widgets.spend", "spend"),
+        ],
+    }
+
+
+WRITE_TESTS = {
+    "crates/api/tests/writes.rs": (
+        "#[tokio::test]\n"
+        'async fn widgets_create_round_trip() { invoke(registry(), "widgets.create"); }\n'
+        "#[test]\n"
+        'fn widgets_destroy_round_trip() { invoke(registry(), "widgets.destroy"); }\n'
+    )
+}
+
+
+def write_bindings() -> dict:
+    return {
+        "schema": 1,
+        "bindings": {
+            "widgets.create": {
+                "target": "crates/api/tests/writes.rs::widgets_create_round_trip",
+                "class": "write",
+            },
+            "widgets.destroy": {
+                "target": "crates/api/tests/writes.rs::widgets_destroy_round_trip",
+                "class": "destructive",
+            },
+        },
+        "residuals": {"widgets.spend": {"class": "spend", "reason": "the licence is not held"}},
+    }
+
+
+def fake_root(ledger_document: dict, bindings: dict | None = None) -> pathlib.Path:
+    """A scratch tree with this script at scripts/verify-claims.py, so the CLI's ROOT is here."""
+    root = pathlib.Path(tempfile.mkdtemp(prefix="verify-claims-writes-"))
+    (root / "scripts" / "claims").mkdir(parents=True)
+    shutil.copy2(ROOT / "scripts" / "verify-claims.py", root / "scripts" / "verify-claims.py")
+    (root / "docs" / "evidence").mkdir(parents=True)
+    (root / "docs" / "evidence" / "claims.json").write_text(
+        json.dumps(ledger_document), encoding="utf-8"
+    )
+    if bindings is not None:
+        (root / "scripts" / "claims" / "write-bindings.json").write_text(
+            json.dumps(bindings), encoding="utf-8"
+        )
+    for relative, text in WRITE_TESTS.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return root
 
 
 class Claims(unittest.TestCase):
@@ -403,6 +483,432 @@ class ProjectAcceptance(unittest.TestCase):
                 self.assertNotEqual(
                     row["verdict"], "HONEST-EMPTY", f"{row['id']} is honest-empty with provenance"
                 )
+
+
+class WriteProofs(unittest.TestCase):
+    """Issue #2084's script half: the bindings gate, the recorded run and the tenant guard."""
+
+    def setUp(self) -> None:
+        self.root = fake_root(write_document(), write_bindings())
+        self.addCleanup(lambda: shutil.rmtree(self.root, ignore_errors=True))
+        self.logs = self.root / "logs"
+        self.logs.mkdir()
+        (self.logs / "run-9.log").write_text(
+            "        PASS [   0.001s] (   1/2) conveyor-api api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
+        (self.logs / "run-10.log").write_text(
+            "        FAIL [   0.001s] (   2/2) conveyor-api api::tests::widgets_destroy_round_trip\n",
+            encoding="utf-8",
+        )
+        (self.logs / "run-11.log").write_text(
+            "        PASS [   0.001s] (   1/1) conveyor-api api::tests::some_other_test\n",
+            encoding="utf-8",
+        )
+        (self.logs / "run-12.log").write_text(
+            "        FAIL [   0.001s] (   1/1) conveyor-api api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
+
+    def cli(self, *arguments: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, "-I", str(self.root / "scripts" / "verify-claims.py"), *arguments],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+
+    def runs_file(self, name: str, document: dict) -> str:
+        (self.root / name).write_text(json.dumps(document), encoding="utf-8")
+        return name
+
+    # @verify=WRITE.1
+    def test_every_measured_write_claim_is_bound_or_named(self) -> None:
+        module = load_verify_claims()
+        effects = {row["subject"]: effect for row, effect in module.write_claim_rows(ledger())}
+        self.assertEqual(
+            {effect: sum(1 for item in effects.values() if item == effect)
+             for effect in ("write", "destructive", "spend")},
+            # Measured 2026-12-11 on the tree that merged origin/main, from the deployed
+            # manifest's Tier-A effect classes and the recorded run: the merged manifest serves
+            # media.generate_deck, media.mux_video and storyboards.fork (write) and
+            # produce.walkthrough (spend), and storyboards.merge and youtube.token_import also
+            # measure write; tool_authoring.publish is no longer a source action and leaves the
+            # set. produce.run and produce.blueprints remain declared at main but absent from the
+            # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
+            # measured set; produce.run stays named in the bindings file and bound to
+            # crates/actions/tests/produce_run.rs.
+            {"write": 440, "destructive": 41, "spend": 12},
+            "the measured write set changed without a re-measure",
+        )
+        # Two real bindings, so the fixture proves the measured set is covered by executions.
+        real = json.loads((ROOT / "scripts" / "claims" / "write-bindings.json").read_text(encoding="utf-8"))
+        bound = [name for name in sorted(real["bindings"]) if name in effects][:2]
+        targets = {name: real["bindings"][name]["target"] for name in bound}
+        document = {
+            "schema": 1,
+            "bindings": {
+                name: {"target": target, "class": effects[name]}
+                for name, target in targets.items()
+            },
+            "residuals": {
+                name: {"class": effect, "reason": "no executable proof in this fixture"}
+                for name, effect in effects.items()
+                if name not in targets
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "write-bindings.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+            result = run(
+                sys.executable,
+                "-I",
+                "scripts/verify-claims.py",
+                "--writes",
+                "--bindings",
+                str(path),
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"writes {len(effects)}", result.stdout)
+        self.assertIn("unbound 0", result.stdout)
+
+        # A claim that is neither bound nor residual is refused by name.
+        bare = write_document()
+        bare["rows"].append(write_row("widgets.orphan", "write"))
+        root = fake_root(bare, write_bindings())
+        self.addCleanup(lambda: shutil.rmtree(root, ignore_errors=True))
+        result = subprocess.run(
+            [sys.executable, "-I", str(root / "scripts" / "verify-claims.py"), "--writes",
+             "--bindings", "scripts/claims/write-bindings.json"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.orphan", result.stderr)
+        self.assertIn("no binding and no residual", result.stderr)
+
+    # @verify=WRITE.2
+    def test_an_unresolved_binding_target_is_refused(self) -> None:
+        document = write_bindings()
+        document["bindings"]["widgets.create"]["target"] = (
+            "crates/api/tests/absent.rs::widgets_create_round_trip"
+        )
+        (self.root / "scripts" / "claims" / "write-bindings.json").write_text(
+            json.dumps(document), encoding="utf-8"
+        )
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.create", result.stderr)
+        self.assertIn("crates/api/tests/absent.rs::widgets_create_round_trip", result.stderr)
+
+        # Execution-level negatives: a same-named non-test, a test that never names the action, and
+        # a test that names a different action are all refused.
+        for body in (
+            'fn widgets_create_round_trip() { invoke(registry(), "widgets.create"); }\n',
+            "#[test]\nfn widgets_create_round_trip() { let _ = 1; }\n",
+            '#[test]\nfn widgets_create_round_trip() { invoke(registry(), "widgets.destroy"); }\n',
+        ):
+            (self.root / "crates" / "api" / "tests" / "writes.rs").write_text(
+                body
+                + '#[test]\nfn widgets_destroy_round_trip() { invoke(registry(), "widgets.destroy"); }\n',
+                encoding="utf-8",
+            )
+            (self.root / "scripts" / "claims" / "write-bindings.json").write_text(
+                json.dumps(write_bindings()), encoding="utf-8"
+            )
+            result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("action:widgets.create", result.stderr)
+            self.assertIn("widgets.create", result.stderr)
+            if body.startswith("fn "):
+                self.assertIn("not a #[test]", result.stderr)
+
+        # The checked-in map is reproducible from the test tree, and every binding re-resolves.
+        generated = run(
+            sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
+        )
+        self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
+        self.assertIn("457 bindings and 31 residuals reproduce", generated.stdout)
+
+    # @verify=WRITE.3
+    def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
+        runs = self.runs_file(
+            "passed.json",
+            {
+                "schema": 1,
+                "runs": [
+                    {
+                        "action": "widgets.create",
+                        "test": "widgets_create_round_trip",
+                        "revision": "abc1234",
+                        "run_id": "run-9",
+                        "status": "passed",
+                        "runner": "gh-actions",
+                    }
+                ],
+            },
+        )
+        result = self.cli(
+            "--writes", "--record-runs", runs, "--run-log-dir", "logs",
+            "--bindings", "scripts/claims/write-bindings.json",
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        recorded = json.loads(
+            (self.root / "docs" / "evidence" / "claims.json").read_text(encoding="utf-8")
+        )
+        row = next(item for item in recorded["rows"] if item["id"] == "action:widgets.create")
+        self.assertEqual(row["verdict"], "PROVEN")
+        self.assertEqual(
+            (row["evidence"]["revision"], row["evidence"]["test"], row["evidence"]["run_id"]),
+            ("abc1234", "widgets_create_round_trip", "run-9"),
+        )
+        self.assertEqual(row["evidence"]["detail"]["effect"], "write")
+        module = load_verify_claims()
+        self.assertEqual(module.check_rows(recorded, staleness=False), [])
+
+        missing = json.loads(json.dumps(recorded))
+        for item in missing["rows"]:
+            if item["id"] == "action:widgets.create":
+                item["evidence"].pop("run_id")
+        refusals = module.check_rows(missing, staleness=False)
+        self.assertTrue(any("run id" in failure for failure in refusals), refusals)
+
+        before = (self.root / "docs" / "evidence" / "claims.json").read_bytes()
+        runs = self.runs_file(
+            "no-run-id.json",
+            {
+                "schema": 1,
+                "runs": [
+                    {
+                        "action": "widgets.create",
+                        "test": "widgets_create_round_trip",
+                        "revision": "abc1234",
+                        "status": "passed",
+                    }
+                ],
+            },
+        )
+        result = self.cli(
+            "--writes", "--record-runs", runs, "--run-log-dir", "logs",
+            "--bindings", "scripts/claims/write-bindings.json",
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("run id", result.stderr)
+        self.assertEqual(
+            (self.root / "docs" / "evidence" / "claims.json").read_bytes(),
+            before,
+            "a refused run rewrote the ledger",
+        )
+
+        # The receipt is the run's own log: a log without the test, a typed status the log
+        # contradicts, and no output at all are each refused.
+        for run_id, phrase in (
+            ("run-11", "does not contain the test"),
+            ("run-12", "log says 'failed'"),
+            ("run-404", "no test output"),
+        ):
+            typed = self.runs_file(
+                f"typed-{run_id}.json",
+                {
+                    "schema": 1,
+                    "runs": [
+                        {
+                            "action": "widgets.create",
+                            "test": "widgets_create_round_trip",
+                            "revision": "abc1234",
+                            "run_id": run_id,
+                            "status": "passed",
+                        }
+                    ],
+                },
+            )
+            result = self.cli(
+                "--writes", "--record-runs", typed, "--run-log-dir", "logs",
+                "--bindings", "scripts/claims/write-bindings.json",
+            )
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(phrase, result.stderr)
+            self.assertEqual(
+                (self.root / "docs" / "evidence" / "claims.json").read_bytes(),
+                before,
+                f"a refused run ({run_id}) rewrote the ledger",
+            )
+
+    # @verify=WRITE.4
+    def test_a_failed_run_is_false_and_names_its_remediation(self) -> None:
+        runs = self.runs_file(
+            "failed.json",
+            {
+                "schema": 1,
+                "runs": [
+                    {
+                        "action": "widgets.destroy",
+                        "test": "widgets_destroy_round_trip",
+                        "revision": "abc1234",
+                        "run_id": "run-10",
+                        "status": "failed",
+                        "remediation_issue": "#2084",
+                    }
+                ],
+            },
+        )
+        result = self.cli(
+            "--writes", "--record-runs", runs, "--run-log-dir", "logs",
+            "--bindings", "scripts/claims/write-bindings.json",
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        recorded = json.loads(
+            (self.root / "docs" / "evidence" / "claims.json").read_text(encoding="utf-8")
+        )
+        row = next(item for item in recorded["rows"] if item["id"] == "action:widgets.destroy")
+        self.assertEqual(row["verdict"], "FALSE")
+        self.assertEqual(row["remediation_issue"], "#2084")
+
+        before = (self.root / "docs" / "evidence" / "claims.json").read_bytes()
+        unfixed = self.runs_file(
+            "unfixed.json",
+            {
+                "schema": 1,
+                "runs": [
+                    {
+                        "action": "widgets.destroy",
+                        "test": "widgets_destroy_round_trip",
+                        "revision": "abc1234",
+                        "run_id": "run-11",
+                        "status": "failed",
+                    }
+                ],
+            },
+        )
+        result = self.cli(
+            "--writes",
+            "--record-runs",
+            unfixed,
+            "--run-log-dir",
+            "logs",
+            "--bindings",
+            "scripts/claims/write-bindings.json",
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("remediation", result.stderr)
+        self.assertEqual((self.root / "docs" / "evidence" / "claims.json").read_bytes(), before)
+
+    # @verify=WRITE.5
+    def test_the_scratch_receipt_proves_a_round_trip(self) -> None:
+        receipt_dir = ROOT / "docs" / "evidence" / "scratch-probes" / "20261210T190505Z"
+        summary = json.loads((receipt_dir / "summary.json").read_text(encoding="utf-8"))
+        self.assertEqual(summary["tenant"], "claims-scratch-conveyor")
+        self.assertEqual((summary["count"], summary["proven"], summary["residual"], summary["failed"]), (51, 32, 19, 0))
+        required = {"tenant", "class", "approval_id", "read_back", "cleanup", "proven"}
+        proven = 0
+        for path in sorted(receipt_dir.glob("*.json")):
+            if path.name == "summary.json":
+                continue
+            receipt = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(receipt["tenant"], "claims-scratch-conveyor", path.name)
+            self.assertTrue(required <= set(receipt), path.name)
+            if receipt.get("proven"):
+                proven += 1
+                self.assertIsNotNone(receipt.get("read_back"), path.name)
+        self.assertEqual(proven, 32)
+
+    # @verify=WRITE.6
+    def test_the_programme_tenant_is_refused(self) -> None:
+        module = load_verify_claims()
+        self.assertIsNotNone(module.refuse_programme_tenant("nonagentic", "nonagentic"))
+        self.assertIsNotNone(module.refuse_programme_tenant(" NONAGENTIC ", "nonagentic"))
+        self.assertIsNotNone(module.refuse_programme_tenant("", "nonagentic"))
+        self.assertIsNotNone(module.refuse_programme_tenant("scratch-2084", ""))
+        self.assertIsNone(module.refuse_programme_tenant("scratch-2084", "nonagentic"))
+
+    # @verify=WRITE.7
+    def test_the_summary_counts_each_residual_by_class_and_reason(self) -> None:
+        result = self.cli("--summary")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("writes: 3 claims; bound 2, residual 1, unbound 0", result.stdout)
+        self.assertIn("residual by class: spend 1", result.stdout)
+        self.assertIn("the licence is not held", result.stdout)
+        self.assertIn("residuals reported PROVEN: 0", result.stdout)
+
+        # A residual is a named gap: it can never be counted as proven.
+        path = self.root / "docs" / "evidence" / "claims.json"
+        document = json.loads(path.read_text(encoding="utf-8"))
+        for row in document["rows"]:
+            if row["id"] == "action:widgets.spend":
+                row["verdict"] = "PROVEN"
+                row["verified_by"] = "someone"
+                row["evidence"] = {
+                    "sha256": "0" * 64,
+                    "recorded_at": "2026-12-10T00:00:00+00:00",
+                }
+        path.write_text(json.dumps(document), encoding="utf-8")
+        result = self.cli("--summary")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.spend", result.stderr)
+        self.assertIn("residual is reported as PROVEN", result.stderr)
+
+    # @verify=WRITE.8
+    def test_a_live_probe_receipt_binds_a_destructive_action(self) -> None:
+        # A destructive action that no Rust test executes is proven by its scratch-tenant round
+        # trip: the receipt must exist, parse, name the action, and carry proven + read-back.
+        receipt = (
+            self.root
+            / "docs"
+            / "evidence"
+            / "scratch-probes"
+            / "fixture"
+            / "26-widgets.destroy.json"
+        )
+        receipt.parent.mkdir(parents=True, exist_ok=True)
+        observed = {
+            "action": "widgets.destroy",
+            "tenant": "claims-scratch-conveyor",
+            "proven": True,
+            "read_back": {"detail": "the id is absent from the read payload"},
+        }
+        receipt.write_text(json.dumps(observed), encoding="utf-8")
+        document = write_bindings()
+        document["bindings"].pop("widgets.destroy")
+        document["live_probes"] = {
+            "widgets.destroy": {
+                "receipt": "docs/evidence/scratch-probes/fixture/26-widgets.destroy.json",
+                "class": "destructive",
+            }
+        }
+        path = self.root / "scripts" / "claims" / "write-bindings.json"
+        path.write_text(json.dumps(document), encoding="utf-8")
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("bound 2, residual 1, unbound 0", result.stdout)
+
+        # Another tenant's receipt proves nothing, whatever else it carries.
+        wrong_tenant = {**observed, "tenant": "nonagentic"}
+        receipt.write_text(json.dumps(wrong_tenant), encoding="utf-8")
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.destroy", result.stderr)
+        self.assertIn("claims-scratch-conveyor", result.stderr)
+
+        # A missing receipt is refused by name.
+        receipt.unlink()
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.destroy", result.stderr)
+        self.assertIn("does not exist", result.stderr)
+
+        # A claim cannot be a live probe and a residual at once.
+        receipt.write_text(json.dumps(observed), encoding="utf-8")
+        document["live_probes"]["widgets.spend"] = {
+            "receipt": "docs/evidence/scratch-probes/fixture/26-widgets.destroy.json",
+            "class": "spend",
+        }
+        path.write_text(json.dumps(document), encoding="utf-8")
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("both a live probe and a residual", result.stderr)
+
+
 class ProjectProbe(unittest.TestCase):
     """#2224 — the project probe executor, the static status and the acceptance pin."""
 
@@ -544,10 +1050,16 @@ class ReadProof(unittest.TestCase):
     """#2143 — a read action is proven by an executed, schema-checked, receipt-bound call."""
 
     def proven_actions(self):
+        # #2143 proves a READ action by its receipt and conformance record. A write, destructive
+        # or spend action is a different proof: a bound test run or a scratch receipt, gated by
+        # `--writes` (#2084). It carries no read receipt, so it is not a read and is not here.
+        write_classes = {"write", "destructive", "spend"}
         return [
             row
             for row in ledger()["rows"]
-            if row["kind"] == "action" and row["verdict"] == "PROVEN"
+            if row["kind"] == "action"
+            and row["verdict"] == "PROVEN"
+            and (row.get("evidence") or {}).get("detail", {}).get("effect") not in write_classes
         ]
 
     # @verify=READ.1
