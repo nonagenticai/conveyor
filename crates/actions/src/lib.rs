@@ -22,6 +22,8 @@ pub mod agent_surface;
 pub mod analysis;
 // #1822 U4: timecoded annotations on run stages.
 pub mod annotations;
+// W2V gap U6 (#1992): the app-review capture → critique → report family over app_capture/app_review.
+pub mod app_review;
 // T9 (SPEC_V2 §8.1, §10.3, §10.4, D63): the TOGAF ADM action family.
 pub mod architecture;
 // T17 (#87, SPEC_V2 §5.7, §10.4): the tenant asset authoring family.

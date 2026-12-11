@@ -61,6 +61,9 @@ pub mod actions;
 pub mod andon;
 // #1822 U4: timecoded annotations on run stages.
 pub mod annotations;
+// W2V gap U6 (#1992): the app-review persistence — a captured screen bound to one document and
+// the running → complete review that scores it.
+pub mod app_review;
 pub mod approval;
 pub mod async_invocation;
 // T9 (SPEC_V2 §8.1, §10.3, D63): the TOGAF ADM store — the artefact repository, the tailored

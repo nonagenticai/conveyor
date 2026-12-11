@@ -466,12 +466,14 @@ mod tests {
         // #1716 (B04) adds the four internal `blog.dossier_*` actions: 777 -> 781.
         // #1819 adds the internal `media.captions`: 781 -> 782. #1804 adds the eight internal
         // storyboard actions (`storyboards.*` seven and `vo_lines.set`): 782 -> 790,
-        // 754 internal + 36 external. #1749 (M5V) adds its nine studio actions and main's
-        // 2026-12-10 additions join at the lane merge: 878 total; the export half's two
-        // internal studio actions make 880, and the caption half's two make 882.
+        // 754 internal + 36 external at #1804's base. Main's later production, storyboard and
+        // youtube lanes plus #1992's three internal `app_review.*` actions reach 826 internal +
+        // 37 external (863). #1749 (M5V) adds 24 internal studio/media actions at the
+        // 2026-12-11 merge: 850 internal + 37 external = 887. (`tools.publish` replaces the
+        // internal `tool_authoring.publish`, net zero.)
         assert_eq!(
             registry.len(),
-            882,
+            887,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

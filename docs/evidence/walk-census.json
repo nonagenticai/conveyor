@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-10",
-    "git_sha": "a2c2b72af481a41b06967e6f69a7be176d568863",
+    "date": "2026-12-11",
+    "git_sha": "eb58c8854766a5ce21d1f64d08aee1d4c63ae0cc",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 67,
-    "actions": 882,
-    "attrs": 837,
+    "actions": 887,
+    "attrs": 842,
     "manual": 45
   },
   "provenance": {
     "app_sha256": "ef8afac400b18c0ca045df32d562d7e73b19f85b3b8375d72291ba641d40fc72",
-    "actions_sha256": "08e303f8ace21b11a8311d4e7249b8f69a9030b81ea130a99363701e1e99c43b",
-    "actions_json_sha256": "fe4d8ff9b5bafb68d85a82eb81430704144a9568fcc5b14c525217f800ea03ff",
+    "actions_sha256": "eec0ca9971ea4abbc46398d8bfd316f7b9b03265d3c67ee54acd3f909ef57fe4",
+    "actions_json_sha256": "af3298ebe10c1da682d9610aea0793533bb296647d07ac4a4aae03aecba0de42",
     "scope_map_entries": 83
   },
   "routes": [
@@ -951,6 +951,51 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "app_review.capture",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "app_review.report",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "app_review.start",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -9405,6 +9450,21 @@
       "status": "absent"
     },
     {
+      "name": "produce.blueprints",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "produce.brief",
       "source": "attr",
       "kind": "internal",
@@ -9461,6 +9521,21 @@
       "timeout_ms": 120000,
       "scopes": [
         "model:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "produce.run",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "workflows:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -12497,21 +12572,6 @@
       "status": "absent"
     },
     {
-      "name": "tool_authoring.publish",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "tools:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
       "name": "tool_authoring.review",
       "source": "attr",
       "kind": "internal",
@@ -12786,6 +12846,21 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 60000,
+      "scopes": [
+        "tools:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tools.publish",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
       "scopes": [
         "tools:write"
       ],

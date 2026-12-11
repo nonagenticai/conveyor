@@ -174,20 +174,15 @@ use serde_json::{Value, json};
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
-/// family joins at the 2026-12-09 merge. The merged head:
-/// **841 actions, 804 internal + 37 external**; **#1749 (M5V W3) adds three internal**
-/// `studio.media_import|media_list|media_generate`, **W6 adds two internal**
-/// `studio.preview_render|render_status`, **W8 adds two internal**
-/// `studio.presence_report|presence_list` and **W7 adds two internal**
-/// `studio.propose|proposal_decide` — at this head 858 → **867**, internal 821 → **830**.
-/// At the 2026-12-10 main merge, main's eleven internal additions after that base join:
-/// `decks.animate`, `media.generate_deck`, `media.mux_video`, `produce.walkthrough`,
-/// `service_endpoint.test`, `storyboards.branches|diff|fork|merge` and
-/// `youtube.consent_url|token_import` — 867 → **878**, internal 830 → **841**, external 37.
-/// **#1749's export half adds two internal** `studio.render_start|render_finalize`:
-/// 878 → **880**, internal 841 → **843**. **#1749's caption half adds two internal**
-/// `studio.caption_transcribe|caption_update`: 880 → **882**, internal 843 → **845**.
-const EXPECTED: [&str; 882] = [
+/// family joins at the 2026-12-11 merge. The base is `a2c2b72af4`'s **858 actions, 821
+/// internal + 37 external**. **#1749 (M5V) adds 24 internal** actions — the `studio.*` project,
+/// timeline, media-bin, presence, proposal, preview, render, caption family and
+/// `media.render_timeline|render_segment|export_captions` — taking it to 882, internal 845.
+/// Main's five net additions after that base join: `app_review.capture|start|report`,
+/// `produce.blueprints` and `produce.run` (internal), plus `tools.publish`, which replaces the
+/// internal `tool_authoring.publish` (net zero). At this head: **887 actions, 850 internal + 37
+/// external**.
+const EXPECTED: [&str; 887] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -210,6 +205,9 @@ const EXPECTED: [&str; 882] = [
     "annotations.dismiss",
     "annotations.list",
     "annotations.update",
+    "app_review.capture",
+    "app_review.report",
+    "app_review.start",
     "approval_policies.get",
     "approval_policies.list",
     "approval_policies.set",
@@ -775,10 +773,12 @@ const EXPECTED: [&str; 882] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.blueprints",
     "produce.brief",
     "produce.deliver",
     "produce.qc",
     "produce.redesign",
+    "produce.run",
     "produce.script",
     "produce.speech",
     "produce.still",
@@ -982,7 +982,6 @@ const EXPECTED: [&str; 882] = [
     "tenants.update_settings",
     "tool_authoring.draft",
     "tool_authoring.promote",
-    "tool_authoring.publish",
     "tool_authoring.review",
     "tool_authoring.test",
     "tool_authoring.validate",
@@ -1002,6 +1001,7 @@ const EXPECTED: [&str; 882] = [
     "tools.get",
     "tools.list",
     "tools.probe",
+    "tools.publish",
     "tools.resume",
     "tools.retire",
     "tools.usage",
@@ -1072,6 +1072,8 @@ const EXPECTED: [&str; 882] = [
     "youtube.upload",
 ];
 
+// @verify=PRB.4.1 conveyor#2064: the registry is exactly the declared set, and the grounding
+// self-test proves the action map grounds every served action.
 // @verify=endpoint-registry-mirror
 // @verify=DECKMOTION.8
 #[test]
@@ -1211,19 +1213,15 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
-    // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
-    // 36 external; 782 -> 790 total.
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joins at the 2026-12-09 merge. Merged head: 804 internal + 37 external = 841.
-    // #1749 (M5V W3) adds three internal studio media actions, W6 two preview actions, W8
-    // two presence reads and W7 two proposal actions: 821 -> 830 internal, 37 external;
-    // 858 -> 867 total. At the 2026-12-10 main merge, main's eleven internal additions join:
-    // 830 -> 841 internal, 37 external; 867 -> 878 total. The export half's two internal
-    // actions take it to 843 internal / 880 total; the caption half's two make 845
-    // internal / 882 total.
-    assert_eq!((internal, external), (845, 37));
+    // joins at the 2026-12-11 merge. The base `a2c2b72af4` is 821 internal + 37 external
+    // (858). #1749 (M5V) adds 24 internal studio/media actions: 845 internal + 37 external
+    // (882). Main's five net additions (`app_review.capture|start|report`, produce.blueprints,
+    // produce.run; `tools.publish` replaces the internal `tool_authoring.publish`, net zero)
+    // join at this merge: 850 internal + 37 external = 887.
+    assert_eq!((internal, external), (850, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

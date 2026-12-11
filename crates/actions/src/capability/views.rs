@@ -3,7 +3,7 @@
 //!
 //! `capability_agent` is configuration, not a loop (CONTRACT §17): the documents here describe a
 //! persisted executor spec, and the executor that consumes it is S13's `agent.run` step (S15 step
-//! 11 wires the run to it). Caps are the contract's hard ceiling (`1..=20` turns, `1..=1200` s);
+//! 11 wires the run to it). Caps are the contract's hard ceiling (`1..=32` turns, `1..=1200` s);
 //! `allowed_actions` is checked for grammar here and for registration at readiness, so a spec may
 //! name `agent.run` before S13 registers it.
 
@@ -94,7 +94,7 @@ pub struct AgentOut {
     pub params: Value,
     /// The actions the executor may invoke.
     pub allowed_actions: Vec<String>,
-    /// The loop's iteration ceiling (`1..=20`).
+    /// The loop's iteration ceiling (`1..=32`).
     pub max_iterations: i32,
     /// The loop's wall-clock ceiling (`1..=1200`).
     pub timeout_secs: i32,
@@ -166,7 +166,7 @@ pub struct AgentCreateIn {
     /// The actions the executor may invoke (default: none).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allowed_actions: Option<Vec<String>>,
-    /// The loop's iteration ceiling (`1..=20`, default 8 — CONTRACT §17).
+    /// The loop's iteration ceiling (`1..=32`, default 8 — CONTRACT §17).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_iterations: Option<i32>,
     /// The loop's wall-clock ceiling (`1..=1200`, default 300).
