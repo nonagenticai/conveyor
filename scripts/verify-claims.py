@@ -996,11 +996,11 @@ def probe_screens(
     """Run the signed-in browser probe and record one row per screen from its evidence.
 
     The probe signs in as the designated approver (the password is read from `password_file` by
-    the script, never printed), visits each screen and writes `screens.json`. A screen is PROVEN
-    only when it rendered signed in and made at least one successful API read; rows rendered with
-    no API read are FALSE; no read and no rows is UNPROVEN (the surface may read on interaction,
-    which this pass does not exercise). Controls are not individually clicked — the evidence says
-    so, and a control-level claim needs a per-screen card.
+    the script, never printed), visits each screen, exercises its safe controls and writes
+    `screens.json`. A screen is PROVEN only with either an exercised control that produced a
+    successful API call, or a visible published-snapshot declaration; a load-time API read with no
+    control exercised and no declared snapshot is UNPROVEN, rows rendered with no API read, no
+    exercised control and no snapshot are FALSE, and an empty screen is UNPROVEN.
     """
     rows = [row for row in ledger["rows"] if row["kind"] == "screen"]
     if only:
@@ -1036,6 +1036,12 @@ def record_screens(
     for row in rows:
         screen = by_key.get(row["subject"])
         detail = screen or {}
+        controls = detail.get("controls_exercised") if isinstance(detail, dict) else None
+        controls = controls if isinstance(controls, dict) else {}
+        controls_count = controls.get("count", 0) or 0
+        controls_api = controls.get("api_ok", 0) or 0
+        controls_failures = controls.get("failures") or []
+        snapshot_declared = bool(screen.get("snapshot_declared")) if screen else False
         row["verified_by"] = "claim-screens.cjs (signed-in browser)"
         row["evidence"] = {
             "probe_id": "screens",
@@ -1044,7 +1050,6 @@ def record_screens(
             "detail": {
                 **detail,
                 "signed_in": evidence.get("signed_in"),
-                "controls_exercised": False,
             },
         }
         if not evidence.get("signed_in"):
@@ -1053,15 +1058,24 @@ def record_screens(
         elif screen is None:
             row["verdict"] = "UNPROVEN"
             row["reason"] = "the probe produced no record for this screen"
-        elif screen.get("api_ok", 0) > 0:
+        elif snapshot_declared:
+            row["verdict"] = "PROVEN"
+            row["reason"] = "signed in; the page declares its source as a published snapshot"
+        elif controls_api > 0 and not controls_failures:
             row["verdict"] = "PROVEN"
             row["reason"] = (
-                f"signed in; {screen['api_ok']} successful API read(s); controls not "
-                "individually exercised"
+                f"signed in; {controls_count} control(s) exercised, {controls_api} successful "
+                "API call(s)"
+            )
+        elif screen.get("api_ok", 0) > 0:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = (
+                "signed in; loaded by API read but no control was exercised and the page "
+                "declares no published snapshot"
             )
         elif screen.get("rows", 0) > 0 and screen.get("snapshot_present"):
             # The pack renders the published snapshot without an API call; the rows are the
-            # record's, but the screen is not proven to read live.
+            # record's, but the screen is not proven to read live and declares no snapshot source.
             row["verdict"] = "UNPROVEN"
             row["reason"] = (
                 "signed in; rows render from the published snapshot, not from a live API read"
@@ -1069,15 +1083,15 @@ def record_screens(
         elif screen.get("rows", 0) > 0:
             row["verdict"] = "FALSE"
             row["reason"] = (
-                f"rendered {screen['rows']} row(s) with no API read and no published snapshot: "
-                "the data is not the record"
+                f"rendered {screen['rows']} row(s) with no API read, no exercised control and "
+                "no published snapshot: the data is not the record"
             )
             failures += 1
         else:
             row["verdict"] = "UNPROVEN"
             row["reason"] = (
-                "signed in, no API read on load and no rows rendered; the surface may read on "
-                "interaction, which this pass does not exercise"
+                "signed in; no API read, no exercised control and no published snapshot; the "
+                "surface may read on interaction, which this pass did not observe"
             )
     return failures
 

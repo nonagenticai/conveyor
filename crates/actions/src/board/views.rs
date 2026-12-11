@@ -128,8 +128,13 @@ pub struct ProjectCreateIn {
 pub struct ProjectProgrammeMetaIn {
     /// The project.
     pub id: Uuid,
-    /// The programme-owned keys to merge.
-    pub meta: Value,
+    /// The programme-owned keys to merge. Absent when the call only places the project.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+    /// The programme to place the project under. The project's portfolio follows the
+    /// programme's (#2191); the caller needs `portfolio:write`, as for every programme write.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<Uuid>,
 }
 
 /// `projects.charter` — write a charter for an EXISTING project and open its charter gate.
