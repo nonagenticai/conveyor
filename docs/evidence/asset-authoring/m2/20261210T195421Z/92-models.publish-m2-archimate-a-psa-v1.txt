@@ -1,0 +1,3 @@
+# Publish M2 — Solution concept (A / PSA)
+
+Action `models.publish` for model 01a26185-6a85-7c25-a82d-615ec6c79e4d at If-Match 1 after validation 1e954435d648.

@@ -180,9 +180,15 @@ use serde_json::{Value, json};
 /// `media.render_timeline|render_segment|export_captions` — taking it to 882, internal 845.
 /// Main's five net additions after that base join: `app_review.capture|start|report`,
 /// `produce.blueprints` and `produce.run` (internal), plus `tools.publish`, which replaces the
-/// internal `tool_authoring.publish` (net zero). At this head: **887 actions, 850 internal + 37
-/// external**.
-const EXPECTED: [&str; 887] = [
+/// internal `tool_authoring.publish` (net zero). At the 2026-12-11 merge: **887 actions, 850
+/// internal + 37 external**. Main's later lanes add #2030's internal `service_endpoint.test`,
+/// #1953's four internal `storyboards.fork|branches|diff|merge`, #1802's five internal
+/// (`produce.walkthrough`, `media.mux_video`, `media.generate_deck`, `youtube.consent_url`,
+/// `youtube.token_import`), #1976's internal `decks.animate`, and #1979's seven internal blog
+/// actions (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|
+/// review_plan|review_converge`). At this merged head: **894 actions, 857
+/// internal + 37 external**.
+const EXPECTED: [&str; 894] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -303,8 +309,10 @@ const EXPECTED: [&str; 887] = [
     "blog.check_merge_plan",
     "blog.check_shape",
     "blog.claim_map",
+    "blog.claims_query",
     "blog.commission_check",
     "blog.contract_check",
+    "blog.cores_compose",
     "blog.dossier_export",
     "blog.dossier_merge",
     "blog.dossier_slice",
@@ -317,11 +325,16 @@ const EXPECTED: [&str; 887] = [
     "blog.pr_status",
     "blog.publish",
     "blog.render",
+    "blog.research_compose",
+    "blog.research_plan",
     "blog.review_certify",
+    "blog.review_converge",
     "blog.review_fix",
+    "blog.review_plan",
     "blog.review_recheck",
     "blog.rq",
     "blog.spec_bundle",
+    "blog.split_refuse",
     "blog.start",
     "blog.verify_retrieval",
     "blog.vocabulary_load",
@@ -1220,8 +1233,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // (858). #1749 (M5V) adds 24 internal studio/media actions: 845 internal + 37 external
     // (882). Main's five net additions (`app_review.capture|start|report`, produce.blueprints,
     // produce.run; `tools.publish` replaces the internal `tool_authoring.publish`, net zero)
-    // join at this merge: 850 internal + 37 external = 887.
-    assert_eq!((internal, external), (850, 37));
+    // join at this merge: 850 internal + 37 external = 887. Main's later lanes add #2030's
+    // internal service_endpoint.test, #1953/#1802's nine internal actions, #1976's internal
+    // decks.animate, #1811's tools.publish rename (net zero) and #1979's seven internal blog
+    // actions: 857 internal + 37 external = 894.
+    assert_eq!((internal, external), (857, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

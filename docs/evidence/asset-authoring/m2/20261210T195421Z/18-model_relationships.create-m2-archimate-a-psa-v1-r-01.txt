@@ -1,0 +1,3 @@
+# Relationship r-01 (access)
+
+Action `model_relationships.create` in model 01a26185-6a85-7c25-a82d-615ec6c79e4d. Source docs/architecture/m2/models/solution_concept.archimate.json.

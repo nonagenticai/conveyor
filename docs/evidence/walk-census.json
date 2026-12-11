@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-11",
-    "git_sha": "eb58c8854766a5ce21d1f64d08aee1d4c63ae0cc",
+    "git_sha": "df9f0385af04ccea0b39104fa77d34221ccb93b2",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 67,
-    "actions": 887,
-    "attrs": 842,
+    "actions": 894,
+    "attrs": 849,
     "manual": 45
   },
   "provenance": {
     "app_sha256": "ef8afac400b18c0ca045df32d562d7e73b19f85b3b8375d72291ba641d40fc72",
-    "actions_sha256": "eec0ca9971ea4abbc46398d8bfd316f7b9b03265d3c67ee54acd3f909ef57fe4",
-    "actions_json_sha256": "af3298ebe10c1da682d9610aea0793533bb296647d07ac4a4aae03aecba0de42",
+    "actions_sha256": "512ea99fc15e40251b20f14e6eb373a4300924f6f0adc36b48ba63c495ed3633",
+    "actions_json_sha256": "e64c999a01bce190217c684110f492e5c81436d2c39452a94f5f5db591ee8a08",
     "scope_map_entries": 83
   },
   "routes": [
@@ -2420,6 +2420,21 @@
       "status": "absent"
     },
     {
+      "name": "blog.claims_query",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.commission_check",
       "source": "attr",
       "kind": "internal",
@@ -2436,6 +2451,21 @@
     },
     {
       "name": "blog.contract_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.cores_compose",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -2630,6 +2660,36 @@
       "status": "absent"
     },
     {
+      "name": "blog.research_compose",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.research_plan",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.review_certify",
       "source": "attr",
       "kind": "internal",
@@ -2646,7 +2706,37 @@
       "status": "absent"
     },
     {
+      "name": "blog.review_converge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.review_fix",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.review_plan",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -2699,6 +2789,21 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.split_refuse",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 5000,
       "scopes": [
         "documents:read"
       ],

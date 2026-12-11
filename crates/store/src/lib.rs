@@ -76,6 +76,9 @@ pub mod audit;
 // T17 (#87, SPEC_V2 §5.7): the authoring intake, draft, review and publish lifecycle.
 pub mod authoring;
 pub mod benchmark;
+// R09 (#1979): the typed blog evidence ledger — claims, artefacts, open questions, beat-to-claim
+// article evidence and the review record over the five tables 0167 creates.
+pub mod blog_evidence;
 pub mod board;
 // S13/CONTRACT §7: the bus cursor — the unpublished `event` rows and the mark that records a
 // publication. The relay in `apps/server` is its only caller.

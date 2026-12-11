@@ -827,9 +827,13 @@ pub async fn benchmark_measurement_tx(
     }
     let mut scores = [0f64; 2];
     let mut cases = [0i32; 2];
-    for (index, (run_id, arm)) in [
-        (new.candidate_run_id, "conveyor"),
-        (new.baseline_run_id, "baseline"),
+    // The candidate is the conveyor arm. The baseline is either the suite's promoted baseline —
+    // itself a conveyor run, the run the trend and screen read (S18) — or a baseline-arm run (the
+    // direct arm). Any other arm is a control and is refused.
+    let accepted: [&[&str]; 2] = [&["conveyor"], &["conveyor", "baseline"]];
+    for (index, (run_id, arms)) in [
+        (new.candidate_run_id, accepted[0]),
+        (new.baseline_run_id, accepted[1]),
     ]
     .into_iter()
     .enumerate()
@@ -860,11 +864,11 @@ pub async fn benchmark_measurement_tx(
                 detail: format!("the run is {status}; a measurement reads a complete run"),
             });
         }
-        if run_arm != arm {
+        if !arms.contains(&run_arm.as_str()) {
             return Err(KataStoreError::BenchmarkRunRefused {
                 run_id,
                 detail: format!(
-                    "the run is the {run_arm:?} arm; this side of the measurement is the                      {arm:?} arm"
+                    "the run is the {run_arm:?} arm; this side of the measurement accepts {arms:?}"
                 ),
             });
         }

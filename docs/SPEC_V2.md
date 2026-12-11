@@ -1790,9 +1790,11 @@ choice is ADR 0022.
   board with pagination and SSE topics. WIP limits and budgets are the pressure valves.
 - The tool broker is in-process: no sidecar, no new port. Outbound calls use registered destination aliases, the
   storage adapter (MinIO) and the cluster's egress policy; the broker holds no model and stores no tool bodies.
-- No Redis. No model hosted. The one internal agent loop (V1 S13 `agent.run`, configured by S15's `capability_agent`)
-  is the only runtime; the `Executor` seam is a T0 deliverable (D61) that will make the kind extensible, and an
-  external runtime remains an explicit non-goal until D61's four conditions hold.
+- The Redis bus from V1 §5.6 is adopted for the event bus (`crates/bus`, the outbox relay and the worker's
+  consumer): a nudge, never the record — Postgres remains the only system of record — and no additional
+  datastore. No model hosted. The one internal agent loop (V1 S13 `agent.run`, configured by S15's
+  `capability_agent`) is the only runtime; the `Executor` seam is a T0 deliverable (D61) that will make the
+  kind extensible, and an external runtime remains an explicit non-goal until D61's four conditions hold.
 
 ---
 
