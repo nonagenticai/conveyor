@@ -87,6 +87,18 @@ pub fn stage_action_unknown(node: &str, action: &str) -> ActionError {
     )
 }
 
+/// The typed refusal for a blueprint whose committed phase names an action this build does not
+/// register — the same mapping `produce.run` applies to the loaded manifest's unresolved rows.
+pub fn unresolved_refusal(
+    unresolved: &[manifest::UnresolvedPhase],
+    blueprint: &str,
+) -> Option<ActionError> {
+    unresolved
+        .iter()
+        .find(|row| row.blueprint == blueprint)
+        .map(|row| stage_action_unknown(&row.phase, &row.action))
+}
+
 /// Compile one blueprint into a published workflow and start a run from it.
 #[crate::action(
     name = "produce.run",
@@ -123,12 +135,8 @@ async fn produce_run(
         ));
     };
 
-    if let Some(row) = loaded
-        .unresolved
-        .iter()
-        .find(|row| row.blueprint == blueprint.key)
-    {
-        return Err(stage_action_unknown(&row.phase, &row.action));
+    if let Some(error) = unresolved_refusal(&loaded.unresolved, &blueprint.key) {
+        return Err(error);
     }
 
     let definition = define::build(blueprint, &input.phases).map_err(define_error)?;

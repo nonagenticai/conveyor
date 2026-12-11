@@ -18,8 +18,19 @@ fn one_input_per_phase(blueprint: &Blueprint) -> BTreeMap<String, Value> {
     blueprint
         .phases
         .iter()
+        // A params-bearing phase (conveyor#2107's `store`) carries its own template and refuses
+        // a caller-supplied input; only the empty-param phases take one.
+        .filter(|phase| params_empty(phase))
         .map(|phase| (phase.id.clone(), json!({})))
         .collect()
+}
+
+/// Whether a phase leaves its input to the caller.
+fn params_empty(phase: &Phase) -> bool {
+    match &phase.params {
+        Value::Object(map) => map.is_empty(),
+        _ => false,
+    }
 }
 
 /// The registry facts `validate_publish` needs, from the live action set.
@@ -83,7 +94,12 @@ fn every_committed_blueprint_compiles_and_publishes() {
             assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
             assert_eq!(
                 node.input_template,
-                Some(json!(format!("{{{{ run.inputs.phases.{} }}}}", phase.id)))
+                Some(if params_empty(phase) {
+                    json!(format!("{{{{ run.inputs.phases.{} }}}}", phase.id))
+                } else {
+                    // A params-bearing phase's declared params ARE its input template.
+                    phase.params.clone()
+                })
             );
             assert!(node.scenario_keys.is_empty());
         }
