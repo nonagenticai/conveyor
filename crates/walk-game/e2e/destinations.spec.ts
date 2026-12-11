@@ -62,7 +62,10 @@ type Destinations = {
 
 type Rect = [number, number, number, number];
 
-type Platform = { status: "booting" | "signed-out" | "signed-in" | "error"; manifestCount: number };
+type Platform = {
+  status: "booting" | "signed-out" | "tenant-required" | "signed-in" | "error";
+  manifestCount: number;
+};
 
 declare global {
   interface Window {
@@ -80,7 +83,12 @@ async function waitForBridge(page: Page): Promise<void> {
       const game = window.__walkGame;
       if (game?.platform === undefined) return false;
       const status = game.platform().status;
-      return status === "signed-out" || status === "signed-in" || status === "error";
+      return (
+        status === "signed-out" ||
+        status === "tenant-required" ||
+        status === "signed-in" ||
+        status === "error"
+      );
     },
     undefined,
     { timeout: t(20_000) },
