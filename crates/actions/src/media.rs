@@ -1308,7 +1308,7 @@ impl RecordBrowserIn {
         // An OTP block is validated to the depth the enqueue side owns — an object with a
         // `wait_ms` the pod may wait inside the job's wall clock. The executor validates the
         // rest of the document (selectors, unknown fields) when the pod reads it.
-        login_otp(self.login.as_ref())?;
+        let otp = login_otp(self.login.as_ref())?.is_some();
         // The executor receives the session, the login and the one-time code as work-directory
         // files the pod materialises from the sealed job secrets — never the payloads, never the
         // secrets' bytes.
@@ -1320,6 +1320,12 @@ impl RecordBrowserIn {
         }
         if login {
             params["login"] = Value::String(format!("inputs/{LOGIN_DOCUMENT}"));
+        }
+        if otp {
+            // The declaration the pod waits on: the work-directory file the executor reads once a
+            // person has answered. The generated secret NAME (`otp_secret`) is added at enqueue,
+            // not here — this builder carries no generated name.
+            params["otp"] = Value::String(format!("inputs/{OTP_DOCUMENT}"));
         }
         Ok(params)
     }
@@ -1821,12 +1827,11 @@ async fn media_record_browser(
         params["login_secret"] = Value::String(name);
     }
     if otp {
-        // The late transfer: the pair is DECLARED here — the file the pod waits for and the
-        // secret NAME the answer will be sealed under — but no row exists yet. The pod reports
+        // The late transfer: `params()` declared the file the pod waits for; here the secret NAME
+        // the answer will be sealed under is reserved. No row exists yet. The pod reports
         // `awaiting_otp`, a person answers the approval gate, and the composer seals the answer
         // under this name; the pod's fetch of `inputs/otp.json` is the same serve-and-delete
         // route the session and login ride.
-        params["otp"] = Value::String(format!("inputs/{OTP_DOCUMENT}"));
         params["otp_secret"] = Value::String(format!("{OTP_SECRET_PREFIX}{}", Uuid::now_v7()));
     }
     enqueue_job(tx, &ctx, RECORD_BROWSER, params, documents).await

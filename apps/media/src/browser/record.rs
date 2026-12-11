@@ -716,7 +716,14 @@ fn network_target(url: &str, allow_private_network: bool) -> Result<(), Capabili
         .host_str()
         .filter(|host| !host.is_empty())
         .ok_or_else(|| CapabilityError::Invalid("url names no host".to_string()))?;
-    let lowered = host.trim_end_matches('.').to_ascii_lowercase();
+    // `Url::host_str` serialises an IPv6 literal with its brackets ("[::1]"); the literal
+    // checks below parse a bare address, so unwrap them first or every IPv6 target reads as a
+    // domain name and slips past the private-range refusal.
+    let bare = host
+        .strip_prefix('[')
+        .and_then(|host| host.strip_suffix(']'))
+        .unwrap_or(host);
+    let lowered = bare.trim_end_matches('.').to_ascii_lowercase();
     if is_metadata_host(&lowered) {
         return Err(refuse(
             code::EGRESS_DENIED,
