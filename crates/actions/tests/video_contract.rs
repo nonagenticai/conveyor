@@ -268,6 +268,8 @@ impl Fixture {
 
 /// The submit leg and the poll leg reach the generic v1 paths, both carry the sealed bearer, and
 /// the succeeded clip is stored as the tenant's `video/mp4` document.
+/// @verify=M5A-SV-5.2 — the generic stub contract is the only verdict; the live leg is blocked
+/// with the tool-estate spec §8 measurement (no local video service, no provider designated).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_submit_and_two_polls_store_the_clip() {
     let _serial = SERIAL.lock().await;
