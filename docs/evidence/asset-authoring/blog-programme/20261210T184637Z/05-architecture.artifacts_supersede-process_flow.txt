@@ -1,0 +1,3 @@
+# Supersede BLOG-PROGRAMME — Publish and verify
+
+Action `architecture.artifacts_supersede` at If-Match 2.

@@ -9,6 +9,9 @@ use serde_json::json;
 
 const FIXTURE_SPEC: &[u8] = include_bytes!("fixtures/external/openapi.json");
 
+/// @verify=UPR.1 an upstream entitlement refusal is typed
+/// @verify=UPR.2 a caller-input refusal stays a 422
+/// @verify=UPR.3 an entitlement refusal is an honest class, not a caller error
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_external_fixtures_behave_exactly_as_the_plan_states() {
     let pg = support::Pg::fresh().await;
@@ -54,6 +57,53 @@ async fn the_external_fixtures_behave_exactly_as_the_plan_states() {
         !detail.contains("{\"error\""),
         "the upstream body leaked into the detail: {detail}"
     );
+
+    // 2a. an upstream entitlement refusal (401/402/403/407) is a typed 403, not a caller-error
+    // 422: the service refused the engine's absent credential, not the caller's input (#2199).
+    for code in [401_u64, 402, 403, 407] {
+        let (status, body) = running
+            .invoke(
+                "fixtures.fail",
+                "dev:alice",
+                json!({"status": code}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 403, "{code}: {body}");
+        assert_eq!(
+            body["type"], "action-upstream-unauthenticated",
+            "{code}: {body}"
+        );
+        // UPR.3: the honest entitlement class, never the caller-error class the old mapping
+        // produced. The claim ledger reads this 403 as "grant gap", not "schema gate only".
+        assert_ne!(
+            status, 422,
+            "{code}: an entitlement refusal is not a caller error"
+        );
+        let detail = body["detail"].as_str().expect("a problem detail");
+        assert!(
+            !detail.contains("{\"error\""),
+            "{code}: the upstream body leaked into the detail: {detail}"
+        );
+    }
+
+    // 2b. a genuine caller-input refusal still maps to `action-external-refused` 422.
+    for code in [400_u64, 409, 422] {
+        let (status, body) = running
+            .invoke(
+                "fixtures.fail",
+                "dev:alice",
+                json!({"status": code}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "{code}: {body}");
+        assert_eq!(body["type"], "action-external-refused", "{code}: {body}");
+    }
 
     // 3. timeout: 504 upstream → 502 action-upstream-failed, five times.
     let before_timeouts = stub.hits.get();
@@ -120,6 +170,34 @@ async fn the_external_fixtures_behave_exactly_as_the_plan_states() {
     }
 
     running.shutdown().await;
+}
+
+/// @verify=UPR.4 the six measured reads share the affected shape
+/// #2199: the six read actions the 2026-12-10 Tier-A sweep measured refusing their upstream 401s
+/// as 422 all send **no** tenant credential (`auth: None`), so their upstream entitlement refusal
+/// reaches the typed arm in `invoke.rs` instead of the generic caller-input 422.
+#[test]
+fn the_six_measured_read_actions_send_no_credential() {
+    let registry = conveyor_actions::registry::registry();
+    for name in [
+        "retrieval.query",
+        "scientific_formal.translate",
+        "scientific_formal.verify",
+        "scientific_stats.confidence_interval",
+        "scientific_stats.meta_analysis",
+        "scientific_stats.trend",
+    ] {
+        let spec = registry
+            .get(name)
+            .unwrap_or_else(|| panic!("{name} is not registered"));
+        match &spec.handler {
+            conveyor_actions::HandlerRef::External { auth, .. } => assert!(
+                auth.is_none(),
+                "{name} must send no credential to reach the entitlement arm"
+            ),
+            _ => panic!("{name} is not an external action"),
+        }
+    }
 }
 
 /// The two coding actions are the only externals that submit a job rather than read a display:
