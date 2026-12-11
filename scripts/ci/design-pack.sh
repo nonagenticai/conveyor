@@ -84,6 +84,9 @@ DATA=(
   "bash scripts/ci/tests/t20_artefact_pack.sh"
   # #1737: a process-backed head is current only when it verifies; a retired journal row is not resumed.
   "bash scripts/ci/tests/model_artefacts_stale_process.sh"
+  # #2011: a placed-view rebuild is destructive — it refuses without an approval, the delete
+  # carries the approval id into the journal, and the live proof's receipt is asserted.
+  "bash scripts/ci/tests/model_artefacts_destructive_view.sh"
   # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
   "bash scripts/ci/tests/prepush_actionlint.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
@@ -247,6 +250,9 @@ DATA=(
   # The fixture proves a stale lock is refused with the named operation, a write regenerates from
   # a provided binary without a compile, and the workflow carries no inline lock command.
   "bash scripts/ci/tests/served_spec_lock.sh"
+  # #2012: the stale-entitlement refusal names the sanctioned resync route, and the runbook
+  # documents the job, its schedule and the manual trigger with every cited path present.
+  "bash scripts/ci/tests/licence_resync_runbook.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
