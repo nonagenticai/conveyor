@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "unit": "conveyor#2092",
-  "updated_at": "2026-12-10",
+  "updated_at": "2026-12-11",
   "items": [
     {
       "id": "v1-w4a-5",
@@ -59,6 +59,16 @@
         "decision": "The cadence cycle's refinement executes as the worker tick (apps/server/src/cadence.rs) through conveyor_store::spine::refine_backlog_tx (D-T10-6). ADR 0030 section 3 records the cadence execution actions built from the #2090 cadence design.",
         "source": "docs/decisions/0030-package-b-governance-contracts.md section 3 (Decision 3); nonagenticai/conveyor#2090 cadence design",
         "date": "2026-12-10"
+      }
+    },
+    {
+      "id": "art-15-t9-design-pack-writes",
+      "title": "The T9 design pack under docs/design/ is written by this unit",
+      "carrier": {
+        "kind": "decision",
+        "decision": "Yes: this unit writes the T9 design pack under docs/design/ and regenerates it in this PR; the write is authorised by #2124.",
+        "source": "nonagenticai/conveyor#2124",
+        "date": "2026-12-11"
       }
     }
   ]

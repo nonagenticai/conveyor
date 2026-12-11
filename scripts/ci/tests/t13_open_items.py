@@ -38,6 +38,10 @@ REQUIRED = (
     "v1-u5a-tool-idempotency-publish-1",
 )
 
+# ART.15: this unit writes the T9 design pack under docs/design/, authorised by #2124.
+PACK_WRITES_ID = "art-15-t9-design-pack-writes"
+PACK_WRITES_SOURCE = "#2124"
+
 CARRIER_FIELDS = {
     "closed_result": ("result", "evidence"),
     "live_proof": ("command", "result", "observed_at"),
@@ -121,6 +125,19 @@ def check(ledger_path: Path) -> list[str]:
             if _non_empty(evidence) and not _evidence_exists(evidence):
                 problems.append(f"UNCARRIED {item_id}: evidence does not exist: {evidence}")
 
+    # @verify=ART.15 — the T9 design-pack write is a recorded decision sourced to #2124.
+    pack = by_id.get(PACK_WRITES_ID)
+    if pack is None:
+        problems.append(f"UNRECORDED {PACK_WRITES_ID}: no decision row for the T9 design-pack write")
+    else:
+        pack_carrier = pack.get("carrier")
+        if not isinstance(pack_carrier, dict) or pack_carrier.get("kind") != "decision":
+            problems.append(f"UNRECORDED {PACK_WRITES_ID}: carrier is not a decision")
+        elif not _non_empty(pack_carrier.get("source")) or PACK_WRITES_SOURCE not in pack_carrier["source"]:
+            problems.append(
+                f"UNRECORDED {PACK_WRITES_ID}: decision source does not name {PACK_WRITES_SOURCE}"
+            )
+
     return problems
 
 
@@ -162,6 +179,13 @@ def self_test() -> int:
                 source="#2092 P2.6",
                 date="2026-12-10",
             ),
+            item(
+                PACK_WRITES_ID,
+                "decision",
+                decision="write the T9 design pack",
+                source=PACK_WRITES_SOURCE,
+                date="2026-12-11",
+            ),
         ]
 
         cases = [
@@ -196,6 +220,31 @@ def self_test() -> int:
                 ],
                 ["UNCARRIED v1-w4a-5", "does not exist"],
             ),
+            (
+                "a missing pack-writes decision is refused",
+                [row for row in good if row["id"] != PACK_WRITES_ID],
+                [f"UNRECORDED {PACK_WRITES_ID}"],
+            ),
+            (
+                "a pack-writes carrier that is not a decision is refused",
+                [row for row in good if row["id"] != PACK_WRITES_ID]
+                + [item(PACK_WRITES_ID, "closed_result", result="x", evidence=str(evidence))],
+                [f"UNRECORDED {PACK_WRITES_ID}", "not a decision"],
+            ),
+            (
+                "a pack-writes decision that never names #2124 is refused",
+                [row for row in good if row["id"] != PACK_WRITES_ID]
+                + [
+                    item(
+                        PACK_WRITES_ID,
+                        "decision",
+                        decision="write",
+                        source="#9999",
+                        date="2026-12-11",
+                    )
+                ],
+                [f"UNRECORDED {PACK_WRITES_ID}", "#2124"],
+            ),
         ]
 
         for index, (name, items, expected) in enumerate(cases):
@@ -214,7 +263,7 @@ def self_test() -> int:
         for failure in failures:
             print(f"SELFTEST FAILED: {failure}", file=sys.stderr)
         return 1
-    print("SELFTEST: OK (5 cases)")
+    print(f"SELFTEST: OK ({len(cases)} cases)")
     return 0
 
 
