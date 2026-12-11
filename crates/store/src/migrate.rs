@@ -704,6 +704,10 @@ mod tests {
                 // conveyor#2042 P1: the turn ceiling is the estate's 32
                 // (0164_capability_max_iterations_32.sql; 0161-0163 are on main).
                 (164, "capability max iterations 32".to_owned()),
+                // #1992 W2V gap U6: a mobile-app screen capture bound to one store document and
+                // the running -> complete review that scores it (0165_app_review.sql; renumbered
+                // from 0164 after conveyor#2042 took 0164 on main).
+                (165, "app review".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

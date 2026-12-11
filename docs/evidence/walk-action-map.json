@@ -553,7 +553,10 @@
         "annotations.create",
         "annotations.dismiss",
         "annotations.list",
-        "annotations.update"
+        "annotations.update",
+        "app_review.capture",
+        "app_review.report",
+        "app_review.start"
       ]
     },
     {
