@@ -11,7 +11,7 @@
 //! tool_authoring.validate ──► tool_authoring.test ──► tool_authoring.review
 //!        │                                                   │
 //!        ▼                                                   ▼
-//! tool_authoring.publish ── approval gate (human by default) ──► immutable toolkit version
+//! tools.publish ── approval gate (human by default) ──► immutable toolkit version
 //!        │                                                   │
 //!        ▼                                                   ▼
 //! tools.dispatch ◄── tools.call (the broker, binding-scoped)   tool_authoring.promote
@@ -22,7 +22,7 @@
 //! * **Publication refuses an unbounded draft** — wildcard egress, a free-form input schema, a
 //!   write with no idempotency declaration. A missing effect class defaults to `read`, which is
 //!   the spec's default and the safe one (§11.5 item 1, §11.6).
-//! * **Publication is gated** — the tenant's `approval_policy` row for `tool_authoring.publish`
+//! * **Publication is gated** — the tenant's `approval_policy` row for `tools.publish`
 //!   supplies approver kind, quorum and expiry; absent means one human decision (§5.4, D43).
 //!   A destructive tool is refused unless a named approver reviewed it and the policy names a
 //!   human — an auto policy is not a named approver.
@@ -63,7 +63,7 @@ use crate::spec::{
 };
 
 /// The gate every publication request cites and every decision resolves.
-pub const PUBLISH_GATE: &str = "tool_authoring.publish";
+pub const PUBLISH_GATE: &str = "tools.publish";
 
 /// The one action an authored tool dispatches through.
 pub const DISPATCH_ACTION: &str = "tools.dispatch";
@@ -955,7 +955,7 @@ pub struct ReviewOut {
     pub named_approver: Option<String>,
 }
 
-/// `tool_authoring.publish` input.
+/// `tools.publish` input.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PublishIn {
@@ -969,7 +969,7 @@ pub struct PublishIn {
     pub binding_id: Option<Uuid>,
 }
 
-/// `tool_authoring.publish` answer.
+/// `tools.publish` answer.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct PublishOut {
     /// The draft.
@@ -1590,7 +1590,7 @@ fn auto_publication_admits(policy: &ApprovalPolicy, max: Effect) -> bool {
 
 /// Publish a validated draft behind the tenant's publication gate.
 #[crate::action(
-    name = "tool_authoring.publish",
+    name = "tools.publish",
     version = 1,
     kind = "internal",
     scopes = ["tools:write"],
@@ -1611,7 +1611,7 @@ async fn tool_authoring_publish(
     if let Some((toolkit_id, toolkit_key, toolkit_version, meta)) =
         store::tool_authoring::published_for_draft_tx(&mut *tx, ctx.tenant, draft.id)
             .await
-            .map_err(|error| authoring_store_error(error, "tool_authoring.publish"))?
+            .map_err(|error| authoring_store_error(error, "tools.publish"))?
     {
         return Ok(PublishOut {
             draft_id: draft.id,
@@ -1645,7 +1645,7 @@ async fn tool_authoring_publish(
     if let Some(binding_id) = input.binding_id {
         let grant = store::tool_authoring::binding_grant_tx(&mut *tx, ctx.tenant, binding_id)
             .await
-            .map_err(|error| authoring_store_error(error, "tool_authoring.publish"))?
+            .map_err(|error| authoring_store_error(error, "tools.publish"))?
             .ok_or_else(|| ActionError::resource_not_found("tool binding"))?;
         if !grant.enabled {
             return Err(ActionError::new(
@@ -1761,7 +1761,7 @@ async fn tool_authoring_publish(
             &gate_meta,
         )
         .await
-        .map_err(|error| authoring_store_error(error, "tool_authoring.publish"))?,
+        .map_err(|error| authoring_store_error(error, "tools.publish"))?,
     };
 
     // The earned auto path: only a non-destructive draft inside the policy's terms, and the
@@ -1784,7 +1784,7 @@ async fn tool_authoring_publish(
             &policy_document,
         )
         .await
-        .map_err(|error| authoring_store_error(error, "tool_authoring.publish"))?;
+        .map_err(|error| authoring_store_error(error, "tools.publish"))?;
         record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, record.approval.id)
             .await
             .map_err(|_| ActionError::internal())?
@@ -1826,7 +1826,7 @@ async fn tool_authoring_publish(
     let source = match toolkit.source_id {
         Some(source_id) => store::tool_authoring::source_tx(&mut *tx, ctx.tenant, source_id)
             .await
-            .map_err(|error| authoring_store_error(error, "tool_authoring.publish"))?
+            .map_err(|error| authoring_store_error(error, "tools.publish"))?
             .ok_or_else(|| ActionError::resource_not_found("tool source"))?,
         None => {
             let egress = source_egress(&toolkit);
@@ -1841,17 +1841,17 @@ async fn tool_authoring_publish(
                     auth_adapter: &toolkit.auth_adapter,
                     credential_alias: toolkit.credential_alias.as_deref(),
                     egress: &Value::Array(egress.into_iter().map(Value::String).collect()),
-                    meta: json!({"registered_by": "tool_authoring.publish"}),
+                    meta: json!({"registered_by": "tools.publish"}),
                 },
             )
             .await
-            .map_err(|error| authoring_store_error(error, "tool_authoring.publish"))?
+            .map_err(|error| authoring_store_error(error, "tools.publish"))?
         }
     };
     let version =
         store::tool_authoring::latest_toolkit_version_tx(&mut *tx, ctx.tenant, &toolkit.key)
             .await
-            .map_err(|error| authoring_store_error(error, "tool_authoring.publish"))?
+            .map_err(|error| authoring_store_error(error, "tools.publish"))?
             .map_or(1, |(_, version, _)| version + 1);
 
     let content = json!({
@@ -1941,7 +1941,7 @@ async fn tool_authoring_publish(
         },
     )
     .await
-    .map_err(|error| authoring_store_error(error, "tool_authoring.publish"))?;
+    .map_err(|error| authoring_store_error(error, "tools.publish"))?;
 
     // §11.6.3: publishing the tool rebinds every step that was waiting for its operation. A step
     // already pinned is left alone — binding is a forward act, never a silent upgrade.
@@ -1978,7 +1978,7 @@ async fn tool_authoring_publish(
         Some(ctx.actor_id),
     )
     .await
-    .map_err(|error| authoring_store_error(error, "tool_authoring.publish"))?;
+    .map_err(|error| authoring_store_error(error, "tools.publish"))?;
     store::tool_authoring::record_publication_tx(
         &mut *tx,
         ctx.tenant,
@@ -1986,7 +1986,7 @@ async fn tool_authoring_publish(
         &published,
     )
     .await
-    .map_err(|error| authoring_store_error(error, "tool_authoring.publish"))?;
+    .map_err(|error| authoring_store_error(error, "tools.publish"))?;
 
     Ok(PublishOut {
         draft_id: draft.id,
