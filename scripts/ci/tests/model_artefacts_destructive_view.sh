@@ -9,8 +9,8 @@
 #   and nothing is written.
 # @verify=VIEWGATE.2 — the same rebuild under an approval deletes the live view first
 #   (If-Match, the approval id) and re-places it; the journal row carries the approval id.
-# @verify=VIEWGATE.3 — the gate is in the harness source, not only in a fixture: the three
-#   phrases are present in scripts/model-artefacts.py.
+# @verify=VIEWGATE.3 — a source view with no live row, and a matching partial record, are
+#   created/resumed without an approval and write no delete; the self-test fixtures assert both.
 # @verify=VIEWGATE.4 — the live proof's receipt docs/evidence/2026-12-11-destructive-view-gate.md
 #   exists and names model_views.delete and the approval.
 set -euo pipefail

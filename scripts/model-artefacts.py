@@ -3477,7 +3477,7 @@ def self_test() -> int:
 
         def read(self, action: str, payload: dict):
             assert action == "model_views.list", action
-            return {"items": [self.live_view]}
+            return {"items": [self.live_view] if self.live_view else []}
 
         def write(self, action: str, payload: dict, **kwargs):
             self.calls.append((action, payload, kwargs))
@@ -3597,6 +3597,19 @@ def self_test() -> int:
         if ids.get("v1") != "new-2" or placed.get("view_id") != "new-2":
             print(f"FAIL: the approved rebuild did not re-place the view: ids={ids} "
                   f"placed={placed}", file=sys.stderr)
+            return 1
+        # A source view with no live row needs no approval: it is created and placed.
+        fresh = FakeViews(journal_path, None)
+        fresh.loaded = {}
+        ids = sync_views(fresh, partial_model, "model-1", element_ids, relationship_ids,
+                         fresh.loaded)
+        placed = ((fresh.saved or {}).get("m1") or {}).get("v1") or {}
+        actions = [call[0] for call in fresh.calls]
+        if (ids.get("v1") != "new-1" or placed.get("view_id") != "new-1"
+                or actions[:1] != ["model_views.create"]
+                or "model_views.delete" in actions):
+            print(f"FAIL: a source view with no live row was not created without an approval: "
+                  f"{actions} ids={ids}", file=sys.stderr)
             return 1
     approved_row = journal_row(
         "model_views.delete", "m1-v1", {"id": "view-1"}, {"id": "view-1"},
