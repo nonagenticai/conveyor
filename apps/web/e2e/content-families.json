@@ -2,7 +2,7 @@
   "schema": "content-families/v1",
   "source": "crates/actions registry — storyboards.*, annotations.* and review.* (bound by docs/design/data/actions.json, 2026-12-11); dispositions follow docs/plans/08-W2V-GAP-REGISTER.md §2 gaps 5-7 and apps/web/e2e/studio-families.json",
   "notes": [
-    "Read by crates/actions/tests/content_family_reachability.rs (@verify=M5A-ST-5.1). Every registered action in the three families appears exactly once, with exactly one disposition.",
+    "Read by crates/actions/tests/content_family_reachability.rs. Every registered action in the three families appears exactly once, with exactly one disposition.",
     "screen — a live screen/form: `route` is the absolute route it serves and `source` is the screen file that exercises the action. The sweep requires the source file to exist.",
     "planned — a planned state that names the action: `owner` is the owning issue (#N), unowned unit (U#) or main, and `state` names the action it will exercise. Used where the action is registered but no live screen exercises it on this branch.",
     "Adding, renaming or retiring one of these actions updates this file in the same PR; the sweep fails in both directions otherwise."
