@@ -58,9 +58,12 @@ right order, keep the output pages in the input, and hand live/e2e acceptance to
 4. **Check the committed pack.** `python3 scripts/generate-standards.py --check` and
    `docs/design/scripts/publish-standards.sh --check` must be green; `scripts/ci/tests/standards_pack.sh`
    refuses a missing or stale pack.
-5. **Closure (#302).** A declared output that is unpublished blocks closure; one missing output is
-   the next work item. A retirement (#303) is a record with a reason, and an open transition blocks
-   the benefit's retirement. Report `absent`/`unmeasured`, never infer.
+5. **Closure (#302) — no open items, or no closure.** The owner's ruling (2026-12-11): a closure
+   review carrying **any** open item is not a closure. An item deferred to a later tranche, named
+   as a follow-up, or left with an owner is still open, and the project stays open until it is
+   delivered at full scope. A declared output that is unpublished blocks closure; one missing
+   output is the next work item. A retirement (#303) is a record with a reason, and an open
+   transition blocks the benefit's retirement. Report `absent`/`unmeasured`, never infer.
 6. **Use the snapshot instruments, not the live DB.** `verify-slices` trusts only a green receipt in
    `docs/evidence/rework/<KEY>.json`; `--findings` for the viability check is the **v1 ledger**
    (`docs/evidence/v1-conformance-findings.json`), not the standards findings. Those instruments
@@ -87,6 +90,8 @@ right order, keep the output pages in the input, and hand live/e2e acceptance to
 - **Refused: a conformance claim from seed or prose alone; the audit/fixpoint has not run.**
 - **Refused: the standards pack is stale (`--check` red); publish the fixpoint before claiming.**
 - **Refused: `<output>` is declared but unpublished; closure (#302) is blocked.**
+- **Refused: a closure review carrying an open item — that is not a closure; deliver it at full
+  scope or keep the project open.**
 - **Refused: findings derived from `data/` without the `output-*.html` pages; the count is false.**
 - **Refused: a live/end-to-end acceptance certified by the builder; dispatch a fresh verifier.**
 - **Refused: weakening an assertion or deleting a finding to make the pack green.**

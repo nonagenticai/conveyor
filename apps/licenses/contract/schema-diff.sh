@@ -8,7 +8,7 @@
 #
 #   sudo -u postgres pg_dump --schema-only --no-owner --no-privileges --no-tablespaces -d licenses
 #
-# The script starts a throwaway postgres:18, applies migrations/*.sql in order (each in one
+# The script starts a throwaway postgres:19, applies migrations/*.sql in order (each in one
 # transaction, as the sqlx migrator does), dumps it with the same options and diffs. Excluded by
 # construction: the Rust migration ledger (_sqlx_migrations), owners, privileges, tablespaces and
 # comments. A difference in any table, column, type, default, constraint, index or ordering fails.
@@ -27,7 +27,7 @@ done
 [ -f "$live" ] || { echo "missing live dump: $live" >&2; exit 1; }
 command -v docker >/dev/null || { echo "docker is required" >&2; exit 1; }
 
-image="postgres:18.6"
+image="postgres:19"
 container="licenses-schema-diff-$$"
 cleanup() { docker rm -f "$container" >/dev/null 2>&1 || true; rm -f "$rust_dump"; }
 rust_dump=""

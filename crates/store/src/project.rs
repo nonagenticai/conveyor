@@ -105,6 +105,11 @@ pub struct ProjectPatch {
     pub repo_url: Option<String>,
     /// The programme stage (`definition` / `capability` / `delivery`), when supplied.
     pub programme_stage: Option<String>,
+    /// The programme to place the project under (#2191). A programme-owned placement: the
+    /// action that sets it requires `portfolio:write`, and `portfolio_id` moves with it.
+    pub programme_id: Option<Uuid>,
+    /// The portfolio that follows the programme on a placement.
+    pub portfolio_id: Option<Uuid>,
     /// Metadata merged into the row; keys absent from the patch are preserved.
     pub meta: Option<Value>,
 }
@@ -472,6 +477,8 @@ pub async fn update_project_tx(
         "UPDATE project
             SET name = $3, description = $4, status = $5, project_type_code = $9,
                 repo_url = $6, meta = $7, programme_stage = COALESCE($10, programme_stage),
+                programme_id = COALESCE($11, programme_id),
+                portfolio_id = COALESCE($12, portfolio_id),
                 version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND version = $8
           RETURNING id, key, name, description, status, programme_id, portfolio_id,
@@ -487,6 +494,8 @@ pub async fn update_project_tx(
     .bind(expected_raw)
     .bind(project_type_code)
     .bind(patch.programme_stage.clone())
+    .bind(patch.programme_id)
+    .bind(patch.portfolio_id)
     .fetch_optional(&mut *conn)
     .await?;
     match row {

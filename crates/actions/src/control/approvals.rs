@@ -66,6 +66,42 @@ async fn approvals_decide(
     input: ApprovalDecideIn,
 ) -> Result<ApprovalOut, ActionError> {
     let kind = parse_decision(&input.decision)?;
+    // #2181 P2: a delegate decision is taken by a rule under a published decision document.
+    // Without the reference there is no authority to act under, so it is refused before any row
+    // is written.
+    if kind == DecisionKind::Delegate && input.delegation_ref.is_none() {
+        return Err(invalid(
+            "delegation_ref",
+            "missing",
+            "a delegate decision must name the published decision document it acts under",
+        ));
+    }
+    // #2181 P1: only a process gate has a re-run edge. A workflow gate has none, and settling
+    // its run would make the offered rework a silent rejection; the gate's kind is fixed at
+    // open, so this read cannot disagree with the writer below.
+    if kind == DecisionKind::Rework {
+        let gate_kind = store::approval::get_approval_tx(&mut *tx, ctx.tenant, input.approval_id)
+            .await
+            .map_err(|_| ActionError::internal())?
+            .map(|record| record.approval.kind);
+        match gate_kind.as_deref() {
+            Some("workflow") => {
+                return Err(invalid(
+                    "decision",
+                    "invalid_value",
+                    "rework is unavailable for workflow gates: a workflow gate has no re-run edge",
+                ));
+            }
+            Some("process") | None => {}
+            Some(other) => {
+                return Err(invalid(
+                    "decision",
+                    "invalid_value",
+                    format!("rework is only available for process gates; this is a {other} gate"),
+                ));
+            }
+        }
+    }
     // A delegation names a PUBLISHED decision document in this tenant. It is validated here, so
     // a decision can never cite a delegation that does not exist, is unpublished, or is not a
     // decision. The caller does not thereby become a human: the decision is recorded as a rule
@@ -114,6 +150,12 @@ async fn approvals_decide(
     if let Some(reference) = delegation {
         via["delegation_ref"] = serde_json::Value::String(reference.to_string());
     }
+    // #2181: the row's decision column carries the quorum value (rework stores as the rejection
+    // it resolves to, delegate as the approval it counts towards); `via.decision` keeps the
+    // exact choice the panel offered, so the audit never loses it.
+    if kind != kind.stored() {
+        via["decision"] = serde_json::Value::String(kind.as_str().to_owned());
+    }
     let decided_by_kind = if delegation.is_some() {
         // Delegated, not human: the audit says a rule acted under a named owner decision.
         DeciderKind::Rule
@@ -122,7 +164,7 @@ async fn approvals_decide(
     };
     let decision = Decision {
         approver_id: ctx.actor_id,
-        kind,
+        kind: kind.stored(),
         note: input.note.unwrap_or_default(),
         decided_by_kind,
         via: Some(via),
@@ -186,17 +228,22 @@ async fn approvals_decide(
             // settle/cancel below. `resolve_gate` moves the run itself and, on a rejection,
             // applies the step's `on_result` (which may continue the run). A pending quorum is a
             // no-op; the same call is made by the `approval.expire` worker for `expired`.
-            crate::process::step::resolve_gate(&mut *tx, ctx.tenant, approval.id)
-                .await
-                .map_err(|failure| {
-                    tracing::error!(
-                        approval_id = %approval.id,
-                        error = %failure.message,
-                        retryable = failure.retryable,
-                        "resolve a process gate"
-                    );
-                    ActionError::internal()
-                })?;
+            // #2181 P1: a rework resolves through the same row but forces the step's retry
+            // instead of applying `on_result` — the person asked for the work again.
+            let resolved = if kind == DecisionKind::Rework {
+                crate::process::step::resolve_rework(&mut *tx, ctx.tenant, approval.id).await
+            } else {
+                crate::process::step::resolve_gate(&mut *tx, ctx.tenant, approval.id).await
+            };
+            resolved.map_err(|failure| {
+                tracing::error!(
+                    approval_id = %approval.id,
+                    error = %failure.message,
+                    retryable = failure.retryable,
+                    "resolve a process gate"
+                );
+                ActionError::internal()
+            })?;
         } else if approval.kind == "workflow" {
             // S13: an approved workflow gate resumes the run and re-arms its tick — the next tick
             // replays the decision into the trace. A rejection is terminal, so the gate's row is
@@ -549,6 +596,35 @@ async fn approvals_request(
         }
     }
     if let Some(allowed) = input.allowed_decisions {
+        // #2181 P3: the panel may only be offered decisions the server accepts. The vocabulary
+        // is `DecisionKind::as_str` by construction, so request time and decision time cannot
+        // disagree and no approval row carries a name `approvals.decide` would refuse.
+        let names = allowed.as_array().ok_or_else(|| {
+            invalid(
+                "allowed_decisions",
+                "invalid_value",
+                "allowed_decisions must be an array of decision names",
+            )
+        })?;
+        for name in names {
+            let Some(name) = name.as_str() else {
+                return Err(invalid(
+                    "allowed_decisions",
+                    "invalid_value",
+                    "each allowed decision must be a string",
+                ));
+            };
+            if !DecisionKind::ALL.iter().any(|kind| kind.as_str() == name) {
+                return Err(invalid(
+                    "allowed_decisions",
+                    "invalid_value",
+                    format!(
+                        "unknown decision {name:?}; the server accepts approve, reject, rework \
+                         or delegate"
+                    ),
+                ));
+            }
+        }
         meta.insert("allowed_decisions".to_owned(), allowed);
     }
     if input.requires_answer == Some(true) {
@@ -1258,16 +1334,19 @@ pub async fn enforce_destructive_gate(
     Ok(())
 }
 
+/// Parse the decision vocabulary. The one set the server accepts is `DecisionKind::ALL`
+/// (#2181 P1/P2/P3): approve, reject, rework and delegate.
 fn parse_decision(raw: &str) -> Result<DecisionKind, ActionError> {
-    match raw {
-        "approve" => Ok(DecisionKind::Approve),
-        "reject" => Ok(DecisionKind::Reject),
-        _ => Err(invalid(
-            "decision",
-            "invalid_value",
-            "must be approve or reject",
-        )),
-    }
+    DecisionKind::ALL
+        .into_iter()
+        .find(|kind| kind.as_str() == raw)
+        .ok_or_else(|| {
+            invalid(
+                "decision",
+                "invalid_value",
+                "must be approve, reject, rework or delegate",
+            )
+        })
 }
 
 /// The decider kind for an authenticated caller (S06 decision 8).

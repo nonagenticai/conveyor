@@ -49,6 +49,9 @@ DATA=(
   # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
   # self-test above proves the refusal's negative arm.
   "python3 -I scripts/model-artefacts.py --coverage --complete"
+  # #2163: the merged contract states the bound the binary enforces (32), the S15 plan names the
+  # widened caps, and the S18 evidence file carries the measured probe receipts.
+  "bash scripts/ci/tests/ceiling_docs.sh"
   # #1633: P0's standing notation findings are asserted over the committed models (the
   # profile check does not police layer-skipping serving, parallel edges, row layers or the
   # pinned motivation edges of the two principle views), and the two live scenarios assert
@@ -80,6 +83,9 @@ DATA=(
   "bash scripts/ci/tests/prepush_actionlint.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
   "bash scripts/ci/tests/acceptance_pages.sh"
+  # #1 instrument defect (measured 2026-12-10, main 75fd451e): a duplicate context is judged on
+  # its latest run, so the merge-queue run's successes cannot mask the later push run's reds.
+  "bash scripts/ci/tests/acceptance_contexts.sh"
   # #1939: the queue gate's disk budget — the floor and account at the gate boundary, and
   # check 2b's cache-compatible whole-workspace nextest build filtered to the affected packages.
   "bash scripts/ci/tests/merge_gate_budget.sh"
@@ -213,6 +219,8 @@ DATA=(
   # #1987: the live backing's committed receipts (the operator path cannot run in CI), tagged
   # T20LIVE.1-4 so the PR contract binds every scenario of the unit.
   "bash scripts/ci/tests/t20_live_evidence.sh"
+  # #1811: the publication gate's policy row follows the action to tools.publish (carrier proof).
+  "bash scripts/ci/tests/tools_publish_gate.sh"
   # #1769: the YAML swap keeps unsafe-libyaml (RUSTSEC-2024-0449) out of the lock, never ignored.
   "bash scripts/ci/tests/yaml_lock.sh"
   "bash scripts/ci/tests/design_pack.sh"
@@ -230,6 +238,10 @@ DATA=(
   # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
   # walk/publish scope and the sanctioned publisher dispatch.
   "bash scripts/ci/tests/pre_merge_validation.sh"
+  # #2201: the served-spec lock writer — one shared command that CI and both local gates call.
+  # The fixture proves a stale lock is refused with the named operation, a write regenerates from
+  # a provided binary without a compile, and the workflow carries no inline lock command.
+  "bash scripts/ci/tests/served_spec_lock.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -240,6 +252,10 @@ DATA=(
   # mutation test proves each check fails by naming its page.
   "node docs/design/scripts/check-seo.cjs"
   "bash scripts/ci/tests/design_page_seo.sh"
+  # #2165: the studio screens' offline half — the probe records exercised controls and their
+  # API outcomes, the verifier proves only from one or a declared snapshot, the static
+  # destinations are labelled, meetings reads the tenant, and the toast-only controls are gone.
+  "bash scripts/ci/tests/screen_truth.sh"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
@@ -247,9 +263,12 @@ DATA=(
   # #1754: the CI timing step's parse — a raw timestamp yields the true wait, a quoted, null
   # or unreadable one yields no number, and the step runs the same helper the fixture does.
   "bash scripts/ci/tests/ci_timing.sh"
-  # #1780: the ten record-only closures' reviews are on main, titled and carrying their open
-  # items — a closure whose review loses them is not terminal.
+  # #1780/#2242: a closure review carries NO open item (owner ruling 2026-12-11). The eleven
+  # record-only closures are listed as reopen debt, not as closures; the list may only shrink.
   "bash scripts/ci/tests/closure_reviews.sh"
+  # #2150: the T0 project brief carries the output standard's eight headings, its cited paths
+  # resolve, and its committed live receipt shows the published row and the live output page.
+  "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4

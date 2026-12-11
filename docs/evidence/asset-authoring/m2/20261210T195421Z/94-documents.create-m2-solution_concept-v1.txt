@@ -1,0 +1,3 @@
+# M2 — Solution concept — the render
+
+Action `documents.create` (image/svg+xml, 12152 bytes) of the published graph 1e954435d648.

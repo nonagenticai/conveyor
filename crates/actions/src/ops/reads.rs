@@ -8,8 +8,8 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
 use super::{
-    CiIn, CiOut, FluxIn, ListIn, ListOut, LogsIn, LogsOut, client, items_of, limit_of, name_of,
-    refusal, selector_of, tail_of,
+    CiIn, CiOut, FluxIn, ListIn, ListOut, LogsIn, LogsOut, ci_refusal, client, items_of, limit_of,
+    name_of, refusal, selector_of, tail_of,
 };
 
 /// The query parameters a Kubernetes list read carries.
@@ -251,7 +251,7 @@ async fn ops_ci_status(
     _ctx: HandlerCtx,
     input: CiIn,
 ) -> Result<HandlerOutput<CiOut>, ActionError> {
-    let config = conveyor_ops::ci::CiConfig::from_env().map_err(refusal)?;
+    let config = conveyor_ops::ci::CiConfig::from_env().map_err(ci_refusal)?;
     let limit = input
         .limit
         .unwrap_or(20)

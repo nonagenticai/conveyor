@@ -155,7 +155,7 @@ case "$out" in
   *) bad "@verify=agentroute.1 (got: $out)";;
 esac
 skill_tree "$tmp/sk9b" 'Dispatch `worker`. Do the work.' '| work | `alpha` |'
-printf '\n## Agents — dispatch one\n\n| Question | Agent |\n|---|---|\n| q | `worker` |\n' \
+printf '\n## Agents — dispatch one\n\n| Question | Agent |\n|---|---|\n| q | `worker` |\n\nEvery dispatch names a type the session already lists.\n' \
   >>"$tmp/sk9b/CLAUDE.md"
 printf '%s' "$AGENT_MD" >"$tmp/sk9b/.claude/agents/worker.md"
 if run_check "$tmp/sk9b" >/dev/null 2>&1; then
@@ -231,6 +231,122 @@ if bad:
     print("@verify=SK7 FAIL " + "; ".join(bad)); sys.exit(1)
 print("@verify=SK7 the pins survive the split, on the half that owns them")
 PY
+
+# SK13 — the pass-5 routing pins: conveyor-ship is the bounded-wait verifier, the skills route
+# to it, and issue-deliver hands verification off instead of running the gate itself.
+# route.1 — conveyor-ship declares its five verdicts and the one bounded-wait command.
+ship=.claude/agents/conveyor-ship.md
+if [ -f "$ship" ]; then
+  ship_missing=""
+  for w in CLEAN FAILED BLOCKED DEADLINE NEEDS-SPLIT; do
+    grep -qF "$w" "$ship" || ship_missing="$ship_missing [$w]"
+  done
+  grep -qF 'scripts/ci/pr_state.py <pr> --wait 600' "$ship" \
+    || ship_missing="$ship_missing [pr_state.py <pr> --wait 600]"
+  if [ -z "$ship_missing" ]; then
+    ok "@verify=ship5.1 conveyor-ship runs the single pr_state --wait 600 and returns CLEAN"
+    ok "@verify=ship5.2 conveyor-ship returns FAILED with the first error block"
+    ok "@verify=ship5.3 conveyor-ship returns DEADLINE on exit 124"
+  else
+    bad "route.1 conveyor-ship is missing$ship_missing"
+  fi
+else
+  bad "route.1 conveyor-ship agent is missing ($ship)"
+fi
+
+# route.2 — the two skills with a long wait or a large log dispatch conveyor-ship. The verb is
+# capitalized at the start of a sentence in issue-verify, so the literal phrase matches case-insensitively.
+dispatch_missing=""
+for f in .claude/skills/issue-verify/SKILL.md .claude/skills/queue-operations/SKILL.md; do
+  grep -qiF 'dispatch `conveyor-ship`' "$f" || dispatch_missing="$dispatch_missing [$f]"
+done
+if [ -z "$dispatch_missing" ]; then
+  ok "@verify=route5.2 issue-verify and queue-operations dispatch conveyor-ship"
+else
+  bad "route.2 no 'dispatch \`conveyor-ship\`' in$dispatch_missing"
+fi
+
+# route.3 — issue-pickup and issue-create hand the git/PR mechanics to issue-deliver.
+deliver_missing=""
+for f in .claude/skills/issue-pickup/SKILL.md .claude/skills/issue-create/SKILL.md; do
+  grep -qF 'issue-deliver' "$f" || deliver_missing="$deliver_missing [$f]"
+done
+if [ -z "$deliver_missing" ]; then
+  ok "@verify=route5.3 issue-pickup and issue-create name issue-deliver"
+else
+  bad "route.3 issue-deliver is not named in$deliver_missing"
+fi
+
+# route.4 — issue-deliver hands verification to issue-verify and conveyor-ship; it does not run
+# the diff-scoped gate itself (that is issue-verify's step).
+deliver_md=.claude/skills/issue-deliver/SKILL.md
+if grep -qF 'issue-verify' "$deliver_md" && grep -qF 'conveyor-ship' "$deliver_md" \
+   && ! grep -qF 'bash scripts/ci/gate-affected.sh' "$deliver_md"; then
+  ok "@verify=route5.1 issue-deliver hands off to issue-verify and conveyor-ship and does not run the gate"
+else
+  bad "route.4 issue-deliver must name issue-verify and conveyor-ship and must not run 'bash scripts/ci/gate-affected.sh'"
+fi
+
+# route.6 — the zero-load cards are named where a session stops or triages: the handoff block at
+# the stop step, the acceptance card when main is red.
+route6_missing=""
+for pair in "issue-deliver:conveyor-lane-handoff" "issue-pickup:conveyor-lane-handoff" \
+            "issue-verify:conveyor-acceptance"; do
+  skill="${pair%%:*}"
+  token="${pair##*:}"
+  grep -qF "$token" ".claude/skills/$skill/SKILL.md" || route6_missing="$route6_missing [$skill:$token]"
+done
+if [ -z "$route6_missing" ]; then
+  ok "route.6 the stop and red-main cards are reachable"
+else
+  bad "route.6 unreached card(s):$route6_missing"
+fi
+
+# route.7 — the typed-dispatch rule in CLAUDE.md is pinned by check-skills (#2145); this asserts
+# the sentence the pin reads is the one the repository ships.
+if grep -qF 'Every dispatch names a type the session already lists' CLAUDE.md; then
+  ok "route.7 CLAUDE.md carries the pinned typed-dispatch rule"
+else
+  bad "route.7 CLAUDE.md lost the typed-dispatch rule"
+fi
+
+# route.5 — the Agents index carries the conveyor-ship row.
+if grep -qE '^\|.*conveyor-ship' CLAUDE.md; then
+  ok "route.5 CLAUDE.md indexes conveyor-ship in a table row"
+else
+  bad "route.5 CLAUDE.md has no table row naming conveyor-ship"
+fi
+
+# route.8 — the commit/push card is the one copy and is reachable (#2242): issue-deliver points
+# at it, the card names its doctor dispatch, and CLAUDE.md indexes the doctor.
+# @verify=git.1 the pointer is installed, so a session on issue-deliver reaches the git card
+# @verify=git.2 the doctor is dispatched from the card and indexed in CLAUDE.md
+# @verify=route.1 removing the pointer reds the checker (fixture, route.8n below)
+# @verify=route.2 the card carries its five pinned tokens and the doctor dispatch
+route8_missing=""
+grep -qF 'conveyor-git' .claude/skills/issue-deliver/SKILL.md || route8_missing="$route8_missing issue-deliver:conveyor-git"
+grep -qF 'dispatch conveyor-git-doctor' .claude/skills/conveyor-git/SKILL.md || route8_missing="$route8_missing conveyor-git:doctor-dispatch"
+grep -qE '^\|.*conveyor-git-doctor' CLAUDE.md || route8_missing="$route8_missing CLAUDE.md:doctor-row"
+for token in 'commit-with-retry.sh' 'Signed-off-by' 'push-check.sh' 'never force-push' 'to see CI'; do
+  grep -qF "$token" .claude/skills/conveyor-git/SKILL.md || route8_missing="$route8_missing token:$token"
+done
+if [ -z "$route8_missing" ]; then
+  ok "route.8 the git card, its doctor, the pointer and the five tokens are present"
+else
+  bad "route.8 missing:$route8_missing"
+fi
+
+# route.8n — removing the pointer reds the checker: a fixture skill named issue-deliver that
+# carries every other required token but not `conveyor-git`.
+mkdir -p "$tmp/r8/.claude/skills/issue-deliver" "$tmp/r8/.claude/agents"
+printf -- '---\nname: issue-deliver\n---\n\nregister review_at 10 min issue-verify conveyor-ship conveyor-lane-handoff\n' \
+  > "$tmp/r8/.claude/skills/issue-deliver/SKILL.md"
+printf '## Roles — load the skill\n\n| work | `issue-deliver` |\n' > "$tmp/r8/CLAUDE.md"
+out="$(run_check "$tmp/r8" 2>&1 || true)"
+case "$out" in
+  *conveyor-git*) ok "route.8n the missing pointer reds the check" ;;
+  *) bad "route.8n (got: $out)" ;;
+esac
 
 # The whole set still passes.
 if python3 scripts/check-skills.py --check >/dev/null; then ok "the real tree passes --check"; else bad "the real tree fails --check"; fi

@@ -20,11 +20,10 @@ a PR before `issue-verify` has signed the head off.
    owned, dated register row (or a coach card), with the PMO opening one when it is absent; a
    blocker with no owner and no `review_at` is not managed.
 2. **Work only in the issue's worktree** (`.worktrees/issue-N`). Never commit in the shared root
-   checkout (a hook denies it). Commits are free; branch pushes run no CI (the workflow triggers
-   on `pull_request` and `push: main` only). Use `~/.claude/scripts/commit-with-retry.sh "msg"`;
-   never `--no-verify` or `SKIP=`.
-3. **Prove the head** — run `issue-verify` §1: `bash scripts/ci/gate-affected.sh` plus the docs
-   checks, at the exact head. **No PR until that exits 0.**
+   checkout (a hook denies it). The commit, push, pre-push check and failure-triage contract is
+   `conveyor-git` — load it before the first delivery commit and before every delivery push.
+3. **Prove the head** — load `issue-verify` §1: the exact-sha gate, the docs checks and what
+   each must show. **No PR until that exit is 0.**
 4. **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
    one is the work in flight; a claimed issue with neither is a reservation. The claim is gated by
    the WIP cap that `scripts/ci/wip.py` (`LANE_CAP`) and `block-over-cap-lane.py` enforce — read it
@@ -47,8 +46,9 @@ a PR before `issue-verify` has signed the head off.
    exit 0 is the gate. Never a draft, never a second PR, never a push "to see CI".
 6. **CI and the DoD gate** — `issue-verify` §2–§4 owns them: check `main` first, run the exact
    failing test locally before any fix, red twice → `status:blocked` plus an owned coach card or
-   register row, one bounded check of at most 10 min, then merge or hand off. A green check is not
-   the DoD.
+   register row, one bounded check of at most 10 min, then merge or hand off. The bounded wait is
+   `python3 scripts/ci/pr_state.py <pr> --wait 600`, or dispatch `conveyor-ship` when the wait or
+   the failure log is large. A green check is not the DoD.
 7. **Merge and verify.** Prefer a merge commit. Verify the PR state is `MERGED` (not just
    "green"), then delete the branch with `git push origin --delete` or the API — never blind
    `gh pr merge --delete-branch`, which can close the PR when the base moved. The issue closes via
@@ -65,6 +65,7 @@ a PR before `issue-verify` has signed the head off.
    **Blocked:** <none | issue # / decision / credential> · register <row id> owner <owner> review <review_at> | coach card <id>
    **Gate:** `<exact command>` → <exit/result at this sha>
    ```
+   Stopping before merge: load `conveyor-lane-handoff` and post its five-line block — a verbal status is not a handoff.
 
 ## A stuck PR — one read-only command first
 

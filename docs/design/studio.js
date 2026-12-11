@@ -1679,6 +1679,15 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
       "metering",
       "architecture",
       "documents",
+      // #2165: the V2 pages added after the router map was written. Without these keys a
+      // pasted deep link (`#programme`) falls through and leaves the previous page on screen
+      // (the same defect #1278 fixed for `standards`), and the signed-in screen probe — which
+      // navigates by hash — cannot reach the destination at all.
+      "programme",
+      "adm",
+      "validation",
+      "meetings",
+      "control",
     ].map((page) => [page, page]),
   );
   window.addEventListener("conveyor-console", () => {

@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Research and review fan-out — the step table
+
+Action `documents.compose` from the published procedure 01a26148-0d2e-77e2-9a75-860337ceed8c.

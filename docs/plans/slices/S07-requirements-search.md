@@ -227,6 +227,6 @@ proof is `crates/api/tests/search_index.rs`, which asserts the index **by name**
 
 1. **Does Loki's 24 h sample record query strings?** `UNVERIFIED`; default: assume not — RM router tests plus a probe.
 2. **Is RM's `semantic_search` reproducible?** Default: replay `/search`; semantic is an upper bound.
-3. **Does S08 re-create `outline`/`outline_node`?** Default: no — it references them; both stay empty until S08.
+3. **Does S08 re-create `outline`/`outline_node`?** `outline` and `outline_node` **do not exist** — migration `0011` dropped them (#2094 correction). Any S08 re-creation is a new decision, not a reference to a live table.
 4. **`project_request.timeout` window** (fr's timer was 300 s)? Default: 24 h, measured before S14.
 5. **Does `search.query` return cards?** Default: yes, but the eval scores governed assets until card text is real.
