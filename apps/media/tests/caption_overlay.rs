@@ -225,7 +225,9 @@ async fn frame_rgb(path: &Path, at_seconds: f64) -> Vec<u8> {
 
 /// The green-dominant pixels in a frame (the configured `#00FF00` caption text).
 fn green_pixels(rgb: &[u8]) -> usize {
-    rgb.chunks_exact(3)
+    rgb.as_chunks::<3>()
+        .0
+        .iter()
         .filter(|pixel| pixel[1] > 150 && pixel[0] < 120 && pixel[2] < 120)
         .count()
 }
