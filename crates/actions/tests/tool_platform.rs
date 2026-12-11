@@ -148,7 +148,7 @@ impl Fixture {
     }
 
     /// [`Fixture::new`] with a toolkit that requires a credential (`auth_adapter = "bearer"`).
-    /// A published toolkit version is immutable (0170), so the adapter is the value the seed
+    /// A published toolkit version is immutable (0171), so the adapter is the value the seed
     /// publishes; it is never edited onto the row afterwards.
     async fn new_with_auth_adapter(
         toolkit_key: &str,

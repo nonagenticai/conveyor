@@ -720,18 +720,23 @@ mod tests {
                 // from 0165 above main's 0165_app_review and 0166_tools_publish_gate at the
                 // 2026-12-11 merge).
                 (167, "blog evidence".to_owned()),
+                // conveyor#2014: the UML class and sequence diagram types, non-mandatory at
+                // C/HLD, backfilled for every existing tenant (0168_uml_class_sequence_artifacts.sql).
+                (168, "uml class sequence artifacts".to_owned()),
                 // conveyor#2090 (LIFE.2): the transition's own typed baseline/post values,
-                // written from the measurement readings (0168_benefit_transition_typed_values.sql;
-                // renumbered from 0165 above main's 0165-0167 at the 2026-12-11 merge).
-                (168, "benefit transition typed values".to_owned()),
+                // written from the measurement readings (0169_benefit_transition_typed_values.sql;
+                // renumbered from 0165 above main's 0165-0168 at the 2026-12-11 merge — 0168 is
+                // main's UML class/sequence migration).
+                (169, "benefit transition typed values".to_owned()),
                 // conveyor#2090 (LIFE.12): the cadence that planned a WBS item, so a later PI
-                // does not re-select it (0169_wbs_node_planned_cadence.sql; renumbered from 0166).
-                (169, "wbs node planned cadence".to_owned()),
+                // does not re-select it (0170_wbs_node_planned_cadence.sql; renumbered from 0166
+                // above the same 0168-0169 set).
+                (170, "wbs node planned cadence".to_owned()),
                 // conveyor#2092 (TOOL.8): a published toolkit version is immutable — the
                 // database refuses a rewrite of its defining columns, so a changed manifest is
-                // a new `toolkit_version`, never an edit (0170_toolkit_publication_immutable.sql;
-                // renumbered from 0167).
-                (170, "toolkit publication immutable".to_owned()),
+                // a new `toolkit_version`, never an edit (0171_toolkit_publication_immutable.sql;
+                // renumbered from 0167 above the same 0168-0170 set).
+                (171, "toolkit publication immutable".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

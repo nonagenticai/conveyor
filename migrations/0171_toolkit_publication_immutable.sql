@@ -1,4 +1,4 @@
--- 0170_toolkit_publication_immutable.sql — a published toolkit version is immutable
+-- 0171_toolkit_publication_immutable.sql — a published toolkit version is immutable
 -- (SPEC_V2 §11.8; conveyor#2092 TOOL.8, T13 rework).
 --
 -- `crates/store/src/tool.rs` states the invariant: a published toolkit version is an immutable

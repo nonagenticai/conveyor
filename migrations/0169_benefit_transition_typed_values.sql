@@ -1,4 +1,4 @@
--- 0168_benefit_transition_typed_values.sql — a transition carries typed baseline and post
+-- 0169_benefit_transition_typed_values.sql — a transition carries typed baseline and post
 -- values (SPEC_V2 §8.3; rework finding v1-p83-2, P1; conveyor#2090 LIFE.2).
 --
 -- `benefit_measurement` (0089/0092) holds each reading as a numeric, but the transition record

@@ -583,7 +583,7 @@ pub async fn seed_standard_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<u64, ArchitectureStoreError> {
-    let rows: [(&str, &str, &str, &str, &str, bool); 36] = [
+    let rows: [(&str, &str, &str, &str, &str, bool); 38] = [
         (
             "principles_catalog",
             "Principles Catalog",
@@ -879,6 +879,26 @@ pub async fn seed_standard_tx(
             "Process Flow Diagram",
             "diagram",
             "b",
+            "hld",
+            false,
+        ),
+        // SPEC_V2 §8.1's UML class and sequence diagram types (migration 0168, conveyor#2014):
+        // the profile already permits both families, but no standard row carried them, so a
+        // project could not bind a class or sequence model. Seeded non-mandatory at C/HLD so no
+        // live phase gate grows; positions 36-37 continue the Phase B set's 34-35 (0118).
+        (
+            "class_diagram",
+            "Class Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "sequence_diagram",
+            "Sequence Diagram",
+            "diagram",
+            "c",
             "hld",
             false,
         ),

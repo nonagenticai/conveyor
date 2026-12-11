@@ -1,0 +1,185 @@
+{
+  "action": "eval_metrics.delete",
+  "approval": "required",
+  "approval_decide": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T19:06:11.760899Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: eval_metrics.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "eval_metrics.delete",
+      "id": "01a26159-4bbb-7bf9-9367-5f2bc3a2aabd",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "id": "01a26159-4a7c-7bba-bfd4-28ab67f7b9e6",
+        "version_id": "01a26159-48ea-7144-a086-ca69e8a5e2ea"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "eval_metric/01a26159-4a7c-7bba-bfd4-28ab67f7b9e6",
+      "version": 2
+    }
+  },
+  "approval_id": "01a26159-4bbb-7bf9-9367-5f2bc3a2aabd",
+  "approval_request": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-10T19:06:11.760899Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: eval_metrics.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "eval_metrics.delete",
+      "id": "01a26159-4bbb-7bf9-9367-5f2bc3a2aabd",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "id": "01a26159-4a7c-7bba-bfd4-28ab67f7b9e6",
+        "version_id": "01a26159-48ea-7144-a086-ca69e8a5e2ea"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "eval_metric/01a26159-4a7c-7bba-bfd4-28ab67f7b9e6",
+      "version": 1
+    }
+  },
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "deleted": true,
+      "id": "01a26159-4a7c-7bba-bfd4-28ab67f7b9e6"
+    }
+  },
+  "mode": "live",
+  "note": null,
+  "proven": true,
+  "read_back": {
+    "detail": "the id 01a26159-4a7c-7bba-bfd4-28ab67f7b9e6 is absent from the read payload",
+    "observed": {
+      "action": "eval_versions.get",
+      "error": null,
+      "input": {
+        "id": "01a26159-48ea-7144-a086-ca69e8a5e2ea"
+      },
+      "ok": true,
+      "value": {
+        "created_at": "2026-12-10T19:06:11.034676Z",
+        "digest": "2d8b0945f533ef9dbfd8f2c312e2159decd3be4dcd54b5dff98981e6639c3d9b",
+        "eval_id": "01a26159-476a-76d2-99ce-cc643abff6c8",
+        "harness_paths": [],
+        "id": "01a26159-48ea-7144-a086-ca69e8a5e2ea",
+        "metrics": [],
+        "prices": {},
+        "split_locked_at": null,
+        "split_sha256": null,
+        "version": 1
+      }
+    },
+    "observed_id_present": false,
+    "proven": true
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "evals.create",
+      "input": {
+        "entry_action": "documents.get",
+        "name": "scratch probe eval 20261210T190505Z",
+        "subject_kind": "external"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "created_at": "2026-12-10T19:06:10.660926Z",
+          "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "current_version_id": null,
+          "entry_action": "documents.get",
+          "id": "01a26159-476a-76d2-99ce-cc643abff6c8",
+          "inputs_schema": {},
+          "model_ref": null,
+          "name": "scratch probe eval 20261210T190505Z",
+          "prompt_ref": null,
+          "purpose": "",
+          "status": "draft",
+          "subject_kind": "external",
+          "trace_source": "synthesized",
+          "updated_at": "2026-12-10T19:06:10.660926Z"
+        }
+      }
+    },
+    {
+      "action": "eval_versions.create",
+      "input": {
+        "eval_id": "01a26159-476a-76d2-99ce-cc643abff6c8"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "created_at": "2026-12-10T19:06:11.034676Z",
+          "digest": "2d8b0945f533ef9dbfd8f2c312e2159decd3be4dcd54b5dff98981e6639c3d9b",
+          "eval_id": "01a26159-476a-76d2-99ce-cc643abff6c8",
+          "harness_paths": [],
+          "id": "01a26159-48ea-7144-a086-ca69e8a5e2ea",
+          "prices": {},
+          "split_locked_at": null,
+          "split_sha256": null,
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "eval_metrics.create",
+      "input": {
+        "grader_kind": "none",
+        "key": "probe_metric",
+        "kind": "binary",
+        "label": "probe",
+        "role": "quality",
+        "version_id": "01a26159-48ea-7144-a086-ca69e8a5e2ea"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "better": "higher",
+          "created_at": "2026-12-10T19:06:11.445976Z",
+          "grader": {},
+          "grader_kind": "none",
+          "id": "01a26159-4a7c-7bba-bfd4-28ab67f7b9e6",
+          "key": "probe_metric",
+          "kind": "binary",
+          "label": "probe",
+          "ordinal": 0,
+          "role": "quality",
+          "rubric": null,
+          "unit": null,
+          "version_id": "01a26159-48ea-7144-a086-ca69e8a5e2ea"
+        }
+      }
+    }
+  ],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

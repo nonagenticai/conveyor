@@ -180,10 +180,11 @@ use serde_json::{Value, json};
 /// the internal `tools.publish`. #1992 adds the three internal `app_review.*` actions
 /// (`capture`, `start`, `report`), and #1979 (R09) adds seven internal blog actions
 /// (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|review_plan|
-/// review_converge`). #2188 adds the internal `storyboards.export` read, and #2089 adds the
-/// internal `architecture.types_create` and `architecture.artifacts_delete`. The merged head:
-/// **873 actions, 836 internal + 37 external**.
-const EXPECTED: [&str; 873] = [
+/// review_converge`). #2188 adds the internal `storyboards.export` read; #2122 adds the internal
+/// `review.artifacts` read, and #2089 adds the internal `architecture.types_create` and
+/// `architecture.artifacts_delete`. The merged head:
+/// **874 actions, 837 internal + 37 external**.
+const EXPECTED: [&str; 874] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -889,6 +890,7 @@ const EXPECTED: [&str; 873] = [
     "retrieval.query",
     "retros.close",
     "retros.record_findings",
+    "review.artifacts",
     "review.dismiss",
     "review.inbox",
     "review.reject",
@@ -1210,9 +1212,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // tool_authoring.publish gate to the internal tools.publish. Main's later lanes reach 823
     // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
     // #1979 (R09) adds seven internal blog actions; #2188 adds the internal `storyboards.export`
-    // read, and #2089 adds the internal architecture.types_create and architecture.artifacts_delete:
-    // 836 internal + 37 external = 873.
-    assert_eq!((internal, external), (836, 37));
+    // read, #2122 adds the internal `review.artifacts` read, and #2089 adds the internal
+    // architecture.types_create and architecture.artifacts_delete:
+    // 837 internal + 37 external = 874.
+    assert_eq!((internal, external), (837, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

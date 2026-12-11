@@ -18,6 +18,7 @@
       }
     },
     { "id": "narration", "action": "produce.speech", "params": {} },
+    { "id": "slides", "action": "decks.render", "params": {} },
     { "id": "render", "action": "media.compile_video", "params": {} },
     { "id": "publish", "action": "youtube.upload", "params": {} }
   ],

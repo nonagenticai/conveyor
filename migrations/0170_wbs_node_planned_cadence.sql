@@ -1,4 +1,4 @@
--- 0169_wbs_node_planned_cadence.sql — a planned item records the cadence that planned it
+-- 0170_wbs_node_planned_cadence.sql — a planned item records the cadence that planned it
 -- (SPEC_V2 §8.3; rework finding GAP-2090-11, v1-p82-5; conveyor#2090 LIFE.12).
 --
 -- A later PI must not re-select an item an earlier PI already planned. The materialiser records

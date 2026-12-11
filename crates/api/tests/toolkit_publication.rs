@@ -4,7 +4,7 @@
 //! `crates/store/src/tool.rs` states the invariant: a published toolkit version is an immutable
 //! row set; a changed manifest inserts the next `toolkit_version`, and the only in-place
 //! transition is `status` (draft → published → retired). Migration
-//! `0170_toolkit_publication_immutable.sql` makes the database refuse a rewrite of a published
+//! `0171_toolkit_publication_immutable.sql` makes the database refuse a rewrite of a published
 //! row's defining columns.
 
 #[path = "../../actions/tests/support/mod.rs"]
