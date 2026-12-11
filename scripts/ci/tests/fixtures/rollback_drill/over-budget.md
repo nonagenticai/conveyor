@@ -19,4 +19,3 @@ Refusal test: `cargo test -p conveyor-store --test destructive_guard` refuses th
 
 Budget binding: a tenant-default binding, with a programme override and a job override; the
 tenant default and the per-binding defaults are recorded. ADR 0029.
-
