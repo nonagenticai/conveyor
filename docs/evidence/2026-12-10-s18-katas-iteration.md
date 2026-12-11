@@ -106,7 +106,11 @@ router requires (it accepts only a 43-character licence token whose app is `infe
 owner-approved chain that registers the tenant in the licences service, ensures the
 `inference-router` bundle and mints the conveyor token is being applied; the probe re-runs after it.
 This is the third estate fault the earlier closure never touched: a kata tenant had never been
-given an inference licence because a kata had never run there.
+given an inference licence because a kata had never run there. The owner-approved chain was
+applied: the licences tenant already shared UUID `01a226dd…` (name `kata-conveyor`), the
+`inference-router` bundle was ensured (`decision:"insert"`, licence
+`23c29786-60a6-45ed-889f-fb2d1d5c7a52`, plan `standard`), and the conductor minted a sealed
+`inference.token` (expires 2026-12-11T01:33Z; the `upstream_token.refresh` job re-mints).
 
 ### The deploy path
 
