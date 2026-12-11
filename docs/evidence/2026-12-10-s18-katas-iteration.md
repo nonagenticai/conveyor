@@ -83,6 +83,19 @@ the watchdog never self-healed). The managed `vllm.service` was restarted; the p
 serves. This is the same reason the #2042 lane's 12-turn run graded 0/50 — the instrument, not the
 turn ceiling, was failing.
 
+### The suite's placeholder registry (found + repaired 2026-12-11T00:4xZ)
+
+After the engine restart, the one-case probe still withheld: its session pod never started, and
+the events showed `Failed to pull image "registry.example.com:5000/swebench/…": lookup
+registry.example.com: no such host`. The embedded seed (`seed/benchmark/verified50-v1.json`) writes
+the **placeholder** host into every instance; the work tenant's working suite carries
+`registry.internal:5000` with the identical repositories and digests (read from the primary). The
+kata tenant's suite had been seeded from the placeholder document, so no session could ever pull.
+Repair: the 50 `benchmark_instance.image` rows of suite `01a232e3…` in tenant `kata` had the host
+rewritten `registry.example.com:5000` → `registry.internal:5000` (digests and repositories
+unchanged; 50 rows; verified 50/50). The seed's placeholder host is a code defect recorded for a
+follow-up unit.
+
 ### The deploy path
 
 `ghcr.io/nonagenticai/conveyor:latest` had not published since 17:11Z, so #2042's 32-turn cap
