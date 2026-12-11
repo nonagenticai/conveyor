@@ -59,6 +59,7 @@ import json
 import pathlib
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -2311,9 +2312,17 @@ def probe_outputs(
     known_approvals = approval_ids(token, base, tenant) if token else None
 
     def page_of(path: str) -> tuple[int, bytes]:
-        code, page = fetch(f"{base}/design/{path}")
-        if code == 0:
-            code, page = fetch(f"{base}/design/{path}")  # one retry on a transient read
+        # A transport read is retried with backoff: with 258 pages in flight, single resets
+        # are the normal case (measured 2026-12-11: runs varied 0–52 transient reads). The
+        # verdict stays sound either way — a transport failure leaves the row UNPROVEN and
+        # is never counted FALSE — but the acceptance wants every row proven in one pass.
+        code, page = 0, b""
+        for attempt in range(3):
+            code, page = fetch(f"{base}/design/{path}")
+            if code != 0:
+                break
+            if attempt < 2:
+                time.sleep(0.5 * (attempt + 1))
         return code, page
 
     import concurrent.futures
