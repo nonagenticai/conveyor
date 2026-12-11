@@ -577,6 +577,18 @@ async fn migration_0118_phase_b_is_idempotent() {
 
 /// conveyor#2014: the standard carries the UML class and sequence diagram types, non-mandatory
 /// at C/HLD so no live phase gate grows.
+///
+/// @verify=UMLKEYS.1 — the catalogue seed (and migration 0168, tested below) restores the two
+/// keys for a tenant, with the C/HLD, non-mandatory shape the standard declares.
+/// @verify=UMLKEYS.2 — the modelling lists: `scripts/ci/check-modelling-skills.py --all` reads
+/// the seeded keys and the skills' owning tables (run at the PR head).
+/// @verify=UMLKEYS.3 — the BLOG register check: `scripts/model-artefacts.py --check --project
+/// BLOG-PROGRAMME` (run at the PR head).
+/// @verify=UMLKEYS.4 — the two models' shapes (5 classes/4 associations, 8 lifelines/7 messages)
+/// are asserted by that same check and visible in this PR's restored model files.
+/// @verify=UMLKEYS.5 — the register and standards surfaces:
+/// `scripts/ci/tests/blog_programme_register.sh`, `scripts/check-registry-invariants.py`,
+/// `check-output-standard.py` and `check-standards-served.py` (the last in the design-pack job).
 #[tokio::test]
 async fn the_uml_class_and_sequence_types_are_seeded() {
     let db = support::TestDb::fresh().await;
