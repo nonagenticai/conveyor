@@ -265,12 +265,13 @@ async fn list_and_get_resolve_capabilities_and_page() {
     assert_eq!(status, 200, "{by_id}");
     assert_eq!(text(output(&by_id), "code"), "analysis");
 
-    // Neither and both are refusals naming their field, not a guessed row.
+    // Neither and both are refusals at the schema gate, which states the selector rule the
+    // handler also enforces, so the refusal names the body.
     let (status, body) = running
         .invoke("capabilities.get", TOKEN, json!({}), None, None, None)
         .await;
     assert_eq!(status, 422, "{body}");
-    assert_eq!(error_fields(&body), vec!["capability_id".to_owned()]);
+    assert_eq!(error_fields(&body), vec!["body".to_owned()]);
     let (status, body) = running
         .invoke(
             "capabilities.get",
@@ -282,7 +283,7 @@ async fn list_and_get_resolve_capabilities_and_page() {
         )
         .await;
     assert_eq!(status, 422, "{body}");
-    assert_eq!(error_fields(&body), vec!["code".to_owned()]);
+    assert_eq!(error_fields(&body), vec!["body".to_owned()]);
 
     // A status filter the vocabulary accepts changes the page; one it does not is a 422.
     let (status, body) = running

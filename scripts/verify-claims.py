@@ -1361,6 +1361,75 @@ def refuse_programme_tenant(target_tenant: str, programme_tenant: str) -> str | 
     return None
 
 
+# The authors a governance output may not carry: a test identity is not a person behind a gate.
+TEST_IDENTITY_AUTHORS = {"conveyor-e2e", "FR Test"}
+
+
+def classify_output_gate(
+    gate: str | None, resolved: bool | None, author: str | None
+) -> tuple[str | None, str | None]:
+    """The verdict a published output earns from its gate and its author.
+
+    `(None, None)` means the caller keeps its own handling (no gate and no test author).
+    `resolved` is None when the run carried no bearer and could not check the approval.
+    """
+    if author in TEST_IDENTITY_AUTHORS:
+        return "FALSE", f"a test identity ({author}) authors a governance output"
+    if gate is None:
+        return None, None
+    if resolved is None:
+        return "UNPROVEN", "gate recorded; the run did not resolve it (no bearer)"
+    if resolved:
+        return "PROVEN", "the gate names a recorded approval"
+    return "FALSE", f"the gate {gate} names no approval"
+
+
+def approvals_list_body(cursor: str | None = None) -> dict:
+    """The `approvals.list` input: `PageIn` is flattened into `ApprovalListIn`, so the page
+    fields are top-level. A nested `{"page": …}` envelope is not in the action's schema.
+    """
+    body: dict = {"limit": 200}
+    if cursor:
+        body["cursor"] = cursor
+    return body
+
+
+def approval_ids(token: str, base: str, tenant: str | None) -> set[str] | None:
+    """Every approval id `approvals.list` serves, or None when the run cannot see them all.
+
+    Soundness over reach: a partial page set would report a recorded gate as FALSE, so any
+    failed page or an exhausted page budget returns None and the rows stay UNPROVEN.
+    """
+    ids: set[str] = set()
+    cursor: str | None = None
+    for _ in range(50):  # 50 x 200 rows is far beyond the estate's approval population
+        body = approvals_list_body(cursor)
+        status, payload = http(
+            "POST",
+            f"{base}/api/actions/approvals.list/invocations",
+            token,
+            {"input": body},
+            tenant=tenant,
+        )
+        if status != 200:
+            return None
+        try:
+            document = json.loads(payload)
+        except json.JSONDecodeError:
+            return None
+        data = document.get("data", document) if isinstance(document, dict) else None
+        if not isinstance(data, dict):
+            return None
+        items = data.get("items")
+        if not isinstance(items, list):
+            return None
+        ids.update(item["id"] for item in items if isinstance(item, dict) and item.get("id"))
+        cursor = data.get("next_cursor")
+        if not cursor:
+            return ids
+    return None
+
+
 def jwt_expiry(token: str) -> dt.datetime | None:
     """The `exp` claim of a Keycloak access token, or None when it is opaque."""
     import base64
@@ -1468,7 +1537,13 @@ def fetch(url: str) -> tuple[int, bytes]:
         return 0, b""
 
 
-def probe_outputs(ledger: dict, base: str, limit: int | None) -> tuple[int, dict]:
+def probe_outputs(
+    ledger: dict,
+    base: str,
+    limit: int | None,
+    token: str | None = None,
+    tenant: str | None = None,
+) -> tuple[int, dict]:
     status, payload = fetch(f"{base}/design/docs/outputs.js")
     if status != 200:
         raise ClaimError(f"outputs index {base}/design/docs/outputs.js answered {status}")
@@ -1479,6 +1554,7 @@ def probe_outputs(ledger: dict, base: str, limit: int | None) -> tuple[int, dict
     rows = [row for row in ledger["rows"] if row["kind"] == "output"]
     if limit is not None:
         rows = rows[:limit]
+    known_approvals = approval_ids(token, base, tenant) if token else None
 
     def page_of(path: str) -> tuple[int, bytes]:
         code, page = fetch(f"{base}/design/{path}")
@@ -1511,18 +1587,20 @@ def probe_outputs(ledger: dict, base: str, limit: int | None) -> tuple[int, dict
             # A 5xx or a transport failure is the upstream's, not the claim's: the output is not
             # disproved by an outage, so it stays unproven with the status recorded.
             return row, page_status, "UNPROVEN", f"the page answered {page_status}; the claim is not disproved", detail
-        if gate is None:
-            return row, page_status, "UNPROVEN", (
-                "published with no recorded gate"
-                + ("; a template skeleton is present" if skeleton else "")
-            ), detail
+        resolved = None if known_approvals is None else gate in known_approvals
+        detail["gate_resolved"] = resolved
+        # A test-identity author or a gate that names no approval is a contradiction the row
+        # carries; a gate that resolves to a recorded approval is the PROVEN evidence.
+        verdict, reason = classify_output_gate(gate, resolved, item.get("author"))
+        if verdict == "FALSE":
+            return row, page_status, verdict, reason, detail
         if skeleton:
             return row, page_status, "UNPROVEN", (
                 "the page still carries the template skeleton sentence"
             ), detail
-        return row, page_status, "UNPROVEN", (
-            "gate recorded; the assertion is not yet mapped to a PROVEN claim"
-        ), detail
+        if verdict is not None:
+            return row, page_status, verdict, reason, detail
+        return row, page_status, "UNPROVEN", "published with no recorded gate", detail
 
     failures = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
@@ -1535,7 +1613,7 @@ def probe_outputs(ledger: dict, base: str, limit: int | None) -> tuple[int, dict
                 "recorded_at": iso_now(),
                 "detail": detail,
             }
-            if verdict == "MISSING":
+            if verdict in ("MISSING", "FALSE"):
                 failures += 1
     return failures, {"outputs": len(index.get("outputs", [])), "probed": len(rows)}
 
@@ -1736,11 +1814,11 @@ def probe_screens(
     """Run the signed-in browser probe and record one row per screen from its evidence.
 
     The probe signs in as the designated approver (the password is read from `password_file` by
-    the script, never printed), visits each screen and writes `screens.json`. A screen is PROVEN
-    only when it rendered signed in and made at least one successful API read; rows rendered with
-    no API read are FALSE; no read and no rows is UNPROVEN (the surface may read on interaction,
-    which this pass does not exercise). Controls are not individually clicked — the evidence says
-    so, and a control-level claim needs a per-screen card.
+    the script, never printed), visits each screen, exercises its safe controls and writes
+    `screens.json`. A screen is PROVEN only with either an exercised control that produced a
+    successful API call, or a visible published-snapshot declaration; a load-time API read with no
+    control exercised and no declared snapshot is UNPROVEN, rows rendered with no API read, no
+    exercised control and no snapshot are FALSE, and an empty screen is UNPROVEN.
     """
     rows = [row for row in ledger["rows"] if row["kind"] == "screen"]
     if only:
@@ -1776,6 +1854,12 @@ def record_screens(
     for row in rows:
         screen = by_key.get(row["subject"])
         detail = screen or {}
+        controls = detail.get("controls_exercised") if isinstance(detail, dict) else None
+        controls = controls if isinstance(controls, dict) else {}
+        controls_count = controls.get("count", 0) or 0
+        controls_api = controls.get("api_ok", 0) or 0
+        controls_failures = controls.get("failures") or []
+        snapshot_declared = bool(screen.get("snapshot_declared")) if screen else False
         row["verified_by"] = "claim-screens.cjs (signed-in browser)"
         row["evidence"] = {
             "probe_id": "screens",
@@ -1784,7 +1868,6 @@ def record_screens(
             "detail": {
                 **detail,
                 "signed_in": evidence.get("signed_in"),
-                "controls_exercised": False,
             },
         }
         if not evidence.get("signed_in"):
@@ -1793,15 +1876,24 @@ def record_screens(
         elif screen is None:
             row["verdict"] = "UNPROVEN"
             row["reason"] = "the probe produced no record for this screen"
-        elif screen.get("api_ok", 0) > 0:
+        elif snapshot_declared:
+            row["verdict"] = "PROVEN"
+            row["reason"] = "signed in; the page declares its source as a published snapshot"
+        elif controls_api > 0 and not controls_failures:
             row["verdict"] = "PROVEN"
             row["reason"] = (
-                f"signed in; {screen['api_ok']} successful API read(s); controls not "
-                "individually exercised"
+                f"signed in; {controls_count} control(s) exercised, {controls_api} successful "
+                "API call(s)"
+            )
+        elif screen.get("api_ok", 0) > 0:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = (
+                "signed in; loaded by API read but no control was exercised and the page "
+                "declares no published snapshot"
             )
         elif screen.get("rows", 0) > 0 and screen.get("snapshot_present"):
             # The pack renders the published snapshot without an API call; the rows are the
-            # record's, but the screen is not proven to read live.
+            # record's, but the screen is not proven to read live and declares no snapshot source.
             row["verdict"] = "UNPROVEN"
             row["reason"] = (
                 "signed in; rows render from the published snapshot, not from a live API read"
@@ -1809,15 +1901,15 @@ def record_screens(
         elif screen.get("rows", 0) > 0:
             row["verdict"] = "FALSE"
             row["reason"] = (
-                f"rendered {screen['rows']} row(s) with no API read and no published snapshot: "
-                "the data is not the record"
+                f"rendered {screen['rows']} row(s) with no API read, no exercised control and "
+                "no published snapshot: the data is not the record"
             )
             failures += 1
         else:
             row["verdict"] = "UNPROVEN"
             row["reason"] = (
-                "signed in, no API read on load and no rows rendered; the surface may read on "
-                "interaction, which this pass does not exercise"
+                "signed in; no API read, no exercised control and no published snapshot; the "
+                "surface may read on interaction, which this pass did not observe"
             )
     return failures
 
@@ -2189,9 +2281,29 @@ def self_test() -> None:
     assert refuse_programme_tenant("scratch-2084", "") is not None
     assert refuse_programme_tenant("scratch-2084", "nonagentic") is None
 
+    assert classify_output_gate("ap-1", True, "georgiedekker") == (
+        "PROVEN",
+        "the gate names a recorded approval",
+    )
+    gate_verdict, gate_reason = classify_output_gate("ap-x", False, "georgiedekker")
+    assert gate_verdict == "FALSE", gate_verdict
+    assert "ap-x" in gate_reason and "names no approval" in gate_reason, gate_reason
+    author_verdict, author_reason = classify_output_gate("ap-1", True, "conveyor-e2e")
+    assert author_verdict == "FALSE" and "test identity" in author_reason, author_reason
+    assert classify_output_gate(None, None, "georgiedekker") == (None, None)
+    assert classify_output_gate("ap-1", None, "georgiedekker")[0] == "UNPROVEN"
+
+    # `approvals.list` flattens PageIn (crates/actions/src/control/views.rs): the first page's
+    # input is exactly {"limit": 200} and the next page carries `cursor` at the same level. A
+    # nested {"page": …} envelope is not in the schema, so the call ignores paging and the gates
+    # never resolve — every recorded gate would read UNPROVEN and the FALSE contradiction never
+    # fires. Assert the exact flat shape the client sends.
+    assert approvals_list_body() == {"limit": 200}, approvals_list_body()
+    assert approvals_list_body("cursor-2") == {"limit": 200, "cursor": "cursor-2"}, approvals_list_body("cursor-2")
     print(
         "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
-        "the write bindings and the scratch-tenant guard"
+        "the write bindings and the scratch-tenant guard, the output gate rules and the "
+        "approvals page envelope"
     )
     # The project receipt rule: a green receipt inside the window proves; red, checkless,
     # mismatched and expired receipts are refused with their own reason.
@@ -2438,7 +2550,14 @@ def main() -> None:
         return
 
     if args.outputs and args.live:
-        failures, detail = probe_outputs(ledger, args.base_url, args.limit)
+        token = (
+            bearer(args.token_file)
+            if args.token_file and args.token_file.exists()
+            else None
+        )
+        failures, detail = probe_outputs(
+            ledger, args.base_url, args.limit, token, args.tenant
+        )
         write_ledger(ledger)
         print(f"claims: outputs probe {detail}; {failures} failures")
         return

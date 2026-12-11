@@ -1929,6 +1929,7 @@ async fn an_unreviewed_source_cannot_bind() {
 /// SPEC_V2 §11.6 item 3: a procedure step that needs an operation with no tool opens a
 /// tool-request card; a published toolkit version rebinds the step, and the procedure is
 /// retryable. The SOP still grants nothing — the derived agent's ceiling stays empty.
+/// @verify=RESB.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_missing_operation_opens_a_tool_request_and_binds_once_published() {
     let _env = ENV_LOCK.lock().await;

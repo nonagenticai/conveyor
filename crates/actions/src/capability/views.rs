@@ -119,6 +119,16 @@ pub struct CapabilityListIn {
 
 /// `capabilities.get` input: exactly one of `capability_id` or `code`.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("oneOf" = [
+    {
+        "required": ["capability_id"],
+        "properties": {"code": {"type": "null"}}
+    },
+    {
+        "required": ["code"],
+        "properties": {"capability_id": {"type": "null"}}
+    }
+]))]
 pub struct CapabilityGetIn {
     /// The row id.
     #[serde(default, skip_serializing_if = "Option::is_none")]

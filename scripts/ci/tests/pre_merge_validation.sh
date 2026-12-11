@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The pre-merge validation contract (#1675). Seven scenarios:
 #
-#   @verify=PRE.1  an edit starts a run that reads the live PR body and prints its digest
+#   @verify=PRE.1  a body edit is not a trigger; the live PR body is read and its digest printed
 #   @verify=PRE.2  the pack job proves the publish commit and the fetch pins one SHA
 #   @verify=PRE.3  DESIGN_PACK_REPORT_ALL=1 reports every failing gate; the default is fail-fast
 #   @verify=PRE.4  the walk trigger is main's: manifest/dependency changes still run the suite
@@ -27,9 +27,9 @@ publisher=.github/workflows/design-pack-publish.yml
 publish_data=docs/design/scripts/publish-data.sh
 fetch_pack=scripts/ci/fetch-design-pack.sh
 
-# ── PRE.1 — a body edit is judged on the live body ───────────────────────────────────────────
-types_line=$(sed -n '/^  pull_request:/,/^  merge_group:/p' "$ci" | grep -c 'edited' || true)
-chk_eq "PRE.1 pull_request types include edited" "1" "$types_line"
+# ── PRE.1 — the trigger excludes a body edit; the body is read live ──────────────────────────
+types_line=$(sed -n '/^  pull_request:/,/^  merge_group:/p' "$ci" | sed -n 's/^    types: //p')
+chk_eq "PRE.1 pull_request types exclude a body edit" "[opened, synchronize, reopened]" "$types_line"
 chk_has "PRE.1 pr-contract reads the live body" 'gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body' "$ci"
 chk_has "PRE.1 the job prints the body digest" 'pr-contract: live body ${body_sha}' "$ci"
 chk_absent "PRE.1 the event payload is not the body source" 'github.event.pull_request.body' "$ci"

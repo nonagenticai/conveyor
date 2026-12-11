@@ -302,7 +302,9 @@ class Claims(unittest.TestCase):
         verdicts = {row["subject"]: row["verdict"] for row in document["rows"]}
         self.assertEqual(verdicts["fixture"], "FALSE")
         self.assertEqual(verdicts["snap"], "UNPROVEN")
-        self.assertEqual(verdicts["live"], "PROVEN")
+        # A load-time API read with no exercised control is not proof the page works: only an
+        # exercised control (or a declared snapshot) earns PROVEN, so this stays UNPROVEN.
+        self.assertEqual(verdicts["live"], "UNPROVEN")
         evidence_file.unlink()
 
     # @verify=CLAIM.9
