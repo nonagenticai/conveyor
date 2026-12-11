@@ -13,8 +13,9 @@ tested.
   python3 scripts/session-review.py --inventory        # every declared card, zeros included
 
 Tables: hook refusals, skill loads, agent dispatches, wait shapes, repeat-command runaways, the
-top tool errors that are not refusals, and how the sessions ended. A transcript line is parsed
-only when it carries a tool use or result, which keeps a 7.6 GB corpus at ~20 s.
+top tool errors that are not refusals, how the sessions ended, and the push/commit behaviour
+(delivery pushes vs failed pushes, force pushes, placeholder commit subjects). A transcript line
+is parsed only when it carries a tool use or result, which keeps a 7.6 GB corpus at ~20 s.
 
 What the numbers never prove: a refusal is not a mistake (the guard working is the point), and
 "handoff present" is a string, not a delivered unit.
@@ -72,6 +73,18 @@ FOLLOW_UP = {
     "masked-exit": (re.compile(r"threw the exit code away"), re.compile(r"pipefail|PIPESTATUS")),
     "bare-cargo": (re.compile(r"compiles locally"), re.compile(r"cargo-guard")),
 }
+# `--commands` push/commit table (#2242). Counting is on the whitespace-collapsed Bash command.
+# A `git push` that appears only inside a quoted heredoc BODY is not stripped here -- the
+# instrument has no shell parser, so such a literal counts; that over-count is accepted and
+# documented rather than guessed at.
+PUSH_CMD = re.compile(r"\bgit\s+push\b")
+COMMIT_CMD = re.compile(r"\bgit\s+commit\b(?!-)")
+FORCE_PUSH = re.compile(r"--force(?:-with-lease)?\b")
+WIP_SUBJECT = re.compile(
+    r"(?:-m\s+|--message[=\s]+)[\"']?"
+    r"(?:(?:wip|tmp|temp|partial|checkpoint)\b|(?:fixup!|amend!))",
+    re.I,
+)
 
 
 def normalize(text: str, limit: int = 110) -> str:
@@ -109,6 +122,7 @@ def analyse(files: list[str]) -> dict:
     gate_sessions: set = set()
     followed: collections.Counter = collections.Counter()
     refusal_after: dict[str, int] = {name: 0 for name in FOLLOW_UP}
+    push_rows: list[dict] = []
 
     for path in files:
         session = os.path.basename(path)[:8]
@@ -116,6 +130,10 @@ def analyse(files: list[str]) -> dict:
         last_tool = ("", "")
         handoff = False
         pending_refusal: str | None = None
+        push = push_err = commit = commit_err = 0
+        force_push = wip_subject = 0
+        pending: dict[str, list[str]] = {}
+        last_bash_kinds: list[str] = []
         with open(path, encoding="utf-8", errors="replace") as handle:
             for line in handle:
                 if '"tool_use"' not in line and '"tool_result"' not in line:
@@ -151,6 +169,21 @@ def analyse(files: list[str]) -> dict:
                                 r"\s+", " ", str(payload.get("command") or "").strip()
                             )
                             per_command[command] += 1
+                            bash_kinds: list[str] = []
+                            if PUSH_CMD.search(command):
+                                push += 1
+                                bash_kinds.append("push")
+                                if FORCE_PUSH.search(command):
+                                    force_push += 1
+                            if COMMIT_CMD.search(command):
+                                commit += 1
+                                bash_kinds.append("commit")
+                                if WIP_SUBJECT.search(command):
+                                    wip_subject += 1
+                            tool_id = block.get("id")
+                            if tool_id is not None and bash_kinds:
+                                pending[str(tool_id)] = bash_kinds
+                            last_bash_kinds = bash_kinds
                             for label, pattern in COMMAND_FAMILIES.items():
                                 hits = len(pattern.findall(command))
                                 if hits:
@@ -188,6 +221,21 @@ def analyse(files: list[str]) -> dict:
                         code = EXIT_CODE.search(text)
                         if code:
                             exit_codes[code.group(1)] += 1
+                        # Pair a push/commit tool_use with its result (#2242). Prefer the
+                        # explicit tool_use_id; a result without one falls back to the last
+                        # Bash call and consumes it, so one result is never counted twice.
+                        result_id = block.get("tool_use_id")
+                        if result_id is not None:
+                            result_kinds = pending.pop(str(result_id), [])
+                        else:
+                            result_kinds = last_bash_kinds
+                            last_bash_kinds = []
+                        if block.get("is_error"):
+                            for kind in result_kinds:
+                                if kind == "push":
+                                    push_err += 1
+                                elif kind == "commit":
+                                    commit_err += 1
                         if not block.get("is_error"):
                             continue
                         if HOOK_MARK.search(text):
@@ -204,6 +252,16 @@ def analyse(files: list[str]) -> dict:
         if per_command:
             command, count = per_command.most_common(1)[0]
             runs.append((count, session, command))
+        if push or push_err or commit or commit_err or force_push or wip_subject:
+            push_rows.append({
+                "session": session,
+                "push": push,
+                "push_err": push_err,
+                "commit": commit,
+                "commit_err": commit_err,
+                "force": force_push,
+                "wip": wip_subject,
+            })
         handoff_sessions += 1 if handoff else 0
         if last_tool[0] == "Bash" and (
             POLL.search(last_tool[1]) or SLEEP_FILLER.match(last_tool[1])
@@ -213,6 +271,16 @@ def analyse(files: list[str]) -> dict:
             endings["closed on other work"] += 1
 
     runs.sort(reverse=True)
+    push_rows.sort(key=lambda row: row["session"])
+    push_totals = {
+        "push": sum(row["push"] for row in push_rows),
+        "push_err": sum(row["push_err"] for row in push_rows),
+        "push_error_sessions": sum(1 for row in push_rows if row["push_err"]),
+        "commit": sum(row["commit"] for row in push_rows),
+        "commit_err": sum(row["commit_err"] for row in push_rows),
+        "wip_subject": sum(row["wip"] for row in push_rows),
+        "force_push": sum(row["force"] for row in push_rows),
+    }
     return {
         "files": len(files),
         "bash_calls": bash_calls,
@@ -251,6 +319,7 @@ def analyse(files: list[str]) -> dict:
                 if refusal_after[name]
             ],
         },
+        "push_commit": {"sessions": push_rows, "totals": push_totals},
     }
 
 
@@ -320,10 +389,10 @@ def print_report(data: dict, commands: bool = False) -> None:
             print("  " + line)
 
     if commands:
-        print_commands(data["commands"])
+        print_commands(data["commands"], data["push_commit"])
 
 
-def print_commands(commands: dict) -> None:
+def print_commands(commands: dict, push_commit: dict) -> None:
     print("\n== COMMAND FAMILIES")
     for row in commands["families"]:
         print(f"  {row['count']:6d}  {row['sessions']:3d} sess  {row['family']}")
@@ -337,6 +406,16 @@ def print_commands(commands: dict) -> None:
               f"{row['next_command_sanctioned']:5d} followed ({rate:.0f}%)")
     print(f"\n== LOCAL GATE\n  {commands['sessions_without_gate']} of the sessions ran no "
           f"`gate-affected.sh` ({commands['gate_sessions']} did)")
+    print("\n== PUSH / COMMIT")
+    for row in push_commit["sessions"]:
+        print(f"  {row['session']}  push={row['push']} push_err={row['push_err']} "
+              f"commit={row['commit']} commit_err={row['commit_err']} "
+              f"force={row['force']} wip={row['wip']}")
+    totals = push_commit["totals"]
+    print(f"  push {totals['push']} total, {totals['push_err']} errors, "
+          f"{totals['push_error_sessions']} sessions with an error; "
+          f"commits {totals['commit']}, {totals['commit_err']} errors, "
+          f"{totals['wip_subject']} wip subjects, {totals['force_push']} force pushes")
 
 
 def self_test() -> int:

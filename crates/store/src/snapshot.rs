@@ -1980,9 +1980,10 @@ fn tranche_reconciliation(tranches: &Value, reviews: &Value, projects: &Value) -
                     .and_then(Value::as_str)
                     == Some("continue");
             let mut total = 0u64;
-            let mut active = 0u64;
             let mut closed = 0u64;
             let mut archived = 0u64;
+            let mut paused = 0u64;
+            let mut draft = 0u64;
             for project in projects {
                 let same_programme =
                     project.get("programme_id").and_then(Value::as_str) == Some(programme);
@@ -1996,12 +1997,17 @@ fn tranche_reconciliation(tranches: &Value, reviews: &Value, projects: &Value) -
                 }
                 total += 1;
                 match project.get("status").and_then(Value::as_str) {
-                    Some("active") => active += 1,
                     Some("closed") => closed += 1,
                     Some("archived") => archived += 1,
+                    Some("paused") => paused += 1,
+                    Some("draft") => draft += 1,
                     _ => {}
                 }
             }
+            // #2253: `active` is the in-flight count, not only the `active` status. A paused or
+            // draft project is neither closed nor archived, so it is in flight; leaving it out of
+            // every bucket made the total and the active count contradict each other.
+            let active = total.saturating_sub(closed + archived);
             let mut flags: Vec<&str> = Vec::new();
             if review.is_none() {
                 flags.push("review_missing");
@@ -2025,6 +2031,8 @@ fn tranche_reconciliation(tranches: &Value, reviews: &Value, projects: &Value) -
                 "projects": {
                     "total": total,
                     "active": active,
+                    "paused": paused,
+                    "draft": draft,
                     "closed": closed,
                     "archived": archived,
                 },

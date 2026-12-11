@@ -9,7 +9,9 @@
 //!    `spend` tool, the run's spend budget — `429 tool_budget_exceeded` with zero network calls.
 //!    The budget is declared by the job release (`anatomy.limits.cost_budget_usd`), the binding's
 //!    `meta.limits` override or a lower `run.inputs.limits`; **a spend call with no declared
-//!    budget is refused**, never treated as unlimited (D45: spend calls need a budget);
+//!    budget is refused**, never treated as unlimited (D45: spend calls need a budget). A
+//!    binding's `rate_limit_per_min` is enforced in the same breath — `429 tool_rate_limited`
+//!    once this run's calls for the tool fill the last 60 seconds;
 //! 3. **validate** the input against the tool version's closed schema — `422 tool_input_invalid`
 //!    with zero network calls;
 //! 4. **gate** a destructive tool: an approved approval naming this exact tool, unless the
@@ -124,6 +126,68 @@ async fn check_spend_budget(
         return Err(budget_exceeded(format!(
             "run {} has spent {} of its {} USD spend budget; the call was refused before dispatch",
             run.run_id, budget.spent_usd, limit
+        )));
+    }
+    Ok(())
+}
+
+/// The typed per-minute rate refusal (RESB.6). SPEC_V2 §11.3 step 2 names no code for the rate
+/// limit — it names only `403 tool_effect_forbidden` and `429 tool_budget_exceeded` — so this is
+/// the broker's own `429`, refused before the destination exactly like the spend gate.
+fn rate_limited(detail: String) -> ActionError {
+    ActionError::new(429, "tool_rate_limited", detail)
+}
+
+/// Refuse a call that would exceed the binding's `rate_limit_per_min`.
+///
+/// The limit is data on the binding the tool was resolved through, and the window is the ledger's
+/// own clock: every `tool_call` row this run recorded for the same tool version in the last 60
+/// seconds counts once. A refused call writes no row, so the count is exactly the calls that
+/// reached the destination; a binding that declares no limit is unlimited and costs no query.
+async fn check_rate_limit(
+    conn: &mut sqlx::PgConnection,
+    tenant: conveyor_domain::TenantId,
+    run: &store::tool::RunToolContext,
+    tool: &store::tool::ResolvedTool,
+) -> Result<(), ActionError> {
+    let (limit,): (Option<i32>,) = sqlx::query_as(
+        "SELECT rate_limit_per_min FROM tool_binding WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(tool.binding_id)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, binding = %tool.binding_id, "broker: read the rate limit");
+        ActionError::internal()
+    })?;
+    let Some(limit) = limit else {
+        return Ok(());
+    };
+    let used: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM tool_call
+          WHERE tenant_id = $1 AND run_id = $2 AND tool_id = $3
+            AND created_at >= now() - interval '60 seconds'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run.run_id)
+    .bind(tool.tool_id)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(
+            %error,
+            run = %run.run_id,
+            tool = %tool.tool_id,
+            "broker: count the rate-limit window"
+        );
+        ActionError::internal()
+    })?;
+    if used >= i64::from(limit) {
+        return Err(rate_limited(format!(
+            "{} has used {used} of its {limit} calls per minute for run {}; the call was refused \
+             before dispatch",
+            tool.tool_key, run.run_id
         )));
     }
     Ok(())
@@ -458,6 +522,10 @@ async fn invoke_call(
     if effect == Effect::Spend {
         check_spend_budget(&mut tx, ctx.tenant, &run).await?;
     }
+
+    // RESB.6: the binding's per-minute limit, enforced beside the spend gate and against the same
+    // run's `tool_call` rows. A refusal here leaves no row and no charge, like every check above.
+    check_rate_limit(&mut tx, ctx.tenant, &run, &tool).await?;
 
     // The transaction was read-only; close it before the network call so no lock or connection
     // is held across the destination's latency.

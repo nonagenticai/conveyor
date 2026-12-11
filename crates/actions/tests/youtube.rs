@@ -1,3 +1,5 @@
+//! @verify=P9.1.1 @verify=P9.1.2 @verify=P9.1.3 @verify=P9.2.1 @verify=P9.3.1
+//!
 //! #182 slice A — the tenant's own YouTube channel, end to end through the real HTTP door.
 //!
 //! The provider is the one thing these tests replace: `install_provider` puts a stub in the
@@ -15,7 +17,8 @@ use std::sync::{Mutex, Once, OnceLock};
 
 use chrono::{DateTime, Utc};
 use conveyor_actions::youtube::{
-    ProviderFuture, TokenSet, UploadRequest, YouTubeError, YouTubeProvider, install_provider,
+    ProviderFuture, TokenSet, UploadRequest, VideoState, YouTubeError, YouTubeProvider,
+    install_provider,
 };
 use serde_json::{Value, json};
 
@@ -145,6 +148,17 @@ impl YouTubeProvider for StubProvider {
             record(call);
             Ok(())
         })
+    }
+
+    fn video_state<'a>(
+        &'a self,
+        _access_token: &'a str,
+        video_id: &'a str,
+    ) -> ProviderFuture<'a, Option<VideoState>> {
+        let state = (video_id == STUB_VIDEO).then(|| VideoState {
+            privacy: "unlisted".into(),
+        });
+        Box::pin(async move { Ok(state) })
     }
 }
 
