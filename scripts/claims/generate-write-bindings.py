@@ -7,10 +7,11 @@ body (or the helpers it calls) passes the action name to an invocation, or opens
 `/api/actions/<name>/invocations` path.
 
 The checked-in map is reproduced, not invented: each binding is re-resolved against the test tree
-(and the run receipts stay stable), each residual is kept with its reason, and a measured action
-with neither is refused. When a target stops resolving the error lists the tests that now
-execution-reference the action, so the choice stays a reviewed decision rather than a broad
-parity/registry sweep silently binding an action it never asserts.
+(and the run receipts stay stable), each residual is kept with its reason, each live-probe claim
+is kept with its scratch-tenant receipt, and a measured action with none of the three is refused.
+When a target stops resolving the error lists the tests that now execution-reference the action,
+so the choice stays a reviewed decision rather than a broad parity/registry sweep silently binding
+an action it never asserts.
 
     python3 -I scripts/claims/generate-write-bindings.py            # write the map
     python3 -I scripts/claims/generate-write-bindings.py --check    # the map must already match
@@ -84,15 +85,27 @@ def generate(root: pathlib.Path) -> dict:
     measured = action_effects(ledger)
     old_bindings = existing.get("bindings", {}) if isinstance(existing.get("bindings"), dict) else {}
     old_residuals = existing.get("residuals", {}) if isinstance(existing.get("residuals"), dict) else {}
-    actions = set(measured) | set(old_bindings) | set(old_residuals)
+    old_live_probes = (
+        existing.get("live_probes", {}) if isinstance(existing.get("live_probes"), dict) else {}
+    )
+    actions = set(measured) | set(old_bindings) | set(old_residuals) | set(old_live_probes)
     bindings: dict[str, dict] = {}
     residuals: dict[str, dict] = {}
+    live_probes: dict[str, dict] = {}
     problems: list[tuple[str, str]] = []
     for action in sorted(actions):
         if action in old_residuals:
             residuals[action] = {
                 "class": measured.get(action) or old_residuals[action]["class"],
                 "reason": old_residuals[action]["reason"],
+            }
+            continue
+        probe = old_live_probes.get(action)
+        if probe is not None:
+            # A live probe is proved by its receipt, not by a test target; the checker reads it.
+            live_probes[action] = {
+                "receipt": probe.get("receipt"),
+                "class": measured.get(action) or probe.get("class"),
             }
             continue
         entry = old_bindings.get(action)
@@ -126,7 +139,12 @@ def generate(root: pathlib.Path) -> dict:
             for action, message in problems
         ]
         raise SystemExit("generate-write-bindings:\n  " + "\n  ".join(lines))
-    return {"schema": 1, "bindings": bindings, "residuals": residuals}
+    return {
+        "schema": 1,
+        "bindings": bindings,
+        "residuals": residuals,
+        "live_probes": live_probes,
+    }
 
 
 def main() -> int:

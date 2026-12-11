@@ -1867,29 +1867,13 @@
       "class": "write",
       "reason": "parity sample asserts a refusal; no successful execution exists"
     },
-    "model_elements.delete": {
-      "class": "destructive",
-      "reason": "parity sample only (status unasserted); dedicated tests assert the gate refusal"
-    },
     "model_elements.update": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test"
     },
-    "model_relationships.delete": {
-      "class": "destructive",
-      "reason": "parity sample only (status unasserted); dedicated tests assert the gate refusal"
-    },
-    "model_views.delete": {
-      "class": "destructive",
-      "reason": "parity sample only (status unasserted); dedicated tests assert the gate refusal"
-    },
     "model_views.update": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "models.delete": {
-      "class": "destructive",
-      "reason": "parity sample only (status unasserted); dedicated tests assert the gate refusal"
     },
     "models.update": {
       "class": "write",
@@ -1955,14 +1939,6 @@
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test"
     },
-    "trace_links.delete": {
-      "class": "destructive",
-      "reason": "parity sample only (status unasserted); dedicated tests assert the gate refusal"
-    },
-    "tranches.delete": {
-      "class": "destructive",
-      "reason": "refusal-path only; no successful execution"
-    },
     "value_streams.update": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test"
@@ -1978,6 +1954,32 @@
     "view_objects.update": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test"
+    }
+  },
+  "live_probes": {
+    "model_elements.delete": {
+      "receipt": "docs/evidence/scratch-probes/20261210T190505Z/27-model_elements.delete.json",
+      "class": "destructive"
+    },
+    "model_relationships.delete": {
+      "receipt": "docs/evidence/scratch-probes/20261210T190505Z/28-model_relationships.delete.json",
+      "class": "destructive"
+    },
+    "model_views.delete": {
+      "receipt": "docs/evidence/scratch-probes/20261210T190505Z/29-model_views.delete.json",
+      "class": "destructive"
+    },
+    "models.delete": {
+      "receipt": "docs/evidence/scratch-probes/20261210T190505Z/26-models.delete.json",
+      "class": "destructive"
+    },
+    "trace_links.delete": {
+      "receipt": "docs/evidence/scratch-probes/20261210T190505Z/34-trace_links.delete.json",
+      "class": "destructive"
+    },
+    "tranches.delete": {
+      "receipt": "docs/evidence/scratch-probes/20261210T190505Z/07-tranches.delete.json",
+      "class": "destructive"
     }
   }
 }

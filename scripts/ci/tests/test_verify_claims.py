@@ -484,7 +484,7 @@ class WriteProofs(unittest.TestCase):
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("457 bindings and 37 residuals reproduce", generated.stdout)
+        self.assertIn("457 bindings and 31 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -702,6 +702,68 @@ class WriteProofs(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("action:widgets.spend", result.stderr)
         self.assertIn("residual is reported as PROVEN", result.stderr)
+
+    # @verify=WRITE.8
+    def test_a_live_probe_receipt_binds_a_destructive_action(self) -> None:
+        # A destructive action that no Rust test executes is proven by its scratch-tenant round
+        # trip: the receipt must exist, parse, name the action, and carry proven + read-back.
+        receipt = (
+            self.root
+            / "docs"
+            / "evidence"
+            / "scratch-probes"
+            / "fixture"
+            / "26-widgets.destroy.json"
+        )
+        receipt.parent.mkdir(parents=True, exist_ok=True)
+        observed = {
+            "action": "widgets.destroy",
+            "tenant": "claims-scratch-conveyor",
+            "proven": True,
+            "read_back": {"detail": "the id is absent from the read payload"},
+        }
+        receipt.write_text(json.dumps(observed), encoding="utf-8")
+        document = write_bindings()
+        document["bindings"].pop("widgets.destroy")
+        document["live_probes"] = {
+            "widgets.destroy": {
+                "receipt": "docs/evidence/scratch-probes/fixture/26-widgets.destroy.json",
+                "class": "destructive",
+            }
+        }
+        path = self.root / "scripts" / "claims" / "write-bindings.json"
+        path.write_text(json.dumps(document), encoding="utf-8")
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("bound 2, residual 1, unbound 0", result.stdout)
+
+        # Another tenant's receipt proves nothing, whatever else it carries.
+        wrong_tenant = {**observed, "tenant": "nonagentic"}
+        receipt.write_text(json.dumps(wrong_tenant), encoding="utf-8")
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.destroy", result.stderr)
+        self.assertIn("claims-scratch-conveyor", result.stderr)
+
+        # A missing receipt is refused by name.
+        receipt.unlink()
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.destroy", result.stderr)
+        self.assertIn("does not exist", result.stderr)
+
+        # A claim cannot be a live probe and a residual at once.
+        receipt.write_text(json.dumps(observed), encoding="utf-8")
+        document["live_probes"]["widgets.spend"] = {
+            "receipt": "docs/evidence/scratch-probes/fixture/26-widgets.destroy.json",
+            "class": "spend",
+        }
+        path.write_text(json.dumps(document), encoding="utf-8")
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("both a live probe and a residual", result.stderr)
+
+
 class ProjectProbe(unittest.TestCase):
     """#2224 — the project probe executor, the static status and the acceptance pin."""
 

@@ -23,7 +23,8 @@ This script is the record and the gate:
     (`docs/evidence/rework/<KEY>.json`) and records its verdict;
   * `--screens` emits one job card per screen claim for a browser agent;
   * `--writes --bindings PATH` refuses a write, destructive or spend claim that is neither bound
-    to a `#[test]` that execution-references the action nor named as a residual with a reason;
+    to a `#[test]` that execution-references the action, nor proven by a scratch-tenant live
+    probe receipt, nor named as a residual with a reason;
   * `--writes --record-runs RUNS` earns PROVEN only when the cited run's own log carries the test
     PASS; a typed status the log does not support is refused, and a failed run is FALSE with its
     remediation unit;
@@ -39,6 +40,7 @@ its evidence) earns `PROVEN`. Nothing here guesses what a row would say.
         --evidence /tmp/portfolio.json --verified-by browser-tester
     python3 -I scripts/verify-claims.py --actions --live --token-file /tmp/t.token
     python3 -I scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json
+    python3 -I scripts/verify-claims.py --writes --record-runs scripts/claims/write-runs.json
     python3 -I scripts/verify-claims.py --writes --record-runs /tmp/runs.json --live
 """
 
@@ -88,6 +90,9 @@ SHA256 = re.compile(r"^[0-9a-f]{64}$")
 # Tier-A sweep in the row's evidence; bindings and residuals speak the same three classes.
 WRITE_CLASSES = ("write", "destructive", "spend")
 BINDINGS = ROOT / "scripts" / "claims" / "write-bindings.json"
+# A live probe's receipt is only proof when the round trip ran on the scratch tenant; the
+# programme tenant's rows are never the subject of a destructive probe.
+SCRATCH_TENANT = "claims-scratch-conveyor"
 
 
 class ClaimError(Exception):
@@ -521,18 +526,22 @@ def load_bindings(path: pathlib.Path) -> dict:
 
 
 def validate_bindings(document: dict) -> list[str]:
-    """The bindings schema: schema 1, a `bindings` and a `residuals` object, typed entries."""
+    """The bindings schema: schema 1, `bindings`, `residuals` and optional `live_probes`."""
     failures: list[str] = []
     if document.get("schema") != 1:
         failures.append(f"bindings schema is {document.get('schema')!r}, expected 1")
     bindings = document.get("bindings")
     residuals = document.get("residuals")
+    live_probes = document.get("live_probes", {})
     if not isinstance(bindings, dict):
         failures.append("the bindings file has no bindings object")
         bindings = {}
     if not isinstance(residuals, dict):
         failures.append("the bindings file has no residuals object")
         residuals = {}
+    if not isinstance(live_probes, dict):
+        failures.append("the bindings file's live_probes is not an object")
+        live_probes = {}
     for name, entry in bindings.items():
         if not isinstance(entry, dict):
             failures.append(f"action:{name}: a binding is not an object")
@@ -559,7 +568,55 @@ def validate_bindings(document: dict) -> list[str]:
         reason = entry.get("reason")
         if not isinstance(reason, str) or not reason.strip():
             failures.append(f"action:{name}: residual has no reason")
+    for name, entry in live_probes.items():
+        if not isinstance(entry, dict):
+            failures.append(f"action:{name}: a live probe is not an object")
+            continue
+        receipt = entry.get("receipt")
+        if not isinstance(receipt, str) or not receipt.strip():
+            failures.append(f"action:{name}: live probe has no receipt path")
+        if entry.get("class") not in WRITE_CLASSES:
+            failures.append(
+                f"action:{name}: live probe class {entry.get('class')!r} is not one of "
+                f"{', '.join(WRITE_CLASSES)}"
+            )
     return failures
+
+
+def live_probe_problem(root: pathlib.Path, name: str, entry: dict) -> str | None:
+    """Why a live probe receipt proves nothing, or None when it is a scratch-tenant round trip.
+
+    The receipt is the probe's own record: it must exist under the repository root, parse, name
+    the action it is bound to, and carry `proven: true` with a non-null read-back. A receipt that
+    says it ran on another tenant is refused whatever else it claims.
+    """
+    receipt = entry.get("receipt")
+    if not isinstance(receipt, str) or not receipt.strip():
+        return "live probe has no receipt path"
+    path = (root / receipt).resolve()
+    if not _within(root, path):
+        return f"live probe receipt {receipt!r} escapes the repository root"
+    if not path.is_file():
+        return f"live probe receipt {receipt!r} does not exist"
+    try:
+        document = json.loads(read(path))
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        return f"live probe receipt {receipt!r} is not JSON: {error}"
+    if not isinstance(document, dict):
+        return f"live probe receipt {receipt!r} is not a JSON object"
+    observed = document.get("action")
+    if document.get("tenant") != SCRATCH_TENANT:
+        return (
+            f"live probe receipt {receipt!r} is tenant {document.get('tenant')!r}, not "
+            f"{SCRATCH_TENANT!r}"
+        )
+    if observed != name:
+        return f"live probe receipt {receipt!r} names action {observed!r}, not {name!r}"
+    if document.get("proven") is not True:
+        return f"live probe receipt {receipt!r} is not proven"
+    if document.get("read_back") is None:
+        return f"live probe receipt {receipt!r} has no read-back"
+    return None
 
 
 def binding_test_name(entry: dict) -> str:
@@ -821,14 +878,17 @@ def resolve_target(root: pathlib.Path, target: str, action: str) -> tuple[bool, 
 
 
 def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list[str], dict]:
-    """WRITE.1/WRITE.2: every write-class claim is bound to a resolving target or a residual.
+    """WRITE.1/WRITE.2: every write-class claim is bound to a resolving target, proven by a
+    scratch-tenant live probe, or named as a residual.
 
-    A claim that is neither is refused by name; a target that does not resolve is refused by name
-    with the action and the target. The ledger is never written by this check.
+    A claim that is none of the three is refused by name; a target that does not resolve, a live
+    probe whose receipt proves nothing, and an action named twice are refused by name with the
+    action. The ledger is never written by this check.
     """
     failures = validate_bindings(document)
     bindings = document.get("bindings") if isinstance(document.get("bindings"), dict) else {}
     residuals = document.get("residuals") if isinstance(document.get("residuals"), dict) else {}
+    live_probes = document.get("live_probes") if isinstance(document.get("live_probes"), dict) else {}
     action_effects: dict[str, str | None] = {}
     for row in ledger.get("rows", []):
         if row.get("kind") != "action":
@@ -840,7 +900,15 @@ def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list
     measured = {name: effect for name, effect in action_effects.items() if effect in WRITE_CLASSES}
     for name in sorted(set(bindings) & set(residuals)):
         failures.append(f"action:{name}: both bound and residual; a claim is one or the other")
-    for name in sorted(set(bindings) | set(residuals)):
+    for name in sorted(set(live_probes) & set(bindings)):
+        failures.append(
+            f"action:{name}: both a live probe and a binding; a claim is one or the other"
+        )
+    for name in sorted(set(live_probes) & set(residuals)):
+        failures.append(
+            f"action:{name}: both a live probe and a residual; a claim is one or the other"
+        )
+    for name in sorted(set(bindings) | set(residuals) | set(live_probes)):
         if name not in action_effects:
             failures.append(
                 f"action:{name}: the bindings file names it, but the ledger carries no action "
@@ -852,7 +920,20 @@ def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list
                 f"{action_effects[name]!r}, not a write, destructive or spend claim"
             )
     for name, effect in sorted(measured.items()):
-        if name in bindings:
+        if name in live_probes:
+            entry = live_probes[name]
+            if not isinstance(entry, dict):
+                continue  # validation refused it
+            declared = entry.get("class")
+            if declared in WRITE_CLASSES and declared != effect:
+                failures.append(
+                    f"action:{name}: live probe class {declared!r} disagrees with the measured "
+                    f"effect {effect!r}"
+                )
+            problem = live_probe_problem(root, name, entry)
+            if problem is not None:
+                failures.append(f"action:{name}: {problem}")
+        elif name in bindings:
             entry = bindings[name]
             if not isinstance(entry, dict):
                 continue  # validation refused it
@@ -886,14 +967,29 @@ def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list
             failures.append(
                 f"action:{name}: no binding and no residual; a {effect} claim needs an execution"
             )
+    # A live probe is validated even when the ledger's measured class is no longer in its
+    # evidence (a re-recorded row), so a declared probe can never stand unread.
+    for name in sorted(set(live_probes) - set(measured)):
+        entry = live_probes[name]
+        if not isinstance(entry, dict):
+            continue  # validation refused it
+        problem = live_probe_problem(root, name, entry)
+        if problem is not None:
+            failures.append(f"action:{name}: {problem}")
     classes: dict[str, int] = {}
     for effect in measured.values():
         classes[effect] = classes.get(effect, 0) + 1
+    bound = sum(1 for name in measured if name in bindings or name in live_probes)
     stats = {
         "claims": len(measured),
-        "bound": sum(1 for name in measured if name in bindings),
+        "bound": bound,
         "residual": sum(1 for name in measured if name in residuals),
-        "unbound": sum(1 for name in measured if name not in bindings and name not in residuals),
+        "unbound": sum(
+            1
+            for name in measured
+            if name not in bindings and name not in residuals and name not in live_probes
+        ),
+        "live_probes": sum(1 for name in measured if name in live_probes),
         "classes": classes,
     }
     return failures, stats
@@ -1115,6 +1211,7 @@ def residual_report(ledger: dict, document: dict) -> dict:
     ledger_ids = {row.get("id") for row in ledger.get("rows", [])}
     bindings = document.get("bindings") if isinstance(document.get("bindings"), dict) else {}
     residuals = document.get("residuals") if isinstance(document.get("residuals"), dict) else {}
+    live_probes = document.get("live_probes") if isinstance(document.get("live_probes"), dict) else {}
     by_class: dict[str, int] = {}
     by_reason: dict[tuple[str, str], int] = {}
     unmeasured = 0
@@ -1135,9 +1232,13 @@ def residual_report(ledger: dict, document: dict) -> dict:
     ]
     return {
         "claims": len(measured),
-        "bound": sum(1 for name in measured if name in bindings),
+        "bound": sum(
+            1 for name in measured if name in bindings or name in live_probes
+        ),
         "unbound": sum(
-            1 for name in measured if name not in bindings and name not in residuals
+            1
+            for name in measured
+            if name not in bindings and name not in residuals and name not in live_probes
         ),
         "residuals": sum(1 for entry in residuals.values() if isinstance(entry, dict)),
         "by_class": by_class,
@@ -1762,12 +1863,16 @@ def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | No
     row["reason"] = reason
     row["verified_by"] = verified_by
     row["remediation_issue"] = remediation
+    prior_detail = (row.get("evidence") or {}).get("detail")
     row["evidence"] = {
         "probe_id": subject,
         "sha256": sha256_file(evidence) if evidence is not None else None,
         "recorded_at": evidence_time(evidence, recorded_at),
         "file": str(evidence) if evidence is not None else None,
     }
+    if isinstance(prior_detail, dict):
+        # The sweep's measured effect is the ledger's offline class source; a re-record keeps it.
+        row["evidence"]["detail"] = prior_detail
     return row
 
 
@@ -2406,6 +2511,13 @@ def main() -> None:
                 if isinstance(named, dict):
                     for name in named:
                         write_rows.setdefault(f"action:{name}", "write")
+            # A live probe is proven by its scratch-tenant receipt, not by a test run, so the
+            # run's revision/test/run-id rule does not apply to it; its receipt is validated by
+            # the `--writes` gate.
+            live_probes = document.get("live_probes")
+            if isinstance(live_probes, dict):
+                for name in live_probes:
+                    write_rows.pop(f"action:{name}", None)
         failures = check_rows(ledger, staleness=args.staleness, write_rows=write_rows)
         # The observation file is not the claim set. The set is enumerated from the sources at
         # read time, so a pull request that adds an action cannot red this one by adding a source
