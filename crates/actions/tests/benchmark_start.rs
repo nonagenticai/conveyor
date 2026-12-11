@@ -267,3 +267,26 @@ async fn a_declared_verdict_metric_needs_a_baseline_and_a_complete_suite() {
     );
     running.shutdown().await;
 }
+
+/// @verify=S18COV.8 — the contract, the S18 plan and the acceptance manifest name the same
+/// declared metric; the served-spec lock is the separate `--check-lock` gate.
+#[test]
+fn the_contract_plan_and_acceptance_name_the_declared_metric() {
+    let contract = include_str!("../../../docs/plans/01-CONTRACT.md");
+    let plan = include_str!("../../../docs/plans/slices/S18-kata-improvement.md");
+    let acceptance = include_str!("../../../acceptance/programme/S18.toml");
+    for (name, text) in [
+        ("CONTRACT §19", contract),
+        ("the S18 plan", plan),
+        ("the S18 acceptance", acceptance),
+    ] {
+        assert!(
+            text.contains("all_cases"),
+            "{name} does not name the declared verdict metric"
+        );
+    }
+    assert!(
+        acceptance.contains("metric declared on the run before it starts"),
+        "the gate sentence must name the pre-declared metric"
+    );
+}
