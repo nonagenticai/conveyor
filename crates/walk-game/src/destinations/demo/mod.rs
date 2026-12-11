@@ -400,8 +400,11 @@ mod tests {
                     read.get.as_deref().and_then(read_get)
                 }
                 .unwrap_or_else(|| panic!("{path}: no demo data for {label}"));
+                // An action's store entry is the whole `{"output": …}` envelope; the raw GET is
+                // already the body. `state` unwraps the envelope for the read model.
                 let items = value
-                    .get("items")
+                    .pointer("/output/items")
+                    .or_else(|| value.get("items"))
                     .and_then(Value::as_array)
                     .unwrap_or_else(|| panic!("{path}: no items for {label}"));
                 assert!(!items.is_empty(), "{path}: empty rows for {label}");
