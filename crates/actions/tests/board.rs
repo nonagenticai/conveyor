@@ -96,13 +96,14 @@ async fn cards_create_refuses_orphan_coach_card() {
     assert_eq!(status, 200, "{view}");
     let board_id = id_of(&output(&view)["boards"][0], "id");
     let (active, _) = lane_by_kind(&running, &board_id, "active").await;
-    // `projects.create` already wrote its start card, so the claim is that the refused create
-    // adds none — not that the tenant has no cards at all.
+
+    // A fresh project is born with its start card (S13 §5.8), so the refusal is measured
+    // against the count before the call, not against zero.
     let before: i64 = sqlx::query_scalar("SELECT count(*) FROM card WHERE tenant_id = $1")
         .bind(seeded.tenant_id)
         .fetch_one(&pg.super_pool)
         .await
-        .expect("count cards");
+        .expect("count cards before");
 
     let (status, refused) = running
         .invoke(
@@ -122,12 +123,15 @@ async fn cards_create_refuses_orphan_coach_card() {
     assert_eq!(status, 422, "a public coach card is refused: {refused}");
     assert_eq!(refused["type"], "coach_card_internal", "{refused}");
 
-    let after: i64 = sqlx::query_scalar("SELECT count(*) FROM card WHERE tenant_id = $1")
+    let cards: i64 = sqlx::query_scalar("SELECT count(*) FROM card WHERE tenant_id = $1")
         .bind(seeded.tenant_id)
         .fetch_one(&pg.super_pool)
         .await
         .expect("count cards");
-    assert_eq!(after, before, "a refused create writes no card row");
+    assert_eq!(
+        cards, before,
+        "a refused create writes no card row beyond the project's start card"
+    );
 }
 
 /// @verify=COACH.8 — flow/WIP counts delivery cards, not coach cards (D-T4-3), so a coach card
