@@ -183,7 +183,7 @@ use serde_json::{Value, json};
 /// review_converge`). #2188 adds the internal `storyboards.export` read; #2122 adds the
 /// internal `review.artifacts` read. The merged head:
 /// **872 actions, 835 internal + 37 external**.
-const EXPECTED: [&str; 872] = [
+const EXPECTED: [&str; 878] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -550,9 +550,13 @@ const EXPECTED: [&str; 872] = [
     "job_releases.list",
     "job_releases.publish",
     "job_releases.retire",
+    "jobs.create",
     "jobs.get",
     "jobs.list",
+    "jobs.release",
+    "jobs.retire",
     "jobs.retry",
+    "jobs.update",
     "kata.adopt",
     "kata.analyse",
     "kata.close",
@@ -789,6 +793,8 @@ const EXPECTED: [&str; 872] = [
     "produce.still",
     "produce.storyboard",
     "produce.walkthrough",
+    "programme_config.get",
+    "programme_config.set",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -1210,7 +1216,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
     // #1979 (R09) adds seven internal blog actions; #2188 adds the internal `storyboards.export`
     // read and #2122 the internal `review.artifacts` read: 835 internal + 37 external = 872.
-    assert_eq!((internal, external), (835, 37));
+    assert_eq!((internal, external), (841, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

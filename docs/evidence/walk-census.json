@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-11",
-    "git_sha": "0b1969f520f027e236f5c5544a2b34e3b3dc9a34",
+    "git_sha": "5e0280da97919d01478217540ad76372f6b28281",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 67,
-    "actions": 872,
-    "attrs": 827,
+    "actions": 878,
+    "attrs": 833,
     "manual": 45
   },
   "provenance": {
     "app_sha256": "c9c76cfc1ddd62d0d4aeb9a585c1816fbf39c51c9019d8890eaa564fd9d5c8ce",
-    "actions_sha256": "3b2b5b407b9458ea02717986985b1ab9741718d4fca594b091903389697fbf03",
-    "actions_json_sha256": "4f08a6fb0627333f37f5d898bbf37f7c82c01f8a8cebb8b11d41f39a68f0310c",
+    "actions_sha256": "0b7927cd20712622b2de9c50c00fbc7f25e236d5f6c33f8cf6f5053d0aff188a",
+    "actions_json_sha256": "4112a317cdd8f4240a247325f7877d128d535e67d14daf0a0c18c3d15993c3cd",
     "scope_map_entries": 80
   },
   "routes": [
@@ -6099,6 +6099,21 @@
       "status": "absent"
     },
     {
+      "name": "jobs.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "jobs.get",
       "source": "attr",
       "kind": "internal",
@@ -6129,6 +6144,36 @@
       "status": "absent"
     },
     {
+      "name": "jobs.release",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "jobs.retire",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "jobs.retry",
       "source": "attr",
       "kind": "internal",
@@ -6139,6 +6184,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "jobs:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "jobs.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -9669,6 +9729,36 @@
       "timeout_ms": null,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "programme_config.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "programme_config.set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {
