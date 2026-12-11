@@ -21,8 +21,8 @@ entitlement cannot outlive an hour.
   `GET /licenses/active?tenant_id=&app_key=` with the service-to-service bearer.
 - The one writer: `upsert` in `crates/store/src/licence.rs` writes `app_licence` and stamps
   `checked_at = now()`.
-- The one-off provision write: `create_tenant` in `crates/api/src/routes/platform.rs` syncs once
-  after provisioning; a failure there is logged and left to the periodic job.
+- The one-off provision write: the tenant `create` route in `crates/api/src/routes/platform.rs`
+  syncs once after provisioning; a failure there is logged and left to the periodic job.
 - Default schedule: `("licence.sync", "*/5 * * * *")` in `DEFAULT_SCHEDULES` in
   `crates/store/src/schedule.rs`.
 - Materialisation: the `licence.sync` arm in `apps/server/src/worker.rs` claims the materialised
