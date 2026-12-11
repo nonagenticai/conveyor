@@ -1,0 +1,3 @@
+# Review the blog-research-review-fanout source
+
+Action `procedures.review_source` by the tenant's `conveyor-approver` seat under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3.
