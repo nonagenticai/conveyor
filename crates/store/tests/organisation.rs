@@ -832,12 +832,12 @@ async fn the_safe_roles_are_seeded_as_draft_jobs() {
 /// second run creates nothing. The jobs are drafts: no anatomy, grant, limit, release or binding
 /// is invented for a tenant whose procedures are authored with its implementation.
 ///
-/// @verify=P1.1 the AHTAPol departments resolve in its industry with their ordinals and one primary
-/// @verify=P1.2 the AHTAPol jobs resolve as draft typed rows with one primary placement
-/// @verify=P2.1 the w2v departments resolve in its industry with their ordinals and one primary
-/// @verify=P2.2 the w2v jobs resolve as draft typed rows with one primary placement
-/// @verify=P3.1 the measured counts hold per tenant and a second run creates nothing
-/// @verify=P3.2 no tenant receives another tenant's departments, jobs or industry rows
+/// @verify=ORG-P1.1 the AHTAPol departments resolve in its industry with their ordinals and one primary
+/// @verify=ORG-P1.2 the AHTAPol jobs resolve as draft typed rows with one primary placement
+/// @verify=ORG-P2.1 the w2v departments resolve in its industry with their ordinals and one primary
+/// @verify=ORG-P2.2 the w2v jobs resolve as draft typed rows with one primary placement
+/// @verify=ORG-P3.1 the measured counts hold per tenant and a second run creates nothing
+/// @verify=ORG-P3.2 no tenant receives another tenant's departments, jobs or industry rows
 #[tokio::test]
 async fn ahtapol_and_w2v_seed_their_departments_and_jobs() {
     let db = support::TestDb::fresh().await;
