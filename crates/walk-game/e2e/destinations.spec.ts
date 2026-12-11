@@ -574,6 +574,15 @@ test("@verify=G1970.P1.1 a scrolled panel keeps its offset across a scheduled re
   const feedback = SCREENS.find((row) => row.path === "/feedback")!;
   await openScreen(page, feedback);
   await settle(page, feedback.reads?.length ?? 0);
+  // The screen must be fully settled — reads AND the write's describe — before the player's
+  // place is taken. settle() waits for the reads only; the write's describe is a separate async
+  // task, and a refetch clicked while it is still describing lets the describe's completion
+  // rebuild race the refetch's (measured: the offset died 85 -> 0 across the pair). Wait for it.
+  await page.waitForFunction(
+    () => window.__walkGame.destinations().write?.state === "ready",
+    undefined,
+    { timeout: t(15_000) },
+  );
   const form = keyFor(feedback.path);
   const readUi = () =>
     page.evaluate(() => {
@@ -600,7 +609,11 @@ test("@verify=G1970.P1.1 a scrolled panel keeps its offset across a scheduled re
   expect(placed.scrolls["dest.screen"] ?? 0, "the wheel scrolled the panel").toBeGreaterThan(0);
   const placedY = placed.nodes["dest.identity"]![1];
 
-  // The scheduled refetch: the screen's own Refresh, then the reads cycle back to ready.
+  // The scheduled refetch: the screen's own Refresh, then the reads cycle back to ready. The
+  // loading wait is what proves the refetch actually started — without it settle() can return on
+  // the *previous* ready state before the Refresh observer fires (measured: a run reds on
+  // "every read ready" because the refetch had not begun). It is observable here because the
+  // screen is fully settled above, exactly as W1970.P4.1 waits the same transient.
   await clickKey(page, "dest.refresh");
   await page.waitForFunction(
     () => window.__walkGame.destinations().reads.some((read) => read.status === "loading"),
