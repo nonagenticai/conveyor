@@ -90,6 +90,10 @@ conveyor-bus = { path = "../bus" }
 # router. A dev-dependency cycle (api → actions) is legal: the cycle is broken in the test
 # target, and it is the only way `cargo test -p conveyor-actions` can exercise HTTP and MCP.
 conveyor-api = { path = "../api" }
+# #2108 P5.2: the video family's compile/stitch stage proof runs the executor's own `compile`
+# over a widened request, so the delivered film is compared rather than only the job payload.
+# The edge is test-only and one-way (media depends on domain only).
+conveyor-media = { path = "../../apps/media" }
 axum = { workspace = true }
 tower = { workspace = true }
 # #412: the metered-drain tests build a slow SSE-style body from a channel, so the drop of the
