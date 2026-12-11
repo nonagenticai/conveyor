@@ -25,6 +25,7 @@ written to the snapshot's record.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -36,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from private_refs import redact  # noqa: E402
 from rework_register import RegisterError, build as build_rework_register  # noqa: E402
+import publish_gate  # noqa: E402 - the governed publish sequence shared with the other scripts
 
 HARNESS = ROOT / "scripts" / "programme-record.py"
 PROGRAMME = "01a1d039-0d24-7d16-ae52-4841e96ccfac"
@@ -134,6 +136,9 @@ class Runner:
             ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
         ).stdout.strip()
         self.acts = 0
+        # Documents whose publish gate this run opened: the project cannot close until the
+        # approver decides each one and a re-run publishes it (conveyor#2083 P1).
+        self.awaiting_documents: list[str] = []
 
     # ── labels ──────────────────────────────────────────────────────────────────────
 
@@ -155,7 +160,7 @@ class Runner:
 
     # ── transport ───────────────────────────────────────────────────────────────────
 
-    def invoke(
+    def _write_argv(
         self,
         action: str,
         payload: dict,
@@ -170,7 +175,7 @@ class Runner:
         use_snapshot: bool = False,
         snapshot_command: str | None = None,
         local: bool = False,
-    ) -> dict:
+    ) -> list[str]:
         argv = [
             sys.executable, "-I", str(HARNESS), "--quiet",
             "--action", action,
@@ -200,17 +205,10 @@ class Runner:
             if not BIN:
                 fail("PROGRAMME_RECORD_BIN is required for a branch-only action")
             argv += ["--local-bin", BIN]
-        if self.dry_run:
-            print(f"DRY {action} input={json.dumps(payload)[:160]}")
-            return DryValue()
-        completed = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
-        if completed.returncode != 0:
-            fail(
-                f"{action} refused at act {self.acts + 1}: "
-                f"{completed.stderr.strip()[:600]}{completed.stdout.strip()[:300]}"
-            )
+        return argv
+
+    def _record(self, action: str, payload: dict, actor: str, result: dict) -> None:
         self.acts += 1
-        result = json.loads(completed.stdout)
         with self.transcript.open("a", encoding="utf-8") as handle:
             handle.write(
                 json.dumps(
@@ -229,7 +227,62 @@ class Runner:
                 + "\n"
             )
         print(f"  {self.acts:02d} {action} ok")
+
+    def invoke(
+        self,
+        action: str,
+        payload: dict,
+        *,
+        actor: str = E2E,
+        read_action: str | None = None,
+        read_input: dict | None = None,
+        read_id_from_output: str | None = None,
+        read_match: list[str] | None = None,
+        if_match: int | None = None,
+        approval_id: str | None = None,
+        use_snapshot: bool = False,
+        snapshot_command: str | None = None,
+        local: bool = False,
+    ) -> dict:
+        argv = self._write_argv(
+            action, payload, actor=actor, read_action=read_action,
+            read_input=read_input, read_id_from_output=read_id_from_output,
+            read_match=read_match, if_match=if_match, approval_id=approval_id,
+            use_snapshot=use_snapshot, snapshot_command=snapshot_command, local=local,
+        )
+        if self.dry_run:
+            print(f"DRY {action} input={json.dumps(payload)[:160]}")
+            return DryValue()
+        completed = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
+        if completed.returncode != 0:
+            fail(
+                f"{action} refused at act {self.acts + 1}: "
+                f"{completed.stderr.strip()[:600]}{completed.stdout.strip()[:300]}"
+            )
+        result = json.loads(completed.stdout)
+        self._record(action, payload, actor, result)
         return result
+
+    def attempt(self, action: str, payload: dict, **kwargs) -> tuple[int, str, str]:
+        """One write that may be refused: `(exit, stdout, stderr)`, never a failed run.
+
+        The governed publish reads the engine's 409 as a request-and-stop, not as a failure
+        of the batch; every other write keeps failing loudly through [`invoke`]. A successful
+        attempt is recorded exactly like an invoke (act count, transcript, log line).
+        """
+        actor = kwargs.get("actor", E2E)
+        argv = self._write_argv(action, payload, **kwargs)
+        if self.dry_run:
+            print(f"DRY {action} input={json.dumps(payload)[:160]}")
+            return 0, json.dumps({"dry_run": True}), ""
+        completed = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
+        if completed.returncode == 0:
+            try:
+                result = json.loads(completed.stdout)
+            except json.JSONDecodeError:
+                result = {}
+            self._record(action, payload, actor, result if isinstance(result, dict) else {})
+        return completed.returncode, completed.stdout, completed.stderr
 
     # ── reads ───────────────────────────────────────────────────────────────────────
 
@@ -242,6 +295,62 @@ class Runner:
         if completed.returncode != 0:
             fail(f"read {action} failed: {completed.stderr.strip()[:400]}")
         return json.loads(completed.stdout)
+
+    def governed_publish(self, document: dict, *, category: str) -> str:
+        """Publish one draft, or open its gate and stop for the approver (conveyor#2083 P1).
+
+        The attempt is the approved-gate check; a 409 naming the missing decision opens (or
+        reuses) the `documents.publish` request for `document/<id>` and records the document
+        as awaiting. A person decides; a re-run's publish finds the approved gate by that
+        target. This never decides its own gate.
+        """
+        document_id = str(document["id"])
+        description = (
+            f"Publish the {category} output {document_id} for {self.project} (retrospective "
+            f"rework, issue #526): the close gate reads the published row."
+        )
+
+        def publish() -> dict:
+            code, out, err = self.attempt(
+                "documents.publish", {"id": document_id, "publish": True},
+                read_input={"id": document_id}, if_match=document.get("version", 1),
+            )
+            if code != 0:
+                refused = publish_gate.engine_refusal(err or out)
+                if refused is None:
+                    fail(f"documents.publish refused: {(err or out).strip()[:600]}")
+                raise publish_gate.Refused(*refused)
+            return json.loads(out)
+
+        def request_approval(payload: dict) -> dict:
+            code, out, err = self.attempt(
+                "approvals.request", payload,
+                read_action="approvals.list", read_input={"status": "pending"},
+                read_id_from_output="id",
+            )
+            if code != 0:
+                refused = publish_gate.engine_refusal(err or out)
+                if refused is None:
+                    fail(f"approvals.request refused: {(err or out).strip()[:600]}")
+                raise publish_gate.Refused(*refused)
+            return json.loads(out)
+
+        try:
+            outcome, _row = publish_gate.governed_publish(
+                document_id,
+                publish=publish,
+                list_approvals=lambda payload: self._read("approvals.list", payload),
+                request_approval=request_approval,
+                key=self.project, category=category, description=description,
+                not_before=document.get("updated_at"),
+            )
+        except publish_gate.Refused as refused:
+            fail(f"documents.publish: {refused}")
+        if outcome == "awaiting":
+            label = f"{category} {document_id}"
+            if label not in self.awaiting_documents:
+                self.awaiting_documents.append(label)
+        return outcome
 
     def snapshot_now(self, label: str) -> str:
         database = os.environ.get("SNAPSHOT_DATABASE_URL")
@@ -1060,32 +1169,51 @@ class Runner:
         outputs = self._published_outputs()
         if not self.closes_project():
             print("  closure-review output: not applicable (the project stays active)")
-        elif not any(
+        elif any(
             row.get("category") == "closure-review"
             and row.get("project_id") == self.project_id
             and "retrospective" in (row.get("title") or "")
             for row in outputs
         ):
-            review = self.invoke(
-                "documents.compose",
-                {
-                    "title": f"Closure review — {self.project} (retrospective, {self.today})",
-                    "project_id": self.project_id,
-                    "body": self.content["closure_review"],
-                    "category": "closure-review",
-                    "publishable": True,
-                },
-                read_action="documents.get",
-                read_id_from_output="id",
-            )
-            self.invoke(
-                "documents.publish",
-                {"id": review["id"], "publish": True},
-                read_input={"id": review["id"]},
-                if_match=1,
-            )
-        else:
             print("  closure-review output: already published")
+        else:
+            # A draft left by an earlier run (its gate still pending) is the row this run
+            # publishes: the same body is never composed into a second draft.
+            rows = self._read(
+                "documents.list", {"project_id": self.project_id, "category": "closure-review"}
+            ).get("items") or []
+            review = next(
+                (row for row in rows if "retrospective" in (row.get("title") or "")),
+                None,
+            )
+            if review is not None and not isinstance(review, DryValue):
+                sha = hashlib.sha256(self.content["closure_review"].encode()).hexdigest()
+                if review.get("content_hash") not in (None, sha):
+                    review = self.invoke(
+                        "documents.update",
+                        {"id": review["id"], "title": review.get("title"),
+                         "body": self.content["closure_review"]},
+                        read_action="documents.get",
+                        read_input={"id": review["id"]},
+                        if_match=review.get("version", 1),
+                    )
+            if review is None:
+                review = self.invoke(
+                    "documents.compose",
+                    {
+                        "title": f"Closure review — {self.project} (retrospective, {self.today})",
+                        "project_id": self.project_id,
+                        "body": self.content["closure_review"],
+                        "category": "closure-review",
+                    },
+                    read_action="documents.get",
+                    read_id_from_output="id",
+                )
+            if not review.get("published_at") or isinstance(review, DryValue):
+                if self.governed_publish(review, category="closure-review") == "published":
+                    print("  closure-review output: published")
+            else:
+                print("  closure-review output: already published")
 
         # 8b. the project's other expected outputs (the close gate requires every declared one)
         expected = (self.project_row().get("meta") or {}).get("expected_outputs") or []
@@ -1257,6 +1385,13 @@ class Runner:
         row = self.project_row()
         if not self.closes_project():
             print("  closure: not applicable (the project stays active)")
+        elif self.awaiting_documents:
+            # The close gate reads published documents; a publish that waits on a person's
+            # decision means the project cannot close in this run (conveyor#2083 P1).
+            print(
+                f"  closure: deferred — {len(self.awaiting_documents)} document(s) await the "
+                f"approver; re-run after each decision"
+            )
         elif row["status"] != "closed":
             approvals = self._read(
                 "approvals.list", {"project_id": self.project_id}
@@ -1383,6 +1518,14 @@ class Runner:
                     f"\n{self.project}: {total} acts in `transcript.jsonl`; "
                     f"the last run recorded {self.acts}.\n"
                 )
+        if self.awaiting_documents:
+            # Not a failed act: the batch did its part and waits on a person's decision.
+            # Exit 3 marks the run incomplete so a driver resumes it after the approvals.
+            print(
+                f"rework: {len(self.awaiting_documents)} document(s) await the approver "
+                f"({', '.join(self.awaiting_documents)}); re-run after each decision"
+            )
+            raise SystemExit(3)
 
     def ensure_registers(self) -> None:
         """Write the project register the PMP rule reads (§8.4).
@@ -1885,21 +2028,22 @@ class Runner:
                     continue
                 # An unpublished row is a draft. The pack is the authority for its body — the
                 # publisher refuses a draft that is missing a required section, and the draft an
-                # earlier pass left may be stale (SPEC-V2's project-brief had no `Plan`).
-                updated = self.invoke(
-                    "documents.update",
-                    {"id": present["id"], "title": title, "body": body},
-                    read_action="documents.get",
-                    read_input={"id": present["id"]},
-                    if_match=present.get("version", 1),
-                )
-                self.invoke(
-                    "documents.publish",
-                    {"id": updated["id"], "publish": True},
-                    read_input={"id": updated["id"]},
-                    if_match=updated.get("version", 1),
-                )
-                print(f"  document {category}: published (draft replaced by the pack's body)")
+                # earlier pass left may be stale (SPEC-V2's project-brief had no `Plan`). A draft
+                # whose body already matches is NOT rewritten: the content edit would make an
+                # already-open publish gate stale (conveyor#2083), turning a re-run into a
+                # second gate request for the same body.
+                sha = hashlib.sha256(body.encode()).hexdigest()
+                if present.get("content_hash") not in (None, sha):
+                    present = self.invoke(
+                        "documents.update",
+                        {"id": present["id"], "title": title, "body": body},
+                        read_action="documents.get",
+                        read_input={"id": present["id"]},
+                        if_match=present.get("version", 1),
+                    )
+                    print(f"  document {category}: draft body replaced by the pack's")
+                if self.governed_publish(present, category=category) == "published":
+                    print(f"  document {category}: published (draft carried the pack's body)")
                 continue
             doc = self.invoke(
                 "documents.compose",
@@ -1908,18 +2052,12 @@ class Runner:
                     "project_id": self.project_id,
                     "body": body,
                     "category": category,
-                    "publishable": True,
                 },
                 read_action="documents.get",
                 read_id_from_output="id",
             )
-            self.invoke(
-                "documents.publish",
-                {"id": doc["id"], "publish": True},
-                read_input={"id": doc["id"]},
-                if_match=doc.get("version", 1),
-            )
-            print(f"  document {category}: published")
+            if self.governed_publish(doc, category=category) == "published":
+                print(f"  document {category}: published")
 
     def publish_artefact_document(self, artefact: dict) -> str:
         """Compose and publish the artefact's own document, once.
@@ -1938,24 +2076,38 @@ class Runner:
         body = str(artefact.get("body") or "")
         if not body.strip():
             fail(f"artefact {title}: no body to publish")
+        category = "architecture-artifact-instance"
+        # A draft left by an earlier run (its gate still pending) is the row this run
+        # publishes; composing again would create a second body for one artefact.
+        live = self._read(
+            "documents.list", {"project_id": self.project_id, "category": category}
+        ).get("items") or []
+        existing = next((row for row in live if row.get("title") == title), None)
+        if existing is not None:
+            if not existing.get("published_at"):
+                sha = hashlib.sha256(body.encode()).hexdigest()
+                if existing.get("content_hash") not in (None, sha):
+                    existing = self.invoke(
+                        "documents.update",
+                        {"id": existing["id"], "title": title, "body": body},
+                        read_action="documents.get",
+                        read_input={"id": existing["id"]},
+                        if_match=existing.get("version", 1),
+                    )
+                self.governed_publish(existing, category=category)
+            return str(existing["id"])
         doc = self.invoke(
             "documents.compose",
             {
                 "title": title,
                 "project_id": self.project_id,
                 "body": body,
-                "category": "architecture-artifact-instance",
-                "publishable": True,
+                "category": category,
             },
             read_action="documents.get",
             read_id_from_output="id",
         )
-        self.invoke(
-            "documents.publish",
-            {"id": doc["id"], "publish": True},
-            read_input={"id": doc["id"]},
-            if_match=doc.get("version", 1),
-        )
+        self.governed_publish(doc, category=category)
         return str(doc["id"])
 
     def ensure_artefact_links(self, ids_by_title: dict[str, str]) -> None:
@@ -1999,13 +2151,16 @@ class Runner:
         for the pre-rework state stays public unless its body is corrected; skipping it because
         a row exists would leave the record contradicting the closure. The product lets an admin
         edit a published row, but unpublish -> update -> publish keeps publication a recorded
-        decision and re-runs the category's required-heading gate on the new body.
+        decision and re-runs the category's required-heading gate on the new body. Every publish
+        is the governed transition: with no approving decision yet the gate is opened and this
+        run stops that output (conveyor#2083).
         """
-        rows = [
-            row for row in self._published_outputs()
-            if row.get("category") == category and row.get("project_id") == self.project_id
-        ]
-        if not rows:
+        live = self._read(
+            "documents.list", {"project_id": self.project_id, "category": category}
+        ).get("items") or []
+        published = next((row for row in live if row.get("published_at")), None)
+        draft = next((row for row in live if not row.get("published_at")), None)
+        if published is None and draft is None:
             doc = self.invoke(
                 "documents.compose",
                 {
@@ -2014,21 +2169,21 @@ class Runner:
                     "project_id": self.project_id,
                     "body": body,
                     "category": category,
-                    "publishable": True,
                 },
                 read_action="documents.get",
                 read_id_from_output="id",
             )
-            self.invoke(
-                "documents.publish",
-                {"id": doc["id"], "publish": True},
-                read_input={"id": doc["id"]},
-                if_match=doc.get("version", 1),
-            )
+            if self.governed_publish(doc, category=category) == "published":
+                print(f"  {category} output: published")
             return
-        row = self._read("documents.get", {"id": rows[0]["id"]})
+        row = self._read("documents.get", {"id": (published or draft)["id"]})
         if (row.get("body") or "").strip() == body.strip():
-            print(f"  {category} output: current")
+            if row.get("published_at"):
+                print(f"  {category} output: current")
+                return
+            # The draft already carries the pack's body; only the decision is missing.
+            if self.governed_publish(row, category=category) == "published":
+                print(f"  {category} output: published")
             return
         if row.get("published_at"):
             row = self.invoke(
@@ -2044,14 +2199,8 @@ class Runner:
             read_input={"id": row["id"]},
             if_match=row.get("version", 1),
         )
-        if not row.get("published_at"):
-            self.invoke(
-                "documents.publish",
-                {"id": row["id"], "publish": True},
-                read_input={"id": row["id"]},
-                if_match=row.get("version", 1),
-            )
-        print(f"  {category} output: body corrected and republished")
+        if self.governed_publish(row, category=category) == "published":
+            print(f"  {category} output: body corrected and republished")
 
     def name_change(self, change_id: str) -> None:
         """Name a change row with the code the standard's composer requires.
@@ -2347,14 +2496,17 @@ def self_test() -> None:
         globals()["build_rework_register"] = original_build
 
     # A row that exists is not a row that is published: an unpublished draft takes the pack's
-    # body and is published, and a published row is left alone.
+    # body and is published; a published row is left alone. The publish is governed
+    # (conveyor#2083): the attempt is refused until an approved gate exists, the request is
+    # opened once, and a re-run after the decision publishes — the runner never decides.
     class DocsRunner(Runner):
-        def __init__(self, rows: list[dict]) -> None:
+        def __init__(self, rows: list[dict], gates: list[dict] | None = None) -> None:
             super().__init__(
                 "S00", {}, ROOT / "docs" / "evidence" / "rework" / "S00" / "acts.md", False
             )
             self.project_id = "p1"
             self.rows = rows
+            self.gates = gates if gates is not None else []
             self.invoked: list[tuple[str, dict]] = []
             self.content = {
                 "documents": [
@@ -2366,31 +2518,114 @@ def self_test() -> None:
         def _read(self, action: str, payload: dict) -> dict:
             if action == "documents.list":
                 return {
-                    "items": [row for row in self.rows if row["category"] == payload["category"]]
+                    "items": [row for row in self.rows if row.get("category") == payload["category"]]
+                }
+            if action == "approvals.list":
+                status = payload.get("status")
+                return {
+                    "items": [gate for gate in self.gates
+                              if status is None or gate.get("status") == status],
+                    "next_cursor": None,
                 }
             raise SystemExit(f"self-test: unexpected read {action}")
 
+        def attempt(self, action: str, payload: dict, **kwargs) -> tuple[int, str, str]:
+            self.invoked.append((action, payload))
+            if action == "documents.publish":
+                target = f"document/{payload['id']}"
+                if any(gate.get("target") == target and gate.get("status") == "approved"
+                       for gate in self.gates):
+                    return 0, json.dumps(
+                        {"id": payload["id"], "published_at": "2026-12-05T00:00:02Z"}
+                    ), ""
+                return 1, "", (
+                    f"documents.publish refused (409): documents.publish: document "
+                    f"{payload['id']} has no completed approving decision"
+                )
+            if action == "approvals.request":
+                gate = {
+                    "id": f"gate-{len(self.gates) + 1}",
+                    "gate": payload["gate"],
+                    "target": payload["target"],
+                    "status": "pending",
+                    "created_at": "2026-12-05T00:00:01Z",
+                }
+                self.gates.append(gate)
+                return 0, json.dumps({"id": gate["id"]}), ""
+            raise SystemExit(f"self-test: unexpected attempt {action}")
+
         def invoke(self, action: str, payload: dict, **kwargs) -> dict:
             self.invoked.append((action, payload))
-            if action == "documents.update":
-                return {"id": payload["id"], "version": 5}
+            if action in ("documents.update", "documents.compose"):
+                body = str(payload.get("body") or "")
+                for row in self.rows:
+                    if row.get("id") == payload.get("id"):
+                        row.update(body=body, content_hash=hashlib.sha256(body.encode()).hexdigest(),
+                                   version=int(row.get("version") or 1) + 1,
+                                   updated_at="2026-12-05T00:00:00Z")
+                        return dict(row)
+                row = {
+                    "id": f"new-{payload.get('category')}",
+                    "category": payload.get("category"), "body": body, "version": 1,
+                    "content_hash": hashlib.sha256(body.encode()).hexdigest(),
+                    "updated_at": "2026-12-05T00:00:00Z", "published_at": None,
+                }
+                self.rows.append(row)
+                return dict(row)
             return {"id": payload.get("id")}
 
+    gates: list[dict] = []
     docs = DocsRunner(
         [
-            {"id": "d1", "category": "project-brief", "version": 4, "published_at": None},
+            {"id": "d1", "category": "project-brief", "version": 4,
+             "content_hash": "stale", "published_at": None},
             {"id": "d2", "category": "gap-analysis", "version": 1,
              "published_at": "2026-11-26T00:00:00Z"},
-        ]
+        ],
+        gates,
     )
     docs.ensure_documents()
     acts = [(action, payload.get("id")) for action, payload in docs.invoked]
-    if acts != [("documents.update", "d1"), ("documents.publish", "d1")]:
-        raise SystemExit(f"self-test: an unpublished draft was not replaced and published: {acts}")
+    if acts != [("documents.update", "d1"), ("documents.publish", "d1"),
+                ("approvals.request", None)]:
+        raise SystemExit(
+            f"self-test: the draft was not updated and stopped at its gate: {acts}"
+        )
     if docs.invoked[0][1].get("body") != "# project-brief\n\nbody":
         raise SystemExit("self-test: the pack's body was not applied to the draft")
     if any(payload.get("id") == "d2" for _, payload in docs.invoked):
         raise SystemExit("self-test: an already-published row was written again")
+    if len(gates) != 1 or gates[0].get("status") != "pending":
+        raise SystemExit(f"self-test: the publish gate was not opened once: {gates}")
+    if any(action == "approvals.decide" for action, _ in docs.invoked):
+        raise SystemExit("self-test: the runner decided its own publish gate")
+
+    # The approver decides; the re-run publishes the same draft without rewriting it (an edit
+    # after the decision would make the gate stale) and without opening a second gate.
+    gates[0]["status"] = "approved"
+    rerun = DocsRunner(docs.rows, gates)
+    rerun.ensure_documents()
+    acts = [(action, payload.get("id")) for action, payload in rerun.invoked]
+    if acts != [("documents.publish", "d1")]:
+        raise SystemExit(f"self-test: the approved re-run did not publish the same draft: {acts}")
+    if len(gates) != 1:
+        raise SystemExit(f"self-test: the approved gate was requested again: {gates}")
+
+    # A missing category is composed as a draft (never public at creation), and its publish
+    # stops at a fresh gate; both categories are recorded as awaiting the approver.
+    compose_gates: list[dict] = []
+    fresh = DocsRunner([], compose_gates)
+    fresh.ensure_documents()
+    actions = [action for action, _ in fresh.invoked]
+    if actions != ["documents.compose", "documents.publish", "approvals.request"] * 2:
+        raise SystemExit(f"self-test: the composed draft sequence is {actions}")
+    if any("publishable" in payload for action, payload in fresh.invoked
+           if action == "documents.compose"):
+        raise SystemExit("self-test: a compose still asks for public at creation")
+    if len(fresh.awaiting_documents) != 2 or len(compose_gates) != 2:
+        raise SystemExit(
+            f"self-test: the awaiting documents are {fresh.awaiting_documents} / {compose_gates}"
+        )
     print("rework-project: self-test ok")
 
 

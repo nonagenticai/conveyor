@@ -45,6 +45,11 @@ DATA=(
   "python3 -I scripts/model-artefacts.py --coverage --check"
   # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
   "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
+  # #2099: every SPEC-V2 §15.2 open question this slice decides (#6, #14, #15, #16, #18, #20,
+  # #21) and D61–D63 carry a recorded decision in docs/evidence/spec-v2-decisions.json, the
+  # ledger's question set equals the document's, and no ADR row reads "proposed" only. A missing
+  # or mismatched decision is refused naming the question; the negative fixtures run in-script.
+  "python3 -I scripts/ci/tests/spec_v2_open_questions.py"
   # #1987: the corpus finish line — every approved diagram row is backed or authored+evidenced,
   # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
   # self-test above proves the refusal's negative arm.
@@ -79,6 +84,9 @@ DATA=(
   "bash scripts/ci/tests/t20_artefact_pack.sh"
   # #1737: a process-backed head is current only when it verifies; a retired journal row is not resumed.
   "bash scripts/ci/tests/model_artefacts_stale_process.sh"
+  # #2011: a placed-view rebuild is destructive — it refuses without an approval, the delete
+  # carries the approval id into the journal, and the live proof's receipt is asserted.
+  "bash scripts/ci/tests/model_artefacts_destructive_view.sh"
   # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
   "bash scripts/ci/tests/prepush_actionlint.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
@@ -263,8 +271,8 @@ DATA=(
   # #1754: the CI timing step's parse — a raw timestamp yields the true wait, a quoted, null
   # or unreadable one yields no number, and the step runs the same helper the fixture does.
   "bash scripts/ci/tests/ci_timing.sh"
-  # #1780: the ten record-only closures' reviews are on main, titled and carrying their open
-  # items — a closure whose review loses them is not terminal.
+  # #1780/#2242: a closure review carries NO open item (owner ruling 2026-12-11). The eleven
+  # record-only closures are listed as reopen debt, not as closures; the list may only shrink.
   "bash scripts/ci/tests/closure_reviews.sh"
   # #2150: the T0 project brief carries the output standard's eight headings, its cited paths
   # resolve, and its committed live receipt shows the published row and the live output page.

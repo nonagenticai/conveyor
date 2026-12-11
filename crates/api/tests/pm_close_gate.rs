@@ -257,6 +257,8 @@ async fn satisfy_mandatory_set(
         assert_eq!(status, 201, "{body}");
         let document = id_of(output(&body), "id");
         let version = output(&body)["version"].as_i64().expect("a version");
+        // #2083: each required document enters the public window on its own approving gate.
+        support::publish_gate(pg, seeded.tenant, &document).await;
         let (status, body) = running
             .invoke(
                 "documents.publish",

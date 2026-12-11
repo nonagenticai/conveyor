@@ -2,8 +2,8 @@
 # Fixture matrix for the per-event gate split (conveyor#1489, conveyor#1885).
 #
 # Three halves, all offline and read from the workflow at the head:
-#   1. the `checks-shard` job condition selects a code pull request, skips docs-only,
-#      generated-only and body-edit PRs, still selects push and workflow_dispatch, and now
+#   1. the `checks-shard` job condition selects a code pull request, skips docs-only and
+#      generated-only PRs, still selects push and workflow_dispatch, and now
 #      EXPECTS `merge_group` to be false (the queue runs `checks-merge`); it must NOT wait on
 #      `pr-contract` (#1910: a red contract once skipped the shards, so a DoD citing CI-produced
 #      evidence deadlocked — PR #1909);
@@ -232,9 +232,9 @@ def evaluate(expr, case):
 
 
 CASES = [
-    # job, name, private, docs_only, generated_only, edited_only, event, expected selection,
+    # job, name, private, docs_only, generated_only, event, expected selection,
     # optional pr-contract result (default: success on a PR, skipped elsewhere)
-    ("checks-shard", "a code pull request selects checks-shard", False, "false", "false", "false", "pull_request", True),
+    ("checks-shard", "a code pull request selects checks-shard", False, "false", "false", "pull_request", True),
     # #1910: the shards no longer wait on the PR contract — a red contract must still run them.
     (
         "checks-shard",
@@ -242,68 +242,71 @@ CASES = [
         False,
         "false",
         "false",
-        "false",
         "pull_request",
         True,
         "failure",
     ),
-    ("checks-shard", "a docs-only pull request skips checks-shard", False, "true", "false", "false", "pull_request", False),
+    ("checks-shard", "a docs-only pull request skips checks-shard", False, "true", "false", "pull_request", False),
     (
         "checks-shard",
         "a generated-only pull request skips checks-shard",
         False,
         "false",
         "true",
-        "false",
         "pull_request",
         False,
     ),
-    (
-        "checks-shard",
-        "a body edit skips checks-shard",
-        False,
-        "false",
-        "false",
-        "true",
-        "pull_request",
-        False,
-    ),
-    ("checks-shard", "a push still selects checks-shard", False, "false", "true", "false", "push", True),
+    ("checks-shard", "a push still selects checks-shard", False, "false", "true", "push", True),
     # #1885: the queue no longer runs the four shards; `checks-merge` replaces them there.
-    ("checks-shard", "a merge_group skips checks-shard", False, "false", "false", "false", "merge_group", False),
+    ("checks-shard", "a merge_group skips checks-shard", False, "false", "false", "merge_group", False),
     (
         "checks-shard",
         "a workflow_dispatch still selects checks-shard",
         False,
         "false",
         "false",
-        "false",
         "workflow_dispatch",
         True,
     ),
-    ("checks-shard", "a private repository selects nothing", True, "false", "false", "false", "pull_request", False),
+    ("checks-shard", "a private repository selects nothing", True, "false", "false", "pull_request", False),
+    # #2101: a red design data check skips the shards — `checks` is already red for that PR
+    # through the skipped-shard branch.
+    (
+        "checks-shard",
+        "a red design-pack skips the shards",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        False,
+        "success",
+        "failure",
+    ),
     # #1885: the compile-once gate is the queue's alone.
-    ("checks-merge", "a merge_group selects checks-merge", False, "false", "false", "false", "merge_group", True),
-    ("checks-merge", "a pull request skips checks-merge", False, "false", "false", "false", "pull_request", False),
-    ("checks-merge", "a push skips checks-merge", False, "false", "true", "false", "push", False),
-    ("checks-merge", "a workflow_dispatch skips checks-merge", False, "false", "false", "false", "workflow_dispatch", False),
-    ("checks-merge", "a private repository skips checks-merge", True, "false", "false", "false", "merge_group", False),
+    ("checks-merge", "a merge_group selects checks-merge", False, "false", "false", "merge_group", True),
+    ("checks-merge", "a pull request skips checks-merge", False, "false", "false", "pull_request", False),
+    ("checks-merge", "a push skips checks-merge", False, "false", "true", "push", False),
+    ("checks-merge", "a workflow_dispatch skips checks-merge", False, "false", "false", "workflow_dispatch", False),
+    ("checks-merge", "a private repository skips checks-merge", True, "false", "false", "merge_group", False),
 ]
 conditions = {"checks-shard": shard_condition, "checks-merge": merge_condition}
 problems = 0
-for job, name, private, docs, gen, edited, event, expected, *contract in CASES:
+for job, name, private, docs, gen, event, expected, *contract in CASES:
     case = {
         "github.event.repository.private": private,
         "needs.classify.result": "success",
         "needs.classify.outputs.docs_only": docs,
         "needs.classify.outputs.generated_only": gen,
-        "needs.classify.outputs.edited_only": edited,
         "github.event_name": event,
         # The shard waits on the fast gates (#B3) — `lint` and `no-private-refs` only.
         # `pr-contract` is deliberately NOT a need (#1910, the PR #1909 deadlock), so a red
         # contract must leave the shard's selection alone. The value is still modelled, with the
         # per-event default, so the matrix would fail if the clause were ever re-added.
         "needs.pr-contract.result": contract[0] if contract else ("success" if event == "pull_request" else "skipped"),
+        # `design-pack` is a shard need since #2101 (c0d5edf): a red design data check must skip
+        # the shards, because `checks` is already red for those PRs through the skipped-shard
+        # branch.
+        "needs.design-pack.result": contract[1] if len(contract) > 1 else "success",
         "needs.lint.result": "success",
         "needs.no-private-refs.result": "success",
     }
@@ -354,7 +357,6 @@ BASE=(
   GOVERNANCE_RESULT=success
   PR_CONTRACT_RESULT=success
   LEAN_RESULT=success
-  EDITED_ONLY=false
   DOCS_ONLY=false
   GENERATED_ONLY=false
   EVENT_NAME=pull_request
@@ -391,12 +393,6 @@ run_case 1 "a failed fast gate is red" "checks-fast" \
   "${BASE[@]}" FAST_RESULT=failure
 run_case 1 "a failed lean-model aggregate is red" "lean-model" \
   "${BASE[@]}" LEAN_RESULT=failure
-run_case 0 "a body edit is green on the contract alone" "body edit" \
-  "${BASE[@]}" EDITED_ONLY=true FAST_RESULT=skipped SHARD_RESULT=skipped \
-  RATCHET_RESULT=skipped GOVERNANCE_RESULT=skipped LEAN_RESULT=skipped
-run_case 1 "a body edit whose contract broke is red" "pr-contract" \
-  "${BASE[@]}" EDITED_ONLY=true PR_CONTRACT_RESULT=failure FAST_RESULT=skipped \
-  SHARD_RESULT=skipped RATCHET_RESULT=skipped GOVERNANCE_RESULT=skipped LEAN_RESULT=skipped
 run_case 0 "a superseded need cancelled is not a verdict" "" \
   "${BASE[@]}" RATCHET_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled
 

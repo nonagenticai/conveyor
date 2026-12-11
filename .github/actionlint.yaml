@@ -1,0 +1,6 @@
+self-hosted-runner:
+  labels:
+    - arc-amd64
+    - arc-small
+    - arc-medium
+    - arc-large

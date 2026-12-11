@@ -1,0 +1,6 @@
+ci-runner	install toolchain deps	2026-12-10T08:00:01.0000000Z Run sudo apt-get install -y libfoo-dev
+ci-runner	install toolchain deps	2026-12-10T08:00:02.0000000Z Reading package lists...
+ci-runner	install toolchain deps	2026-12-10T08:00:02.5000000Z Reading state information...
+ci-runner	install toolchain deps	2026-12-10T08:00:03.0000000Z E: Unable to locate package libfoo-dev
+ci-runner	install toolchain deps	2026-12-10T08:00:03.1000000Z E: Couldn't find any package by glob 'libfoo-dev'
+ci-runner	install toolchain deps	2026-12-10T08:00:03.9000000Z ##[error]Process completed with exit code 100.

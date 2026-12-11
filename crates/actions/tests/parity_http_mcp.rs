@@ -4056,6 +4056,8 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             // v1-outputs-1: a published output is rendered from its text body, so the success
             // sample publishes a text row; a bytes-backed row is refused at publish.
             let id = seed_document_history(pg, ctx).await;
+            // #2083: the publish transition reads an approved gate for exactly this document.
+            seed_publish_gate(pg, ctx, id).await;
             ctx.push(sample.name, id);
         }
         "documents.request_publish" => {
@@ -4818,6 +4820,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("service_endpoint.test", json!({}), None),
         plain("storyboards.branches", json!({}), None),
         plain("storyboards.diff", json!({}), None),
+        plain("storyboards.export", json!({}), None),
         plain("storyboards.fork", json!({}), None),
         plain("storyboards.merge", json!({}), None),
         plain("strategic_themes.create", json!({}), None),
@@ -11401,6 +11404,40 @@ async fn seed_site_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     .await
     .expect("seed a page");
     id
+}
+
+/// The approved `documents.publish` gate the sample's transition reads (#2083): the gate is for
+/// exactly this document (`meta.target = "document/<id>"`) and carries one approving decision by
+/// the fixture's second principal, so the admin who publishes is not the approver.
+///
+/// This fixture does not run `support::seed` (its tenant is built by hand), so the gate is
+/// written here rather than through the shared helper.
+async fn seed_publish_gate(pg: &support::Pg, ctx: &Ctx, document: Uuid) {
+    let gate = Uuid::now_v7();
+    scoped(pg, ctx, async |conn| {
+        sqlx::query(
+            "INSERT INTO approval (id, tenant_id, gate, kind, status, required_decisions, meta)
+             VALUES ($1, $2, 'documents.publish', 'gate', 'approved', 1, $3)",
+        )
+        .bind(gate)
+        .bind(ctx.tenant_id)
+        .bind(json!({"target": format!("document/{document}")}))
+        .execute(&mut *conn)
+        .await
+        .expect("seed the publish gate");
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+             VALUES ($1, $2, $3, 'approve', 'human')",
+        )
+        .bind(ctx.tenant_id)
+        .bind(gate)
+        .bind(ctx.bob_user)
+        .execute(&mut *conn)
+        .await
+        .expect("seed the approving decision");
+    })
+    .await;
 }
 
 /// A text output at version 1 plus its `created` revision: the history samples' fixture.

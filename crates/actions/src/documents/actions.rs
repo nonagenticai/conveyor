@@ -525,7 +525,9 @@ pub struct DocumentComposeIn {
     /// from here).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
-    /// Whether the public snapshot may carry this output. Default false; only an admin may set it.
+    /// Whether the public snapshot may carry this output. Refused when true
+    /// (`publish_requires_gate`): creation is never publication — compose a draft, request
+    /// publish, and publish under the approved `documents.publish` decision.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub publishable: Option<bool>,
     /// Free metadata, merged beside the server-owned content facts.
@@ -536,7 +538,9 @@ pub struct DocumentComposeIn {
 /// Compose one text output — no object store involved.
 ///
 /// A text output is a `document` row with `body` set and `object_key` null. The body is capped at
-/// 256 KiB and the row starts unpublished: existence is not publication.
+/// 256 KiB and the row starts unpublished: existence is not publication. A compose that asks for
+/// `publishable: true` is refused with `publish_requires_gate`; only `documents.publish` moves a
+/// row into the public window, under the approving decision it records.
 #[crate::action(
     name = "documents.compose",
     version = 1,
@@ -603,22 +607,20 @@ async fn documents_compose(
             "a generated draft is applied through ladder.apply_draft with an accepted decision",
         ));
     }
-    // Existence is not publication, and publication is an admin decision. A member composes a
-    // draft and asks; the publish action is the only way into the public window.
-    if input.publishable == Some(true) && !can_publish(&ctx) {
+    // #2083: creation is never publication. A composed row enters as a draft; only
+    // `documents.publish` moves a row into the public window, under an approving decision. A
+    // compose that asks for public at creation is told the governed path by name — refusing it
+    // here is what guarantees no row is ever created public by composing.
+    if input.publishable == Some(true) {
         return Err(ActionError::new(
-            403,
-            "publish_forbidden",
-            "only an admin may publish an output; save it as a draft and request publish",
+            409,
+            "publish_requires_gate",
+            "documents.compose: create the output as a draft, request publish, and publish under \
+             the approved `documents.publish` decision",
         ));
     }
     let category = store::document::normalize_slot(input.category.clone(), None);
     let category = canonical_category_slot(category)?;
-    // The CLI's bulk path can create an output already public. Publication is one gate whichever
-    // action sets the bit, so the template check covers compose as well as `documents.publish`.
-    if input.publishable == Some(true) {
-        super::require_complete(category.as_deref(), Some(input.body.as_str()))?;
-    }
     let unit = store::document::normalize_slot(input.unit.clone(), None);
     let project_id = match (input.project_id, input.card_id) {
         (Some(project), Some(card)) => {
@@ -646,6 +648,11 @@ async fn documents_compose(
         Some(value) if value.is_object() => value,
         Some(_) => return Err(invalid("meta", "invalid_value", "must be an object")),
     };
+    // Server-owned provenance (#2083): `gate` is written by the publishing transition, never by
+    // the caller, so a composed row cannot claim a decision that never judged it.
+    if let Value::Object(map) = &mut meta {
+        map.remove("gate");
+    }
     meta["content_type"] = json!("text/markdown");
     meta["size_bytes"] = json!(input.body.len() as i64);
     meta["sha256"] = json!(content_hash);
@@ -680,7 +687,7 @@ async fn documents_compose(
         }
         meta["generated_by"] = Value::Object(generated_by);
     }
-    let mut created = store::document::create_document_tx(
+    let created = store::document::create_document_tx(
         &mut *tx,
         ctx.tenant,
         &NewDocument {
@@ -696,7 +703,9 @@ async fn documents_compose(
             body: Some(input.body),
             external_ref: None,
             meta,
-            publishable: input.publishable.unwrap_or(false),
+            // #2083: a composed row is always a draft; `documents.publish` is the one writer of
+            // the public bit, and it requires the approving decision.
+            publishable: false,
             category,
             unit,
             created_by: Some(ctx.actor_id),
@@ -705,21 +714,6 @@ async fn documents_compose(
     )
     .await
     .map_err(|error| document_error(error, action))?;
-    // A compose that asks for public is the same transition as `documents.publish`: the one
-    // publish writer stamps `published_at`/`published_by` before the revision snapshot, so the
-    // created version is recorded as published and the row enters the public window.
-    if input.publishable == Some(true) {
-        created = store::document::set_publishable_tx(
-            &mut *tx,
-            ctx.tenant,
-            created.id,
-            created.version,
-            true,
-            ctx.actor_id,
-        )
-        .await
-        .map_err(|error| document_error(error, action))?;
-    }
     store::document::write_document_revision_tx(
         &mut *tx,
         ctx.tenant,
@@ -737,18 +731,6 @@ async fn documents_compose(
         json!({"id": created.id, "version": created.version.get(), "text": true}),
     )
     .await?;
-    // A compose straight to public is also a publication; the audit stream must say so, exactly
-    // as `documents.publish` does.
-    if input.publishable == Some(true) {
-        emit_document_event(
-            &mut *tx,
-            &ctx,
-            DOCUMENT_PUBLISHED,
-            created.id,
-            json!({"id": created.id, "published_at": created.published_at}),
-        )
-        .await?;
-    }
     let etag = etag(created.version.get());
     Ok(
         HandlerOutput::created(document_out_with_names(&mut *tx, created, action).await?)
@@ -1127,6 +1109,12 @@ async fn documents_update(
     // update, so a body and a publish bit in the same call are checked together. This path shares
     // `documents.publish`'s content gate: a row with neither a body nor verifiable bytes must not
     // enter the public window through an update either.
+    //
+    // #2083: it also shares that action's decision gate. Moving a draft into public is the same
+    // transition as `documents.publish`, so it reads the same approved `documents.publish` gate
+    // for `document/<id>`, and the decision must have been opened at or after the row's current
+    // version (`updated_at`) — an edit after the approval makes the old decision stale.
+    let mut gate = None;
     if input.publishable == Some(true) && current.published_at.is_none() {
         super::require_public_content(
             body.as_deref().or(current.body.as_deref()),
@@ -1137,6 +1125,29 @@ async fn documents_update(
             category_final.as_deref(),
             body.as_deref().or(current.body.as_deref()),
         )?;
+        let target = format!("document/{}", input.id);
+        gate = Some(
+            store::approval::approved_for_target_tx(
+                &mut *tx,
+                ctx.tenant,
+                "documents.publish",
+                &target,
+                current.updated_at,
+            )
+            .await
+            .map_err(|error| crate::control::store_error(error, action))?
+            .ok_or_else(|| {
+                ActionError::new(
+                    409,
+                    "approval_required",
+                    format!(
+                        "documents.update: document {} has no completed approving decision; \
+                         an approved `documents.publish` gate for `{target}` is required",
+                        input.id
+                    ),
+                )
+            })?,
+        );
     }
     let unit_final = store::document::normalize_slot(input.unit.clone(), current.unit.clone());
     let meta = {
@@ -1151,7 +1162,12 @@ async fn documents_update(
                 // rewrite `content_type` chooses how the byte route serves the document (an
                 // accepted PDF re-labelled `text/html` is stored XSS at the app origin), and
                 // `size_bytes`/`sha256` would stop describing the content that was validated.
-                if matches!(key.as_str(), "content_type" | "size_bytes" | "sha256") {
+                // `gate` is the publish decision's provenance (#2083): the publishing transition
+                // writes it from the approval row, never from the caller.
+                if matches!(
+                    key.as_str(),
+                    "content_type" | "size_bytes" | "sha256" | "gate"
+                ) {
                     continue;
                 }
                 target.insert(key, value);
@@ -1163,6 +1179,11 @@ async fn documents_update(
             merged["sha256"] = json!(content_hash.clone().unwrap_or_default());
         }
         if let Value::Object(map) = &mut merged {
+            // The approving decision is merged into the row in this same UPDATE as the public
+            // bit, so the row cannot be public without naming the decision that put it there.
+            if let Some(gate) = gate {
+                map.insert("gate".to_owned(), json!(gate.to_string()));
+            }
             match &category_final {
                 Some(value) => {
                     map.insert("category".to_owned(), json!(value));
@@ -1180,7 +1201,12 @@ async fn documents_update(
                 }
             }
         }
-        if meta_changed || body.is_some() || input.category.is_some() || input.unit.is_some() {
+        if meta_changed
+            || body.is_some()
+            || input.category.is_some()
+            || input.unit.is_some()
+            || gate.is_some()
+        {
             Some(merged)
         } else {
             None
@@ -1371,6 +1397,11 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         }
         "application/json" => {
             std::str::from_utf8(bytes).is_ok() && serde_json::from_slice::<Value>(bytes).is_ok()
+        }
+        // XML has no signature, so the check is UTF-8 plus an opening tag — the same reasoning as
+        // the text types below, with the one structural tell every XML document has.
+        "application/xml" => {
+            std::str::from_utf8(bytes).is_ok_and(|text| text.trim_start().starts_with('<'))
         }
         "text/csv" | "text/markdown" | "text/plain" | "text/vtt" | "application/x-subrip" => {
             std::str::from_utf8(bytes).is_ok()

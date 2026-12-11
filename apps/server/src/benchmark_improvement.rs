@@ -26,6 +26,13 @@ use crate::worker::JobFailure;
 
 /// How often a live candidate is re-checked.
 const TICK: ChronoDuration = ChronoDuration::seconds(60);
+/// How many re-checks one candidate gets before the loop closes it (12 h at [`TICK`]).
+///
+/// Each tick enqueues the next job under a fresh key, so `max_attempts` bounds a delivery, not
+/// the chain: a run stuck `queued`/`running` — a dead producer the reaper has not yet failed —
+/// would otherwise be re-checked for ever (measured 2026-12-11: 281 improvement rows on one
+/// running candidate). A 50-case run legitimately takes hours, so the cap sits far above one.
+pub const MAX_TICKS: u32 = 720;
 /// The significance bar (S18 §10 Q3).
 const ALPHA: f64 = 0.05;
 
@@ -38,6 +45,9 @@ const ALPHA: f64 = 0.05;
 struct Payload {
     run_id: Uuid,
     baseline_run_id: Uuid,
+    /// How many times this chain has looked at the candidate; absent is the start (0).
+    #[serde(default)]
+    tick: u32,
 }
 
 /// The subset of `benchmark_runs.get`'s output the loop decides on.
@@ -75,8 +85,20 @@ pub async fn run(
         "succeeded" | "failed" | "cancelled"
     ) {
         // Still measuring: schedule the next look. The key carries the tick so this job's own
-        // `running` row does not swallow the next one.
-        return enqueue_tick(pool, tenant, run_id, baseline_run_id).await;
+        // `running` row does not swallow the next one. The chain is bounded: a candidate that
+        // never reaches a terminal status is closed inconclusive rather than checked for ever.
+        if payload.tick >= MAX_TICKS {
+            let note = format!(
+                "the candidate run {} was still {} after {} checks ({:.0} h); the chain stopped \
+                 without a comparison",
+                run_id,
+                candidate.status,
+                MAX_TICKS,
+                TICK.num_seconds() as f64 * f64::from(MAX_TICKS) / 3600.0,
+            );
+            return record(pool, tenant, run_id, baseline_run_id, "inconclusive", &note).await;
+        }
+        return enqueue_tick(pool, tenant, run_id, baseline_run_id, payload.tick + 1).await;
     }
 
     // A run that never measured anything has nothing to keep or revert.
@@ -170,6 +192,7 @@ async fn enqueue_tick(
     tenant: TenantId,
     run_id: Uuid,
     baseline_run_id: Uuid,
+    tick: u32,
 ) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant)
         .await
@@ -182,7 +205,7 @@ async fn enqueue_tick(
             "benchmark:improvement:{run_id}:{}",
             Utc::now().timestamp_millis()
         ),
-        json!({"run_id": run_id, "baseline_run_id": baseline_run_id}),
+        json!({"run_id": run_id, "baseline_run_id": baseline_run_id, "tick": tick}),
         Some(Utc::now() + TICK),
         3,
     )

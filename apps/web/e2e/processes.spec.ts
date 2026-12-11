@@ -30,7 +30,7 @@ type ProcessView = {
   steps: StepView[];
 };
 
-test("@verify=D1.process.1 a process is authored, refuses a bad publish, is fixed, published and run", async ({
+test("@verify=D1.process.1 @verify=UI.2 [four-state][happy][refusal] a process is authored, refuses a bad publish, is fixed, published and run", async ({
   page,
   request,
 }) => {
@@ -175,7 +175,7 @@ test("a seeded process shows its steps' kinds and the SOP each is judged against
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
-test("an empty tenant says so and offers the create form", async ({ page }) => {
+test("[four-state][empty] an empty tenant says so and offers the create form", async ({ page }) => {
   // fr-test is a member of `execution` and `kata`: real tenants with the catalogue but no
   // process catalogue. The shell defaults to the first membership, so the register is empty.
   await as(page, "fr-test");
@@ -186,7 +186,7 @@ test("an empty tenant says so and offers the create form", async ({ page }) => {
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
-test("a process id from nowhere is a 404 panel, not a blank page", async ({ page }) => {
+test("[four-state][error] a process id from nowhere is a 404 panel, not a blank page", async ({ page }) => {
   await page.goto("/build/processes/00000000-0000-0000-0000-000000000000");
   await expect(page.getByRole("heading", { name: "That did not load" })).toBeVisible();
   await expect(page.locator(".problem")).toContainText("not found");

@@ -363,6 +363,16 @@ pub struct TraceLinkOut {
 
 /// `trace_links.view` — exactly one root: a requirement's asset or a run.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("oneOf" = [
+    {
+        "required": ["requirement_id"],
+        "properties": {"run_id": {"type": "null"}}
+    },
+    {
+        "required": ["run_id"],
+        "properties": {"requirement_id": {"type": "null"}}
+    }
+]))]
 pub struct TraceViewIn {
     /// The requirement (`governed_asset`) to read the chain from.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -937,6 +937,16 @@ pub struct RegisterUpdateIn {
 
 /// `registers.list`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("oneOf" = [
+    {
+        "required": ["project_id"],
+        "properties": {"programme_id": {"type": "null"}}
+    },
+    {
+        "required": ["programme_id"],
+        "properties": {"project_id": {"type": "null"}}
+    }
+]))]
 pub struct RegisterListIn {
     /// The project whose register is read; exactly one of this and `programme_id` is set.
     #[serde(default)]
@@ -1621,6 +1631,10 @@ pub struct BenefitMeasurementOut {
 
 /// `benefits.measurement_list`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("anyOf" = [
+    {"required": ["benefit_id"]},
+    {"required": ["programme_id"]}
+]))]
 pub struct BenefitMeasurementListIn {
     /// The benefit whose readings are read; a programme read may narrow to one benefit.
     pub benefit_id: Option<Uuid>,

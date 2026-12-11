@@ -807,6 +807,75 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
     return "UNPROVEN", f"unclassified status {status}"
 
 
+# The authors a governance output may not carry: a test identity is not a person behind a gate.
+TEST_IDENTITY_AUTHORS = {"conveyor-e2e", "FR Test"}
+
+
+def classify_output_gate(
+    gate: str | None, resolved: bool | None, author: str | None
+) -> tuple[str | None, str | None]:
+    """The verdict a published output earns from its gate and its author.
+
+    `(None, None)` means the caller keeps its own handling (no gate and no test author).
+    `resolved` is None when the run carried no bearer and could not check the approval.
+    """
+    if author in TEST_IDENTITY_AUTHORS:
+        return "FALSE", f"a test identity ({author}) authors a governance output"
+    if gate is None:
+        return None, None
+    if resolved is None:
+        return "UNPROVEN", "gate recorded; the run did not resolve it (no bearer)"
+    if resolved:
+        return "PROVEN", "the gate names a recorded approval"
+    return "FALSE", f"the gate {gate} names no approval"
+
+
+def approvals_list_body(cursor: str | None = None) -> dict:
+    """The `approvals.list` input: `PageIn` is flattened into `ApprovalListIn`, so the page
+    fields are top-level. A nested `{"page": …}` envelope is not in the action's schema.
+    """
+    body: dict = {"limit": 200}
+    if cursor:
+        body["cursor"] = cursor
+    return body
+
+
+def approval_ids(token: str, base: str, tenant: str | None) -> set[str] | None:
+    """Every approval id `approvals.list` serves, or None when the run cannot see them all.
+
+    Soundness over reach: a partial page set would report a recorded gate as FALSE, so any
+    failed page or an exhausted page budget returns None and the rows stay UNPROVEN.
+    """
+    ids: set[str] = set()
+    cursor: str | None = None
+    for _ in range(50):  # 50 x 200 rows is far beyond the estate's approval population
+        body = approvals_list_body(cursor)
+        status, payload = http(
+            "POST",
+            f"{base}/api/actions/approvals.list/invocations",
+            token,
+            {"input": body},
+            tenant=tenant,
+        )
+        if status != 200:
+            return None
+        try:
+            document = json.loads(payload)
+        except json.JSONDecodeError:
+            return None
+        data = document.get("data", document) if isinstance(document, dict) else None
+        if not isinstance(data, dict):
+            return None
+        items = data.get("items")
+        if not isinstance(items, list):
+            return None
+        ids.update(item["id"] for item in items if isinstance(item, dict) and item.get("id"))
+        cursor = data.get("next_cursor")
+        if not cursor:
+            return ids
+    return None
+
+
 def jwt_expiry(token: str) -> dt.datetime | None:
     """The `exp` claim of a Keycloak access token, or None when it is opaque."""
     import base64
@@ -914,7 +983,13 @@ def fetch(url: str) -> tuple[int, bytes]:
         return 0, b""
 
 
-def probe_outputs(ledger: dict, base: str, limit: int | None) -> tuple[int, dict]:
+def probe_outputs(
+    ledger: dict,
+    base: str,
+    limit: int | None,
+    token: str | None = None,
+    tenant: str | None = None,
+) -> tuple[int, dict]:
     status, payload = fetch(f"{base}/design/docs/outputs.js")
     if status != 200:
         raise ClaimError(f"outputs index {base}/design/docs/outputs.js answered {status}")
@@ -925,6 +1000,7 @@ def probe_outputs(ledger: dict, base: str, limit: int | None) -> tuple[int, dict
     rows = [row for row in ledger["rows"] if row["kind"] == "output"]
     if limit is not None:
         rows = rows[:limit]
+    known_approvals = approval_ids(token, base, tenant) if token else None
 
     def page_of(path: str) -> tuple[int, bytes]:
         code, page = fetch(f"{base}/design/{path}")
@@ -957,18 +1033,20 @@ def probe_outputs(ledger: dict, base: str, limit: int | None) -> tuple[int, dict
             # A 5xx or a transport failure is the upstream's, not the claim's: the output is not
             # disproved by an outage, so it stays unproven with the status recorded.
             return row, page_status, "UNPROVEN", f"the page answered {page_status}; the claim is not disproved", detail
-        if gate is None:
-            return row, page_status, "UNPROVEN", (
-                "published with no recorded gate"
-                + ("; a template skeleton is present" if skeleton else "")
-            ), detail
+        resolved = None if known_approvals is None else gate in known_approvals
+        detail["gate_resolved"] = resolved
+        # A test-identity author or a gate that names no approval is a contradiction the row
+        # carries; a gate that resolves to a recorded approval is the PROVEN evidence.
+        verdict, reason = classify_output_gate(gate, resolved, item.get("author"))
+        if verdict == "FALSE":
+            return row, page_status, verdict, reason, detail
         if skeleton:
             return row, page_status, "UNPROVEN", (
                 "the page still carries the template skeleton sentence"
             ), detail
-        return row, page_status, "UNPROVEN", (
-            "gate recorded; the assertion is not yet mapped to a PROVEN claim"
-        ), detail
+        if verdict is not None:
+            return row, page_status, verdict, reason, detail
+        return row, page_status, "UNPROVEN", "published with no recorded gate", detail
 
     failures = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
@@ -981,7 +1059,7 @@ def probe_outputs(ledger: dict, base: str, limit: int | None) -> tuple[int, dict
                 "recorded_at": iso_now(),
                 "detail": detail,
             }
-            if verdict == "MISSING":
+            if verdict in ("MISSING", "FALSE"):
                 failures += 1
     return failures, {"outputs": len(index.get("outputs", [])), "probed": len(rows)}
 
@@ -1456,6 +1534,29 @@ def self_test() -> None:
     assert index["outputs"][0]["id"] == "1", index
     assert parse_outputs("// placeholder\n") is None
 
+    assert classify_output_gate("ap-1", True, "georgiedekker") == (
+        "PROVEN",
+        "the gate names a recorded approval",
+    )
+    gate_verdict, gate_reason = classify_output_gate("ap-x", False, "georgiedekker")
+    assert gate_verdict == "FALSE", gate_verdict
+    assert "ap-x" in gate_reason and "names no approval" in gate_reason, gate_reason
+    author_verdict, author_reason = classify_output_gate("ap-1", True, "conveyor-e2e")
+    assert author_verdict == "FALSE" and "test identity" in author_reason, author_reason
+    assert classify_output_gate(None, None, "georgiedekker") == (None, None)
+    assert classify_output_gate("ap-1", None, "georgiedekker")[0] == "UNPROVEN"
+
+    # `approvals.list` flattens PageIn (crates/actions/src/control/views.rs): the first page's
+    # input is exactly {"limit": 200} and the next page carries `cursor` at the same level. A
+    # nested {"page": …} envelope is not in the schema, so the call ignores paging and the gates
+    # never resolve — every recorded gate would read UNPROVEN and the FALSE contradiction never
+    # fires. Assert the exact flat shape the client sends.
+    assert approvals_list_body() == {"limit": 200}, approvals_list_body()
+    assert approvals_list_body("cursor-2") == {"limit": 200, "cursor": "cursor-2"}, approvals_list_body("cursor-2")
+    print(
+        "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
+        "the output gate rules and the approvals page envelope"
+    )
     # The project receipt rule: a green receipt inside the window proves; red, checkless,
     # mismatched and expired receipts are refused with their own reason.
     green_receipt = {
@@ -1632,6 +1733,57 @@ def record_receipts(ledger: dict, run_id: str | None, revision: str | None) -> l
     if not receipted:
         raise ClaimError("no command-bearing project row to receipt; run --build first")
     return receipted
+def claim_check(claim_id: str) -> None:
+    """Check one release/live-proof claim against its recorded receipts (#2094 REL.1, REL.3)."""
+    import os
+    import subprocess
+
+    receipts = ROOT / "docs" / "evidence"
+
+    def need_live(message: str, command: str) -> None:
+        print(f"claims: {claim_id} NEEDS-LIVE — {message}", file=sys.stderr)
+        print(f"claims:   {command}", file=sys.stderr)
+        sys.exit(1)
+
+    if claim_id == "REL.1":
+        receipt = receipts / "v4-release-receipt.json"
+        validator = ROOT / "scripts" / "release-receipt.py"
+        cmd = [sys.executable, "-I", str(validator), "check", "--receipt", str(receipt)]
+        deployed = os.environ.get("CONVEYOR_DEPLOYED_SHA", "").strip()
+        if deployed:
+            cmd += ["--deployed", deployed]
+        result = subprocess.run(cmd)
+        if result.returncode != 0:
+            sys.exit(result.returncode)
+        bound = "against the deployed revision" if deployed else "shape only; set CONVEYOR_DEPLOYED_SHA to bind the live revision"
+        print(f"claims: REL.1 — the V4 receipt validates ({bound})")
+        return
+
+    # @verify=REL.3 — the licence-gated model leg and router-plus-laya leg, each read from its
+    # recorded receipt; absent legs refuse as NEEDS-LIVE rather than passing on shape.
+    if claim_id == "REL.3":
+        legs = {
+            "model": receipts / "rel3-model-leg.json",
+            "router-laya": receipts / "rel3-router-laya-leg.json",
+        }
+        for name, path in legs.items():
+            if not path.exists():
+                need_live(
+                    f"the {name} leg has no recorded run receipt",
+                    "run the owner-approved scratch-tenant chain (#2084) and record "
+                    + str(path.relative_to(ROOT)),
+                )
+            try:
+                leg = json.loads(path.read_text())
+            except json.JSONDecodeError as error:
+                raise ClaimError(f"{path.relative_to(ROOT)} is not JSON: {error}")
+            for field in ("request", "provider_response", "token_tenant"):
+                if not leg.get(field):
+                    raise ClaimError(f"{path.relative_to(ROOT)} does not record {field}")
+        print("claims: REL.3 — both licence-gated legs recorded (request, provider response, token tenant)")
+        return
+
+    raise ClaimError(f"unknown claim {claim_id!r}; known: REL.1, REL.3")
 
 
 def main() -> None:
@@ -1691,7 +1843,16 @@ def main() -> None:
     parser.add_argument("--outputs-file", type=pathlib.Path, help="an offline outputs index")
     parser.add_argument("--limit", type=int, help="cap the rows a live probe touches")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument(
+        "--claim",
+        metavar="ID",
+        help="check one release/live-proof claim (REL.1, REL.3) against its recorded receipts",
+    )
     args = parser.parse_args()
+
+    if args.claim:
+        claim_check(args.claim)
+        return
 
     if args.self_test:
         self_test()
@@ -1759,7 +1920,14 @@ def main() -> None:
         return
 
     if args.outputs and args.live:
-        failures, detail = probe_outputs(ledger, args.base_url, args.limit)
+        token = (
+            bearer(args.token_file)
+            if args.token_file and args.token_file.exists()
+            else None
+        )
+        failures, detail = probe_outputs(
+            ledger, args.base_url, args.limit, token, args.tenant
+        )
         write_ledger(ledger)
         print(f"claims: outputs probe {detail}; {failures} failures")
         return
