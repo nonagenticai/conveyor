@@ -62,6 +62,6 @@ ok "the four S21 evidence receipts exist"
 
 # ── the live card read needs the operator's bearer ───────────────────────────────────────────
 printf 'NEEDS-LIVE: the S21 delivery card read (the marker returned from the deployed API) runs under the operator bearer:\n'
-printf '  CONVEYOR_SSH_KEY=$HOME/.ssh/strato-vps CONVEYOR_HOST=admin@100.81.177.99 scripts/ops-live-proof.sh receipt\n'
+printf '  CONVEYOR_SSH_KEY=$HOME/.ssh/test-key CONVEYOR_HOST=ci@example.invalid scripts/ops-live-proof.sh receipt\n'
 
 printf '\nlicence-gated proofs: pass (tree; live card read NEEDS-LIVE)\n'
