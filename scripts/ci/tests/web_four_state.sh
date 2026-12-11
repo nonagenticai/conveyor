@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # web_four_state.sh — every destination spec names all four states. @verify=UI.5
+# @verify=DEBT.5 — the Procedures destination joins the four-state set (#2284).
 #
 # A destination is covered only when its Playwright spec asserts the empty, error, happy and one
 # refusal state. The convention is literal and machine-readable: each state's test title carries

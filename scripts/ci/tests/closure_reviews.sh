@@ -13,6 +13,12 @@
 # with an open item fails, and a listed key whose review is now clean must leave the list.
 # @verify=CLOSURE-RECERT.1
 # @verify=closure.1
+# #2284: the delivered reopen-debt closures (S05, S06, S18, S19, T18) and the shrunken debt list.
+# @verify=DEBT.1
+# @verify=DEBT.2
+# @verify=DEBT.3
+# @verify=DEBT.4
+# @verify=DEBT.6
 set -euo pipefail
 
 dir=docs/evidence/standards-authoring/closure-review
