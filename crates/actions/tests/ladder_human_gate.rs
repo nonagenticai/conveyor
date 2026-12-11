@@ -562,7 +562,13 @@ async fn only_a_human_draft_apply_decision_can_gate_a_draft() {
     let nocard = fx
         .invoke(
             "ladder.record",
-            human_record_for(None, None, Some(DRAFT_APPLY_GATE), approved, DRAFT_APPLY_GATE),
+            human_record_for(
+                None,
+                None,
+                Some(DRAFT_APPLY_GATE),
+                approved,
+                DRAFT_APPLY_GATE,
+            ),
             "user",
         )
         .await
