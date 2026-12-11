@@ -96,12 +96,14 @@ test("an unpriced row is marked", async ({ page, request }) => {
   await page.goto("/portfolio");
   // The row carries its project id, so the assertion cannot drift to another project with a
   // similar title.
-  const row = page.locator(`tr[data-project-id="${fixture.projectId}"]`);
-  await expect(row.getByText("—*")).toBeVisible();
+  // The project appears in more than one table (L1 and the capacity tab); each row carries the
+  // marker, so the first is the assertion and strict mode is not our invariant.
+  const row = page.locator(`tr[data-project-id="${fixture.projectId}"]`).first();
+  await expect(row.getByText("—*").first()).toBeVisible();
   // The project can already have unpriced calls from the board's start-process jobs; the honest
   // note is either "no priced call" (zero calls) or "N unpriced". The invariant is the marker
   // and the absence of a dollar figure.
-  await expect(row.getByText(/no priced call|\d+ unpriced/)).toBeVisible();
+  await expect(row.getByText(/no priced call|\d+ unpriced/).first()).toBeVisible();
   await expect(row.getByText("$0")).toHaveCount(0);
 });
 
@@ -348,12 +350,29 @@ test("@verify=UI.9 [tab] the capacity tab renders live values and no fixture mar
     nodeTitle,
   );
 
+  // The in-flight column carries the server's own project status (`portfolio.in_flight`), not a
+  // phrase the screen invents: compare the cell with the live read. A project outside the
+  // in-flight set is "not in flight".
+  const projects = await request.get("/api/projects?limit=200", { headers: authFor() });
+  expect(projects.ok()).toBe(true);
+  const document = (await projects.json()) as { items: { id: string; key: string }[] };
+  const live = document.items.find((project) => project.id === projectId);
+  expect(live, "the fixture project is in the live projects read").toBeTruthy();
+  const inFlight = await invoke<{ items: { key: string; status: string }[] }>(
+    request,
+    "portfolio.in_flight",
+    {},
+  );
+  const entry = inFlight.items.find((item) => item.key === live!.key);
+  const expectedStatus = entry ? entry.status : "not in flight";
+
   await page.goto("/portfolio");
   const table = page.getByTestId("portfolio-capacity");
   const row = table.locator(`tr[data-project-id="${projectId}"]`);
   await expect(row).toBeVisible();
   // One open, un-carded deliverable: the same live read the WSJF tab ranks.
   await expect(row).toContainText("1");
-  await expect(row).toContainText(/not in flight|in flight/);
+  // Column 3 is In flight; its text is exactly the live status.
+  await expect(row.locator("td").nth(2)).toHaveText(expectedStatus);
   await expect(page.locator("[data-fixture]")).toHaveCount(0);
 });

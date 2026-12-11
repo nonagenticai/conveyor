@@ -32,7 +32,9 @@ test("the shell shows the seven nav groups and the permitted destinations", asyn
 
 // #2095 UI.13 — every T18 destination is reachable from the shell's own nav, not only by URL.
 // The link's href is the assertion: a destination that exists as a route but is missing from the
-// sidebar is unreachable for a signed-in member.
+// sidebar is unreachable for a signed-in member. Reachability is at least one link: the nav
+// deliberately lists Organisation, Procedures, Authoring and Improve in two groups, and the
+// sidebar renders after the manifest resolves, so the first visible link is the assertion.
 test("@verify=UI.13 every T18 destination is reachable from the shell", async ({ page }) => {
   await page.goto("/");
   const destinations = [
@@ -46,9 +48,9 @@ test("@verify=UI.13 every T18 destination is reachable from the shell", async ({
   ];
   for (const href of destinations) {
     await expect(
-      page.locator(`.sidebar a[href="${href}"]`),
+      page.locator(`.sidebar a[href="${href}"]`).first(),
       `${href} is in the shell nav`,
-    ).toHaveCount(1);
+    ).toBeVisible();
   }
 });
 
