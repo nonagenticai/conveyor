@@ -351,4 +351,70 @@ mod tests {
 
         assert!(submit("unmodelled.action", &json!({})).is_err());
     }
+
+    /// The signed-out demo's contract with the catalog: every row a prospect route draws must
+    /// carry every column key the catalog names for its read (a missing key renders a blank
+    /// cell while the table still "works").
+    #[test]
+    fn every_prospect_route_row_carries_its_catalog_columns() {
+        fn has_key(row: &Value, key: &str) -> bool {
+            let mut cursor = row;
+            for part in key.split('.') {
+                match cursor.get(part) {
+                    Some(next) => cursor = next,
+                    None => return false,
+                }
+            }
+            true
+        }
+        let screens = crate::destinations::screens::load();
+        let prospect = [
+            "/",
+            "/portfolio",
+            "/programme",
+            "/boards",
+            "/jobs",
+            "/documents",
+            "/decisions",
+            "/approvals",
+            "/agents",
+            "/runs",
+        ];
+        for path in prospect {
+            let spec = screens
+                .iter()
+                .find(|screen| screen.path == path)
+                .unwrap_or_else(|| panic!("no catalog row for {path}"));
+            for read in spec.read_specs() {
+                if read.columns.is_empty() {
+                    continue;
+                }
+                let label = if read.is_action() {
+                    read.action.clone()
+                } else {
+                    read.get.clone().unwrap_or_default()
+                };
+                let value = if read.is_action() {
+                    read_output(&read.action)
+                } else {
+                    read.get.as_deref().and_then(read_get)
+                }
+                .unwrap_or_else(|| panic!("{path}: no demo data for {label}"));
+                let items = value
+                    .get("items")
+                    .and_then(Value::as_array)
+                    .unwrap_or_else(|| panic!("{path}: no items for {label}"));
+                assert!(!items.is_empty(), "{path}: empty rows for {label}");
+                for row in items {
+                    for column in &read.columns {
+                        assert!(
+                            has_key(row, &column.key),
+                            "{path} {label}: row missing `{}`: {row}",
+                            column.key
+                        );
+                    }
+                }
+            }
+        }
+    }
 }

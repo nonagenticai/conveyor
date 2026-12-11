@@ -39,7 +39,7 @@ jobs **native success · wasm success · e2e success**.
 | Scenario | Result |
 |---|---|
 | DEMO.1 | PASS 53.2 s — `/jobs` signed out: three ready demo reads with rows, the demo label and CTA, zero `/api` |
-| DEMO.2 | PASS 5.9 min — all ten prospect routes settle ready with rows, every catalog column key present (fixture check is native) |
+| DEMO.2 | PASS 5.9 min — all ten prospect routes settle ready with rows, every catalog column key present (native test `every_prospect_route_row_carries_its_catalog_columns`) |
 | DEMO.3 | PASS 3.2 min — `job_releases.publish` round-trips in memory (one new row), zero `/api` |
 | DEMO.4 | PASS 55.2 s — an unmodelled write refuses with the demo's own sentence, zero `/api` |
 | DEMO.5 | PASS 3.0 min — the label and CTA on three routes; signing in leaves the demo |

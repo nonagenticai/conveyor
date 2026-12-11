@@ -581,7 +581,7 @@ fn describe_write(write: WriteSpec, generation: u64) {
             form.describe = DescribeStatus::Ready;
         } else {
             form.describe =
-                DescribeStatus::Failed("the demo does not model this action".to_string());
+                DescribeStatus::Failed("The demo does not model this action.".to_string());
         }
         with(|state| {
             state.write = Some(form);
@@ -904,6 +904,10 @@ fn set_board_outcome(outcome: Option<String>) {
 
 /// Moves the card of the open move action into `lane_id`.
 pub fn board_pick_lane(lane_id: &str) {
+    if is_demo() {
+        set_board_outcome(Some("The demo does not model this action.".to_string()));
+        return;
+    }
     let Some((board, input)) = with(|state| {
         let board = state.board.clone()?;
         let target = board.move_to.clone()?;
@@ -1214,6 +1218,10 @@ pub fn download_outcome() -> Option<String> {
 /// refusal body are needed here: the browser is handed the blob, the destination never plays it
 /// inline (the Bevy pin enables neither audio nor a video decoder).
 pub fn download_artefact(index: usize) {
+    if is_demo() {
+        set_download_outcome(Some("the demo has no artefacts".to_string()));
+        return;
+    }
     let Some((job_id, name)) = with(|state| {
         let artefacts = state.artefacts.as_ref()?;
         let ArtefactsStatus::Ready(rows) = &artefacts.status else {
