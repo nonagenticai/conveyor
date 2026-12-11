@@ -83,6 +83,9 @@ DATA=(
   "bash scripts/ci/tests/prepush_actionlint.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
   "bash scripts/ci/tests/acceptance_pages.sh"
+  # #1 instrument defect (measured 2026-12-10, main 75fd451e): a duplicate context is judged on
+  # its latest run, so the merge-queue run's successes cannot mask the later push run's reds.
+  "bash scripts/ci/tests/acceptance_contexts.sh"
   # #1939: the queue gate's disk budget — the floor and account at the gate boundary, and
   # check 2b's cache-compatible whole-workspace nextest build filtered to the affected packages.
   "bash scripts/ci/tests/merge_gate_budget.sh"
@@ -255,6 +258,9 @@ DATA=(
   # #1780: the ten record-only closures' reviews are on main, titled and carrying their open
   # items — a closure whose review loses them is not terminal.
   "bash scripts/ci/tests/closure_reviews.sh"
+  # #2150: the T0 project brief carries the output standard's eight headings, its cited paths
+  # resolve, and its committed live receipt shows the published row and the live output page.
+  "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4

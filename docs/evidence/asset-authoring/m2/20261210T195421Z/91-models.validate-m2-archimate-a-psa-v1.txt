@@ -1,0 +1,3 @@
+# Validate M2 — Solution concept (A / PSA)
+
+Action `models.validate` for model 01a26185-6a85-7c25-a82d-615ec6c79e4d.

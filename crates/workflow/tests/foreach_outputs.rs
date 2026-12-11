@@ -44,6 +44,7 @@ fn ctx() -> TemplateCtx {
         board: json!({}),
         process: json!({"key": "wf", "version": 1}),
         loops: json!({}),
+        nodes: serde_json::json!({}),
         position: 1,
     }
 }
@@ -135,6 +136,22 @@ fn collected_outputs_are_one_entry_per_iteration_in_order() {
             ]
             .as_slice()
         )
+    );
+
+    // A body node is addressed through `loops.<id>.outputs`, never by `nodes.<id>`: the final
+    // iteration's row is not reset, so the exclusion must be structural, not a reset side effect.
+    let nodes = replayed.completed_outputs();
+    assert!(
+        nodes.get("B1").is_none(),
+        "a body node is not addressable by id: {nodes}"
+    );
+    assert!(
+        nodes.get("B2").is_none(),
+        "a body node is not addressable by id: {nodes}"
+    );
+    assert!(
+        nodes.get("L").is_some(),
+        "the loop node is a completed non-body node"
     );
 }
 
@@ -233,4 +250,55 @@ fn a_branching_body_collects_the_arm_it_actually_took() {
     );
     let replayed = Engine::resume(&definition, &rows).expect("the trace replays");
     assert_eq!(replayed.loop_outputs("L"), engine.loop_outputs("L"));
+}
+
+/// A condition-entered loop: the loop's only entry is a true edge from a condition, and the
+/// body→loop back-edge must not count as an entry condition. Without that exclusion the body is
+/// Pending, the loop's inbound is never decided, and the loop can never become ready
+/// (conveyor#1979, R07).
+#[test]
+fn a_condition_entered_loop_becomes_ready() {
+    let definition = definition(json!({
+        "schema": 1,
+        "nodes": [
+            {"id": "C", "kind": "condition",
+             "predicate": {"op": "eq", "left": "{{run.inputs.go}}", "right": true}},
+            {"id": "L", "kind": "loop", "items": "{{run.inputs.items}}", "max_iterations": 3},
+            {"id": "B", "kind": "action", "action": "cards.claim",
+             "input_template": {"which": "{{loops.L.item}}"}}
+        ],
+        "edges": [
+            {"from": "C", "to": "L", "when": "true"},
+            {"from": "L", "to": "B", "when": "each"},
+            {"from": "B", "to": "L"}
+        ]
+    }));
+    let mut ctx = ctx();
+    ctx.run["inputs"]["go"] = json!(true);
+    let mut engine = Engine::new(&definition).expect("starts");
+    let mut rows: Vec<RecordedStep> = Vec::new();
+
+    let positions = Positions::new(&rows);
+    let plan =
+        conveyor_workflow::scheduler::plan(&definition, &mut engine, Uuid::nil(), &ctx, &positions)
+            .expect("plans");
+    match plan {
+        Plan::Recorded(row) => {
+            assert_eq!(row.node_id, "C");
+            rows.push(row);
+        }
+        other => panic!("expected the condition row, got {other:?}"),
+    }
+
+    let positions = Positions::new(&rows);
+    let plan =
+        conveyor_workflow::scheduler::plan(&definition, &mut engine, Uuid::nil(), &ctx, &positions)
+            .expect("plans");
+    match plan {
+        Plan::Recorded(row) => {
+            assert_eq!(row.node_id, "L", "the condition-entered loop is ready");
+            assert_eq!(row.output["items"], json!(2));
+        }
+        other => panic!("expected the loop row, got {other:?}"),
+    }
 }
