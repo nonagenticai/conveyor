@@ -580,3 +580,33 @@ pub fn Improvement() -> impl IntoView {
         </section>
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// @verify=S18COV.7 — the row renders the declared metric and never shows a significant p as
+    /// 0.000; the browser e2e proves the same against the API.
+    #[test]
+    fn the_all_cases_cell_names_the_metric_and_a_small_p_is_never_zero() {
+        let all = AllCases {
+            a_resolved: 8,
+            b_resolved: 2,
+            both: 2,
+            neither: 0,
+            a_only: 6,
+            b_only: 0,
+            discordant: 6,
+            p_value: Some(0.03125),
+            cases: 8,
+            excluded: 0,
+        };
+        assert_eq!(
+            all_cases_cell(&all),
+            "all-cases 8/8 vs 2/8 · a-only 6 · b-only 0 · p 0.031"
+        );
+        assert_eq!(fmt_p(3.8e-6), "3.8e-6");
+        assert_ne!(fmt_p(3.8e-6), "0.000");
+        assert_eq!(fmt_p(0.03125), "0.031");
+    }
+}
