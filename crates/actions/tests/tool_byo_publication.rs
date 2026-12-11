@@ -80,7 +80,7 @@ async fn a_byo_toolkit_publishes_or_is_waived() {
     for attempt in 0..=reviewers.len() {
         let (status, body) = running
             .invoke(
-                "tool_authoring.publish",
+                "tools.publish",
                 "dev:alice",
                 request.clone(),
                 None,
