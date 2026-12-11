@@ -885,39 +885,14 @@ fn history_line(notes: &[Note]) -> String {
 // The seat and the zone filter (#2147 G1970.P2.1 / P2.2)
 // ---------------------------------------------------------------------------
 
-/// The seat control's take key. The e2e spec clicks and reads by these and by nothing else: the
-/// seat's whole surface is keyed, never positioned.
-pub(super) const SEAT_TAKE_KEY: &str = "world.seat.take";
-/// The seat control's stand key, offered only while the player occupies the chair.
-pub(super) const SEAT_STAND_KEY: &str = "world.seat.stand";
-/// The keyed line that names the role the player has taken, live only while they occupy it.
-pub(super) const SEAT_ROLE_KEY: &str = "world.seat.role";
-
-/// The zone chips' key prefix. Each chip is `floor.zone.<slug>`; the bridge-visible fact of its
-/// toggle is the keyed line `floor.zone.<slug>.state`, which reads `on` or `off`. The spec asserts
-/// through `window.__walkGame.ui()` and never through a pixel.
-pub(super) const ZONE_CHIP_PREFIX: &str = "floor.zone";
-
-/// A chip's stable key.
-pub(super) fn zone_chip_key(zone: &str) -> String {
-    format!("{ZONE_CHIP_PREFIX}.{zone}")
-}
-
-/// The keyed line publishing whether a chip is the one that is on.
-pub(super) fn zone_chip_state_key(zone: &str) -> String {
-    format!("{ZONE_CHIP_PREFIX}.{zone}.state")
-}
-
-/// Which control family the seat layer is wearing. The layer is rebuilt when this changes, so a
-/// control appears and disappears by being gone — nothing here toggles a visibility flag that a
-/// screenshot could disagree with.
-#[derive(Component, Clone, Copy, PartialEq, Eq)]
-pub(super) enum SeatFamily {
-    /// The take button, within reach of a station that carries a role.
-    Take,
-    /// The stand button and the role line, while the player occupies the chair.
-    Seated,
-}
+// The seat control's keys, the seat-family decision, the seatable-station filter, and the zone
+// chip keys and state value all live in the natively compiled model now (#2147): the shell
+// imports them and only spawns and culls, so each decision is a pure function tested natively
+// instead of dying silently behind the wasm gate.
+use crate::model::building::{chip_state_value, zone_chip_key, zone_chip_state_key};
+use crate::model::seating::{
+    SEAT_ROLE_KEY, SEAT_STAND_KEY, SEAT_TAKE_KEY, SeatFamily, seat_family, seatable_stations,
+};
 
 /// The root the seat controls hang from.
 #[derive(Component)]
@@ -953,35 +928,6 @@ fn controls_node(bottom: f32) -> Node {
     }
 }
 
-/// The stations on the active floor the seat control may offer: `(chair, room, role)`, with the
-/// role the floor gives that room. A room with no role offers no seat. The level is read from the
-/// building rather than the scene hierarchy, so the offer never depends on how deep a station's
-/// marker sits below its `FloorRoot`.
-fn seatable_stations(
-    building: &BuildingData,
-    level: u32,
-    stations: &Query<&StationMarker>,
-) -> Vec<(Vec2, String, String)> {
-    let roles: std::collections::HashMap<String, String> = building
-        .0
-        .rooms_on(level)
-        .into_iter()
-        .map(|room| (room.id.clone(), room.role.clone()))
-        .collect();
-    stations
-        .iter()
-        .filter_map(|station| {
-            roles.get(&station.room).map(|role| {
-                (
-                    Vec2::new(station.x, station.z),
-                    station.room.clone(),
-                    role.clone(),
-                )
-            })
-        })
-        .collect()
-}
-
 /// Shows the seat control while the player can act on it and no other control: the take button
 /// within reach of a station that carries a role, the stand button and the role line while they
 /// occupy the chair (#2147 G1970.P2.1). The offer's arguments are written here, from the floor's
@@ -1002,31 +948,37 @@ pub(super) fn sync_seat_controls(
     };
     let position = transform.translation.xz();
 
-    // What the machine says the layer should wear this frame — `None` for no control at all.
-    let wanted = if seat.seated() {
-        Some(SeatFamily::Seated)
-    } else if seat.walks() {
-        let stations = seatable_stations(&building, active.level, &stations);
-        match crate::building::scene::seat_offer(position, &stations) {
-            Some((chair, room, role_name)) => {
-                offer.home = position;
-                offer.seat = chair;
-                offer.role = role_name.clone();
-                offer.room = room;
-                Some(SeatFamily::Take)
-            }
-            None => {
-                offer.room.clear();
-                offer.role.clear();
-                None
-            }
-        }
+    // The offer is the floor's decision, made by the natively tested model: the seatable stations
+    // on this floor, the nearest within reach. The shell extracts the station bodies from the ECS
+    // into plain data and hands them to the model — it decides, the shell only offers.
+    let offer_result = if seat.walks() {
+        let station_data: Vec<(f32, f32, String)> = stations
+            .iter()
+            .map(|station| (station.x, station.z, station.room.clone()))
+            .collect();
+        let seatable = seatable_stations(&building.0, active.level, &station_data);
+        crate::building::scene::seat_offer(position, &seatable)
     } else {
-        // Still walking to the chair: neither control is offered, and the keys are held.
-        offer.room.clear();
-        offer.role.clear();
+        // Still walking to the chair: no offer, and the keys are held.
         None
     };
+    // The offer's arguments are written here, from the floor's own facts, so the click cannot
+    // claim a seat the model did not offer.
+    match &offer_result {
+        Some((chair, room, role_name)) => {
+            offer.home = position;
+            offer.seat = *chair;
+            offer.role = role_name.clone();
+            offer.room = room.clone();
+        }
+        None => {
+            offer.room.clear();
+            offer.role.clear();
+        }
+    }
+    // Which control family the layer wears this frame — `None` for no control at all. The decision
+    // is the model's; the shell only reads it.
+    let wanted = seat_family(&seat, offer_result);
 
     // Rebuild only when the family changes: an already-correct layer is left alone, so a control
     // does not flicker while the player stands still.
@@ -1192,7 +1144,7 @@ pub(super) fn sync_zone_chips(
         }
         // The state line is the bridge-visible fact of the toggle, so it is kept in step with the
         // filter every frame rather than written once at spawn.
-        let value = if chip.on { "on" } else { "off" };
+        let value = chip_state_value(chip.on);
         let state = keyed
             .iter()
             .find(|(_, key, text)| key.0 == state_key && text.is_some_and(|found| found.0 == value))
