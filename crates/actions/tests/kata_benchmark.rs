@@ -677,9 +677,12 @@ async fn an_all_cases_candidate_measures_the_all_cases_pairing() {
         "{measured}"
     );
     assert_eq!(measurement["verdict"], "improved", "{measured}");
-    // The all-cases score is a_resolved/cases = 8/8, delta +1.0, on the all-cases p.
-    assert_eq!(measurement["candidate"]["cases"], json!(8), "{measured}");
-    assert_eq!(measurement["candidate"]["score"], json!(1.0), "{measured}");
+    // The all-cases score is a_resolved/cases = 8/8, delta +1.0, on the all-cases p. The view
+    // flattens the row and the result, so the counts/scores are the row's own fields.
+    assert_eq!(measurement["candidate_cases"], json!(8), "{measured}");
+    assert_eq!(measurement["candidate_score"], json!(1.0), "{measured}");
+    assert_eq!(measurement["baseline_cases"], json!(8), "{measured}");
+    assert_eq!(measurement["baseline_score"], json!(0.0), "{measured}");
     assert_eq!(measurement["delta"], json!(1.0), "{measured}");
     // Both views are present: the all-cases pairing and the graded one.
     assert_eq!(
