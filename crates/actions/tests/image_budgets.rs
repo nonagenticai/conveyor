@@ -8,7 +8,7 @@
 //! property below is `budget > ceiling` rather than a remembered number.
 //!
 //! The second test pins the budgets that deliberately do NOT move. Several of them are bounded by
-//! another schema (the tool version's `1..=300` and the agent row's `timeout_secs 1..=300`) or by
+//! another schema (the tool version's `1..=1200` and the agent row's `timeout_secs 1..=1200`) or by
 //! S09 §5.5's read/write rule; raising those here would make an action's budget unreachable and
 //! contradict the contract that caps the caller. A later "double everything" pass has to argue with
 //! this test instead of silently crossing those caps.
@@ -59,9 +59,11 @@ fn every_shared_host_budget_outlasts_its_host() {
 /// P4: the budgets a schema or S09 §5.5 bounds stay where their bound puts them.
 #[test]
 fn a_budget_never_exceeds_the_cap_its_own_callers_enforce() {
-    // The tool version's own timeout is 1..=300 s: a larger action budget could never be reached,
-    // because the destination gives up first.
-    assert_eq!(budget("tools.call"), 300_000);
+    // The tool version's own timeout is 1..=1,200 s (migrations/0169), and the broker carries the
+    // same bound: a 50-step image_gen render (measured 647 s, host ceiling 900 s) is reachable and
+    // the destination still gives up first on every shorter tool.
+    assert_eq!(budget("tools.call"), 1_200_000);
+    assert_eq!(budget("tools.resume"), 1_200_000);
     // S10 §5.5's accepted bound: the copilot's model call is 60 s.
     assert_eq!(budget("completions.create"), 60_000);
     // The agent row's `timeout_secs` is 1..=1200 (owner ruling 2026-11-29); the workflow loop's
