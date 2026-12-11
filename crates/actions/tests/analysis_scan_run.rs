@@ -260,45 +260,25 @@ async fn an_unregistered_stage_action_refuses_before_dispatch() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
-    // The manifest-load path: a definition whose stage names an action this build does not
-    // register is flagged before any run is compiled, naming the stage and the action.
-    let bad = json!({
-        "key": "bad_scan",
-        "title": "A scan with an unknown stage",
-        "family": "analysis",
-        "phases": [{"id": "capture", "action": "analyse.not_registered", "params": {}}],
-        "unresolved": []
-    })
-    .to_string();
-    let names = conveyor_actions::registry::registry().names();
-    let loaded = conveyor_produce::manifest::load(&bad, &names).expect("the blueprint parses");
-    assert_eq!(
-        loaded.unresolved.len(),
-        1,
-        "the load path flags the unknown stage action"
-    );
-    let row = &loaded.unresolved[0];
-    assert_eq!(row.phase, "capture", "the refusal names the stage");
-    assert_eq!(
-        row.action, "analyse.not_registered",
-        "the refusal names the action"
-    );
-
-    // The handler's own mapping — `produce.run` calls exactly this on the loaded manifest —
-    // returns the typed refusal, naming both the stage and the action.
-    let refusal = conveyor_actions::produce::unresolved_refusal(&loaded.unresolved, "bad_scan")
-        .expect("the unsupported stage yields the typed refusal");
+    // Drive the handler's OWN load-and-refuse path (`produce.run` calls exactly this): give it
+    // the live registry minus the action the committed `website_review` report phase names, and
+    // the refusal must name that stage and that action — the guard inside `load_blueprint` is
+    // what the handler executes, so deleting it fails this test.
+    let mut names = conveyor_actions::registry::registry().names();
+    names.retain(|name| *name != "analyse.report");
+    let refusal = conveyor_actions::produce::load_blueprint(&names, "website_review")
+        .expect_err("the missing action yields the typed refusal");
     assert_eq!(refusal.status, 422, "the refusal is a 422: {refusal:?}");
     assert_eq!(
         refusal.code, "produce.stage_action_unknown",
         "the refusal carries its own code: {refusal:?}"
     );
     assert!(
-        refusal.detail.contains("capture"),
+        refusal.detail.contains("report"),
         "the refusal names the stage: {refusal:?}"
     );
     assert!(
-        refusal.detail.contains("analyse.not_registered"),
+        refusal.detail.contains("analyse.report"),
         "the refusal names the action: {refusal:?}"
     );
 
@@ -377,7 +357,7 @@ async fn the_source_ingest_actions_are_proven() {
 
 // @verify=ANA.P4.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_tenant_video_produces_its_audit_report() {
+async fn the_audit_video_blueprint_runs_on_tenant_evidence() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
@@ -514,7 +494,7 @@ async fn a_tenant_video_produces_its_audit_report() {
     );
 }
 
-// @verify=ANA.P4.2
+// Supporting check for ANA.P4.2 (the DoD's proof is `manifest.rs::all_sixteen_load`).
 #[test]
 fn the_blueprint_stays_fully_resolved() {
     let registered = conveyor_actions::registry::registry().names();

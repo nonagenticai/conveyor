@@ -99,6 +99,38 @@ pub fn unresolved_refusal(
         .map(|row| stage_action_unknown(&row.phase, &row.action))
 }
 
+/// Load the committed blueprints against `names` and return the named one, refusing with the
+/// typed stage refusal when its committed phases name an action `names` does not serve.
+///
+/// This is the whole of `produce.run`'s load-and-refuse path, extracted so the refusal is proved
+/// through the handler's own code: call it with a registry that omits a phase's action and the
+/// refusal names that stage and that action.
+pub fn load_blueprint(names: &[&str], key: &str) -> Result<manifest::Blueprint, ActionError> {
+    let loaded = manifest::load_all(names).map_err(|error| {
+        // A manifest that does not load is a build defect; keep the refusal honest and loud.
+        tracing::error!(%error, action = ACTION, "load the committed blueprints");
+        ActionError::internal()
+    })?;
+
+    let blueprint = loaded
+        .blueprints
+        .iter()
+        .find(|blueprint| blueprint.key == key)
+        .cloned()
+        .ok_or_else(|| {
+            invalid(
+                "blueprint",
+                "produce.blueprint_unknown",
+                format!("no committed blueprint has key {key:?}"),
+            )
+        })?;
+
+    if let Some(error) = unresolved_refusal(&loaded.unresolved, &blueprint.key) {
+        return Err(error);
+    }
+    Ok(blueprint)
+}
+
 /// Compile one blueprint into a published workflow and start a run from it.
 #[crate::action(
     name = "produce.run",
@@ -117,29 +149,9 @@ async fn produce_run(
     input: RunIn,
 ) -> Result<crate::spec::HandlerOutput<RunOut>, ActionError> {
     let names = crate::registry::registry().names();
-    let loaded = manifest::load_all(&names).map_err(|error| {
-        // A manifest that does not load is a build defect; keep the refusal honest and loud.
-        tracing::error!(%error, action = ACTION, "load the committed blueprints");
-        ActionError::internal()
-    })?;
+    let blueprint = load_blueprint(&names, &input.blueprint)?;
 
-    let Some(blueprint) = loaded
-        .blueprints
-        .iter()
-        .find(|blueprint| blueprint.key == input.blueprint)
-    else {
-        return Err(invalid(
-            "blueprint",
-            "produce.blueprint_unknown",
-            format!("no committed blueprint has key {:?}", input.blueprint),
-        ));
-    };
-
-    if let Some(error) = unresolved_refusal(&loaded.unresolved, &blueprint.key) {
-        return Err(error);
-    }
-
-    let definition = define::build(blueprint, &input.phases).map_err(define_error)?;
+    let definition = define::build(&blueprint, &input.phases).map_err(define_error)?;
     let document = serde_json::to_value(&definition).map_err(|error| {
         tracing::error!(%error, action = ACTION, "serialise the workflow definition");
         ActionError::internal()
