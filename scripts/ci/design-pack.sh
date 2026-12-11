@@ -238,6 +238,10 @@ DATA=(
   # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
   # walk/publish scope and the sanctioned publisher dispatch.
   "bash scripts/ci/tests/pre_merge_validation.sh"
+  # #2201: the served-spec lock writer — one shared command that CI and both local gates call.
+  # The fixture proves a stale lock is refused with the named operation, a write regenerates from
+  # a provided binary without a compile, and the workflow carries no inline lock command.
+  "bash scripts/ci/tests/served_spec_lock.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
