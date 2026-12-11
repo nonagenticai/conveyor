@@ -139,6 +139,7 @@ async fn plan_id_for(pool: &PgPool, app: Uuid) -> Uuid {
     .expect("dev plan exists")
 }
 
+/// @verify=FRTEST-UNL-FRESH — a database with no fr-test licence is untouched.
 #[tokio::test]
 async fn a_fresh_database_gains_no_dev_plan() {
     let database = common::fresh().await;
@@ -155,6 +156,7 @@ async fn a_fresh_database_gains_no_dev_plan() {
     assert!(applied, "migration 0003 is not in the ledger");
 }
 
+/// @verify=FRTEST-UNL-PLAN — each app with a live fr-test licence gets one dev plan.
 #[tokio::test]
 async fn each_app_with_a_live_licence_gets_one_unlimited_plan() {
     let database = seeded().await;
@@ -184,6 +186,7 @@ async fn each_app_with_a_live_licence_gets_one_unlimited_plan() {
     assert_eq!(perpetual, 2);
 }
 
+/// @verify=FRTEST-UNL-REPOINT — the licences are repointed and their overrides cleared.
 #[tokio::test]
 async fn the_live_licences_are_repointed_and_unmetered() {
     let database = seeded().await;
@@ -208,6 +211,7 @@ async fn the_live_licences_are_repointed_and_unmetered() {
     }
 }
 
+/// @verify=FRTEST-UNL-ISOLATION — nothing outside fr-test-user changes.
 #[tokio::test]
 async fn nothing_outside_fr_test_changes() {
     let database = seeded().await;
@@ -245,6 +249,7 @@ async fn nothing_outside_fr_test_changes() {
     assert_eq!(deleted, (GAMMA_STANDARD, Some(1000), Some(10)));
 }
 
+/// @verify=FRTEST-UNL-IDEMPOTENT — re-running the statements is a no-op.
 #[tokio::test]
 async fn a_second_run_writes_nothing_new() {
     let database = seeded().await;
