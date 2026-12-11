@@ -492,3 +492,96 @@ fn the_21_templates_are_rows() {
         assert!(!content.trim().is_empty(), "{id}: content is empty");
     }
 }
+
+// ---------------------------------------------------------------------------
+// FAB.P4 — the six archived predecessor microservices are procedure/knowledge
+// rows, not services, schemas or a Python library. 05 §2 line 51 records them
+// as "subsumed by the site-analysis and content services": the site-analysis
+// family lands on `crates/analysis`/`analyse.*` (05 §2 line 35) and the content
+// service on `produce.script` (05 §2 line 41). CI-D25 names the six.
+
+/// The six predecessor services named by M1 `capability-inventory.md` CI-D25.
+const PREDECESSORS: [&str; 6] = [
+    "analyzer",
+    "brand",
+    "critique",
+    "review",
+    "narrative",
+    "script",
+];
+
+fn committed_predecessor_rows() -> Vec<Value> {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let path = format!("{root}/../../seed/content-predecessors.json");
+    let document = read_json(&path);
+    document["rows"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{path}: rows is not an array"))
+        .clone()
+}
+
+/// @verify=FAB.P4.1
+///
+/// The six predecessor microservices each have at least one row, the predecessor set is exactly
+/// those six by name, and every stage names an action the registry actually serves. A failure
+/// reports the row count per predecessor by name.
+#[test]
+fn the_six_predecessor_processes_have_rows() {
+    let rows = committed_predecessor_rows();
+    let served: BTreeSet<&str> = conveyor_actions::registry().names().into_iter().collect();
+
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for row in &rows {
+        let id = row["id"].as_str().expect("every predecessor row has an id");
+        let predecessor = row["predecessor"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{id}: predecessor is not a string"));
+        *counts.entry(predecessor.to_owned()).or_insert(0) += 1;
+
+        let kind = row["kind"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{id}: kind is not a string"));
+        assert!(
+            kind == "procedure" || kind == "knowledge",
+            "{id}: kind must be procedure or knowledge, not {kind}"
+        );
+
+        let stages = row["stages"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{id}: stages is not an array"));
+        assert!(!stages.is_empty(), "{id}: has no stage rows");
+        for stage in stages {
+            let stage_name = stage["stage"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{id}: a stage has no string name"));
+            let action = stage["action"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{id}: stage {stage_name} names no string action"));
+            assert!(
+                served.contains(action),
+                "{id}: stage {stage_name} names action {action}, which conveyor_actions::registry() does not serve"
+            );
+        }
+    }
+
+    // The row count per predecessor, by name — the failure message's first line.
+    let per_predecessor: String = PREDECESSORS
+        .iter()
+        .map(|name| format!("{name}={}", counts.get(*name).copied().unwrap_or(0)))
+        .collect::<Vec<_>>()
+        .join(", ");
+
+    let present: BTreeSet<&str> = counts.keys().map(String::as_str).collect();
+    let expected: BTreeSet<&str> = PREDECESSORS.into_iter().collect();
+    assert_eq!(
+        present, expected,
+        "predecessors must be exactly the six, by name; row counts: {per_predecessor}"
+    );
+
+    for name in PREDECESSORS {
+        assert!(
+            counts.get(name).copied().unwrap_or(0) >= 1,
+            "predecessor {name} has no row; row counts: {per_predecessor}"
+        );
+    }
+}

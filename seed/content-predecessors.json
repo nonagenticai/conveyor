@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "source": "docs/plans/05-W2V-ABSORPTION.md §2 (line 51: the six predecessor microservices archived, subsumed by the site-analysis and content services; line 35: site-analysis → crates/analysis, analyse.*; line 41: content service → produce.script) + docs/plans/merqi/M1/capability-inventory.md CI-D25 + docs/plans/merqi/M1/procedure-inventory.md §2",
+  "rows": [
+    {
+      "id": "predecessor.analyzer",
+      "predecessor": "analyzer",
+      "title": "Site analysis of one stored page",
+      "kind": "procedure",
+      "stages": [
+        {
+          "stage": "site_analyse",
+          "action": "analyse.site"
+        }
+      ]
+    },
+    {
+      "id": "predecessor.brand",
+      "predecessor": "brand",
+      "title": "Brand conformance of one stored page",
+      "kind": "procedure",
+      "stages": [
+        {
+          "stage": "brand_measure",
+          "action": "analyse.brand"
+        }
+      ]
+    },
+    {
+      "id": "predecessor.critique",
+      "predecessor": "critique",
+      "title": "Scored critique of one stored document",
+      "kind": "procedure",
+      "stages": [
+        {
+          "stage": "critique_score",
+          "action": "analyse.assess"
+        }
+      ]
+    },
+    {
+      "id": "predecessor.review",
+      "predecessor": "review",
+      "title": "Content review report for one stored page",
+      "kind": "procedure",
+      "stages": [
+        {
+          "stage": "review_report",
+          "action": "analyse.content"
+        }
+      ]
+    },
+    {
+      "id": "predecessor.narrative",
+      "predecessor": "narrative",
+      "title": "Narration text for a content deliverable",
+      "kind": "procedure",
+      "stages": [
+        {
+          "stage": "narrate",
+          "action": "produce.script"
+        }
+      ]
+    },
+    {
+      "id": "predecessor.script",
+      "predecessor": "script",
+      "title": "Script generation for a content deliverable",
+      "kind": "procedure",
+      "stages": [
+        {
+          "stage": "script_draft",
+          "action": "produce.script"
+        }
+      ]
+    }
+  ]
+}
