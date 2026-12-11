@@ -7,6 +7,10 @@
 //!   request on the same run returns the one open item (the store's partial unique index is the
 //!   rule, not a handler check); an unknown run is a typed not-found.
 //! - `review.inbox` — the tenant's open items, oldest first.
+//! - `review.artifacts` — the cross-project review queue (conveyor#2122): one item per reviewable
+//!   artefact the tenant holds — a document awaiting a publish decision, a `delivery-manifest`
+//!   export, a run with an open review item, or an open run-stage annotation — each naming its
+//!   project, kind, title, age and the id the opener needs. Optional `project_id`/`kind` filters.
 //! - `review.dismiss` — moves an open item out of the queue, recording the actor, the instant and
 //!   the reason. An unknown id is `404 not_found`; an item already dismissed is `412
 //!   already_dismissed`.
@@ -93,6 +97,50 @@ pub struct ReviewInboxOut {
 pub struct ReviewRemindOut {
     /// How many items this pass reminded (and stamped).
     pub reminded: i64,
+}
+
+/// `review.artifacts`'s input: the cross-project review queue, optionally narrowed.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewArtifactsIn {
+    /// Only this project's artefacts, when set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+    /// Only this class, when set: `document`, `delivery-manifest`, `run-review` or `annotation`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+}
+
+/// One reviewable artefact as the queue returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ReviewArtifactView {
+    /// `document | delivery-manifest | run-review | annotation`.
+    pub kind: String,
+    /// The owning project, when the artefact is project-scoped.
+    pub project_id: Option<String>,
+    /// The project's display name.
+    pub project_name: Option<String>,
+    /// The artefact's display title.
+    pub title: String,
+    /// When it entered its reviewable state.
+    pub created_at: DateTime<Utc>,
+    /// How long it has waited, in seconds (never negative).
+    pub age_seconds: i64,
+    /// The document to open, for the two document classes.
+    pub document_id: Option<String>,
+    /// The run to open, for the run classes.
+    pub run_id: Option<String>,
+    /// The `review_item` or `run_annotation` row a decision acts on.
+    pub item_id: Option<String>,
+    /// The annotated `run_step`, when the class is an annotation.
+    pub stage_id: Option<String>,
+}
+
+/// `review.artifacts`'s output: the tenant's cross-project queue, oldest first.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ReviewArtifactsOut {
+    /// One item per reviewable artefact.
+    pub items: Vec<ReviewArtifactView>,
 }
 
 fn view(item: ReviewItem) -> ReviewItemView {
@@ -210,6 +258,63 @@ async fn review_inbox(
     Ok(HandlerOutput::ok(ReviewInboxOut {
         items: items.into_iter().map(view).collect(),
     }))
+}
+
+/// The cross-project review queue: one item per reviewable artefact the tenant holds.
+#[crate::action(
+    name = "review.artifacts",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read", "runs:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn review_artifacts(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ReviewArtifactsIn,
+) -> Result<HandlerOutput<ReviewArtifactsOut>, ActionError> {
+    const KINDS: [&str; 4] = ["document", "delivery-manifest", "run-review", "annotation"];
+    let kind = input
+        .kind
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    if let Some(kind) = kind
+        && !KINDS.contains(&kind)
+    {
+        return Err(invalid(
+            "kind",
+            "unknown",
+            "kind must be document, delivery-manifest, run-review or annotation",
+        ));
+    }
+    let now = Utc::now();
+    let rows = store::review::list_artifacts_tx(&mut *tx, ctx.tenant, input.project_id, kind)
+        .await
+        .map_err(|error| review_error(error, "review.artifacts"))?;
+    let items = rows
+        .into_iter()
+        .map(|row| ReviewArtifactView {
+            kind: row.kind,
+            project_id: row.project_id.map(|id| id.to_string()),
+            project_name: row.project_name,
+            title: row.title,
+            created_at: row.created_at,
+            age_seconds: now
+                .signed_duration_since(row.created_at)
+                .num_seconds()
+                .max(0),
+            document_id: row.document_id.map(|id| id.to_string()),
+            run_id: row.run_id.map(|id| id.to_string()),
+            item_id: row.item_id.map(|id| id.to_string()),
+            stage_id: row.stage_id.map(|id| id.to_string()),
+        })
+        .collect();
+    Ok(HandlerOutput::ok(ReviewArtifactsOut { items }))
 }
 
 /// Dismiss an open item with a recorded reason.
