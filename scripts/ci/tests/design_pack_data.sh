@@ -1,0 +1,382 @@
+#!/usr/bin/env bash
+# #2285 — the design pack's database-derived data half, transported without a hand push:
+# the sanctioned installer, its refusals, the no-input carry, and the --data-only producer.
+#
+# Hermetic throughout: a throwaway sandbox repository with a bare local origin, no network, no
+# live database, no real ref push. Every scenario the issue's contract names:
+#
+# @verify=SNAPDATA.1 — a valid bundle installs exactly its files (hash-checked); the ref commit a
+#                      tree build produces carries the installed bytes; actions.json/issues.json
+#                      stay the branch's own.
+# @verify=SNAPDATA.2 — a mismatched hash, an unlisted file and a listed-but-missing file are each
+#                      refused by name, and a refused install changes nothing.
+# @verify=SNAPDATA.3 — with no PACK_DATA_REF the materialisation is one build-design-pack.sh call
+#                      (the previous half carried unchanged); the workflow's dispatch input is
+#                      gated on workflow_dispatch, and the lease/push site is the baseline's.
+# @verify=SNAPDATA.4 — publish-data.sh --data-only runs with no homepage, verifies the bundle
+#                      manifest, writes the bundle, and prints the staging-ref push and dispatch.
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+export GIT_AUTHOR_NAME="design-pack-data test"
+export GIT_AUTHOR_EMAIL="design-pack-data@example.invalid"
+export GIT_COMMITTER_NAME="design-pack-data test"
+export GIT_COMMITTER_EMAIL="design-pack-data@example.invalid"
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-data-test.XXXXXX")"
+cleanup() { rm -rf "$tmp"; }
+trap cleanup EXIT
+mkdir -p "$tmp/no-hooks"
+
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+# manifest.py — write a design-snapshot/v1 manifest over a data directory, the exact shape
+# docs/design/scripts/check-data.cjs and repin-manifest.py read (path, sha256, bytes, records).
+cat >"$tmp/manifest.py" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+data = Path(sys.argv[1])
+header = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {"tenant": "nonagentic"}
+files = []
+for path in sorted(data.rglob("*")):
+    if path.is_dir() or path.name == "manifest.json":
+        continue
+    raw = path.read_bytes()
+    files.append(
+        {
+            "path": path.relative_to(data).as_posix(),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "bytes": len(raw),
+            "records": 0,
+        }
+    )
+manifest = {"schema": "design-snapshot/v1", "files": files}
+manifest.update(header)
+(data / "manifest.json").write_text(
+    json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8"
+)
+PY
+
+make_repo() {
+  git init -q "$1"
+  git -C "$1" config user.name "design-pack-data test"
+  git -C "$1" config user.email "design-pack-data@example.invalid"
+  git -C "$1" config commit.gpgsign false
+}
+
+commit_all() {
+  git -C "$1" add -A
+  git -C "$1" -c core.hooksPath="$tmp/no-hooks" commit -q -m "$2"
+}
+
+# carried_sandbox DIR ORIGIN — the branch tree after fetch-design-pack.sh: the tracked inputs
+# plus an older database-derived half (with its manifest, naming a docs-half page as `../docs/…`).
+carried_sandbox() {
+  make_repo "$1"
+  git -C "$1" remote add origin "$2"
+  mkdir -p "$1/docs/design/data" "$1/docs/design/docs"
+  printf 'branch actions\n' >"$1/docs/design/data/actions.json"
+  printf 'branch issues\n' >"$1/docs/design/data/issues.json"
+  printf 'older half\n' >"$1/docs/design/data/old.json"
+  printf 'older page\n' >"$1/docs/design/docs/output-old.html"
+  python3 -I "$tmp/manifest.py" "$1/docs/design/data"
+  python3 -I - "$1/docs/design/data" "$1/docs/design/docs/output-old.html" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+data, page = Path(sys.argv[1]), Path(sys.argv[2])
+manifest = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
+raw = page.read_bytes()
+manifest["files"].append(
+    {
+        "path": "../docs/output-old.html",
+        "sha256": hashlib.sha256(raw).hexdigest(),
+        "bytes": len(raw),
+        "records": 0,
+    }
+)
+(data / "manifest.json").write_text(
+    json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+)
+PY
+  commit_all "$1" "sandbox: the carried half"
+}
+
+# bundle_dir DIR — what publish-data.sh --data-only writes: the snapshot outputs plus copies of
+# the tracked inputs, and a manifest over exactly those bytes.
+bundle_dir() {
+  mkdir -p "$1/docs/design/data"
+  printf 'fresh snapshot\n' >"$1/docs/design/data/snapshot.json"
+  printf 'fresh msp\n' >"$1/docs/design/data/msp.json"
+  printf 'bundle actions\n' >"$1/docs/design/data/actions.json"
+  printf 'bundle issues\n' >"$1/docs/design/data/issues.json"
+  python3 -I "$tmp/manifest.py" "$1/docs/design/data" \
+    '{"tenant": "nonagentic", "generated_at": "2026-12-11T00:00:00Z"}'
+}
+
+# push_bundle WORKDIR ORIGIN REF — commit the bundle's data directory and push it as REF.
+push_bundle() {
+  commit_all "$1" "bundle: $3"
+  git -C "$1" remote add origin "$2"
+  git -C "$1" -c core.hooksPath="$tmp/no-hooks" push -q origin "HEAD:$3"
+}
+
+installer=scripts/ci/install-design-pack-data.sh
+
+# ── SNAPDATA.1 — a valid bundle installs exactly its files ────────────────────────────────────
+origin="$tmp/origin.git"
+git init -q --bare "$origin"
+work="$tmp/bundle-work"
+make_repo "$work"
+bundle_dir "$work"
+push_bundle "$work" "$origin" refs/heads/design-pack-data
+
+sandbox="$tmp/sandbox"
+carried_sandbox "$sandbox" "$origin"
+if ! (cd "$sandbox" && bash "$root/$installer" refs/heads/design-pack-data) >"$tmp/install.out" 2>&1; then
+  cat "$tmp/install.out" >&2
+  fail "SNAPDATA.1: the installer refused a valid bundle"
+fi
+cmp -s "$work/docs/design/data/snapshot.json" "$sandbox/docs/design/data/snapshot.json" ||
+  fail "SNAPDATA.1: snapshot.json was not installed from the bundle"
+cmp -s "$work/docs/design/data/msp.json" "$sandbox/docs/design/data/msp.json" ||
+  fail "SNAPDATA.1: msp.json was not installed from the bundle"
+[ "$(cat "$sandbox/docs/design/data/actions.json")" = "branch actions" ] ||
+  fail "SNAPDATA.1: actions.json was replaced instead of kept"
+[ "$(cat "$sandbox/docs/design/data/issues.json")" = "branch issues" ] ||
+  fail "SNAPDATA.1: issues.json was replaced instead of kept"
+[ "$(cat "$sandbox/docs/design/data/old.json")" = "older half" ] ||
+  fail "SNAPDATA.1: a carried file was touched"
+python3 -I - "$sandbox/docs/design/data/manifest.json" <<'PY'
+import json
+import sys
+
+manifest = json.loads(open(sys.argv[1], encoding="utf-8").read())
+paths = {entry["path"] for entry in manifest["files"]}
+assert manifest["schema"] == "design-snapshot/v1", manifest["schema"]
+assert manifest.get("tenant") == "nonagentic", manifest.get("tenant")
+for path in (
+    "snapshot.json",
+    "msp.json",
+    "actions.json",
+    "issues.json",
+    "old.json",
+    "../docs/output-old.html",
+):
+    assert path in paths, f"the installed manifest lost {path}"
+PY
+# The ref commit the publisher builds is made from this tree: it must carry the installed bytes.
+git -C "$sandbox" add -f -A docs/design/data docs/design/docs
+tree="$(git -C "$sandbox" write-tree)"
+commit="$(git -C "$sandbox" commit-tree "$tree" -m "sandbox: the built ref")"
+git -C "$sandbox" cat-file -p "$commit:docs/design/data/snapshot.json" |
+  cmp -s - "$work/docs/design/data/snapshot.json" ||
+  fail "SNAPDATA.1: the built ref commit does not carry the installed data"
+echo "design_pack_data: a valid bundle installs exactly its files and the ref commit carries them (SNAPDATA.1)"
+
+# ── SNAPDATA.2 — a bundle that disagrees with its manifest is refused by name, changing nothing ─
+refuse_case() { # NAME ORIGIN REF EXPECTED_FRAGMENT
+  local name="$1" origin="$2" ref="$3" fragment="$4" dir="$tmp/refuse-$1" rc=0 out
+  carried_sandbox "$dir" "$origin"
+  out="$(cd "$dir" && bash "$root/$installer" "$ref" 2>&1)" || rc=$?
+  [ "$rc" -ne 0 ] || fail "SNAPDATA.2: $name was accepted"
+  printf '%s\n' "$out" | grep -q "$fragment" ||
+    fail "SNAPDATA.2: the $name refusal did not name $fragment"
+  [ "$(cat "$dir/docs/design/data/old.json")" = "older half" ] ||
+    fail "SNAPDATA.2: the $name refusal changed the tree"
+}
+
+# A hash that does not match the manifest entry.
+origin_bad="$tmp/origin-bad.git"
+git init -q --bare "$origin_bad"
+work_bad="$tmp/bundle-bad"
+make_repo "$work_bad"
+bundle_dir "$work_bad"
+printf 'tampered after the manifest\n' >"$work_bad/docs/design/data/msp.json"
+push_bundle "$work_bad" "$origin_bad" refs/heads/design-pack-data-mismatch
+refuse_case mismatch "$origin_bad" refs/heads/design-pack-data-mismatch msp.json
+[ ! -e "$tmp/refuse-mismatch/docs/design/data/msp.json" ] ||
+  fail "SNAPDATA.2: a mismatched file was installed"
+
+# A file the manifest does not list.
+origin_unlisted="$tmp/origin-unlisted.git"
+git init -q --bare "$origin_unlisted"
+work_unlisted="$tmp/bundle-unlisted"
+make_repo "$work_unlisted"
+bundle_dir "$work_unlisted"
+printf 'not listed\n' >"$work_unlisted/docs/design/data/extra.json"
+push_bundle "$work_unlisted" "$origin_unlisted" refs/heads/design-pack-data-unlisted
+refuse_case unlisted "$origin_unlisted" refs/heads/design-pack-data-unlisted extra.json
+[ ! -e "$tmp/refuse-unlisted/docs/design/data/extra.json" ] ||
+  fail "SNAPDATA.2: an unlisted file was installed"
+
+# A file the manifest lists that is absent from the bundle.
+origin_missing="$tmp/origin-missing.git"
+git init -q --bare "$origin_missing"
+work_missing="$tmp/bundle-missing"
+make_repo "$work_missing"
+bundle_dir "$work_missing"
+rm "$work_missing/docs/design/data/msp.json"
+push_bundle "$work_missing" "$origin_missing" refs/heads/design-pack-data-missing
+refuse_case missing "$origin_missing" refs/heads/design-pack-data-missing msp.json
+[ ! -e "$tmp/refuse-missing/docs/design/data/msp.json" ] ||
+  fail "SNAPDATA.2: a missing file was installed"
+echo "design_pack_data: a mismatched, unlisted or missing file is refused by name (SNAPDATA.2)"
+
+# ── SNAPDATA.3 — no input: one build call, the previous half carried; the lease is the baseline's ─
+wire="$tmp/wire"
+make_repo "$wire"
+mkdir -p "$wire/scripts/ci"
+for stub in fetch-design-pack:fetch-design-pack install-design-pack-data:install-design-pack-data \
+  build-design-pack:build-design-pack; do
+  name="${stub%%:*}" label="${stub##*:}"
+  cat >"$wire/scripts/ci/$name.sh" <<SH
+#!/usr/bin/env bash
+printf '$label%s\n' "\${*:+ \$*}" >>"\${WIRE_LOG:?}"
+SH
+  chmod +x "$wire/scripts/ci/$name.sh"
+done
+wire_log="$tmp/wire.log"
+run_wire() {
+  : >"$wire_log"
+  (cd "$wire" && WIRE_LOG="$wire_log" DESIGN_PACK_LIB_ONLY=1 \
+    DESIGN_PACK_SH="$root/scripts/ci/design-pack.sh" bash -c 'source "$DESIGN_PACK_SH"; build_pack')
+}
+run_wire
+printf '%s\n' "build-design-pack" >"$tmp/wire.expected"
+cmp -s "$tmp/wire.expected" "$wire_log" ||
+  { cat "$wire_log" >&2; fail "SNAPDATA.3: the no-input materialisation is not the baseline build"; }
+
+PACK_DATA_REF=refs/heads/design-pack-data run_wire
+printf '%s\n' \
+  "fetch-design-pack" \
+  "install-design-pack-data refs/heads/design-pack-data" \
+  "build-design-pack --no-fetch" >"$tmp/wire.expected"
+cmp -s "$tmp/wire.expected" "$wire_log" ||
+  { cat "$wire_log" >&2; fail "SNAPDATA.3: PACK_DATA_REF is not installed between the fetch and the build"; }
+
+# The workflow side: the input is a dispatch's, and the lease/push site is the baseline's.
+wf=.github/workflows/design-pack-publish.yml
+grep -qF 'data_ref:' "$wf" || fail "SNAPDATA.3: the workflow carries no data_ref input"
+grep -qF "PACK_DATA_REF: \${{ github.event_name == 'workflow_dispatch' && inputs.data_ref || '' }}" "$wf" ||
+  fail "SNAPDATA.3: PACK_DATA_REF is not gated on workflow_dispatch"
+grep -qF -- '--force-with-lease="refs/heads/design-pack-live:${current}"' "$wf" ||
+  fail "SNAPDATA.3: the lease push site changed"
+grep -qF 'git ls-remote origin refs/heads/design-pack-live' "$wf" ||
+  fail "SNAPDATA.3: the lease read changed"
+echo "design_pack_data: no input carries the previous half; the lease and push site are the baseline's (SNAPDATA.3)"
+
+# ── SNAPDATA.4 — the producer runs without a homepage and names the operator commands ──────────
+pub="$tmp/pub"
+make_repo "$pub"
+mkdir -p "$pub/docs/design/scripts" "$pub/docs/design/data"
+cp "$root/docs/design/scripts/publish-data.sh" "$pub/docs/design/scripts/publish-data.sh"
+printf 'tracked actions\n' >"$pub/docs/design/data/actions.json"
+printf 'tracked issues\n' >"$pub/docs/design/data/issues.json"
+commit_all "$pub" "publish fixture"
+git init -q --bare "$tmp/pub-origin.git"
+git -C "$pub" remote add origin "$tmp/pub-origin.git"
+git -C "$pub" -c core.hooksPath="$tmp/no-hooks" push -q origin "HEAD:refs/heads/main"
+git -C "$pub" update-ref refs/remotes/origin/main HEAD
+
+# A stub conveyor: the snapshot writes fixture data and the manifest-only pass rehashes them.
+cat >"$tmp/conveyor-stub" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+[ "${1:-}" = snapshot ] || { echo "stub conveyor: unsupported command: $*" >&2; exit 1; }
+shift
+manifest_only=0
+out=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --manifest-only) manifest_only=1; shift ;;
+    --out) out="$2"; shift 2 ;;
+    --issues|--tenant|--git-sha|--database-url|--generated-at|--outputs-dir) shift 2 ;;
+    *) echo "stub conveyor: unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
+[ -n "$out" ] || { echo "stub conveyor: no --out" >&2; exit 1; }
+if [ "$manifest_only" = 0 ]; then
+  printf '{"schema":"design-snapshot/v1","record":"fresh"}\n' >"$out/snapshot.json"
+  printf '{"msp":"fresh"}\n' >"$out/msp.json"
+fi
+exec python3 -I - "$out" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+data = Path(sys.argv[1])
+files = []
+for path in sorted(data.rglob("*")):
+    if path.is_dir() or path.name == "manifest.json":
+        continue
+    raw = path.read_bytes()
+    files.append(
+        {
+            "path": path.relative_to(data).as_posix(),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "bytes": len(raw),
+            "records": 0,
+        }
+    )
+manifest = {
+    "schema": "design-snapshot/v1",
+    "tenant": "nonagentic",
+    "generated_at": "2026-12-11T00:00:00Z",
+    "files": files,
+}
+(data / "manifest.json").write_text(
+    json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+)
+PY
+SH
+chmod +x "$tmp/conveyor-stub"
+
+rc=0
+pub_out="$(cd "$pub" && CONVEYOR_BIN="$tmp/conveyor-stub" HOMEPAGE="$tmp/no-homepage" \
+  BUNDLE_DIR="$tmp/pub-bundle" bash "$pub/docs/design/scripts/publish-data.sh" --data-only 2>&1)" || rc=$?
+[ "$rc" -eq 0 ] || { printf '%s\n' "$pub_out" >&2; fail "SNAPDATA.4: --data-only exited $rc"; }
+printf '%s\n' "$pub_out" | grep -qi 'no homepage' &&
+  fail "SNAPDATA.4: --data-only asked for a homepage"
+printf '%s\n' "$pub_out" |
+  grep -qF 'gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data' ||
+  fail "SNAPDATA.4: the dispatch command carrying the bundle ref was not printed"
+bundle_commit="$(printf '%s\n' "$pub_out" | grep -oE '[0-9a-f]{40}:refs/heads/design-pack-data' |
+  head -1 | cut -d: -f1)"
+[ -n "$bundle_commit" ] || fail "SNAPDATA.4: the staging-ref push command was not printed"
+git -C "$pub" cat-file -e "$bundle_commit:docs/design/data/snapshot.json" ||
+  fail "SNAPDATA.4: the pushed bundle commit does not carry snapshot.json"
+git -C "$pub" cat-file -p "$bundle_commit:docs/design/data/snapshot.json" |
+  cmp -s - "$tmp/pub-bundle/docs/design/data/snapshot.json" ||
+  fail "SNAPDATA.4: the pushed bundle commit does not carry the generated bytes"
+[ ! -e "$pub/docs/design/data/snapshot.json" ] ||
+  fail "SNAPDATA.4: --data-only wrote the checkout's data dir instead of a bundle"
+python3 -I - "$tmp/pub-bundle/docs/design/data/manifest.json" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+manifest = json.loads(open(sys.argv[1], encoding="utf-8").read())
+paths = {entry["path"] for entry in manifest["files"]}
+for path in ("snapshot.json", "msp.json", "actions.json", "issues.json"):
+    assert path in paths, f"the bundle manifest does not name {path}"
+data = Path(sys.argv[1]).parent
+for entry in manifest["files"]:
+    raw = (data / entry["path"]).read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == entry["sha256"], entry["path"]
+PY
+echo "design_pack_data: --data-only runs without a homepage and prints the push and dispatch (SNAPDATA.4)"
+
+echo "design_pack_data: all scenarios passed"
