@@ -1001,6 +1001,13 @@
    "reason": "workflow-internal: the terminal typed refusal for a split plan",
    "signer": "conveyor#1979 delivery author",
    "expires": "2027-06-10"
+  },
+  {
+   "surface": "annotations.apply",
+   "disposition": "exempt",
+   "reason": "web-only: the /review screen's annotation decision (conveyor#2122); the walk hosts no run-stage review surface",
+   "signer": "conveyor#2122 delivery author",
+   "expires": "2027-06-11"
   }
  ]
 }
