@@ -61,6 +61,34 @@ pub struct ReviewItem {
     pub updated_at: DateTime<Utc>,
 }
 
+/// One reviewable artefact across the four classes the cross-project queue spans
+/// (`review.artifacts`, conveyor#2122 P2): a document awaiting a publish decision, a
+/// `delivery-manifest` export, a run with an open review item, or an open run-stage annotation.
+///
+/// The `document_id`, `run_id`, `item_id` and `stage_id` are the ids the opener needs; exactly the
+/// ones the class carries are `Some`.
+#[derive(Clone, Debug, sqlx::FromRow, Serialize)]
+pub struct ReviewArtifact {
+    /// `document | delivery-manifest | run-review | annotation`.
+    pub kind: String,
+    /// The owning project, when the artefact is project-scoped.
+    pub project_id: Option<Uuid>,
+    /// The project's display name, joined for the reviewer.
+    pub project_name: Option<String>,
+    /// The artefact's display title (a document's title, or the run's card name).
+    pub title: String,
+    /// When the artefact entered its reviewable state; the queue's sort and age anchor.
+    pub created_at: DateTime<Utc>,
+    /// The document to open, for the two document classes.
+    pub document_id: Option<Uuid>,
+    /// The run to open, for the run classes.
+    pub run_id: Option<Uuid>,
+    /// The `review_item` or `run_annotation` row the decision acts on.
+    pub item_id: Option<Uuid>,
+    /// The annotated `run_step`, when the class is an annotation.
+    pub stage_id: Option<Uuid>,
+}
+
 /// What the review store refuses.
 #[derive(Debug, thiserror::Error)]
 pub enum ReviewStoreError {
@@ -119,6 +147,82 @@ pub async fn list_open_tx(
     );
     let rows = sqlx::query_as::<_, ReviewItem>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}
+
+/// One reviewable artefact per class, across every project of the tenant, oldest first.
+///
+/// The four classes are a `UNION ALL`; a document that is both a delivery manifest and carries a
+/// publish request is counted once, as `delivery-manifest` (the `CASE` prefers the manifest kind).
+/// `project_id` and `kind` are optional filters; the tenant is never optional and is applied to
+/// every branch. RLS confines the read to the caller's tenant even without the explicit clause.
+pub async fn list_artifacts_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    kind: Option<&str>,
+) -> Result<Vec<ReviewArtifact>, ReviewStoreError> {
+    let sql = "\
+        WITH artefacts AS ( \
+            SELECT CASE \
+                       WHEN d.kind = 'export' AND d.category = 'delivery-manifest' \
+                           THEN 'delivery-manifest'::text \
+                       ELSE 'document'::text \
+                   END AS kind, \
+                   d.project_id, \
+                   d.title, \
+                   COALESCE(d.publish_requested_at, d.created_at) AS created_at, \
+                   d.id AS document_id, \
+                   NULL::uuid AS run_id, \
+                   NULL::uuid AS item_id, \
+                   NULL::uuid AS stage_id \
+              FROM document d \
+             WHERE d.tenant_id = $1 \
+               AND ( (d.kind = 'export' AND d.category = 'delivery-manifest') \
+                     OR (d.publish_requested_at IS NOT NULL AND d.status = 'active') ) \
+            UNION ALL \
+            SELECT 'run-review'::text, \
+                   r.project_id, \
+                   COALESCE(c.name, 'Run ' || left(r.id::text, 8)), \
+                   ri.created_at, \
+                   NULL::uuid, \
+                   r.id, \
+                   ri.id, \
+                   NULL::uuid \
+              FROM review_item ri \
+              JOIN run r ON r.id = ri.run_id AND r.tenant_id = ri.tenant_id \
+              LEFT JOIN card c ON c.id = r.card_id AND c.tenant_id = r.tenant_id \
+             WHERE ri.tenant_id = $1 \
+               AND ri.state = 'open' \
+            UNION ALL \
+            SELECT 'annotation'::text, \
+                   r.project_id, \
+                   COALESCE(c.name, 'Run ' || left(r.id::text, 8)), \
+                   ra.created_at, \
+                   NULL::uuid, \
+                   r.id, \
+                   ra.id, \
+                   ra.run_step_id \
+              FROM run_annotation ra \
+              JOIN run r ON r.id = ra.run_id AND r.tenant_id = ra.tenant_id \
+              LEFT JOIN card c ON c.id = r.card_id AND c.tenant_id = r.tenant_id \
+             WHERE ra.tenant_id = $1 \
+               AND ra.state = 'open' \
+        ) \
+        SELECT a.kind, a.project_id, p.name AS project_name, a.title, a.created_at, \
+               a.document_id, a.run_id, a.item_id, a.stage_id \
+          FROM artefacts a \
+          LEFT JOIN project p ON p.id = a.project_id AND p.tenant_id = $1 \
+         WHERE ($2::uuid IS NULL OR a.project_id = $2) \
+           AND ($3::text IS NULL OR a.kind = $3) \
+         ORDER BY a.created_at ASC, a.kind ASC, a.item_id ASC NULLS LAST, \
+                  a.document_id ASC NULLS LAST";
+    let rows = sqlx::query_as::<_, ReviewArtifact>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(kind)
         .fetch_all(&mut *conn)
         .await?;
     Ok(rows)

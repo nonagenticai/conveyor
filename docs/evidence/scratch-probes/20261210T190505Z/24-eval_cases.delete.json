@@ -1,0 +1,172 @@
+{
+  "action": "eval_cases.delete",
+  "approval": "required",
+  "approval_decide": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T19:06:08.881580Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: eval_cases.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "eval_cases.delete",
+      "id": "01a26159-407c-7195-8d11-c724e9941ca0",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "id": "01a26159-3f20-72a6-ba67-d171c62d11ae",
+        "version_id": "01a26159-3dc4-77c5-a7b6-13af4d640e35"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "eval_case/01a26159-3f20-72a6-ba67-d171c62d11ae",
+      "version": 2
+    }
+  },
+  "approval_id": "01a26159-407c-7195-8d11-c724e9941ca0",
+  "approval_request": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-10T19:06:08.881580Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: eval_cases.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "eval_cases.delete",
+      "id": "01a26159-407c-7195-8d11-c724e9941ca0",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "id": "01a26159-3f20-72a6-ba67-d171c62d11ae",
+        "version_id": "01a26159-3dc4-77c5-a7b6-13af4d640e35"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "eval_case/01a26159-3f20-72a6-ba67-d171c62d11ae",
+      "version": 1
+    }
+  },
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "deleted": true,
+      "id": "01a26159-3f20-72a6-ba67-d171c62d11ae"
+    }
+  },
+  "mode": "live",
+  "note": null,
+  "proven": true,
+  "read_back": {
+    "detail": "the id 01a26159-3f20-72a6-ba67-d171c62d11ae is absent from the read payload",
+    "observed": {
+      "action": "eval_cases.list",
+      "error": null,
+      "input": {
+        "version_id": "01a26159-3dc4-77c5-a7b6-13af4d640e35"
+      },
+      "ok": true,
+      "value": {
+        "items": []
+      }
+    },
+    "observed_id_present": false,
+    "proven": true
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "evals.create",
+      "input": {
+        "entry_action": "documents.get",
+        "name": "scratch probe eval 20261210T190505Z",
+        "subject_kind": "external"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "created_at": "2026-12-10T19:06:07.864942Z",
+          "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "current_version_id": null,
+          "entry_action": "documents.get",
+          "id": "01a26159-3c80-7e59-aec4-acf4e23d7357",
+          "inputs_schema": {},
+          "model_ref": null,
+          "name": "scratch probe eval 20261210T190505Z",
+          "prompt_ref": null,
+          "purpose": "",
+          "status": "draft",
+          "subject_kind": "external",
+          "trace_source": "synthesized",
+          "updated_at": "2026-12-10T19:06:07.864942Z"
+        }
+      }
+    },
+    {
+      "action": "eval_versions.create",
+      "input": {
+        "eval_id": "01a26159-3c80-7e59-aec4-acf4e23d7357"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "created_at": "2026-12-10T19:06:08.187150Z",
+          "digest": "2d8b0945f533ef9dbfd8f2c312e2159decd3be4dcd54b5dff98981e6639c3d9b",
+          "eval_id": "01a26159-3c80-7e59-aec4-acf4e23d7357",
+          "harness_paths": [],
+          "id": "01a26159-3dc4-77c5-a7b6-13af4d640e35",
+          "prices": {},
+          "split_locked_at": null,
+          "split_sha256": null,
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "eval_cases.create",
+      "input": {
+        "input": "scratch probe case",
+        "version_id": "01a26159-3dc4-77c5-a7b6-13af4d640e35"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "attachments": [],
+          "created_at": "2026-12-10T19:06:08.530039Z",
+          "gold_model": null,
+          "gold_provenance": "human_written",
+          "id": "01a26159-3f20-72a6-ba67-d171c62d11ae",
+          "input": "scratch probe case",
+          "meta": {},
+          "ordinal": 0,
+          "source": "handwritten",
+          "split": "none",
+          "tags": [],
+          "updated_at": "2026-12-10T19:06:08.530039Z",
+          "version_id": "01a26159-3dc4-77c5-a7b6-13af4d640e35"
+        }
+      }
+    }
+  ],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}
