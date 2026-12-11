@@ -1,0 +1,60 @@
+{
+  "absent_equals_the_two_new_actions": true,
+  "absent_from_deployed_manifest": [
+    "produce.blueprints",
+    "produce.run"
+  ],
+  "base_url": "https://conveyor.nonagentic.ai",
+  "bearer": "designated approver user token, azp conveyor-agent-approver, 300 s; value not recorded here",
+  "corrected_at": "2026-12-10T22:14:59+00:00",
+  "cross_check": "every action the 2026-12-10T13:07Z sweep measured as served is still in the manifest",
+  "deploy_lag": {
+    "commit": "13f753351c6ccabad51df08aceb2dff241734da0",
+    "merged_at": "2026-12-10T19:04:56+00:00",
+    "subject": "produce: the blueprints are served, executable and reachable from every content client (#2128)"
+  },
+  "deployed_manifest_probe": {
+    "actions_served": 858,
+    "command": "GET https://conveyor.nonagentic.ai/api/actions (Authorization: Bearer <designated approver>, X-Active-Tenant: nonagentic)",
+    "status": 200
+  },
+  "deployment": {
+    "command": "kubectl -n conveyor get deploy conveyor -o jsonpath / rollout status --timeout=8s",
+    "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:e08ffda7124921e65fec6f8a9695c9424fad944cde21dff4a16d1d996087d2c2",
+    "redaction": "the admin host was removed from the recorded command; the rollout and image are unchanged",
+    "rollout": "1 of 2 updated replicas available (rollout status timed out at 8s)"
+  },
+  "manifest": {
+    "actions_served": 858,
+    "source_actions": 860,
+    "status": 200
+  },
+  "measured_at": "2026-12-10T22:13:51+00:00",
+  "method": "python3 -I calling scripts/verify-claims.py's http()/manifest read in-process for exactly these two rows (the --actions --live transport); the CLI sweep was not used because it rewrites every action row's evidence",
+  "probe": "verify-claims --actions (Tier A), per-row",
+  "rows": {
+    "produce.blueprints": {
+      "invocation": "not invoked: the deployed manifest does not serve it",
+      "source": "crates/actions/src/produce/blueprint.rs:92",
+      "source_effect": "read",
+      "verdict": "MISSING"
+    },
+    "produce.run": {
+      "invocation": "not invoked: the deployed manifest does not serve it; a write is never probed empty",
+      "source": "crates/actions/src/produce/run.rs:85",
+      "source_effect": "write",
+      "verdict": "MISSING"
+    }
+  },
+  "tenant": "nonagentic",
+  "unauthenticated_control": {
+    "GET /api/actions": {
+      "body": "{\"detail\":\"authentication required\",\"instance\":\"/api/actions\",\"request_id\":\"71437c05-fe81-476d-8e2e-779653106579\",\"status\":401,\"title\":\"Unauthorized\",\"type\":\"unauthorized\"}",
+      "status": 401
+    },
+    "POST /api/actions/produce.blueprints/invocations": {
+      "body": "{\"detail\":\"authentication required\",\"instance\":\"/api/actions/produce.blueprints/invocations\",\"request_id\":\"b811a1b2-4449-496a-af89-bfcd1dbf4ca5\",\"status\":401,\"title\":\"Unauthorized\",\"type\":\"unauthorized\"}",
+      "status": 401
+    }
+  }
+}

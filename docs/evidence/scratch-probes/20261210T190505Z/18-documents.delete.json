@@ -1,0 +1,167 @@
+{
+  "action": "documents.delete",
+  "approval": "required",
+  "approval_decide": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T19:05:57.868372Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: documents.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "documents.delete",
+      "id": "01a26159-1575-7e6b-8d2f-91971d7fbebc",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26159-1381-706c-8e56-bd70dd7ec721"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a26159-1381-706c-8e56-bd70dd7ec721",
+      "version": 2
+    }
+  },
+  "approval_id": "01a26159-1575-7e6b-8d2f-91971d7fbebc",
+  "approval_request": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-10T19:05:57.868372Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: documents.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "documents.delete",
+      "id": "01a26159-1575-7e6b-8d2f-91971d7fbebc",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26159-1381-706c-8e56-bd70dd7ec721"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "document/01a26159-1381-706c-8e56-bd70dd7ec721",
+      "version": 1
+    }
+  },
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "error": null,
+    "ok": true,
+    "value": null
+  },
+  "mode": "live",
+  "note": null,
+  "proven": true,
+  "read_back": {
+    "detail": "status = 'deleted'",
+    "observed": {
+      "action": "documents.get",
+      "error": null,
+      "input": {
+        "id": "01a26159-1381-706c-8e56-bd70dd7ec721"
+      },
+      "ok": true,
+      "value": {
+        "body": null,
+        "card_id": null,
+        "category": null,
+        "content_hash": "148f3d182b8377897cb8ba5366d8c2d4c93bc2541b5eda9f86d2db34169573b6",
+        "content_type": "text/markdown",
+        "created_at": "2026-12-10T19:05:57.366433Z",
+        "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+        "created_by_name": "georgiedekker",
+        "external_ref": null,
+        "id": "01a26159-1381-706c-8e56-bd70dd7ec721",
+        "kind": "document",
+        "meta": {
+          "content_type": "text/markdown",
+          "size_bytes": 34
+        },
+        "parent_document_id": null,
+        "project_id": null,
+        "publish_requested_at": null,
+        "publishable": false,
+        "published_at": null,
+        "published_by": null,
+        "published_by_name": null,
+        "size_bytes": 34,
+        "status": "deleted",
+        "title": "scratch probe document 20261210T190505Z",
+        "unit": null,
+        "updated_at": "2026-12-10T19:05:58.624690Z",
+        "updated_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+        "updated_by_name": "georgiedekker",
+        "version": 2
+      },
+      "value_at_path": "deleted"
+    },
+    "proven": true
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "documents.create",
+      "input": {
+        "content_base64": "c2NyYXRjaCBwcm9iZSBkb2N1bWVudCAoIzIwODQgUDMpCg==",
+        "content_type": "text/markdown",
+        "title": "scratch probe document 20261210T190505Z"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "body": null,
+          "card_id": null,
+          "category": null,
+          "content_hash": "148f3d182b8377897cb8ba5366d8c2d4c93bc2541b5eda9f86d2db34169573b6",
+          "content_type": "text/markdown",
+          "created_at": "2026-12-10T19:05:57.366433Z",
+          "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "created_by_name": "georgiedekker",
+          "external_ref": null,
+          "id": "01a26159-1381-706c-8e56-bd70dd7ec721",
+          "kind": "document",
+          "meta": {
+            "content_type": "text/markdown",
+            "size_bytes": 34
+          },
+          "parent_document_id": null,
+          "project_id": null,
+          "publish_requested_at": null,
+          "publishable": false,
+          "published_at": null,
+          "published_by": null,
+          "published_by_name": null,
+          "size_bytes": 34,
+          "status": "active",
+          "title": "scratch probe document 20261210T190505Z",
+          "unit": null,
+          "updated_at": "2026-12-10T19:05:57.366433Z",
+          "updated_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "updated_by_name": "georgiedekker",
+          "version": 1
+        }
+      }
+    }
+  ],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

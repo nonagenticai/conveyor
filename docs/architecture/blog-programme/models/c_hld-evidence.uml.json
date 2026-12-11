@@ -1,0 +1,140 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "blog-programme-uml-c-hld-evidence-v1",
+  "title": "BLOG-PROGRAMME — Evidence model (C / HLD)",
+  "description": "The five typed tables R09 creates, their tenant-and-dossier identity columns and the claim, artefact, open-question, article-evidence and review relationships.",
+  "elements": [
+    {
+      "key": "cls-claim",
+      "kind": "class",
+      "name": "blog_claim",
+      "documentation": "tenant_id, dossier_id, dossier_slug, stable_id; unique (tenant_id, dossier_id, stable_id)."
+    },
+    {
+      "key": "cls-artefact",
+      "kind": "class",
+      "name": "blog_artefact",
+      "documentation": "tenant_id, dossier_id, artefact_id, stable_id; the captured source and its locator."
+    },
+    {
+      "key": "cls-question",
+      "kind": "class",
+      "name": "blog_open_question",
+      "documentation": "tenant_id, dossier_id, stable_id; an unresolved question recorded instead of a substitute source."
+    },
+    {
+      "key": "cls-evidence",
+      "kind": "class",
+      "name": "blog_article_evidence",
+      "documentation": "tenant_id, article_slug, beat, dossier_sha256; one beat-to-claim row written only after a passing review."
+    },
+    {
+      "key": "cls-review",
+      "kind": "class",
+      "name": "blog_review",
+      "documentation": "tenant_id, article_slug, checklist_version, dossier_sha256; findings jsonb, idempotent on the unique key."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "vr1",
+      "kind": "association",
+      "source": "cls-claim",
+      "target": "cls-artefact"
+    },
+    {
+      "key": "vr2",
+      "kind": "association",
+      "source": "cls-claim",
+      "target": "cls-question"
+    },
+    {
+      "key": "vr3",
+      "kind": "association",
+      "source": "cls-claim",
+      "target": "cls-evidence"
+    },
+    {
+      "key": "vr4",
+      "kind": "association",
+      "source": "cls-evidence",
+      "target": "cls-review"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-evidence-classes",
+      "artifact_type_key": "class_diagram",
+      "kind": "uml_diagram",
+      "name": "BLOG-PROGRAMME — Evidence model (class)",
+      "meta": {
+        "viewpoint": "Class",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "class"
+      },
+      "objects": [
+        {
+          "element": "cls-claim",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "cls-artefact",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "cls-question",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "cls-evidence",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "cls-review",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        }
+      ],
+      "connections": [
+        "vr1",
+        "vr2",
+        "vr3",
+        "vr4"
+      ]
+    }
+  ]
+}

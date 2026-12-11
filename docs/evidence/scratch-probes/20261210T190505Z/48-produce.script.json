@@ -1,0 +1,18 @@
+{
+  "action": "produce.script",
+  "approval": "none",
+  "approval_id": null,
+  "class": "spend",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": null,
+  "mode": "residual",
+  "note": null,
+  "proven": false,
+  "read_back": null,
+  "residual": "the prerequisite the scratch tenant lacks: produce.script's model leg (produce/compose.rs ask) needs the tenant's sealed `inference.token`; without it the router refuses the anonymous call \u2014 measured 502 \"inference answered 401\"",
+  "setup": [],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

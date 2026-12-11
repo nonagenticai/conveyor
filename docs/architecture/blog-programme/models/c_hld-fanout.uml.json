@@ -1,0 +1,209 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "blog-programme-uml-c-hld-fanout-v1",
+  "title": "BLOG-PROGRAMME — Research and review fan-out (C / HLD)",
+  "description": "The two phase-3 shapes as one ordered interaction: research plan, one researcher per item, compose and one merge; then claim map, one verifier per unresolved sentence, converge and certify.",
+  "elements": [
+    {
+      "key": "ll-plan",
+      "kind": "lifeline",
+      "name": "Research plan",
+      "documentation": "blog.research_plan: partitions the brief into at most eight items, or NEEDS-SPLIT."
+    },
+    {
+      "key": "ll-researcher",
+      "kind": "lifeline",
+      "name": "Researcher loop",
+      "documentation": "One blog-researcher per item; each sees only its question and its candidate sources."
+    },
+    {
+      "key": "ll-composer",
+      "kind": "lifeline",
+      "name": "Research composer",
+      "documentation": "blog.research_compose: flattens the collected outputs into the [ResearchRef] the merge accepts."
+    },
+    {
+      "key": "ll-merge",
+      "kind": "lifeline",
+      "name": "Dossier merge",
+      "documentation": "blog.dossier_merge: runs once after the loop and writes the rows and the document in one transaction."
+    },
+    {
+      "key": "ll-claims",
+      "kind": "lifeline",
+      "name": "Claim map",
+      "documentation": "blog.claim_map: maps the typed claims to article sentences and filters the unresolved set."
+    },
+    {
+      "key": "ll-verifier",
+      "kind": "lifeline",
+      "name": "Verifier loop",
+      "documentation": "One fresh verifier per unresolved sentence; each sees one sentence and its candidates only."
+    },
+    {
+      "key": "ll-converge",
+      "kind": "lifeline",
+      "name": "Review converge",
+      "documentation": "blog.review_converge: deterministically reduces N verdicts to pass, or fail naming every failed sentence."
+    },
+    {
+      "key": "ll-certify",
+      "kind": "lifeline",
+      "name": "Review certify",
+      "documentation": "blog.review_certify: consumes the converged verdict, refuses self-certification and writes one blog_review row."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "sq1",
+      "kind": "message",
+      "source": "ll-plan",
+      "target": "ll-researcher"
+    },
+    {
+      "key": "sq2",
+      "kind": "message",
+      "source": "ll-researcher",
+      "target": "ll-composer"
+    },
+    {
+      "key": "sq3",
+      "kind": "message",
+      "source": "ll-composer",
+      "target": "ll-merge"
+    },
+    {
+      "key": "sq4",
+      "kind": "message",
+      "source": "ll-merge",
+      "target": "ll-claims"
+    },
+    {
+      "key": "sq5",
+      "kind": "message",
+      "source": "ll-claims",
+      "target": "ll-verifier"
+    },
+    {
+      "key": "sq6",
+      "kind": "message",
+      "source": "ll-verifier",
+      "target": "ll-converge"
+    },
+    {
+      "key": "sq7",
+      "kind": "message",
+      "source": "ll-converge",
+      "target": "ll-certify"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-fanout-sequences",
+      "artifact_type_key": "sequence_diagram",
+      "kind": "uml_diagram",
+      "name": "BLOG-PROGRAMME — Research and review fan-out (sequence)",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence"
+      },
+      "objects": [
+        {
+          "element": "ll-plan",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "ll-researcher",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "ll-composer",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "ll-merge",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "ll-claims",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "ll-verifier",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "ll-converge",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "ll-certify",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        }
+      ],
+      "connections": [
+        "sq1",
+        "sq2",
+        "sq3",
+        "sq4",
+        "sq5",
+        "sq6",
+        "sq7"
+      ]
+    }
+  ]
+}

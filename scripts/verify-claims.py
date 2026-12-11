@@ -15,13 +15,21 @@ This script is the record and the gate:
   * `--check` refuses a claim with no row, a `PROVEN` with no evidence, a `FALSE` with no
     remediation unit, and (with `--staleness`) a proof older than its window;
   * `--record` writes one agent's observation: the verdict, the evidence file and who observed it;
-  * `--summary` prints the truth table by kind and verdict;
-  * `--actions --live` probes every read action with an input synthesised from its own schema;
+  * `--summary` prints the truth table by kind and verdict, and the exact residual set of the
+    write, destructive and spend claims by class and reason;
+  * `--actions --live` probes every read action with an input synthesised from its own schema —
+    the Tier-A reachability sweep against the deployed API;
   * `--outputs --live` reads the published output index and probes the governance pages;
   * `--projects` reads each project's committed acceptance receipt
     (`docs/evidence/rework/<KEY>.json`) and records its verdict;
   * `--screens` emits one job card per screen claim for a browser agent;
-  * `--self-test` runs the pure rules on fixtures (no file, no network).
+  * `--writes --bindings PATH` refuses a write, destructive or spend claim that is neither bound
+    to a `#[test]` that execution-references the action, nor proven by a scratch-tenant live
+    probe receipt, nor named as a residual with a reason;
+  * `--writes --record-runs RUNS` earns PROVEN only when the cited run's own log carries the test
+    PASS; a typed status the log does not support is refused, and a failed run is FALSE with its
+    remediation unit;
+  * `--self-test` runs the pure rules on fixtures (no network).
 
 A read action is `PROVEN` only when the invocation answered 2xx, the envelope's `output` (never the
 three-key transport envelope) satisfies the action's declared output schema, and the row carries a
@@ -36,6 +44,9 @@ a row would say.
     python3 -I scripts/verify-claims.py --record screen:portfolio --verdict PROVEN \
         --evidence /tmp/portfolio.json --verified-by browser-tester
     python3 -I scripts/verify-claims.py --actions --live --token-file /tmp/t.token
+    python3 -I scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json
+    python3 -I scripts/verify-claims.py --writes --record-runs scripts/claims/write-runs.json
+    python3 -I scripts/verify-claims.py --writes --record-runs /tmp/runs.json --live
 """
 
 from __future__ import annotations
@@ -80,6 +91,13 @@ GOVERNANCE = (
 EVIDENCE_WINDOW_DAYS = 30
 SKELETON = "The record the section derives from, or an explicit absence."
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
+# The classes that need an execution, not a declaration. The measured effect is recorded by the
+# Tier-A sweep in the row's evidence; bindings and residuals speak the same three classes.
+WRITE_CLASSES = ("write", "destructive", "spend")
+BINDINGS = ROOT / "scripts" / "claims" / "write-bindings.json"
+# A live probe's receipt is only proof when the round trip ran on the scratch tenant; the
+# programme tenant's rows are never the subject of a destructive probe.
+SCRATCH_TENANT = "claims-scratch-conveyor"
 
 
 class ClaimError(Exception):
@@ -429,11 +447,25 @@ def receipt_failures(row_id: str, evidence: dict) -> list[str]:
     return failures
 
 
-def check_rows(ledger: dict, *, staleness: bool, now: dt.datetime | None = None) -> list[str]:
+def check_rows(
+    ledger: dict,
+    *,
+    staleness: bool,
+    now: dt.datetime | None = None,
+    write_rows: dict[str, str] | None = None,
+) -> list[str]:
     """Every rule the ledger must satisfy. Pure, so the self-test drives it with fixtures."""
     failures: list[str] = []
     if ledger.get("schema") != SCHEMA:
         failures.append(f"schema is {ledger.get('schema')!r}, expected {SCHEMA!r}")
+    if write_rows is None:
+        # The sweep records each action's effect in its own evidence, so the write set is in the
+        # ledger. A caller may widen it with the bindings file's names.
+        write_rows = {row["id"]: effect for row, effect in write_claim_rows(ledger)}
+    # Every write, destructive and spend claim, whatever its proof: a test run or a scratch
+    # receipt. Its receipt rule is the write gate (`--writes`), never the read rule below, so a
+    # live-probe row a caller pruned from `write_rows` is still not held to a read receipt.
+    write_class_ids = {row["id"] for row, _effect in write_claim_rows(ledger)}
     window = int(ledger.get("evidence_window_days", EVIDENCE_WINDOW_DAYS))
     now = now or dt.datetime.now(dt.timezone.utc)
     seen: set[str] = set()
@@ -450,6 +482,17 @@ def check_rows(ledger: dict, *, staleness: bool, now: dt.datetime | None = None)
             continue
         evidence = row.get("evidence") or {}
         if verdict == "PROVEN":
+            # A write claim is an execution, not an existence: the revision it ran at, the test
+            # that ran and the run that carried it. A PROVEN row without them proves nothing.
+            if row_id in write_rows:
+                for field, problem in (
+                    ("revision", "without the revision it ran at"),
+                    ("test", "without the test name"),
+                    ("run_id", "without the run id"),
+                ):
+                    value = evidence.get(field)
+                    if not isinstance(value, str) or not value.strip():
+                        failures.append(f"{row_id}: PROVEN write claim {problem}")
             digest = evidence.get("sha256", "")
             if not SHA256.match(digest):
                 failures.append(f"{row_id}: PROVEN without a sha256 evidence hash")
@@ -467,7 +510,7 @@ def check_rows(ledger: dict, *, staleness: bool, now: dt.datetime | None = None)
                 failures.append(
                     f"{row_id}: PROVEN is { (now - at).days } days old (window {window}); re-probe"
                 )
-            if row.get("kind") == "action":
+            if row.get("kind") == "action" and row_id not in write_class_ids:
                 failures.extend(receipt_failures(row_id, evidence))
                 # A read is proven by an observed conformance, not by a receipt alone: a row
                 # whose detail does not record the output-schema check is not a proof.
@@ -487,6 +530,762 @@ def require_claims(ledger: dict, claims: list[dict]) -> list[str]:
     return [
         f"{claim['id']}: claim source is not in the ledger" for claim in claims if claim["id"] not in have
     ]
+
+
+# --------------------------------------------------------------------------- write bindings
+
+
+def write_claim_rows(ledger: dict) -> list[tuple[dict, str]]:
+    """The action rows the sweep measured as write, destructive or spend, with that effect.
+
+    The deployed manifest is not available offline; the ledger is the record of what the sweep
+    measured, so the row's own evidence is the class source. A row the sweep could not class (the
+    action is not served) is not a write claim and stays UNPROVEN.
+    """
+    rows: list[tuple[dict, str]] = []
+    for row in ledger.get("rows", []):
+        if row.get("kind") != "action":
+            continue
+        detail = (row.get("evidence") or {}).get("detail")
+        effect = detail.get("effect") if isinstance(detail, dict) else None
+        if effect in WRITE_CLASSES:
+            rows.append((row, effect))
+    return rows
+
+
+def load_bindings(path: pathlib.Path) -> dict:
+    if not path.exists():
+        raise ClaimError(f"{path} does not exist; it maps each write claim to its proof")
+    try:
+        document = json.loads(read(path))
+    except json.JSONDecodeError as error:
+        raise ClaimError(f"{path} is not JSON: {error}")
+    if not isinstance(document, dict):
+        raise ClaimError(f"{path} is not a JSON object")
+    return document
+
+
+def validate_bindings(document: dict) -> list[str]:
+    """The bindings schema: schema 1, `bindings`, `residuals` and optional `live_probes`."""
+    failures: list[str] = []
+    if document.get("schema") != 1:
+        failures.append(f"bindings schema is {document.get('schema')!r}, expected 1")
+    bindings = document.get("bindings")
+    residuals = document.get("residuals")
+    live_probes = document.get("live_probes", {})
+    if not isinstance(bindings, dict):
+        failures.append("the bindings file has no bindings object")
+        bindings = {}
+    if not isinstance(residuals, dict):
+        failures.append("the bindings file has no residuals object")
+        residuals = {}
+    if not isinstance(live_probes, dict):
+        failures.append("the bindings file's live_probes is not an object")
+        live_probes = {}
+    for name, entry in bindings.items():
+        if not isinstance(entry, dict):
+            failures.append(f"action:{name}: a binding is not an object")
+            continue
+        target = entry.get("target")
+        if not isinstance(target, str) or "::" not in target:
+            failures.append(
+                f"action:{name}: binding target {target!r} is not <path>::<test fn> or crate::<test>"
+            )
+        if entry.get("class") not in WRITE_CLASSES:
+            failures.append(
+                f"action:{name}: binding class {entry.get('class')!r} is not one of "
+                f"{', '.join(WRITE_CLASSES)}"
+            )
+    for name, entry in residuals.items():
+        if not isinstance(entry, dict):
+            failures.append(f"action:{name}: a residual is not an object")
+            continue
+        if entry.get("class") not in WRITE_CLASSES:
+            failures.append(
+                f"action:{name}: residual class {entry.get('class')!r} is not one of "
+                f"{', '.join(WRITE_CLASSES)}"
+            )
+        reason = entry.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            failures.append(f"action:{name}: residual has no reason")
+    for name, entry in live_probes.items():
+        if not isinstance(entry, dict):
+            failures.append(f"action:{name}: a live probe is not an object")
+            continue
+        receipt = entry.get("receipt")
+        if not isinstance(receipt, str) or not receipt.strip():
+            failures.append(f"action:{name}: live probe has no receipt path")
+        if entry.get("class") not in WRITE_CLASSES:
+            failures.append(
+                f"action:{name}: live probe class {entry.get('class')!r} is not one of "
+                f"{', '.join(WRITE_CLASSES)}"
+            )
+    return failures
+
+
+def live_probe_problem(root: pathlib.Path, name: str, entry: dict) -> str | None:
+    """Why a live probe receipt proves nothing, or None when it is a scratch-tenant round trip.
+
+    The receipt is the probe's own record: it must exist under the repository root, parse, name
+    the action it is bound to, and carry `proven: true` with a non-null read-back. A receipt that
+    says it ran on another tenant is refused whatever else it claims.
+    """
+    receipt = entry.get("receipt")
+    if not isinstance(receipt, str) or not receipt.strip():
+        return "live probe has no receipt path"
+    path = (root / receipt).resolve()
+    if not _within(root, path):
+        return f"live probe receipt {receipt!r} escapes the repository root"
+    if not path.is_file():
+        return f"live probe receipt {receipt!r} does not exist"
+    try:
+        document = json.loads(read(path))
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        return f"live probe receipt {receipt!r} is not JSON: {error}"
+    if not isinstance(document, dict):
+        return f"live probe receipt {receipt!r} is not a JSON object"
+    observed = document.get("action")
+    if document.get("tenant") != SCRATCH_TENANT:
+        return (
+            f"live probe receipt {receipt!r} is tenant {document.get('tenant')!r}, not "
+            f"{SCRATCH_TENANT!r}"
+        )
+    if observed != name:
+        return f"live probe receipt {receipt!r} names action {observed!r}, not {name!r}"
+    if document.get("proven") is not True:
+        return f"live probe receipt {receipt!r} is not proven"
+    if document.get("read_back") is None:
+        return f"live probe receipt {receipt!r} has no read-back"
+    return None
+
+
+def binding_test_name(entry: dict) -> str:
+    target = entry.get("target")
+    return target.rpartition("::")[2].strip() if isinstance(target, str) else ""
+
+
+_RUST_FILE_INDEX: dict[str, dict] = {}
+_STRING_LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"', re.DOTALL)
+
+
+def _strip_rust_comments(text: str) -> str:
+    """Remove `//` and `/* */` comments, keeping string and raw-string literals intact.
+
+    A registry mention in a comment is not an invocation. The binding gate reads the literal
+    arguments a test passes, so comments are stripped before anything is searched.
+    """
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        if text.startswith("//", i):
+            newline = text.find("\n", i)
+            i = n if newline == -1 else newline
+        elif text.startswith("/*", i):
+            close = text.find("*/", i + 2)
+            i = n if close == -1 else close + 2
+        elif text[i] == "r" and re.match(r'r(#*)"', text[i:]):
+            match = re.match(r'r(#*)"', text[i:])
+            shebang = match.group(1)
+            start = i + len(match.group(0))
+            end = text.find('"' + shebang, start)
+            end = n if end == -1 else end + len(shebang) + 1
+            out.append(text[i:end])
+            i = end
+        elif text[i] == '"':
+            out.append(text[i])
+            i += 1
+            while i < n:
+                out.append(text[i])
+                if text[i] == "\\" and i + 1 < n:
+                    out.append(text[i + 1])
+                    i += 2
+                    continue
+                if text[i] == '"':
+                    i += 1
+                    break
+                i += 1
+        elif text[i] == "'":
+            char = re.match(r"'(?:\\.|[^'\\])'", text[i:])
+            if char:
+                out.append(char.group(0))
+                i += len(char.group(0))
+            else:
+                out.append(text[i])
+                i += 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def _balanced_body(text: str, opening: int) -> str:
+    """The braced body starting at `opening`, skipping braces inside string literals."""
+    depth = 0
+    i = opening
+    in_string = False
+    while i < len(text):
+        char = text[i]
+        if in_string:
+            if char == "\\":
+                i += 2
+                continue
+            if char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[opening:i + 1]
+        i += 1
+    return text[opening:]
+
+
+def _rust_parse(path: pathlib.Path) -> dict:
+    """The Rust file's functions (with their bodies and test markers), string consts and mods."""
+    key = str(path)
+    cached = _RUST_FILE_INDEX.get(key)
+    if cached is not None:
+        return cached
+    text = _strip_rust_comments(read(path))
+    fns: dict[str, list[tuple[bool, str]]] = {}
+    for match in re.finditer(r"\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:<[^>{]*>)?\s*\(", text):
+        name = match.group(1)
+        before = text[max(0, match.start() - 400):match.start()]
+        is_test = bool(re.search(r"#\[(?:tokio::)?test[^\]]*\]", before))
+        i = match.end() - 1
+        depth = 0
+        while i < len(text):
+            if text[i] == "(":
+                depth += 1
+            elif text[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        opening = text.find("{", i)
+        if opening == -1:
+            continue
+        fns.setdefault(name, []).append((is_test, _balanced_body(text, opening)))
+    consts = {
+        match.group(1): match.group(2)
+        for match in re.finditer(
+            r"\b(?:const|static)\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*&(?:'static\s+)?str\s*=\s*\"([^\"]*)\"",
+            text,
+        )
+    }
+    mods = {
+        match.group(2): match.group(1)
+        for match in re.finditer(
+            r"(?:#\[path\s*=\s*\"([^\"]+)\"\]\s*)?\bmod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;", text
+        )
+    }
+    parsed = {"fns": fns, "consts": consts, "mods": mods}
+    _RUST_FILE_INDEX[key] = parsed
+    return parsed
+
+
+def _within(root: pathlib.Path, path: pathlib.Path) -> bool:
+    try:
+        path.resolve().relative_to(root.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def _module_file(root: pathlib.Path, current: pathlib.Path, alias: str, parsed: dict):
+    """Resolve `mod alias;` (including the `#[path = "..."]` form) to its file, inside `root`."""
+    declared = parsed["mods"].get(alias)
+    if declared:
+        candidate = (current.parent / declared).resolve()
+        return candidate if candidate.is_file() and _within(root, candidate) else None
+    base = current.parent / alias
+    for candidate in (base.with_suffix(".rs"), base / "mod.rs"):
+        if candidate.is_file() and _within(root, candidate):
+            return candidate.resolve()
+    return None
+
+
+def _rust_reachable_literals(root: pathlib.Path, path: pathlib.Path, name: str) -> set[str]:
+    """Every string literal a test can pass to a call: its body, the helpers it calls, and consts.
+
+    Follows calls in the same file, associated-function calls (`Type::fn`) defined in the file, and
+    `Module::fn` calls resolved through the file's `mod` declarations. One direction only, so a
+    mention that is not on the path from the test to an invocation does not count.
+    """
+    if not path.is_file():
+        raise ClaimError(f"{path.relative_to(root)} does not exist under the repository root")
+    parsed = _rust_parse(path)
+    if name not in parsed["fns"]:
+        raise ClaimError(f"{path.relative_to(root)} defines no fn named {name}")
+    if not any(is_test for is_test, _ in parsed["fns"][name]):
+        raise ClaimError(
+            f"{path.relative_to(root)}::{name} is not a #[test] or #[tokio::test] function"
+        )
+    seen = {(path.resolve(), name)}
+    queue = [(path.resolve(), name)]
+    literals: set[str] = set()
+    while queue:
+        current, function = queue.pop(0)
+        item = _rust_parse(current)
+        bodies = [body for _, body in item["fns"].get(function, [])]
+        for body in bodies:
+            literals.update(match.group(1) for match in _STRING_LITERAL.finditer(body))
+            for const_name, value in item["consts"].items():
+                if re.search(rf"\b{re.escape(const_name)}\b", body):
+                    literals.add(value)
+            # `Module::fn(` (a module of this file) and `Type::fn(` (an associated function here)
+            for alias, callee in re.findall(
+                r"\b([A-Za-z_][A-Za-z0-9_]*)::([A-Za-z_][A-Za-z0-9_]*)\s*\(", body
+            ):
+                module = _module_file(root, current, alias, item)
+                if module is not None and callee in _rust_parse(module)["fns"]:
+                    key = (module, callee)
+                elif callee in item["fns"]:
+                    key = (current, callee)
+                else:
+                    continue
+                if key not in seen:
+                    seen.add(key)
+                    queue.append(key)
+            # Unqualified calls and method calls (`fixture.helper(`) defined in the same file.
+            for callee in re.findall(
+                r"(?<![:A-Za-z0-9_])([A-Za-z_][A-Za-z0-9_]*)\s*\(", body
+            ):
+                if callee in item["fns"] and (current, callee) not in seen:
+                    seen.add((current, callee))
+                    queue.append((current, callee))
+            for callee in re.findall(r"\.([a-z_][A-Za-z0-9_]*)\s*\(", body):
+                if callee in item["fns"] and (current, callee) not in seen:
+                    seen.add((current, callee))
+                    queue.append((current, callee))
+    return literals
+
+
+def resolve_target(root: pathlib.Path, target: str, action: str) -> tuple[bool, str]:
+    """A target resolves only when it is a test that execution-references the bound action.
+
+    `<path>::<test fn>` names the file; `crate::<test>` searches the workspace's Rust sources. The
+    resolved function must carry `#[test]` / `#[tokio::test]` within a few lines above it, and its
+    body (or the helpers it calls) must pass the action name to an invocation — a quoted literal,
+    a string const with that value, or an `/api/actions/<name>/invocations` path. A same-named
+    non-test, a test that names another action, and a test that only mentions the action in a
+    comment all fail.
+    """
+    target = (target or "").strip()
+    if "::" not in target:
+        return False, "the target is not <path>::<test fn> or crate::<test>"
+    head, _, rest = target.partition("::")
+    name = rest.rsplit("::", 1)[-1].strip()
+    if not name:
+        return False, "the target names no test function"
+    if not action:
+        return False, "the target names no action to bind"
+    if head == "crate":
+        candidates = [
+            path
+            for path in sorted((root / "crates").rglob("*.rs"))
+            if f"fn {name}" in read(path)
+        ]
+        if not candidates:
+            return False, f"no Rust source under crates/ defines fn {name}"
+    else:
+        path = root / head
+        if not _within(root, path):
+            return False, f"{head} escapes the repository root"
+        if not path.is_file():
+            return False, f"{head} does not exist under the repository root"
+        if not re.search(rf"\bfn\s+{re.escape(name)}\b", read(path)):
+            return False, f"{head} defines no fn named {name}"
+        candidates = [path]
+    invocation = f"/api/actions/{action}/invocations"
+    reasons: list[str] = []
+    for path in candidates:
+        try:
+            literals = _rust_reachable_literals(root, path, name)
+        except ClaimError as error:
+            reasons.append(str(error))
+            continue
+        if action in literals or invocation in literals:
+            return True, f"{path.relative_to(root)}::{name} invokes {action}"
+        reasons.append(
+            f"{path.relative_to(root)}::{name} is a test but neither its body nor the "
+            f"helpers it calls names {action}"
+        )
+    return False, "; ".join(dict.fromkeys(reasons))
+
+
+def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list[str], dict]:
+    """WRITE.1/WRITE.2: every write-class claim is bound to a resolving target, proven by a
+    scratch-tenant live probe, or named as a residual.
+
+    A claim that is none of the three is refused by name; a target that does not resolve, a live
+    probe whose receipt proves nothing, and an action named twice are refused by name with the
+    action. The ledger is never written by this check.
+    """
+    failures = validate_bindings(document)
+    bindings = document.get("bindings") if isinstance(document.get("bindings"), dict) else {}
+    residuals = document.get("residuals") if isinstance(document.get("residuals"), dict) else {}
+    live_probes = document.get("live_probes") if isinstance(document.get("live_probes"), dict) else {}
+    action_effects: dict[str, str | None] = {}
+    for row in ledger.get("rows", []):
+        if row.get("kind") != "action":
+            continue
+        detail = (row.get("evidence") or {}).get("detail")
+        action_effects[row.get("subject", "")] = (
+            detail.get("effect") if isinstance(detail, dict) else None
+        )
+    measured = {name: effect for name, effect in action_effects.items() if effect in WRITE_CLASSES}
+    for name in sorted(set(bindings) & set(residuals)):
+        failures.append(f"action:{name}: both bound and residual; a claim is one or the other")
+    for name in sorted(set(live_probes) & set(bindings)):
+        failures.append(
+            f"action:{name}: both a live probe and a binding; a claim is one or the other"
+        )
+    for name in sorted(set(live_probes) & set(residuals)):
+        failures.append(
+            f"action:{name}: both a live probe and a residual; a claim is one or the other"
+        )
+    for name in sorted(set(bindings) | set(residuals) | set(live_probes)):
+        if name not in action_effects:
+            failures.append(
+                f"action:{name}: the bindings file names it, but the ledger carries no action "
+                "claim for it"
+            )
+        elif action_effects[name] is not None and action_effects[name] not in WRITE_CLASSES:
+            failures.append(
+                f"action:{name}: the bindings file names it, but the ledger measures it as "
+                f"{action_effects[name]!r}, not a write, destructive or spend claim"
+            )
+    for name, effect in sorted(measured.items()):
+        if name in live_probes:
+            entry = live_probes[name]
+            if not isinstance(entry, dict):
+                continue  # validation refused it
+            declared = entry.get("class")
+            if declared in WRITE_CLASSES and declared != effect:
+                failures.append(
+                    f"action:{name}: live probe class {declared!r} disagrees with the measured "
+                    f"effect {effect!r}"
+                )
+            problem = live_probe_problem(root, name, entry)
+            if problem is not None:
+                failures.append(f"action:{name}: {problem}")
+        elif name in bindings:
+            entry = bindings[name]
+            if not isinstance(entry, dict):
+                continue  # validation refused it
+            declared = entry.get("class")
+            if declared in WRITE_CLASSES and declared != effect:
+                failures.append(
+                    f"action:{name}: binding class {declared!r} disagrees with the measured "
+                    f"effect {effect!r}"
+                )
+            target = entry.get("target")
+            if isinstance(target, str) and "::" in target:
+                resolves, detail = resolve_target(root, target, name)
+                if not resolves:
+                    failures.append(
+                        f"action:{name}: binding target {target!r} does not resolve: {detail}"
+                    )
+        elif name in residuals:
+            entry = residuals[name]
+            if not isinstance(entry, dict):
+                continue  # validation refused it
+            declared = entry.get("class")
+            if declared in WRITE_CLASSES and declared != effect:
+                failures.append(
+                    f"action:{name}: residual class {declared!r} disagrees with the measured "
+                    f"effect {effect!r}"
+                )
+            reason = entry.get("reason")
+            if not isinstance(reason, str) or not reason.strip():
+                failures.append(f"action:{name}: residual has no reason")
+        else:
+            failures.append(
+                f"action:{name}: no binding and no residual; a {effect} claim needs an execution"
+            )
+    # A live probe is validated even when the ledger's measured class is no longer in its
+    # evidence (a re-recorded row), so a declared probe can never stand unread.
+    for name in sorted(set(live_probes) - set(measured)):
+        entry = live_probes[name]
+        if not isinstance(entry, dict):
+            continue  # validation refused it
+        problem = live_probe_problem(root, name, entry)
+        if problem is not None:
+            failures.append(f"action:{name}: {problem}")
+    classes: dict[str, int] = {}
+    for effect in measured.values():
+        classes[effect] = classes.get(effect, 0) + 1
+    bound = sum(1 for name in measured if name in bindings or name in live_probes)
+    stats = {
+        "claims": len(measured),
+        "bound": bound,
+        "residual": sum(1 for name in measured if name in residuals),
+        "unbound": sum(
+            1
+            for name in measured
+            if name not in bindings and name not in residuals and name not in live_probes
+        ),
+        "live_probes": sum(1 for name in measured if name in live_probes),
+        "classes": classes,
+    }
+    return failures, stats
+
+
+_NEXTEST_LINE = re.compile(r"\b(PASS|FAIL)\s*\[[^\]]*\]\s*(?:\(\s*\d+/\d+\s*\)\s*)?([^\r\n]*)")
+_LIBTEST_LINE = re.compile(r"\b([A-Za-z0-9_:]+)\s+\.\.\.\s+(ok|FAILED|ignored)\b")
+
+
+def _nextest_name(rest: str) -> str:
+    """The test's last `::` segment from a nextest line after the duration and `(n/m)` counter."""
+    rest = re.sub(r"\s+\([^)]*\)\s*$", "", rest.strip())
+    tokens = rest.split()
+    return tokens[-1].rsplit("::", 1)[-1] if tokens else ""
+
+
+def test_verdict(log: str, test: str) -> str | None:
+    """The test's own PASS/FAIL from a cargo-nextest or libtest log; None when absent.
+
+    nextest prints `PASS [ 0.12s] ( 1/2094) package path::to::name`; libtest prints
+    `name ... ok`. Both are matched on the last `::` segment, the way the bindings name the
+    function. A log that does not carry the test proves nothing, whatever the runs file typed.
+    """
+    saw_failure = False
+    for match in _NEXTEST_LINE.finditer(log):
+        if _nextest_name(match.group(2)) != test:
+            continue
+        if match.group(1) == "PASS":
+            return "passed"
+        saw_failure = True
+    for match in _LIBTEST_LINE.finditer(log):
+        if match.group(1).rsplit("::", 1)[-1] != test:
+            continue
+        if match.group(2) == "ok":
+            return "passed"
+        if match.group(2) == "FAILED":
+            saw_failure = True
+    return "failed" if saw_failure else None
+
+
+def _run_log(entry: dict, runs_path: pathlib.Path, log_source) -> str | None:
+    """The cited run's log: through the supplied live/offline source, or the entry's `log_file`."""
+    run_id = entry.get("run_id")
+    if log_source is not None:
+        return log_source(run_id)
+    log_file = entry.get("log_file")
+    if isinstance(log_file, str) and log_file.strip():
+        path = (runs_path.parent / log_file).resolve()
+        if path.is_file():
+            return read(path)
+    return None
+
+
+def record_runs(
+    ledger: dict,
+    runs: dict,
+    document: dict,
+    root: pathlib.Path,
+    evidence_path: pathlib.Path,
+    now: str | None = None,
+    log_source=None,
+) -> tuple[int, int, int, list[str]]:
+    """WRITE.3/WRITE.4: one recorded run proves one bound action; a failed run is FALSE.
+
+    A run applies to its named action, its named target, or (with neither) every binding whose
+    test function it names; a run that names no binding is ignored, not guessed at. It must carry
+    the revision, the test function and the run id — without all three the file is refused. The
+    cited run's own output is then read (a `--run-log-dir` fixture, the entry's `log_file`, or a
+    live `gh run view --log`) and the test must appear PASS there; a typed `status` that the log
+    does not carry, or that disagrees with it, is refused. Only then is a passed run PROVEN and a
+    failed run FALSE (with its remediation issue). Nothing is written until every run is accepted.
+    """
+    failures = validate_bindings(document)
+    bindings = document.get("bindings") if isinstance(document.get("bindings"), dict) else {}
+    if runs.get("schema") != 1:
+        failures.append(f"runs schema is {runs.get('schema')!r}, expected 1")
+    runs_rows = runs.get("runs")
+    if not isinstance(runs_rows, list):
+        raise ClaimError("the runs file has no runs array")
+    by_id = {row.get("id"): row for row in ledger.get("rows", [])}
+    digest = sha256_file(evidence_path)
+    recorded_at = now or iso_now()
+    proven = failed = ignored = 0
+    for index, entry in enumerate(runs_rows):
+        label = f"run {index}"
+        if not isinstance(entry, dict):
+            failures.append(f"{label}: is not an object")
+            continue
+        test = entry.get("test")
+        revision = entry.get("revision")
+        run_id = entry.get("run_id")
+        status = entry.get("status")
+        absent = [
+            field
+            for field, value in (("revision", revision), ("test", test), ("run id", run_id))
+            if not isinstance(value, str) or not value.strip()
+        ]
+        if absent:
+            failures.append(f"{label}: no {', no '.join(absent)}; a run proves nothing without them")
+            continue
+        if status is not None and status not in ("passed", "failed"):
+            failures.append(f"{label} ({test}): status {status!r} is neither 'passed' nor 'failed'")
+            continue
+        remediation = entry.get("remediation_issue")
+        if status == "failed" and (not isinstance(remediation, str) or not remediation.strip()):
+            failures.append(f"{label} ({test}): a failed run must name its remediation issue")
+            continue
+        log = _run_log(entry, evidence_path, log_source)
+        if log is None:
+            failures.append(
+                f"{label} ({test}): no test output for run {run_id}; a typed status proves "
+                "nothing (supply --run-log-dir or --live)"
+            )
+            continue
+        observed = test_verdict(log, test)
+        if observed is None:
+            failures.append(
+                f"{label} ({test}): run {run_id}'s log does not contain the test; it proves nothing"
+            )
+            continue
+        if status is not None and status != observed:
+            failures.append(
+                f"{label} ({test}): the file says {status!r} but run {run_id}'s log says "
+                f"{observed!r}"
+            )
+            continue
+        status = observed
+        if status == "failed" and (not isinstance(remediation, str) or not remediation.strip()):
+            failures.append(f"{label} ({test}): a failed run must name its remediation issue")
+            continue
+        action = entry.get("action")
+        target = entry.get("target")
+        if isinstance(action, str) and action.strip():
+            if action not in bindings:
+                failures.append(f"{label}: action {action} has no binding in the bindings file")
+                continue
+            names = [action]
+        elif isinstance(target, str) and target.strip():
+            names = sorted(
+                name
+                for name, item in bindings.items()
+                if isinstance(item, dict) and item.get("target") == target
+            )
+            if not names:
+                failures.append(f"{label}: target {target!r} is not bound to any action")
+                continue
+        else:
+            names = sorted(
+                name
+                for name, item in bindings.items()
+                if isinstance(item, dict) and binding_test_name(item) == test
+            )
+            if not names:
+                ignored += 1
+                continue
+        before = len(failures)
+        matched = 0
+        for name in names:
+            item = bindings.get(name)
+            if not isinstance(item, dict):
+                failures.append(f"{label}: action {name} has no usable binding")
+                continue
+            bound_test = binding_test_name(item)
+            if bound_test != test:
+                failures.append(
+                    f"{label}: test {test!r} is not the test {bound_test!r} bound to action {name}"
+                )
+                continue
+            resolves, detail = resolve_target(root, item.get("target", ""), name)
+            if not resolves:
+                failures.append(
+                    f"{label}: action {name}'s bound target {item.get('target')!r} does not "
+                    f"resolve: {detail}"
+                )
+                continue
+            row = by_id.get(f"action:{name}")
+            if row is None:
+                failures.append(f"{label}: action {name} is bound but the ledger has no row for it")
+                continue
+            detail = (row.get("evidence") or {}).get("detail")
+            effect = detail.get("effect") if isinstance(detail, dict) else None
+            row["verified_by"] = entry.get("runner") or "verify-claims --writes --record-runs"
+            row["evidence"] = {
+                "probe_id": "write-run",
+                "sha256": digest,
+                "revision": revision,
+                "test": test,
+                "run_id": run_id,
+                "recorded_at": recorded_at,
+                "detail": {
+                    "effect": effect or item.get("class"),
+                    "target": item.get("target"),
+                    "status": status,
+                },
+            }
+            if status == "passed":
+                row["verdict"] = "PROVEN"
+                row["reason"] = f"the bound test {test} passed at {revision} (run {run_id})"
+                row["remediation_issue"] = None
+                proven += 1
+            else:
+                row["verdict"] = "FALSE"
+                row["reason"] = f"the bound test {test} failed at {revision} (run {run_id})"
+                row["remediation_issue"] = remediation
+                failed += 1
+            matched += 1
+        if matched == 0 and len(failures) == before:
+            ignored += 1
+    return proven, failed, ignored, failures
+
+
+def residual_report(ledger: dict, document: dict) -> dict:
+    """The exact residual set: counts by class, by (class, reason), and a residual proven.
+
+    A residual is a named gap, so a residual row reported PROVEN is a contradiction, counted in
+    `proven` and reported by id so `--summary` can refuse it.
+    """
+    measured = {row["subject"]: effect for row, effect in write_claim_rows(ledger)}
+    ledger_ids = {row.get("id") for row in ledger.get("rows", [])}
+    bindings = document.get("bindings") if isinstance(document.get("bindings"), dict) else {}
+    residuals = document.get("residuals") if isinstance(document.get("residuals"), dict) else {}
+    live_probes = document.get("live_probes") if isinstance(document.get("live_probes"), dict) else {}
+    by_class: dict[str, int] = {}
+    by_reason: dict[tuple[str, str], int] = {}
+    unmeasured = 0
+    for name, entry in sorted(residuals.items()):
+        if not isinstance(entry, dict):
+            continue
+        effect = measured.get(name) or entry.get("class") or "unmeasured"
+        if f"action:{name}" not in ledger_ids:
+            unmeasured += 1
+        reason = (entry.get("reason") or "").strip() or "<no reason>"
+        by_class[effect] = by_class.get(effect, 0) + 1
+        by_reason[(effect, reason)] = by_reason.get((effect, reason), 0) + 1
+    rows = {row.get("id"): row for row in ledger.get("rows", [])}
+    proven = [
+        f"action:{name}"
+        for name in residuals
+        if (rows.get(f"action:{name}") or {}).get("verdict") == "PROVEN"
+    ]
+    return {
+        "claims": len(measured),
+        "bound": sum(
+            1 for name in measured if name in bindings or name in live_probes
+        ),
+        "unbound": sum(
+            1
+            for name in measured
+            if name not in bindings and name not in residuals and name not in live_probes
+        ),
+        "residuals": sum(1 for entry in residuals.values() if isinstance(entry, dict)),
+        "by_class": by_class,
+        "by_reason": by_reason,
+        "unmeasured": unmeasured,
+        "proven": sorted(proven),
+    }
 
 
 # --------------------------------------------------------------------------- live probes
@@ -603,16 +1402,28 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
     return "UNPROVEN", f"unclassified status {status}"
 
 
-def problem_type(payload: bytes) -> str:
-    """The RFC 9457 problem `type` a refused invocation carries, or `""` for any other body."""
-    try:
-        document = json.loads(payload)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return ""
-    if not isinstance(document, dict):
-        return ""
-    marker = document.get("type")
-    return marker if isinstance(marker, str) else ""
+def refuse_programme_tenant(target_tenant: str, programme_tenant: str) -> str | None:
+    """WRITE.6: the scratch-tenant guard. A probe aimed at the programme tenant is refused
+    before any invocation.
+
+    A live write probe passes the tenant it is about to act in and the programme tenant it must
+    never touch; any non-None return is the refusal and the probe must not run. An empty target
+    is refused too: an unset `X-Active-Tenant` falls back to the token's membership, which is how
+    a "scratch" probe lands on the programme tenant. An unconfigured programme tenant refuses
+    every probe (fail closed).
+    """
+    target = (target_tenant or "").strip()
+    programme = (programme_tenant or "").strip()
+    if not programme:
+        return "refused: the programme tenant is not configured; no scratch probe may run"
+    if not target:
+        return (
+            "refused: the probe names no tenant; an unset tenant falls back to the token's "
+            "membership"
+        )
+    if target.lower() == programme.lower():
+        return f"refused: the probe targets the programme tenant {target!r}"
+    return None
 
 
 def envelope(payload: bytes) -> dict | None:
@@ -1879,12 +2690,16 @@ def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | No
     row["reason"] = reason
     row["verified_by"] = verified_by
     row["remediation_issue"] = remediation
+    prior_detail = (row.get("evidence") or {}).get("detail")
     row["evidence"] = {
         "probe_id": subject,
         "sha256": sha256_file(evidence) if evidence is not None else None,
         "recorded_at": evidence_time(evidence, recorded_at),
         "file": str(evidence) if evidence is not None else None,
     }
+    if isinstance(prior_detail, dict):
+        # The sweep's measured effect is the ledger's offline class source; a re-record keeps it.
+        row["evidence"]["detail"] = prior_detail
     return row
 
 
@@ -1892,7 +2707,7 @@ def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | No
 
 
 def self_test() -> None:
-    """The ledger rules on fixtures: no files, no network, no clock."""
+    """The ledger rules on fixtures: temp files, no network, no clock."""
     now = dt.datetime(2026, 12, 10, tzinfo=dt.timezone.utc)
     good = {
         "id": "screen:a",
@@ -2119,6 +2934,265 @@ def self_test() -> None:
     assert index["outputs"][0]["id"] == "1", index
     assert parse_outputs("// placeholder\n") is None
 
+    # WRITE.2 / WRITE.1: a target resolves only when its file defines the test; every write-class
+    # claim is bound to one or named as a residual, and an unresolved target is refused by name.
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        tests = root / "crates" / "api" / "tests"
+        tests.mkdir(parents=True)
+        (tests / "writes.rs").write_text(
+            "#[tokio::test]\n"
+            "async fn widgets_create_round_trip() {\n"
+            '    invoke(registry(), "widgets.create", json!({}));\n'
+            "}\n"
+            "#[test]\n"
+            "fn widgets_destroy_round_trip() {\n"
+            '    invoke(registry(), "widgets.destroy", json!({}));\n'
+            "}\n",
+            encoding="utf-8",
+        )
+        good = "crates/api/tests/writes.rs::widgets_create_round_trip"
+        resolves, detail = resolve_target(root, good, "widgets.create")
+        assert resolves, detail
+        resolves, detail = resolve_target(root, "crate::widgets_create_round_trip", "widgets.create")
+        assert resolves, detail
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/writes.rs::absent_from_the_file", "widgets.create"
+        )
+        assert not resolves and "no fn named" in detail, detail
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/absent.rs::widgets_create_round_trip", "widgets.create"
+        )
+        assert not resolves and "does not exist" in detail, detail
+
+        # The binding is execution-level: a same-named non-test, a test that does not reference
+        # the action, and a test that references a different action all fail.
+        (tests / "not_a_test.rs").write_text(
+            'fn widgets_create_round_trip() { invoke(registry(), "widgets.create"); }\n',
+            encoding="utf-8",
+        )
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/not_a_test.rs::widgets_create_round_trip", "widgets.create"
+        )
+        assert not resolves and "not a #[test]" in detail, detail
+
+        (tests / "silent.rs").write_text(
+            "#[test]\nfn widgets_create_round_trip() { let _ = 1; }\n", encoding="utf-8"
+        )
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/silent.rs::widgets_create_round_trip", "widgets.create"
+        )
+        assert not resolves and "names widgets.create" in detail, detail
+
+        (tests / "other.rs").write_text(
+            '#[test]\nfn widgets_create_round_trip() { invoke(registry(), "widgets.destroy"); }\n',
+            encoding="utf-8",
+        )
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/other.rs::widgets_create_round_trip", "widgets.create"
+        )
+        assert not resolves and "names widgets.create" in detail, detail
+
+        # A helper the test calls carries the invocation: the binding follows the call site.
+        (tests / "helper.rs").write_text(
+            'fn call_widget() { invoke(registry(), "widgets.create"); }\n'
+            "#[test]\nfn widgets_create_round_trip() { call_widget(); }\n",
+            encoding="utf-8",
+        )
+        resolves, detail = resolve_target(
+            root, "crates/api/tests/helper.rs::widgets_create_round_trip", "widgets.create"
+        )
+        assert resolves, detail
+
+        writes = {
+            "schema": SCHEMA,
+            "rows": [
+                {
+                    "id": "action:widgets.create",
+                    "kind": "action",
+                    "subject": "widgets.create",
+                    "verdict": "UNPROVEN",
+                    "reason": "no probe",
+                    "evidence": {"detail": {"effect": "write"}},
+                },
+                {
+                    "id": "action:widgets.destroy",
+                    "kind": "action",
+                    "subject": "widgets.destroy",
+                    "verdict": "UNPROVEN",
+                    "reason": "no probe",
+                    "evidence": {"detail": {"effect": "destructive"}},
+                },
+            ],
+        }
+        document = {
+            "schema": 1,
+            "bindings": {"widgets.create": {"target": good, "class": "write"}},
+            "residuals": {
+                "widgets.destroy": {"class": "destructive", "reason": "no local service"}
+            },
+        }
+        failures, stats = check_writes(writes, document, root)
+        assert failures == [], failures
+        assert (
+            stats["claims"],
+            stats["bound"],
+            stats["residual"],
+            stats["unbound"],
+        ) == (2, 1, 1, 0), stats
+
+        broken = json.loads(json.dumps(document))
+        broken["bindings"]["widgets.create"]["target"] = (
+            "crates/api/tests/absent.rs::widgets_create_round_trip"
+        )
+        failures, _ = check_writes(writes, broken, root)
+        assert any(
+            "widgets.create" in failure and "absent.rs::widgets_create_round_trip" in failure
+            for failure in failures
+        ), failures
+
+        unbound, _ = check_writes(writes, {"schema": 1, "bindings": {}, "residuals": {}}, root)
+        assert any("widgets.create" in failure and "no binding" in failure for failure in unbound), unbound
+        assert any("widgets.destroy" in failure and "no binding" in failure for failure in unbound), unbound
+
+        # WRITE.3 / WRITE.4: a passed run proves with the revision, the test and the run id; a
+        # failed run is FALSE with its remediation issue; a run without the run id is refused.
+        # The receipt is the run's own log: a typed status is checked against it, and a log that
+        # does not carry the test proves nothing.
+        runs_file = root / "runs.json"
+        runs_file.write_text("{}", encoding="utf-8")
+        logs = root / "logs"
+        logs.mkdir()
+        (logs / "run-9.log").write_text(
+            "        PASS [   0.001s] conveyor_api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
+        (logs / "run-10.log").write_text(
+            "        FAIL [   0.001s] conveyor_api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
+        (logs / "run-11.log").write_text(
+            "        PASS [   0.001s] conveyor_api::tests::some_other_test\n", encoding="utf-8"
+        )
+        (logs / "run-12.log").write_text(
+            "        FAIL [   0.001s] conveyor_api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
+
+        def log_source(run_id):
+            path = logs / f"{run_id}.log"
+            return path.read_text(encoding="utf-8") if path.is_file() else None
+
+        passed = {
+            "schema": 1,
+            "runs": [
+                {
+                    "action": "widgets.create",
+                    "target": good,
+                    "test": "widgets_create_round_trip",
+                    "revision": "abc1234",
+                    "run_id": "run-9",
+                    "status": "passed",
+                    "runner": "ci",
+                }
+            ],
+        }
+        recorded = json.loads(json.dumps(writes))
+        proven, failed, ignored, failures = record_runs(
+            recorded, passed, document, root, runs_file, now="2026-12-10T00:00:00+00:00",
+            log_source=log_source,
+        )
+        assert (proven, failed, ignored, failures) == (1, 0, 0, []), (proven, failed, failures)
+        row = next(item for item in recorded["rows"] if item["id"] == "action:widgets.create")
+        assert row["verdict"] == "PROVEN", row
+        assert (
+            row["evidence"]["revision"],
+            row["evidence"]["test"],
+            row["evidence"]["run_id"],
+        ) == ("abc1234", "widgets_create_round_trip", "run-9"), row["evidence"]
+        assert check_rows(recorded, staleness=False, now=now) == []
+
+        failed_run = json.loads(json.dumps(passed))
+        failed_run["runs"][0].update(
+            {"status": "failed", "remediation_issue": "#2084", "run_id": "run-10"}
+        )
+        recorded = json.loads(json.dumps(writes))
+        proven, failed, ignored, failures = record_runs(
+            recorded, failed_run, document, root, runs_file, now="2026-12-10T00:00:00+00:00",
+            log_source=log_source,
+        )
+        assert (proven, failed, ignored, failures) == (0, 1, 0, []), (proven, failed, failures)
+        row = next(item for item in recorded["rows"] if item["id"] == "action:widgets.create")
+        assert row["verdict"] == "FALSE" and row["remediation_issue"] == "#2084", row
+
+        no_remediation = json.loads(json.dumps(failed_run))
+        no_remediation["runs"][0].pop("remediation_issue")
+        _, _, _, failures = record_runs(
+            json.loads(json.dumps(writes)), no_remediation, document, root, runs_file,
+            log_source=log_source,
+        )
+        assert any("remediation" in failure for failure in failures), failures
+
+        no_run_id = json.loads(json.dumps(passed))
+        no_run_id["runs"][0].pop("run_id")
+        _, _, _, failures = record_runs(
+            json.loads(json.dumps(writes)), no_run_id, document, root, runs_file,
+            log_source=log_source,
+        )
+        assert any("run id" in failure for failure in failures), failures
+
+        # A run whose log does not carry the test must fail; so must a typed status the log
+        # contradicts; and a run with no output at all is not a receipt.
+        silent = json.loads(json.dumps(passed))
+        silent["runs"][0]["run_id"] = "run-11"
+        _, _, _, failures = record_runs(
+            json.loads(json.dumps(writes)), silent, document, root, runs_file,
+            log_source=log_source,
+        )
+        assert any("does not contain the test" in failure for failure in failures), failures
+
+        contradicted = json.loads(json.dumps(passed))
+        contradicted["runs"][0]["run_id"] = "run-12"
+        _, _, _, failures = record_runs(
+            json.loads(json.dumps(writes)), contradicted, document, root, runs_file,
+            log_source=log_source,
+        )
+        assert any("log says 'failed'" in failure for failure in failures), failures
+
+        no_output = json.loads(json.dumps(passed))
+        no_output["runs"][0]["run_id"] = "run-404"
+        _, _, _, failures = record_runs(
+            json.loads(json.dumps(writes)), no_output, document, root, runs_file,
+            log_source=log_source,
+        )
+        assert any("no test output" in failure for failure in failures), failures
+
+        # WRITE.3: a PROVEN write row missing any of the three fails the ledger check.
+        bare_proven = {
+            "id": "action:widgets.spend",
+            "kind": "action",
+            "verdict": "PROVEN",
+            "verified_by": "ci",
+            "evidence": {
+                "sha256": "0" * 64,
+                "recorded_at": "2026-12-09T10:00:00+00:00",
+                "detail": {"effect": "spend"},
+            },
+        }
+        refusals = check_rows({"schema": SCHEMA, "rows": [bare_proven]}, staleness=False, now=now)
+        assert any("run id" in failure for failure in refusals), refusals
+        assert any("revision" in failure for failure in refusals), refusals
+        assert any("test name" in failure for failure in refusals), refusals
+
+    # WRITE.6: the scratch-tenant guard refuses the programme tenant and an unset target.
+    assert refuse_programme_tenant("nonagentic", "nonagentic") is not None
+    assert refuse_programme_tenant(" NONAGENTIC ", "nonagentic") is not None
+    assert refuse_programme_tenant("", "nonagentic") is not None
+    assert refuse_programme_tenant("scratch-2084", "") is not None
+    assert refuse_programme_tenant("scratch-2084", "nonagentic") is None
+
     assert classify_output_gate("ap-1", True, "georgiedekker") == (
         "PROVEN",
         "the gate names a recorded approval",
@@ -2138,6 +3212,11 @@ def self_test() -> None:
     # fires. Assert the exact flat shape the client sends.
     assert approvals_list_body() == {"limit": 200}, approvals_list_body()
     assert approvals_list_body("cursor-2") == {"limit": 200, "cursor": "cursor-2"}, approvals_list_body("cursor-2")
+    print(
+        "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
+        "the write bindings and the scratch-tenant guard, the output gate rules and the "
+        "approvals page envelope"
+    )
     # The project receipt rule: a green receipt inside the window proves; red, checkless,
     # mismatched and expired receipts are refused with their own reason.
     green_receipt = {
@@ -2284,9 +3363,33 @@ def main() -> None:
         help="with --record: the probe's ISO timestamp (default: the evidence's generated_at, "
         "else now)",
     )
+    parser.add_argument(
+        "--actions",
+        action="store_true",
+        help="probe the served read actions as a Tier-A sweep; every input synthesised from schema",
+    )
+    parser.add_argument(
+        "--writes", action="store_true", help="check the write, destructive and spend bindings"
+    )
+    parser.add_argument(
+        "--bindings",
+        type=pathlib.Path,
+        help=f"the write binding map (default {BINDINGS.relative_to(ROOT)})",
+    )
+    parser.add_argument(
+        "--record-runs",
+        type=pathlib.Path,
+        metavar="RUNS",
+        help="with --writes: record test executions (revision, test and run id) from a runs file",
+    )
+    parser.add_argument(
+        "--run-log-dir",
+        type=pathlib.Path,
+        metavar="DIR",
+        help="with --record-runs: a directory of <run_id>.log fixtures; the test must appear PASS",
+    )
     parser.add_argument("--remediate", metavar="ID", help="link a FALSE row to its remediation issue")
     parser.add_argument("--issue", help="with --remediate: the issue number or #N")
-    parser.add_argument("--actions", action="store_true", help="probe the served read actions")
     parser.add_argument(
         "--domain",
         help="with --actions: one action domain (the name before the dot) and with --summary",
@@ -2312,7 +3415,11 @@ def main() -> None:
         action="store_true",
         help="with --screens: re-record from an existing screens.json, no browser",
     )
-    parser.add_argument("--live", action="store_true", help="probe the deployed site")
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="probe the deployed site; with --record-runs, fetch each run's log with gh",
+    )
     parser.add_argument(
         "--password-file",
         type=pathlib.Path,
@@ -2369,6 +3476,65 @@ def main() -> None:
         return
 
     ledger = load_ledger()
+
+    if args.record_runs and not args.writes:
+        raise SystemExit("--record-runs needs --writes")
+
+    if args.writes:
+        path = args.bindings or BINDINGS
+        document = load_bindings(path)
+        if args.record_runs:
+            if not args.record_runs.exists():
+                raise ClaimError(f"{args.record_runs} does not exist; nothing to record")
+            try:
+                runs = json.loads(read(args.record_runs))
+            except json.JSONDecodeError as error:
+                raise ClaimError(f"{args.record_runs} is not JSON: {error}")
+            if not isinstance(runs, dict):
+                raise ClaimError(f"{args.record_runs} is not a JSON object")
+            log_source = None
+            if args.live:
+                cache: dict[str, str | None] = {}
+
+                def fetch(run_id: str) -> str | None:
+                    if run_id not in cache:
+                        code, output = run(
+                            ["gh", "run", "view", str(run_id), "--log"], ROOT, timeout=900
+                        )
+                        cache[run_id] = output if code == 0 and output.strip() else None
+                    return cache[run_id]
+
+                log_source = fetch
+            elif args.run_log_dir is not None:
+                def fixture_log(run_id: str) -> str | None:
+                    path = args.run_log_dir / f"{run_id}.log"
+                    return read(path) if path.is_file() else None
+
+                log_source = fixture_log
+            proven, failed, ignored, failures = record_runs(
+                ledger, runs, document, ROOT, args.record_runs, log_source=log_source
+            )
+            if failures:
+                for failure in failures:
+                    print(f"claims: FAIL {failure}", file=sys.stderr)
+                sys.exit(1)
+            write_ledger(ledger)
+            print(
+                f"claims: write runs recorded — {proven} PROVEN, {failed} FALSE, "
+                f"{ignored} run(s) outside the bindings"
+            )
+            return
+        failures, stats = check_writes(ledger, document, ROOT)
+        if failures:
+            for failure in failures:
+                print(f"claims: FAIL {failure}", file=sys.stderr)
+            sys.exit(1)
+        classes = ", ".join(f"{name} {count}" for name, count in sorted(stats["classes"].items()))
+        print(
+            f"claims: writes {stats['claims']} ({classes}); bound {stats['bound']}, "
+            f"residual {stats['residual']}, unbound {stats['unbound']}; every target resolves"
+        )
+        return
 
     if args.remediate:
         if not args.issue:
@@ -2492,7 +3658,28 @@ def main() -> None:
         return
 
     if args.check:
-        failures = check_rows(ledger, staleness=args.staleness)
+        # A PROVEN write claim carries the revision, the test and the run id. The sweep's measured
+        # effect is the offline class source; when the bindings file exists, its names widen the
+        # set so a row re-recorded by --record cannot lose the class with its evidence.
+        write_rows = {row["id"]: effect for row, effect in write_claim_rows(ledger)}
+        if BINDINGS.exists():
+            try:
+                document = load_bindings(BINDINGS)
+            except ClaimError:
+                document = {}
+            for section in ("bindings", "residuals"):
+                named = document.get(section)
+                if isinstance(named, dict):
+                    for name in named:
+                        write_rows.setdefault(f"action:{name}", "write")
+            # A live probe is proven by its scratch-tenant receipt, not by a test run, so the
+            # run's revision/test/run-id rule does not apply to it; its receipt is validated by
+            # the `--writes` gate.
+            live_probes = document.get("live_probes")
+            if isinstance(live_probes, dict):
+                for name in live_probes:
+                    write_rows.pop(f"action:{name}", None)
+        failures = check_rows(ledger, staleness=args.staleness, write_rows=write_rows)
         # The observation file is not the claim set. The set is enumerated from the sources at
         # read time, so a pull request that adds an action cannot red this one by adding a source
         # the ledger could not have known (measured 2026-12-10: the merge queue merged #2025's
@@ -2528,6 +3715,34 @@ def main() -> None:
 
     if args.summary:
         print_summary(ledger, args.domain)
+        if args.bindings and not args.bindings.exists():
+            raise ClaimError(f"{args.bindings} does not exist")
+        path = args.bindings or BINDINGS
+        if not path.exists():
+            print()
+            print(f"writes: residual set unavailable — {path.relative_to(ROOT)} is absent")
+            return
+        report = residual_report(ledger, load_bindings(path))
+        classes = ", ".join(
+            f"{name} {count}" for name, count in sorted(report["by_class"].items())
+        )
+        print()
+        print(
+            f"writes: {report['claims']} claims; bound {report['bound']}, residual "
+            f"{report['residuals']}, unbound {report['unbound']}"
+        )
+        print(f"residual by class: {classes or 'none'}")
+        for (effect, reason), count in sorted(report["by_reason"].items()):
+            print(f"residual {effect:12} {count:4}  {reason}")
+        if report["unmeasured"]:
+            print(f"residual naming no ledger action claim: {report['unmeasured']}")
+        print(f"writes: residuals reported PROVEN: {len(report['proven'])}")
+        if report["proven"]:
+            for row_id in report["proven"]:
+                print(
+                    f"claims: FAIL {row_id}: a residual is reported as PROVEN", file=sys.stderr
+                )
+            sys.exit(1)
         return
 
     parser.print_help()
