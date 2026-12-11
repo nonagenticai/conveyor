@@ -574,3 +574,86 @@ async fn migration_0118_phase_b_is_idempotent() {
     .expect("count the seeded key");
     assert_eq!(process_flow, 1, "0118 is not idempotent");
 }
+
+/// conveyor#2014: the standard carries the UML class and sequence diagram types, non-mandatory
+/// at C/HLD so no live phase gate grows.
+#[tokio::test]
+async fn the_uml_class_and_sequence_types_are_seeded() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[]).await;
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let standard = architecture::list_standard_tx(&mut tx, f.tenant)
+        .await
+        .expect("read the standard");
+    tx.commit().await.expect("commit the read");
+
+    for (key, name) in [
+        ("class_diagram", "Class Diagram"),
+        ("sequence_diagram", "Sequence Diagram"),
+    ] {
+        let row = standard
+            .iter()
+            .find(|row| row.key == key)
+            .unwrap_or_else(|| panic!("the standard is missing {key}"));
+        assert_eq!(row.name, name, "{key} has the wrong display name");
+        assert_eq!(row.artifact_kind, "diagram", "{key} is not a diagram");
+        assert_eq!(row.phase_code, "c", "{key} is not a Phase C artefact");
+        assert_eq!(row.plateau, "hld", "{key} is not an HLD artefact");
+        assert!(
+            !row.mandatory,
+            "{key} must stay non-mandatory so no live phase gate grows"
+        );
+    }
+}
+
+/// conveyor#2014: migration 0168 backfills an existing tenant and is idempotent — applying it
+/// twice restores one row per key.
+#[tokio::test]
+async fn migration_0168_uml_class_and_sequence_is_idempotent() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[]).await;
+    // The fixture's seed already carries the new rows; delete them so the migration's backfill
+    // path is what the assertion measures, not the seed path.
+    sqlx::query(
+        "DELETE FROM artifact_type
+          WHERE tenant_id = $1 AND key IN ('class_diagram', 'sequence_diagram')
+            AND phase_code = 'c' AND plateau = 'hld'",
+    )
+    .bind(f.tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("clear the seeded UML diagram rows");
+
+    const MIGRATION: &str =
+        include_str!("../../../migrations/0168_uml_class_sequence_artifacts.sql");
+    sqlx::raw_sql(MIGRATION)
+        .execute(&db.super_pool)
+        .await
+        .expect("apply 0168 the first time");
+    sqlx::raw_sql(MIGRATION)
+        .execute(&db.super_pool)
+        .await
+        .expect("apply 0168 the second time");
+
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM artifact_type
+          WHERE tenant_id = $1 AND key IN ('class_diagram', 'sequence_diagram')
+            AND phase_code = 'c' AND plateau = 'hld'",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the backfilled keys");
+    assert_eq!(count, 2, "0168 did not restore both UML diagram types");
+
+    let class_diagram: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM artifact_type
+          WHERE tenant_id = $1 AND key = 'class_diagram'
+            AND phase_code = 'c' AND plateau = 'hld'",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the seeded key");
+    assert_eq!(class_diagram, 1, "0168 is not idempotent");
+}
