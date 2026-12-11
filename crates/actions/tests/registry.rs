@@ -172,13 +172,16 @@ use serde_json::{Value, json};
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
-/// family joined at the 2026-12-09 merge. Main's 851 at `fa258e3ec8` plus #1802's five internal
-/// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
-/// `youtube.token_import`) make 856; #2030 adds the internal `service_endpoint.test` and #1976
-/// adds the internal `decks.animate`. On main's 860 (823 internal + 37 external) #1992 adds the
-/// three internal `app_review.*` actions (`capture`, `start`, `report`): **863 actions, 826
-/// internal + 37 external**.
-const EXPECTED: [&str; 863] = [
+/// family joined at the 2026-12-09 merge. #2030 adds the internal `service_endpoint.test` at the
+/// 2026-12-10 merge; main's later lanes add #1953's four internal
+/// (`storyboards.fork|branches|diff|merge`), #1802's five internal (`produce.walkthrough`,
+/// `media.mux_video`, `media.generate_deck`, `youtube.consent_url`, `youtube.token_import`) and
+/// #1976's internal `decks.animate`, and #1811 renames the old `tool_authoring.publish` gate to
+/// the internal `tools.publish`. #1992 adds the three internal `app_review.*` actions
+/// (`capture`, `start`, `report`), and #1979 (R09) adds seven internal blog actions
+/// (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|review_plan|
+/// review_converge`). The merged head: **870 actions, 833 internal + 37 external**.
+const EXPECTED: [&str; 870] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -299,8 +302,10 @@ const EXPECTED: [&str; 863] = [
     "blog.check_merge_plan",
     "blog.check_shape",
     "blog.claim_map",
+    "blog.claims_query",
     "blog.commission_check",
     "blog.contract_check",
+    "blog.cores_compose",
     "blog.dossier_export",
     "blog.dossier_merge",
     "blog.dossier_slice",
@@ -313,11 +318,16 @@ const EXPECTED: [&str; 863] = [
     "blog.pr_status",
     "blog.publish",
     "blog.render",
+    "blog.research_compose",
+    "blog.research_plan",
     "blog.review_certify",
+    "blog.review_converge",
     "blog.review_fix",
+    "blog.review_plan",
     "blog.review_recheck",
     "blog.rq",
     "blog.spec_bundle",
+    "blog.split_refuse",
     "blog.start",
     "blog.verify_retrieval",
     "blog.vocabulary_load",
@@ -1188,12 +1198,14 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joined at the 2026-12-09 merge. Main's 851 actions (814 internal + 37 external) plus
-    // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test and
-    // #1976 adds the internal decks.animate and main's later lanes reach 823 internal at the
-    // 2026-12-10 merge; #1992 adds three internal `app_review.*` actions: 826 internal + 37
-    // external = 863.
-    assert_eq!((internal, external), (826, 37));
+    // joined at the 2026-12-09 merge. #2030 adds the internal service_endpoint.test at the
+    // 2026-12-10 merge; #1953/#1802 add nine internal actions (storyboards.fork|branches|diff|
+    // merge, produce.walkthrough, media.mux_video|generate_deck, youtube.consent_url|
+    // token_import), #1976 adds the internal decks.animate and #1811 renames the old
+    // tool_authoring.publish gate to the internal tools.publish. Main's later lanes reach 823
+    // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
+    // #1979 (R09) adds seven internal blog actions: 833 internal + 37 external = 870.
+    assert_eq!((internal, external), (833, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
