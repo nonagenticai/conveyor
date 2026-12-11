@@ -16,16 +16,20 @@ This script is the record and the gate:
     remediation unit, and (with `--staleness`) a proof older than its window;
   * `--record` writes one agent's observation: the verdict, the evidence file and who observed it;
   * `--summary` prints the truth table by kind and verdict;
-  * `--actions --live` runs the Tier-A reachability sweep against the deployed API;
+  * `--actions --live` probes every read action with an input synthesised from its own schema;
   * `--outputs --live` reads the published output index and probes the governance pages;
   * `--projects` reads each project's committed acceptance receipt
     (`docs/evidence/rework/<KEY>.json`) and records its verdict;
   * `--screens` emits one job card per screen claim for a browser agent;
   * `--self-test` runs the pure rules on fixtures (no file, no network).
 
-A Tier-A action probe proves reach, never behaviour: `422` and `403` are recorded as not proven,
-`200` with no rows is `HONEST-EMPTY`, and only a round trip on the scratch tenant (`--record` with
-its evidence) earns `PROVEN`. Nothing here guesses what a row would say.
+A read action is `PROVEN` only when the invocation answered 2xx, the envelope's `output` (never the
+three-key transport envelope) satisfies the action's declared output schema, and the row carries a
+receipt: the command, its exit, the body's sha256, the deployed revision and the verifier. A 422 on
+a schema-synthesised input is a rejected input, not a proof; a required field the probe cannot
+resolve is recorded as `input fixture absent (<field>)`. Writes, destructive and spend actions stay
+`UNPROVEN` here: their round trip belongs to the scratch tenant (#2084). Nothing here guesses what
+a row would say.
 
     python3 -I scripts/verify-claims.py --build
     python3 -I scripts/verify-claims.py --check
@@ -402,6 +406,29 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
     }
 
 
+def receipt_failures(row_id: str, evidence: dict) -> list[str]:
+    """A PROVEN action's receipt must be recomputable: command, exit, hash, revision, verifier."""
+    receipt = evidence.get("receipt")
+    if not isinstance(receipt, dict):
+        return [f"{row_id}: PROVEN action without a receipt"]
+    failures = []
+    for key in ("command", "revision", "verified_by"):
+        if not receipt.get(key):
+            failures.append(f"{row_id}: PROVEN action receipt has no {key}")
+    digest = str(receipt.get("output_sha256", ""))
+    if not SHA256.match(digest):
+        failures.append(f"{row_id}: PROVEN action receipt has no output hash")
+    elif digest != evidence.get("sha256"):
+        failures.append(f"{row_id}: PROVEN action receipt hash does not match its evidence")
+    try:
+        exit_code = int(receipt.get("exit"))
+    except (TypeError, ValueError):
+        exit_code = -1
+    if not (200 <= exit_code < 300):
+        failures.append(f"{row_id}: PROVEN action receipt exit {exit_code} is not 2xx")
+    return failures
+
+
 def check_rows(ledger: dict, *, staleness: bool, now: dt.datetime | None = None) -> list[str]:
     """Every rule the ledger must satisfy. Pure, so the self-test drives it with fixtures."""
     failures: list[str] = []
@@ -440,6 +467,14 @@ def check_rows(ledger: dict, *, staleness: bool, now: dt.datetime | None = None)
                 failures.append(
                     f"{row_id}: PROVEN is { (now - at).days } days old (window {window}); re-probe"
                 )
+            if row.get("kind") == "action":
+                failures.extend(receipt_failures(row_id, evidence))
+                # A read is proven by an observed conformance, not by a receipt alone: a row
+                # whose detail does not record the output-schema check is not a proof.
+                if (evidence.get("detail") or {}).get("conforms") is not True:
+                    failures.append(
+                        f"{row_id}: PROVEN action without an output-schema conformance record"
+                    )
         if verdict == "FALSE" and not row.get("remediation_issue"):
             failures.append(f"{row_id}: FALSE without a remediation issue")
         if verdict in ("UNPROVEN", "HONEST-EMPTY") and not row.get("reason"):
@@ -473,6 +508,7 @@ def http(
     body: dict | None = None,
     timeout: int = 15,
     tenant: str | None = None,
+    headers: bool = False,
 ):
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(url, data=data, method=method)
@@ -484,13 +520,23 @@ def http(
         request.add_header("X-Active-Tenant", tenant)
     if data is not None:
         request.add_header("Content-Type", "application/json")
+
+    def answer(status: int, payload: bytes, message=None):
+        if not headers:
+            return status, payload
+        return status, payload, {key.lower(): value for key, value in message.items()} if message else {}
+
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.status, response.read()
+            return answer(response.status, response.read(), response.headers)
     except urllib.error.HTTPError as error:
-        return error.code, error.read()
+        return answer(error.code, error.read(), error.headers)
     except urllib.error.URLError as error:
-        return 0, str(error.reason).encode()
+        return answer(0, str(error.reason).encode())
+    except (TimeoutError, OSError) as error:
+        # A slow read (render, export) can outlive the socket timeout; it is a transport
+        # failure of this probe, never a finding about the action.
+        return answer(0, f"transport: {error}".encode())
 
 
 def problem_type(payload: bytes) -> str:
@@ -512,15 +558,29 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
     if status == 401:
         return "UNPROVEN", "bearer refused (401)"
     if status == 403:
-        # Two different refusals arrive as 403. `internal_action` is the dispatch boundary,
+        # Three different refusals arrive as 403. `internal_action` is the dispatch boundary,
         # not a grant gap: the action is real and broker-only, and no role grant can make it
         # directly callable, so the row must say that rather than blame a scope.
-        if problem_type(payload) == "internal_action":
+        marker = problem_type(payload)
+        if marker == "internal_action":
             return "UNPROVEN", "broker-only internal action (403 internal_action)"
+        if marker == "action-upstream-unauthenticated":
+            # The action reached an upstream provider that refused the *credential*; a local role
+            # grant cannot fix it, so it is an entitlement gap, not a grant gap (#2200).
+            return "UNPROVEN", (
+                "upstream entitlement refusal (403 action-upstream-unauthenticated)"
+            )
         return "UNPROVEN", "grant gap (403)"
     if status in (400, 422):
         return "UNPROVEN", f"schema gate only ({status})"
     if status == 404:
+        # A handler that cannot find the synthesised resource answers an RFC 9457 problem; a
+        # missing route answers no body. The first is a fixture gap, the second a false claim.
+        if problem_type(payload):
+            return "UNPROVEN", (
+                "input fixture absent (resource not found): the action answered 404 to the "
+                f"synthesised input ({problem_reason(payload)})"
+            )
         return "FALSE", "served in the manifest but the route is 404"
     if status >= 500:
         # A typed unconfigured refusal is an honest absence of a deployment credential, not a
@@ -541,6 +601,580 @@ def classify(status: int, payload: bytes) -> tuple[str, str]:
             return "HONEST-EMPTY", f"200 with {len(data)} keys"
         return "HONEST-EMPTY", "200"
     return "UNPROVEN", f"unclassified status {status}"
+
+
+def problem_type(payload: bytes) -> str:
+    """The RFC 9457 problem `type` a refused invocation carries, or `""` for any other body."""
+    try:
+        document = json.loads(payload)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return ""
+    if not isinstance(document, dict):
+        return ""
+    marker = document.get("type")
+    return marker if isinstance(marker, str) else ""
+
+
+def envelope(payload: bytes) -> dict | None:
+    """The success envelope `{output, request_id, duration_ms}`, or None for a non-JSON body.
+
+    The envelope's own three keys are not the action's data; a probe that classifies them is
+    measuring the transport, which is the defect this rewrite removes.
+    """
+    try:
+        document = json.loads(payload)
+    except json.JSONDecodeError:
+        return None
+    if isinstance(document, dict) and "output" in document:
+        return document
+    return {"output": document, "request_id": "", "duration_ms": None}
+
+
+def problem_reason(payload: bytes) -> str:
+    """A compact reason from an RFC 9457 problem body."""
+    try:
+        document = json.loads(payload)
+    except json.JSONDecodeError:
+        return "a non-JSON body"
+    if not isinstance(document, dict):
+        return "a non-object body"
+    detail = document.get("detail") or document.get("title") or ""
+    errors = document.get("errors")
+    if isinstance(errors, list) and errors:
+        fields = ", ".join(
+            f"{item.get('field', '?')}:{item.get('code', '?')}"
+            for item in errors[:4]
+            if isinstance(item, dict)
+        )
+        return f"{detail} [{fields}]".strip()
+    return str(detail) if detail else "no detail"
+
+
+def resolve_ref(schema, root):
+    """Follow a local `#/$defs/...` reference; an unresolvable one is returned unchanged."""
+    while isinstance(schema, dict) and "$ref" in schema:
+        ref = schema["$ref"]
+        if not isinstance(ref, str) or not ref.startswith("#/"):
+            return schema
+        node = root
+        for part in ref[2:].split("/"):
+            part = part.replace("~1", "/").replace("~0", "~")
+            if not isinstance(node, dict) or part not in node:
+                return schema
+            node = node[part]
+        schema = node
+    return schema
+
+
+def conforms(value, schema, root, path: str = "output") -> tuple[bool, str]:
+    """Whether `value` satisfies `schema` — the shape, not a full JSON Schema validator.
+
+    Covers type, required, properties, items, enum, anyOf/oneOf and local `$ref`, which is what
+    the action contract's Schemars output uses. A keyword it does not know is not a failure: the
+    claim is that the returned document has the declared shape, not that every annotation holds.
+    """
+    schema = resolve_ref(schema, root)
+    if not isinstance(schema, dict):
+        return True, ""
+    if "anyOf" in schema or "oneOf" in schema:
+        reasons = []
+        for branch in schema.get("anyOf") or schema.get("oneOf"):
+            ok, why = conforms(value, branch, root, path)
+            if ok:
+                return True, ""
+            reasons.append(why)
+        return False, f"{path}: no branch matched ({'; '.join(reasons[:2])})"
+    if "enum" in schema and value not in schema["enum"]:
+        return False, f"{path}: {value!r} is not one of the declared values"
+    kind = schema.get("type")
+    kinds = kind if isinstance(kind, list) else ([kind] if kind else [])
+
+    def matches(expected: str) -> bool:
+        if expected == "object":
+            return isinstance(value, dict)
+        if expected == "array":
+            return isinstance(value, list)
+        if expected == "string":
+            return isinstance(value, str)
+        if expected == "integer":
+            return isinstance(value, int) and not isinstance(value, bool)
+        if expected == "number":
+            return isinstance(value, (int, float)) and not isinstance(value, bool)
+        if expected == "boolean":
+            return isinstance(value, bool)
+        if expected == "null":
+            return value is None
+        return True
+
+    if kinds and not any(matches(expected) for expected in kinds):
+        return False, f"{path}: expected {'/'.join(kinds)}, got {type(value).__name__}"
+    if isinstance(value, dict):
+        required = schema.get("required") or []
+        missing = [name for name in required if name not in value]
+        if missing:
+            return False, f"{path}: missing {', '.join(missing[:4])}"
+        for name, subschema in (schema.get("properties") or {}).items():
+            if name in value:
+                ok, why = conforms(value[name], subschema, root, f"{path}.{name}")
+                if not ok:
+                    return False, why
+    if isinstance(value, list):
+        items = schema.get("items")
+        if isinstance(items, dict):
+            for index, item in enumerate(value[:20]):
+                ok, why = conforms(item, items, root, f"{path}[{index}]")
+                if not ok:
+                    return False, why
+    return True, ""
+
+
+# The discovery that resolves an action's ambiguous id fields: how `(action, field)` finds a real
+# value on the tenant, read-only. A field with no entry is `input fixture absent`, never a pass.
+RESOLVE = {    ("architecture.artifacts_get", "id"): ("architecture.artifacts_list", {}, "id"),
+    ("architecture.artifacts_entries", "id"): ("architecture.artifacts_list", {}, "id"),
+    ("architecture.artifacts_links", "id"): ("architecture.artifacts_list", {}, "id"),
+    ("architecture.board_get", "id"): ("architecture.board_list", {}, "id"),
+    ("architecture.contracts_get", "id"): ("architecture.contracts_list", {}, "id"),
+    ("architecture.reviews_get", "id"): ("architecture.reviews_list", {}, "id"),
+    ("architecture.iterations_list", "project_id"): (
+        "development_projects.list",
+        {},
+        "project_id",
+    ),
+    ("architecture.iterations_get", "id"): (
+        "architecture.iterations_list",
+        {"project_id": "$project_id"},
+        "id",
+    ),
+    ("architecture.iterations_get", "project_id"): (
+        "development_projects.list",
+        {},
+        "project_id",
+    ),
+    ("models.get", "id"): ("models.list", {}, "id"),
+    ("models.compare", "model_id"): ("models.list", {}, "id"),
+    ("models.render", "model_id"): ("models.list", {}, "id"),
+    ("models.export_xmi", "model_id"): ("models.list", {}, "id"),
+    ("models.export_bpmn", "model_id"): ("models.list", {}, "id"),
+    ("models.traceability", "model_id"): ("models.list", {}, "id"),
+    ("models.gaps", "model_id"): ("models.list", {}, "id"),
+    ("models.impact", "model_id"): ("models.list", {}, "id"),
+    ("models.completeness", "model_id"): ("models.list", {}, "id"),
+    ("models.impact", "element_id"): ("model_elements.list", {"model_id": "$model_id"}, "id"),
+    # programme_id — every programme-scoped read starts from the tenant's programme page.
+    ("benefits.dependency_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("benefits.link_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("benefits.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("benefits.transition_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("cadences.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("metrics.programme", "programme_id"): ("programmes.list", {}, "id"),
+    ("programme_lessons.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("programmes.baselines_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("programmes.stream_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("programmes.stream_matrix", "programme_id"): ("programmes.list", {}, "id"),
+    ("stakeholders.profile_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("tranches.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("tranches.review_list", "programme_id"): ("programmes.list", {}, "id"),
+    # run_id — each consumer reads its own run family; only a real run of that family is sent.
+    ("benchmark_cases.list", "run_id"): ("benchmark_runs.list", {}, "id"),
+    ("eval_results.get", "run_id"): ("eval_runs.list", {}, "id"),
+    ("eval_results.list", "run_id"): ("eval_runs.list", {}, "id"),
+    ("eval_runs.report", "run_id"): ("eval_runs.list", {}, "id"),
+    # document_id — the stored page an analysis reads.
+    ("analyse.assess", "document_id"): ("documents.list", {}, "id"),
+    ("analyse.brand", "document_id"): ("documents.list", {}, "id"),
+    ("analyse.report", "document_id"): ("documents.list", {}, "id"),
+    ("analyse.site", "document_id"): ("documents.list", {}, "id"),
+    # position_id — a real seat from the tenant's organisation chart.
+    ("authority.resolve", "position_id"): ("positions.list", {}, "id"),
+    ("positions.escalate_for", "position_id"): ("positions.list", {}, "id"),
+    ("queues.position", "position_id"): ("positions.list", {}, "id"),
+    ("queues.working_set", "position_id"): ("positions.list", {}, "id"),
+    # project_id — the ordinary project a development unit charters (`DevelopmentUnitOut.project_id`).
+    ("baselines.list", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("pm.get", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("project_dependencies.list", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("wbs.list", "project_id"): ("development_projects.list", {}, "project_id"),
+    # card_id — `RunOut.card_id` names the card a card-scoped run executes.
+    ("cards.ledger_list", "card_id"): ("runs.list", {}, "card_id"),
+    ("cards.spec_get", "card_id"): ("runs.list", {}, "card_id"),
+    ("memory.recall", "card_id"): ("runs.list", {}, "card_id"),
+    # model_id — the tenant's model page.
+    ("model_elements.list", "model_id"): ("models.list", {}, "id"),
+    ("model_relationships.list", "model_id"): ("models.list", {}, "id"),
+    ("model_views.list", "model_id"): ("models.list", {}, "id"),
+    # The remaining tenant reads whose own list returns the row's `id` with no input.
+    # Each is the `.get` sibling of its own `.list` in the served spec (2026-12-10).
+    ("benchmark_runs.get", "id"): ("benchmark_runs.list", {}, "id"),
+    ("business_capabilities.get", "id"): ("business_capabilities.list", {}, "id"),
+    ("decisions.get", "id"): ("decisions.list", {}, "id"),
+    ("documents.download", "id"): ("documents.list", {}, "id"),
+    ("documents.get", "id"): ("documents.list", {}, "id"),
+    ("documents.preview", "id"): ("documents.list", {}, "id"),
+    ("documents.revision_get", "id"): ("documents.list", {}, "id"),
+    ("documents.revision_list", "id"): ("documents.list", {}, "id"),
+    ("epics.get", "id"): ("epics.list", {}, "id"),
+    ("eval_audits.get", "id"): ("eval_audits.list", {}, "id"),
+    ("eval_climbs.get", "id"): ("eval_climbs.list", {}, "id"),
+    ("eval_runs.get", "id"): ("eval_runs.list", {}, "id"),
+    ("evals.get", "id"): ("evals.list", {}, "id"),
+    ("features.get", "id"): ("features.list", {}, "id"),
+    ("governed_assets.get", "id"): ("governed_assets.list", {}, "id"),
+    ("industries.get", "id"): ("industries.list", {}, "id"),
+    ("job_catalogue.get", "id"): ("job_catalogue.list", {}, "id"),
+    ("jobs.get", "id"): ("jobs.list", {}, "id"),
+    ("kata.get", "id"): ("kata.list", {}, "id"),
+    ("lessons.get", "id"): ("lessons.list", {}, "id"),
+    ("meetings.get", "id"): ("meetings.list", {}, "id"),
+    ("nonfunctional_requirements.get", "id"): ("nonfunctional_requirements.list", {}, "id"),
+    ("portfolios.get", "id"): ("portfolios.list", {}, "id"),
+    ("positions.chain", "id"): ("positions.list", {}, "id"),
+    ("positions.get", "id"): ("positions.list", {}, "id"),
+    ("principles.get", "id"): ("principles.list", {}, "id"),
+    ("programmes.get", "id"): ("programmes.list", {}, "id"),
+    ("project_requests.get", "id"): ("project_requests.list", {}, "id"),
+    ("prompt_audits.get", "id"): ("prompt_audits.list", {}, "id"),
+    ("registers.get", "id"): ("registers.list", {}, "id"),
+    ("repositories.get", "id"): ("repositories.list", {}, "id"),
+    ("requirements.compare", "id"): ("requirements.list", {}, "id"),
+    ("requirements.get", "id"): ("requirements.list", {}, "id"),
+    ("runs.get", "id"): ("runs.list", {}, "id"),
+    ("secrets.get", "id"): ("secrets.list", {}, "id"),
+    ("stakeholders.get", "id"): ("stakeholders.list", {}, "id"),
+    ("strategic_themes.get", "id"): ("strategic_themes.list", {}, "id"),
+    ("teams.get", "id"): ("teams.list", {}, "id"),
+    ("value_stream_budgets.get", "id"): ("value_stream_budgets.list", {}, "id"),
+    ("value_streams.get", "id"): ("value_streams.list", {}, "id"),
+    # The same sibling, where the list itself needs one parent id the tenant can supply.
+    ("baselines.get", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("baselines.get", "id"): ("baselines.list", {"project_id": "$project_id"}, "id"),
+    ("wbs.get", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("wbs.get", "id"): ("wbs.list", {"project_id": "$project_id"}, "id"),
+    ("benefits.get", "programme_id"): ("programmes.list", {}, "id"),
+    ("benefits.get", "id"): ("benefits.list", {"programme_id": "$programme_id"}, "id"),
+    ("benefits.accountable_seat", "programme_id"): ("programmes.list", {}, "id"),
+    ("benefits.accountable_seat", "id"): ("benefits.list", {"programme_id": "$programme_id"}, "id"),
+    ("eval_versions.get", "eval_id"): ("evals.list", {}, "id"),
+    ("eval_versions.get", "id"): ("eval_versions.list", {"eval_id": "$eval_id"}, "id"),
+    ("eval_versions.list", "eval_id"): ("evals.list", {}, "id"),
+    ("eval_cases.list", "eval_id"): ("evals.list", {}, "id"),
+    ("eval_cases.list", "version_id"): ("eval_versions.list", {"eval_id": "$eval_id"}, "id"),
+    ("job_bindings.get", "job_id"): ("jobs.list", {}, "id"),
+    ("job_bindings.get", "id"): ("job_bindings.list", {"job_id": "$job_id"}, "id"),
+    ("job_bindings.list", "job_id"): ("jobs.list", {}, "id"),
+    ("job_releases.list", "job_id"): ("jobs.list", {}, "id"),
+    ("model_views.get", "model_id"): ("models.list", {}, "id"),
+    ("model_views.get", "id"): ("model_views.list", {"model_id": "$model_id"}, "id"),
+    ("pi_objectives.get", "programme_id"): ("programmes.list", {}, "id"),
+    ("pi_objectives.get", "cadence_id"): ("cadences.list", {"programme_id": "$programme_id"}, "id"),
+    ("pi_objectives.get", "id"): ("pi_objectives.list", {"cadence_id": "$cadence_id"}, "id"),
+    ("pi_risks.get", "programme_id"): ("programmes.list", {}, "id"),
+    ("pi_risks.get", "cadence_id"): ("cadences.list", {"programme_id": "$programme_id"}, "id"),
+    ("pi_risks.get", "id"): ("pi_risks.list", {"cadence_id": "$cadence_id"}, "id"),
+    ("pi_objectives.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("pi_objectives.list", "cadence_id"): ("cadences.list", {"programme_id": "$programme_id"}, "id"),
+    ("pi_risks.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("pi_risks.list", "cadence_id"): ("cadences.list", {"programme_id": "$programme_id"}, "id"),
+    ("pi_confidence_votes.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("pi_confidence_votes.list", "cadence_id"): ("cadences.list", {"programme_id": "$programme_id"}, "id"),
+    ("cadences.credit_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("cadences.credit_list", "cadence_id"): ("cadences.list", {"programme_id": "$programme_id"}, "id"),
+    ("tranche_teams.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("tranche_teams.list", "tranche_id"): ("tranches.list", {"programme_id": "$programme_id"}, "id"),
+    # A development project's own id is the unit row `id`, not its `project_id`.
+    ("development_projects.get", "development_project_id"): (
+        "development_projects.list",
+        {},
+        "id",
+    ),
+    ("proofs.attest", "development_project_id"): ("development_projects.list", {}, "id"),
+    ("registers.get", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("registers.get", "id"): ("registers.list", {"project_id": "$project_id"}, "id"),
+    # One-off parents and run families whose list is the discovery.
+    ("benchmark_runs.trend", "suite_id"): ("benchmark_suites.list", {}, "id"),
+    ("benchmark_runs.compare", "a_run_id"): ("benchmark_runs.list", {}, "id"),
+    ("benchmark_runs.compare", "b_run_id"): ("benchmark_runs.list", {}, "id"),
+    ("eval_climbs.compare", "a_run_id"): ("eval_climbs.list", {}, "id"),
+    ("eval_climbs.compare", "b_run_id"): ("eval_climbs.list", {}, "id"),
+    ("capability_agents.get", "agent_id"): ("capability_agents.list", {}, "id"),
+    ("queues.team", "team_root_id"): ("positions.list", {}, "id"),
+    ("tools.call", "run_id"): ("runs.list", {}, "id"),
+    ("procedures.validate", "process_id"): ("processes.list", {}, "id"),
+    ("prompt_audits.check", "process_id"): ("processes.list", {}, "id"),
+    # blog.pr_status is deliberately unlisted: it also needs a live PR number, so a repository
+    # alone synthesises a 502 (measured 2026-12-10) — a manufactured FALSE, not a fixture it can
+    # honestly resolve.
+    ("publish.status", "repository_id"): ("repositories.list", {}, "id"),
+    # --- Envelope and field-name discoveries (2026-12-10, envelope slice) ---
+    # `channels.list` pages its bindings under `bindings`, not `items`: the fourth element names
+    # the array key, and each row carries the `id` the read takes as `binding_id`.
+    ("channels.get", "binding_id"): ("channels.list", {}, "id", "bindings"),
+    # These page under the default `items`, but the read's field is not `id`; each row carries it.
+    ("lessons.get", "lesson_id"): ("lessons.list", {}, "id"),
+    ("meetings.get", "meeting_id"): ("meetings.list", {}, "id"),
+    ("knowledge.query", "capability_id"): ("capabilities.list", {}, "id"),
+    # Kanban: a development project carries the kanban `project_id`; `projects.get` pages its
+    # boards under `boards`, and a board's `id` is what the board and card reads take.
+    ("projects.get", "id"): ("development_projects.list", {}, "project_id"),
+    ("projects.get", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("boards.get", "id"): ("projects.get", {"id": "$project_id"}, "id", "boards"),
+    ("boards.get", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("cards.list", "board_id"): ("projects.get", {"id": "$project_id"}, "id", "boards"),
+    ("cards.list", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("cards.get", "id"): ("cards.list", {"board_id": "$board_id"}, "id"),
+    ("cards.get", "board_id"): ("projects.get", {"id": "$project_id"}, "id", "boards"),
+    ("cards.get", "project_id"): ("development_projects.list", {}, "project_id"),
+}
+
+# Fields the JSON schema marks optional but a handler needs one of (measured 2026-12-10:
+# `architecture.board_get` answers 422 key:required when neither id nor key is sent). The probe
+# fills them when it can; failing one does not fail the whole input.
+EXTRA_FIELDS = {
+    "architecture.board_get": ("id",),
+}
+
+# A required string field whose value must name a real row: the probe uses a known one instead
+# of its generic placeholder, so the action is proven rather than recorded as a fixture gap.
+LITERALS = {
+    ("actions.describe", "name"): "actions.list",
+    # A discovery read needs a real work identifier, not the generic placeholder: the service
+    # answers 422 to "verify-claims" (measured 2026-12-10). Any spelling it parses proves the
+    # route, so one DOI stands in for every identifier kind.
+    ("discovery.paper", "id"): "doi:10.1038/nature12373",
+    ("discovery.references", "id"): "doi:10.1038/nature12373",
+    ("discovery.citations", "id"): "doi:10.1038/nature12373",
+}
+
+# An object field whose value must be a real document, not `{}`: laya answers 422 to an empty
+# `questions` map (measured 2026-12-10). The documented System-1 request carries one score
+# question over the two levels the ladder parses (crates/actions/src/ladder/laya.rs,
+# crates/actions/src/process/judge.rs).
+STRUCTURED_LITERALS = {
+    ("laya.classify", "questions"): {
+        "decision": {
+            "type": "score",
+            "instructions": "probe",
+            "criteria": ["rejected", "accepted"],
+        }
+    },
+    ("laya.judge", "questions"): {
+        "decision": {
+            "type": "score",
+            "instructions": "probe",
+            "criteria": ["rejected", "accepted"],
+        }
+    },
+}
+
+
+def _is_url_field(field: str) -> bool:
+    """A string field that must carry a URL, not the generic placeholder (measured 2026-12-10:
+    the scraper answered 400 to "verify-claims")."""
+    return field in ("url", "uri") or field.endswith("_url")
+
+
+def synth_input(schema, root, action: str, values: dict, resolve) -> tuple[dict, str]:
+    """Build an input whose required fields are synthesised from the action's own schema.
+
+    Returns `(input, missing)`: `missing` names the first required field this probe could not
+    fill, and an input is never sent when one is missing. Optional fields are omitted so the
+    probe asks for nothing the caller would not ask.
+    """
+    schema = resolve_ref(schema, root)
+    if not isinstance(schema, dict):
+        return {}, "input schema is not an object"
+    if "anyOf" in schema or "oneOf" in schema:
+        for branch in schema.get("anyOf") or schema.get("oneOf"):
+            value, missing = synth_input(branch, root, action, values, resolve)
+            if not missing:
+                return value, ""
+        return {}, "input schema has no satisfiable branch"
+    if "enum" in schema and schema["enum"]:
+        return schema["enum"][0], ""
+    out: dict = {}
+    properties = schema.get("properties") or {}
+    required = list(schema.get("required") or [])
+    names = required + [
+        name
+        for name in EXTRA_FIELDS.get(action, ())
+        if name in properties and name not in required
+    ]
+    for name in names:
+        subschema = properties.get(name) or {}
+        value, missing = synth_field(subschema, root, action, name, values, resolve)
+        if missing:
+            if name in required:
+                return {}, missing
+            continue
+        out[name] = value
+    return out, ""
+
+
+def synth_field(schema, root, action: str, field: str, values: dict, resolve) -> tuple[object, str]:
+    schema = resolve_ref(schema, root)
+    if not isinstance(schema, dict):
+        return None, f"input fixture absent ({field}: no schema)"
+    if (action, field) in STRUCTURED_LITERALS:
+        return STRUCTURED_LITERALS[(action, field)], ""
+    if "anyOf" in schema or "oneOf" in schema:
+        for branch in schema.get("anyOf") or schema.get("oneOf"):
+            value, missing = synth_field(branch, root, action, field, values, resolve)
+            if not missing:
+                return value, ""
+        return None, f"input fixture absent ({field}: no branch is satisfiable)"
+    if "enum" in schema and schema["enum"]:
+        return schema["enum"][0], ""
+    kind = schema.get("type")
+    if isinstance(kind, list):
+        kind = next((item for item in kind if item != "null"), None)
+    if schema.get("format") == "uuid":
+        if values.get(field):
+            return values[field], ""
+        value, why = resolve(action, field, values)
+        if why:
+            return None, why
+        values[field] = value
+        return value, ""
+    if kind == "string":
+        if (action, field) in LITERALS:
+            return LITERALS[(action, field)], ""
+        if _is_url_field(field):
+            return "https://example.com", ""
+        return "verify-claims", ""
+    if kind == "integer":
+        return 1, ""
+    if kind == "number":
+        return 1.0, ""
+    if kind == "boolean":
+        return False, ""
+    if kind == "array":
+        # An array of numbers is a sample the service can read; an array of objects/refs stays
+        # empty because the probe cannot invent one (measured 2026-12-10: scientific_stats
+        # values answered 422 to []).
+        items = schema.get("items") or {}
+        item_kind = items.get("type") if isinstance(items, dict) else None
+        if isinstance(item_kind, list):
+            item_kind = next((item for item in item_kind if item != "null"), None)
+        if item_kind == "number":
+            return [1.0], ""
+        if item_kind == "integer":
+            return [1], ""
+        return [], ""
+    if kind == "object":
+        return {}, ""
+    return None, f"input fixture absent ({field}: unsupported type {kind})"
+
+
+def describe_action(token: str, base: str, tenant: str | None, name: str) -> tuple[dict | None, str]:
+    """The action's full contract (`input` and `output` schemas), or the reason it is absent."""
+    status, payload = http(
+        "POST",
+        f"{base}/api/actions/actions.describe/invocations",
+        token,
+        {"input": {"name": name}},
+        tenant=tenant,
+    )
+    if status != 200:
+        return None, f"actions.describe answered {status}"
+    document = envelope(payload)
+    view = document.get("output") if document else None
+    if not isinstance(view, dict):
+        return None, "actions.describe returned no contract"
+    if not isinstance(view.get("input"), dict) or not isinstance(view.get("output"), dict):
+        return None, "actions.describe returned a contract without input/output schemas"
+    return view, ""
+
+
+def schemas_from_openapi(document: dict, name: str) -> tuple[dict | None, str]:
+    """The action's input and output schemas from the served OpenAPI document.
+
+    The document is generated from the same registry that serves the manifest, so this is the
+    deployed contract without a grant: `actions.describe` needs `actions:read`, which a machine
+    token does not necessarily hold (measured 2026-12-10).
+    """
+    path = f"/api/actions/{name}/invocations"
+    post = ((document.get("paths") or {}).get(path) or {}).get("post") or {}
+    request = (
+        ((post.get("requestBody") or {}).get("content") or {}).get("application/json") or {}
+    ).get("schema") or {}
+    input_schema = (request.get("properties") or {}).get("input")
+    responses = post.get("responses") or {}
+    success = responses.get("200") or responses.get("201") or responses.get("204") or {}
+    envelope = ((((success.get("content") or {}).get("application/json") or {}).get("schema")) or {})
+    output_schema = (envelope.get("properties") or {}).get("output")
+    if not isinstance(input_schema, dict):
+        return None, "the served spec has no input schema for this action"
+    if not isinstance(output_schema, dict):
+        return None, "the served spec has no output schema for this action"
+    return {"input": input_schema, "output": output_schema}, ""
+
+
+def discovery_rows(output, envelope: str = "items"):
+    """The rows a discovery page carries: a bare array wins; otherwise the named key/dotted path."""
+    if isinstance(output, dict):
+        node = output
+        for part in envelope.split("."):
+            node = node.get(part) if isinstance(node, dict) else None
+        return node
+    return output
+
+
+def make_resolver(token: str, base: str, tenant: str | None):
+    """One read-only discovery call per `(discovery, input)` per sweep; never a write."""
+    cache: dict[tuple[str, str], tuple[object, str]] = {}
+
+    def invoke(name: str, body: dict) -> tuple[object, str]:
+        status, payload = http(
+            "POST",
+            f"{base}/api/actions/{name}/invocations",
+            token,
+            {"input": body},
+            tenant=tenant,
+        )
+        if not (200 <= status < 300):
+            return None, f"{name} answered {status}"
+        document = envelope(payload)
+        return (document or {}).get("output"), ""
+
+    def resolve(action: str, field: str, values: dict) -> tuple[object, str]:
+        entry = RESOLVE.get((action, field))
+        if entry is None:
+            return None, f"input fixture absent ({field}: no discovery is declared for {action})"
+        discovery, template, item_field, *rest = entry
+        # An optional fourth element names where the discovery's rows sit when the output is not
+        # a bare array and not the default `items` page: an array key (`bindings`, `boards`) or a
+        # dotted path (`data.rows`). A bare array still wins over the key.
+        envelope = rest[0] if rest else "items"
+        body: dict = {}
+        for key, value in template.items():
+            if isinstance(value, str) and value.startswith("$"):
+                reference = value[1:]
+                if not values.get(reference):
+                    resolved, why = resolve(action, reference, values)
+                    if why:
+                        return None, why
+                    values[reference] = resolved
+                body[key] = values[reference]
+            else:
+                body[key] = value
+        key = (discovery, json.dumps(body, sort_keys=True))
+        if key not in cache:
+            cache[key] = invoke(discovery, body)
+        output, why = cache[key]
+        if why:
+            return None, f"input fixture absent ({field}): {why}"
+        if isinstance(output, dict):
+            items = discovery_rows(output, envelope)
+        else:
+            items = output
+        if not isinstance(items, list) or not items:
+            return None, f"input fixture absent ({field}): {discovery} returned no rows"
+        first = items[0]
+        if not isinstance(first, dict) or first.get(item_field) in (None, ""):
+            return None, f"input fixture absent ({field}): no {item_field} on {discovery}'s first row"
+        return first[item_field], ""
+
+    return resolve
 
 
 # The authors a governance output may not carry: a test identity is not a person behind a gate.
@@ -630,71 +1264,171 @@ def jwt_expiry(token: str) -> dt.datetime | None:
 
 def probe_actions(
     ledger: dict, token: str, base: str, limit: int | None, tenant: str | None = None,
-    workers: int = 6,
+    workers: int = 6, domain: str | None = None, spec_document: dict | None = None,
 ) -> int:
-    """Tier A probes the manifest's **read** effects only.
+    """Probe every read action with an input synthesised from its own schema.
 
-    Invoking a write with an empty input is not a read: an action whose fields are all optional
-    would perform the write. The effect class is read from the live manifest and anything that is
-    not `read` stays `UNPROVEN` until a round trip on the scratch tenant proves it.
+    A row is `PROVEN` only on a 2xx whose envelope's `output` satisfies the action's declared
+    output schema, and only with a receipt (command, exit, body hash, deployed revision,
+    verifier). A 422 is a rejected input; a required field the probe cannot resolve is
+    `input fixture absent (<field>)`. Writes, destructive and spend actions are not invoked: their
+    round trip belongs to the scratch tenant (#2084) and stays `UNPROVEN` here.
 
-    The sweep is concurrent because a Keycloak access token lives minutes, not hours: a serial
-    360-call sweep measured 2026-12-10 ran past its bearer's expiry and recorded 189 false 401s.
-    The token's `exp` is checked up front; if it cannot outlive the sweep, the run refuses rather
-    than recording the expiry as a finding.
+    The sweep is concurrent because a Keycloak access token lives minutes: a serial 360-call
+    sweep measured 2026-12-10 ran past its bearer's expiry and recorded 189 false 401s. The
+    token's `exp` is checked up front; if it cannot outlive the sweep, the run refuses rather than
+    recording the expiry as a finding.
     """
     if workers < 1:
         raise ClaimError("workers must be at least 1")
-    status, payload = http("GET", f"{base}/api/actions", token, tenant=tenant)
+    status, payload, response_headers = http(
+        "GET", f"{base}/api/actions", token, tenant=tenant, headers=True
+    )
     if status != 200:
         raise ClaimError(f"the actions manifest answered {status}; no sweep is possible")
-    manifest = {item["name"]: item for item in json.loads(payload).get("actions", [])}
+    document = json.loads(payload)
+    manifest = {item["name"]: item for item in document.get("actions", [])}
+    generated_at = str(document.get("generated_at") or "")
+    revision = f"etag:{response_headers.get('etag', '')}; manifest:{generated_at}"
     rows = [row for row in ledger["rows"] if row["kind"] == "action"]
+    if domain:
+        rows = [row for row in rows if str(row["subject"]).startswith(f"{domain}.")]
     if limit is not None:
         rows = rows[:limit]
     reads = [row for row in rows if (manifest.get(row["subject"]) or {}).get("effect") == "read"]
     expiry = jwt_expiry(token)
     if expiry is not None:
         remaining = (expiry - dt.datetime.now(dt.timezone.utc)).total_seconds()
-        needed = max(60, len(reads) / workers * 2)
+        # Each read costs a contract lookup, possibly a discovery, and its invocation.
+        needed = max(90, len(reads) * 4 / workers)
         if remaining < needed:
             raise ClaimError(
                 f"the bearer expires in {int(remaining)}s; the sweep needs about {int(needed)}s. "
                 "Re-mint and rerun — a 401 from an expired token is not a finding."
             )
 
-    def probe(row: dict) -> tuple[dict, str, str, dict]:
-        item = manifest.get(row["subject"])
+    resolve = make_resolver(token, base, tenant)
+
+    def probe(row: dict) -> tuple[dict, str, str, dict, bytes]:
+        name = row["subject"]
+        item = manifest.get(name)
         if item is None:
             return row, "MISSING", (
                 "the deployed manifest does not serve this action (declared at main; check the "
                 "deploy lag before calling it broken)"
-            ), {}
+            ), {}, b""
         effect = item.get("effect")
         if effect != "read":
             return row, "UNPROVEN", (
-                f"effect {effect}: Tier A probes reads; Tier B runs on the scratch tenant"
-            ), {"effect": effect}
-        code, body = http(
+                f"effect {effect}: this probe invokes reads; the scratch round trip is #2084"
+            ), {"effect": effect}, b""
+        view, why = (schemas_from_openapi(spec_document, name) if spec_document is not None else describe_action(token, base, tenant, name))
+        if why:
+            return row, "UNPROVEN", why, {"contract": why}, b""
+        values: dict = {}
+        input_body, missing = synth_input(view["input"], view["input"], name, values, resolve)
+        if missing:
+            return row, "UNPROVEN", missing, {"input": missing}, b""
+        command = f"POST {base}/api/actions/{name}/invocations"
+        code, body, headers = http(
             "POST",
-            f"{base}/api/actions/{row['subject']}/invocations",
+            f"{base}/api/actions/{name}/invocations",
             token,
-            {"input": {}},
+            {"input": input_body},
+            timeout=30,
             tenant=tenant,
+            headers=True,
         )
-        verdict, reason = classify(code, body)
-        return row, verdict, reason, {"status": code, "class": reason, "effect": effect}
+        request_id = headers.get("x-request-id", "") or headers.get("request-id", "")
+        detail: dict = {
+            "status": code,
+            "command": command,
+            "input": input_body,
+            "request_id": request_id,
+        }
+        if 200 <= code < 300:
+            document = envelope(body)
+            if document is None:
+                return row, "UNPROVEN", "2xx with a non-JSON body", detail, body
+            detail["request_id"] = request_id or str(document.get("request_id") or "")
+            ok, mismatch = conforms(document.get("output"), view["output"], view["output"])
+            detail["conforms"] = ok
+            if not ok:
+                return row, "UNPROVEN", (
+                    f"2xx body does not satisfy the output schema: {mismatch}"
+                ), detail, body
+            return row, "PROVEN", (
+                "2xx with an output that satisfies the action's schema"
+            ), detail, body
+        marker = problem_type(body)
+        if code == 0:
+            verdict, reason = "UNPROVEN", "transport failure"
+        elif code == 401:
+            verdict, reason = "UNPROVEN", "bearer refused (401)"
+        elif code == 403:
+            if marker == "internal_action":
+                # The dispatch boundary, not a grant gap: the action is broker-only.
+                verdict, reason = "UNPROVEN", "broker-only internal action (403 internal_action)"
+            elif marker == "action-upstream-unauthenticated":
+                # An upstream provider refused the credential; no local grant fixes it (#2200).
+                verdict, reason = "UNPROVEN", (
+                    "upstream entitlement refusal (403 action-upstream-unauthenticated)"
+                )
+            else:
+                verdict, reason = "UNPROVEN", "grant gap (403)"
+        elif code in (400, 422):
+            verdict, reason = "UNPROVEN", f"input rejected ({code}): {problem_reason(body)}"
+        elif code == 404:
+            # Two different 404s: a missing route answers with no problem body, while a handler
+            # that cannot find the synthesised resource answers an RFC 9457 problem. The second
+            # is a fixture gap, not a broken action (measured 2026-12-10: actions.describe 404s
+            # for the probe's synthetic name and the old classifier called it a false claim).
+            if problem_type(body):
+                verdict, reason = "UNPROVEN", (
+                    "input fixture absent (resource not found): the action answered 404 to the "
+                    f"synthesised input ({problem_reason(body)})"
+                )
+            else:
+                verdict, reason = "FALSE", "served in the manifest but the route is 404"
+        elif code >= 500:
+            if marker == "action-service-unconfigured":
+                # A typed absence of a deployment credential or base URL: the action is served,
+                # the refusal names what is missing, and no call was made. Honest absence, not a
+                # server fault (measured 2026-12-10: billing.rollup, ops.ci_status).
+                verdict, reason = "HONEST-EMPTY", (
+                    f"typed not configured ({code} action-service-unconfigured)"
+                )
+            else:
+                verdict, reason = "FALSE", f"server error ({code})"
+        else:
+            verdict, reason = "UNPROVEN", f"unclassified status {code}"
+        return row, verdict, reason, detail, body
 
     import concurrent.futures
 
     failures = 0
     unauthorised = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        for row, verdict, reason, detail in pool.map(probe, rows):
+        for row, verdict, reason, detail, body in pool.map(probe, rows):
             row["verdict"] = verdict
             row["reason"] = reason
-            row["verified_by"] = "verify-claims --actions (Tier A)"
-            row["evidence"] = {"probe_id": "tier-a", "recorded_at": iso_now(), "detail": detail}
+            row["verified_by"] = "verify-claims --actions (read proof)"
+            evidence: dict = {
+                "probe_id": "read-proof",
+                "recorded_at": iso_now(),
+                "detail": detail,
+            }
+            if detail.get("command"):
+                digest = hashlib.sha256(body or b"").hexdigest()
+                evidence["sha256"] = digest
+                evidence["receipt"] = {
+                    "command": detail["command"],
+                    "exit": detail.get("status", 0),
+                    "output_sha256": digest,
+                    "revision": revision,
+                    "verified_by": "verify-claims --actions (read proof)",
+                }
+            row["evidence"] = evidence
             if verdict == "FALSE":
                 failures += 1
             if detail.get("status") == 401:
@@ -1125,7 +1859,8 @@ def evidence_time(evidence: pathlib.Path | None, recorded_at: str | None) -> str
 
 def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | None,
            verified_by: str, reason: str, remediation: str | None,
-           recorded_at: str | None = None) -> dict:
+           recorded_at: str | None = None,
+           command: str = "", exit_code: int | None = None, revision: str = "") -> dict:
     row = next((item for item in ledger["rows"] if item["id"] == subject), None)
     if row is None:
         raise ClaimError(f"{subject}: no such claim in the ledger")
@@ -1133,6 +1868,13 @@ def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | No
         raise ClaimError(f"{subject}: unknown verdict {verdict!r}")
     if evidence is not None and not evidence.exists():
         raise ClaimError(f"{subject}: evidence file {evidence} does not exist")
+    if verdict == "PROVEN" and row.get("kind") == "action":
+        # A read action is proven only by the sweep, which observes the 2xx, checks the output
+        # schema and writes the receipt. A hand-recorded PROVEN would be the instrument
+        # certifying itself; it is refused outright (measured 2026-12-10 by a fresh audit).
+        raise ClaimError(
+            f"{subject}: a read action is proven only by --actions --live; --record cannot prove one"
+        )
     row["verdict"] = verdict
     row["reason"] = reason
     row["verified_by"] = verified_by
@@ -1188,13 +1930,190 @@ def self_test() -> None:
     assert classify(403, b"") == ("UNPROVEN", "grant gap (403)")
     assert classify(403, b'{"type":"internal_action"}') == (
         "UNPROVEN", "broker-only internal action (403 internal_action)")
+    assert classify(403, b'{"type":"action-upstream-unauthenticated"}') == (
+        "UNPROVEN", "upstream entitlement refusal (403 action-upstream-unauthenticated)")
+    assert classify(403, b'{"type":"action-upstream-unauthenticated","status":403}')[1].startswith(
+        "upstream entitlement refusal")
+    assert classify(403, b'{"type":"other_denied"}') == ("UNPROVEN", "grant gap (403)")
     assert classify(503, b'{"type":"action-service-unconfigured"}')[0] == "HONEST-EMPTY"
     assert classify(503, b"")[0] == "FALSE"
     assert classify(500, b"")[0] == "FALSE"
     assert classify(404, b"")[0] == "FALSE"
+    assert problem_type(b'{"type":"resource_not_found"}') == "resource_not_found"
+    assert problem_type(b"not json") == ""
+    assert classify(503, b'{"type":"action-service-unconfigured"}')[0] == "HONEST-EMPTY"
+    assert classify(503, b"")[0] == "FALSE"
+    assert classify(403, b'{"type":"internal_action"}')[0] == "UNPROVEN"
+    assert classify(404, b'{"type":"resource_not_found"}')[0] == "UNPROVEN"
+    assert classify(404, b"")[0] == "FALSE"
+    # A hand-recorded PROVEN read is refused outright: the sweep is the only proof.
+    hand_row = {
+        "id": "action:y", "kind": "action", "verdict": "UNPROVEN",
+        "reason": "no probe recorded", "evidence": None, "verified_by": None,
+        "remediation_issue": None,
+    }
+    try:
+        record({"rows": [hand_row]}, "action:y", "PROVEN", None, "hand", "", None)
+    except ClaimError:
+        pass
+    else:
+        raise AssertionError("record() accepted a hand-written PROVEN read")
+    literal, missing = synth_field(
+        {"type": "string"}, {"type": "string"}, "actions.describe", "name", {},
+        lambda action, field, values: (None, f"no fixture ({field})"),
+    )
+    assert literal == "actions.list" and missing == "", (literal, missing)
     assert classify(0, b"")[0] == "UNPROVEN"
     assert classify(200, b'{"data": []}')[0] == "HONEST-EMPTY"
     assert classify(200, b'{"data": [1, 2]}')[1] == "200 with 2 rows"
+
+    # #2143 — the read proof. A receipt cannot be typed, the envelope is not the output, and an
+    # input comes from the action's own schema.
+    proven_action = {
+        "id": "action:x",
+        "kind": "action",
+        "verdict": "PROVEN",
+        "verified_by": "fresh-verifier",
+        "evidence": {
+            "sha256": "0" * 64,
+            "recorded_at": "2026-12-09T10:00:00+00:00",
+            "detail": {"conforms": True, "effect": "read", "status": 200},
+            "receipt": {
+                "command": "POST /api/actions/x/invocations",
+                "exit": 200,
+                "output_sha256": "0" * 64,
+                "revision": "etag:e; manifest:2026-12-09T09:00:00Z",
+                "verified_by": "fresh-verifier",
+            },
+        },
+        "reason": "",
+    }
+    assert check_rows({"schema": SCHEMA, "rows": [proven_action]}, staleness=False, now=now) == []
+    no_conforms = json.loads(json.dumps(proven_action))
+    no_conforms["evidence"]["detail"].pop("conforms")
+    assert any(
+        "conformance" in failure
+        for failure in check_rows({"schema": SCHEMA, "rows": [no_conforms]}, staleness=False, now=now)
+    ), "a PROVEN action without the schema check was accepted"
+    no_receipt = json.loads(json.dumps(proven_action))
+    del no_receipt["evidence"]["receipt"]
+    assert any(
+        "receipt" in failure
+        for failure in check_rows({"schema": SCHEMA, "rows": [no_receipt]}, staleness=False, now=now)
+    )
+    bad_hash = json.loads(json.dumps(proven_action))
+    bad_hash["evidence"]["receipt"]["output_sha256"] = "f" * 64
+    assert any(
+        "does not match" in failure
+        for failure in check_rows({"schema": SCHEMA, "rows": [bad_hash]}, staleness=False, now=now)
+    )
+    bad_exit = json.loads(json.dumps(proven_action))
+    bad_exit["evidence"]["receipt"]["exit"] = 422
+    assert any(
+        "not 2xx" in failure
+        for failure in check_rows({"schema": SCHEMA, "rows": [bad_exit]}, staleness=False, now=now)
+    )
+    stale_receipt = json.loads(json.dumps(proven_action))
+    stale_receipt["evidence"]["receipt"]["revision"] = ""
+    assert any(
+        "no revision" in failure
+        for failure in check_rows({"schema": SCHEMA, "rows": [stale_receipt]}, staleness=False, now=now)
+    )
+
+    document = envelope(b'{"output": {"items": []}, "request_id": "r", "duration_ms": 1}')
+    assert document is not None and document["output"] == {"items": []}, document
+    assert envelope(b'{"items": []}')["output"] == {"items": []}
+    assert envelope(b"// placeholder") is None
+    # A discovery page's rows: bare array wins; a named key and a dotted path both resolve.
+    assert discovery_rows([{"id": "a"}]) == [{"id": "a"}]
+    assert discovery_rows({"items": [1]}) == [1]
+    assert discovery_rows({"bindings": [2]}, "bindings") == [2]
+    assert discovery_rows({"data": {"rows": [3]}}, "data.rows") == [3]
+    assert discovery_rows({"items": [1]}, "bindings") is None
+    assert discovery_rows({"bindings": [2]}, "items") is None
+
+    page_schema = {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["id"],
+                    "properties": {"id": {"type": "string"}},
+                },
+            }
+        },
+    }
+    assert conforms({"items": [{"id": "a"}]}, page_schema, page_schema) == (True, "")
+    assert not conforms({"items": "nope"}, page_schema, page_schema)[0]
+    assert not conforms({}, page_schema, page_schema)[0]
+    ref_root = {
+        "$defs": {
+            "Item": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {"id": {"type": "string"}},
+            }
+        },
+        "type": "array",
+        "items": {"$ref": "#/$defs/Item"},
+    }
+    assert conforms([{"id": "a"}], ref_root, ref_root) == (True, "")
+    assert not conforms([{"id": 1}], ref_root, ref_root)[0]
+
+    input_schema = {
+        "type": "object",
+        "required": ["name", "project_id"],
+        "properties": {
+            "name": {"type": "string"},
+            "project_id": {"type": "string", "format": "uuid"},
+        },
+    }
+
+    def resolves(action, field, values):
+        if field == "project_id":
+            return "00000000-0000-0000-0000-000000000001", ""
+        return None, f"input fixture absent ({field})"
+
+    value, missing = synth_input(input_schema, input_schema, "x.y", {}, resolves)
+    assert value == {
+        "name": "verify-claims",
+        "project_id": "00000000-0000-0000-0000-000000000001",
+    }, (value, missing)
+    assert missing == ""
+    value, missing = synth_input(
+        input_schema, input_schema, "x.y", {},
+        lambda action, field, values: (None, f"input fixture absent ({field})"),
+    )
+    assert value == {} and missing.startswith("input fixture absent (project_id)"), (value, missing)
+
+    spec = {
+        "paths": {
+            "/api/actions/x.y/invocations": {
+                "post": {
+                    "requestBody": {
+                        "content": {"application/json": {"schema": {"properties": {"input": input_schema}}}}
+                    },
+                    "responses": {
+                        "200": {
+                            "content": {
+                                "application/json": {
+                                    "schema": {"properties": {"output": page_schema}}
+                                }
+                            }
+                        }
+                    },
+                }
+            }
+        }
+    }
+    view, why = schemas_from_openapi(spec, "x.y")
+    assert view is not None and view["input"] == input_schema, (view, why)
+    assert view["output"] == page_schema, view
+    missing_spec, why = schemas_from_openapi({"paths": {}}, "x.y")
+    assert missing_spec is None and "input schema" in why, (missing_spec, why)
 
     index = parse_outputs('window.CONVEYOR_OUTPUTS = {"outputs":[{"id":"1","category":"closure-review"}]};')
     assert index["outputs"][0]["id"] == "1", index
@@ -1219,10 +2138,6 @@ def self_test() -> None:
     # fires. Assert the exact flat shape the client sends.
     assert approvals_list_body() == {"limit": 200}, approvals_list_body()
     assert approvals_list_body("cursor-2") == {"limit": 200, "cursor": "cursor-2"}, approvals_list_body("cursor-2")
-    print(
-        "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
-        "the output gate rules and the approvals page envelope"
-    )
     # The project receipt rule: a green receipt inside the window proves; red, checkless,
     # mismatched and expired receipts are refused with their own reason.
     green_receipt = {
@@ -1249,8 +2164,11 @@ def self_test() -> None:
     assert parse_time("2026-12-09T10:00:00Z") == dt.datetime(
         2026, 12, 9, 10, tzinfo=dt.timezone.utc
     )
-    print("verify-claims: self-test OK — verdict rules, staleness, evidence, the project receipt "
-          "and the Tier-A classes")
+    print(
+        "verify-claims: self-test OK — verdict rules, staleness, evidence, Tier-A classes, "
+        "the output gate rules and approvals envelope, the project receipt, receipts, schema "
+        "conformance and schema-synthesised input"
+    )
 
 
 # --------------------------------------------------------------------------- CLI
@@ -1282,6 +2200,19 @@ def write_ledger(ledger: dict) -> None:
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
     LEDGER.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+
+def print_summary(ledger: dict, domain: str | None = None) -> None:
+    rows = ledger["rows"]
+    if domain:
+        rows = [row for row in rows if str(row.get("subject", "")).startswith(f"{domain}.")]
+    table: dict[str, dict[str, int]] = {}
+    for row in rows:
+        kind = row["kind"]
+        table.setdefault(kind, {verdict: 0 for verdict in VERDICTS})
+        table[kind][row["verdict"]] += 1
+    print("kind".ljust(18) + "".join(verdict.ljust(14) for verdict in VERDICTS))
+    for kind in sorted(table):
+        print(kind.ljust(18) + "".join(str(table[kind][v]).ljust(14) for v in VERDICTS))
 
 def claim_check(claim_id: str) -> None:
     """Check one release/live-proof claim against its recorded receipts (#2094 REL.1, REL.3)."""
@@ -1353,7 +2284,21 @@ def main() -> None:
         help="with --record: the probe's ISO timestamp (default: the evidence's generated_at, "
         "else now)",
     )
-    parser.add_argument("--actions", action="store_true", help="Tier-A sweep over the served actions")
+    parser.add_argument("--remediate", metavar="ID", help="link a FALSE row to its remediation issue")
+    parser.add_argument("--issue", help="with --remediate: the issue number or #N")
+    parser.add_argument("--actions", action="store_true", help="probe the served read actions")
+    parser.add_argument(
+        "--domain",
+        help="with --actions: one action domain (the name before the dot) and with --summary",
+    )
+    parser.add_argument(
+        "--openapi",
+        type=pathlib.Path,
+        help="with --actions: the served OpenAPI document; the deployed contract, no grant needed",
+    )
+    parser.add_argument("--command", default="", help="with --record: the command the receipt names")
+    parser.add_argument("--exit", type=int, help="with --record: that command's exit code")
+    parser.add_argument("--revision", default="", help="with --record: the revision observed")
     parser.add_argument("--outputs", action="store_true", help="probe the published governance outputs")
     parser.add_argument("--instruments", action="store_true", help="mutation-test the claim-bearing checks")
     parser.add_argument(
@@ -1382,6 +2327,12 @@ def main() -> None:
     )
     parser.add_argument("--base-url", default=LIVE)
     parser.add_argument("--token-file", type=pathlib.Path)
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=6,
+        help="with --actions: concurrent probes; a 300 s bearer needs them",
+    )
     parser.add_argument(
         "--tenant", default="nonagentic", help="X-Active-Tenant for a token holding several memberships"
     )
@@ -1419,6 +2370,19 @@ def main() -> None:
 
     ledger = load_ledger()
 
+    if args.remediate:
+        if not args.issue:
+            raise SystemExit("--remediate needs --issue #N")
+        row = next((item for item in ledger["rows"] if item["id"] == args.remediate), None)
+        if row is None:
+            raise SystemExit(f"--remediate {args.remediate}: no such claim in the ledger")
+        if row["verdict"] != "FALSE":
+            raise SystemExit(f"--remediate {args.remediate}: only a FALSE row needs a remediation unit")
+        row["remediation_issue"] = args.issue if args.issue.startswith("#") else f"#{args.issue}"
+        write_ledger(ledger)
+        print(f"claims: {row['id']} -> remediation {row['remediation_issue']}")
+        return
+
     if args.record:
         if not args.verdict:
             raise SystemExit("--record needs --verdict")
@@ -1430,7 +2394,10 @@ def main() -> None:
             args.verified_by,
             args.reason,
             args.remediation,
-            args.recorded_at,
+            recorded_at=args.recorded_at,
+            command=args.command,
+            exit_code=args.exit,
+            revision=args.revision,
         )
         write_ledger(ledger)
         print(f"claims: {row['id']} = {row['verdict']} ({row['reason'] or 'no reason'})")
@@ -1439,11 +2406,23 @@ def main() -> None:
     if args.actions and args.live:
         if not args.token_file or not args.token_file.exists():
             raise SystemExit("--actions --live needs --token-file with the machine bearer")
+        spec_document = None
+        if args.openapi:
+            if not args.openapi.exists():
+                raise ClaimError(f"--openapi file {args.openapi} does not exist")
+            spec_document = json.loads(read(args.openapi))
         failures = probe_actions(
-            ledger, bearer(args.token_file), args.base_url, args.limit, args.tenant
+            ledger, bearer(args.token_file), args.base_url, args.limit, args.tenant,
+            workers=args.workers, domain=args.domain, spec_document=spec_document,
         )
         write_ledger(ledger)
-        print(f"claims: Tier-A sweep wrote {sum(1 for r in ledger['rows'] if r['kind']=='action')} action rows; {failures} FALSE")
+        scope = f" in {args.domain}" if args.domain else ""
+        print(
+            f"claims: read proof wrote {sum(1 for r in ledger['rows'] if r['kind']=='action')} "
+            f"action rows{scope}; {failures} FALSE"
+        )
+        if args.summary:
+            print_summary(ledger, args.domain)
         return
 
     if args.outputs and args.live:
@@ -1548,14 +2527,7 @@ def main() -> None:
         return
 
     if args.summary:
-        table: dict[str, dict[str, int]] = {}
-        for row in ledger["rows"]:
-            kind = row["kind"]
-            table.setdefault(kind, {verdict: 0 for verdict in VERDICTS})
-            table[kind][row["verdict"]] += 1
-        print("kind".ljust(18) + "".join(verdict.ljust(14) for verdict in VERDICTS))
-        for kind in sorted(table):
-            print(kind.ljust(18) + "".join(str(table[kind][v]).ljust(14) for v in VERDICTS))
+        print_summary(ledger, args.domain)
         return
 
     parser.print_help()

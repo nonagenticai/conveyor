@@ -79,6 +79,9 @@ flate2 = "1.1.11"
 tar = "0.4.46"
 # #1749 M5V W8: `tests/studio_render.rs` parses the plan `studio.render_start` writes with the
 # executor's own `Plan::parse`/`Plan::segment_key` — the schema authority is that crate.
+# #2108 P5.2: the video family's compile/stitch stage proof runs the executor's own `compile`
+# over a widened request, so the delivered film is compared rather than only the job payload.
+# The edge is test-only and one-way (media depends on domain only).
 conveyor-media = { path = "../../apps/media" }
 # #781: the skill allowlist test parses each role playbook's YAML frontmatter.
 # #1769: parsed as a dynamic value into `serde_json::Value`; the parser is `serde-saphyr`.

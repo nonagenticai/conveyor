@@ -161,6 +161,14 @@ to the measured shape (tables/actions/modules) and runs
 prerequisite · every CARRIED-BY-#9 part re-checked on merged main · one PR `Closes #N` MERGED,
 issue closed, branch deleted.
 
+**Closure** — the owner ruling of 2026-12-11: a closure review carrying **any** open item is not a
+closure. An item deferred to a later tranche, named as a follow-up, or left with an owner is still
+open; the project stays open until it is delivered at full scope. Two arms enforce it:
+`scripts/ci/tests/closure_reviews.sh` refuses the record (the eleven 2026-12-11 reopen-debt keys are
+frozen and may only shrink), and `projects.close_request` / `projects.close` refuse
+`409 closure_open_items_present` when the project's published `closure-review` document still records
+one. `## Open items` reads as closed only when empty or exactly `none`, `no open items`, or `None.`.
+
 The `design-pack` job runs `python3 scripts/build-coverage.py --check`. A failure naming `a
 non-built project has no open unit` means the slice that just closed still carries a curated row:
 update its `scripts/v2-slice-artefacts.json` entry to the measured shape and re-run the check.

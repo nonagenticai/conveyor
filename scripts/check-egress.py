@@ -121,6 +121,11 @@ ALLOW: dict[str, str] = {
     "apps/research/src/discovery/adapters/semantic_scholar.rs": "service client: research discovery",
     "apps/research/src/discovery/router.rs": "service client: research discovery",
     "apps/research/src/media/adapters/mod.rs": "service client: research media",
+    # The credential-free image adapter (#2273): its one outbound call is
+    # `GET {base}/v1/images/` to Openverse, a base that is deployment configuration defaulted
+    # to `https://api.openverse.org` — never a caller-supplied URL. Each call returns the
+    # normalised attribution shape, no different from the sibling video adapter's role.
+    "apps/research/src/media/adapters/openverse.rs": "service client: research media",
     "apps/research/src/media/adapters/youtube.rs": "service client: research media",
     "apps/research/src/media/mod.rs": "service client: research",
     "apps/scientific/src/clients/embeddings.rs": "service client: scientific",
