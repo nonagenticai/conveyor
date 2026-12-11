@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn the_registry_carries_the_census_route_set() {
         let rows = load();
-        assert_eq!(rows.len(), 66, "the census has 66 routes");
+        assert_eq!(rows.len(), 67, "the census has 67 routes");
         let paths: Vec<&str> = rows.iter().map(|row| row.path.as_str()).collect();
         let mut unique = paths.clone();
         unique.sort_unstable();
