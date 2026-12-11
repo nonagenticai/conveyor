@@ -59,7 +59,7 @@ enum Mode {
 }
 
 /// What the stub records about one call it received.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct Call {
     method: String,
     path: String,
