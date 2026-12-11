@@ -63,6 +63,7 @@ pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
 unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
 thrash_guard = load("block_session_thrash", "block-session-thrash.py")
+push_guard = load("block_unfinished_push", "block-unfinished-push.py")
 
 def linked_worktree() -> tuple[str, bool]:
     """(path, created_by_us). Prefer an existing linked worktree; create one only if absent."""
@@ -89,6 +90,36 @@ def linked_worktree() -> tuple[str, bool]:
         capture_output=True,
     )
     return tmp, True
+
+
+def make_push_repo(commits: list[tuple[str, bool]]) -> str:
+    """A temp repo on `main` tracking `origin/main`, plus one commit per (subject, empty)."""
+    root = tempfile.mkdtemp(prefix="push-guard-")
+
+    def git(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["git", "-C", root, *args], check=True, capture_output=True, text=True
+        )
+
+    git("init", "-q", "-b", "main")
+    git("config", "user.email", "guard@example.com")
+    git("config", "user.name", "Guard Test")
+    git("config", "commit.gpgsign", "false")
+    git("commit", "--allow-empty", "-q", "-m", "base")
+    base = git("rev-parse", "HEAD").stdout.strip()
+    git("remote", "add", "origin", root)
+    git("update-ref", "refs/remotes/origin/main", base)
+    git("config", "branch.main.remote", "origin")
+    git("config", "branch.main.merge", "refs/heads/main")
+    for i, (subject, empty) in enumerate(commits):
+        if empty:
+            git("commit", "--allow-empty", "-q", "-m", subject)
+        else:
+            with open(os.path.join(root, f"f{i}.txt"), "w", encoding="utf-8") as fh:
+                fh.write(subject)
+            git("add", "-A")
+            git("commit", "-q", "-m", subject)
+    return root
 
 
 def main() -> int:
@@ -475,6 +506,105 @@ def main() -> int:
 
         shutil.rmtree(thrash_state, ignore_errors=True)
 
+    # ---- unfinished-push guard (#2242) ------------------------------------------------------
+    # A push is not a checkpoint. The denial strings and the subject regex mirror
+    # `scripts/ci/push-check.sh`. Fixtures are throwaway repos; the guard reads local refs only.
+    # @verify=push.1 a clean outgoing range is allowed
+    # @verify=push.2 a wip/fixup subject denies and the message names the sha and subject
+    # @verify=push.3 an all-marker (or empty) range is exempt
+    # @verify=push.4 a non-empty PUSH_OVERRIDE admits and writes one log line
+    # @verify=push.5 an unresolved cwd or an unparseable command fails open
+    push_repos: list[str] = []
+    try:
+        clean = make_push_repo([("feat: add the thing", False)])
+        push_repos.append(clean)
+        ok, reason = push_guard.decide("git push", clean)
+        clean_ok = ok
+        print(f"{'PASS' if clean_ok else 'FAIL':4} {'push-clean-allow':34} "
+              f"allowed={ok} reason={reason}")
+        if not clean_ok:
+            failures += 1
+
+        wip = make_push_repo([("wip: half done", False)])
+        push_repos.append(wip)
+        wip_sha = subprocess.run(
+            ["git", "-C", wip, "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        ok, reason = push_guard.decide("git push", wip)
+        wip_ok = (
+            not ok
+            and wip_sha in reason
+            and "wip: half done" in reason
+            and "Refused: git push carries unfinished commits" in reason
+            and "bash scripts/ci/push-check.sh" in reason
+            and 'PUSH_OVERRIDE="why"' in reason
+        )
+        print(f"{'PASS' if wip_ok else 'FAIL':4} {'push-wip-deny-names':34} "
+              f"denied={not ok} names-sha={wip_sha in reason}")
+        if not wip_ok:
+            failures += 1
+
+        fixup = make_push_repo([("fixup! feat: add the thing", False)])
+        push_repos.append(fixup)
+        ok, reason = push_guard.decide("git push", fixup)
+        fixup_ok = not ok
+        print(f"{'PASS' if fixup_ok else 'FAIL':4} {'push-fixup-deny':34} denied={not ok}")
+        if not fixup_ok:
+            failures += 1
+
+        marker = make_push_repo([("claim: issue/2242 pickup", False), ("lane: start", True)])
+        push_repos.append(marker)
+        ok, reason = push_guard.decide("git push", marker)
+        marker_ok = ok
+        print(f"{'PASS' if marker_ok else 'FAIL':4} {'push-marker-allow':34} "
+              f"allowed={ok} reason={reason}")
+        if not marker_ok:
+            failures += 1
+
+        override = make_push_repo([("wip: parked", False)])
+        push_repos.append(override)
+        ok, reason = push_guard.decide('PUSH_OVERRIDE="test reason" git push', override)
+        common = subprocess.run(
+            ["git", "-C", override, "rev-parse", "--git-common-dir"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        if not os.path.isabs(common):
+            common = os.path.join(override, common)
+        try:
+            with open(
+                os.path.join(common, "conveyor-push-override.log"), encoding="utf-8"
+            ) as fh:
+                log_lines = [line for line in fh if line.strip()]
+        except OSError:
+            log_lines = []
+        override_ok = (
+            ok
+            and len(log_lines) == 1
+            and log_lines[0].split("\t", 1)[-1].strip() == "test reason"
+        )
+        print(f"{'PASS' if override_ok else 'FAIL':4} {'push-override-allow-log':34} "
+              f"allowed={ok} log_lines={len(log_lines)}")
+        if not override_ok:
+            failures += 1
+
+        unresolved, _ = push_guard.decide("git push", "/nonexistent/push-guard-dir")
+        garbage, _ = push_guard.decide("git push 'unterminated", clean)
+        fail_open_ok = unresolved and garbage
+        print(f"{'PASS' if fail_open_ok else 'FAIL':4} {'push-unresolved-garbage-allow':34} "
+              f"unresolved={unresolved} garbage={garbage}")
+        if not fail_open_ok:
+            failures += 1
+    finally:
+        import shutil
+
+        for path in push_repos:
+            shutil.rmtree(path, ignore_errors=True)
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
@@ -485,19 +615,26 @@ def main() -> int:
     pr_hook = any("block-unissued-pr.py" in (hook.get("command") or "") for hook in hooks)
     root_hook = any("block-shared-root-commit.py" in (hook.get("command") or "") for hook in hooks)
     thrash_hook = any("block-session-thrash.py" in (hook.get("command") or "") for hook in hooks)
+    push_hook = any("block-unfinished-push.py" in (hook.get("command") or "") for hook in hooks)
     # Membership, not a count: a new guard must be registered, and the retired lane-cap must not
     # be, without the next hook having to edit a magic number here.
     registered = (
-        root_hook and pr_hook and wip_hook and sob_hook and thrash_hook and not lane_cap_hook
+        root_hook
+        and pr_hook
+        and wip_hook
+        and sob_hook
+        and thrash_hook
+        and push_hook
+        and not lane_cap_hook
     )
     print(f"{'PASS' if registered else 'FAIL':4} {'settings-registration':34} "
           f"root={root_hook} pr={pr_hook} wip-lane={wip_hook} signoff={sob_hook} "
-          f"thrash={thrash_hook} lane-cap={lane_cap_hook}")
+          f"thrash={thrash_hook} push={push_hook} lane-cap={lane_cap_hook}")
     if not registered:
         failures += 1
 
-    total = len(cases) + len(lane_cases) + 11  # pings above: deny, override, unknown, cap-surface,
-    # settings, cap-fallback, cap-documents, +4 thrash
+    total = len(cases) + len(lane_cases) + 11 + 6  # pings above: deny, override, unknown, cap-surface,
+    # settings, cap-fallback, cap-documents, +4 thrash; +6 push guard
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
