@@ -1121,8 +1121,14 @@ fn the_remedy_matrix_classifies_every_cell() {
                 "({triage}, {remedy}) resolves to its recorded cell"
             );
             match *remedy {
-                // `ask` and `note` never act; `move` is a bounded card placement. All three are
-                // lawful whatever the class.
+                // `ask` and `note` never act; `move` is a bounded card placement. All are
+                // lawful whatever the class. `ask`/`note` are the documented Default of
+                // `project_decision`/`external`, so that one cell is Default, not Allowed.
+                "ask" | "note" if documented == *remedy => assert_eq!(
+                    cell,
+                    RemedyCell::Default,
+                    "({triage}, {remedy}) is the class's documented Default"
+                ),
                 "ask" | "note" | "move" => assert_eq!(
                     cell,
                     RemedyCell::Allowed,

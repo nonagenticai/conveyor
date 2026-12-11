@@ -88,6 +88,16 @@ at `main@f823ff9baa` with the commands it cites. The findings that matter for th
    `accepted` dispositions are the owner decisions above or recorded risks; none is a silent
    deferral (ADR 0012).
 
+10. **The T4-AM-01 remedy matrix's thirty cells are classified.** `crates/store/src/coach.rs`'s
+    `REMEDY_MATRIX` holds five triage rows × six remedy columns. Each row has exactly one
+    `Default`, the class's documented instrument: `retry` (transient), `block` (conveyor_defect),
+    `repull` (job_defect), `ask` (project_decision), `note` (external). `move` is `Allowed` in
+    every class (a bounded card placement); `ask` and `note` are `Allowed` outside their own
+    class (they never act). The three fault instruments (`retry`, `block`, `repull`) are
+    `Refused` in every class but their own. `resolve_remedy` refuses a `Refused` cell with the
+    typed `409 coach.remedy_refused` naming both the triage class and the remedy.
+    `crates/actions/tests/coach.rs` (`COACH.1`, `COACH.2`) proves every cell.
+
 ## Consequences
 
 - The T9/T10/T4/T13 closure records stop carrying items with no owner: each is either a build

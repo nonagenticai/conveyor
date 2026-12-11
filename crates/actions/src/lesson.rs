@@ -50,6 +50,9 @@ pub struct LessonProposeIn {
     /// The lesson: one declarative statement the organisation should learn.
     pub statement: String,
     /// Its evidence refs. At least two distinct cards, runs (or, once T7 lands, incidents).
+    /// Optional in the schema so a missing list reaches the handler's typed refusal
+    /// (`422 lesson_evidence_insufficient`) instead of a generic schema error.
+    #[serde(default)]
     pub evidence: Vec<LessonEvidenceIn>,
     /// The programme this lesson belongs to, when any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
