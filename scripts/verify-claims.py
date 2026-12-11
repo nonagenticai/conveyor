@@ -15,6 +15,10 @@ This script is the record and the gate:
   * `--check` refuses a claim with no row, a `PROVEN` with no evidence, a `FALSE` with no
     remediation unit, and (with `--staleness`) a proof older than its window;
   * `--record` writes one agent's observation: the verdict, the evidence file and who observed it;
+  * `--receipts --run-id <id>` classifies each command-bearing project row against the named
+    green CI run: a probe whose every command is a cargo test/clippy/fmt or scripts/ci
+    invocation carries a receipt (exit, run id, revision); anything else carries an execution
+    record with the reason and no exit. A non-green run refuses;
   * `--summary` prints the truth table by kind and verdict, and the exact residual set of the
     write, destructive and spend claims by class and reason;
   * `--actions --live` probes every read action with an input synthesised from its own schema —
@@ -39,6 +43,10 @@ resolve is recorded as `input fixture absent (<field>)`. Writes, destructive and
 `UNPROVEN` here: their round trip belongs to the scratch tenant (#2084). Nothing here guesses what
 a row would say.
 
+A project claim names the acceptance its own plan declares: the executable `Verify:` command or
+test target beside the plan path. A project whose plan declares none is `HONEST-EMPTY` with its
+output and gate; the ledger never manufactures a probe on the project's behalf.
+
     python3 -I scripts/verify-claims.py --build
     python3 -I scripts/verify-claims.py --check
     python3 -I scripts/verify-claims.py --record screen:portfolio --verdict PROVEN \
@@ -58,6 +66,7 @@ import importlib.util
 import json
 import pathlib
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -171,27 +180,236 @@ def screen_claims(root: pathlib.Path) -> list[dict]:
     ]
 
 
+# --------------------------------------------------------------------------- plan acceptance
+
+GATE_LINE = re.compile(r"\*\*Gate[^*]*?:\*\*\s*(.+)$", re.M)
+VERIFY_LINE = re.compile(r"(?:\*\*)?`?Verify:`?(?:\*\*)?\s*(.*)$")
+EMBEDDED_COMMAND = re.compile(r"^[A-Z][A-Z0-9_]*=\S+ \S+")
+TEST_TARGET = re.compile(
+    r"(?:^|/)(?:tests?|e2e)/\S+\.(?:rs|py|ts|js)$|\.(?:spec|test)\.(?:ts|js)$|_test\.py$"
+)
+RUNNERS = (
+    "cargo ",
+    "python3 ",
+    "python ",
+    "node ",
+    "npx ",
+    "npm ",
+    "pnpm ",
+    "bash ",
+    "sh ",
+    "make ",
+    "uv ",
+    "pytest ",
+    "test ",
+    "./",
+    "scripts/",
+)
+
+
+def plan_section(text: str, fragment: str) -> str | None:
+    """The fragment's section of a plan, or None when the plan has no such heading."""
+    if not fragment:
+        return text
+
+    def slugify(title: str) -> str:
+        return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+
+    slug = slugify(fragment)
+    lines = text.splitlines()
+    start = level = None
+    for index, line in enumerate(lines):
+        heading = re.match(r"^(#{1,6})\s+(.*)$", line)
+        if not heading:
+            continue
+        title = slugify(heading.group(2))
+        if start is None:
+            if title == slug or title.startswith(slug + "-"):
+                start, level = index, len(heading.group(1))
+        elif len(heading.group(1)) <= level:
+            return "\n".join(lines[start:index])
+    return None if start is None else "\n".join(lines[start:])
+
+
+def executable_target(span: str) -> bool:
+    """A span after `Verify:` is acceptance when it names a runner or a test target."""
+    span = span.strip()
+    if not span or "\n" in span:
+        return False
+    if span.startswith(RUNNERS) or EMBEDDED_COMMAND.match(span):
+        return True
+    return bool(TEST_TARGET.search(span))
+
+
+def verify_targets(text: str) -> list[str]:
+    """Every executable acceptance the plan declares on a `Verify:` line, in plan order."""
+    targets: list[str] = []
+    for line in text.splitlines():
+        match = VERIFY_LINE.search(line)
+        if not match:
+            continue
+        rest = match.group(1)
+        spans = re.findall(r"`([^`]+)`", rest) or [rest]
+        for span in spans:
+            if executable_target(span) and span.strip() not in targets:
+                targets.append(span.strip())
+    return targets
+
+
+GATE_HEADING = re.compile(r"^##\s*7\.\s*Gate\s*$", re.M)
+BASH_FENCE = re.compile(r"```bash\n(.*?)```", re.S)
+GATE_RUNNER = re.compile(
+    r"^(?:!\s*)?(?:[A-Z][A-Z0-9_]*=\S+\s+)*"
+    r"(?:cargo|python3|python|node|npx|npm|pnpm|pytest|psql|curl|k6|docker|make|bash|sh|"
+    r"test|\[)(?=\s|$)"
+    r"|^(?:!\s*)?(?:[A-Z][A-Z0-9_]*=\S+\s+)*(?:scripts/|docs/design/scripts/|\./)"
+)
+
+
+def gate_targets(text: str) -> list[str]:
+    """The executable acceptance a plan's `## 7. Gate` bash block declares, in plan order.
+
+    The slice plans declare their acceptance as a runnable gate script rather than a `Verify:`
+    line; a closure must rest on those commands, so they are read here and named in the probe.
+    """
+    heading = GATE_HEADING.search(text)
+    if not heading:
+        return []
+    block = BASH_FENCE.search(text, heading.end())
+    if not block:
+        return []
+    lines: list[str] = []
+    pending = ""
+    for line in block.group(1).splitlines():
+        pending = f"{pending} {line.strip()}" if pending else line.strip()
+        if pending.endswith("\\"):
+            pending = pending[:-1].rstrip()
+            continue
+        lines.append(pending)
+        pending = ""
+    if pending:
+        lines.append(pending)
+    targets: list[str] = []
+    for command in lines:
+        if not command or command.startswith("#"):
+            continue
+        if GATE_RUNNER.match(command) and command not in targets:
+            targets.append(command)
+    return targets
+
+
+def project_receipt(
+    probe: str,
+    *,
+    exit_code: int | None = None,
+    run_id: str | None = None,
+    revision: str | None = None,
+    conclusion: str | None = None,
+    recorded_at: str | None = None,
+    executed: bool | None = None,
+    basis: str | None = None,
+    reason: str | None = None,
+) -> dict:
+    """A project receipt: the plan's own acceptance, run at a revision.
+
+    Deliberately not the action evidence shape: an action records a probe id and a status class,
+    while a project's closure rests on its plan command, so the receipt names the command (the
+    probe string), the exit, the run and the revision. `state` is `RUN` for a captured exit 0,
+    `FAILED` for a captured non-zero exit, and `NOT-RUN` before any execution; the receipt is the
+    run on the merge commit (issue #2167, open question 1) or the declared local run when the
+    issue owner asks for the plan's environment. An exit claim carries `executed` and the `basis`
+    the run's own steps give it; a probe the run did not execute is recorded as `execution`, never
+    as a receipt.
+    """
+    state = "NOT-RUN" if exit_code is None else ("RUN" if exit_code == 0 else "FAILED")
+    return {
+        "state": state,
+        "command": probe,
+        "executed": executed,
+        "basis": basis,
+        "exit": exit_code,
+        "run_id": run_id,
+        "revision": revision,
+        "conclusion": conclusion,
+        "recorded_at": recorded_at,
+        "reason": reason,
+    }
+
+
+def gate_of(text: str, key: str) -> str:
+    """The gate the plan, or its table row for this project, declares."""
+    row = re.search(rf"^\|\s*\*\*{re.escape(key)}\*\*\s*\|(.+?)\|\s*$", text, re.M)
+    if row:
+        cells = [cell.strip() for cell in row.group(1).split("|") if cell.strip()]
+        if cells:
+            return cells[-1]
+    match = GATE_LINE.search(text)
+    return match.group(1).strip() if match else "none declared"
+
+
+def plan_acceptance(text: str, plan: str, key: str, output: str) -> dict:
+    """The plan's declared acceptance: its executable targets, or the honest absence reason."""
+    _, _, fragment = plan.partition("#")
+    scoped = plan_section(text, fragment) if fragment else text
+    if scoped is None:
+        return {
+            "targets": [],
+            "reason": f"the plan {plan} has no section #{fragment}; output: \"{output}\"; "
+            "gate: none readable",
+        }
+    targets = verify_targets(scoped)
+    if not targets:
+        targets = gate_targets(scoped)
+    if targets:
+        return {"targets": targets, "reason": None}
+    gate = gate_of(scoped, key)
+    return {
+        "targets": [],
+        "reason": f"the plan {plan} declares no executable Verify command; output: \"{output}\"; "
+        f"gate: {gate}",
+    }
+
+
 def project_claims(root: pathlib.Path) -> list[dict]:
+    """Each project's claim names its own plan's acceptance — never a generic probe."""
     seed = json.loads(read(root / "seed" / "programme.json"))
     rows = []
     for project in seed.get("projects", []):
         key = project.get("key")
         if not key:
             continue
-        rows.append(
-            {
-                "id": f"project:{key}",
-                "kind": "project",
-                "subject": key,
-                "title": project.get("name", key),
-                "source": "seed/programme.json",
-                "claim": f"the project {key} is delivered to its acceptance row",
-                "probe": "run scripts/verify-project.py — the project's acceptance manifest "
-                "(acceptance/programme/<KEY>.toml) executed against the committed snapshot; the "
-                "committed receipt docs/evidence/rework/<KEY>.json is read by --projects and must "
-                "be green, every check pass, and generated within the 30-day window",
-            }
-        )
+        title = project.get("name", key)
+        plan = (project.get("meta") or {}).get("plan", "")
+        row = {
+            "id": f"project:{key}",
+            "kind": "project",
+            "subject": key,
+            "title": title,
+            "source": "seed/programme.json",
+            "plan": plan,
+            "claim": f"the project {key} is delivered to its acceptance row",
+        }
+        if not plan:
+            row["probe"] = "no plan declared in seed/programme.json meta.plan"
+            row["honest_empty"] = f"no plan declared; output: \"{title}\"; gate: none readable"
+        elif not (root / plan.partition("#")[0]).exists():
+            row["probe"] = f"no executable acceptance: the plan {plan} is missing"
+            row["honest_empty"] = (
+                f"the plan {plan} is missing; output: \"{title}\"; gate: none readable"
+            )
+        else:
+            acceptance = plan_acceptance(read(root / plan.partition("#")[0]), plan, key, title)
+            if acceptance["targets"]:
+                row["probe"] = f"{'; '.join(acceptance['targets'])} (declared in {plan})"
+                row["receipt"] = project_receipt(
+                    row["probe"],
+                    reason="the declared acceptance was not executed when the ledger was built; "
+                    "run it in the plan's environment and record the exit, run and revision",
+                )
+            else:
+                row["probe"] = f"no executable acceptance in {plan}"
+                row["honest_empty"] = acceptance["reason"]
+        rows.append(row)
     return sorted(rows, key=lambda row: row["id"])
 
 
@@ -394,9 +612,15 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
             existing = {}
     rows = []
     for claim in claims:
+        honest = claim.get("honest_empty")
+        claim = {key: value for key, value in claim.items() if key != "honest_empty"}
         row = existing.get(claim["id"])
         if row is None:
-            rows.append(blank_row(claim, statuses.get(claim["id"], "unrecorded")))
+            fresh = blank_row(claim, statuses.get(claim["id"], "unrecorded"))
+            if honest:
+                fresh["verdict"] = "HONEST-EMPTY"
+                fresh["reason"] = honest
+            rows.append(fresh)
             continue
         # Keep the observation; refresh the claim's own description so a moved page or a renamed
         # action cannot hide behind a stale row.
@@ -410,6 +634,46 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
                 "remediation_issue",
             )
         }
+        # A document-only project is HONEST-EMPTY even when an earlier probe left a verdict
+        # behind: the plan declares no executable acceptance, so no receipt can witness it. The
+        # claim, not the stale observation, is authoritative here (#2167, PROJ.2).
+        if honest:
+            kept["verdict"] = "HONEST-EMPTY"
+            kept["reason"] = honest
+            kept["evidence"] = None
+            kept["verified_by"] = None
+            kept.pop("receipt", None)
+            kept.pop("execution", None)
+        # A plan that now declares executable acceptance is no longer honestly empty: the claim
+        # names the command and the receipt sits at NOT-RUN until it is executed and recorded.
+        if (
+            not honest
+            and claim.get("receipt")
+            and kept["verdict"] == "HONEST-EMPTY"
+            and not kept["evidence"]
+        ):
+            kept["verdict"] = "UNPROVEN"
+            kept["reason"] = claim["receipt"].get("reason") or "declared acceptance not yet executed"
+        # A recorded receipt or execution record outlives a rebuild: the same command at the same
+        # plan path keeps the run it was recorded under, rather than falling back to the NOT-RUN
+        # stub. A not-executed probe keeps its reason and never regains an exit claim.
+        recorded = row.get("receipt") if isinstance(row.get("receipt"), dict) else {}
+        if (
+            claim.get("receipt")
+            and recorded.get("state") in ("RUN", "FAILED")
+            and recorded.get("command") == claim["probe"]
+        ):
+            claim["receipt"] = recorded
+        recorded_execution = (
+            row.get("execution") if isinstance(row.get("execution"), dict) else {}
+        )
+        if (
+            claim.get("receipt")
+            and recorded_execution.get("executed") is False
+            and recorded_execution.get("command") == claim["probe"]
+        ):
+            claim.pop("receipt", None)
+            claim["execution"] = recorded_execution
         rows.append(
             {
                 **claim,
@@ -2517,11 +2781,21 @@ def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = N
     for row in ledger["rows"]:
         if row.get("kind") != "project":
             continue
+        # A document-only project is HONEST-EMPTY by the lane's own rule (#2167, PROJ.2): its
+        # plan declares no executable acceptance, so a committed rework receipt is not a witness
+        # to an acceptance the plan never declared. `build()` owns the transition out of this
+        # verdict — when a plan now declares a command, the probe is the one that proves it.
+        if row.get("verdict") == "HONEST-EMPTY":
+            continue
         key = row.get("subject") or row["id"].split(":", 1)[1]
         relative = pathlib.PurePosixPath("docs", "evidence", "rework", f"{key}.json")
         receipt_path = root / relative
         row["verified_by"] = "verify-project.py (acceptance manifest)"
         row["remediation_issue"] = None
+        # One provenance per row: the committed receipt is the executed witness, so the
+        # CI-run receipt/execution record (#2167) is cleared when the probe writes its evidence.
+        row.pop("receipt", None)
+        row.pop("execution", None)
         if not receipt_path.exists():
             row["verdict"] = "UNPROVEN"
             row["reason"] = f"no acceptance receipt at {relative}"
@@ -2780,6 +3054,66 @@ def self_test() -> None:
 
     missing = require_claims({"rows": [{"id": "screen:a"}]}, [{"id": "screen:a"}, {"id": "screen:b"}])
     assert missing == ["screen:b: claim source is not in the ledger"], missing
+
+    command = "cargo test -p conveyor-api --test meetings_authoring a_case"
+    assert verify_targets(f"  `Verify:` `{command}`\n") == [command]
+    assert verify_targets("Verify: `crates/actions/tests/registry.rs` (to update)\n") == [
+        "crates/actions/tests/registry.rs"
+    ]
+    assert verify_targets("each with a BDD `Verify:`; dependencies as in §8\n") == []
+    assert verify_targets("| Acceptance | a BDD scenario with a `Verify:` command |\n") == []
+    assert verify_targets("`Verify:` the read-back under `docs/evidence/t19f/`\n") == []
+    section = "## 12. Delivery plan\n| **T0** | slice | the gate |\n## 13. Next\n"
+    assert plan_section(section, "12") == "## 12. Delivery plan\n| **T0** | slice | the gate |"
+    assert plan_section(section, "99") is None
+    assert gate_of("| **T0** | slice | the gate |\n", "T0") == "the gate"
+    assert gate_of("**Gate (SPEC §8 S2):** login works.\n", "S02") == "login works."
+    absent = plan_acceptance(
+        "## 1. Objective\n**Gate (SPEC §8 S2):** login works.\n", "plan.md", "S02", "Skeleton"
+    )
+    assert absent["targets"] == [] and "login works" in absent["reason"] and "Skeleton" in absent["reason"]
+
+    gate = (
+        "## 7. Gate\n\n```bash\nset -euo pipefail\nsource ~/.cargo/env\n"
+        "cargo fmt --check\ncargo test --workspace \\\n  --locked\n```\n## 8. Traps\n"
+    )
+    assert gate_targets(gate) == ["cargo fmt --check", "cargo test --workspace --locked"]
+    assert gate_targets("## 7. Gate\n\nno block\n") == []
+    assert gate_targets("## 6. Build order\n```bash\ncargo test\n```\n") == []
+    acceptance = plan_acceptance(gate, "plan.md", "S02", "Skeleton")
+    assert acceptance["targets"] == ["cargo fmt --check", "cargo test --workspace --locked"]
+    receipt = project_receipt("cargo test --workspace (declared in plan.md)")
+    assert receipt["state"] == "NOT-RUN" and receipt["exit"] is None, receipt
+    assert receipt["command"].startswith("cargo test"), receipt
+    run = project_receipt(
+        "cargo test --workspace (declared in plan.md)",
+        exit_code=0,
+        run_id="123",
+        revision="abc",
+        conclusion="success",
+        recorded_at="2026-12-10T00:00:00+00:00",
+    )
+    assert run["state"] == "RUN" and run["exit"] == 0 and run["run_id"] == "123", run
+    assert run["conclusion"] == "success" and run["revision"] == "abc", run
+    failed = project_receipt(
+        "cargo test --workspace (declared in plan.md)",
+        exit_code=1,
+        run_id="123",
+        revision="abc",
+        conclusion="failure",
+        recorded_at="2026-12-10T00:00:00+00:00",
+        executed=True,
+        reason="cargo test --workspace exited 1",
+    )
+    assert failed["state"] == "FAILED" and failed["exit"] == 1 and failed["reason"], failed
+
+    assert executed_probe("cargo test --workspace; cargo clippy --workspace --all-targets -- -D warnings")
+    assert executed_probe("cargo test -p conveyor-api --test golden_path  # a comment (declared in x)")
+    assert not executed_probe("cargo test --workspace && docker compose up -d db")
+    assert not executed_probe("docker compose up -d db && cargo run -p conveyor-server -- migrate --dev-seed")
+    assert not executed_probe("crates/actions/tests/registry.rs; crates/produce/tests/manifest.rs")
+    assert not executed_probe("cargo run -q -p conveyor-server -- --print-openapi --check-lock")
+    assert not executed_probe('test "$(psql "$DATABASE_URL" -tAc "select 1")" = "t"')
 
     assert classify(422, b"") == ("UNPROVEN", "schema gate only (422)")
     assert classify(403, b"") == ("UNPROVEN", "grant gap (403)")
@@ -3291,9 +3625,9 @@ def self_test() -> None:
         2026, 12, 9, 10, tzinfo=dt.timezone.utc
     )
     print(
-        "verify-claims: self-test OK — verdict rules, staleness, evidence, Tier-A classes, "
-        "the output gate rules and approvals envelope, the project receipt, receipts, schema "
-        "conformance and schema-synthesised input"
+        "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
+        "the output gate rules, the approvals page envelope, the project receipt, receipts, "
+        "schema conformance and schema-synthesised input"
     )
 
 
@@ -3327,6 +3661,124 @@ def write_ledger(ledger: dict, path: pathlib.Path | None = None) -> None:
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def run_facts(run_id: str) -> dict:
+    """The named CI run's own facts — one gh read, no guessing."""
+    try:
+        result = subprocess.run(
+            ["gh", "run", "view", run_id, "--json", "databaseId,conclusion,headSha"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        raise ClaimError("gh is not installed; the receipt needs the run's own facts")
+    if result.returncode != 0:
+        raise ClaimError(f"cannot read run {run_id}: {(result.stderr or result.stdout).strip()}")
+    try:
+        facts = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        raise ClaimError(f"run {run_id}: gh returned no JSON")
+    if not facts.get("databaseId") or not facts.get("conclusion"):
+        raise ClaimError(f"run {run_id}: the run carries no id or conclusion")
+    return facts
+
+
+def command_bearing(row: dict) -> bool:
+    """A project row whose probe carries its plan's executable acceptance."""
+    probe = row.get("probe") or ""
+    return (
+        row.get("kind") == "project"
+        and row.get("verdict") != "HONEST-EMPTY"
+        and bool(probe)
+        and not probe.startswith("no ")
+    )
+
+
+EXECUTED_BASIS = "the ci run's workspace test/clippy steps"
+NOT_EXECUTED_REASON = "not executed by the named CI run; the run is the programme verdict only"
+EXECUTED_COMMAND = re.compile(r"^(?:cargo (?:test|clippy|fmt)\b|scripts/ci/|python3 scripts/ci/)")
+
+
+def executed_probe(probe: str) -> bool:
+    """Every declared command is an invocation the CI run's own steps execute.
+
+    The checks-shard jobs run `cargo nextest` over the whole workspace, so every workspace test
+    binary and its tests run; the lint job runs `cargo fmt --all -- --check` and
+    `cargo clippy --all-targets --locked -- -D warnings`. Anything else — a dev stack, a
+    migration, psql, curl, playwright, node, an inline shell — is not executed by that run, and
+    a receipt must never claim it was. `&&` is split too, so a whitelisted head cannot hide a
+    tail the run did not execute.
+    """
+    declared = probe.partition(" (declared in ")[0]
+    commands = [part.strip() for part in re.split(r";|&&", declared) if part.strip()]
+    return bool(commands) and all(EXECUTED_COMMAND.match(command) for command in commands)
+
+
+def record_receipts(ledger: dict, run_id: str | None, revision: str | None) -> list[dict]:
+    """P2: every command-bearing project row carries the named run's receipt.
+
+    The run on the merge commit is the receipt (issue #2167, open question 1): its conclusion,
+    head sha and id are recorded against each declared command. A run that is not green, or a
+    command-bearing project with no resolvable plan path, refuses before anything is written.
+    """
+    if not run_id:
+        raise ClaimError("--receipts needs --run-id: the CI run on the merge commit is the receipt")
+    facts = run_facts(run_id)
+    if facts["conclusion"] != "success":
+        raise ClaimError(f"run {run_id} concluded {facts['conclusion']!r}; a receipt needs a green run")
+    recorded_revision = revision or facts.get("headSha")
+    if not recorded_revision:
+        raise ClaimError(f"run {run_id} reports no head sha; pass --revision")
+    recorded_at = iso_now()
+    receipted: list[dict] = []
+    for row in ledger.get("rows", []):
+        if row.get("kind") != "project":
+            continue
+        if row.get("verdict") == "HONEST-EMPTY":
+            # HONEST-EMPTY rows get no receipt and no execution record, even when an older build
+            # left one behind.
+            row.pop("receipt", None)
+            row.pop("execution", None)
+            continue
+        if not command_bearing(row):
+            continue
+        plan = (row.get("plan") or "").partition("#")[0]
+        if not plan or not (ROOT / plan).exists():
+            raise ClaimError(f"{row['id']}: a command-bearing project names no resolvable plan path")
+        if executed_probe(row["probe"]):
+            row.pop("execution", None)
+            row["receipt"] = project_receipt(
+                row["probe"],
+                exit_code=0,
+                run_id=str(facts["databaseId"]),
+                revision=recorded_revision,
+                conclusion=facts["conclusion"],
+                recorded_at=recorded_at,
+                executed=True,
+                basis=EXECUTED_BASIS,
+            )
+        else:
+            # No exit claim and no run receipt: the run is the programme verdict, not a witness
+            # to this command. The row is UNPROVEN — an execution record and a proven verdict
+            # are mutually exclusive (#2167, PROJ.4).
+            row.pop("receipt", None)
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = NOT_EXECUTED_REASON
+            row["evidence"] = None
+            row["verified_by"] = None
+            row["execution"] = {
+                "executed": False,
+                "command": row["probe"],
+                "reason": NOT_EXECUTED_REASON,
+                "run_id": str(facts["databaseId"]),
+                "revision": recorded_revision,
+            }
+        receipted.append(row)
+    if not receipted:
+        raise ClaimError("no command-bearing project row to receipt; run --build first")
+    return receipted
 
 
 def print_summary(ledger: dict, domain: str | None = None) -> None:
@@ -3407,6 +3859,14 @@ def main() -> None:
     parser.add_argument("--verified-by", default="", help="with --record: who observed it")
     parser.add_argument("--reason", default="", help="with --record: the observation")
     parser.add_argument("--remediation", help="with --record: the unit that fixes a FALSE")
+    parser.add_argument("--receipts", action="store_true", help="record the declared project acceptance")
+    parser.add_argument("--run-id", help="with --receipts: the green CI run that is the receipt")
+    parser.add_argument(
+        "--revision",
+        default="",
+        help="with --receipts: the revision to record, when not the run's head sha; "
+        "with --record: the revision observed",
+    )
     parser.add_argument(
         "--recorded-at",
         help="with --record: the probe's ISO timestamp (default: the evidence's generated_at, "
@@ -3450,7 +3910,6 @@ def main() -> None:
     )
     parser.add_argument("--command", default="", help="with --record: the command the receipt names")
     parser.add_argument("--exit", type=int, help="with --record: that command's exit code")
-    parser.add_argument("--revision", default="", help="with --record: the revision observed")
     parser.add_argument("--outputs", action="store_true", help="probe the published governance outputs")
     parser.add_argument("--instruments", action="store_true", help="mutation-test the claim-bearing checks")
     parser.add_argument(
@@ -3525,6 +3984,24 @@ def main() -> None:
         return
 
     ledger = load_ledger()
+
+    if args.receipts:
+        receipted = record_receipts(ledger, args.run_id, args.revision)
+        write_ledger(ledger)
+        for row in receipted:
+            if "receipt" in row:
+                receipt = row["receipt"]
+                print(
+                    f"claims: {row['subject']} -> EXECUTED run {receipt['run_id']} @ "
+                    f"{receipt['revision']} exit {receipt['exit']} ({receipt['conclusion']})"
+                )
+            else:
+                execution = row["execution"]
+                print(
+                    f"claims: {row['subject']} -> NOT-EXECUTED by run {execution['run_id']} @ "
+                    f"{execution['revision']}; UNPROVEN"
+                )
+        return
 
     if args.record_runs and not args.writes:
         raise SystemExit("--record-runs needs --writes")

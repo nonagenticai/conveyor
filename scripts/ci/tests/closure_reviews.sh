@@ -86,6 +86,15 @@ check_reviews() { # root expected legacy frozen
 }
 
 self_test() { # a fixture review with an open item fails; an explicit None. passes
+  local here; here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+  # #2306: the ledger parser must agree with is_none — None. is ZERO items, not one.
+  # @verify=NONE.1 — the parser's fixture proves None. is zero items and a list is one item.
+  # @verify=NONE.2 — this harness self-test is the witness for both directions.
+  # @verify=NONE.3 — the committed-ledger check stays green beside this witness.
+  if ! python3 -I "$here/scripts/closure-open-items.py" --self-test; then
+    echo "FAIL: self-test — the carrier-ledger parser treats None. as an open item" >&2
+    return 1
+  fi
   local tmp; tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
   printf '# Closure Review — A\n\n## Open items\n\n1. missing evidence\n' >"$tmp/A.md"
