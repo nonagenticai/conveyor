@@ -166,5 +166,5 @@ comparison against the promoted baseline, and a recorded keep/revert — with th
 |---|---|---|
 | 1 | May a kata **agent** invoke `benchmark_runs.start` directly? | no — the loop runs as a procedure/job as a service principal; `AGENT_TOOLS` stays unchanged |
 | 2 | How many candidate versions may be in flight per suite? | one; a second start while a candidate is `queued/running` is a 409 |
-| 3 | What counts as a regression worth flagging? | McNemar p < 0.05 with a negative delta, and both runs `control_ok=true`; otherwise "inconclusive" |
+| 3 | What counts as a regression worth flagging? | McNemar p < 0.05 with a negative delta, and both runs `control_ok=true`; otherwise "inconclusive". A run's declared `verdict_metric` governs the verdict and the regression flag; a coverage-only candidate can be kept under `all_cases`; otherwise the rule is unchanged. |
 | 4 | Does the improvement job auto-start the next candidate? | no — it records the verdict; the kata procedure chooses the next candidate |
