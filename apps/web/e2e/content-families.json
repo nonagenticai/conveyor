@@ -146,6 +146,14 @@
       }
     },
     {
+      "action": "review.artifacts",
+      "family": "review",
+      "screen": {
+        "route": "/review",
+        "source": "apps/web/src/screens/review.rs"
+      }
+    },
+    {
       "action": "review.request",
       "family": "review",
       "planned": {
