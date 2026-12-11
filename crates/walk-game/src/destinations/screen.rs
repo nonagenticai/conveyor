@@ -128,14 +128,20 @@ pub(in crate::destinations) fn sync(
     focus: Res<bevy::input_focus::InputFocus>,
     mut forms: ResMut<Forms>,
     mut preserved: Local<Preserved>,
-    mut last: Local<(u64, usize, bool)>,
+    mut last: Local<(u64, usize, bool, &'static str, Option<String>)>,
 ) {
     let revision = state::revision();
     let manifest = runtime::manifest_len();
     let open = state::is_open();
+    // The session door is part of the panel's state: a boot, a tenant choice, a failed
+    // manifest load or a rejected credential changes what the panel must draw without
+    // touching the destination read model, so the status and its message are in the tuple
+    // that wakes this system (otherwise a gate state would only repaint on the next read).
+    let status = runtime::status().as_str();
+    let error = runtime::error_message();
     let stale = existing.is_empty() && open
         || !existing.is_empty() && !open
-        || *last != (revision, manifest, open)
+        || *last != (revision, manifest, open, status, error.clone())
         || theme.is_changed();
     if !stale {
         return;
@@ -158,7 +164,7 @@ pub(in crate::destinations) fn sync(
     {
         return;
     }
-    *last = (revision, manifest, open);
+    *last = (revision, manifest, open, status, error);
     // The player's place, read before the panel is torn down. A rebuild onto a different
     // instance is a different screen and keeps nothing; onto the same one it keeps the scroll
     // and the typed values.
@@ -422,14 +428,119 @@ fn spawn(
         );
     }
 
-    if runtime::manifest_len() == 0 && runtime::status() != runtime::Status::SignedIn {
-        style::spawn_line(
-            commands,
-            root,
-            tokens,
-            TextRole::Hint,
-            "Sign in from the platform panel to load this destination.",
-        );
+    // The session gate: every state is rendered honestly, and nothing below — the note, the
+    // reads, the writes, the console — is drawn until a signed-in session has its manifest.
+    let status = runtime::status();
+    match status {
+        runtime::Status::SignedIn if runtime::manifest_len() > 0 => {}
+        runtime::Status::Booting => {
+            style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                "Loading your session…".to_string(),
+            );
+            return;
+        }
+        runtime::Status::SignedOut => {
+            style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                "Sign in to load this workspace.".to_string(),
+            );
+            let sign_in = button::spawn_button(
+                commands,
+                root,
+                tokens,
+                &ButtonSpec {
+                    key: "dest.signin".to_string(),
+                    label: "Sign in".to_string(),
+                    kind: ButtonKind::Ghost,
+                },
+            );
+            commands.entity(sign_in).observe(|_: On<Activate>| {
+                runtime::sign_in();
+            });
+            return;
+        }
+        runtime::Status::TenantRequired => {
+            style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Label,
+                "Choose a tenant".to_string(),
+            );
+            for m in runtime::memberships() {
+                let id = m.slug.clone();
+                let tenant = button::spawn_button(
+                    commands,
+                    root,
+                    tokens,
+                    &ButtonSpec {
+                        key: format!("dest.tenant.{id}"),
+                        label: format!("{} ({})", m.name, m.role),
+                        kind: ButtonKind::Default,
+                    },
+                );
+                commands.entity(tenant).observe(move |_: On<Activate>| {
+                    runtime::choose_tenant(&id);
+                });
+            }
+            return;
+        }
+        runtime::Status::Error => {
+            style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Label,
+                runtime::error_message().unwrap_or_else(|| "The session failed.".to_string()),
+            );
+            let retry = button::spawn_button(
+                commands,
+                root,
+                tokens,
+                &ButtonSpec {
+                    key: "dest.retry".to_string(),
+                    label: "Try again".to_string(),
+                    kind: ButtonKind::Default,
+                },
+            );
+            commands.entity(retry).observe(|_: On<Activate>| {
+                runtime::boot();
+            });
+            let sign_in = button::spawn_button(
+                commands,
+                root,
+                tokens,
+                &ButtonSpec {
+                    key: "dest.signin".to_string(),
+                    label: "Sign in".to_string(),
+                    kind: ButtonKind::Ghost,
+                },
+            );
+            commands.entity(sign_in).observe(|_: On<Activate>| {
+                runtime::sign_in();
+            });
+            return;
+        }
+        runtime::Status::SignedIn => {
+            let who = runtime::principal_label().unwrap_or_else(|| "a signed-in user".to_string());
+            style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                format!(
+                    "Signed in as {who}. This workspace did not load its actions; sign in again or ask your administrator."
+                ),
+            );
+            return;
+        }
     }
 
     if let Some(note) = &spec.note {

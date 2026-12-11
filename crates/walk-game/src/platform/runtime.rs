@@ -441,6 +441,21 @@ pub fn status() -> Status {
     with(|rt| rt.status)
 }
 
+/// The current error message, if one should be shown.
+pub fn error_message() -> Option<String> {
+    with(|rt| rt.error.clone())
+}
+
+/// Every tenant the principal belongs to (the chooser's rows).
+pub fn memberships() -> Vec<tenant::Membership> {
+    with(|rt| rt.memberships.clone())
+}
+
+/// The principal's display name, if known.
+pub fn principal_label() -> Option<String> {
+    with(|rt| rt.principal.as_ref().map(|(name, _)| name.clone()))
+}
+
 /// The frames the current stream has delivered (the destination screens refetch on a change).
 pub fn sse_frames() -> u32 {
     with(|rt| rt.sse_frames)
@@ -617,12 +632,17 @@ async fn refresh_me_with(retried: bool) -> Result<(), String> {
     }
     let reply = request("GET", "/api/me", &session_headers(), None).await?;
     if reply.status == 401 {
+        // The credential-less boot returned above, so any 401 here had a credential to
+        // present — an in-memory token or the dev cookie. That is not "never signed in":
+        // it is a session the server rejected (unprovisioned, expired, rotated), and the
+        // player can only recover if the door says so.
         with(|rt| {
-            rt.status = Status::SignedOut;
             rt.principal = None;
             rt.principal_id = None;
             rt.tenant = None;
             rt.manifest.clear();
+            rt.status = Status::Error;
+            rt.error = Some("Your session could not be verified; sign in again.".to_string());
         });
         return Ok(());
     }
@@ -698,7 +718,10 @@ async fn load_manifest() -> Result<(), String> {
     }
     let entries = manifest::parse(&reply.body);
     if session_key().as_ref() == Some(&session) {
-        with(|rt| rt.manifest = entries);
+        with(|rt| {
+            rt.manifest = entries;
+            rt.error = None;
+        });
     }
     Ok(())
 }
@@ -870,15 +893,21 @@ pub fn choose_tenant(tenant_id: &str) {
         }
         rt.tenant = Some(membership.id.clone());
         rt.tenant_slug = membership.slug.clone();
-        rt.status = Status::SignedIn;
         rt.error = None;
         rt.problem = None;
     });
     touch();
     spawn_local(async move {
         if let Err(message) = load_manifest().await {
-            with(|rt| rt.error = Some(message));
+            with(|rt| {
+                rt.status = Status::Error;
+                rt.error = Some(message);
+            });
         } else {
+            with(|rt| {
+                rt.status = Status::SignedIn;
+                rt.error = None;
+            });
             let _ = refresh_decisions().await;
         }
         touch();
