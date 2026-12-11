@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# COACH.21 — the five-failure fix's suites exist and none of their tests is `#[ignore]`d.
+# @verify=COACH.21 — the five-failure fix's suites exist and none of their tests is `#[ignore]`d.
 #
 # S06d-I3 records that the first full workspace run found exactly five failures and that the fixes
 # were re-run per affected binary rather than as a whole workspace. The slice plan §5 names the

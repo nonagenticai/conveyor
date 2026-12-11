@@ -38,19 +38,19 @@ fi
 grep -q "self-test: PASS" "$tmp/self-test" \
   || fail "--self-test exited 0 without the PASS line"
 
-# ART.17 — the architecture reads and the live snapshot section.
+# @verify=ART.17 — the architecture reads and the live snapshot section.
 grep -q "architecture-reads: every assertion PASS, exit 0" "$tmp/self-test" \
   || fail "the architecture-reads judge did not PASS its fixture"
 [ -f "$evidence/architecture-reads-20261210T194140Z.json" ] \
   || fail "ART.17 receipt is not committed: $evidence/architecture-reads-20261210T194140Z.json"
 
-# ART.14 — PF-1 superseded onto the published principles page; the human board leg NEEDS-LIVE.
+# @verify=ART.14 — PF-1 superseded onto the published principles page; the human board leg NEEDS-LIVE.
 grep -q "pf1: read-only state PASS, the human board decision NEEDS-LIVE" "$tmp/self-test" \
   || fail "the pf1 judge did not PASS its read state with NEEDS-LIVE named"
 [ -f "$evidence/pf1-20261210T200252Z.json" ] \
   || fail "ART.14 receipt is not committed: $evidence/pf1-20261210T200252Z.json"
 
-# ART.13 — the recorded live phase advance's end state; the write chain NEEDS-LIVE.
+# @verify=ART.13 — the recorded live phase advance's end state; the write chain NEEDS-LIVE.
 grep -q "phase-advance: end state PASS, the write chain NEEDS-LIVE" "$tmp/self-test" \
   || fail "the phase-advance judge did not PASS its end state with NEEDS-LIVE named"
 [ -f "$evidence/phase-advance-live-20261210T205459Z.json" ] \
