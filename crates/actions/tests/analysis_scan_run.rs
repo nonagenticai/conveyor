@@ -99,11 +99,14 @@ async fn create_video_document(running: &support::Running) -> String {
 }
 
 /// The newest job a phase enqueued: its id and the executor kind the action named.
-async fn newest_job(pg: &support::Pg) -> (Uuid, String) {
-    sqlx::query_as("SELECT id, kind FROM job ORDER BY created_at DESC LIMIT 1")
-        .fetch_one(&pg.super_pool)
+async fn newest_job(pg: &support::Pg, kind: &str) -> Option<Uuid> {
+    // The tenant's worker enqueues its own kinds (memory.consolidate among them); the phase's job
+    // is the newest of the kind the phase dispatches.
+    sqlx::query_scalar("SELECT id FROM job WHERE kind = $1 ORDER BY created_at DESC LIMIT 1")
+        .bind(kind)
+        .fetch_optional(&pg.super_pool)
         .await
-        .expect("the media job the phase enqueued")
+        .expect("read the job ledger")
 }
 
 /// Complete a media job the way the harness does — no executor, no ffmpeg or model host: record
@@ -454,11 +457,9 @@ async fn the_audit_video_blueprint_runs_on_tenant_evidence() {
     conveyor_actions::workflow::node::execute_node(&pg.runtime, seeded.tenant, "dev", run_id)
         .await
         .unwrap_or_else(|failure| panic!("tick 1: {}", failure.message));
-    let (job, kind) = newest_job(&pg).await;
-    assert_eq!(
-        kind, "media.thumbnail",
-        "extract_frames enqueues the thumbnail executor"
-    );
+    let job = newest_job(&pg, "media.thumbnail")
+        .await
+        .unwrap_or_else(|| panic!("extract_frames enqueues the thumbnail executor"));
     complete_job(
         &pg,
         seeded.tenant,
@@ -471,8 +472,9 @@ async fn the_audit_video_blueprint_runs_on_tenant_evidence() {
     conveyor_actions::workflow::node::execute_node(&pg.runtime, seeded.tenant, "dev", run_id)
         .await
         .unwrap_or_else(|failure| panic!("tick 2: {}", failure.message));
-    let (job, kind) = newest_job(&pg).await;
-    assert_eq!(kind, "media.ocr", "ocr enqueues the OCR executor");
+    let job = newest_job(&pg, "media.ocr")
+        .await
+        .unwrap_or_else(|| panic!("ocr enqueues the OCR executor"));
     complete_job(
         &pg,
         seeded.tenant,
