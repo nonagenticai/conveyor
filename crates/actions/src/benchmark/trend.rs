@@ -369,6 +369,7 @@ mod tests {
         });
     }
 
+    /// @verify=S18COV.6 — the trend's direction and regression read the run's declared metric.
     #[test]
     fn all_cases_reads_the_all_cases_table_and_ignores_the_graded_one() {
         // The graded table agrees and the all-cases table does not: the declared metric decides.

@@ -146,7 +146,7 @@ async fn a_declared_tool_budget_is_accepted_and_bounded() {
     running.shutdown().await;
 }
 
-/// @verify=S18DEF.6 — a candidate declares `verdict_metric` (`graded | all_cases`) against a
+/// @verify=S18COV.3 — a candidate declares `verdict_metric` (`graded | all_cases`) against a
 /// baseline; it is pinned on the run's options, and the illegal combinations refuse.
 #[tokio::test]
 async fn a_declared_verdict_metric_needs_a_baseline_and_a_complete_suite() {

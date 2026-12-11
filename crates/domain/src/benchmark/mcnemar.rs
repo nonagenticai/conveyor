@@ -350,6 +350,8 @@ mod tests {
     /// Under the intersection pairing this pair has 31 concordant resolutions and zero
     /// discordant ones, so the candidate can never be kept; the all-cases pairing names the 19
     /// candidate-only resolutions (`b_only`, since `b` resolves all 50).
+    /// @verify=S18COV.1 — the all-cases pairing counts a withheld case as unresolved, excludes a
+    /// grader infra fault, and leaves the graded vectors unchanged.
     #[test]
     fn all_cases_counts_a_withheld_case() {
         let mut a = BTreeMap::new();
