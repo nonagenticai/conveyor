@@ -459,9 +459,10 @@ async fn benchmark_compare_returns_the_graded_and_all_cases_tables() {
     assert_eq!(out["discordant"], 0, "{body}");
     assert_eq!(out["missing_in_one"], 2, "{body}");
 
-    // The all-cases table counts every suite instance.
+    // The all-cases table counts every suite instance; `a_resolved`/`b_resolved` are over the
+    // compared pairs, so the excluded infra pair is not in either numerator.
     let all = &out["all_cases"];
-    assert_eq!(all["a_resolved"], 3, "{body}");
+    assert_eq!(all["a_resolved"], 2, "{body}");
     assert_eq!(all["b_resolved"], 1, "{body}");
     assert_eq!(all["both"], 1, "{body}");
     assert_eq!(all["neither"], 0, "{body}");

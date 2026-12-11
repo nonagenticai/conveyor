@@ -274,10 +274,12 @@ async fn a_declared_verdict_metric_needs_a_baseline_and_a_complete_suite() {
 fn the_contract_plan_and_acceptance_name_the_declared_metric() {
     let contract = include_str!("../../../docs/plans/01-CONTRACT.md");
     let plan = include_str!("../../../docs/plans/slices/S18-kata-improvement.md");
+    let spec = include_str!("../../../docs/SPEC_V2.md");
     let acceptance = include_str!("../../../acceptance/programme/S18.toml");
     for (name, text) in [
         ("CONTRACT §19", contract),
         ("the S18 plan", plan),
+        ("SPEC_V2 §6.3", spec),
         ("the S18 acceptance", acceptance),
     ] {
         assert!(

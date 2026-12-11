@@ -261,9 +261,10 @@ pub struct CaseView {
 /// and a grader `infra_error` excluded. Present only when both runs cover the same complete suite.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AllCasesView {
-    /// Instances `a` resolved (a `no_attempt` and an ungraded case are unresolved).
+    /// Instances `a` resolved among the compared pairs (`both + a_only`); `cases` is the
+    /// denominator, so this never exceeds it.
     pub a_resolved: usize,
-    /// Instances `b` resolved.
+    /// Instances `b` resolved among the compared pairs (`both + b_only`).
     pub b_resolved: usize,
     /// Instances both runs resolved.
     pub both: usize,
@@ -416,7 +417,18 @@ pub(crate) async fn compare_two_tx(
 
     // The all-cases view counts every suite instance, so it is meaningful only when both runs
     // cover the whole suite: a partial run would silently shrink the denominator.
-    if a.n == b.n && a_outcomes.len() as i32 == a.n && b_outcomes.len() as i32 == b.n {
+    let subset = |run: &Run| {
+        run.options
+            .get("only")
+            .and_then(Value::as_array)
+            .is_some_and(|only| !only.is_empty())
+    };
+    if a.n == b.n
+        && a_outcomes.len() as i32 == a.n
+        && b_outcomes.len() as i32 == b.n
+        && !subset(a)
+        && !subset(b)
+    {
         let a_all: BTreeMap<String, Option<bool>> = a_outcomes
             .iter()
             .map(|row| {
@@ -446,8 +458,8 @@ pub(crate) async fn compare_two_tx(
         match mcnemar::compare_all_cases(a_arm, b_arm, &a_all, &b_all) {
             Ok(result) => {
                 view.all_cases = Some(AllCasesView {
-                    a_resolved: a_all.values().filter(|value| **value == Some(true)).count(),
-                    b_resolved: b_all.values().filter(|value| **value == Some(true)).count(),
+                    a_resolved: result.counts.both + result.counts.a_only,
+                    b_resolved: result.counts.both + result.counts.b_only,
                     both: result.counts.both,
                     neither: result.counts.neither,
                     a_only: result.counts.a_only,
