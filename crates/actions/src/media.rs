@@ -1069,6 +1069,40 @@ pub struct ProduceVideoIn {
     /// Shot-list mode: the request's own shot definitions and supplied recordings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shot_list: Option<Value>,
+    /// Shot-list mode: the supplied recordings (the capture's `RecordingInput` list), carried
+    /// verbatim for the executor's strict validation. A `video_path` names a work-directory input
+    /// the job's `documents` map materialises (`inputs/<name>`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recordings: Option<Value>,
+    /// Shot-list mode: the per-shot edit decisions (`trim_start_s`, `trim_end_s`, `speed_factor`,
+    /// `remove_dead_time`), carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edit_decisions: Option<Value>,
+    /// Shot-list mode: the recorded part ids in assembly order (the top-level spelling; the
+    /// captured `shot_list.recording_order` is equally accepted by the executor).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recording_order: Option<Value>,
+    /// Shot-list mode: `cut`, `fade`/`smart`, or an ffmpeg `xfade` name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition_type: Option<String>,
+    /// Shot-list mode: an explicit ffmpeg `xfade` transition name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub xfade_transition: Option<String>,
+    /// Shot-list mode: the crossfade length in seconds (0 is a cut).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crossfade_duration: Option<f64>,
+    /// Shot-list mode: the caption track (`file_path`, `mode`, `font_size`, `font_color`,
+    /// `position`), carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitles: Option<Value>,
+    /// Shot-list mode: the watermark overlay (`image_path`, `opacity`, `position`, `scale`),
+    /// carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watermark: Option<Value>,
+    /// Shot-list mode: the caller's catalogue document for `preset`/`template`/`theme_name`
+    /// (`{presets?, templates?, themes?}`), carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalogue: Option<Value>,
     /// Animation mode: the part identifier (also the output stem).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part_id: Option<String>,
@@ -1199,6 +1233,11 @@ pub struct RecordBrowserIn {
     /// The deployment's explicit permission to reach an `http(s)` URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_network: Option<bool>,
+    /// The in-estate/test spelling for a deliberate private, loopback or link-local capture. The
+    /// owner's public-capture grant excludes those ranges; the executor refuses them unless this
+    /// flag is set, and a link-local metadata endpoint stays refused with either flag.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_private_network: Option<bool>,
 }
 
 /// The session is a secret: no `{:?}`, log line or error may print a cookie.
@@ -1217,6 +1256,7 @@ impl std::fmt::Debug for RecordBrowserIn {
             .field("width", &self.width)
             .field("height", &self.height)
             .field("allow_network", &self.allow_network)
+            .field("allow_private_network", &self.allow_private_network)
             .finish()
     }
 }

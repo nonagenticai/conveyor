@@ -750,6 +750,9 @@ pub fn classify(error: &CapabilityError) -> ErrorInfo {
         CapabilityError::Failed(message) => {
             info(ErrorClass::Transient, "capability_failed", message.clone())
         }
+        CapabilityError::Permanent(message) => {
+            info(ErrorClass::Permanent, "capability_failed", message.clone())
+        }
     }
 }
 
@@ -1761,5 +1764,13 @@ mod tests {
         let failed = classify(&CapabilityError::Failed("the browser died".to_owned()));
         assert_eq!(failed.class, ErrorClass::Transient);
         assert_eq!(failed.code, "capability_failed");
+
+        // #2109 (measured 2026-12-10): a browser that exits 0 without a frame is deterministic,
+        // so the runner must not retry it 2/2.
+        let permanent = classify(&CapabilityError::Permanent(
+            "the browser reported success but wrote no frame".to_owned(),
+        ));
+        assert_eq!(permanent.class, ErrorClass::Permanent);
+        assert_eq!(permanent.code, "capability_failed");
     }
 }

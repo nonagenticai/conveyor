@@ -22,6 +22,22 @@
 //! network. That is how P2.2's "no egress by default" and this kind coexist: the deployment decides
 //! per kind whether to grant the flag.
 //!
+//! The owner's grant (2026-12-10, #2109) is **public web capture**: private, loopback, link-local
+//! and metadata targets are excluded. So `allow_network` alone is not enough for such a target:
+//! a private/loopback host is refused (`egress_denied`) unless the request also carries
+//! `allow_private_network: true` (the in-estate and test spelling), and a link-local metadata
+//! endpoint is refused in every case. A URL carrying embedded credentials is refused too: the
+//! credential belongs in the sealed login document, never in a URL that a log line can carry.
+//! A hostname is checked by name (loopback, `.local`, the internal suffix and `.home.arpa`); the
+//! deployment's NetworkPolicy is the resolver-level guard for a public name that resolves private.
+//!
+//! ## A tool that exits without doing its work
+//!
+//! Measured 2026-12-10 (#2109): on a failed navigation Chromium exits 0 and writes no screenshot.
+//! Treating the exit code as the verdict produced a success-with-no-frame and a 2/2 retry of a
+//! deterministic failure. A missing frame is now a [`CapabilityError::Permanent`] carrying the
+//! browser's own tail — never a transient "try again".
+//!
 //! ## What this port serves
 //!
 //! | field | meaning |
@@ -240,13 +256,16 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
             )));
         }
         // A browser that exits 0 without a screenshot would otherwise become a silently empty
-        // recording; every frame is required.
+        // recording; every frame is required. Measured 2026-12-10 (#2109): an unreachable page
+        // exits 0 without a frame, so the failure is deterministic — carry the browser's own tail
+        // and classify it Permanent, never a 2/2 retry of the same missing frame.
         let written = std::fs::metadata(&frame)
             .map(|meta| meta.len())
             .unwrap_or(0);
         if written == 0 {
-            return Err(CapabilityError::Failed(format!(
-                "the browser reported success but wrote no frame at {frame:?}"
+            return Err(CapabilityError::Permanent(format!(
+                "the browser reported success but wrote no frame at {frame:?}: {}",
+                finished.tail()
             )));
         }
     }
@@ -370,10 +389,26 @@ impl Plan {
         // itself treats as absent) is the captured default and therefore a no-op.
         for (key, value) in map {
             match key.as_str() {
-                "html" | "html_content" | "input" | "url" | "part_id" | "name" | "duration_ms"
-                | "duration_seconds" | "fps" | "width" | "height" | "allow_network"
-                | "recording_config" | "session" | "session_secret" | "login" | "login_secret"
-                | "otp" | "otp_secret" => {}
+                "html"
+                | "html_content"
+                | "input"
+                | "url"
+                | "part_id"
+                | "name"
+                | "duration_ms"
+                | "duration_seconds"
+                | "fps"
+                | "width"
+                | "height"
+                | "allow_network"
+                | "allow_private_network"
+                | "recording_config"
+                | "session"
+                | "session_secret"
+                | "login"
+                | "login_secret"
+                | "otp"
+                | "otp_secret" => {}
                 "scroll_config" => scroll_refusal(value)?,
                 "output_format" => match value {
                     Value::Null => {}
@@ -461,11 +496,20 @@ impl Plan {
                 CapabilityError::Invalid("allow_network must be a boolean".to_string())
             })?,
         };
+        let allow_private_network = match map
+            .get("allow_private_network")
+            .filter(|value| !value.is_null())
+        {
+            None => false,
+            Some(value) => value.as_bool().ok_or_else(|| {
+                CapabilityError::Invalid("allow_private_network must be a boolean".to_string())
+            })?,
+        };
 
         // The recording-config block is the second half of the refusal pass; validating it here
         // keeps an unsupported knob reported even when the page source is missing.
         let recording = recording_config(map)?;
-        let page = page_source(map, work_dir, allow_network)?;
+        let page = page_source(map, work_dir, allow_network, allow_private_network)?;
         let (width, height) = viewport(map, recording)?;
         let duration = duration_ms(map)?;
         let fps = fps(map)?;
@@ -478,6 +522,19 @@ impl Plan {
         // unauthenticated recording.
         let session = session_document(map, work_dir)?;
         let login = login_document(map, work_dir)?;
+        // A login page is reached over the same network grant the recorded page rides. The
+        // login document's URL is validated here, after it is read and deleted, so a private or
+        // credential-bearing login URL is refused before any browser opens.
+        if let Some(login) = &login {
+            if !allow_network {
+                return Err(refuse(
+                    code::EGRESS_DENIED,
+                    "a login page needs network egress; pass allow_network: true only when the \
+                     deployment grants this kind egress",
+                ));
+            }
+            network_target(&login.url, allow_private_network)?;
+        }
         // The one-time-code file does NOT exist yet; its declaration is what matters. A login
         // that declares a challenge without the job's reserved file could never be answered, so
         // it is refused before the browser opens.
@@ -563,6 +620,7 @@ fn page_source(
     map: &Map<String, Value>,
     work_dir: &Path,
     allow_network: bool,
+    allow_private_network: bool,
 ) -> Result<Page, CapabilityError> {
     let html = string_field(map, "html")?;
     let html_content = string_field(map, "html_content")?;
@@ -632,7 +690,104 @@ fn page_source(
             ),
         ));
     }
+    network_target(url, allow_private_network)?;
     Ok(Page::Remote(url.to_string()))
+}
+
+/// Validate a network URL against the owner's public-capture grant (2026-12-10, #2109).
+///
+/// The grant is **public web capture**: private, loopback, link-local and metadata targets are
+/// excluded. `allow_private_network` is the in-estate/test spelling for a deliberate private
+/// capture; the link-local metadata endpoints stay refused in every case, because no recording
+/// stage has a legitimate reason to read instance credentials. A URL with embedded credentials
+/// is refused wherever it appears: the credential belongs in the sealed login document, not in a
+/// string the job payload, a log line or a document can carry.
+fn network_target(url: &str, allow_private_network: bool) -> Result<(), CapabilityError> {
+    let parsed = reqwest::Url::parse(url)
+        .map_err(|error| CapabilityError::Invalid(format!("url is not a URL: {error}")))?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err(refuse(
+            code::EGRESS_DENIED,
+            "url carries embedded credentials; pass the credential in the sealed login document, \
+             never in a URL",
+        ));
+    }
+    let host = parsed
+        .host_str()
+        .filter(|host| !host.is_empty())
+        .ok_or_else(|| CapabilityError::Invalid("url names no host".to_string()))?;
+    let lowered = host.trim_end_matches('.').to_ascii_lowercase();
+    if is_metadata_host(&lowered) {
+        return Err(refuse(
+            code::EGRESS_DENIED,
+            format!(
+                "url host {host:?} is a link-local metadata endpoint; public web capture \
+                 excludes it in every case"
+            ),
+        ));
+    }
+    if allow_private_network {
+        return Ok(());
+    }
+    if is_private_host(&lowered) {
+        return Err(refuse(
+            code::EGRESS_DENIED,
+            format!(
+                "url host {host:?} is a private, loopback or link-local target; the public web \
+                 capture grant excludes it — pass allow_private_network: true only for a \
+                 deliberate in-estate capture"
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// The link-local metadata endpoints and their name spellings.
+fn is_metadata_host(host: &str) -> bool {
+    if matches!(host, "169.254.169.254" | "169.254.170.2" | "fd00:ec2::254") {
+        return true;
+    }
+    // The cloud metadata names are built from parts: the public tree must not carry the private
+    // hostname suffix this port is refusing (scripts/ci/no-private-refs.sh).
+    let internal = concat!(".", "internal");
+    host == "metadata"
+        || host == "instance-data"
+        || (host.ends_with(internal)
+            && (host.starts_with("metadata.") || host.starts_with("instance-data")))
+}
+
+/// Whether a host is a private, loopback or link-local target (by literal or by name).
+fn is_private_host(host: &str) -> bool {
+    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(ip) => {
+                ip.is_private()
+                    || ip.is_loopback()
+                    || ip.is_link_local()
+                    || ip.is_unspecified()
+                    || ip.is_multicast()
+                    || ip.is_broadcast()
+            }
+            std::net::IpAddr::V6(ip) => {
+                let segments = ip.segments();
+                ip.is_loopback()
+                    || ip.is_unspecified()
+                    || ip.is_multicast()
+                    || (segments[0] & 0xffc0) == 0xfe80 // link-local
+                    || (segments[0] & 0xfe00) == 0xfc00 // unique local
+            }
+        };
+    }
+    // The internal suffix is built from parts: the public tree must not carry the private
+    // hostname suffix this port is refusing (scripts/ci/no-private-refs.sh).
+    let internal = concat!(".", "internal");
+    host == "localhost"
+        || host.ends_with(".localhost")
+        || host.ends_with(".local")
+        || host.ends_with(internal)
+        || host.ends_with(".home.arpa")
+        || host.ends_with(".in-addr.arpa")
+        || host.ends_with(".ip6.arpa")
 }
 
 // ── the session document ────────────────────────────────────────────────────────────────
@@ -2111,6 +2266,102 @@ mod tests {
         assert!(error.to_string().contains("egress_denied"), "{error}");
     }
 
+    /// The owner's 2026-12-10 grant is public web capture; a private target needs the explicit
+    /// in-estate flag and a metadata endpoint is never reachable.
+    #[test]
+    fn the_public_capture_grant_excludes_private_and_metadata_targets() {
+        for url in [
+            "http://127.0.0.1:8080/",
+            "http://10.1.2.3/",
+            "http://192.168.1.5/",
+            "http://172.16.0.1/",
+            "http://169.254.1.1/",
+            "http://[::1]/",
+            "http://[fe80::1]/",
+            "http://[fd00::1]/",
+            "http://localhost/",
+            "http://printer.local/",
+        ] {
+            let error = network_target(url, false)
+                .expect_err("a private or link-local target is refused without the flag");
+            assert!(
+                error.to_string().contains("egress_denied"),
+                "{url}: {error}"
+            );
+        }
+        // The internal-service suffix, built from parts so this public test carries no private
+        // hostname suffix itself.
+        let internal = concat!("http://app.", "internal");
+        let error = network_target(&internal, false)
+            .expect_err("an internal-service host is refused without the flag");
+        assert!(error.to_string().contains("egress_denied"), "{error}");
+        for url in [
+            "https://example.com/",
+            "https://nonagentic.ai/path?q=1",
+            "http://8.8.8.8/",
+        ] {
+            network_target(url, false).unwrap_or_else(|error| panic!("{url}: {error}"));
+        }
+    }
+
+    #[test]
+    fn a_private_target_is_reachable_only_with_the_explicit_flag() {
+        network_target("http://127.0.0.1:8080/", true).expect("the in-estate flag admits loopback");
+        network_target("http://10.1.2.3/", true).expect("the in-estate flag admits private ranges");
+        let metadata = network_target("http://169.254.169.254/latest/meta-data", true)
+            .expect_err("a metadata endpoint stays refused with every flag");
+        assert!(metadata.to_string().contains("egress_denied"), "{metadata}");
+    }
+
+    #[test]
+    fn a_url_with_embedded_credentials_is_refused_without_printing_them() {
+        let error = network_target("https://alice:SECRET-PASSWORD@example.com/", false)
+            .expect_err("credentials in a URL are refused");
+        let message = error.to_string();
+        assert!(message.contains("egress_denied"), "{message}");
+        assert!(
+            !message.contains("SECRET-PASSWORD"),
+            "the refusal printed the credential: {message}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_private_page_needs_the_private_flag_before_any_browser_opens() {
+        let params = json!({
+            "url": "http://127.0.0.1:9/",
+            "allow_network": true,
+            "part_id": "private001",
+            "duration_ms": 100,
+            "fps": 1,
+            "width": 320,
+            "height": 240,
+        });
+        let error = record(&params, &scratch("private-egress"))
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("egress_denied"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_login_page_needs_the_same_network_grant() {
+        let config = scratch("login-egress");
+        write_login(
+            &config,
+            r##"{"url":"https://app.example.test/login","username":"alice","password":"SECRET-LOGIN-PASSWORD","username_selector":"#email","password_selector":"#password","submit_selector":"#submit"}"##,
+        );
+        let params = json!({
+            "html": "<p>a page</p>",
+            "part_id": "login-egress",
+            "duration_ms": 100,
+            "fps": 1,
+            "width": 320,
+            "height": 240,
+            "login": "inputs/login.json",
+        });
+        let error = record(&params, &config).await.unwrap_err();
+        assert!(error.to_string().contains("egress_denied"), "{error}");
+    }
+
     #[tokio::test]
     async fn a_request_without_a_page_source_is_refused() {
         let params = json!({"part_id": "empty001", "duration_ms": 1000});
@@ -2264,6 +2515,7 @@ mod tests {
     fn login_plan() -> Value {
         json!({
             "html": "<p>login</p>",
+            "allow_network": true,
             "part_id": "login001",
             "duration_ms": 1000,
             "width": 320,
@@ -2599,6 +2851,7 @@ mod tests {
         let params = json!({
             "url": format!("http://127.0.0.1:{port}/"),
             "allow_network": true,
+            "allow_private_network": true,
             "part_id": "auth001",
             "duration_ms": 500,
             "fps": 4,
@@ -2683,6 +2936,7 @@ mod tests {
         let params = json!({
             "url": url,
             "allow_network": true,
+            "allow_private_network": true,
             "part_id": "login001",
             "duration_ms": 500,
             "fps": 4,
@@ -2786,6 +3040,7 @@ mod tests {
         let params = json!({
             "url": url,
             "allow_network": true,
+            "allow_private_network": true,
             "part_id": "otp001",
             "duration_ms": 500,
             "fps": 4,

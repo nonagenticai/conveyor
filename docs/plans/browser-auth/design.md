@@ -177,14 +177,14 @@ renamed, so the action count and the registry mirrors are unchanged.
 | `apps/media/src/browser/record.rs` | After the password submit: wait for `otp_selector`, post `progress{"capability":"awaiting_otp"}`, poll for `inputs/otp.json`, fill + submit, wait for the success page; typed codes `otp_timeout`, `otp_refused`. The code is read from the file and never echoed into progress or the result. |
 | `crates/actions/tests/browser_auth.rs` | `@verify=M5A-BC-7.2` — params declare the OTP pair; no code is in the job; the OTP secret is served once. |
 
-### Slice 3 — the ask and the composer
+### Slice 3 — the ask and the composer (implemented)
 
 | File | Delta |
 |---|---|
-| `crates/actions/src/produce/walkthrough.rs:139-166,551-580` | `WalkthroughIn.login` (secret-marked, redacted) forwarded to `media.record_browser`; `WalkthroughIn.gate: {project_id | card_id}` required when the login declares OTP. |
-| `crates/actions/src/produce/walkthrough.rs:830-874` | The poll loop reads `runner_run.progress`; on `awaiting_otp` it opens the gate once (idempotent on the attempt), polls the approval to `approved`/`rejected`/`expired`, seals the answer with `store::secret::create_secret_tx` under the job's `otp_secret` name, and continues; a rejection or expiry is the step's typed failure (`walkthrough-otp-refused` / `-expired`). |
+| `crates/actions/src/produce/walkthrough.rs` | `WalkthroughIn.login` (secret-marked, redacted) forwarded to `media.record_browser`; `WalkthroughIn.gate: {project_id | card_id}` required when the login declares OTP. |
+| `crates/actions/src/produce/walkthrough.rs` | The record poll reads `runner_run.progress`; on `awaiting_otp` it opens the gate once per attempt, polls the approval to `approved`/`rejected`/`expired`, seals the answer with `store::secret::create_secret_tx` under the job's `otp_secret` name, and continues; a rejection or expiry is the step's typed failure (`walkthrough-otp-refused` / `-expired`). The code never enters a log line, an error or the result. |
 | `crates/actions/tests/walkthrough_chain.rs` | `@verify=M5A-BC-7.3` — the chain pauses once, a person answers, the recording completes and the gate is recorded once. |
-| `apps/walk/src/destinations/approvals.js` | No code change expected: the decide sheet already posts `note`; the OTP gate is a `requires_answer` gate. Verified in the slice, not assumed. |
+| `apps/walk/src/destinations/approvals.js` | No code change: the decide sheet already posts `note`; the OTP gate is a `requires_answer` gate. The API-level test covers the answer; the screen is unchanged. |
 
 ## 4. Security notes
 
@@ -213,6 +213,15 @@ persisted as the decision note (that is the primitive's contract,
 dead at the site by then and is not a reusable credential; if the owner wants the note redacted after
 consumption that is a follow-up on `approvals.decide`, deliberately not smuggled into this unit.
 
+**Egress and a tool that exits without its work.** The owner's grant is public web capture:
+`allow_network: true` admits a public `http(s)` target; a private, loopback, link-local or
+metadata target is refused (`egress_denied`) unless the request also carries
+`allow_private_network: true` (the in-estate/test spelling), and the metadata endpoints are
+refused with either flag. A URL carrying embedded credentials is refused as well. Measured
+2026-12-10: a failed navigation makes Chromium exit 0 without a frame; the executor now reports
+that as a **Permanent** failure carrying the browser's tail, so the runner does not retry a
+deterministic failure.
+
 **Authorisation.** Opening the gate needs `approvals:write`; deciding it needs the same scope plus
 the requester/executor exclusion (`store::approval::record_decision_tx` — the same writer every
 decision path uses). The person who can answer is the person holding the second factor; conveyor
@@ -229,8 +238,8 @@ from another job cannot read the secret because the pair is declared in *this* j
 |---|---|---|
 | 1 (this branch) | login contract + sealing + executor password login + generated artefacts | `crates/actions/tests/browser_auth.rs::records_with_a_sealed_login` (`@verify=M5A-BC-7.1`) green; `apps/media/src/browser/record.rs` unit tests for the login document; `--check-lock` clean |
 | 2 | OTP pause: progress state, late secret, executor OTP steps | `browser_auth.rs::an_otp_gate_is_served_once` (`@verify=M5A-BC-7.2`); executor unit test with a served OTP document |
-| 3 | composer gate: `login` forwarding, gate parent, answer sealing | `walkthrough_chain.rs` pause/answer/resume (`@verify=M5A-BC-7.3`) |
-| 4 | real-Chrome end to end against a fixture login+OTP page | `apps/media/tests/browser_e2e.rs` (the issue's P6 file), skipped when Chrome or ffmpeg is absent, recorded as skipped |
+| 3 (implemented) | composer gate: `login` forwarding, gate parent, answer sealing | `walkthrough_chain.rs` pause/answer/resume (`@verify=M5A-BC-7.3`) |
+| 4 (local e2e implemented; live NOT-RUN) | real-Chrome end to end: a two-shot shot list whose pages are gated by a sealed session cookie | `apps/media/tests/browser_e2e.rs` (`@verify=M5A-BC-6.1`), skipped when Chrome or ffmpeg is absent, recorded as skipped. **Live authenticated site: NOT-RUN** — exact blockers: the public-egress rule for `conveyor-jobs` is granted (owner 2026-12-10) but the gitops manifest is not deployed; no real tenant site credentials/2FA are held by this session; the deployed image predates this branch. |
 
 **Deliberately out of scope:** a second browser service; a wall-clock screencast; storing long-lived
 site passwords in `service_endpoint`; threading `run_id` through the invocation context; redacting
