@@ -5,7 +5,7 @@
 # refusal state. The convention is literal and machine-readable: each state's test title carries
 # `[empty]`, `[error]`, `[happy]` or `[refusal]`. A spec missing one is refused by name.
 #
-# Run: bash scripts/ci/tests/web_four_state.sh                  # the four destination specs
+# Run: bash scripts/ci/tests/web_four_state.sh                  # the five destination specs
 #      bash scripts/ci/tests/web_four_state.sh <spec> [...]     # named specs (the refusal proof)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel 2>/dev/null || echo .)"
@@ -15,6 +15,7 @@ DEFAULT_SPECS=(
   apps/web/e2e/processes.spec.ts
   apps/web/e2e/authoring.spec.ts
   apps/web/e2e/improve.spec.ts
+  apps/web/e2e/procedures.spec.ts
 )
 if [ "$#" -gt 0 ]; then
   SPECS=("$@")

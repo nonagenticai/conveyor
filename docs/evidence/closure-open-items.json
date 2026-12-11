@@ -927,18 +927,18 @@
       "items": [
         {
           "text": "Primacy is not claimed — it is the owner's decision (D-S4-3), and the default stands: the walk remains an alternative client and `apps/web` stays normative. Closed by the owner's recorded decision.",
-          "carrier": "historical:The review records the owner's decision D-S4-3: primacy is not claimed and the walk remains an alternative client (review text).",
-          "evidence": "the review text records no actionable carrier"
+          "carrier": "issue:1166",
+          "evidence": "issue #1166's table References name output-01a2275d-7b31-765b-abb0-76da467e57c3"
         },
         {
           "text": "GW-A8 and GW-A9 are unpublished. Closed by the live publish and a hash-equal read-back.",
-          "carrier": "historical:The review records the owner's decision D-S4-3: primacy is not claimed and the walk remains an alternative client (review text).",
-          "evidence": "the review text records no actionable carrier"
+          "carrier": "issue:1166",
+          "evidence": "issue #1166's table References name output-01a2275d-7b31-765b-abb0-76da467e57c3"
         },
         {
           "text": "#910 and #912 are open follow-ons. Closed by the owning wings' units.",
-          "carrier": "issue:910",
-          "evidence": "the item text cites issue #910"
+          "carrier": "issue:1166",
+          "evidence": "issue #1166's table References name output-01a2275d-7b31-765b-abb0-76da467e57c3"
         }
       ]
     },
