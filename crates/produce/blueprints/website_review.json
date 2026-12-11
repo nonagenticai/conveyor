@@ -5,6 +5,8 @@
   "phases": [
     { "id": "capture", "action": "analyse.site", "params": {} },
     { "id": "analyse", "action": "analyse.assess", "params": {} },
+    { "id": "slide_plan", "action": "analyse.assess", "params": {} },
+    { "id": "slides", "action": "decks.render", "params": {} },
     { "id": "report", "action": "analyse.report", "params": {} },
     {
       "id": "store",
@@ -13,7 +15,7 @@
         "title": "Site assessment findings",
         "project_id": "{{ run.project_id }}",
         "body": "# Site assessment\n\nSource: {{ steps.1.output.url }}\n\nThe findings and scorecard are recorded in this document's metadata.",
-        "meta": "{{ steps.3.output }}"
+        "meta": "{{ steps.5.output }}"
       }
     }
   ],
