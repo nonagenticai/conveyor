@@ -159,7 +159,11 @@ def plan_row(row: dict, document: dict, categories, recover: dict | None = None)
     The compose input carries the SAME body. A byte-backed, empty, unpublished or
     out-of-category row is refused rather than composed as a blank or altered version —
     unless `recover` maps the source to an authored body recovered from the repository
-    (owner decision 2026-12-11: the six hollow legacy rows are recovered, never invented).
+    (owner decision 2026-12-11: the hollow legacy rows are recovered, never invented).
+    A named mapping entry also supplies the authored body for a row that still carries a
+    pre-template body: the authored body preserves the original text verbatim under its
+    category's required headings (#2156, the programme-site evidence body). The mapping's
+    hash is enforced either way, and the provenance rides on `meta.reauthor_of.recovered`.
     """
     if row.get("kind") != "output":
         raise Refusal(f"{row.get('id')}: not an output row")
@@ -174,13 +178,13 @@ def plan_row(row: dict, document: dict, categories, recover: dict | None = None)
     if category not in categories:
         raise Refusal(f"{source_id}: category {category!r} is not a governance category")
     body = document.get("body")
+    entry = (recover or {}).get(source_id)
+    if entry is None and (not isinstance(body, str) or not body.strip()):
+        raise Refusal(
+            f"{source_id}: not a text output (no body); a blank version is not a re-author"
+        )
     recovered = None
-    if not isinstance(body, str) or not body.strip():
-        entry = (recover or {}).get(source_id)
-        if entry is None:
-            raise Refusal(
-                f"{source_id}: not a text output (no body); a blank version is not a re-author"
-            )
+    if entry is not None:
         body_path = pathlib.Path(entry["body_file"])
         if not body_path.is_file():
             raise Refusal(f"{source_id}: the recovery body {body_path} does not exist")
@@ -997,6 +1001,24 @@ def self_test() -> int:
         )
         assert tampered["items"] == [], tampered["items"]
         assert "the mapping says" in tampered["failed"][0]["reason"], tampered["failed"]
+        # A pre-template row (non-empty body) named by the mapping is composed from the
+        # authored body too, with the same provenance: the authored body is the original
+        # restructured under its category's headings, never a blank (#2156).
+        pre_template = {
+            "doc-x": dict(
+                hollow["doc-x"],
+                body="# Live\n\nAn old body with no template headings.\n",
+            )
+        }
+        restructured = run_batch(
+            FakeTransport(pre_template),
+            [blank_row],
+            categories=categories,
+            limit=0,
+            recover=mapping,
+        )
+        assert restructured["failed"] == [], restructured["failed"]
+        assert restructured["items"][0]["body_sha256"] == sha256_text(recovered_body)
     # --rekey points each output claim at its successor: the row id (the claim) is stable,
     # the subject moves, the original is recorded, and an uncovered row is reported (#2156).
     receipts = [
@@ -1185,7 +1207,8 @@ def main(argv=None) -> int:
         "--recover",
         type=pathlib.Path,
         help="a JSON mapping source document id -> {body_file, sha256, source}: an authored "
-        "body recovered from the repository for a row that carries none (never invented)",
+        "body recovered from the repository for a row that carries none or a pre-template "
+        "body (never invented)",
     )
     parser.add_argument(
         "--only-file",

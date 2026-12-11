@@ -1,0 +1,8 @@
+{
+  "01a1ded3-c134-7788-983c-69702f004525": {
+    "body_file": "docs/evidence/reauthor/2026-12-11/restructure/bodies/01a1ded3-c134-7788-983c-69702f004525.md",
+    "sha256": "53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44",
+    "source": "the live document body (documents.get)",
+    "rationale": "the pre-template original body, text preserved verbatim, restructured under the evidence template's headings"
+  }
+}
