@@ -2,7 +2,8 @@
 
 The conveyor entitlement is read only from the local `app_licence` row, never fetched on a
 request path. The `licence.sync` job is what refreshes that row from the licences service. When
-the row goes stale, every licence-gated request is refused with code `licence_stale`, and the
+the row goes stale, every licence-gated request is refused with the problem code
+`licence_required` (the refusal's own slug `licence_stale` is recorded in the log), and the
 refusal names this runbook (`docs/runbooks/licence-resync.md`) as the manual route.
 
 ## What the refusal means
@@ -19,8 +20,8 @@ entitlement cannot outlive an hour.
 - Job kind: `licence.sync`.
 - Sync client: `LicenceSyncClient::fetch` in `crates/auth/src/licence.rs` — one
   `GET /licenses/active?tenant_id=&app_key=` with the service-to-service bearer.
-- The one writer: `upsert` in `crates/store/src/licence.rs` writes `app_licence` and stamps
-  `checked_at = now()`.
+- The production writer: `upsert` in `crates/store/src/licence.rs` writes `app_licence` and
+  stamps `checked_at = now()` (the `APP_ENV`-gated dev seed writes one fixture row too).
 - The one-off provision write: the tenant `create` route in `crates/api/src/routes/platform.rs`
   syncs once after provisioning; a failure there is logged and left to the periodic job.
 - Default schedule: `("licence.sync", "*/5 * * * *")` in `DEFAULT_SCHEDULES` in
