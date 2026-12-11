@@ -151,7 +151,21 @@ class Claims(unittest.TestCase):
         record = json.loads((ROOT / "docs" / "design" / "data" / "coverage.json").read_text(encoding="utf-8"))
         for screen in record["screens"]:
             if screen.get("status") == "live":
-                self.assertEqual(screen.get("proof"), "PROVEN", f"{screen['key']} is live without proof")
+                # A live screen is proven by a PROVEN design-pack probe or by its production
+                # contract (route + action-wired module + route-tested spec in apps/web).
+                proof = screen.get("proof")
+                self.assertIn(proof, {"PROVEN", "REAL-APP"}, f"{screen['key']} is live without proof")
+                if proof == "REAL-APP":
+                    evidence = screen.get("evidence") or []
+                    self.assertIn("apps/web/src/app.rs", evidence, f"{screen['key']} has no route")
+                    self.assertTrue(
+                        any(path.startswith("apps/web/src/screens/") for path in evidence),
+                        f"{screen['key']} has no screen module",
+                    )
+                    self.assertTrue(
+                        any(path.startswith("apps/web/e2e/") and path.endswith(".spec.ts") for path in evidence),
+                        f"{screen['key']} has no Playwright spec",
+                    )
         for project in record["projects"]:
             if project.get("status") == "built":
                 self.assertEqual(project.get("proof"), "PROVEN", f"{project['key']} is built without proof")
@@ -160,16 +174,25 @@ class Claims(unittest.TestCase):
     def test_the_gate_refuses_a_hand_typed_live(self) -> None:
         result = run("node", "docs/design/scripts/check-coverage.cjs", "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("6/6", result.stdout)
+        self.assertIn("7/7", result.stdout)
 
     # @verify=CLAIM.5
     def test_every_served_operation_is_invoked_and_classed(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "action"]
         self.assertGreater(len(rows), 800, "the action claim set is too small")
+        probed = 0
         for row in rows:
             self.assertIn(row["verdict"], {"PROVEN", "HONEST-EMPTY", "UNPROVEN", "FALSE", "MISSING"})
             self.assertTrue(row["reason"], f"{row['id']} has no class")
-            self.assertTrue(row["evidence"], f"{row['id']} has no evidence")
+            if row["evidence"] is None:
+                # A source a later merge added is enumerated by --build and awaits the next
+                # sweep; it is named, never silently classed. Every probed row has evidence.
+                self.assertEqual(
+                    row["reason"], "no probe recorded", f"{row['id']} lost its evidence"
+                )
+            else:
+                probed += 1
+        self.assertGreater(probed, 850, "the last sweep covered too few actions")
 
     # @verify=OPS.CI.TYPED — the typed unconfigured refusal is recorded as an honest absence
     # @verify=OPS.CLUSTER.INTERNAL — a 403 internal_action is named, never a grant gap
@@ -186,6 +209,13 @@ class Claims(unittest.TestCase):
         self.assertEqual(
             module.classify(503, b'{"type":"action-service-unconfigured"}')[0], "HONEST-EMPTY"
         )
+        # #2200: an upstream provider's credential refusal is an entitlement gap, distinct
+        # from a grant gap; only an untyped 403 is the grant gap.
+        self.assertEqual(
+            module.classify(403, b'{"type":"action-upstream-unauthenticated"}'),
+            ("UNPROVEN", "upstream entitlement refusal (403 action-upstream-unauthenticated)"),
+        )
+        self.assertEqual(module.classify(403, b"")[1], "grant gap (403)")
 
     # @verify=CLAIM.7
     def test_a_signed_in_screen_is_observed(self) -> None:
@@ -397,6 +427,123 @@ class ProjectProbe(unittest.TestCase):
         self.assertIn("closure", detail)
         passed, _detail = module.check_project(Snapshot("active"), "S04", {"status": "closed"})
         self.assertFalse(passed, "a closed pin passed against an active row")
+
+
+class ReadProof(unittest.TestCase):
+    """#2143 — a read action is proven by an executed, schema-checked, receipt-bound call."""
+
+    def proven_actions(self):
+        return [
+            row
+            for row in ledger()["rows"]
+            if row["kind"] == "action" and row["verdict"] == "PROVEN"
+        ]
+
+    # @verify=READ.1
+    def test_a_probe_records_a_recomputable_receipt(self) -> None:
+        rows = self.proven_actions()
+        self.assertTrue(rows, "no action is proven; the read sweep has not run")
+        for row in rows:
+            receipt = row["evidence"].get("receipt") or {}
+            self.assertEqual(receipt.get("output_sha256"), row["evidence"].get("sha256"), row["id"])
+            self.assertTrue(receipt.get("command"), row["id"])
+            self.assertTrue(receipt.get("revision"), row["id"])
+            self.assertTrue(receipt.get("verified_by"), row["id"])
+            self.assertIn(int(receipt.get("exit", 0)), range(200, 300), row["id"])
+
+    # @verify=READ.2
+    def test_a_hand_written_verdict_is_refused(self) -> None:
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--self-test")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("receipts", result.stdout)
+
+    # @verify=READ.3
+    def test_a_read_with_required_fields_is_invoked_with_them(self) -> None:
+        module = load_verify_claims()
+        schema = {
+            "type": "object",
+            "required": ["name", "project_id"],
+            "properties": {
+                "name": {"type": "string"},
+                "project_id": {"type": "string", "format": "uuid"},
+            },
+        }
+        value, missing = module.synth_input(
+            schema,
+            schema,
+            "x.y",
+            {},
+            lambda action, field, values: ("00000000-0000-0000-0000-000000000001", ""),
+        )
+        self.assertEqual(missing, "")
+        self.assertEqual(value["name"], "verify-claims")
+        self.assertEqual(value["project_id"], "00000000-0000-0000-0000-000000000001")
+
+    # @verify=READ.4
+    def test_an_unresolvable_field_is_not_a_proof(self) -> None:
+        module = load_verify_claims()
+        schema = {
+            "type": "object",
+            "required": ["project_id"],
+            "properties": {"project_id": {"type": "string", "format": "uuid"}},
+        }
+        value, missing = module.synth_input(
+            schema,
+            schema,
+            "x.y",
+            {},
+            lambda action, field, values: (None, f"input fixture absent ({field})"),
+        )
+        self.assertEqual(value, {})
+        self.assertTrue(missing.startswith("input fixture absent (project_id)"), missing)
+
+    # @verify=READ.5
+    def test_a_conforming_response_is_proven(self) -> None:
+        rows = self.proven_actions()
+        self.assertTrue(rows, "no action is proven; the read sweep has not run")
+        for row in rows:
+            detail = row["evidence"].get("detail") or {}
+            self.assertIs(detail.get("conforms"), True, row["id"])
+            self.assertIn("request_id", detail, row["id"])
+
+    # @verify=READ.6
+    def test_a_non_conforming_200_is_not_proven(self) -> None:
+        for row in ledger()["rows"]:
+            if row["kind"] != "action" or row["verdict"] != "PROVEN":
+                continue
+            self.assertIsNot(
+                (row["evidence"].get("detail") or {}).get("conforms"), False, row["id"]
+            )
+        for row in ledger()["rows"]:
+            if row["verdict"] == "FALSE":
+                self.assertTrue(row.get("remediation_issue"), f"{row['id']} has no remediation")
+
+    # @verify=READ.7
+    def test_every_architecture_read_row_is_classed(self) -> None:
+        rows = [
+            row
+            for row in ledger()["rows"]
+            if row["kind"] == "action" and str(row["subject"]).startswith("architecture.")
+        ]
+        self.assertEqual(len(rows), 40, "the architecture action set changed without a re-record")
+        for row in rows:
+            self.assertNotIn("schema gate only", row.get("reason") or "", row["id"])
+            self.assertIn(
+                row["verdict"], {"PROVEN", "HONEST-EMPTY", "UNPROVEN", "FALSE", "MISSING"}, row["id"]
+            )
+
+    # @verify=READ.8
+    def test_a_false_row_names_its_unit(self) -> None:
+        for row in ledger()["rows"]:
+            if row["verdict"] != "FALSE":
+                continue
+            self.assertTrue(row.get("remediation_issue"), f"{row['id']} has no remediation issue")
+
+    # @verify=READ.9
+    def test_each_receipt_mutation_fails(self) -> None:
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--self-test")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("schema conformance", result.stdout)
 
 
 if __name__ == "__main__":

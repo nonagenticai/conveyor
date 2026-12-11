@@ -99,6 +99,19 @@ pub struct InferenceUsageReportIn {
     pub until: DateTime<Utc>,
     /// `day | model | caller_kind | cache_status | prompt_sha | project | department |
     /// programme | job | run | step`.
+    #[schemars(extend("enum" = [
+        "day",
+        "model",
+        "caller_kind",
+        "cache_status",
+        "prompt_sha",
+        "project",
+        "department",
+        "programme",
+        "job",
+        "run",
+        "step"
+    ]))]
     pub group_by: String,
 }
 

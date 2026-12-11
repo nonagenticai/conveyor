@@ -2699,6 +2699,7 @@ dependencies = [
  "conveyor-deck",
  "conveyor-domain",
  "conveyor-host",
+ "conveyor-media",
  "conveyor-motion",
  "conveyor-ops",
  "conveyor-produce",
@@ -2731,6 +2732,7 @@ dependencies = [
  "tokio-stream",
  "tower",
  "tracing",
+ "url",
  "utoipa",
  "uuid",
 ]
@@ -2992,6 +2994,7 @@ dependencies = [
  "tower",
  "tracing",
  "tracing-subscriber",
+ "url",
  "uuid",
 ]
 

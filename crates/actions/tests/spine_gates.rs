@@ -1564,9 +1564,13 @@ async fn satisfy_mandatory_set(
         "project-context-diagram",
     ];
     for category in DOCUMENTS {
-        let body = conveyor_domain::output_standard::template(category)
-            .map(|template| template.skeleton)
-            .unwrap_or_else(|| format!("# {category}\n\nWritten by the close gate test.\n"));
+        let body = if category == "closure-review" {
+            support::close::CLEAN_CLOSURE_REVIEW.to_owned()
+        } else {
+            conveyor_domain::output_standard::template(category)
+                .map(|template| template.skeleton)
+                .unwrap_or_else(|| format!("# {category}\n\nWritten by the close gate test.\n"))
+        };
         // One required document is authored by a principal other than the close requester,
         // so the closure carries the independent acceptance the gate requires.
         let compose_login = if category == "project-brief" {
@@ -1592,6 +1596,8 @@ async fn satisfy_mandatory_set(
         assert_eq!(status, 201, "{body}");
         let document = text(output(&body), "id");
         let version = output(&body)["version"].as_i64().expect("a version");
+        // #2083: every required output enters the public window on its own approving gate.
+        support::publish_gate(pg, seeded.tenant, &document).await;
         let (status, body) = running
             .invoke(
                 "documents.publish",

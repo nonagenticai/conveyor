@@ -307,6 +307,9 @@ pub fn media_config() -> conveyor_research::media::Config {
         youtube_oauth_refresh_token: None,
         youtube_api_base: "https://www.googleapis.com".to_string(),
         youtube_oauth_token_url: "https://oauth2.googleapis.com/token".to_string(),
+        // No Openverse base: the reference capture ran with zero adapters, so the pinned
+        // `search_sources` / `search_no_sources` goldens still replay their empty shapes.
+        openverse_api_base: None,
     }
 }
 

@@ -39,9 +39,14 @@ on:
       - "scripts/ci/tests/walk_game_e2e.sh"
       - ".github/workflows/bevy.yml"
 
+# Pushes cancel pushes only. The group keys on the event name so a workflow_dispatch is never
+# cancelled and never waits behind a push. Measured 2026-12-11: push runs 48775570264,
+# 48770878563, 48765253864 and 48764619574 were all CANCELLED within seconds of a same-ref
+# dispatch, because both shared `bevy-${{ github.ref }}`. A 20-40 minute measurement must never
+# be lost to an unrelated push.
 concurrency:
-  group: bevy-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: bevy-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read

@@ -52,6 +52,8 @@ async fn an_object_backed_document_publishes() {
     let running = support::Running::start(&pg).await;
 
     let id = insert_object_backed(&pg, seeded.tenant_id, "A render stored as bytes").await;
+    // #2083: entering the public window is a decision; the byte row's gate names the document.
+    support::publish_gate(&pg, seeded.tenant, &id.to_string()).await;
 
     let (status, out) = running
         .invoke(

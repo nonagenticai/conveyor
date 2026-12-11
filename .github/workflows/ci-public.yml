@@ -299,6 +299,9 @@ jobs:
       - name: web reach-record fixtures and command-line contract
         run: bash scripts/ci/tests/web_coverage.sh
 
+      - name: real-app screen coverage contract
+        run: bash scripts/ci/tests/web_coverage_contract.sh
+
       - name: worktree reaper fixtures and report schema
         run: bash scripts/ci/tests/reap_worktrees.sh
 
@@ -378,6 +381,12 @@ jobs:
 
       - name: T20 model-source determination
         run: bash scripts/ci/tests/t20_model_source.sh
+
+      # conveyor#2083: the governed publish path. GATE.3, GATE.4 and GATE.6 run offline in the
+      # two scripts' own harnesses; this wrapper is the DoD command the issue binds, so a tag
+      # with no execution cannot stand in for evidence.
+      - name: governed publish path fixtures
+        run: bash scripts/ci/tests/reauthor_outputs.sh
 
       - name: release fetches retry (self-test + scan + 618 proof)
         run: |
