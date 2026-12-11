@@ -452,6 +452,8 @@ async fn programme_meta_is_the_programme_write_path() {
 // #2191: the programme write path is also the placement path. A project with a tranche but no
 // programme id (the live M2 defect) is placed through the programme's own `portfolio:write`
 // authority; the portfolio follows the programme. The general edit still cannot move it.
+// @verify=DELIVPLACE.1 the action sets the programme and its portfolio, and refuses an empty or
+// unknown-programme request.
 #[tokio::test]
 async fn programme_meta_places_a_project() {
     let (_pg, running, _seeded) = fixture().await;
@@ -547,6 +549,8 @@ async fn programme_meta_places_a_project() {
     assert_eq!(status, 404, "{body}");
 }
 
+// @verify=DELIVPLACE.2 a stale If-Match writes nothing; the placeholder is refused before the
+// programme lookup.
 #[tokio::test]
 async fn programme_meta_stale_if_match() {
     let (_pg, running, _seeded) = fixture().await;
@@ -578,6 +582,11 @@ async fn programme_meta_stale_if_match() {
     assert_eq!(output(&body)["project"]["programme_id"], Value::Null);
     assert_eq!(output(&body)["project"]["version"], json!(1));
 }
+
+// @verify=DELIVPLACE.3 live: M2 was placed through projects.programme_meta with a branch binary;
+// the served programme.json carries version 4 and the Delivery portfolio shows tranche 14 total 2.
+// The offline suite cannot reach the network; the live Verify is the action invoke + the served
+// msp.json read.
 
 // ── B. contract requester identity ───────────────────────────────────────────────────────
 
