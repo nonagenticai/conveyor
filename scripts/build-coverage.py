@@ -520,6 +520,8 @@ def zero_measured_disposition(
         "no disposition recorded; no tables, actions or modules measured; add a behavioural "
         "unit or a document-only output and gate",
     )
+
+
 def screen_contract(root: pathlib.Path, contract: dict) -> tuple[bool, list[str], str]:
     """Resolve a screen's production contract: route, action-wired module, tested by a spec.
 
@@ -1117,6 +1119,7 @@ def self_test() -> None:
     assert status == "planned" and "behavioural" in gap and "#1725" in gap, gap
     status, gap = zero_measured_disposition({"verdict": "UNPROVEN"}, [])
     assert status == "unproven" and gap.startswith("no disposition recorded"), gap
+
     # The real-app screen contract: three legs, each independently required. A module with no
     # wiring is a mock; a spec that never names the route does not prove it.
     import tempfile
@@ -1176,8 +1179,8 @@ def self_test() -> None:
     missing = proven({}, "project:X", "built", window=30, now=now)
     assert missing == ("unproven", "not proven live: no probe recorded", "NONE"), missing
     print(
-        "build-coverage: self-test OK — the seed+label union, the orphan control, the "
-        "zero-measured disposition, the real-app screen contract and the probe window"
+        "build-coverage: self-test OK — the seed+label union, the orphan control, "
+        "the zero-measured disposition, the real-app screen contract and the probe window"
     )
 
 

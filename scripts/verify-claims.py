@@ -1553,10 +1553,6 @@ def self_test() -> None:
     # fires. Assert the exact flat shape the client sends.
     assert approvals_list_body() == {"limit": 200}, approvals_list_body()
     assert approvals_list_body("cursor-2") == {"limit": 200, "cursor": "cursor-2"}, approvals_list_body("cursor-2")
-    print(
-        "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
-        "the output gate rules and the approvals page envelope"
-    )
     # The project receipt rule: a green receipt inside the window proves; red, checkless,
     # mismatched and expired receipts are refused with their own reason.
     green_receipt = {
@@ -1583,8 +1579,10 @@ def self_test() -> None:
     assert parse_time("2026-12-09T10:00:00Z") == dt.datetime(
         2026, 12, 9, 10, tzinfo=dt.timezone.utc
     )
-    print("verify-claims: self-test OK — verdict rules, staleness, evidence, the project receipt "
-          "and the Tier-A classes")
+    print(
+        "verify-claims: self-test OK — verdict rules, staleness, evidence, the Tier-A classes, "
+        "the output gate rules, the approvals page envelope and the project receipt"
+    )
 
 
 # --------------------------------------------------------------------------- CLI
@@ -1733,6 +1731,8 @@ def record_receipts(ledger: dict, run_id: str | None, revision: str | None) -> l
     if not receipted:
         raise ClaimError("no command-bearing project row to receipt; run --build first")
     return receipted
+
+
 def claim_check(claim_id: str) -> None:
     """Check one release/live-proof claim against its recorded receipts (#2094 REL.1, REL.3)."""
     import os
