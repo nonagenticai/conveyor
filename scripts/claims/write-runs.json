@@ -1,0 +1,2285 @@
+{
+ "schema": 1,
+ "runs": [
+  {
+   "test": "a_202_without_jobs_is_a_protocol_failure",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_benefit_link_accepts_a_node_in_its_programme",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_benefit_profile_gate_approval_also_protects_the_measurement",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_binding_stays_in_the_callers_tenant_and_unbind_removes_it_once",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_bound_connector_projects_its_url_and_identity_and_a_test_queues_a_delivery",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_bound_job_runs_the_pddl_steps",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_bound_process_starts_while_the_unbound_capability_stays_ambiguous",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_cadence_slot_resolves_to_a_meeting",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_citation_becomes_a_cite_span",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_claim_without_if_match_is_412_and_changes_nothing",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_closed_ancestor_does_not_hold_the_class",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_closed_item_position_is_immutable",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_coding_job_carries_the_callers_tenant_and_verbatim_body",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_completed_run_pins_the_instrument_it_measured",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_conflict_is_dismissed_once_and_the_second_dismissal_is_a_conflict",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_connect_stores_the_refresh_token_for_one_tenant_only",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_contract_change_reopens_the_gate",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_contract_instrument_kata_records_its_threshold",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_cost_climb_decides_on_the_ledger_not_the_result_rows",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_credit_and_a_lesson_round_trip",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_dangling_relationship_is_a_finding_naming_its_id_after_the_mutation_commits",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_decision_pins_the_option_set_version_it_read",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_deep_dependency_cycle_leaves_no_row",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_delegated_rule_decision_approves_the_plan",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_delegation_is_created_revoked_and_ignored",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_derived_key_collision_retries_inside_a_savepoint",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_destructive_tool_needs_a_named_approver",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_development_project_records_every_step_from_lane_to_live_verify",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_direct_change_request_authorises_a_post_baseline_wbs_acceptance",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_distinct_reviewer_approves_only_once",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_document_round_trips_through_the_action_and_the_route",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_dry_run_import_writes_nothing_and_a_real_one_imports_once",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_failed_run_blocks_the_card_comments_once_and_starts_one_coach",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_finding_is_decided_once_and_a_foreign_id_is_a_404",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_flow_input_must_name_its_cause_and_signature",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_flushall_replays_from_postgres_without_a_double_outcome",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_handoff_binds_the_card_records_the_note_and_starts_the_run",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_hidden_option_is_absent_from_the_wire",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_human_approved_closure_gate_refuses_a_second_request",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_human_approved_refinement_gate_publishes",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_human_bpmn_diagram_derives_the_sop_and_no_process",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_human_draft_apply_decision_and_approval_applies_the_draft",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_human_metric_parks_its_result_and_the_queue_is_the_list",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_job_object_round_trips_through_the_actions_and_a_cross_tenant_name_is_refused",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_kata_propagates_closes_and_lists",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_kind_in_the_body_is_ignored_and_the_family_owns_the_id",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_laya_config_defaults_to_fifteen_hundred_ms",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_legacy_row_is_retired_against_its_typed_replacement",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_level_moves_only_when_the_evidence_crosses_the_recorded_threshold",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_long_action_is_submitted_and_polled",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_machine_release_is_person_required",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_mandate_is_composed_on_a_project_and_reads_back",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_maturity_assessment_needs_every_dimension",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_measurement_names_its_tranche_and_is_listed",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_meeting_never_lowers_dual_control",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_member_drafts_and_requests_an_admin_publishes_and_history_restores",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_member_submits_and_the_tenant_lists_only_its_own",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_model_round_trips_publishes_and_compares",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_move_into_active_emits_one_card_moved_on_the_board_topic",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_new_version_changes_the_ceiling",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_non_eval_approval_is_not_decidable_here",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_nudge_pauses_at_the_boundary_injects_and_resumes",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_paused_tranche_resumes_only_with_its_approved_gate",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_person_decides_a_finding_once_and_the_same_decision_replays",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_person_escalates_an_open_interruption_and_a_closed_one_refuses",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_policy_fire_when_is_validated_and_can_be_cleared",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_procedure_change_is_measured_on_the_held_out_split",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_project_closes_only_after_the_closure_gate",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_project_is_edited_under_if_match_and_meta_is_merged",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_project_scoped_workflow_run_is_not_gated_by_a_work_package",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_publishable_but_unpublished_row_is_not_history_published",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_ready_subject_is_measurable_and_the_run_pins_its_version",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_refresh_applies_the_embedded_seed_and_a_second_is_all_skipped",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_register_round_trips_the_link_shape",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_regrade_charges_the_subject_once",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_regrade_creates_a_new_variant_and_one_job_per_stored_slot",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_reingest_creates_a_new_draft_version",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_replay_returns_the_first_certificate",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_repository_is_registered_linked_and_deleted",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_request_round_trips_and_one_verdict_is_recorded",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_retired_call_target_is_a_recorded_step_failure",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_retired_profile_leaves_the_map",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_retro_close_writes_the_lesson_and_a_systemic_candidate",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_reviewed_catalogue_publishes_with_its_decisions",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_rework_verdict_reopens_a_closed_project_exactly_once",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_rubric_metric_is_graded_by_the_stub_judge",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_rule_a_laya_and_a_human_decision_share_one_audit_shape",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_run_is_readable_and_cancel_is_terminal",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_seat_withholds_an_action_the_meta_role_allows",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_second_live_meeting_in_a_slot_is_refused",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_secret_is_written_read_rotated_and_never_returned",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_skills_assessment_names_its_role",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_stale_fence_release_writes_nothing_and_the_holder_release_succeeds",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_standalone_gate_authorises_the_call_it_names",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_steward_marks_a_published_procedure_a_runbook",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_stored_override_changes_the_same_callers_answer",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_structured_acceptance_is_credited",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_submit_and_two_polls_store_the_clip",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_supersession_writes_both_edges_and_one_revision_per_row",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_target_without_a_token_is_not_publishable",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_tenant_authors_publishes_and_retires_its_own_map",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_tenant_option_set_shadows_the_library_set",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_thread_log_lists_its_notes_and_resolves_into_its_card",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_traceable_revision_outranks_a_vague_one_and_rescoring_appends_the_same_score",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_tranche_can_retire",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_two_source_batch_drafts_and_publishes_nothing",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_vacant_seat_cannot_decide",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_verify_command_attempt_derives_evidence_and_closes_the_card",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_version_is_a_draft_until_activated_and_activation_retires_the_previous_one",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_view_generates_one_object_per_element_and_needs_a_fresh_etag",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_waived_policy_covers_only_its_action",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_waiver_change_with_a_valid_approval_succeeds",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_wbs_create_after_a_baseline_requires_an_approved_change",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "a_webhook_may_not_target_the_metadata_service",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "activate_requires_authorised_tranche",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "agent_update_is_a_patch_behind_if_match",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_admin_registers_a_service_endpoint_and_credential_and_a_member_cannot",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_agent_approver_without_an_email_is_listed_by_principal",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_approved_activation_flips_draft_to_active_then_publish_succeeds",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_approved_decision_activates_the_binding",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_artefact_edit_and_link_advance_the_served_record",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_asset_never_widens_a_tool_grant",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_existing_project_is_chartered_then_baselined",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_import_writes_a_draft_revision_and_the_model_can_still_be_published",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_incident_resolves_with_a_linked_postmortem",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_interruption_yields_one_coach_card_one_triage_and_one_remedy",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_item_names_exactly_one_approval",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_object_backed_document_publishes",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_owl_file_becomes_a_knowledge_pack",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_sop_yields_capability_and_job_drafts",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_svg_render_stores_a_document",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_unreachable_or_unauthorised_destination_is_typed_and_writes_nothing",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "an_unreproducible_live_check_is_refused",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "approval_gates_execution_and_a_second_decision_changes_nothing",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "approve_then_promote_creates_the_project_and_returns_its_key",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "approved_change_request_advances_the_baseline",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "architecture_and_benefits_acceptance",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "assigning_a_ready_work_package_starts_the_run",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "attach_records_provenance",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "attest_refuses_missing_issue_ref",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "b06_3_failed_review_is_counted_as_rework",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "benefit_dependency_roundtrip",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "benefit_links_are_listable_and_removable",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "binding_is_an_upsert_and_appends_the_event",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "board_decision_is_a_row_and_activates_the_board",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "board_sitting_uses_close_item",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "both_signoffs_a_metric_and_a_locked_split_are_what_makes_an_eval_ready",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "cadence_materialise_is_idempotent",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "cadences_and_stakeholder_profiles_are_rows",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "cancel_stops_the_tick_without_advancing_the_run",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "capability_table_comment_disambiguates",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "card_feature_unlink",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "cards_duplicate_copies_labels_tasks_and_values_but_never_comments",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "change_judging_surface_toggles_required_but_never_repins",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "coach_escalation_opens_kata",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "comments_are_versioned_paginated_and_announced",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "compile_carries_the_attached_bed",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "complete_reference_accepted",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "connection_endpoints",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "connection_endpoints_foreign",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "contract_approval_links_the_board_decision",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "contract_records_requester",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "create_list_tenant_scoped",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "create_mints_the_agent_principal",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "create_returns_201_with_an_etag_and_emits_one_event",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "create_then_the_run_sees_the_tool",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "create_update_publish_and_retire_over_http",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "create_update_transition_then_compare_reports_the_status_change",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "custom_fields_validate_their_kind_and_upsert_one_value_per_card",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "delete_benefit_cascades_links_and_transition",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "dev_implement_records_a_step",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "dev_merge_requests_the_merge_gate",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "dev_open_composes_the_charter",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "dev_release_requests_the_deploy_gate",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "dev_rollback_records_the_rollback",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "dev_verify_requests_the_review_gate",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "development_project_deploy_and_live_verify",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "disconnect_is_idempotent",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "dismiss_records_actor_and_reason",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "documents_yield_linked_procedure_and_policy_drafts",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "enabler_artifact_trace",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "epic_transitions",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "eval_cases_create_update_delete_and_list_never_return_the_answer_key",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "eval_cases_import_is_all_or_nothing_and_capped",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "evals_create_get_list_update_and_retire_emit_one_event_each",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "evals_create_validates_the_subject_and_accepts_agent_run_unrun",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "every_family_round_trips_and_announces_one_event_per_mutation",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "every_number_equals_its_sql_count",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "every_registered_action_returns_the_same_body_over_http_and_mcp",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "every_request_mutation_announces_itself",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "expiry_is_visible_terminal_and_idempotent_at_the_action_surface",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "export_as_document_stores_one_object",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "feature_team_must_belong_to_the_tranche",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "funding_guardrail",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "http_and_mcp_calls_each_write_one_ledger_row",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "in_flight_reads_one_portfolios_programmes_and_solo_projects",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "issue_fields_roundtrip",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "iteration_focus",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "kata_executor_is_a_machine_only_tenant_admin",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "labels_and_board_membership_change_the_card_and_announce_themselves",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "ledger_append_writes_claims_and_facts_lists_them_oldest_first_and_emits_one_event_each",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "levels_and_membership_roundtrip",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "lifecycle_transitions",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "line_text_is_verbatim_and_speed_is_bounded",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "mandatory_gate_regression",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "mcp_tasks_lifecycle_is_the_run_lifecycle",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "messages_send_writes_one_delivery_and_one_deduped_job_per_recipient",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "minutes_need_the_chair_and_match_the_rows",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "msp_deletes_and_refusals",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "nfr_profile_roundtrip",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "no_reminder_young_or_dismissed",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "one_invocation_renders_stores_and_assembles_every_slide",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "one_key_two_posts_replay_and_write_one_invocation_and_one_row",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "one_level_and_a_dated_waiver",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "one_live_position_per_participant",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "only_a_human_draft_apply_decision_can_gate_a_draft",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "only_pm_creates_and_closes",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "only_the_bound_subset_is_callable_and_each_call_is_audited",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "panel_board_round_trip",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "pause_and_archive_are_gated",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "pi_commitments_roundtrip",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "plan_approval_requires_binding",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "plan_benefit_bind",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "plan_with_an_approved_change_advances",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "policy_publish_requires_review",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "presence_names_the_working_run_and_reports_the_queued_one_as_not_working",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "privacy_and_retract_are_idempotent_through_the_stored_connection",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "programme_meta_owns_the_viability_verdict",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "project_assign",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "promotion_calls_no_model",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "promotion_is_not_an_admin_toggle",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "publish_accepts_figure_paths",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "publish_freezes_a_revision_and_a_later_version_retires_the_first",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "raci_letters_round_trip_and_matrix_reports_completeness",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "reads_merge_sha",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "reconciliation_is_exact_or_opens_an_incident",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "records_with_a_sealed_tenant_session",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "register_requires_attestation",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "relationship_endpoints",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "render_html_declares_its_closed_output_set",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "retire_is_tenant_scoped_and_fails_closed",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "reuse_is_searchable_across_plateaus",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "run_gherkin_card_mode_enqueues_the_specs_scenario",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "segments_become_shot_local_cues",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "speech_writes_one_object",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "stale_reorder_refused_and_version_is_immutable",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "start_queues_one_audit_and_get_and_list_read_it_back",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "start_writes_one_queued_audit_and_one_job_and_refuses_a_foreign_version",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "status_report_cites_live_baseline_and_gates",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "stop_cancels_the_run_and_presence_reports_it_finished",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "stores_card_png",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "stream_create",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "submit_then_approve_moves_the_mandate_through_the_lifecycle",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "task_lists_and_tasks_round_trip_with_one_event_each",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_action_supersede_keeps_the_catalogue_complete",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_asset_qc_and_delivery_phases_execute",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_bundle_goes_out_without_the_answer_key_and_the_cases_come_back",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_case_binding_and_the_path_jail_cannot_be_forged",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_ceiling_narrows_and_the_version_conflicts",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_coach_surfaces_the_definition_of_done_override_reason",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_family_creates_reads_lists_and_updates_under_if_match",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_family_lifecycle_over_http",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_matrix_denies_a_restore_the_project_type_does_not_allow",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_matrix_grants_a_lifecycle_action_but_never_an_eval_signoff",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_prediction_is_recorded_before_the_measurement",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_preference_upsert_is_idempotent_and_partial",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_pulled_cord_still_runs_the_licence_sync",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_run_carries_its_executor_and_binding_pin",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_shipped_sre_grant_projects_its_reads_and_not_its_writes",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_site_family_executes_and_binds_the_model",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_tenant_row_wins_and_the_credential_order_holds",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_twelve_board_actions_work_over_http",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "the_two_writes_reach_their_declared_paths",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "three_way_diff",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "tools_retire_a_draft_residue_by_version",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "tranche_authorise_is_idempotent",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "tranche_review_persists_decision_and_evidence",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "transcribe_stores_a_transcript",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "two_clients_racing_one_if_match_produce_one_200_one_412_with_the_current_card",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "unclaimed_row_starts",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "update_body",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "update_requires_if_match_then_moves_the_version",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "upload_enqueues_one_job_carrying_the_validated_parameters",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "webhook_crud_is_write_once_and_the_card_move_envelope_is_exact",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "whole_prompt_budget_round_trips",
+   "revision": "4dfed152b053d44f000551686e435ca8434d7806",
+   "run_id": "48587426050",
+   "status": "passed",
+   "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
+   "log_file": "logs/48587426050.log"
+  }
+ ]
+}
