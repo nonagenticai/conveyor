@@ -8,15 +8,14 @@
 //!
 //! `duck_db` sets the duck's DEPTH (mapped to the compressor's ratio); its timing and
 //! sensitivity knobs are fed straight to ffmpeg. The two measured-loudness knobs
-//! (`music_offset_lu`, `duck_open_lu_below_vo`) are refused by name: measuring the narration to
-//! derive a gain or a threshold is a follow-up unit, and silently falling back to the absolute
-//! knobs would deliver a different mix than the caller asked for.
+//! (`music_offset_lu`, `duck_open_lu_below_vo`) derive the bed's gain and the duck's open
+//! threshold from the measured narration level; the captured absolute knobs are the documented
+//! fallback when no level could be measured.
 
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use super::compile::code;
 use crate::common::{CapabilityError, process};
 
 /// One `music` object: the bed's named input plus the knobs the captured schema defaults.
@@ -120,24 +119,38 @@ impl MusicBed {
         check_range("sidechain_hpf_hz", self.sidechain_hpf_hz, 20.0, 2000.0)?;
         check_min("fade_in_s", self.fade_in_s, 0.0)?;
         check_min("fade_out_s", self.fade_out_s, 0.0)?;
-        // A measured level is not a knob the mix can honour here, so a caller that asks for one
-        // is told by name rather than silently given the absolute-knob mix instead.
         if let Some(offset) = self.music_offset_lu {
             check_range("music_offset_lu", offset, 0.0, 40.0)?;
-            return Err(CapabilityError::refused(
-                code::MUSIC_MEASUREMENT,
-                "music.music_offset_lu needs a measured narration level, which is not implemented",
-            ));
         }
         if let Some(open) = self.duck_open_lu_below_vo {
             check_range("duck_open_lu_below_vo", open, 0.0, 40.0)?;
-            return Err(CapabilityError::refused(
-                code::MUSIC_MEASUREMENT,
-                "music.duck_open_lu_below_vo needs a measured narration level, which is not \
-                 implemented",
-            ));
         }
         Ok(())
+    }
+
+    /// Whether either measured-loudness knob needs the narration's measured level.
+    pub(crate) fn needs_measurement(&self) -> bool {
+        self.music_offset_lu.is_some() || self.duck_open_lu_below_vo.is_some()
+    }
+
+    /// The bed's gain: the measured narration level minus the requested offset when both are
+    /// available, else the captured absolute `gain_db` (the documented fallback).
+    fn effective_gain(&self, voice_lufs: Option<f64>) -> f64 {
+        match (self.music_offset_lu, voice_lufs) {
+            (Some(offset), Some(voice)) if voice.is_finite() => voice - offset,
+            _ => self.gain_db,
+        }
+    }
+
+    /// The sidechain open threshold: derived from the measured narration when requested, else the
+    /// absolute linear key level.
+    fn effective_threshold(&self, voice_lufs: Option<f64>) -> f64 {
+        match (self.duck_open_lu_below_vo, voice_lufs) {
+            (Some(open), Some(voice)) if voice.is_finite() => {
+                10f64.powf((voice - open) / 20.0).clamp(0.001, 1.0)
+            }
+            _ => self.duck_threshold,
+        }
     }
 }
 
@@ -169,8 +182,8 @@ fn check_min(field: &str, value: f64, min: f64) -> Result<(), CapabilityError> {
 pub(crate) fn mix_args(
     film: &Path,
     bed: &MusicBed,
-    bed_path: &Path,
     duration_seconds: f64,
+    voice_lufs: Option<f64>,
     output: &Path,
 ) -> Vec<String> {
     vec![
@@ -185,9 +198,9 @@ pub(crate) fn mix_args(
         "-stream_loop".to_string(),
         "-1".to_string(),
         "-i".to_string(),
-        bed_path.display().to_string(),
+        bed.path.display().to_string(),
         "-filter_complex".to_string(),
-        mix_graph(bed, duration_seconds),
+        mix_graph(bed, duration_seconds, voice_lufs),
         "-map".to_string(),
         "0:v".to_string(),
         "-map".to_string(),
@@ -218,11 +231,13 @@ pub(crate) fn mix_args(
 /// bus's format because `sidechaincompress` cannot negotiate between the decoded AAC (fltp,
 /// 48 kHz stereo) and, say, a 16-bit mono WAV. Fades are clamped to the film so a short film
 /// still gets a full-length fade rather than an ffmpeg warning about a fade past the stream.
-fn mix_graph(bed: &MusicBed, duration_seconds: f64) -> String {
+fn mix_graph(bed: &MusicBed, duration_seconds: f64, voice_lufs: Option<f64>) -> String {
     let duration = duration_seconds.max(0.0);
     let fade_in = bed.fade_in_s.min(duration);
     let fade_out = bed.fade_out_s.min(duration);
     let fade_out_start = (duration - fade_out).max(0.0);
+    let gain = bed.effective_gain(voice_lufs);
+    let threshold = bed.effective_threshold(voice_lufs);
     // The duck depth is expressed in dB of gain reduction, which is the compressor's ratio: a
     // -12 dB duck is a 10^(12/20) ~= 4:1 ratio. Clamp so extreme hooks cannot ask a ratio ffmpeg
     // will not take.
@@ -236,12 +251,12 @@ fn mix_graph(bed: &MusicBed, duration_seconds: f64) -> String {
          release={release}[ducked];\
          [ducked][vo]amix=inputs=2:duration=first:dropout_transition=0[aout]",
         duration = duration,
-        gain = bed.gain_db,
+        gain = gain,
         fade_in = fade_in,
         fade_out_start = fade_out_start,
         fade_out = fade_out,
         hpf = bed.sidechain_hpf_hz,
-        threshold = bed.duck_threshold,
+        threshold = threshold,
         attack = bed.duck_attack_ms,
         release = bed.duck_release_ms,
     )
@@ -441,46 +456,43 @@ mod tests {
         let null = serde_json::json!({"shots": [{"id": "s1", "seconds": 1.0}], "music": null});
         let empty = serde_json::json!({"shots": [{"id": "s1", "seconds": 1.0}], "music": {}});
 
-        let (has_music, argv) =
-            compile::plan_fingerprint(&without, &config).expect("a bedless request parses");
+        let (has_music, stages) =
+            compile::plan_stages(&without, &config).expect("a bedless request parses");
         assert!(!has_music, "an absent `music` key carries no bed");
-        let (null_music, null_argv) =
-            compile::plan_fingerprint(&null, &config).expect("music: null parses");
+        let (null_music, null_stages) =
+            compile::plan_stages(&null, &config).expect("music: null parses");
         assert!(!null_music, "music: null carries no bed");
-        let (empty_music, empty_argv) =
-            compile::plan_fingerprint(&empty, &config).expect("music: {} parses");
+        let (empty_music, empty_stages) =
+            compile::plan_stages(&empty, &config).expect("music: {} parses");
         assert!(!empty_music, "music: {{}} carries no bed");
 
-        assert_eq!(argv, null_argv, "null must not change the executor's argv");
-        assert_eq!(argv, empty_argv, "{{}} must not change the executor's argv");
         assert_eq!(
-            argv.len(),
-            1,
+            stages, null_stages,
+            "null must not change the executor's stages"
+        );
+        assert_eq!(
+            stages, empty_stages,
+            "{{}} must not change the executor's stages"
+        );
+        assert_eq!(
+            stages,
+            vec!["join"],
             "a captionless bedless request is the single concat pass"
         );
-        for args in &argv {
-            assert!(
-                !args
-                    .iter()
-                    .any(|arg| arg == "-stream_loop" || arg == "[aout]"),
-                "no music mix pass may run without a bed: {args:?}"
-            );
-        }
 
-        // The control: a real bed does add the mix pass, so the fingerprint above is not blind
+        // The control: a real bed does add the mix stage, so the fingerprint above is not blind
         // to the feature it claims to detect.
         let with_bed = serde_json::json!({
             "shots": [{"id": "s1", "seconds": 1.0}],
             "music": {"url": "bed.wav"}
         });
-        let (has_bed, bed_argv) =
-            compile::plan_fingerprint(&with_bed, &config).expect("a bedded request parses");
+        let (has_bed, bed_stages) =
+            compile::plan_stages(&with_bed, &config).expect("a bedded request parses");
         assert!(has_bed);
-        assert_eq!(bed_argv.len(), 2, "the bed adds exactly one mix pass");
-        assert!(
-            bed_argv[1].iter().any(|arg| arg == "-stream_loop"),
-            "the mix pass loops the bed: {:?}",
-            bed_argv[1]
+        assert_eq!(
+            bed_stages,
+            vec!["join", "music"],
+            "the bed adds exactly one mix stage"
         );
     }
 
@@ -504,21 +516,36 @@ mod tests {
     }
 
     #[test]
-    fn measured_knobs_are_refused_by_name() {
+    fn measured_knobs_track_the_narration() {
         let config = scratch("measured");
         std::fs::write(config.work_dir.join("bed.wav"), b"").expect("a placeholder bed");
-        for params in [
-            serde_json::json!({"url": "bed.wav", "music_offset_lu": 6.0}),
-            serde_json::json!({"url": "bed.wav", "duck_open_lu_below_vo": 10.0}),
-        ] {
-            let error = MusicBed::parse(&params, &config.work_dir)
-                .expect_err("a measured-loudness knob must be refused");
-            let rendered = error.to_string();
-            assert!(
-                rendered.contains(code::MUSIC_MEASUREMENT),
-                "the refusal names the missing measurement: {rendered}"
-            );
-        }
+        let bed = MusicBed::parse(
+            &serde_json::json!({
+                "url": "bed.wav",
+                "music_offset_lu": 10.0,
+                "duck_open_lu_below_vo": 6.0
+            }),
+            &config.work_dir,
+        )
+        .expect("the measured knobs parse and resolve");
+        assert!(bed.needs_measurement());
+
+        // The gain and threshold follow the measured narration, not the absolute knobs.
+        assert!((bed.effective_gain(Some(-18.0)) - -28.0).abs() < 1e-9);
+        assert!((bed.effective_threshold(Some(-18.0)) - 10f64.powf(-24.0 / 20.0)).abs() < 1e-9);
+        let graph = mix_graph(&bed, 2.0, Some(-18.0));
+        assert!(
+            graph.contains("volume=-28dB"),
+            "the measured gain is in the graph: {graph}"
+        );
+        assert!(
+            graph.contains(&format!("threshold={}", 10f64.powf(-24.0 / 20.0))),
+            "the measured threshold is in the graph: {graph}"
+        );
+
+        // Without a measurement the captured absolute knobs are the documented fallback.
+        assert_eq!(bed.effective_gain(None), -18.0);
+        assert_eq!(bed.effective_threshold(None), 0.03);
     }
 
     #[test]
