@@ -49,6 +49,9 @@ DATA=(
   # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
   # self-test above proves the refusal's negative arm.
   "python3 -I scripts/model-artefacts.py --coverage --complete"
+  # #2163: the merged contract states the bound the binary enforces (32), the S15 plan names the
+  # widened caps, and the S18 evidence file carries the measured probe receipts.
+  "bash scripts/ci/tests/ceiling_docs.sh"
   # #1633: P0's standing notation findings are asserted over the committed models (the
   # profile check does not police layer-skipping serving, parallel edges, row layers or the
   # pinned motivation edges of the two principle views), and the two live scenarios assert
@@ -213,6 +216,8 @@ DATA=(
   # #1987: the live backing's committed receipts (the operator path cannot run in CI), tagged
   # T20LIVE.1-4 so the PR contract binds every scenario of the unit.
   "bash scripts/ci/tests/t20_live_evidence.sh"
+  # #1811: the publication gate's policy row follows the action to tools.publish (carrier proof).
+  "bash scripts/ci/tests/tools_publish_gate.sh"
   # #1769: the YAML swap keeps unsafe-libyaml (RUSTSEC-2024-0449) out of the lock, never ignored.
   "bash scripts/ci/tests/yaml_lock.sh"
   "bash scripts/ci/tests/design_pack.sh"
