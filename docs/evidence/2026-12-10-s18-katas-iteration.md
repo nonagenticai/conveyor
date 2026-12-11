@@ -122,10 +122,11 @@ applied: the licences tenant already shared UUID `01a226dd…` (name `kata-conve
 
 `ghcr.io/nonagenticai/conveyor:latest` had not published since 17:11Z, so #2042's 32-turn cap
 could not deploy. The break was measured (run 48628741502: `E: Unable to locate package pandoc`)
-and the fix is #2193 / PR #2196 (CI pending at this draft's time): all three design-pack install
-sites pin pandoc 3.7.0.2 from its release tarball. Only after that PR passes and the main push
-publishes does Flux roll the revision carrying #2042; the pair starts on that revision with the
-image policy suspended for the runs.
+and the fix is #2193 / PR #2196: all three pandoc install sites pin 3.7.0.2 from its release
+tarball. The image pipeline recovered (the pod rolled through `97b5d93f2b` and `6777e6646c`, both
+carrying #2042), and the 32-turn candidate ran at `97b5d93f2b`. At this record's last read PR
+#2196 is all-green and first in the merge queue (`AWAITING_CHECKS`), so the pandoc pin is still
+unmerged; it is not needed for a deploy — the image job does not install pandoc.
 
 ### The comparison and the verdict
 
