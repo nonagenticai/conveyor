@@ -18,9 +18,13 @@
 //! ## The chain
 //!
 //! 1. invoke the registered `media.record_browser` action through the engine, passing the
-//!    optional session object as its own `session` member — media.rs owns the sealing
-//!    (`SESSION_SECRET_PREFIX`) and the executor's work-directory hand-off, and this composer
-//!    never re-implements it;
+//!    optional session and login objects as its own members — media.rs owns the sealing
+//!    (`SESSION_SECRET_PREFIX`, `LOGIN_SECRET_PREFIX`) and the executor's work-directory hand-off,
+//!    and this composer never re-implements it. When the login declares a one-time-code challenge,
+//!    the record poll reads `runner_run.progress`; on `awaiting_otp` it opens the
+//!    `approvals.request` gate once (the caller named `gate.project_id`/`gate.card_id`), seals the
+//!    person's answer under the job's declared `otp_secret` name, and continues. A rejection or an
+//!    expiry is the step's typed failure; the code never enters a log line, an error or the result;
 //! 2. poll the job store for that action's job to a deadline strictly inside the budget;
 //! 3. derive the recorded clip's stored document from the completed attempt's
 //!    `runner_artefact` row (the bytes conveyor already holds);
@@ -127,6 +131,16 @@ const DEFAULT_FPS: u32 = 25;
 const DEFAULT_WIDTH: u32 = 1280;
 const DEFAULT_HEIGHT: u32 = 720;
 
+/// The one-time-code wait ceiling `media.record_browser` enforces (`OTP_WAIT_MAX_MS`); the gate's
+/// expiry is derived from the same value, so the person's window and the pod's wait agree.
+const OTP_WAIT_MAX_MS: u64 = 600_000;
+/// The secret scope the media action uses for a job-transfer secret. The OTP answer is sealed
+/// under the name the job declared (a `job`-scoped row the byte route deletes when served).
+const JOB_SECRET_SCOPE: &str = "job";
+/// The gate name an OTP challenge opens. It is the action the answer unblocks, so the approvals
+/// screen and the run are talking about the same thing.
+const OTP_GATE: &str = "media.record_browser";
+
 /// The metadata caps `youtube.upload` itself enforces; refusing here keeps the failure field-scoped.
 const TITLE_MAX_CHARS: usize = 100;
 const DESCRIPTION_MAX_CHARS: usize = 5_000;
@@ -153,6 +167,18 @@ pub struct WalkthroughIn {
     #[serde(default, skip_serializing)]
     #[schemars(extend("x-secret" = true))]
     pub session: Option<Value>,
+    /// The tenant's login: the same `{url, username, password, selectors, otp?}` object
+    /// `media.record_browser` drives. The media action seals it in the tenant secret store; it
+    /// never becomes a job parameter or a log line here. When `login.otp` declares a one-time-code
+    /// challenge the composer opens the approval gate and the person's answer is sealed under the
+    /// job's `otp_secret` name.
+    #[serde(default, skip_serializing)]
+    #[schemars(extend("x-secret" = true))]
+    pub login: Option<Value>,
+    /// The parent the one-time-code gate hangs on. Required when `login.otp` declares a challenge:
+    /// the invocation context carries no `run_id`, so the gate binds to a project or a card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate: Option<GateParent>,
     /// The recording's shape. Every member is optional; the defaults mirror the executor's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub record: Option<RecordIn>,
@@ -172,11 +198,25 @@ impl std::fmt::Debug for WalkthroughIn {
             .field("url", &self.url)
             .field("html", &self.html)
             .field("session", &self.session.as_ref().map(|_| "[redacted]"))
+            .field("login", &self.login.as_ref().map(|_| "[redacted]"))
+            .field("gate", &self.gate)
             .field("record", &self.record)
             .field("narration", &self.narration)
             .field("publish", &self.publish)
             .finish()
     }
+}
+
+/// The gate's parent: exactly one of a project or a card.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GateParent {
+    /// The project the one-time-code gate belongs to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+    /// The card the one-time-code gate belongs to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_id: Option<Uuid>,
 }
 
 /// The recording leg's knobs.
@@ -248,12 +288,24 @@ enum Source {
 struct Plan {
     source: Source,
     session: Option<Value>,
+    login: Option<Value>,
+    /// The one-time-code gate, when the login declares a challenge.
+    otp: Option<OtpGate>,
     duration_ms: u64,
     fps: u32,
     width: u32,
     height: u32,
     narration: Option<Narration>,
     publish: Option<Publish>,
+}
+
+/// The gate the composer opens for a site's one-time-code challenge.
+struct OtpGate {
+    /// The site host the gate names — never the username or password.
+    host: String,
+    /// How long a person has to answer, from the login's own `otp.wait_ms`.
+    wait_ms: u64,
+    parent: GateParent,
 }
 
 /// The validated narration request.
@@ -323,6 +375,75 @@ impl Plan {
                 "must be the Playwright storageState JSON object",
             ));
         }
+        if let Some(login) = &input.login
+            && !login.is_object()
+        {
+            return Err(invalid(
+                "login",
+                "invalid_value",
+                "must be the login object media.record_browser drives",
+            ));
+        }
+        let declares_otp = login_declares_otp(input.login.as_ref());
+        if input.gate.is_some() && !declares_otp {
+            return Err(invalid(
+                "gate",
+                "invalid_value",
+                "only an OTP login opens a gate; none is declared",
+            ));
+        }
+        let otp = if declares_otp {
+            let login = input
+                .login
+                .as_ref()
+                .expect("a declared OTP implies a login object");
+            let parent = input.gate.as_ref().ok_or_else(|| {
+                invalid(
+                    "gate",
+                    "missing",
+                    "an OTP login needs the gate parent (project_id or card_id) the answer hangs on",
+                )
+            })?;
+            match (parent.project_id, parent.card_id) {
+                (Some(_), None) | (None, Some(_)) => {}
+                _ => {
+                    return Err(invalid(
+                        "gate",
+                        "one_of",
+                        "pass exactly one of gate.project_id or gate.card_id",
+                    ));
+                }
+            }
+            let otp = login
+                .get("otp")
+                .expect("declares_otp implies the otp block");
+            let wait_ms = otp
+                .get("wait_ms")
+                .and_then(Value::as_u64)
+                .filter(|wait| (1..=OTP_WAIT_MAX_MS).contains(wait))
+                .ok_or_else(|| {
+                    invalid(
+                        "login",
+                        "invalid_value",
+                        format!("otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
+                    )
+                })?;
+            let url = login.get("url").and_then(Value::as_str).unwrap_or_default();
+            let host = url::Url::parse(url)
+                .ok()
+                .and_then(|url| url.host_str().map(str::to_owned))
+                .filter(|host| !host.is_empty())
+                .ok_or_else(|| {
+                    invalid("login", "invalid_value", "login.url must name a site host")
+                })?;
+            Some(OtpGate {
+                host,
+                wait_ms,
+                parent: parent.clone(),
+            })
+        } else {
+            None
+        };
 
         let record = input.record.unwrap_or(RecordIn {
             duration_ms: None,
@@ -443,6 +564,8 @@ impl Plan {
         Ok(Plan {
             source,
             session: input.session,
+            login: input.login,
+            otp,
             duration_ms,
             fps,
             width,
@@ -451,6 +574,13 @@ impl Plan {
             publish,
         })
     }
+}
+
+/// Whether a login declares a one-time-code challenge (the executor's `login.otp` block).
+fn login_declares_otp(login: Option<&Value>) -> bool {
+    login
+        .and_then(|login| login.get("otp"))
+        .is_some_and(|otp| !otp.is_null())
 }
 
 // ── the handler ──────────────────────────────────────────────────────────────────────────
@@ -476,18 +606,11 @@ async fn compose(
     // inside the action's declared budget.
     let deadline = Instant::now() + Duration::from_millis(u64::from(TIMEOUT_MS) - SAFETY_MARGIN_MS);
 
-    // 1. Record the page.
+    // 1. Record the page. An OTP login pauses the job on its challenge; the wait opens the
+    //    approval gate and seals the person's answer under the job's declared secret name.
     let record_job = enqueue_record(pool, ctx, &plan).await?;
     let record_deadline = step_deadline(deadline, RECORD_BUDGET_MS);
-    wait_for(
-        pool,
-        ctx.tenant,
-        record_job,
-        "record",
-        "walkthrough-record-failed",
-        record_deadline,
-    )
-    .await?;
+    wait_for_record(pool, ctx, record_job, &plan, record_deadline).await?;
     let clip = store_artefact(pool, ctx, record_job, "walkthrough recording", "record").await?;
 
     // 2. Compile the recording into the stored video.
@@ -556,18 +679,35 @@ async fn enqueue_record(pool: &PgPool, ctx: &HandlerCtx, plan: &Plan) -> Result<
         }
         Source::Url(url) => {
             input.insert("url".to_owned(), json!(url));
-            if url.starts_with("http://") || url.starts_with("https://") {
-                // The caller named this page explicitly; the deployment grants network egress
-                // per kind, and `media.record_browser`'s own action requires this flag.
-                input.insert("allow_network".to_owned(), json!(true));
-            }
         }
+    }
+    // The executor's network grant covers the recorded page *and* an interactive login page: an
+    // `http(s)` URL of either kind needs the flag, or the executor refuses `egress_denied`.
+    let page_needs_network = matches!(
+        &plan.source,
+        Source::Url(url) if url.starts_with("http://") || url.starts_with("https://")
+    );
+    let login_needs_network = plan
+        .login
+        .as_ref()
+        .and_then(|login| login.get("url"))
+        .and_then(Value::as_str)
+        .is_some_and(|url| url.starts_with("http://") || url.starts_with("https://"));
+    if page_needs_network || login_needs_network {
+        // The caller named this page explicitly; the deployment grants network egress per kind,
+        // and `media.record_browser`'s own action requires this flag.
+        input.insert("allow_network".to_owned(), json!(true));
     }
     if let Some(session) = &plan.session {
         // The media action owns the hand-off: it seals the storageState in the tenant secret
         // store and tells the executor the work-directory path the pod materialises. The cookie
         // payload never enters this action's params.
         input.insert("session".to_owned(), session.clone());
+    }
+    if let Some(login) = &plan.login {
+        // The same hand-off for the interactive login; the media action seals it and the job
+        // carries only the secret's name and the work-directory path.
+        input.insert("login".to_owned(), login.clone());
     }
     input.insert("part_id".to_owned(), json!(PART_ID));
     input.insert("duration_ms".to_owned(), json!(plan.duration_ms));
@@ -822,6 +962,287 @@ fn synchronous_step_timeout(step: &'static str) -> ActionError {
 
 // ── poll ────────────────────────────────────────────────────────────────────────────────
 
+/// One person's answer to the one-time-code gate, as the composer observes it.
+enum OtpDecision {
+    Pending,
+    Approved(String),
+    Rejected,
+    Expired,
+}
+
+/// Wait for the recording job, and while it is paused on a one-time-code challenge open the
+/// approval gate once per attempt and seal the answer the person supplies under the job's own
+/// `otp_secret` name.
+///
+/// The answer never enters a log line, an error, the result or this action's params: it is read
+/// from the decision note and written straight into the sealed secret the pod fetches.
+async fn wait_for_record(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    job_id: Uuid,
+    plan: &Plan,
+    deadline: Instant,
+) -> Result<(), ActionError> {
+    let mut gate: Option<(i32, Uuid)> = None;
+    let mut sealed: Option<i32> = None;
+    loop {
+        let job = store::jobs::get(pool, ctx.tenant, job_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %job_id, "walkthrough: read the record job");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                tracing::error!(%job_id, "walkthrough: the enqueued record job vanished");
+                ActionError::internal()
+            })?;
+        match job.status.as_str() {
+            "succeeded" => return Ok(()),
+            "failed" | "dead" | "cancelled" => {
+                let detail = job.last_error.as_deref().unwrap_or("no error was recorded");
+                tracing::warn!(%job_id, status = %job.status, detail, "walkthrough: the record step failed");
+                return Err(ActionError::new(
+                    502,
+                    "walkthrough-record-failed",
+                    format!(
+                        "record: job {job_id} ended {} without a result: {detail}",
+                        job.status
+                    ),
+                ));
+            }
+            _ => {}
+        }
+
+        if let Some(otp) = &plan.otp
+            && let Some(run) = store::runner::latest(pool, ctx.tenant, job_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, %job_id, "walkthrough: read the record attempt");
+                    ActionError::internal()
+                })?
+        {
+            let awaiting =
+                run.progress.get("capability").and_then(Value::as_str) == Some("awaiting_otp");
+            if awaiting && sealed != Some(run.attempt) {
+                // The gate is opened once per attempt: a re-poll of the same pause must not open
+                // a second question.
+                let approval = match gate {
+                    Some((attempt, id)) if attempt == run.attempt => id,
+                    _ => {
+                        let id = open_otp_gate(pool, ctx, otp, job_id).await?;
+                        gate = Some((run.attempt, id));
+                        id
+                    }
+                };
+                match poll_otp_gate(pool, ctx, approval).await? {
+                    OtpDecision::Pending => {}
+                    OtpDecision::Approved(code) => {
+                        seal_otp_answer(pool, ctx, &run, &code).await?;
+                        sealed = Some(run.attempt);
+                    }
+                    OtpDecision::Rejected => {
+                        tracing::warn!(%job_id, "walkthrough: the one-time-code gate was rejected");
+                        return Err(ActionError::new(
+                            409,
+                            "walkthrough-otp-refused",
+                            format!("otp: job {job_id}: the one-time-code gate was rejected"),
+                        ));
+                    }
+                    OtpDecision::Expired => {
+                        tracing::warn!(%job_id, "walkthrough: the one-time-code gate expired");
+                        return Err(ActionError::new(
+                            504,
+                            "walkthrough-otp-expired",
+                            format!(
+                                "otp: job {job_id}: no one-time code was answered before the gate \
+                                 expired"
+                            ),
+                        ));
+                    }
+                }
+            }
+        }
+
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(step_timeout("record", job_id));
+        }
+        tokio::time::sleep(Duration::from_millis(POLL_INTERVAL_MS).min(left)).await;
+        if Instant::now() >= deadline {
+            return Err(step_timeout("record", job_id));
+        }
+    }
+}
+
+/// Open the approval gate a paused one-time-code challenge asks for. The description names the
+/// site host and the job, never the username, the password or the code.
+async fn open_otp_gate(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    otp: &OtpGate,
+    job_id: Uuid,
+) -> Result<Uuid, ActionError> {
+    let expires = chrono::Utc::now() + chrono::Duration::milliseconds(otp.wait_ms as i64);
+    let mut input = serde_json::Map::new();
+    if let Some(project_id) = otp.parent.project_id {
+        input.insert("project_id".to_owned(), json!(project_id));
+    }
+    if let Some(card_id) = otp.parent.card_id {
+        input.insert("card_id".to_owned(), json!(card_id));
+    }
+    input.insert("gate".to_owned(), json!(OTP_GATE));
+    input.insert("kind".to_owned(), json!("otp"));
+    input.insert(
+        "description".to_owned(),
+        json!(format!(
+            "Enter the one-time code for {} to continue the walkthrough (record job {job_id}). \
+             The code is the answer to the site's two-factor challenge.",
+            otp.host
+        )),
+    );
+    // The decision writer refuses an empty note on a `requires_answer` gate, so the code is the
+    // answer and there is no second channel it could drift from.
+    input.insert("requires_answer".to_owned(), json!(true));
+    input.insert("expires_at".to_owned(), json!(expires.to_rfc3339()));
+    let output = invoke_step(pool, ctx, "otp", "approvals.request", Value::Object(input)).await?;
+    output
+        .get("id")
+        .and_then(Value::as_str)
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .ok_or_else(|| {
+            tracing::error!(%job_id, "walkthrough: the approval gate named no id");
+            ActionError::internal()
+        })
+}
+
+/// One read of the gate. A rejection or expiry is the caller's typed failure; the answer note is
+/// returned unchanged and must never be logged.
+async fn poll_otp_gate(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    approval_id: Uuid,
+) -> Result<OtpDecision, ActionError> {
+    let mut tx = store::begin_scoped(pool, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %approval_id, "walkthrough: scope the gate read");
+            ActionError::internal()
+        })?;
+    let record = store::approval::get_approval_tx(&mut tx, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %approval_id, "walkthrough: read the one-time-code gate");
+            ActionError::internal()
+        })?;
+    let decision = match record {
+        None => {
+            tracing::error!(%approval_id, "walkthrough: the one-time-code gate vanished");
+            let _ = tx.rollback().await;
+            return Err(ActionError::internal());
+        }
+        Some(record) => match record.approval.status.as_str() {
+            "pending" => {
+                let expired = record
+                    .approval
+                    .expires_at
+                    .is_some_and(|expires| expires <= chrono::Utc::now());
+                if expired {
+                    OtpDecision::Expired
+                } else {
+                    OtpDecision::Pending
+                }
+            }
+            "approved" => {
+                let decisions = store::approval::list_decisions_for_approvals_tx(
+                    &mut tx,
+                    ctx.tenant,
+                    &[approval_id],
+                )
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, %approval_id, "walkthrough: read the gate's answer");
+                    ActionError::internal()
+                })?;
+                let note = decisions
+                    .iter()
+                    .find(|decision| decision.decision == "approve")
+                    .map(|decision| decision.note.clone())
+                    .unwrap_or_default();
+                OtpDecision::Approved(note)
+            }
+            "rejected" => OtpDecision::Rejected,
+            "expired" | "voided" => OtpDecision::Expired,
+            other => {
+                tracing::error!(status = other, %approval_id, "walkthrough: unknown gate status");
+                let _ = tx.rollback().await;
+                return Err(ActionError::internal());
+            }
+        },
+    };
+    let _ = tx.rollback().await;
+    Ok(decision)
+}
+
+/// Seal the person's answer under the secret name the record job declared. The pod's late fetch
+/// is the same serve-and-delete byte route the session and login ride.
+async fn seal_otp_answer(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    run: &store::runner::Run,
+    code: &str,
+) -> Result<(), ActionError> {
+    let code = code.trim();
+    if code.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "walkthrough-otp-refused",
+            "otp: the gate was approved without a code",
+        ));
+    }
+    let name = run
+        .instruction
+        .get("params")
+        .and_then(|params| params.get("otp_secret"))
+        .and_then(Value::as_str)
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| {
+            tracing::error!(job_id = %run.job_id, "walkthrough: the record attempt declares no otp_secret");
+            ActionError::internal()
+        })?;
+    // The executor's strict document shape; the code itself is never logged.
+    let document = json!({ "code": code }).to_string();
+    let mut tx = store::begin_scoped(pool, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, job_id = %run.job_id, "walkthrough: scope the answer write");
+            ActionError::internal()
+        })?;
+    match store::secret::create_secret_tx(
+        &mut tx,
+        ctx.tenant,
+        name,
+        document.as_bytes(),
+        JOB_SECRET_SCOPE,
+    )
+    .await
+    {
+        Ok(_) => tx.commit().await.map_err(|error| {
+            tracing::error!(%error, job_id = %run.job_id, "walkthrough: commit the answer");
+            ActionError::internal()
+        })?,
+        // A retry after a crash may find the answer already sealed; the pod reads it once and the
+        // name is the job's own, so this is the same transfer, not a second one.
+        Err(store::secret::SecretError::NameTaken(_)) => {
+            let _ = tx.rollback().await;
+        }
+        Err(error) => {
+            tracing::error!(%error, job_id = %run.job_id, "walkthrough: seal the one-time code");
+            return Err(ActionError::internal());
+        }
+    }
+    Ok(())
+}
+
 /// Wait for one job to finish, reading the store between sleeps and holding nothing across them.
 ///
 /// A succeeded job returns; a failed, dead or cancelled one is the step's typed failure; the
@@ -1019,27 +1440,45 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    /// The session is write-only in every representation: parsing it must not make it printable,
-    /// and serialising the input back out must not emit it.
+    /// The session and login are write-only in every representation: parsing them must not make
+    /// them printable, and serialising the input back out must not emit them.
     #[test]
     fn the_input_never_prints_or_emits_the_session() {
         let raw = json!({
             "html": "<p>a page</p>",
             "session": {"cookies": [{"name": "sid", "value": "cookie-secret-value"}]},
+            "login": {
+                "url": "https://app.example.test/login",
+                "username": "alice",
+                "password": "login-secret-value",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "#submit",
+                "otp": {"otp_selector": "#code", "wait_ms": 30000},
+            },
+            "gate": {"project_id": Uuid::now_v7()},
             "publish": {"title": "A walkthrough"},
         });
         let input: WalkthroughIn =
             serde_json::from_value(raw.clone()).expect("a valid walkthrough input");
         let printed = format!("{input:?}");
-        assert!(
-            !printed.contains("cookie-secret-value"),
-            "a Debug line printed the session: {printed}"
-        );
+        for secret in ["cookie-secret-value", "login-secret-value", "alice"] {
+            assert!(
+                !printed.contains(secret),
+                "a Debug line printed the credential {secret:?}: {printed}"
+            );
+        }
         assert!(printed.contains("[redacted]"), "{printed}");
         let re_emitted = serde_json::to_string(&input).expect("serialise the input");
-        assert!(
-            !re_emitted.contains("cookie-secret-value") && !re_emitted.contains("\"session\""),
-            "serialising the input emitted the session: {re_emitted}"
-        );
+        for secret in ["cookie-secret-value", "login-secret-value"] {
+            assert!(
+                !re_emitted.contains(secret),
+                "serialising the input emitted the credential {secret:?}: {re_emitted}"
+            );
+        }
+        assert!(!re_emitted.contains("\"session\""), "{re_emitted}");
+        assert!(!re_emitted.contains("\"login\""), "{re_emitted}");
+        // The gate is not a secret; it stays visible so the run names its parent.
+        assert!(re_emitted.contains("\"gate\""), "{re_emitted}");
     }
 }

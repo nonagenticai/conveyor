@@ -4858,6 +4858,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("service_endpoint.test", json!({}), None),
         plain("storyboards.branches", json!({}), None),
         plain("storyboards.diff", json!({}), None),
+        plain("storyboards.export", json!({}), None),
         plain("storyboards.fork", json!({}), None),
         plain("storyboards.merge", json!({}), None),
         plain("strategic_themes.create", json!({}), None),

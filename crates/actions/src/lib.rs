@@ -163,6 +163,13 @@ pub mod spine;
 // #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.
 pub mod storyboard;
 pub mod storyboard_branches;
+// conveyor#2188: `storyboards.export` — one board rendered as CSV, EDL, FCPXML or PDF. The PDF
+// renderer is its own module so the layout can evolve without touching the format contracts.
+pub mod storyboard_export;
+// Public (doc-hidden) so the integration test that binds SBE.1.3 can assert the page layer the
+// PDF is converted from: a PDF carries glyph outlines, so its content cannot be asserted.
+#[doc(hidden)]
+pub mod storyboard_export_pdf;
 // T13 (SPEC_V2 §11.10): the job object-storage adapter — tenant-prefixed, hashed, capped.
 pub mod storage;
 pub mod storage_actions;

@@ -2732,6 +2732,7 @@ dependencies = [
  "tokio-stream",
  "tower",
  "tracing",
+ "url",
  "utoipa",
  "uuid",
 ]
@@ -2993,6 +2994,7 @@ dependencies = [
  "tower",
  "tracing",
  "tracing-subscriber",
+ "url",
  "uuid",
 ]
 

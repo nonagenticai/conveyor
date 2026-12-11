@@ -69,6 +69,7 @@ thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 utoipa = { workspace = true }
+url = "2"
 uuid = { workspace = true }
 # The eval export writes a gzip JSONL bundle (S19 Part C step 15); the same crate the parity
 # gate's banked-log reader uses.
