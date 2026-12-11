@@ -79,7 +79,9 @@ lookup (the key is uppercased; underscores, never hyphens).
 | `tts` | speech synthesis | yes | `https://api.nonagentic.ai/tts/` |
 | `asr` | transcription | yes | `https://api.nonagentic.ai/asr/` |
 | `image_gen` | image generation | yes | `https://api.nonagentic.ai/image-gen/` |
-| `video_gen` | video generation | yes | none — the tenant registers an external provider endpoint |
+| `video_gen` | video generation | yes | none — the tenant registers an external provider endpoint; the closed settings carry its dialect (Kling, Runway, Veo, Sora, Seedance) and model (CR-M5T-009) |
+| `vlm` | vision/language model | yes | none verified — the gateway catch-all 401 and `/vlm/health` 404 were measured; the tenant row is the only destination (CR-M5T-009) |
+| `ocr` | OCR | yes | none verified — `/ocr/health` 404 was measured; the tenant row is the only destination (CR-M5T-009) |
 | `laya` | agent/workflow service | yes | `https://api.nonagentic.ai/laya/` |
 | `webscraper` | URL capture, crawl, screenshots | no (deployment-only) | — |
 | `media_discovery` | stock/asset search | no | — |
@@ -90,6 +92,8 @@ lookup (the key is uppercased; underscores, never hyphens).
 | `ops` | internal operator surface | not a destination | — |
 
 The legacy alias `llm` normalises to `inference` at every boundary (store, action input, web).
+The registrable set is **eight** services: `inference`, `tts`, `asr`, `image_gen`, `video_gen`,
+`vlm`, `ocr`, `laya` (CR-M5T-009 adds `vlm` and `ocr`).
 
 **Destination resolution**, highest precedence first:
 
