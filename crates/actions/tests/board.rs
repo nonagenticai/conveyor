@@ -201,7 +201,7 @@ async fn flow_wip_excludes_coach_cards() {
         .await
         .expect("scoped tx");
     conveyor_store::card::insert_card_tx(
-        &mut *card_tx,
+        &mut card_tx,
         seeded.tenant,
         &conveyor_store::card::NewCard::new(
             active_uuid,
