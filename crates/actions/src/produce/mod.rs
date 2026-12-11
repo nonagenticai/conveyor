@@ -35,6 +35,7 @@ mod deliver;
 mod qc;
 mod redesign;
 mod run;
+pub use run::stage_action_unknown;
 mod script;
 mod still;
 mod storyboard;

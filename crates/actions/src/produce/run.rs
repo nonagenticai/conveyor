@@ -41,7 +41,7 @@ use conveyor_domain::process::ActionFacts;
 use conveyor_produce::{define, manifest};
 use conveyor_store as store;
 use conveyor_store::workflow::WorkflowStoreError;
-use conveyor_workflow::definition::{PublishFacts, validate_publish};
+use conveyor_workflow::definition::{PublishError, PublishFacts, validate_publish};
 
 use crate::control::RunOut;
 use crate::invoke::{ActionError, HandlerCtx};
@@ -72,6 +72,19 @@ pub struct RunIn {
     /// needs one; a key naming no phase is refused.
     #[serde(default)]
     pub phases: BTreeMap<String, Value>,
+}
+
+/// The typed refusal for a stage that names an action this build does not register.
+///
+/// Both the manifest-load path (a blueprint phase naming an unknown action) and the publish
+/// path (`PublishError::UnknownAction`) build this one refusal, so the stage and the action are
+/// named identically whichever check catches it — and before any run exists to dispatch.
+pub fn stage_action_unknown(node: &str, action: &str) -> ActionError {
+    invalid(
+        "definition",
+        "produce.stage_action_unknown",
+        format!("stage {node:?} names action {action:?}, which this build does not register"),
+    )
 }
 
 /// Compile one blueprint into a published workflow and start a run from it.
@@ -115,14 +128,7 @@ async fn produce_run(
         .iter()
         .find(|row| row.blueprint == blueprint.key)
     {
-        return Err(invalid(
-            "blueprint",
-            "produce.phase_unresolved",
-            format!(
-                "blueprint {:?} phase {:?} names action {:?}, which this build does not register",
-                row.blueprint, row.phase, row.action
-            ),
-        ));
+        return Err(stage_action_unknown(&row.phase, &row.action));
     }
 
     let definition = define::build(blueprint, &input.phases).map_err(define_error)?;
@@ -180,12 +186,13 @@ async fn produce_run(
             gates: &gates,
         },
     )
-    .map_err(|error| {
-        invalid(
+    .map_err(|error| match error {
+        PublishError::UnknownAction { node, action } => stage_action_unknown(&node, &action),
+        other => invalid(
             "definition",
             "produce.definition_invalid",
-            format!("the compiled blueprint is not a publishable workflow: {error}"),
-        )
+            format!("the compiled blueprint is not a publishable workflow: {other}"),
+        ),
     })?;
 
     let key = format!("produce.{}", blueprint.key);
