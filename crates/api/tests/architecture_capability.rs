@@ -32,6 +32,72 @@ const SKILLS: [&str; 7] = [
     "legal",
 ];
 
+/// The 2026-11-25 acceptance record: the 36 rows `seed_standard_tx` writes, as
+/// `(key, artifact_kind, phase_code, plateau, mandatory)`. Kept here so the test compares the
+/// served standard against the record rather than against itself.
+const PACK: [(&str, &str, &str, &str, bool); 36] = [
+    (
+        "principles_catalog",
+        "principles_catalog",
+        "preliminary",
+        "psa",
+        true,
+    ),
+    (
+        "principle_derivation",
+        "diagram",
+        "preliminary",
+        "psa",
+        true,
+    ),
+    (
+        "principle_realization",
+        "diagram",
+        "preliminary",
+        "psa",
+        true,
+    ),
+    ("stakeholder_map", "matrix", "a", "psa", true),
+    ("driver_goal_objective", "catalog", "a", "psa", true),
+    ("requirements_catalog", "catalog", "a", "psa", true),
+    ("solution_concept", "diagram", "a", "psa", true),
+    ("business_capability_map", "diagram", "b", "hld", true),
+    ("data_entity_catalog", "catalog", "c", "hld", true),
+    ("technology_standards", "catalog", "d", "hld", true),
+    ("gap_analysis", "matrix", "e", "hld", true),
+    ("candidate_solutions", "catalog", "e", "hld", true),
+    ("project_context_diagram", "diagram", "e", "hld", true),
+    ("benefits_diagram", "diagram", "e", "hld", true),
+    ("implementation_migration_plan", "catalog", "f", "hld", true),
+    ("compliance_review", "catalog", "g", "hld", true),
+    ("architecture_change_request", "catalog", "h", "hld", true),
+    ("architecture_requirement", "catalog", "h", "hld", true),
+    ("data_entity_business_function", "matrix", "c", "hld", false),
+    ("application_data", "matrix", "c", "hld", false),
+    ("conceptual_data", "diagram", "c", "hld", false),
+    ("logical_data", "diagram", "c", "hld", false),
+    ("data_dissemination", "diagram", "c", "hld", false),
+    ("application_portfolio", "catalog", "c", "hld", false),
+    ("interface_catalog", "catalog", "c", "hld", false),
+    ("application_organization", "matrix", "c", "hld", false),
+    ("role_application", "matrix", "c", "hld", false),
+    ("application_function", "matrix", "c", "hld", false),
+    ("application_interaction", "matrix", "c", "hld", false),
+    ("application_communication", "diagram", "c", "hld", false),
+    ("application_use_case", "diagram", "c", "hld", false),
+    (
+        "process_application_realization",
+        "diagram",
+        "c",
+        "hld",
+        false,
+    ),
+    ("application_migration", "diagram", "c", "hld", false),
+    ("software_distribution", "diagram", "c", "hld", false),
+    ("business_use_case", "diagram", "b", "hld", false),
+    ("process_flow", "diagram", "b", "hld", false),
+];
+
 #[tokio::test]
 async fn the_profile_names_the_mandatory_set() {
     let f = arch::fixture().await;
@@ -463,5 +529,54 @@ async fn profile_adoption_refuses_an_unknown_board_decision() {
     assert_eq!(
         refused["type"], "architecture_profile_decision_required",
         "{refused}"
+    );
+}
+
+// @verify=ART.4 — applying the content pack regenerates the 2026-11-25 acceptance record
+// exactly; a second application is a no-op, so the record is derived from the pack.
+#[tokio::test]
+async fn the_2026_11_25_acceptance_record_is_regenerated() {
+    let f = arch::fixture().await;
+    arch::seed_standard(&f).await;
+    let first = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let mut served: Vec<(String, String, String, String, bool)> = first["standard"]
+        .as_array()
+        .expect("the standard")
+        .iter()
+        .map(|row| {
+            (
+                row["key"].as_str().expect("a key").to_owned(),
+                row["artifact_kind"].as_str().expect("a kind").to_owned(),
+                row["phase_code"].as_str().expect("a phase").to_owned(),
+                row["plateau"].as_str().expect("a plateau").to_owned(),
+                row["mandatory"].as_bool().expect("a mandatory flag"),
+            )
+        })
+        .collect();
+    served.sort();
+    let mut record: Vec<(String, String, String, String, bool)> = PACK
+        .iter()
+        .map(|(key, kind, phase, plateau, mandatory)| {
+            (
+                (*key).to_owned(),
+                (*kind).to_owned(),
+                (*phase).to_owned(),
+                (*plateau).to_owned(),
+                *mandatory,
+            )
+        })
+        .collect();
+    record.sort();
+    assert_eq!(
+        served, record,
+        "the served pack differs from the acceptance record"
+    );
+
+    // The record regenerates: re-applying the pack inserts nothing and changes nothing.
+    arch::seed_standard(&f).await;
+    let second = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    assert_eq!(
+        second["standard"], first["standard"],
+        "a second application changed the record"
     );
 }
