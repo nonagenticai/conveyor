@@ -151,7 +151,21 @@ class Claims(unittest.TestCase):
         record = json.loads((ROOT / "docs" / "design" / "data" / "coverage.json").read_text(encoding="utf-8"))
         for screen in record["screens"]:
             if screen.get("status") == "live":
-                self.assertEqual(screen.get("proof"), "PROVEN", f"{screen['key']} is live without proof")
+                # A live screen is proven by a PROVEN design-pack probe or by its production
+                # contract (route + action-wired module + route-tested spec in apps/web).
+                proof = screen.get("proof")
+                self.assertIn(proof, {"PROVEN", "REAL-APP"}, f"{screen['key']} is live without proof")
+                if proof == "REAL-APP":
+                    evidence = screen.get("evidence") or []
+                    self.assertIn("apps/web/src/app.rs", evidence, f"{screen['key']} has no route")
+                    self.assertTrue(
+                        any(path.startswith("apps/web/src/screens/") for path in evidence),
+                        f"{screen['key']} has no screen module",
+                    )
+                    self.assertTrue(
+                        any(path.startswith("apps/web/e2e/") and path.endswith(".spec.ts") for path in evidence),
+                        f"{screen['key']} has no Playwright spec",
+                    )
         for project in record["projects"]:
             if project.get("status") == "built":
                 self.assertEqual(project.get("proof"), "PROVEN", f"{project['key']} is built without proof")
@@ -160,7 +174,7 @@ class Claims(unittest.TestCase):
     def test_the_gate_refuses_a_hand_typed_live(self) -> None:
         result = run("node", "docs/design/scripts/check-coverage.cjs", "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("6/6", result.stdout)
+        self.assertIn("7/7", result.stdout)
 
     # @verify=CLAIM.5
     def test_every_served_operation_is_invoked_and_classed(self) -> None:
