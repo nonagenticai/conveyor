@@ -2,8 +2,9 @@
 
 Measured 2026-12-11 (UTC) against the live `nonagentic` record through the sanctioned recorder
 transport (`scripts/programme-record.py` → pod `conveyor admin action invoke`). Code under test:
-`scripts/model-artefacts.py` at branch `issue/2011-destructive-view-gate`, behaviour commit
-`9f0978aeba` (the receipt and its test assertions are committed on the same branch).
+`scripts/model-artefacts.py` at branch `issue/2011-destructive-view-gate`, at the head that carries
+this receipt; the refusal message and the journal seam are asserted by
+`python3 -I scripts/model-artefacts.py --self-test` in the same commit.
 
 ## Why the refusal, not the approved rebuild, is the live half
 
@@ -33,9 +34,9 @@ Exit `1`. Output (abridged to the refusal; the three earlier models reported `SK
 ```
 FAIL: c_hld.archimate.json: view 'view-app-communication' exists with a different placement;
 rebuilding a placed view is destructive. Open `approvals.request` for gate model_views.delete with
-action "model_views.delete" and input {"id": '01a26142-f392-76b9-b230-2f7423016ea2'}, have the
+action "model_views.delete" and input {"id": "01a26142-f392-76b9-b230-2f7423016ea2"}, have the
 designated approver decide it (the `conveyor-gate-approval` skill), then re-run --apply
---approval-id <id>. Nothing was changed.
+--approval-id <id>. The placed view was not changed.
 ```
 
 ## The live record was not changed

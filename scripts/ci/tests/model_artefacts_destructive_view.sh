@@ -27,5 +27,7 @@ receipt=docs/evidence/2026-12-11-destructive-view-gate.md
 [ -f "$receipt" ]
 grep -qF 'model_views.delete' "$receipt"
 grep -qF 'approval' "$receipt"
+grep -qF '01a26142-f392-76b9-b230-2f7423016ea2' "$receipt"
+grep -qF 'unchanged' "$receipt"
 
 echo "ok: a placed-view rebuild refuses without an approval, deletes with one, and the receipt exists"

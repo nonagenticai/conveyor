@@ -1288,12 +1288,13 @@ def resume_partial_view(live: Live, model: dict, model_id: str, view: dict, curr
 
 def _destructive_view_refusal(model: dict, key: str, current: dict) -> Refusal:
     """The gate: rebuilding a placed view from a different source is a destructive action."""
+    approval_input = json.dumps({"id": str(current["id"])})
     return Refusal(
         f"{model['_path'].name}: view {key!r} exists with a different placement; rebuilding a "
         f"placed view is destructive. Open `approvals.request` for gate model_views.delete with "
-        f"action \"model_views.delete\" and input {{\"id\": {current['id']!r}}}, have the "
-        f"designated approver decide it (the `conveyor-gate-approval` skill), then re-run "
-        f"--apply --approval-id <id>. Nothing was changed.")
+        f"action \"model_views.delete\" and input {approval_input}, have the designated approver "
+        f"decide it (the `conveyor-gate-approval` skill), then re-run --apply --approval-id "
+        f"<id>. The placed view was not changed.")
 
 
 def rebuild_view(live: Live, model: dict, model_id: str, view: dict, current: dict,
@@ -3509,7 +3510,8 @@ def self_test() -> int:
             sync_views(fake, partial_model, "model-1", element_ids, relationship_ids,
                        fake.loaded)
         except Refusal as refusal:
-            for phrase in ("approvals.request", "model_views.delete", "--approval-id"):
+            for phrase in ("approvals.request", "model_views.delete", "--approval-id",
+                           '"id": "view-1"'):
                 if phrase not in str(refusal):
                     print(f"FAIL: the {case} refusal omits {phrase!r}: {refusal}",
                           file=sys.stderr)
@@ -3622,6 +3624,30 @@ def self_test() -> int:
         print(f"FAIL: journal_row did not carry the approval: {approved_row} {plain_row}",
               file=sys.stderr)
         return 1
+    # The seam: Live.write carries the approval into the journal row it appends (the stub
+    # replaces the recorder, so nothing leaves the process).
+    module = sys.modules[__name__]
+    original_evidence, original_record = module.EVIDENCE_ROOT, module.record
+    try:
+        with tempfile.TemporaryDirectory(dir=ROOT) as evidence_dir:
+            module.EVIDENCE_ROOT = Path(evidence_dir)
+
+            def stub_record(action, payload, **kwargs):
+                return {"write": {"id": "written-1"}}
+
+            module.record = stub_record
+            seam = Live("seam")
+            seam.write("model_views.delete", {"id": "view-1"}, key="seam-v1",
+                       header="# delete view-1\n", approval_id="approval-1")
+            rows = [json.loads(line) for line in
+                    seam.journal_path.read_text(encoding="utf-8").splitlines()]
+            if (not rows or rows[-1].get("approval_id") != "approval-1"
+                    or rows[-1].get("action") != "model_views.delete"):
+                print(f"FAIL: Live.write did not carry the approval into the journal: {rows}",
+                      file=sys.stderr)
+                return 1
+    finally:
+        module.EVIDENCE_ROOT, module.record = original_evidence, original_record
     print("  self-test: VIEWGATE.1/VIEWGATE.2 a placed-view rebuild refuses without an "
           "approval and deletes with one")
 
