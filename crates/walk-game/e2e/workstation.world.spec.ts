@@ -645,6 +645,18 @@ test("@verify=G1970.P2.1 a player sits at a station and takes its role", async (
       timeout: t(20_000),
     })
     .toBeUndefined();
+
+  // Standing gives the walk back — the Gherkin's last clause: the keys that were held for the
+  // whole sit move the player again once the seat is released.
+  const standing = (await inspect(page, "state")).avatar;
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(700);
+  await page.keyboard.up("KeyW");
+  const walked = (await inspect(page, "state")).avatar;
+  expect(
+    Math.abs(walked[0] - standing[0]) + Math.abs(walked[1] - standing[1]),
+    "standing restores walking",
+  ).toBeGreaterThan(0.05);
 });
 
 test("@verify=G1970.P2.2 a zone chip filters the floor view", async ({ page }) => {
