@@ -429,7 +429,7 @@ impl Plan {
                     )
                 })?;
             let url = login.get("url").and_then(Value::as_str).unwrap_or_default();
-            let host = reqwest::Url::parse(url)
+            let host = url::Url::parse(url)
                 .ok()
                 .and_then(|url| url.host_str().map(str::to_owned))
                 .filter(|host| !host.is_empty())

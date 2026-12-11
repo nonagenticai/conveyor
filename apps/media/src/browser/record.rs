@@ -703,7 +703,7 @@ fn page_source(
 /// is refused wherever it appears: the credential belongs in the sealed login document, not in a
 /// string the job payload, a log line or a document can carry.
 fn network_target(url: &str, allow_private_network: bool) -> Result<(), CapabilityError> {
-    let parsed = reqwest::Url::parse(url)
+    let parsed = url::Url::parse(url)
         .map_err(|error| CapabilityError::Invalid(format!("url is not a URL: {error}")))?;
     if !parsed.username().is_empty() || parsed.password().is_some() {
         return Err(refuse(
