@@ -615,4 +615,5 @@ if [ "$failed" -ne 0 ]; then
   echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
   exit 1
 fi
+bash scripts/ci/gate-stamp.sh
 echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"
