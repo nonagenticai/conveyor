@@ -12,9 +12,11 @@
 //! deterministic frame (`world::character::drive_avatar`). The drop sinks the rig's straight
 //! legs below the slab; the opaque floor hides them from the boom camera's eye level.
 
+use bevy_ecs::component::Component;
 use bevy_ecs::resource::Resource;
 use bevy_math::Vec2;
 
+use super::building::Building;
 use super::collision::{COLLEAGUE_RADIUS, CollisionMap};
 use super::simulation::{WallClock, WorkCycle};
 
@@ -344,6 +346,61 @@ pub fn seat_offer(
 /// a world — and now natively, in the suite that actually runs (#2147).
 pub fn stand_offered(phase: PlayerSeatPhase) -> bool {
     phase == PlayerSeatPhase::Seated
+}
+
+/// The seat control's take key. The e2e spec clicks and reads by these and by nothing else: the
+/// seat's whole surface is keyed, never positioned.
+pub const SEAT_TAKE_KEY: &str = "world.seat.take";
+/// The seat control's stand key, offered only while the player occupies the chair.
+pub const SEAT_STAND_KEY: &str = "world.seat.stand";
+/// The keyed line that names the role the player has taken, live only while they occupy it.
+pub const SEAT_ROLE_KEY: &str = "world.seat.role";
+
+/// Which control family the seat layer is wearing. The wasm layer rebuilds the layer when
+/// this changes; the decision of WHICH family is made here, natively, so it is tested.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Component)]
+pub enum SeatFamily {
+    /// The take button, within reach of a station that carries a role.
+    Take,
+    /// The stand button and the role line, while the player occupies the chair.
+    Seated,
+}
+
+/// The seat control's family decision, pure: seated -> Seated; walking with an offer in
+/// reach -> Take; otherwise no control. Mirrors the wasm shell's branch so the shell only
+/// spawns/culls and the decision is tested here.
+pub fn seat_family(seat: &PlayerSeat, offer: Option<(Vec2, String, String)>) -> Option<SeatFamily> {
+    if seat.seated() {
+        Some(SeatFamily::Seated)
+    } else if seat.walks() && offer.is_some() {
+        Some(SeatFamily::Take)
+    } else {
+        None
+    }
+}
+
+/// The stations the seat control may offer on one floor, as (chair, room, role): a station
+/// whose room carries a role on the building's own data. Pure — the wasm shell hands over the
+/// station bodies' (x, z, room) and this decides which offer a seat. A room with no role
+/// offers no seat.
+pub fn seatable_stations(
+    building: &Building,
+    level: u32,
+    stations: &[(f32, f32, String)],
+) -> Vec<(Vec2, String, String)> {
+    let roles: std::collections::HashMap<&str, &str> = building
+        .rooms_on(level)
+        .into_iter()
+        .map(|room| (room.id.as_str(), room.role.as_str()))
+        .collect();
+    stations
+        .iter()
+        .filter_map(|(x, z, room)| {
+            roles
+                .get(room.as_str())
+                .map(|role| (Vec2::new(*x, *z), room.clone(), role.to_string()))
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -706,5 +763,83 @@ mod tests {
         assert!(!stand_offered(PlayerSeatPhase::Free));
         assert!(!stand_offered(PlayerSeatPhase::Sitting));
         assert!(!stand_offered(PlayerSeatPhase::Standing));
+    }
+
+    /// The seat control's family decision, the one the wasm shell used to make inside a
+    /// `#[cfg(target_family = "wasm")]` branch that the native suite never compiled (#2147).
+    /// Occupying wears the stand family; walking with an offer in reach wears the take family;
+    /// every other phase — including the two transitions, which neither walk nor occupy — wears
+    /// nothing, so the layer is culled rather than left showing a stale control.
+    #[test]
+    fn the_seat_family_follows_the_phase_and_the_offer() {
+        // A fresh offer per call: the decision takes it by value, exactly as the shell's call site
+        // hands over the one the reach computed.
+        let offer = || {
+            Some((
+                Vec2::new(1.0, 0.0),
+                "op9".to_owned(),
+                "Solution design agent".to_owned(),
+            ))
+        };
+
+        let occupying = PlayerSeat {
+            phase: PlayerSeatPhase::Seated,
+            ..PlayerSeat::default()
+        };
+        assert_eq!(seat_family(&occupying, offer()), Some(SeatFamily::Seated));
+        // Occupying wears the stand family even with no offer in reach.
+        assert_eq!(seat_family(&occupying, None), Some(SeatFamily::Seated));
+
+        let walking = PlayerSeat {
+            phase: PlayerSeatPhase::Free,
+            ..PlayerSeat::default()
+        };
+        assert_eq!(seat_family(&walking, offer()), Some(SeatFamily::Take));
+        assert_eq!(seat_family(&walking, None), None);
+
+        // Both transitions are neither walking nor occupying: no control, whatever the offer.
+        for phase in [PlayerSeatPhase::Sitting, PlayerSeatPhase::Standing] {
+            let between = PlayerSeat {
+                phase,
+                ..PlayerSeat::default()
+            };
+            assert_eq!(seat_family(&between, offer()), None);
+            assert_eq!(seat_family(&between, None), None);
+        }
+    }
+
+    /// The floor's own station list decides what the seat control may offer: a station whose room
+    /// carries a role on that floor becomes a seat, and a station whose room sits on another floor
+    /// — or does not exist — offers nothing. Grounded on the embedded building, level 5, where
+    /// `op9` carries `Solution design agent`.
+    #[test]
+    fn only_stations_whose_room_carries_a_role_on_that_floor_are_seatable() {
+        let building = Building::load();
+        let level = 5;
+
+        // A room id that really exists but lives on another floor: not a seat here.
+        let off_floor = building
+            .rooms
+            .iter()
+            .find(|room| room.level != level)
+            .expect("the embedded building carries rooms on more than one floor")
+            .id
+            .clone();
+
+        let stations = vec![
+            (1.5, -2.5, "op9".to_owned()),
+            (3.5, -2.5, off_floor),
+            (5.5, -2.5, "no-such-room".to_owned()),
+        ];
+        assert_eq!(
+            seatable_stations(&building, level, &stations),
+            vec![(
+                Vec2::new(1.5, -2.5),
+                "op9".to_owned(),
+                "Solution design agent".to_owned()
+            )]
+        );
+        // A floor with no such stations offers none, rather than inventing a seat.
+        assert!(seatable_stations(&building, level, &[]).is_empty());
     }
 }
