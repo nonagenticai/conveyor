@@ -129,10 +129,10 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "3 mandatory artefact package(s) open: std-pmp-closure-review-s07:S07, std-pmp-project-brief-s07:S07, std-togaf-architecture-artifact-s07:S07",
+      "detail": "no open standard artefact package for this project",
       "id": "S07-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
@@ -147,7 +147,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S07-charter' did not run; the gate check 'S07-artefact-standard' did not pass",
+      "detail": "the gate check 'S07-charter' did not run",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -164,12 +164,11 @@
     }
   ],
   "failures": [
-    "S07-artefact-standard (P1): 3 mandatory artefact package(s) open: std-pmp-closure-review-s07:S07, std-pmp-project-brief-s07:S07, std-togaf-architecture-artifact-s07:S07",
-    "gate (P0): the gate check 'S07-charter' did not run; the gate check 'S07-artefact-standard' did not pass",
+    "gate (P0): the gate check 'S07-charter' did not run",
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "the relevance eval set beats the agreed baseline \u2014 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan",
-  "generated_at": "2026-12-11T10:49:55.017353+00:00",
+  "generated_at": "2026-12-11T11:51:56.660122+00:00",
   "kind": "snapshot",
   "manifest": "acceptance/programme/S07.toml",
   "name": "Requirements, catalogues, revisions, quality scoring, search",

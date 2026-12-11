@@ -29,17 +29,22 @@ owner decision) or DECISION-REQUIRED. A GATED row is never counted as met.
   re-introduce a second copy, so none is opened.
 
 <!-- probe: RESL.3 -->
-## RESL.3 — the S07 artefact-standard re-run
+## RESL.3 — the S07 artefact-standard re-run (corrected 2026-12-11)
 
-- Status: FAIL (the re-run ran; it does not pass)
-- Command: `python3 -I scripts/verify-project.py --project S07 --snapshot <live design data>
-  --kind snapshot` (snapshot fetched from `https://conveyor.nonagentic.ai/design/data/*.json` and
-  `/design/docs/outputs.js` at the deployed revision)
-- Output: `FAIL S07-artefact-standard — 3 mandatory artefact package(s) open:
-  std-pmp-closure-review-s07:S07, std-pmp-project-brief-s07:S07,
-  std-togaf-architecture-artifact-s07:S07`; the other S07 checks pass except `S07-charter`
-  (a command check, not run in snapshot mode). `S07: red — 18 checks, 3 failures`.
-- Consequence: the S07 artefact standard is open work, not merely a re-run owed.
+- Status: PASS on every snapshot check (17/17); the `S07-charter` command check is not run in
+  snapshot mode, so the `gate` pseudo-check and `closed-on-red` follow from that instrument limit,
+  not from an open package.
+- Command: fetch `https://conveyor.nonagentic.ai/design/data/*.json`, `/design/docs/outputs.js`
+  **and every rendered `output-<id>.html` page**, then
+  `python3 -I scripts/verify-project.py --project S07 --kind snapshot --snapshot <data>`.
+- Output: `PASS S07-artefact-standard — no open standard artefact package for this project`;
+  17/17 snapshot checks pass. `S07: red — 18 checks, 2 failures` are only `gate` (charter did not
+  run) and `closed-on-red` (its consequence). Receipt: `docs/evidence/rework/S07.json` (this
+  commit).
+- Correction: the earlier row reported three open packages from a snapshot that carried
+  `outputs.js` but **not the rendered pages**. `scripts/generate-standards.py:document_headings`
+  reads `outputs_dir/output-<id>.html` and treats an absent page as an absent document, so every
+  package looked open. With the pages present, none is open. The three keys are not open work.
 
 <!-- probe: RESL.4 -->
 ## RESL.4 — the S14 live acceptance
@@ -53,11 +58,10 @@ owner decision) or DECISION-REQUIRED. A GATED row is never counted as met.
   `curl … https://conveyor.nonagentic.ai{/health,/health/ready,/mcp,/api/me,/api/issues,/design/,/design/data/coverage.json}`
   → 200, 200, 401, 401, 401, 200, 200.
 - Command: `python3 -I scripts/acceptance.py --self-test` → `28/28 refusals and readings`, exit 0.
-- andon: GATED — `scripts/ops-live-proof.sh` requires `conveyor-ctl`, which is absent from this
-  host, and its mitigation is a destructive write whose approval is a person's. The fixture was
-  not injected: without the CLI the incident lifecycle could not be opened and the failing pod
-  would linger. Command: `bash scripts/ops-live-proof.sh inject → open → triage → request`, then a
-  human decides, then `wait → mitigate → resolve → assert → cleanup`.
+- andon: GATED on the human mitigation approval only. The `conveyor-ctl` dependency is removed in
+  this lane (see RESL.7): `ctl()` calls the documented operator path
+  (`kubectl -n conveyor exec -i deploy/conveyor -- conveyor admin action invoke …`). The mitigation
+  is a destructive write whose approval is a person's.
 - coexistence: GATED — no second independent system is deployed to read.
 - rollback: GATED — an ops window and a disposable target are required; the rollback must run
   through the deployment repository and GitOps.
@@ -135,7 +139,8 @@ owner decision) or DECISION-REQUIRED. A GATED row is never counted as met.
 
 At `a1c2463f22`: the deployed identity, the native acceptance, the health/auth matrix, the
 acceptance self-test, both upstream reachability probes and the T19 read-back are **measured**.
-The S07 artefact standard **fails** (3 open packages). The andon harness no longer depends on a
-missing CLI, so its only remaining gate is the human mitigation approval. S21 is a licensing act;
-the rest are gated on a sealed token, a second system, an ops window, or an owner decision. No
-GATED row is counted as met; no receipt is invented.
+The S07 artefact standard **passes** on a page-complete snapshot (RESL.3, corrected 2026-12-11):
+the three keys reported earlier were absent rendered pages, not open work. The andon harness no
+longer depends on a missing CLI, so its only remaining gate is the human mitigation approval. S21
+is a licensing act; the rest are gated on a sealed token, a second system, an ops window, or an
+owner decision. No GATED row is counted as met; no receipt is invented.
