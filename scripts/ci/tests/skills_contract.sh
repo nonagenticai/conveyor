@@ -317,6 +317,30 @@ else
   bad "route.5 CLAUDE.md has no table row naming conveyor-ship"
 fi
 
+# route.8 — the commit/push card is the one copy and is reachable (#2242): issue-deliver points
+# at it, the card names its doctor dispatch, and CLAUDE.md indexes the doctor.
+route8_missing=""
+grep -qF 'conveyor-git' .claude/skills/issue-deliver/SKILL.md || route8_missing="$route8_missing issue-deliver:conveyor-git"
+grep -qF 'dispatch conveyor-git-doctor' .claude/skills/conveyor-git/SKILL.md || route8_missing="$route8_missing conveyor-git:doctor-dispatch"
+grep -qE '^\|.*conveyor-git-doctor' CLAUDE.md || route8_missing="$route8_missing CLAUDE.md:doctor-row"
+if [ -z "$route8_missing" ]; then
+  ok "route.8 the git card, its doctor and the pointer are reachable"
+else
+  bad "route.8 missing:$route8_missing"
+fi
+
+# route.8n — removing the pointer reds the checker: a fixture skill named issue-deliver that
+# carries every other required token but not `conveyor-git`.
+mkdir -p "$tmp/r8/.claude/skills/issue-deliver" "$tmp/r8/.claude/agents"
+printf -- '---\nname: issue-deliver\n---\n\nregister review_at 10 min issue-verify conveyor-ship conveyor-lane-handoff\n' \
+  > "$tmp/r8/.claude/skills/issue-deliver/SKILL.md"
+printf '## Roles — load the skill\n\n| work | `issue-deliver` |\n' > "$tmp/r8/CLAUDE.md"
+out="$(run_check "$tmp/r8" 2>&1 || true)"
+case "$out" in
+  *conveyor-git*) ok "route.8n the missing pointer reds the check" ;;
+  *) bad "route.8n (got: $out)" ;;
+esac
+
 # The whole set still passes.
 if python3 scripts/check-skills.py --check >/dev/null; then ok "the real tree passes --check"; else bad "the real tree fails --check"; fi
 if python3 scripts/check-skills.py --self-test >/dev/null; then ok "the self-test matrix passes"; else bad "the self-test matrix"; fi
