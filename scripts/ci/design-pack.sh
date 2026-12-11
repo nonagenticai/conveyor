@@ -49,6 +49,9 @@ DATA=(
   # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
   # self-test above proves the refusal's negative arm.
   "python3 -I scripts/model-artefacts.py --coverage --complete"
+  # #2163: the merged contract states the bound the binary enforces (32), the S15 plan names the
+  # widened caps, and the S18 evidence file carries the measured probe receipts.
+  "bash scripts/ci/tests/ceiling_docs.sh"
   # #1633: P0's standing notation findings are asserted over the committed models (the
   # profile check does not police layer-skipping serving, parallel edges, row layers or the
   # pinned motivation edges of the two principle views), and the two live scenarios assert
