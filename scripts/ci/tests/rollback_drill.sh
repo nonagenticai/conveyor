@@ -13,6 +13,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+# ── main's merged standalone receipts gate (#2094) ──
+( cd "$(git rev-parse --show-toplevel)" && python3 -I scripts/ci/receipts_check.py rollback )
 DECISION="$ROOT/docs/evidence/v4-budget-binding.md"
 RECEIPT="$ROOT/docs/evidence/rel8-rollback-drill.json"
 

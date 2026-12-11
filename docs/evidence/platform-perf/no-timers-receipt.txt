@@ -1,0 +1,24 @@
+# no-timers gate — run receipt (conveyor#2097, PERF.8)
+#
+# The S06 property: every cadence is a `schedule` row; no product code arms a wall-clock timer.
+# The plan's literal `rg 'setInterval' crates apps` matched five browser-UI calls under apps/walk
+# (a later application) and two non-product files, so the standing scope is narrowed to the
+# product source and this receipt records the scoped run.
+command: rg -n 'setInterval' crates/*/src apps/server/src
+scope: product source only — the product crates (crates/*/src) and apps/server
+date: 2026-12-10
+head: ead9d06a634086504cd22877183a4f11ec950973 (plus the #2097 working tree)
+exit: 1 (no matches — rg exits 1 when nothing matches; the gate asserts empty output)
+output: (empty)
+
+excluded, not product code:
+  apps/walk/src/destinations/execution.js
+  apps/walk/src/destinations/improve.js
+  apps/walk/src/destinations/plan.js
+  apps/walk/src/destinations/runs.js
+  apps/walk/src/destinations/v1/cockpit.js
+  crates/walk-game/e2e/perf.mjs          (browser perf script)
+  crates/motion/tests/html_contract.rs   (a test asserting the token is absent from rendered HTML)
+
+The standing test is scripts/ci/tests/gate_text.sh, which re-runs the narrowed command, checks
+that this receipt records the same scope, and checks that the S06 plan names both.

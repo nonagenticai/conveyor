@@ -16,6 +16,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+# ── main's merged standalone receipts gate (#2094) ──
+( cd "$(git rev-parse --show-toplevel)" && python3 -I scripts/ci/receipts_check.py licence )
 PLAN="$ROOT/docs/plans/slices/S21-message-construction.md"
 FINDINGS="$ROOT/docs/evidence/v1-conformance-findings.json"
 MARKER="card_unassigned"
