@@ -1,9 +1,21 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { paneSlugsFrom } from "../src/panes.js";
 
 // The Studio destination (conveyor#1814): the plan gate when no pane action is granted, the
-// nine-pane overview the console's PANES table declares (#2064), the transcript pane's
+// pane overview the console's PANES table declares (#2064), the transcript pane's
 // documents.list read, and the refusal panel. The pane submit forms are the console's; the walk
 // proves the destination and its read.
+
+// The console's table, read at test time: a hand-kept copy here passed when the console dropped
+// a pane (conveyor#2185).
+const CONSOLE_SHELL = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../web/src/screens/studio/shell.rs",
+);
 
 type Json = { output: unknown };
 
@@ -68,21 +80,30 @@ test("without any pane action the studio is the plan gate naming them", async ({
   await expect(page.getByText(/produce\.speech, media\.transcribe/)).toBeVisible();
 });
 
-// @verify=PRB.3.1 conveyor#2064: the walk's Studio lists the panes the console's PANES table
-// declares, so a role granted captions/music/reviews/blueprints reaches them in the game client.
+// @verify=PPG.1.1 conveyor#2185: the walk's Studio lists every pane the console's PANES table
+// declares — read from shell.rs, not a hand-kept subset — so a pane dropped on either side fails.
+// @verify=PPG.1.3 conveyor#2185: the scenario's second Then, the captions pane opens in the walk.
 test("the overview lists every pane the console offers and marks the ungranted ones unavailable", async ({ page }) => {
   await grant(page, ["produce.speech", "media.transcribe", "media.captions", "review.inbox", "produce.blueprints"]);
   await page.goto("/studio");
   const overview = page.getByTestId("studio-overview");
   await expect(overview).toContainText("Voice");
   await expect(overview).toContainText("produce.speech");
-  await expect(page.getByTestId("studio-tab-voice")).toBeVisible();
-  await expect(page.getByTestId("studio-tab-decks")).toContainText("Decks (unavailable)");
-  // The panes the console has carried since #1819/#1820/#1821/#2064 and the walk did not.
-  for (const slug of ["captions", "music", "reviews", "blueprints"]) {
+  // Parity is measured against the console's own table: every slug it declares renders as a tab,
+  // and no extra tab appears. Dropping a pane in shell.rs shortens this set; dropping one in
+  // studio.js leaves a declared slug with no tab — both fail here.
+  const consolePanes = paneSlugsFrom(readFileSync(CONSOLE_SHELL, "utf8"));
+  expect(consolePanes.length).toBeGreaterThanOrEqual(10);
+  for (const slug of consolePanes) {
     await expect(page.getByTestId(`studio-tab-${slug}`)).toBeVisible();
   }
+  await expect(page.getByTestId(/^studio-tab-/)).toHaveCount(consolePanes.length);
+  await expect(page.getByTestId("studio-tab-decks")).toContainText("Decks (unavailable)");
   await expect(page.getByTestId("studio-tab-reviews")).toContainText("Reviews");
+  // The scenario's second Then: the captions pane itself opens in the game client.
+  await page.goto("/studio/captions");
+  await expect(page.getByRole("heading", { name: "Captions", level: 1 })).toBeVisible();
+  await expect(page.getByText(/media.captions/)).toBeVisible();
 });
 
 test("a granted captions pane opens", async ({ page }) => {

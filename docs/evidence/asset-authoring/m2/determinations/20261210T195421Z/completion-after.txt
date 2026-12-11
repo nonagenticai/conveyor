@@ -1,0 +1,12 @@
+coverage complete: 148 typed rows satisfied; 0 null-type and 0 project-less rows named; 54 determinations
+EXIT=0
+
+check M2: ok
+CHECK_EXIT=0
+
+OK     solution_concept
+verify M2: ok
+VERIFY_EXIT=0
+
+coverage: the register matches the record (148 typed, 145 backed)
+COVERAGE_CHECK_EXIT=0
