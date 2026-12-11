@@ -8,6 +8,7 @@
 //! `tts_gateway` and `youtube_upload_service` are **not** here: they are thin, and ADR 0007 §1
 //! hosts thin operations in `apps/server` beside the job ledger they already use.
 
+pub mod ambient;
 pub mod analyze;
 pub mod compile;
 pub mod concat;
