@@ -10,7 +10,8 @@ no CodeQL analysis on the head, or a required context that never reported, is in
   * every context in ruleset `main`'s required set (fetched, never hard-coded) with its latest
     conclusion on the head SHA, ABSENT when no check run carries that name;
   * whether the ruleset's code-scanning tool (CodeQL) is present, pending or missing on the head;
-  * divergence from the base branch (compare status + ahead/behind).
+  * divergence from the base branch (compare status + ahead/behind);
+  * a deleted head ref as a named blocker, with every other section still printed.
 
 Read-only by construction: it never arms, enqueues, dequeues, pushes or comments. It shells out to
 `gh` (GET/GraphQL queries only) so it uses the caller's auth and honours GH_REPO.
@@ -49,6 +50,9 @@ query($owner: String!, $name: String!, $number: Int!) {
 
 PASSING = {"success", "neutral", "skipped"}
 
+# A compare 404 means a ref is gone; `git ls-remote` confirms it is the head, not the base.
+NOT_FOUND_RE = re.compile(r"\b404\b|Not Found", re.IGNORECASE)
+
 # A wait is one bounded check, never a poll loop: the cap is the owner's ten minutes.
 MAX_WAIT_SECONDS = 600
 WAIT_INTERVAL_ENV = "PR_STATE_WAIT_INTERVAL"
@@ -69,6 +73,8 @@ def waits_out(report: dict) -> bool:
     A failed context, a conflict, or an UNMERGEABLE queue entry is terminal: the head must
     change, and waiting on it is the drift this instrument exists to stop.
     """
+    if report.get("head_ref_deleted"):
+        return False
     if report.get("mergeable") == "CONFLICTING":
         return False
     if (report.get("merge_queue") or {}).get("state", "").upper() == "UNMERGEABLE":
@@ -141,6 +147,20 @@ def check_state(run_obj: dict | None) -> str:
     return conclusion.upper() if conclusion else "PENDING"
 
 
+def remote_head_state(branch: str) -> str:
+    """Whether the head ref still exists on origin: 'present' / 'absent' / 'unknown'.
+
+    Best effort and read-only; 'unknown' when git cannot answer (no remote, offline). The compare
+    404 stays the primary signal; this confirms the missing ref is the head, not the base.
+    """
+    if not branch:
+        return "unknown"
+    cp = run(["git", "ls-remote", "--heads", "origin", f"refs/heads/{branch}"], timeout=60)
+    if cp.returncode != 0:
+        return "unknown"
+    return "present" if cp.stdout.strip() else "absent"
+
+
 def ruleset_facts(detail: dict) -> tuple[list[str], list[str], bool]:
     contexts: list[str] = []
     tools: list[str] = []
@@ -201,13 +221,29 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
 
     latest = latest_check_runs(repo, head_sha) if head_sha else {}
 
-    compare = gh_json(["api", f"repos/{repo}/compare/{base_ref}...{view.get('headRefName', '')}"])
-    divergence = {
-        "base": base_ref,
-        "status": compare.get("status"),
-        "ahead_by": compare.get("ahead_by"),
-        "behind_by": compare.get("behind_by"),
-    }
+    head_ref = view.get("headRefName") or ""
+    compare: dict | None = None
+    compare_error: str | None = None
+    try:
+        compare = gh_json(["api", f"repos/{repo}/compare/{base_ref}...{head_ref}"])
+    except GhError as exc:
+        compare_error = str(exc)
+
+    if compare is not None:
+        divergence = {
+            "base": base_ref,
+            "status": compare.get("status"),
+            "ahead_by": compare.get("ahead_by"),
+            "behind_by": compare.get("behind_by"),
+        }
+    else:
+        divergence = {
+            "base": base_ref,
+            "status": "unavailable",
+            "ahead_by": None,
+            "behind_by": None,
+            "error": compare_error,
+        }
 
     auto = view.get("autoMergeRequest")
     report = {
@@ -263,6 +299,17 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
         report["code_scanning"] = {"state": scan_state, "tools": scan_tools, "checks": scan_hits}
 
     blockers: list[str] = []
+    head_ref_deleted = False
+    if compare_error is not None:
+        remote = remote_head_state(head_ref)
+        if remote == "absent" or (remote == "unknown" and NOT_FOUND_RE.search(compare_error)):
+            head_ref_deleted = True
+            blockers.append(
+                f"head ref {head_ref} is deleted (the merge queue cannot build a group; "
+                f"restore it: git push origin {head_sha}:refs/heads/{head_ref})"
+            )
+        else:
+            blockers.append(f"compare {base_ref}...{head_ref} failed: {compare_error}")
     for row in report["required_contexts"]:
         state = row["state"]
         if state == "ABSENT":
@@ -284,7 +331,10 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
             "fixed head, re-enqueue"
         )
     report["blockers"] = blockers
-    if entry:
+    report["head_ref_deleted"] = head_ref_deleted
+    if head_ref_deleted:
+        report["verdict"] = "blocked"
+    elif entry:
         report["verdict"] = "queued"
     elif blockers:
         report["verdict"] = "blocked"
@@ -317,10 +367,16 @@ def render(report: dict) -> str:
     else:
         lines.append("  merge queue: NOT QUEUED (auto-merge armed is not an entry)")
     d = report["divergence"]
-    lines.append(
-        f"  divergence from {d['base']}: {d['status']} "
-        f"(ahead {d['ahead_by']}, behind {d['behind_by']})"
-    )
+    if d.get("status") == "unavailable":
+        lines.append(
+            f"  divergence from {d['base']}: unavailable "
+            f"(compare failed: {d.get('error', 'unknown')})"
+        )
+    else:
+        lines.append(
+            f"  divergence from {d['base']}: {d['status']} "
+            f"(ahead {d['ahead_by']}, behind {d['behind_by']})"
+        )
     rs = report["ruleset"]
     lines.append(
         f"  ruleset {rs['name']} (#{rs['id']}): required contexts ({len(rs['required_contexts'])}), "
