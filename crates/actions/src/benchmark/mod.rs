@@ -474,6 +474,11 @@ pub struct RunStartIn {
     /// Whether the producer is told the failing test id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with_failing_test: Option<bool>,
+    /// The tool-call ceiling one produced case may spend (1–50). The conveyor arm only; absent
+    /// keeps the producer's default (24). Raising `max_iterations` alone cannot lift this bound,
+    /// which is the ceiling a longer agent run hits first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_tool_calls: Option<u32>,
     /// Start this candidate against a baseline (S18 step 3): the run is enqueued for the
     /// improvement job, which records `keep | revert | inconclusive` on the candidate.
     #[serde(default, skip_serializing_if = "Option::is_none")]

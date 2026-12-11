@@ -202,3 +202,126 @@ async fn produce_note_is_persisted() {
     assert_eq!(cases[0].produce_status, "no_attempt");
     assert_eq!(cases[0].produce_note.as_deref(), Some(NOTE));
 }
+
+/// `@verify=S18DEF.1` (#2257): a withheld case is terminal and never holds an in-flight slot.
+///
+/// Measured 2026-12-11, run `01a26383`: a process killed between the terminal record and
+/// `cleanup_session` left four `no_attempt` cases bound to their session Jobs; the driver counted
+/// each as running, so a six-slot run ran at two.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_withheld_case_never_holds_an_in_flight_slot() {
+    use conveyor_store::benchmark::running_cases_tx;
+
+    let db = support::TestDb::fresh().await;
+    let tenant_row: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('bench-slot', 'Bench Slot') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed tenant");
+    let tenant = TenantId::from_uuid(tenant_row).expect("non-nil tenant");
+    let suite: Uuid = sqlx::query_scalar(
+        "INSERT INTO benchmark_suite
+             (tenant_id, slug, dataset, dataset_revision, seed_sha256, image_lock_sha256,
+              swebench_version, parser_version)
+         VALUES ($1, 'verified50', 'SWE-bench/SWE-bench_Verified', 'pinned', 'seed', 'lock',
+                 '5.0.2', '1')
+         RETURNING id",
+    )
+    .bind(tenant_row)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed suite");
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO benchmark_run (tenant_id, suite_id, arm, label)
+         VALUES ($1, $2, 'baseline', 'slot') RETURNING id",
+    )
+    .bind(tenant_row)
+    .bind(suite)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed run");
+    // One terminal-withheld case with a leaked session binding, and one genuinely producing case.
+    sqlx::query(
+        "INSERT INTO benchmark_case
+             (tenant_id, benchmark_run_id, instance_id, produce_status, session_ref)
+         VALUES ($1, $2, 'repo__withheld', 'no_attempt', 'swbs-leaked'),
+                ($1, $2, 'repo__live', 'pending', 'swbs-live')",
+    )
+    .bind(tenant_row)
+    .bind(run)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed cases");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let running = running_cases_tx(&mut tx, tenant, run)
+        .await
+        .expect("read the running cases");
+    tx.commit().await.expect("commit");
+
+    assert_eq!(running.len(), 1, "{running:?}");
+    assert_eq!(running[0].instance_id, "repo__live");
+}
+
+/// `@verify=S18DEF.2` (#2257): the terminal produce write clears the session binding in the same
+/// row, so no kill between the record and the cleanup can leave a phantom in-flight slot.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn recording_a_terminal_outcome_clears_the_session_binding() {
+    let db = support::TestDb::fresh().await;
+    let tenant_row: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('bench-clear', 'Bench Clear') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed tenant");
+    let tenant = TenantId::from_uuid(tenant_row).expect("non-nil tenant");
+    let suite: Uuid = sqlx::query_scalar(
+        "INSERT INTO benchmark_suite
+             (tenant_id, slug, dataset, dataset_revision, seed_sha256, image_lock_sha256,
+              swebench_version, parser_version)
+         VALUES ($1, 'verified50', 'SWE-bench/SWE-bench_Verified', 'pinned', 'seed', 'lock',
+                 '5.0.2', '1')
+         RETURNING id",
+    )
+    .bind(tenant_row)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed suite");
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO benchmark_run (tenant_id, suite_id, arm, label)
+         VALUES ($1, $2, 'baseline', 'clear') RETURNING id",
+    )
+    .bind(tenant_row)
+    .bind(suite)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed run");
+    let case: Uuid = sqlx::query_scalar(
+        "INSERT INTO benchmark_case
+             (tenant_id, benchmark_run_id, instance_id, session_ref)
+         VALUES ($1, $2, 'repo__case', 'swbs-bound') RETURNING id",
+    )
+    .bind(tenant_row)
+    .bind(run)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed case");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let wrote = record_produced_tx(&mut tx, tenant, case, "no_attempt", None, None, "budget")
+        .await
+        .expect("record the produced case");
+    tx.commit().await.expect("commit");
+    assert!(wrote);
+
+    let session: Option<String> = sqlx::query_scalar(
+        "SELECT session_ref FROM benchmark_case WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant_row)
+    .bind(case)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the case");
+    assert_eq!(session, None, "the terminal write must clear the binding");
+}
