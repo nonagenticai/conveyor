@@ -126,6 +126,8 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/studio/edit/:card_id": ("procedures", "M5V", "e2e/studio.spec.ts"),
     "/design/adm": ("governance", "S2", "e2e/procedures-governance/adm.spec.ts"),
     "/documents": ("governance", "S2", "e2e/procedures-governance/documents.spec.ts"),
+    # conveyor#2122 — the cross-project review queue and its decision screen.
+    "/review": ("governance", "T15", "e2e/procedures-governance/artifact-review.spec.ts"),
     "/architecture": ("governance", "S2", "e2e/procedures-governance/architecture.spec.ts"),
     "/design/requirements": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
     "/design/requirements/:id": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),

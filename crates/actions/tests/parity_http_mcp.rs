@@ -4853,6 +4853,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("research.repo_read", json!({}), None),
         plain("research.repo_snapshot", json!({}), None),
         plain("research.web_capture", json!({}), None),
+        plain("review.artifacts", json!({}), None),
         plain("review.reject", json!({}), None),
         plain("review.waive", json!({}), None),
         plain("service_endpoint.test", json!({}), None),

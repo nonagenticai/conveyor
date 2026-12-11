@@ -706,6 +706,7 @@
     "retrieval.query",
     "retros.close",
     "retros.record_findings",
+    "review.artifacts",
     "review.dismiss",
     "review.inbox",
     "review.reject",

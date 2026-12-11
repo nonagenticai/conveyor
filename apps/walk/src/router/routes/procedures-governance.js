@@ -84,6 +84,13 @@ export default [
     load: () => import("../../destinations/documents.js"),
   },
   {
+    walk: "/review",
+    app: "/review",
+    room: "governance",
+    spec: "e2e/procedures-governance/artifact-review.spec.ts",
+    load: () => import("../../destinations/review.js"),
+  },
+  {
     walk: "/architecture",
     app: "/architecture",
     room: "governance",

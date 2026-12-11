@@ -1736,6 +1736,37 @@
       }
     },
     {
+      "path": "/review",
+      "title": "Review",
+      "lede": "Every artefact waiting for a review decision across the tenant's projects: pending-publish documents, delivery manifests, open run reviews and open annotations.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "review.artifacts",
+          "input": {},
+          "title": "Review queue",
+          "columns": [
+            {
+              "label": "Project",
+              "key": "project_name"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Waiting (s)",
+              "key": "age_seconds"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "path": "/measure/usage",
       "title": "Usage",
       "lede": "The tenant's metering and the conveyor's own ledger figure over the last 30 days. Each source reports its own availability; a failed read is never a zero.",

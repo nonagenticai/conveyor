@@ -51,6 +51,12 @@
       "owner": "S2"
     },
     {
+      "path": "/review",
+      "view": "ReviewScreen",
+      "room": "governance",
+      "owner": "T15"
+    },
+    {
       "path": "/knowledge",
       "view": "KnowledgeScreen",
       "room": "knowledge",

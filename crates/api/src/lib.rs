@@ -473,10 +473,11 @@ mod tests {
         // internal `tool_authoring.publish`, net zero.) Main's later lanes add #2030's
         // `service_endpoint.test`, #1953's four, #1802's five and #1976's `decks.animate`,
         // and #1979's seven `blog.*` actions: 857 internal + 37 external = 894. #2188 adds the
-        // internal `storyboards.export` read: 858 internal + 37 external = 895.
+        // internal `storyboards.export` read and #2122 the internal `review.artifacts` read:
+        // 859 internal + 37 external = 896.
         assert_eq!(
             registry.len(),
-            895,
+            896,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

@@ -50,6 +50,7 @@ use crate::screens::project_types::ProjectTypesScreen;
 use crate::screens::prompt_audit::PromptAuditScreen;
 use crate::screens::recipes::RecipesScreen;
 use crate::screens::requirements::{RequirementDetail, RequirementsScreen};
+use crate::screens::review::ReviewScreen;
 use crate::screens::roles::Roles;
 use crate::screens::run_detail::RunDetail;
 use crate::screens::runs::RunQueue;
@@ -267,6 +268,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/studio/:tool") view=StudioScreen/>
                             <Route path=path!("/design/adm") view=ArchitectureScreen/>
                             <Route path=path!("/documents") view=DocumentsScreen/>
+                            <Route path=path!("/review") view=ReviewScreen/>
                             <Route path=path!("/knowledge") view=KnowledgeScreen/>
                             <Route path=path!("/knowledge/sources") view=SourcesScreen/>
                             <Route path=path!("/knowledge/memory") view=MemoryScreen/>
