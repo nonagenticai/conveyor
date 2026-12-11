@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 
 import { expect, test, type Page } from "./fixture";
 
-import { createBoardCard, invoke, isDevAuth } from "./helpers";
+import { createBoardCard, decideAsReviewer, invoke, isDevAuth } from "./helpers";
 
 // conveyor#2122 P3 — the cross-project /review destination: the queue and its kind filter, the
 // empty state, a row opening its document/run artefact and annotations, and the honest
@@ -170,4 +170,182 @@ test("@verify=P17.3.3 a role without the read gets the permission panel", async 
   await expect(permission).toBeVisible();
   await expect(permission).toContainText("review.artifacts");
   await expect(page.getByTestId("review-queue")).toHaveCount(0);
+});
+
+// P17.4.1 — a run review is a decision, not a read. Dismissing records the actor and the reason
+// in `review_item`; an empty reason is refused by the screen before any call reaches the server.
+test("@verify=P17.4.1 dismissing a run review records the actor and the reason; an empty reason never reaches the server", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const fixture = await createBoardCard(request, `Review dismiss ${tag}`);
+  const run = await invoke<{ id: string }>(request, "runs.create", {
+    card_id: fixture.card.id,
+  });
+  await invoke(request, "review.request", { run_id: run.id });
+  const inbox = await invoke<{ items: { id: string; run_id: string }[] }>(
+    request,
+    "review.inbox",
+    {},
+  );
+  const item = inbox.items.find((row) => row.run_id === run.id);
+  expect(item).toBeTruthy();
+
+  await page.goto("/review");
+  const queue = page.getByTestId("review-queue");
+  await expect(queue).toBeVisible();
+  await queue.locator("tr", { hasText: fixture.card.name }).first().click();
+  const reason = page.getByTestId("review-dismiss-reason");
+  await expect(reason).toBeVisible();
+
+  // An empty reason is refused client-side: the click records the notice and posts nothing.
+  const calls: string[] = [];
+  page.on("request", (sent) => {
+    if (sent.url().includes("/review.dismiss/")) calls.push(sent.url());
+  });
+  await page.getByTestId("review-dismiss").click();
+  await expect(page.getByTestId("review-decision-notice")).toContainText(
+    "A reason is required",
+  );
+  expect(calls).toHaveLength(0);
+
+  // A real reason dismisses it and the queue refetches.
+  await reason.fill(`duplicate run ${tag}`);
+  await page.getByTestId("review-dismiss").click();
+  await expect(queue.locator("tr", { hasText: fixture.card.name })).toHaveCount(0);
+
+  // The record keeps the actor and the reason, not only the queue's disappearance.
+  const recorded = execFileSync(
+    "psql",
+    [
+      PG_URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-tAc",
+      `SELECT dismissed_by IS NOT NULL, dismiss_reason FROM review_item WHERE id = '${item!.id}';`,
+    ],
+    { encoding: "utf8" },
+  ).trim();
+  expect(recorded).toContain(`duplicate run ${tag}`);
+  expect(recorded.startsWith("t|")).toBe(true);
+});
+
+// P17.4.2 — the document decision is the server's. A member sees the control (documents:write is
+// in her manifest) but only an admin may publish; the refusal is shown verbatim and the document
+// stays requested. An admin publishes once the row carries its approving decision, and the
+// published transition clears the request.
+test("@verify=P17.4.2 a non-admin publish is refused verbatim and stays requested; an admin publishing clears it", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const project = await invoke<{ id: string }>(request, "projects.create", {
+    title: `Review publish project ${tag}`,
+    project_type_code: "delivery",
+    test_row: true,
+  });
+  const title = `Review publish ${tag}`;
+  const document = await invoke<{ id: string; version: number }>(
+    request,
+    "documents.compose",
+    {
+      title,
+      body: `# ${title}\n\nawaiting the publish decision`,
+      project_id: project.id,
+    },
+  );
+  await invoke(
+    request,
+    "documents.request_publish",
+    { id: document.id },
+    document.version,
+  );
+
+  await page.goto("/review");
+  const queue = page.getByTestId("review-queue");
+  await expect(queue).toBeVisible();
+  await queue.locator("tr", { hasText: title }).first().click();
+  await expect(page.getByTestId("review-publish")).toBeVisible();
+  await page.getByTestId("review-publish").click();
+
+  // The role rule is the server's refusal, verbatim, and the row stays requested.
+  await expect(page.getByTestId("review-decision-notice")).toContainText(
+    "only an admin may publish or unpublish an output",
+  );
+  const stillRequested = await invoke<{ items: { id: string }[] }>(
+    request,
+    "documents.list",
+    { publish_requested: true, limit: 200 },
+  );
+  expect(stillRequested.items.some((row) => row.id === document.id)).toBe(true);
+
+  // The admin half needs a distinct principal, which only the dev seed has.
+  if (!isDevAuth()) return;
+  const gate = await invoke<{ id: string }>(request, "approvals.request", {
+    gate: "documents.publish",
+    kind: "action",
+    target: `document/${document.id}`,
+    description: `publish ${title}`,
+  });
+  await decideAsReviewer(request, "approvals.decide", gate.id);
+
+  await as(page, "reviewer");
+  await page.goto("/review");
+  await expect(queue).toBeVisible();
+  await queue.locator("tr", { hasText: title }).first().click();
+  await page.getByTestId("review-publish").click();
+  await expect(page.getByTestId("review-decision-notice")).toContainText("Published");
+  await expect(queue.locator("tr", { hasText: title })).toHaveCount(0);
+});
+
+// P17.4.3 — an annotation's lifecycle is `open -> applied | dismissed`, and a terminal
+// annotation never changes again. The screen drives the real actions; the second transition is
+// the server's refusal and it is shown verbatim.
+test("@verify=P17.4.3 applying an annotation then deciding it again is refused as terminal", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const fixture = await createBoardCard(request, `Review annotation ${tag}`);
+  const run = await invoke<{ id: string }>(request, "runs.create", {
+    card_id: fixture.card.id,
+  });
+  const stage = execFileSync(
+    "psql",
+    [
+      PG_URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-tAc",
+      `INSERT INTO run_step (tenant_id, run_id, position, action, status, output)
+       SELECT tenant_id, id, 1, 'media.produce_video', 'succeeded', '{}'::jsonb
+         FROM run WHERE id = '${run.id}'
+       RETURNING id;`,
+    ],
+    { encoding: "utf8" },
+  ).trim();
+  const annotationBody = `annotation-${tag}`;
+  await invoke(request, "annotations.create", {
+    run_step_id: stage,
+    body: annotationBody,
+  });
+
+  await page.goto("/review");
+  const queue = page.getByTestId("review-queue");
+  await expect(queue).toBeVisible();
+  await queue.locator("tr", { hasText: fixture.card.name }).first().click();
+  const row = page.getByTestId("review-annotation").filter({ hasText: annotationBody });
+  await expect(row).toBeVisible();
+
+  await row.getByTestId("review-annotation-apply-ref").fill(`edit-${tag}`);
+  await row.getByTestId("review-annotation-apply").click();
+  await expect(row).toContainText("applied");
+
+  // The annotation is terminal now; a second transition is the server's 409, shown verbatim.
+  await row.getByTestId("review-annotation-dismiss-reason").fill("no longer needed");
+  await row.getByTestId("review-annotation-dismiss").click();
+  await expect(page.getByTestId("review-decision-notice")).toContainText(
+    "the annotation is applied; only an open annotation can be dismissed",
+  );
 });

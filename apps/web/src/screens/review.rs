@@ -86,6 +86,9 @@ struct DocumentDetail {
     body: Option<String>,
     #[serde(default)]
     published_at: Option<String>,
+    /// Set while an author's publish request is open; the decision controls appear only then.
+    #[serde(default)]
+    publish_requested_at: Option<String>,
     #[serde(default)]
     version: i64,
     #[serde(default)]
@@ -419,6 +422,13 @@ pub fn ReviewScreen() -> impl IntoView {
                     dash(row.project_id.as_ref()),
                 );
                 let run_link = row.run_id.clone();
+                // The decision state is per open row: the notice is the server's answer, never a
+                // guess, and `busy` stops a second click landing during the call.
+                let is_run_review = row.kind == "run-review";
+                let item_id = row.item_id.clone();
+                let document_id = row.document_id.clone();
+                let notice = RwSignal::new(Option::<String>::None);
+                let busy = RwSignal::new(false);
                 view! {
                     <section class="panel" data-testid="review-detail">
                         <div class="panel-head">
@@ -428,6 +438,9 @@ pub fn ReviewScreen() -> impl IntoView {
                             </div>
                             <button class="btn small" on:click=close>"Close"</button>
                         </div>
+                        {move || notice.get().map(|message| view! {
+                            <p class="notice" role="alert" data-testid="review-decision-notice">{message}</p>
+                        })}
                         {if is_document {
                             view! {
                                 {move || match document_detail.get() {
@@ -438,19 +451,154 @@ pub fn ReviewScreen() -> impl IntoView {
                                     }.into_any(),
                                     Some(Ok(Some(doc))) => {
                                         let meta = format!(
-                                            "{} · {} · {} · v{} · published {} · updated {}",
+                                            "{} · {} · {} · v{} · published {} · request {} · updated {}",
                                             doc.kind,
                                             doc.status,
                                             dash(doc.content_type.as_ref()),
                                             doc.version,
                                             dash(doc.published_at.as_ref()),
+                                            dash(doc.publish_requested_at.as_ref()),
                                             doc.updated_at,
                                         );
+                                        // The document decision, under the server's own rules: a
+                                        // publish and a return are admin transitions (`can_publish`),
+                                        // and a publish needs the row's If-Match version. The control
+                                        // is offered whenever the role's manifest carries the action;
+                                        // a role that is not an admin is offered it too, because the
+                                        // server's refusal is the authority and is shown verbatim.
+                                        let pending = doc.publish_requested_at.is_some();
+                                        let version = doc.version;
+                                        let can_publish_action = ctx.has_action("documents.publish");
+                                        let can_return_action = ctx.has_action("documents.return");
+                                        let id_for_publish = document_id.clone();
+                                        let id_for_return = document_id.clone();
+                                        let note = RwSignal::new(String::new());
+                                        let on_publish = move |_event: web_sys::MouseEvent| {
+                                            if busy.get_untracked() {
+                                                return;
+                                            }
+                                            let Some(id) = id_for_publish.clone() else {
+                                                return;
+                                            };
+                                            busy.set(true);
+                                            notice.set(None);
+                                            leptos::task::spawn_local(async move {
+                                                match ctx
+                                                    .invoke(
+                                                        "documents.publish",
+                                                        json!({ "id": id, "publish": true }),
+                                                        InvokeOptions {
+                                                            if_match: Some(version),
+                                                            ..Default::default()
+                                                        },
+                                                    )
+                                                    .await
+                                                {
+                                                    Ok(_) => {
+                                                        notice.set(Some(
+                                                            "Published. The output is now public.".to_owned(),
+                                                        ));
+                                                        refresh_all.run(());
+                                                    }
+                                                    Err(error) => notice.set(Some(error.to_string())),
+                                                }
+                                                busy.set(false);
+                                            });
+                                        };
+                                        let on_return = move |_event: web_sys::MouseEvent| {
+                                            if busy.get_untracked() {
+                                                return;
+                                            }
+                                            let note_text = note.get_untracked().trim().to_owned();
+                                            if note_text.is_empty() {
+                                                notice.set(Some(
+                                                    "A note is required to return a draft.".to_owned(),
+                                                ));
+                                                return;
+                                            }
+                                            let Some(id) = id_for_return.clone() else {
+                                                return;
+                                            };
+                                            busy.set(true);
+                                            notice.set(None);
+                                            leptos::task::spawn_local(async move {
+                                                match ctx
+                                                    .invoke(
+                                                        "documents.return",
+                                                        json!({ "id": id, "note": note_text }),
+                                                        InvokeOptions {
+                                                            if_match: Some(version),
+                                                            ..Default::default()
+                                                        },
+                                                    )
+                                                    .await
+                                                {
+                                                    Ok(_) => {
+                                                        notice.set(Some(
+                                                            "Returned. The request is closed and the author's note is recorded.".to_owned(),
+                                                        ));
+                                                        refresh_all.run(());
+                                                    }
+                                                    Err(error) => notice.set(Some(error.to_string())),
+                                                }
+                                                busy.set(false);
+                                            });
+                                        };
                                         view! {
                                             <p class="muted mono" data-testid="review-document-meta">{meta}</p>
                                             {doc.body.clone().map(|body| view! {
                                                 <pre class="code" data-testid="review-document-body">{body}</pre>
                                             })}
+                                            {if !pending {
+                                                view! {
+                                                    <p class="muted" data-testid="review-no-publish-request">
+                                                        "No publish request is open on this output, so there is nothing to publish or return."
+                                                    </p>
+                                                }.into_any()
+                                            } else {
+                                                view! {
+                                                    <div class="toolbar" data-testid="review-document-decision">
+                                                        {(!can_publish_action).then(|| view! {
+                                                            <span class="muted" data-testid="review-publish-permission">
+                                                                "documents.publish is not in this role's manifest, so this output cannot be published here."
+                                                            </span>
+                                                        })}
+                                                        {(!can_return_action).then(|| view! {
+                                                            <span class="muted" data-testid="review-return-permission">
+                                                                "documents.return is not in this role's manifest, so this output cannot be returned here."
+                                                            </span>
+                                                        })}
+                                                        {can_publish_action.then(|| view! {
+                                                            <button
+                                                                class="btn small"
+                                                                data-testid="review-publish"
+                                                                disabled=move || busy.get()
+                                                                on:click=on_publish
+                                                            >
+                                                                "Publish"
+                                                            </button>
+                                                        })}
+                                                        {can_return_action.then(|| view! {
+                                                            <input
+                                                                type="text"
+                                                                aria-label="Return note"
+                                                                placeholder="Why is this returned to its author?"
+                                                                data-testid="review-return-note"
+                                                                prop:value=move || note.get()
+                                                                on:input=move |event| note.set(event_target_value(&event))
+                                                            />
+                                                            <button
+                                                                class="btn small"
+                                                                data-testid="review-return"
+                                                                disabled=move || busy.get()
+                                                                on:click=on_return
+                                                            >
+                                                                "Return"
+                                                            </button>
+                                                        })}
+                                                    </div>
+                                                }.into_any()
+                                            }}
                                         }.into_any()
                                     }
                                 }}
@@ -499,12 +647,105 @@ pub fn ReviewScreen() -> impl IntoView {
                                                     <thead>
                                                         <tr>
                                                             <th>"Body"</th><th>"Timecode"</th><th>"State"</th>
-                                                            <th>"Author"</th><th>"Created"</th>
+                                                            <th>"Author"</th><th>"Created"</th><th>"Decision"</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
                                                         {rows.into_iter().map(|annotation| {
                                                             let timecode = timecode_label(annotation.timecode_ms);
+                                                            // `annotations.apply` takes
+                                                            // `{id, resolution_ref}` and
+                                                            // `annotations.dismiss` takes
+                                                            // `{id, reason}`; the lifecycle is
+                                                            // `open -> applied | dismissed` and a
+                                                            // terminal annotation refuses a second
+                                                            // transition. The refusal is shown
+                                                            // verbatim, and the controls stay
+                                                            // present on a terminal row so the
+                                                            // refusal is observable rather than
+                                                            // hidden behind a dead state.
+                                                            let annotation_state = annotation.state.clone();
+                                                            let state_is_open = annotation.state == "open";
+                                                            let can_apply = ctx.has_action("annotations.apply");
+                                                            let can_dismiss = ctx.has_action("annotations.dismiss");
+                                                            let apply_id = annotation.id.clone();
+                                                            let dismiss_id = annotation.id.clone();
+                                                            let resolution = RwSignal::new(String::new());
+                                                            let dismiss_reason = RwSignal::new(String::new());
+                                                            let on_apply = move |_event: web_sys::MouseEvent| {
+                                                                if busy.get_untracked() {
+                                                                    return;
+                                                                }
+                                                                let reference =
+                                                                    resolution.get_untracked().trim().to_owned();
+                                                                if reference.is_empty() {
+                                                                    notice.set(Some(
+                                                                        "A resolution reference is required to apply an annotation."
+                                                                            .to_owned(),
+                                                                    ));
+                                                                    return;
+                                                                }
+                                                                let id = apply_id.clone();
+                                                                busy.set(true);
+                                                                notice.set(None);
+                                                                leptos::task::spawn_local(async move {
+                                                                    match ctx
+                                                                        .invoke(
+                                                                            "annotations.apply",
+                                                                            json!({ "id": id, "resolution_ref": reference }),
+                                                                            InvokeOptions::default(),
+                                                                        )
+                                                                        .await
+                                                                    {
+                                                                        Ok(_) => {
+                                                                            notice.set(Some(
+                                                                                "Applied. The annotation records what resolved it."
+                                                                                    .to_owned(),
+                                                                            ));
+                                                                            refresh_all.run(());
+                                                                        }
+                                                                        Err(error) => notice.set(Some(error.to_string())),
+                                                                    }
+                                                                    busy.set(false);
+                                                                });
+                                                            };
+                                                            let on_dismiss = move |_event: web_sys::MouseEvent| {
+                                                                if busy.get_untracked() {
+                                                                    return;
+                                                                }
+                                                                let reason_text =
+                                                                    dismiss_reason.get_untracked().trim().to_owned();
+                                                                if reason_text.is_empty() {
+                                                                    notice.set(Some(
+                                                                        "A reason is required to dismiss an annotation."
+                                                                            .to_owned(),
+                                                                    ));
+                                                                    return;
+                                                                }
+                                                                let id = dismiss_id.clone();
+                                                                busy.set(true);
+                                                                notice.set(None);
+                                                                leptos::task::spawn_local(async move {
+                                                                    match ctx
+                                                                        .invoke(
+                                                                            "annotations.dismiss",
+                                                                            json!({ "id": id, "reason": reason_text }),
+                                                                            InvokeOptions::default(),
+                                                                        )
+                                                                        .await
+                                                                    {
+                                                                        Ok(_) => {
+                                                                            notice.set(Some(
+                                                                                "Dismissed. The annotation records why it does not apply."
+                                                                                    .to_owned(),
+                                                                            ));
+                                                                            refresh_all.run(());
+                                                                        }
+                                                                        Err(error) => notice.set(Some(error.to_string())),
+                                                                    }
+                                                                    busy.set(false);
+                                                                });
+                                                            };
                                                             view! {
                                                                 <tr data-testid="review-annotation" data-id=annotation.id.clone()>
                                                                     <td>{annotation.body.clone()}</td>
@@ -512,6 +753,61 @@ pub fn ReviewScreen() -> impl IntoView {
                                                                     <td>{annotation.state.clone()}</td>
                                                                     <td class="mono">{annotation.author_id.clone()}</td>
                                                                     <td>{annotation.created_at.clone()}</td>
+                                                                    <td>
+                                                                        <div class="toolbar">
+                                                                            {(!state_is_open).then(move || view! {
+                                                                                <span class="muted" data-testid="review-annotation-terminal">
+                                                                                    {format!("This annotation is {annotation_state}; a terminal annotation never changes again, and the server refuses any further transition.")}
+                                                                                </span>
+                                                                            })}
+                                                                            {(!can_apply).then(|| view! {
+                                                                                <span class="muted" data-testid="review-annotation-apply-permission">
+                                                                                    "annotations.apply is not in this role's manifest, so this annotation cannot be applied here."
+                                                                                </span>
+                                                                            })}
+                                                                            {(!can_dismiss).then(|| view! {
+                                                                                <span class="muted" data-testid="review-annotation-dismiss-permission">
+                                                                                    "annotations.dismiss is not in this role's manifest, so this annotation cannot be dismissed here."
+                                                                                </span>
+                                                                            })}
+                                                                            {can_apply.then(|| view! {
+                                                                                <input
+                                                                                    type="text"
+                                                                                    aria-label="Resolution reference"
+                                                                                    placeholder="What was it applied to?"
+                                                                                    data-testid="review-annotation-apply-ref"
+                                                                                    prop:value=move || resolution.get()
+                                                                                    on:input=move |event| resolution.set(event_target_value(&event))
+                                                                                />
+                                                                                <button
+                                                                                    class="btn small"
+                                                                                    data-testid="review-annotation-apply"
+                                                                                    disabled=move || busy.get()
+                                                                                    on:click=on_apply
+                                                                                >
+                                                                                    "Apply"
+                                                                                </button>
+                                                                            })}
+                                                                            {can_dismiss.then(|| view! {
+                                                                                <input
+                                                                                    type="text"
+                                                                                    aria-label="Annotation dismissal reason"
+                                                                                    placeholder="Why does it not apply?"
+                                                                                    data-testid="review-annotation-dismiss-reason"
+                                                                                    prop:value=move || dismiss_reason.get()
+                                                                                    on:input=move |event| dismiss_reason.set(event_target_value(&event))
+                                                                                />
+                                                                                <button
+                                                                                    class="btn small"
+                                                                                    data-testid="review-annotation-dismiss"
+                                                                                    disabled=move || busy.get()
+                                                                                    on:click=on_dismiss
+                                                                                >
+                                                                                    "Dismiss"
+                                                                                </button>
+                                                                            })}
+                                                                        </div>
+                                                                    </td>
                                                                 </tr>
                                                             }
                                                         }).collect_view()}
@@ -523,6 +819,89 @@ pub fn ReviewScreen() -> impl IntoView {
                                 })}
                             }.into_any()
                         }}
+                        {is_run_review.then(move || {
+                            // `review.dismiss` takes `{item_id, reason}`; the reason is required by
+                            // the server, and an empty one is refused here before the call so no
+                            // silent dismissal is ever recorded. A refusal is shown verbatim.
+                            let can_dismiss = ctx.has_action("review.dismiss");
+                            let id = item_id.clone();
+                            let reason = RwSignal::new(String::new());
+                            let on_dismiss = move |_event: web_sys::MouseEvent| {
+                                if busy.get_untracked() {
+                                    return;
+                                }
+                                let reason_text = reason.get_untracked().trim().to_owned();
+                                if reason_text.is_empty() {
+                                    notice.set(Some(
+                                        "A reason is required to dismiss a review item.".to_owned(),
+                                    ));
+                                    return;
+                                }
+                                let Some(id) = id.clone() else {
+                                    return;
+                                };
+                                busy.set(true);
+                                notice.set(None);
+                                leptos::task::spawn_local(async move {
+                                    match ctx
+                                        .invoke(
+                                            "review.dismiss",
+                                            json!({ "item_id": id, "reason": reason_text }),
+                                            InvokeOptions::default(),
+                                        )
+                                        .await
+                                    {
+                                        Ok(_) => {
+                                            notice.set(Some(
+                                                "Dismissed. The item left the review queue.".to_owned(),
+                                            ));
+                                            refresh_all.run(());
+                                        }
+                                        Err(error) => notice.set(Some(error.to_string())),
+                                    }
+                                    busy.set(false);
+                                });
+                            };
+                            view! {
+                                <div data-testid="review-run-decision">
+                                    <h3>"Decision"</h3>
+                                    {if !can_dismiss {
+                                        view! {
+                                            <p class="muted" data-testid="review-dismiss-permission">
+                                                "review.dismiss is not in this role's manifest, so this run review cannot be dismissed here."
+                                            </p>
+                                        }.into_any()
+                                    } else if item_id.is_none() {
+                                        view! {
+                                            <p class="muted">
+                                                "This row names no review item, so there is nothing to dismiss."
+                                            </p>
+                                        }.into_any()
+                                    } else {
+                                        view! {
+                                            <div class="toolbar">
+                                                <input
+                                                    type="text"
+                                                    aria-label="Dismissal reason"
+                                                    placeholder="Why is this item dismissed?"
+                                                    data-testid="review-dismiss-reason"
+                                                    prop:value=move || reason.get()
+                                                    on:input=move |event| reason.set(event_target_value(&event))
+                                                />
+                                                <button
+                                                    class="btn small"
+                                                    data-testid="review-dismiss"
+                                                    disabled=move || busy.get()
+                                                    on:click=on_dismiss
+                                                >
+                                                    "Dismiss"
+                                                </button>
+                                            </div>
+                                        }.into_any()
+                                    }}
+                                </div>
+                            }
+                        })}
                     </section>
                 }
             })}
