@@ -1342,6 +1342,8 @@ async fn projects_programme_meta(
     }
     if placement.is_some() {
         changed.push("programme_id");
+        // The portfolio moves with the programme, so the event names both columns.
+        changed.push("portfolio_id");
     }
     let patch = ProjectPatch {
         name: None,

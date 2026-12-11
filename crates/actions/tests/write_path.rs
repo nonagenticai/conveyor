@@ -457,7 +457,33 @@ async fn programme_meta_is_the_programme_write_path() {
 #[tokio::test]
 async fn programme_meta_places_a_project() {
     let (_pg, running, _seeded) = fixture().await;
-    let programme = create_programme(&running, "Placement programme").await;
+    // The programme sits in a portfolio DISTINCT from the tenant default, where a standalone
+    // project is created: the placement's portfolio assertion is only meaningful if the two
+    // differ before the call.
+    let (status, portfolio_body) = running
+        .invoke(
+            "portfolios.create",
+            TOKEN,
+            json!({"key": "placement", "name": "Placement portfolio"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{portfolio_body}");
+    let placement_portfolio = text(output(&portfolio_body), "id");
+    let (status, programme_body) = running
+        .invoke(
+            "programmes.create",
+            TOKEN,
+            json!({"name": "Placement programme", "portfolio_id": placement_portfolio}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{programme_body}");
+    let programme = text(output(&programme_body), "id");
     let project = create_project(&running, "Unplaced", None).await;
     let (status, body) = running
         .invoke(
@@ -474,6 +500,11 @@ async fn programme_meta_places_a_project() {
         .as_i64()
         .expect("version");
     let etag = format!("\"{version}\"");
+    let pre_portfolio = text(&output(&body)["project"], "portfolio_id");
+    assert_ne!(
+        pre_portfolio, placement_portfolio,
+        "the standalone project must start in the default portfolio, not the programme's"
+    );
     let (status, programme_body) = running
         .invoke(
             "programmes.get",
@@ -486,6 +517,7 @@ async fn programme_meta_places_a_project() {
         .await;
     assert_eq!(status, 200, "{programme_body}");
     let portfolio = text(output(&programme_body), "portfolio_id");
+    assert_eq!(portfolio, placement_portfolio, "{programme_body}");
 
     let (status, body) = running
         .invoke(
@@ -519,8 +551,9 @@ async fn programme_meta_places_a_project() {
     assert_eq!(status, 422, "{body}");
     assert_eq!(error_code(&body), "required", "{body}");
 
-    // A programme outside the tenant is not a placement target. The precondition is checked
-    // before the programme lookup, so the call carries the project's current version.
+    // A programme outside the tenant is not a placement target. The action resolves the
+    // programme before the row's version guard, so this call carries the current etag to let
+    // the tenant-scoped lookup be what answers the 404.
     let (status, body) = running
         .invoke(
             "projects.get",
@@ -549,8 +582,8 @@ async fn programme_meta_places_a_project() {
     assert_eq!(status, 404, "{body}");
 }
 
-// @verify=DELIVPLACE.2 a stale If-Match writes nothing; the placeholder is refused before the
-// programme lookup.
+// @verify=DELIVPLACE.2 a stale If-Match writes nothing: the programme exists and the row's
+// version guard refuses the update.
 #[tokio::test]
 async fn programme_meta_stale_if_match() {
     let (_pg, running, _seeded) = fixture().await;
