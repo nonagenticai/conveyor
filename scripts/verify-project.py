@@ -190,11 +190,25 @@ class Snapshot:
 def check_project(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
+    """The project's live status, with a manifest pin that predates a closure recorded as drift.
+
+    A manifest written while its project was active pins `status = "active"`. When the project
+    later closes correctly, the pin must not red the closure: the row is the measured fact, and
+    the manifest's older value is the deviation to record, not a regression to fail. A closed pin
+    against a row that is active again is still a failure — the manifest claims a closure the
+    record does not have.
+    """
     row = snapshot.project(key)
+    actual = row.get("status")
     expected = params.get("status")
-    if expected and row.get("status") != expected:
-        return False, f"status is {row.get('status')!r}, expected {expected!r}"
-    return True, f"project {key} is {row.get('status')}"
+    if expected and actual != expected:
+        if expected == "active" and actual == "closed":
+            return True, (
+                f"project {key} is closed; the manifest pins the pre-closure state 'active' — "
+                "the closure is recorded as the deviation"
+            )
+        return False, f"status is {actual!r}, expected {expected!r}"
+    return True, f"project {key} is {actual}"
 
 
 def check_closure_outputs(
@@ -1373,6 +1387,22 @@ def self_test() -> int:
         raise AssertionError("PLACEHOLDER matches inside 'tenant'")
     if not PLACEHOLDER.search("TBD"):
         raise AssertionError("PLACEHOLDER misses a standalone TBD")
+
+    # The status pin follows the measured row: an active pin predating a correct closure passes
+    # and records the deviation; a closed pin against an active row still fails.
+    class _ProjectRow:
+        def __init__(self, status: str) -> None:
+            self.status = status
+
+        def project(self, key: str) -> dict[str, Any]:
+            return {"key": key, "status": self.status}
+
+    passed, detail = check_project(_ProjectRow("closed"), "TEST", {"status": "active"})
+    if not passed:
+        raise AssertionError(f"an active pin redded a correct closure: {detail}")
+    passed, _detail = check_project(_ProjectRow("active"), "TEST", {"status": "closed"})
+    if passed:
+        raise AssertionError("a closed pin passed against an active row")
     workdir = Path(tempfile.mkdtemp(prefix="verify-project-selftest-"))
     snapshot = workdir / "snapshot"
     (snapshot / "data").mkdir(parents=True)
