@@ -2552,8 +2552,7 @@ fn transition_audio_args(
     }
     let mut graph: Vec<String> = Vec::new();
     let mut audio = "[1:a]".to_string();
-    for index in 1..parts.len() {
-        let overlap = plan.overlaps[index];
+    for (index, overlap) in plan.overlaps.iter().copied().enumerate().skip(1) {
         let next = format!("[a{index}]");
         if overlap > 0.0 {
             graph.push(format!(
