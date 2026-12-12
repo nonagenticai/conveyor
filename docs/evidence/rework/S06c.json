@@ -19,19 +19,6 @@
       "severity": "P0"
     },
     {
-      "check": null,
-      "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d2b-7542-9574-e961ffd1b597\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
-      "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 0",
-      "exit": 0,
-      "id": "S06c-charter",
-      "kind": "command",
-      "result": "pass",
-      "severity": "P0",
-      "stderr": "",
-      "stdout": ""
-    },
-    {
       "check": "closure_outputs",
       "description": "the declared closure outputs are declared and published",
       "detail": "1 closure outputs published",
@@ -43,7 +30,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a2290c-a76d-75e9-9c66-058739285e47 approved by board decision 01a2290c-afba-7b69-8fae-b7c9420d19f4 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "detail": "contract 01a23cfa-b9d0-753c-9d99-8ae8559b2a0d approved by board decision 01a23cfa-cd51-7f1a-827f-0d7ce2ab44ee about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "S06c-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +39,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2290d-e824-78d5-852d-5a99e17bcaff (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a2420e-1fbf-76f4-b25b-c0720e505efe (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
       "id": "S06c-review",
       "kind": "snapshot",
       "result": "pass",
@@ -160,26 +147,38 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S06c-project, S06c-baseline, S06c-charter, S06c-closure-outputs, S06c-contract, S06c-review, S06c-closure-gate, S06c-waivers, S06c-pi-cadence, S06c-pi-plan, S06c-pi-objectives, S06c-wsjf, S06c-demo-credits, S06c-lessons, S06c-product, S06c-artefact-standard, S06c-rework",
+      "detail": "the gate check 'S06c-charter' did not run",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "gate (P0): the gate check 'S06c-charter' did not run",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
   "gate": "At the end, an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result \u2014 with no Python service in the path and no new table.",
-  "generated_at": "2026-11-29T21:11:20.474896+00:00",
-  "kind": "all",
+  "generated_at": "2026-12-12T05:34:20.075454+00:00",
+  "kind": "snapshot",
   "manifest": "acceptance/programme/S06c.toml",
   "name": "MCP tasks \u2014 a long-running project asks for input",
   "project": "S06c",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-29T21:02:43.907696+00:00",
-    "git_sha": "a131ccc25f7b068d064a9eb39bdc2cd213a1e739",
-    "path": "retained-snapshot/a131ccc25f7b068d064a9eb39bdc2cd213a1e739"
+    "generated_at": "2026-12-10T19:55:38.892775+00:00",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
+    "path": "retained-snapshot/75fd451eef46d0faada4bfe7b1e132bebd381c08"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

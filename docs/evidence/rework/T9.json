@@ -19,22 +19,9 @@
       "severity": "P0"
     },
     {
-      "check": null,
-      "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d35-7bd1-945d-cea12c5dfd6d\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
-      "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 0",
-      "exit": 0,
-      "id": "T9-charter",
-      "kind": "command",
-      "result": "pass",
-      "severity": "P0",
-      "stderr": "",
-      "stdout": ""
-    },
-    {
       "check": "closure_outputs",
       "description": "the declared closure outputs are declared and published",
-      "detail": "1 closure outputs published",
+      "detail": "2 closure outputs published",
       "id": "T9-closure-outputs",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +30,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a22416-fca8-7425-8b6f-999740f08a9d approved by board decision 01a22417-020a-7e2e-a4e5-a91279117d7c about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a23ac9-2936-76c2-a49d-f66cf6031889 approved by board decision 01a23ac9-4e2e-77b9-9389-ba14ce93802a about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "T9-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +39,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a22418-8633-75df-8166-9bfb804ce701 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a23ac9-3bc2-7476-99c5-1ba08c8a6a28 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T9-review",
       "kind": "snapshot",
       "result": "pass",
@@ -160,26 +147,38 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T9-project, T9-baseline, T9-charter, T9-closure-outputs, T9-contract, T9-review, T9-closure-gate, T9-waivers, T9-pi-cadence, T9-pi-plan, T9-pi-objectives, T9-wsjf, T9-demo-credits, T9-lessons, T9-product, T9-artefact-standard, T9-rework",
+      "detail": "the gate check 'T9-charter' did not run",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "gate (P0): the gate check 'T9-charter' did not run",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
   "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
-  "generated_at": "2026-11-28T21:44:37.649653+00:00",
-  "kind": "all",
+  "generated_at": "2026-12-12T05:34:25.221191+00:00",
+  "kind": "snapshot",
   "manifest": "acceptance/programme/T9.toml",
   "name": "TOGAF ADM capability",
   "project": "T9",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T21:38:27.723616+00:00",
-    "git_sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3",
-    "path": "retained-snapshot/74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
+    "generated_at": "2026-12-10T19:55:38.892775+00:00",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
+    "path": "retained-snapshot/75fd451eef46d0faada4bfe7b1e132bebd381c08"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

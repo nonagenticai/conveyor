@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "PLATFORM is active",
-      "detail": "project PLATFORM is active",
+      "detail": "project PLATFORM is closed; the manifest pins the pre-closure state 'active' \u2014 the closure is recorded as the deviation",
       "id": "PLATFORM-project",
       "kind": "snapshot",
       "result": "pass",
@@ -12,24 +12,11 @@
     {
       "check": "project_baseline",
       "description": "the standing row carries a project baseline",
-      "detail": "1 project baseline(s); 1 approved",
+      "detail": "3 project baseline(s); 3 approved",
       "id": "PLATFORM-baseline",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
-    },
-    {
-      "check": null,
-      "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d39-79ce-84b6-1173b94bc67f\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
-      "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 0",
-      "exit": 0,
-      "id": "PLATFORM-charter",
-      "kind": "command",
-      "result": "pass",
-      "severity": "P0",
-      "stderr": "",
-      "stdout": ""
     },
     {
       "check": "pi_cadence",
@@ -52,10 +39,10 @@
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "detail": "4 accepted deliverable(s) have no demo credit with real evidence: 01a1fdd8-cdf3-7108-aac5-0cec790e988d: no evidence, 01a1fdd8-ce5c-70c8-87be-2dd12bf61cb0: no evidence, 01a1fdd8-cedd-74c2-bad5-a22aa9918c87: no evidence, 01a1fdd8-cf24-737d-a364-b0bdc88eac00: no evidence",
       "id": "PLATFORM-demo-credits",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -70,7 +57,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "35 mandatory artefact package(s) open: std-msp-benefit-transition-b1:PLATFORM, std-msp-benefit-transition-b2:PLATFORM, std-msp-benefit-transition-b3:PLATFORM, std-msp-benefit-transition-b4:PLATFORM, std-msp-benefit-transition-b5:PLATFORM, std-msp-benefit-transition-b6:PLATFORM, std-msp-benefit-transition-b8:PLATFORM, std-safe-inspect-adapt-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM, +27 more (6 not yet due: tranche planned)",
+      "detail": "1 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a2618d-3b2b-7f17-a5e9-71499e5278db:PLATFORM",
       "id": "PLATFORM-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -79,38 +66,48 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "13 unresolved P0/P1 package(s): std-msp-benefit-transition-b1:PLATFORM (P1), std-msp-benefit-transition-b2:PLATFORM (P1), std-msp-benefit-transition-b3:PLATFORM (P1), std-msp-benefit-transition-b4:PLATFORM (P1), std-msp-benefit-transition-b5:PLATFORM (P1), std-msp-benefit-transition-b6:PLATFORM (P1), std-msp-benefit-transition-b8:PLATFORM (P1), std-safe-inspect-adapt-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM (P1), +5 more (6 not yet due: tranche planned)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "PLATFORM-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass",
+      "detail": "the gate check 'PLATFORM-charter' did not run; the gate check 'PLATFORM-demo-credits' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass",
       "id": "gate",
       "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
       "result": "fail",
       "severity": "P0"
     }
   ],
   "failures": [
-    "PLATFORM-artefact-standard (P1): 35 mandatory artefact package(s) open: std-msp-benefit-transition-b1:PLATFORM, std-msp-benefit-transition-b2:PLATFORM, std-msp-benefit-transition-b3:PLATFORM, std-msp-benefit-transition-b4:PLATFORM, std-msp-benefit-transition-b5:PLATFORM, std-msp-benefit-transition-b6:PLATFORM, std-msp-benefit-transition-b8:PLATFORM, std-safe-inspect-adapt-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM, +27 more (6 not yet due: tranche planned)",
-    "PLATFORM-rework (P0): 13 unresolved P0/P1 package(s): std-msp-benefit-transition-b1:PLATFORM (P1), std-msp-benefit-transition-b2:PLATFORM (P1), std-msp-benefit-transition-b3:PLATFORM (P1), std-msp-benefit-transition-b4:PLATFORM (P1), std-msp-benefit-transition-b5:PLATFORM (P1), std-msp-benefit-transition-b6:PLATFORM (P1), std-msp-benefit-transition-b8:PLATFORM (P1), std-safe-inspect-adapt-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM (P1), +5 more (6 not yet due: tranche planned)",
-    "gate (P0): the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass"
+    "PLATFORM-demo-credits (P0): 4 accepted deliverable(s) have no demo credit with real evidence: 01a1fdd8-cdf3-7108-aac5-0cec790e988d: no evidence, 01a1fdd8-ce5c-70c8-87be-2dd12bf61cb0: no evidence, 01a1fdd8-cedd-74c2-bad5-a22aa9918c87: no evidence, 01a1fdd8-cf24-737d-a364-b0bdc88eac00: no evidence",
+    "PLATFORM-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a2618d-3b2b-7f17-a5e9-71499e5278db:PLATFORM",
+    "gate (P0): the gate check 'PLATFORM-charter' did not run; the gate check 'PLATFORM-demo-credits' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "The standing platform row carries an approved charter and a baseline; it does not close.",
-  "generated_at": "2026-11-29T08:01:58.289171+00:00",
-  "kind": "all",
+  "generated_at": "2026-12-12T05:34:19.082182+00:00",
+  "kind": "snapshot",
   "manifest": "acceptance/programme/PLATFORM.toml",
   "name": "CI, runners and platform",
   "project": "PLATFORM",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T21:46:42.497739+00:00",
-    "git_sha": "453978fc0785d03dc70969755f8d641aed261fab",
-    "path": "docs/design/data"
+    "generated_at": "2026-12-10T19:55:38.892775+00:00",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
+    "path": "retained-snapshot/75fd451eef46d0faada4bfe7b1e132bebd381c08"
   },
   "verdict": "red",
   "warnings": []

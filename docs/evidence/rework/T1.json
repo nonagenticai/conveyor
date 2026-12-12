@@ -19,19 +19,6 @@
       "severity": "P0"
     },
     {
-      "check": null,
-      "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d32-7c81-8365-371217d16ef7\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
-      "description": "the charter asset exists and the charter gate is approved",
-      "detail": "exit 0",
-      "exit": 0,
-      "id": "T1-charter",
-      "kind": "command",
-      "result": "pass",
-      "severity": "P0",
-      "stderr": "",
-      "stdout": ""
-    },
-    {
       "check": "closure_outputs",
       "description": "the declared closure outputs are declared and published",
       "detail": "1 closure outputs published",
@@ -142,10 +129,10 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "5 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a249be-f025-79c1-be9d-ceb3b82a11f0:T1, std-togaf-architecture-artifact-instance-01a249bf-fb25-7edc-a4ed-9a0fbfcf201c:T1, std-togaf-architecture-artifact-instance-01a249c1-da96-792a-b2a2-cdc36d178a6b:T1, std-togaf-architecture-artifact-instance-01a249c3-541c-745b-9b67-5c634093d4b3:T1, std-togaf-architecture-artifact-instance-01a249c4-dc3d-737d-ae2d-a2a6e418809a:T1",
       "id": "T1-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
@@ -160,26 +147,39 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T1-project, T1-baseline, T1-charter, T1-closure-outputs, T1-contract, T1-review, T1-closure-gate, T1-waivers, T1-pi-cadence, T1-pi-plan, T1-pi-objectives, T1-wsjf, T1-demo-credits, T1-lessons, T1-product, T1-artefact-standard, T1-rework",
+      "detail": "the gate check 'T1-charter' did not run; the gate check 'T1-artefact-standard' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T1-artefact-standard (P1): 5 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a249be-f025-79c1-be9d-ceb3b82a11f0:T1, std-togaf-architecture-artifact-instance-01a249bf-fb25-7edc-a4ed-9a0fbfcf201c:T1, std-togaf-architecture-artifact-instance-01a249c1-da96-792a-b2a2-cdc36d178a6b:T1, std-togaf-architecture-artifact-instance-01a249c3-541c-745b-9b67-5c634093d4b3:T1, std-togaf-architecture-artifact-instance-01a249c4-dc3d-737d-ae2d-a2a6e418809a:T1",
+    "gate (P0): the gate check 'T1-charter' did not run; the gate check 'T1-artefact-standard' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
   "gate": "The A\u2013D artefacts, the delivery contract, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-11T04:48:45.862743+00:00",
-  "kind": "all",
+  "generated_at": "2026-12-12T05:34:22.887050+00:00",
+  "kind": "snapshot",
   "manifest": "acceptance/programme/T1.toml",
   "name": "Plan spine \u2014 WBS, baselines, registers, cadence, tranches, benefits",
   "project": "T1",
   "schema": "project-acceptance/v1",
   "snapshot": {
     "generated_at": "2026-12-10T19:55:38.892775+00:00",
-    "git_sha": "eb58c8854766a5ce21d1f64d08aee1d4c63ae0cc",
-    "path": "docs/design/data"
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
+    "path": "retained-snapshot/75fd451eef46d0faada4bfe7b1e132bebd381c08"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
