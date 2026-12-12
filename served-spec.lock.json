@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "24c200a3e3bf92e15ab8d43da6fdf5efd8e0ba1e39b409b4e40d935651fa2ccc",
+    "GET /api/actions": "717974022cbc343183cab6ba2b80ec47c359a66b224fad4990089410ba27e6f2",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -59,6 +59,7 @@
     "POST /api/actions/approvals.request/invocations": "1497158710d577ac9e3632b59efe30ed01830de6fe948a2379494a9f3e4402af",
     "POST /api/actions/architecture.artifacts_approve/invocations": "bdb021afdda0767379fec81437d71a22fc9014b670734da71b15c7c1d1d2dd4b",
     "POST /api/actions/architecture.artifacts_create/invocations": "089d48998152b80c061719fc6af2c40baf2128a1d9675292f0b20b62f546ef3b",
+    "POST /api/actions/architecture.artifacts_delete/invocations": "5328d06548f61ebcb2678aa543d21c81874dce6f695b7bba653129f97e7b9cfe",
     "POST /api/actions/architecture.artifacts_entries/invocations": "2deba8a801fb46ca90ce0148381cfbd561cd3a1208f9700c22b46d99f7187fe3",
     "POST /api/actions/architecture.artifacts_get/invocations": "9b4b957ae8ac9e81ec849468c2257662d96cd22139a61ac8261b2a3467a135d5",
     "POST /api/actions/architecture.artifacts_link/invocations": "571871cc6672ab2aa5c5e57dcd75b2b43c7b615c74958e449d90f350e05d83c7",
@@ -96,6 +97,7 @@
     "POST /api/actions/architecture.reviews_waive/invocations": "9f476b15575fc1565bbce7da00155a446a0442ee3b1d35cc0856bfa0734603e2",
     "POST /api/actions/architecture.skills_assess/invocations": "27c9e6ea637405beaefe71d1c417d09b7c42221343c33db34219ba760432e178",
     "POST /api/actions/architecture.skills_list/invocations": "147b68c35995aa374c78743ae8bb298d6b4f10988b66f18b67565b67e1b7747c",
+    "POST /api/actions/architecture.types_create/invocations": "eba480898ae4716a3e948b61b938fff70b0330663731080371d4c91d6ea539f0",
     "POST /api/actions/architecture.waivers_list/invocations": "55635212912ff327dc484e96f776cdbdcce5d84af119a020ca5491218e9d4481",
     "POST /api/actions/artifacts.list/invocations": "939e2b7c5e7c9da2801f7ea190c066a61c5b5be1294980364dbdabf364530756",
     "POST /api/actions/audit.list/invocations": "f08fd6574e6ac314263b6df0fc843699fde6a4eebf9f761c84548d908c755c06",
@@ -824,7 +826,7 @@
     "POST /api/actions/tenants.get/invocations": "9e301d56c58cfeafcfdaadcbfb3744a1ade701a6d107123d3e7ce679cd8f9e84",
     "POST /api/actions/tenants.update_settings/invocations": "2ac6be7fed56f2314a501b6b0b8241c84a71c65aa923dcccd3bb8a4a650b0658",
     "POST /api/actions/tool_authoring.draft/invocations": "e690565b93d2e4a0ef5acf0306d89a11a1c98f28a2051fec4079062703d73dc7",
-    "POST /api/actions/tool_authoring.promote/invocations": "f654263c197964963dd490473d8ee927c2d6df7b7fa7baefd4c36404f8a77a37",
+    "POST /api/actions/tool_authoring.promote/invocations": "6f611d649007df5c888b5f1810a54d73dc434d4aa72044910896986186a65311",
     "POST /api/actions/tool_authoring.review/invocations": "65f10a123e1bec5cd2e3226d3a577a83d957c44c32e324423a0c19d6121ce220",
     "POST /api/actions/tool_authoring.test/invocations": "e5b937b852b31a8d57c797a5022c90f681e34eaa4c37f98746786877095dd0c5",
     "POST /api/actions/tool_authoring.validate/invocations": "eb567a53baf10ec4e024538a2d4c92b356aaf5f879fb8f22270ce46accf6296f",

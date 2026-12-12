@@ -926,6 +926,66 @@ pub async fn seed_standard_tx(
     Ok(inserted)
 }
 
+/// A reusable artefact type to create (#2089 P1.1).
+#[derive(Clone, Debug)]
+pub struct NewArtifactType {
+    /// Stable key.
+    pub key: String,
+    /// Display name.
+    pub name: String,
+    /// catalog | matrix | diagram | principles_catalog.
+    pub artifact_kind: String,
+    /// ADM phase.
+    pub phase_code: String,
+    /// Plateau.
+    pub plateau: String,
+    /// Whether the standard marks it mandatory.
+    pub mandatory: bool,
+    /// Display order.
+    pub position: i32,
+}
+
+/// Create one `artifact_type` row.
+///
+/// The key is the reusable identity a profile requirement resolves against, so a key the tenant
+/// already holds at any phase/plateau is refused rather than shadowed by a silent second row.
+pub async fn create_type_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    new: &NewArtifactType,
+) -> Result<ArtifactTypeRecord, ArchitectureStoreError> {
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM artifact_type WHERE tenant_id = $1 AND key = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(new.key.trim())
+    .fetch_one(&mut *conn)
+    .await?;
+    if exists {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "artifact_type",
+            why: "the key is already held by an artefact type of this tenant",
+        });
+    }
+    let sql = format!(
+        "INSERT INTO artifact_type
+             (tenant_id, key, name, artifact_kind, phase_code, plateau, mandatory, position)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING {TYPE_COLUMNS}"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(new.key.trim())
+        .bind(new.name.trim())
+        .bind(&new.artifact_kind)
+        .bind(&new.phase_code)
+        .bind(&new.plateau)
+        .bind(new.mandatory)
+        .bind(new.position)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
 /// List the seeded standard.
 pub async fn list_standard_tx(
     conn: &mut PgConnection,
@@ -1687,6 +1747,60 @@ pub async fn retire_artifact_tx(
         .fetch_optional(&mut *conn)
         .await?;
     record.ok_or(ArchitectureStoreError::Stale("architecture artefact"))
+}
+
+/// Hard-delete a duplicate artefact row; its entries and links cascade.
+///
+/// This is the delete half of delete-or-supersede: a row that is evidence of a decision is kept,
+/// usually as `superseded` through [`supersede_artifact_tx`], while a row that duplicates it and
+/// carries no such decision is removed outright. The two self-referential foreign keys
+/// (`supersedes_id`, `superseded_by_id`) are not `ON DELETE CASCADE`, so a row that names this one
+/// has its pointer cleared in the same transaction rather than blocking the delete. The expected
+/// version guards the write exactly as the other artefact writes do.
+pub async fn delete_artifact_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+) -> Result<ArtifactRecord, ArchitectureStoreError> {
+    let current = get_artifact_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("architecture artefact"))?;
+    if current.version != expected {
+        return Err(ArchitectureStoreError::Stale("architecture artefact"));
+    }
+    sqlx::query(
+        "UPDATE architecture_artifact
+            SET supersedes_id = NULL, updated_at = now()
+          WHERE tenant_id = $1 AND supersedes_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "UPDATE architecture_artifact
+            SET superseded_by_id = NULL, updated_at = now()
+          WHERE tenant_id = $1 AND superseded_by_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .execute(&mut *conn)
+    .await?;
+    let deleted = sqlx::query(
+        "DELETE FROM architecture_artifact
+          WHERE tenant_id = $1 AND id = $2 AND version = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(expected)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    if deleted == 0 {
+        return Err(ArchitectureStoreError::Stale("architecture artefact"));
+    }
+    Ok(current)
 }
 
 /// Link two artefacts.

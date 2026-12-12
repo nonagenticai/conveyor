@@ -85,6 +85,24 @@ pub struct SendOutcome {
     pub error: Option<String>,
 }
 
+/// How the delivery path must treat one send outcome (COACH.16, conveyor#2091).
+///
+/// The classification is the policy, and it lives beside the outcome it reads: the connector
+/// owns the platform's status semantics, and the delivery owns the attempt budget. A business
+/// refusal is a decision the platform already made — replaying the same message cannot change
+/// it — so it is terminal on the first attempt, never retried.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SendClass {
+    /// A 2xx: the platform accepted the message.
+    Delivered,
+    /// The platform refused the message as a matter of business (a 4xx other than the transient
+    /// 408/425/429). Typed with the status that carried the refusal.
+    BusinessRefusal { status: u16 },
+    /// Nothing was decided — a transport failure, a timeout, a 5xx, or a transient 4xx — so the
+    /// delivery may retry within its attempt budget.
+    Retryable,
+}
+
 impl SendOutcome {
     /// The success outcome.
     pub fn ok(status: u16) -> Self {
@@ -101,6 +119,45 @@ impl SendOutcome {
             ok: false,
             status_code: status,
             error: Some(error.into()),
+        }
+    }
+
+    /// The typed business-refusal outcome: a status the platform answered with a decision.
+    ///
+    /// It is a [`SendClass::BusinessRefusal`] when classified, whatever the caller considers
+    /// retryable, so intent and policy cannot drift apart at the construction site.
+    pub fn business_refusal(status: u16, error: impl Into<String>) -> Self {
+        Self::failed(Some(status), error)
+    }
+
+    /// Classify this outcome for the delivery path.
+    pub fn classify(&self) -> SendClass {
+        if self.ok {
+            return SendClass::Delivered;
+        }
+        match self.status_code {
+            // A transport failure decided nothing; a 5xx and these 4xx are "ask again later".
+            None | Some(408 | 425 | 429) | Some(500..=599) => SendClass::Retryable,
+            Some(status @ 400..=499) => SendClass::BusinessRefusal { status },
+            // Anything else is not a decision attributable to a business rule.
+            Some(_) => SendClass::Retryable,
+        }
+    }
+
+    /// Whether a replay could ever succeed.
+    pub fn is_retryable(&self) -> bool {
+        matches!(self.classify(), SendClass::Retryable)
+    }
+
+    /// The send-attempt budget the delivery should use for this outcome.
+    ///
+    /// A business refusal collapses the budget to one attempt: the store's terminal predicate is
+    /// `attempts >= max_attempts`, so the first failed attempt applies the `fail` transition and
+    /// no replay is scheduled. Every other outcome keeps the caller's budget.
+    pub fn attempt_budget(&self, max_attempts: i32) -> i32 {
+        match self.classify() {
+            SendClass::BusinessRefusal { .. } => 1,
+            _ => max_attempts.max(1),
         }
     }
 }

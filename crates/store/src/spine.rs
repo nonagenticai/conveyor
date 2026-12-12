@@ -111,6 +111,8 @@ pub struct WbsRecord {
     pub evidence: Value,
     /// The work package's card, if any.
     pub card_id: Option<Uuid>,
+    /// The cadence that planned this item, if any. A later PI does not re-select it (LIFE.12).
+    pub planned_cadence_id: Option<Uuid>,
     /// WSJF business value.
     pub business_value: i32,
     /// WSJF time criticality.
@@ -142,8 +144,9 @@ impl WbsRecord {
 }
 
 const WBS_COLUMNS: &str = "id, project_id, parent_id, position::float8 AS position, kind, title, body, \
-                           status, acceptance, evidence, card_id, business_value, time_criticality, \
-                           risk_reduction, job_size, meta, version, created_at, updated_at";
+                           status, acceptance, evidence, card_id, planned_cadence_id, \
+                           business_value, time_criticality, risk_reduction, job_size, meta, \
+                           version, created_at, updated_at";
 
 /// A new WBS node.
 #[derive(Clone, Debug, Default)]
@@ -3638,12 +3641,16 @@ pub struct TransitionRecord {
     pub benefit_id: Uuid,
     /// When the baseline was measured.
     pub baseline_measured_at: Option<DateTime<Utc>>,
+    /// The typed baseline value, copied from the latest `baseline` reading (LIFE.2).
+    pub baseline_value: Option<f64>,
     /// The readiness assessment.
     pub readiness: Value,
     /// When the transition was enacted.
     pub enacted_at: Option<DateTime<Utc>>,
     /// When the post-transition measurement was taken.
     pub post_measured_at: Option<DateTime<Utc>>,
+    /// The typed post-transition value, copied from the latest `post` reading (LIFE.2).
+    pub post_value: Option<f64>,
     /// When the legacy practice was retired.
     pub retired_at: Option<DateTime<Utc>>,
     /// The evidence.
@@ -3652,8 +3659,9 @@ pub struct TransitionRecord {
     pub version: i64,
 }
 
-const TRANSITION_COLUMNS: &str = "id, benefit_id, baseline_measured_at, readiness, enacted_at, \
-    post_measured_at, retired_at, evidence, version";
+const TRANSITION_COLUMNS: &str = "id, benefit_id, baseline_measured_at, \
+    baseline_value::float8 AS baseline_value, readiness, enacted_at, post_measured_at, \
+    post_value::float8 AS post_value, retired_at, evidence, version";
 
 /// The editable fields of a realization record. `None` leaves the stored value in place.
 #[derive(Clone, Debug, Default)]
@@ -3695,8 +3703,10 @@ pub async fn list_transitions_tx(
     tenant: TenantId,
     programme_id: Uuid,
 ) -> Result<Vec<TransitionRecord>, PlanStoreError> {
-    let sql = "SELECT t.id, t.benefit_id, t.baseline_measured_at, t.readiness, t.enacted_at,
-                      t.post_measured_at, t.retired_at, t.evidence, t.version
+    let sql = "SELECT t.id, t.benefit_id, t.baseline_measured_at,
+                      t.baseline_value::float8 AS baseline_value, t.readiness, t.enacted_at,
+                      t.post_measured_at, t.post_value::float8 AS post_value, t.retired_at,
+                      t.evidence, t.version
                  FROM benefit_transition t
                  JOIN benefit_profile b ON b.id = t.benefit_id AND b.tenant_id = t.tenant_id
                 WHERE t.tenant_id = $1 AND b.programme_id = $2
@@ -3765,7 +3775,7 @@ pub async fn upsert_transition_tx(
             ));
         }
     }
-    match current {
+    let _transition = match current {
         Some(current) => {
             let sql = format!(
                 "UPDATE benefit_transition SET
@@ -3817,7 +3827,45 @@ pub async fn upsert_transition_tx(
                 .await?;
             Ok(row)
         }
-    }
+    }?;
+    // The transition's baseline and post values are derived from the reading rows, so a reading
+    // taken before this record existed still lands on it (LIFE.2). Sync and re-read so the
+    // caller sees the typed values just written.
+    sync_transition_typed_values_tx(&mut *conn, tenant, benefit_id).await?;
+    get_transition_tx(&mut *conn, tenant, benefit_id)
+        .await?
+        .ok_or(PlanStoreError::NotFound {
+            what: "benefit transition",
+        })
+}
+
+/// Copy a benefit's latest `baseline` and `post` readings onto its realization record, so the
+/// transition carries typed values rather than timestamps alone (SPEC_V2 §8.3, #2090 LIFE.2).
+/// A benefit with no transition row is left alone; the row is synced when it is created.
+async fn sync_transition_typed_values_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    benefit_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE benefit_transition t SET
+            baseline_value = (
+                SELECT m.actual_value FROM benefit_measurement m
+                 WHERE m.tenant_id = t.tenant_id AND m.benefit_id = t.benefit_id
+                   AND m.kind = 'baseline'
+                 ORDER BY m.measured_at DESC, m.id DESC LIMIT 1),
+            post_value = (
+                SELECT m.actual_value FROM benefit_measurement m
+                 WHERE m.tenant_id = t.tenant_id AND m.benefit_id = t.benefit_id
+                   AND m.kind = 'post'
+                 ORDER BY m.measured_at DESC, m.id DESC LIMIT 1)
+          WHERE t.tenant_id = $1 AND t.benefit_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(benefit_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 // ── benefit_measurement ────────────────────────────────────────────────────────────────
@@ -3923,6 +3971,9 @@ pub async fn insert_benefit_measurement_tx(
         .bind(&new.evidence)
         .fetch_one(&mut *conn)
         .await?;
+    // The realization record carries the typed baseline/post values (LIFE.2); a reading taken
+    // before the transition row exists is synced by `upsert_transition_tx`.
+    sync_transition_typed_values_tx(&mut *conn, tenant, new.benefit_id).await?;
     Ok(row)
 }
 
@@ -4705,7 +4756,8 @@ pub async fn materialise_pi_tx(
            FROM wbs_node n
            JOIN project p ON p.tenant_id = n.tenant_id AND p.id = n.project_id
           WHERE n.tenant_id = $1 AND p.programme_id = $2 AND n.kind = 'deliverable'
-            AND n.status = 'open' AND n.card_id IS NULL";
+            AND n.status = 'open' AND n.card_id IS NULL
+            AND n.planned_cadence_id IS NULL";
     let rows: Vec<(Uuid, String, i32, i32, i32, i32)> = sqlx::query_as(AssertSqlSafe(format!(
         "{backlog_sql}
          ORDER BY ((n.business_value + n.time_criticality + n.risk_reduction)::numeric
@@ -4758,12 +4810,14 @@ pub async fn materialise_pi_tx(
         .fetch_one(&mut *conn)
         .await?;
         sqlx::query(
-            "UPDATE wbs_node SET card_id = $3, version = version + 1, updated_at = now()
+            "UPDATE wbs_node SET card_id = $3, planned_cadence_id = $4,
+                                 version = version + 1, updated_at = now()
               WHERE tenant_id = $1 AND id = $2",
         )
         .bind(tenant.as_uuid())
         .bind(node_id)
         .bind(card_id)
+        .bind(cadence_id)
         .execute(&mut *conn)
         .await?;
         cards.push(card_id);
