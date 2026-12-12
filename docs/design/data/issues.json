@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-12T06:50:28Z"
+    "generated_at": "2026-12-12T06:59:41Z"
   },
   "issues": [
     {
@@ -11,7 +11,7 @@
       "title": "standards: compose and publish the statement-of-intent and waiver MISSING-DOCS classes from the live record",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2356",
-      "updatedAt": "2026-12-12T06:45:54Z",
+      "updatedAt": "2026-12-12T06:54:41Z",
       "labels": [
         {
           "name": "unit",
@@ -27,7 +27,7 @@
         "story": "As the programme's quality manager, I want every statement-of-intent and waiver instance the live record can evidence to carry its published standards document, so that the standards-coverage gate names only the instances the record genuinely cannot carry and each residual is a recorded, owned decision rather than an unexplained gap.",
         "scenarios": [
           {
-            "key": "P1.1",
+            "key": "SC2356-P1",
             "name": "the composable instances are published and the residual set is exact",
             "part": "P1",
             "given": [
@@ -42,7 +42,7 @@
             ]
           },
           {
-            "key": "P1.2",
+            "key": "SC2356-P2",
             "name": "a composed body is the live row, not prose",
             "part": "P1",
             "given": [
@@ -57,7 +57,7 @@
             ]
           },
           {
-            "key": "P2.1",
+            "key": "SC2356-P3",
             "name": "the ten reviewed projects are published and the residual set is exact",
             "part": "P2",
             "given": [
@@ -72,7 +72,7 @@
             ]
           },
           {
-            "key": "P2.2",
+            "key": "SC2356-P4",
             "name": "a waiver position names the live review, not a verdict",
             "part": "P2",
             "given": [
@@ -87,7 +87,7 @@
             ]
           },
           {
-            "key": "P3.1",
+            "key": "SC2356-P5",
             "name": "the pack and register are consistent at the head",
             "part": "P3",
             "given": [
@@ -103,7 +103,7 @@
             ]
           },
           {
-            "key": "P3.2",
+            "key": "SC2356-P6",
             "name": "no human verdict or owner field is written by the session",
             "part": "P3",
             "given": [
@@ -152,32 +152,32 @@
         ],
         "dod": [
           {
-            "scenario": "P1.1",
+            "scenario": "SC2356-P1",
             "evidence": "to fill at head",
             "evidenced": true
           },
           {
-            "scenario": "P1.2",
+            "scenario": "SC2356-P2",
             "evidence": "to fill at head",
             "evidenced": true
           },
           {
-            "scenario": "P2.1",
+            "scenario": "SC2356-P3",
             "evidence": "to fill at head",
             "evidenced": true
           },
           {
-            "scenario": "P2.2",
+            "scenario": "SC2356-P4",
             "evidence": "to fill at head",
             "evidenced": true
           },
           {
-            "scenario": "P3.1",
+            "scenario": "SC2356-P5",
             "evidence": "to fill at head",
             "evidenced": true
           },
           {
-            "scenario": "P3.2",
+            "scenario": "SC2356-P6",
             "evidence": "to fill at head",
             "evidenced": true
           }
@@ -189,15 +189,15 @@
       "title": "record: T20's five behavioural groups carry their measured CI green",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2354",
-      "updatedAt": "2026-12-12T06:38:55Z",
+      "updatedAt": "2026-12-12T06:51:54Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T20",
@@ -314,27 +314,27 @@
         "dod": [
           {
             "scenario": "T20E.1",
-            "evidence": "pending at the PR head",
+            "evidence": "PASS at `34a3d039f4`: record green, 5 tree rows and 5 group rows pass, each citing runs 48882598377 and 48889346712",
             "evidenced": true
           },
           {
             "scenario": "T20E.2",
-            "evidence": "pending at the PR head",
+            "evidence": "PASS at `34a3d039f4` for all five groups: manifest command pins both runs, record row is a pass citing both",
             "evidenced": true
           },
           {
             "scenario": "T20E.3",
-            "evidence": "pending at the PR head",
+            "evidence": "PASS at `34a3d039f4`: `t20 evidence self-test: passed=8 failed=0` (FAIL line, missing test, wrong sha, failed run all refused)",
             "evidenced": true
           },
           {
             "scenario": "T20E.4",
-            "evidence": "pending at the PR head",
+            "evidence": "PASS at `f4f32234`: two generator runs differ only in `generated_at`; the committed record at `34a3d039f4` is that rerun's bytes",
             "evidenced": true
           },
           {
             "scenario": "T20E.5",
-            "evidence": "pending at the PR head",
+            "evidence": "PASS at `34a3d039f4`: 11 live bindings resolve; `organisation_loop` is `conveyor-server`",
             "evidenced": true
           }
         ]
@@ -17328,15 +17328,15 @@
       "title": "app_review: the mobile-app review proves capture \u2192 assess \u2192 report on #1992's flow",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2121",
-      "updatedAt": "2026-12-12T06:46:24Z",
+      "updatedAt": "2026-12-12T06:58:58Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:blocked",
+          "color": "D93F0B"
         },
         {
           "name": "T15",
@@ -17493,15 +17493,15 @@
       "title": "design family: web_design and web_design_v2 prove redesign \u2192 document end to end",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2120",
-      "updatedAt": "2026-12-12T06:46:26Z",
+      "updatedAt": "2026-12-12T06:58:59Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:blocked",
+          "color": "D93F0B"
         },
         {
           "name": "T15",
@@ -17659,15 +17659,15 @@
       "title": "audit family: five project types prove capture \u2192 assess \u2192 report end to end",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2119",
-      "updatedAt": "2026-12-12T06:46:28Z",
+      "updatedAt": "2026-12-12T06:59:01Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:blocked",
+          "color": "D93F0B"
         },
         {
           "name": "T15",
@@ -17904,15 +17904,15 @@
       "title": "video family: eight project types prove record \u2192 edit \u2192 publish end to end",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/2118",
-      "updatedAt": "2026-12-12T06:46:31Z",
+      "updatedAt": "2026-12-12T06:59:03Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:blocked",
+          "color": "D93F0B"
         },
         {
           "name": "T15",
