@@ -346,6 +346,7 @@ fn s08_owns_no_principles_or_decisions_action() {
     // #842 added two (`feedback:read|write`); #1258 P2 added one (`andon:read` — the scoped
     // cord's state/history read; the pull and release stay `andon:write`); #1308 added two
     // (`coach:read`, `lessons:read` — the coach queue and the lesson reads); #1388 added one
-    // (`ops:read` — the incident queue and the runbook set).
-    assert_eq!(conveyor_actions::Scope::ALL.len(), 80);
+    // (`ops:read` — the incident queue and the runbook set); #1749 (M5V W1) added three
+    // (`studio:read|write|propose` — the video-editing studio).
+    assert_eq!(conveyor_actions::Scope::ALL.len(), 83);
 }

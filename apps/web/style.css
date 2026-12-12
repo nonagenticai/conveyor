@@ -609,3 +609,59 @@ body{padding:0}
 @media (max-width:760px){
   .status-rail .rail-presence-item{display:none}
 }
+
+/* ── M5V video editor (§7) ───────────────────────────────────────────────────
+   The editor route is a nested surface under the content bench: a media bin and
+   preview column, then full-width timeline, inspector, captions, mixer and history.
+   The timeline is positioned from integer ticks; nothing here changes a token. */
+.editor-grid{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:12px;align-items:start}
+.editor-wide{grid-column:1 / -1}
+@media (max-width:900px){.editor-grid{grid-template-columns:1fr}}
+.editor-project-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.panel-head .toolbar{flex-wrap:wrap;justify-content:flex-end}
+.planned-inline{border:1px dashed var(--rule-2);border-radius:8px;padding:8px;margin-top:8px;color:var(--ink-2);background:var(--surface-2);font-size:12px}
+.editor-media-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:420px;overflow:auto}
+.editor-media-row{border:1px solid var(--rule);border-radius:8px;padding:6px 8px}
+.editor-media-title{font-weight:600}
+.editor-preview-frame{position:relative;aspect-ratio:16 / 9;background:#0b0f11;color:#a2b0b6;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--rule);font:600 12px var(--mono)}
+.editor-preview-transport{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.tl-viewport{overflow-x:auto;border:1px solid var(--rule);border-radius:8px;background:var(--surface)}
+.tl-grid{min-width:max-content}
+.tl-row{display:flex;border-top:1px solid var(--rule)}
+.tl-row:first-child{border-top:0}
+.tl-ruler-row{display:flex;background:var(--surface-2);border-bottom:1px solid var(--rule)}
+.tl-head{width:180px;min-width:180px;padding:6px 8px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:2px;font-size:11px}
+.tl-ruler-row .tl-head{height:28px;box-sizing:border-box}
+.tl-track-name{font-weight:600}
+.tl-badges{display:flex;gap:4px}
+.tl-lane{position:relative;height:48px;background:repeating-linear-gradient(90deg,transparent 0 79px,var(--rule) 79px 80px)}
+.tl-ruler{position:relative;height:28px}
+.tl-tick{position:absolute;top:6px;font:10px var(--mono);color:var(--ink-3);transform:translateX(2px);white-space:nowrap}
+.tl-duration{position:absolute;right:6px;top:6px;font:10px var(--mono);color:var(--ink-3)}
+.tl-clip{position:absolute;top:5px;height:38px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:5px;overflow:hidden;display:flex;flex-direction:column;padding:2px 4px;font-size:10px;cursor:pointer;color:var(--ink);box-sizing:border-box}
+.tl-clip.selected{outline:2px solid var(--accent);z-index:2}
+.tl-clip:focus-visible,.tl-cue:focus-visible{outline:2px solid var(--run)}
+.tl-cue{position:absolute;top:5px;height:38px;background:var(--wait-soft);border:1px solid var(--wait);border-radius:5px;overflow:hidden;padding:2px 4px;font-size:10px;color:var(--ink);box-sizing:border-box;cursor:pointer}
+.tl-clip-id{font:600 10px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-clip-time{font:10px var(--mono);opacity:.8}
+.tl-playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);z-index:3;pointer-events:none}
+.editor-inspector-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.editor-inspector-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.editor-fieldset{border:1px solid var(--rule);border-radius:8px;padding:8px;min-width:0}
+.editor-fieldset legend{font-weight:600;padding:0 4px}
+.editor-keyframes{margin-top:10px}
+.editor-shortcuts{margin-top:8px}
+.editor-keys{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;font-size:12px}
+.editor-keys dt{font-family:var(--mono);font-weight:600}
+.editor-keys dd{margin:0;color:var(--ink-2)}
+.editor-mixer-track{border-top:1px solid var(--rule);padding-top:6px;margin-top:6px}
+.editor-mixer-head{display:flex;gap:8px;align-items:center}
+.conflict-banner{border:1px solid var(--bad);background:var(--bad-soft);color:var(--ink);border-radius:10px;padding:10px 12px;margin:10px 0}
+.editor-word-list{margin:4px 0;padding-left:16px;font-size:11px}
+/* W8 collaboration: the presence roster and the card thread's timecoded comments (§9.3, §9.4). */
+.editor-presence-list,.editor-comment-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px;max-height:320px;overflow:auto}
+.editor-presence-row{border:1px solid var(--rule);border-radius:8px;padding:4px 8px;font-size:12px}
+.editor-comment-row{display:flex;gap:8px;align-items:baseline;border-top:1px solid var(--rule);padding-top:6px;font-size:12px;flex-wrap:wrap}
+.editor-comment-row:first-child{border-top:0;padding-top:0}
+.editor-comment-text{flex:1 1 240px;min-width:0}
+.editor-comment-input{flex:1 1 320px;min-height:44px;font:inherit;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);color:var(--ink)}

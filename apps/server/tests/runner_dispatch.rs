@@ -86,6 +86,7 @@ async fn dispatch_then_poll_finishes_the_job() {
         error: None,
         artefacts: vec![artefact],
         metrics: json!({}),
+        result: None,
         started_at: started,
         finished_at: started,
     };
@@ -206,6 +207,41 @@ async fn a_malformed_envelope_is_permanent() {
             .is_none(),
         "no attempt row records a dispatch that never happened"
     );
+}
+
+/// The job row's result channel is not part of the producer's envelope: a payload carrying the
+/// previous report's `result` (written by `POST /result` when an attempt succeeds) still
+/// dispatches. `JobEnvelope` denies unknown keys, so without the strip a job re-dispatched after
+/// a report would be refused as a malformed envelope.
+#[tokio::test]
+async fn a_payload_carrying_a_recorded_result_still_dispatches() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db.runtime).await;
+    let (stub, api_url) = start_stub().await;
+    let cluster = cluster(&api_url);
+    let config = config();
+
+    let job = a_claimed_job_with(
+        &db.runtime,
+        tenant,
+        "media.compile",
+        json!({
+            "params": { "profile": "720p" },
+            "inputs": [],
+            "outputs": [{"name": "report.txt", "content_type": "text/plain", "max_bytes": 1024}],
+            "result": {"output": "report.txt", "segments": []},
+        }),
+    )
+    .await;
+    let failure = runner_dispatch::step_with(&db.runtime, &config, tenant, &job, &cluster)
+        .await
+        .expect_err("a dispatch defers, it does not finish");
+    assert!(
+        failure.deferred,
+        "the result channel does not break the envelope: {}",
+        failure.message
+    );
+    assert_eq!(stub.job_names().len(), 1, "the Job was created");
 }
 
 /// Cancelling deletes the attempt's objects and dead-letters the row, which is what makes the pod's

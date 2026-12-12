@@ -141,6 +141,11 @@ reviewed and changed by data PR; the live rows are the record after install:
   with the `merqi-proposed` artefact set. Registered now (tranche 15) because D10 authorises its
   definition/SAFe unit; M3, M4 and M5A–M5C remain gated by M2 and the owner's implementation
   decision.
+- M5V — Video editing studio — the multi-track NLE (`docs/plans/merqi/M5V/video-editor-design.md`,
+  issue #1749): D11's delivery project. The multi-track NLE in the conveyor web app — the timeline
+  document, media bin, preview, typed AI proposals a human accepts, partial re-render and
+  collaboration — on the existing media executor and tenant-resolved services from the M5T
+  service registry. Registered now; `merqi-proposed` until closure.
 
 Each project carries `meta.plan`, `meta.track` and `meta.issues`; each slice plan carries a
 one-line `Programme project:` header. Each delivery unit's issue carries the same context in four

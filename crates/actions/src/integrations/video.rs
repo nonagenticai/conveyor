@@ -185,6 +185,9 @@ struct Clip {
 }
 
 /// `media.generate_video`.
+///
+/// The handler is also the studio's video leg: `studio.media_generate` calls this function
+/// directly (M5V W3), so the submit → poll → result contract and the stored clip exist once.
 #[crate::action(
     name = "media.generate_video",
     version = 1,
@@ -196,7 +199,7 @@ struct Clip {
     confirm = "none",
     tenancy = "tenant"
 )]
-async fn generate_video(
+pub(crate) async fn generate_video(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     input: GenerateVideoIn,

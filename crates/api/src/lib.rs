@@ -466,22 +466,24 @@ mod tests {
         // #1716 (B04) adds the four internal `blog.dossier_*` actions: 777 -> 781.
         // #1819 adds the internal `media.captions`: 781 -> 782. #1804 adds the eight internal
         // storyboard actions (`storyboards.*` seven and `vo_lines.set`): 782 -> 790,
-        // 754 internal + 36 external.
-        // Main adds nine internal actions above #1804 (`produce.walkthrough`, `produce.speech`,
-        // `media.mux_video`, `media.generate_deck`, `youtube.token_import`, `youtube.consent_url`
-        // and `storyboards.fork|merge|branches|diff`): 790 -> 856, and #2030 adds the internal
-        // `service_endpoint.test`: 856 -> 857; #1976 adds the internal `decks.animate`: 857 -> 858;
-        // main's later lanes take it to 860. #1992 (W2V gap U6) adds the three internal
-        // `app_review.*` actions: 860 -> 863, and #1811 renames the old `tool_authoring.publish`
-        // gate to the internal `tools.publish` (net 0). #1979 (R09) adds the seven internal
-        // `blog.*` actions: 863 -> 870; #2188 adds the internal `storyboards.export` read:
-        // 870 -> 871; #2122 adds the internal `review.artifacts` read: 871 -> 872; #2089 adds
-        // `architecture.types_create` and `architecture.artifacts_delete`: 872 -> 874; #2318 adds
-        // the six §10.4 named verbs (`jobs.*`, `programme_config.*`): 874 -> 880; #2331 adds the
-        // nine §10.4 production/benefits/capabilities verbs: 880 -> 889.
+        // 754 internal + 36 external at #1804's base. Main's later production, storyboard and
+        // youtube lanes plus #1992's three internal `app_review.*` actions reach 826 internal +
+        // 37 external (863). #1749 (M5V) adds 24 internal studio/media actions at the
+        // 2026-12-11 merge: 850 internal + 37 external = 887. (`tools.publish` replaces the
+        // internal `tool_authoring.publish`, net zero.) Main's later lanes add #2030's
+        // `service_endpoint.test`, #1953's four, #1802's five and #1976's `decks.animate`,
+        // and #1979's seven `blog.*` actions: 857 internal + 37 external = 894. #2188 adds the
+        // internal `storyboards.export` read and #2122 the internal `review.artifacts` read:
+        // 859 internal + 37 external = 896. #2318 (U1) adds the six §10.4 named verbs
+        // (`jobs.create|update|release|retire`, `programme_config.get|set`): 865 internal + 37
+        // external = 902. #2089 adds the internal `architecture.types_create` and
+        // `architecture.artifacts_delete` at the 2026-12-12 merge: 867 internal + 37 external
+        // (904). #2331 (U2) adds the nine §10.4 production/benefits/capabilities verbs
+        // (`produce.asset|deck|publish_youtube|render`, `benefits.baseline|close|transition`,
+        // `capabilities.design|publish`): 875 internal + 38 external = 913.
         assert_eq!(
             registry.len(),
-            889,
+            913,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

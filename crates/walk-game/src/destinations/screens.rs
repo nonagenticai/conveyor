@@ -604,11 +604,11 @@ mod tests {
     #[test]
     fn the_catalog_carries_every_census_route_once() {
         let screens = load();
-        assert_eq!(screens.len(), 67, "one screen per census route");
+        assert_eq!(screens.len(), 68, "one screen per census route");
         let mut paths: Vec<&str> = screens.iter().map(|screen| screen.path.as_str()).collect();
         paths.sort_unstable();
         paths.dedup();
-        assert_eq!(paths.len(), 67, "every path appears once");
+        assert_eq!(paths.len(), 68, "every path appears once");
     }
 
     #[test]

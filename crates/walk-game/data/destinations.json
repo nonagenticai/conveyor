@@ -403,6 +403,12 @@
       "view": "StudioScreen",
       "room": "procedures",
       "owner": "T15"
+    },
+    {
+      "path": "/studio/edit/:card_id",
+      "view": "StudioEditorScreen",
+      "room": "procedures",
+      "owner": "M5V"
     }
   ]
 }
