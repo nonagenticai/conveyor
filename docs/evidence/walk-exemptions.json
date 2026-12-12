@@ -1033,44 +1033,107 @@
   {
    "surface": "jobs.create",
    "disposition": "exempt",
-   "reason": "server-side: §10.4's name over the catalogue store (job_catalogue.create, #2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "reason": "server-side: \u00a710.4's name over the catalogue store (job_catalogue.create, #2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
    "signer": "conveyor#2318 delivery author",
    "expires": "2027-03-11"
   },
   {
    "surface": "jobs.update",
    "disposition": "exempt",
-   "reason": "server-side: §10.4's name over job_catalogue.update (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "reason": "server-side: \u00a710.4's name over job_catalogue.update (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
    "signer": "conveyor#2318 delivery author",
    "expires": "2027-03-11"
   },
   {
    "surface": "jobs.release",
    "disposition": "exempt",
-   "reason": "server-side: §10.4's name over job_releases.publish (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "reason": "server-side: \u00a710.4's name over job_releases.publish (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
    "signer": "conveyor#2318 delivery author",
    "expires": "2027-03-11"
   },
   {
    "surface": "jobs.retire",
    "disposition": "exempt",
-   "reason": "server-side: §10.4's name over job_catalogue.retire (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "reason": "server-side: \u00a710.4's name over job_catalogue.retire (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
    "signer": "conveyor#2318 delivery author",
    "expires": "2027-03-11"
   },
   {
    "surface": "programme_config.get",
    "disposition": "exempt",
-   "reason": "server-side: §10.4's name over programmes.shared_config (#2318); the walk's /programme room reads the programme through programmes.get, so the alias has no separate surface",
+   "reason": "server-side: \u00a710.4's name over programmes.shared_config (#2318); the walk's /programme room reads the programme through programmes.get, so the alias has no separate surface",
    "signer": "conveyor#2318 delivery author",
    "expires": "2027-03-11"
   },
   {
    "surface": "programme_config.set",
    "disposition": "exempt",
-   "reason": "server-side: §10.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
+   "reason": "server-side: \u00a710.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
    "signer": "conveyor#2318 delivery author",
    "expires": "2027-03-11"
+  },
+  {
+   "surface": "produce.asset",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over the asset-search transport (media_discovery.search POST /api/search; M5T's owner split of the assets phase, #2331); the walk hosts no production asset-search surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "produce.render",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over media.compile_video's enqueue (#2331); the walk's media surfaces invoke the media.* kinds, so the render alias has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "produce.deck",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over decks.render (#2331); the walk's deck surface invokes decks.render, so the alias has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "produce.publish_youtube",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over youtube.upload (#2331); the publish surface invokes youtube.upload, so the alias has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "benefits.baseline",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over benefits.measure's baseline leg (#2331); the /programme benefit surface invokes benefits.measure, so the alias has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "benefits.transition",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over benefits.transition_upsert (#2331); the /programme benefit surface invokes the transition action, so the alias has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "benefits.close",
+   "disposition": "exempt",
+   "reason": "server-side: the profile's terminal close (\u00a710.4; #2331); the /programme benefit surface ends a profile through benefits.update, so the close verb has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "capabilities.design",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's design verb over create_capability_tx, the draft procedures.ingest_sop writes (#2331); the walk hosts no capability-design surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "capabilities.publish",
+   "disposition": "exempt",
+   "reason": "server-side: the \u00a75.6 human-gated capability release (#2331); the walk hosts no capability-publication surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
   }
  ]
 }
