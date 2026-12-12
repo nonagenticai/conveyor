@@ -574,3 +574,271 @@ async fn several_roots_that_agree_resolve_once() {
     assert_eq!(out["via"], "chain", "{out}");
     assert_eq!(out["depth"], 1, "the shallowest route wins: {out}");
 }
+
+/// @verify=LIFE.3 — a benefit's BCM/owner is a typed `job_catalogue` principal (free text is
+/// refused), and a tranche's baseline is refused until it carries an approval.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_owner_is_typed_and_a_tranche_baseline_is_approved() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    let alice = "dev:alice";
+    let reviewer = "dev:reviewer";
+
+    // The BCM/owner is a `job_catalogue` row, never free text.
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name) VALUES ($1, 'software', 'Software')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("industry");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, title)
+         VALUES ($1, 'bcm', $2, 'Benefit owner') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(industry)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("job");
+
+    let (status, body) = running
+        .invoke(
+            "programmes.create",
+            alice,
+            json!({"name": "Lifecycle programme"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let programme = body["output"]["id"]
+        .as_str()
+        .expect("a programme id")
+        .to_owned();
+
+    // Free text where a typed principal is required is refused.
+    let (status, body) = running
+        .invoke(
+            "benefits.create",
+            alice,
+            json!({
+                "programme_id": programme,
+                "reference": "BEN-FREE",
+                "description": "free-text owner",
+                "baseline": {"value": 14},
+                "target": {"value": 8},
+                "measurement_method": "monthly",
+                "benefit_owner_job_id": "the BCM",
+                "capabilities": ["delivery"],
+                "operational_area": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        status == 400 || status == 422,
+        "a free-text owner is not a typed principal: {status} {body}"
+    );
+
+    // The typed principal is accepted and returned as the job's id.
+    let (status, body) = running
+        .invoke(
+            "benefits.create",
+            alice,
+            json!({
+                "programme_id": programme,
+                "reference": "BEN-TYPED",
+                "description": "typed owner",
+                "baseline": {"value": 14},
+                "target": {"value": 8},
+                "measurement_method": "monthly",
+                "benefit_owner_job_id": job,
+                "capabilities": ["delivery"],
+                "operational_area": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "a typed BCM owner is accepted: {body}");
+    assert_eq!(
+        body["output"]["benefit_owner_job_id"],
+        json!(job),
+        "the owner resolves to the typed principal: {body}"
+    );
+
+    // A tranche's baseline must be approved before the tranche can cite it.
+    let (status, body) = running
+        .invoke(
+            "tranches.create",
+            alice,
+            json!({"programme_id": programme, "number": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let tranche = body["output"]["id"]
+        .as_str()
+        .expect("a tranche id")
+        .to_owned();
+    let tranche_version: i64 =
+        sqlx::query_scalar("SELECT version FROM programme_tranche WHERE id = $1::uuid")
+            .bind(&tranche)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the tranche version");
+
+    let (status, body) = running
+        .invoke(
+            "programmes.baseline",
+            alice,
+            json!({"programme_id": programme, "kind": "management"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let baseline = body["output"]["id"]
+        .as_str()
+        .expect("a baseline id")
+        .to_owned();
+
+    let etag = format!("\"{tranche_version}\"");
+    let (status, body) = running
+        .invoke(
+            "tranches.update",
+            alice,
+            json!({"id": tranche, "baseline_ref": baseline}),
+            Some(etag.as_str()),
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        status == 409 || status == 422,
+        "an unapproved baseline cannot be cited: {status} {body}"
+    );
+
+    // A distinct approver approves the baseline; the same citation now succeeds.
+    let (status, body) = running
+        .invoke(
+            "programmes.baseline_approve",
+            reviewer,
+            json!({"baseline_id": baseline}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "a distinct approver approves the baseline: {body}"
+    );
+
+    // A baseline change cites an approved change request, never a bare edit (SPEC §8.3).
+    let (status, body) = running
+        .invoke(
+            "projects.create",
+            alice,
+            json!({
+                "title": "Baseline change project",
+                "project_type_code": "delivery",
+                "programme_id": programme
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let project = body["output"]["id"]
+        .as_str()
+        .expect("a project id")
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "baselines.take",
+            alice,
+            json!({"project_id": project, "kind": "scope"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let scope_baseline = body["output"]["id"]
+        .as_str()
+        .expect("a scope baseline")
+        .to_owned();
+    let change: Uuid = sqlx::query_scalar(
+        "INSERT INTO project_register_item
+            (tenant_id, project_id, kind, title, impact, baseline_ref, meta)
+         VALUES ($1, $2::uuid, 'change', 'Change the tranche baseline', 3, $3::uuid,
+                 '{\"impact\": {\"cost\": 3}}'::jsonb)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project)
+    .bind(&scope_baseline)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("change row");
+    let approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, required_decisions, meta)
+         VALUES ($1, $2::uuid, 'change', 'pm', 1, $3)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project)
+    .bind(json!({"change_id": change.to_string(), "description": "Approve the change"}))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("approval row");
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            reviewer,
+            json!({"approval_id": approval, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "tranches.update",
+            alice,
+            json!({"id": tranche, "baseline_ref": baseline, "change_ref": change}),
+            Some(etag.as_str()),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "the approved baseline is cited: {body}");
+    let cited: Option<Uuid> =
+        sqlx::query_scalar("SELECT baseline_ref FROM programme_tranche WHERE id = $1::uuid")
+            .bind(&tranche)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the tranche's baseline");
+    assert_eq!(
+        cited,
+        Some(Uuid::parse_str(&baseline).expect("a baseline uuid")),
+        "the tranche names the approved baseline"
+    );
+}

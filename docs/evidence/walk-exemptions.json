@@ -72,6 +72,13 @@
    "expires": "2027-03-06"
   },
   {
+   "surface": "architecture.artifacts_delete",
+   "disposition": "plan",
+   "reason": "web-first: the studio's artefact lifecycle; promised in T9's architecture capability (docs/plans/T9-architecture-capability.md) and not yet wired by any walk corpus step",
+   "signer": "conveyor#2124 delivery author",
+   "expires": "2027-03-06"
+  },
+  {
    "surface": "architecture.artifacts_entries",
    "disposition": "plan",
    "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
@@ -133,6 +140,13 @@
    "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders repository search",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "architecture.types_create",
+   "disposition": "plan",
+   "reason": "web-first: the studio's architecture type surface; promised in T9's architecture capability (docs/plans/T9-architecture-capability.md) and not yet wired by any walk corpus step",
+   "signer": "conveyor#2124 delivery author",
+   "expires": "2027-03-06"
   },
   {
    "surface": "benefits.link",

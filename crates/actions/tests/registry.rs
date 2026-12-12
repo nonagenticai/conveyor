@@ -188,9 +188,10 @@ use serde_json::{Value, json};
 /// actions (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|
 /// review_plan|review_converge`). #2188 adds the internal `storyboards.export` read,
 /// #2122 the internal `review.artifacts` read, and **#2318 (U1) the six §10.4 named verbs**
-/// (`jobs.create|update|release|retire`, `programme_config.get|set`). At this merged head:
-/// **902 actions, 865 internal + 37 external**.
-const EXPECTED: [&str; 902] = [
+/// (`jobs.create|update|release|retire`, `programme_config.get|set`). **#2089 adds the two
+/// internal `architecture.types_create|artifacts_delete` actions** at the 2026-12-12 merge.
+/// At this merged head: **904 actions, 867 internal + 37 external**.
+const EXPECTED: [&str; 904] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -224,6 +225,7 @@ const EXPECTED: [&str; 902] = [
     "approvals.request",
     "architecture.artifacts_approve",
     "architecture.artifacts_create",
+    "architecture.artifacts_delete",
     "architecture.artifacts_entries",
     "architecture.artifacts_get",
     "architecture.artifacts_link",
@@ -261,6 +263,7 @@ const EXPECTED: [&str; 902] = [
     "architecture.reviews_waive",
     "architecture.skills_assess",
     "architecture.skills_list",
+    "architecture.types_create",
     "architecture.waivers_list",
     "artifacts.list",
     "audit.list",
@@ -1099,6 +1102,7 @@ const EXPECTED: [&str; 902] = [
 // self-test proves the action map grounds every served action.
 // @verify=endpoint-registry-mirror
 // @verify=DECKMOTION.8
+// @verify=FAB.P4.2
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -1248,8 +1252,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // decks.animate, #1811's tools.publish rename (net zero) and #1979's seven internal blog
     // actions: 857 internal + 37 external = 894. #2188 adds the internal storyboards.export
     // read, #2122 the internal review.artifacts read, and #2318 (U1) the six §10.4 named
-    // verbs: 865 internal + 37 external = 902.
-    assert_eq!((internal, external), (865, 37));
+    // verbs: 865 internal + 37 external = 902. #2089 adds the internal
+    // architecture.types_create and architecture.artifacts_delete at the 2026-12-12 merge:
+    // 867 internal + 37 external = 904.
+    assert_eq!((internal, external), (867, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

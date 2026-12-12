@@ -476,10 +476,11 @@ mod tests {
         // internal `storyboards.export` read and #2122 the internal `review.artifacts` read:
         // 859 internal + 37 external = 896. #2318 (U1) adds the six §10.4 named verbs
         // (`jobs.create|update|release|retire`, `programme_config.get|set`): 865 internal + 37
-        // external = 902.
+        // external = 902. #2089 adds the internal `architecture.types_create` and
+        // `architecture.artifacts_delete` at the 2026-12-12 merge: 867 internal + 37 external.
         assert_eq!(
             registry.len(),
-            902,
+            904,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

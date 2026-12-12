@@ -4755,6 +4755,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("app_review.capture", json!({}), None),
         plain("app_review.report", json!({}), None),
         plain("app_review.start", json!({}), None),
+        plain("architecture.artifacts_delete", json!({}), None),
+        plain("architecture.types_create", json!({}), None),
         plain("blog.check", json!({}), None),
         plain("blog.check_merge_plan", json!({}), None),
         plain("blog.check_shape", json!({}), None),

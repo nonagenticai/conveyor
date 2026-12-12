@@ -1393,6 +1393,8 @@
       "meta": {
         "adm_phase": "G",
         "closure_outputs": [
+          "project-brief",
+          "evidence",
           "closure-review"
         ],
         "depends_on": [

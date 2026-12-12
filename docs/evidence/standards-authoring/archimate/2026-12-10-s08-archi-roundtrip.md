@@ -61,6 +61,20 @@ the schema's set. Commit `b4294bb9` on branch `issue/2113-package-a-truths`.
 | `s08-b-hld.conveyor.xmi` | `c5b79c3fcc14b056cc3cf001b88ec44e0527007d3933f3c97ecff57f878e4110` |
 | `s08-b-hld.archi.xmi` | `c6da0a4347317b773ceb715a51e81a381ee4bc2a49fa7438dc85e1c5a936896c` |
 
+## Imported multiset (derived from the committed documents)
+
+Element and relationship `xsi:type` counts, recomputed from the four files above. The conveyor
+export and Archi 5.12.1's re-export agree in both models.
+
+| Model-half | Elements | Relationships |
+|---|---|---|
+| `s08-a-psa.conveyor.xmi` | `ApplicationComponent 7; BusinessActor 7; BusinessService 4; Node 1` (19) | `Access 1; Composition 6; Realization 4; Serving 10` (21) |
+| `s08-a-psa.archi.xmi` | `ApplicationComponent 7; BusinessActor 7; BusinessService 4; Node 1` (19) | `Access 1; Composition 6; Realization 4; Serving 10` (21) |
+| `s08-b-hld.conveyor.xmi` | `Capability 7` (7) | `Composition 6` (6) |
+| `s08-b-hld.archi.xmi` | `Capability 7` (7) | `Composition 6` (6) |
+
+`unsupported[]` is `[]` in all four directions (both exports and both re-imports).
+
 ## Verification
 
 - Codec round trip: `cargo-guard.py test -p conveyor-render --test xmi_roundtrip` — 17 passed,

@@ -562,3 +562,54 @@ async fn an_unapproved_pi_plan_does_not_materialise() {
         "the approved plan materialises on the next pass"
     );
 }
+
+/// v1-p82-5 / LIFE.14 — PI planning reads the backlog of one project, never a sibling's rows.
+///
+/// @verify=LIFE.14
+#[tokio::test]
+async fn a_pi_backlog_reads_one_projects_wbs() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, Some(10)).await;
+    let sibling: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, $2, 'Sibling', $3) RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(format!("SIB-{}", Uuid::now_v7().simple()))
+    .bind(f.programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the sibling project");
+
+    // The planned project scores 10.0 then 1.0; the sibling scores highest of all and must not
+    // leak into the planned project's read.
+    backlog(&db, &f, "own-high", 0, (8, 1, 1, 1)).await;
+    backlog(&db, &f, "own-low", 1, (1, 1, 1, 3)).await;
+    backlog_on(
+        &db,
+        f.tenant.as_uuid(),
+        sibling,
+        "sibling-top",
+        0,
+        (9, 1, 1, 1),
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let rows =
+        conveyor_store::safe_cadence::read_pi_backlog_tx(&mut tx, f.tenant, f.cadence, f.project)
+            .await
+            .expect("read the planned project's backlog");
+    tx.commit().await.expect("commit");
+
+    let titles: Vec<&str> = rows.iter().map(|row| row.title.as_str()).collect();
+    assert_eq!(
+        titles,
+        vec!["own-high", "own-low"],
+        "only the planned project's rows, WSJF-ordered"
+    );
+    assert!(
+        rows.iter().all(|row| row.project_id == f.project),
+        "never another project's rows"
+    );
+}
