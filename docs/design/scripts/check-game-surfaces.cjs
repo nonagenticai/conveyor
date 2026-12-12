@@ -124,10 +124,11 @@ async function state(page) {
   return page.evaluate(() => window.__gemba.state());
 }
 
+let server, browser;
 (async () => {
-  const server = await serve();
+  server = await serve();
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({
+  browser = await chromium.launch({
     executablePath:
       process.env.CHROME_BIN ||
       (process.platform === "darwin"
@@ -362,7 +363,16 @@ async function state(page) {
     process.exit(1);
   }
   console.log(`check-game-surfaces: ${checks} checks passed`);
-})().catch((error) => {
+})().catch(async (error) => {
   console.error(error.stack || String(error));
+  // A check that throws before the explicit close must still release the browser and the stub
+  // server: Playwright detaches the browser into its own process group, so the design-pack
+  // reaper cannot reach it and a failed run would otherwise leave it alive past the step.
+  if (browser) {
+    try { await browser.close(); } catch {}
+  }
+  if (server) {
+    try { await new Promise((resolve) => server.close(resolve)); } catch {}
+  }
   process.exit(1);
 });

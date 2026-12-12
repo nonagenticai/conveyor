@@ -3876,7 +3876,10 @@ fn resource_type(action: &str) -> String {
 }
 
 fn resource_id(input: &Value) -> Option<Uuid> {
-    for key in ["id", "user_id"] {
+    // `document_id` is the studio's target reference: `studio.presence_report`'s heartbeat is
+    // read back by `studio.presence_list` from this column (M5V §9.3), and every other studio
+    // action's audit row then names the document it touched.
+    for key in ["id", "user_id", "document_id"] {
         if let Some(raw) = input.get(key).and_then(Value::as_str)
             && let Ok(id) = Id::parse(raw)
         {

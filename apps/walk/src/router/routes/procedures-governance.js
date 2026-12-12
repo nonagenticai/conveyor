@@ -60,6 +60,15 @@ export default [
     spec: "e2e/studio.spec.ts",
     load: () => import("../../destinations/studio.js"),
   },
+  // M5V W4: the video editor route is web-only; the destination renders the planned state
+  // that names the console surface, never a fake editor.
+  {
+    walk: "/studio/edit/:card_id",
+    app: "/studio/edit/:card_id",
+    room: "procedures",
+    spec: "e2e/studio.spec.ts",
+    load: () => import("../../destinations/studio.js"),
+  },
   {
     walk: "/design/adm",
     app: "/design/adm",

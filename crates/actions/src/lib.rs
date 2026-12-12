@@ -176,6 +176,9 @@ pub mod storyboard_export_pdf;
 // T13 (SPEC_V2 §11.10): the job object-storage adapter — tenant-prefixed, hashed, capped.
 pub mod storage;
 pub mod storage_actions;
+// M5V (#1749): the video-editing studio — the project card, the `studio.timeline/1`
+// document and their W1 actions (`docs/plans/merqi/M5V/video-editor-design.md`).
+pub mod studio;
 // T13 (SPEC_V2 §11.3): the `tools.call` action declaration (the broker enforces it).
 pub mod tools;
 // T15 (#86, SPEC_V2 §11.3–§11.6): tool authoring and BYO — OpenAPI draft import, the

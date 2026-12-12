@@ -446,15 +446,16 @@ impl Worker {
         renewal.abort();
 
         match outcome {
-            Ok(()) => match store::finish_succeeded(&self.pool, tenant, job.id, token).await {
-                Ok(true) => tracing::info!(job = %job.id, kind = job.kind, "job succeeded"),
-                Ok(false) => tracing::warn!(
-                    job = %job.id,
-                    kind = job.kind,
-                    "the lease was lost before the finish; nothing written"
-                ),
-                Err(error) => tracing::warn!(%error, job = %job.id, "finish failed"),
-            },
+            Ok(()) => {
+                finish_succeeded_with_follow_up(
+                    &self.pool,
+                    &self.config.app_key,
+                    tenant,
+                    job,
+                    token,
+                )
+                .await;
+            }
             Err(failure) => {
                 tracing::warn!(
                     job = %job.id,
@@ -499,6 +500,119 @@ impl Worker {
                 }
             }
         }
+    }
+}
+
+/// The worker's success arm: finish the claimed row under its lease token, then run the runner
+/// result path's follow-up (§5.2 action 15, §6.6 step 5) — a successful `media.render_timeline`
+/// job is finalized into its render documents.
+///
+/// The follow-up runs only when THIS worker's fenced finish wrote the success: a worker that lost
+/// the lease writes nothing and finalizes nothing, so the winner is the one caller. It is
+/// **best effort, by contract**: `studio.render_finalize` is idempotent, so a refusal or failure
+/// there is logged and never reopens the job — an explicit re-invocation (the editor's panel, or
+/// a tenant admin's recovery call) finalizes it later.
+///
+/// Public because the integration test drives this exact sequence, fenced finish included.
+pub async fn finish_succeeded_with_follow_up(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+    job: &Job,
+    token: Uuid,
+) {
+    match store::finish_succeeded(pool, tenant, job.id, token).await {
+        Ok(true) => {
+            tracing::info!(job = %job.id, kind = job.kind, "job succeeded");
+            finalize_succeeded_render(pool, app_key, tenant, job).await;
+        }
+        Ok(false) => tracing::warn!(
+            job = %job.id,
+            kind = job.kind,
+            "the lease was lost before the finish; nothing written"
+        ),
+        Err(error) => tracing::warn!(%error, job = %job.id, "finish failed"),
+    }
+}
+
+/// The runner result path's follow-up after a job succeeds (§5.2 action 15, §6.6 step 5): a
+/// successful `media.render_timeline` job is finalized into its render documents.
+///
+/// The kind check is the whole hook: no other kind is touched.
+///
+/// The call runs on the engine's in-process lane, [`conveyor_actions::invoke::Authority::Internal`],
+/// which is constructed only inside this process — no HTTP, MCP or channel transport can reach it.
+/// `studio:write` is deliberately held by the two human roles (§9.1) and excluded from
+/// `kata_executor` so a machine credential can never finalize a person's edit; the runner result
+/// path instead acts as the tenant's default active member (admin first) with the editor's role
+/// token, because it is the success half of the render the person started with
+/// `studio.render_start`. That identity is the operator CLI's own rule
+/// (`admin::action::ActionCaller`, `store::identity::tenant_actor`) and it is required, not
+/// cosmetic: the documents finalize writes carry a `created_by` FK, so a nil actor could not
+/// write them. The audit row records `actor_kind = "service"` — the engine made the call.
+///
+/// Public so the integration test drives the exact function the worker calls.
+pub async fn finalize_succeeded_render(pool: &PgPool, app_key: &str, tenant: TenantId, job: &Job) {
+    if job.kind != conveyor_actions::media::RENDER_TIMELINE {
+        return;
+    }
+    // The operator CLI's actor rule: the tenant's first active admin/member, never trusted from
+    // a request. A tenant with no active member can finalize nothing; the job stays succeeded.
+    let actor = match store::identity::tenant_actor(pool, tenant).await {
+        Ok(Some(actor)) => actor,
+        Ok(None) => {
+            tracing::warn!(
+                job = %job.id,
+                tenant = %tenant,
+                "studio.render_finalize skipped: the tenant has no active member to act as"
+            );
+            return;
+        }
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                job = %job.id,
+                "studio.render_finalize skipped: read the tenant's actor"
+            );
+            return;
+        }
+    };
+    let request = conveyor_actions::invoke::InvokeRequest {
+        credential_alias: None,
+        action: "studio.render_finalize".to_owned(),
+        input: serde_json::json!({ "job_id": job.id }),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: "service".to_owned(),
+        role: Role::Member,
+        policy: Default::default(),
+        authority: conveyor_actions::invoke::Authority::Internal,
+        request_id: Some(format!("studio.render_finalize:{}", job.id)),
+        trace_id: Some(job.id.to_string()),
+        depth: 1,
+        app_key: app_key.to_owned(),
+        usage: None,
+    };
+    match conveyor_actions::invoke::invoke(pool, conveyor_actions::registry(), tenant, request)
+        .await
+    {
+        Ok(outcome) if (200..300).contains(&outcome.status) => {
+            tracing::info!(job = %job.id, "the timeline render was finalized");
+        }
+        Ok(outcome) => tracing::warn!(
+            job = %job.id,
+            status = outcome.status,
+            "studio.render_finalize refused; the job stays succeeded and an explicit retry can \
+             still finalize"
+        ),
+        Err(error) => tracing::warn!(
+            job = %job.id,
+            %error,
+            "studio.render_finalize failed; the job stays succeeded and an explicit retry can \
+             still finalize"
+        ),
     }
 }
 

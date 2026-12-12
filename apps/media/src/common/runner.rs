@@ -12,10 +12,14 @@
 //!    challenge, start the LATE transfer: watch for the executor's `otp.pending` marker, report
 //!    `awaiting_otp` on the progress route, and poll the sealed answer into the work directory
 //!    while the capability holds the challenge open;
-//! 3. run the capability through the same [`Dispatch`] table the CLI uses;
+//! 3. run the capability through the same [`Dispatch`] table the CLI uses, keeping the result
+//!    document it returns;
 //! 4. upload every declared output through conveyor's own route, reporting the hash the route
 //!    returned rather than one computed here — the route is the writer, so its hash is the record;
-//! 5. post one [`RunResult`], built from the outcome of steps 2–4.
+//! 5. post one [`RunResult`], built from the outcome of steps 2–4, carrying the capability's own
+//!    result document when it produced one. The server persists that document on the job's
+//!    `payload.result` with the report, which is where a follow-up such as
+//!    `studio.render_finalize` reads it.
 //!
 //! **The job token is read from `RUNNER_TOKEN` and is never logged**, never placed in an error
 //! string and never written to the result. The routes carry it in one `Authorization` header.
@@ -288,8 +292,8 @@ pub async fn execute_with(
         watcher.abort();
     }
 
-    match dispatched {
-        Ok(_) => {}
+    let capability_result = match dispatched {
+        Ok(value) => value,
         Err(error) => {
             // A capability that fails may still have written its verdict: the gherkin executor
             // writes `report.json` before it returns the failing scenario. Upload what exists
@@ -300,7 +304,7 @@ pub async fn execute_with(
                 .fail_with(instruction, started, classify(&error), artefacts)
                 .await;
         }
-    }
+    };
 
     let mut artefacts = Vec::with_capacity(instruction.outputs.len());
     let mut output_bytes: i64 = 0;
@@ -389,6 +393,7 @@ pub async fn execute_with(
             "output_bytes": output_bytes,
             "duration_ms": elapsed_ms(started),
         }),
+        result: Some(capability_result),
         started_at: started,
         finished_at: Utc::now(),
     };
@@ -771,6 +776,7 @@ fn failed(
         error: Some(error),
         artefacts,
         metrics,
+        result: None,
         started_at: started,
         finished_at: Utc::now(),
     }
@@ -1356,6 +1362,11 @@ mod tests {
                 results[0]["artefacts"][0]["sha256"],
                 json!(hex(&Sha256::digest(b"rendered")))
             );
+            assert_eq!(
+                results[0]["result"],
+                json!({"ok": true}),
+                "the capability's own result document rides in the report"
+            );
         }
         server.abort();
     }
@@ -1665,6 +1676,10 @@ mod tests {
         assert_eq!(results.len(), 1, "the failure is still reported");
         assert_eq!(results[0]["status"], json!("failed"));
         assert_eq!(results[0]["artefacts"][0]["name"], json!("page.png"));
+        assert!(
+            results[0].get("result").is_none(),
+            "a failed report carries no capability document; nothing finalizes a failure"
+        );
         server.abort();
     }
 
