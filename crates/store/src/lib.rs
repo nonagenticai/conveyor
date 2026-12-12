@@ -210,6 +210,7 @@ pub mod record;
 // `organisation` snapshot section.
 pub mod organisation;
 pub mod run;
+pub mod run_step_gate;
 pub mod runner;
 pub mod schedule;
 pub mod scope;

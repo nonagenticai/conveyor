@@ -185,7 +185,7 @@ use serde_json::{Value, json};
 /// `architecture.artifacts_delete`; #2318 adds the six §10.4 named verbs
 /// (`jobs.create|update|release|retire`, `programme_config.get|set`). The merged head:
 /// **880 actions, 843 internal + 37 external**.
-const EXPECTED: [&str; 880] = [
+const EXPECTED: [&str; 881] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -907,6 +907,7 @@ const EXPECTED: [&str; 880] = [
     "roles.policy_get",
     "roles.policy_reset",
     "roles.policy_set",
+    "run.gate",
     "runbooks.list",
     "runbooks.mark",
     "runs.cancel",
@@ -1222,8 +1223,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1979 (R09) adds seven internal blog actions; #2188 adds the internal `storyboards.export`
     // read, #2122 the internal `review.artifacts` read; #2089 adds the internal
     // architecture.types_create and architecture.artifacts_delete; #2318 adds the six §10.4
-    // named verbs: 843 internal + 37 external = 880.
-    assert_eq!((internal, external), (843, 37));
+    // named verbs: 843 internal + 37 external = 880. #2359 P4 adds the internal `run.gate`
+    // per-step gate: 844 internal + 37 external = 881.
+    assert_eq!((internal, external), (844, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

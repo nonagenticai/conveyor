@@ -6843,6 +6843,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             409,
         ),
+        // #2359 P4: the per-step gate is closed by default, so a direct ask is an `allow` with no
+        // verdict row written — the same document on both transports.
+        expecting(
+            plain(
+                "run.gate",
+                json!({"run_id": Uuid::nil(), "position": 1}),
+                None,
+            ),
+            200,
+        ),
         // ── S09: documents and secrets ─────────────────────────────────────────────────────
         // `documents.create` mints a random id each round; the two transports still agree because the second
         // call of a round REPLAYS the first's idempotency key rather than creating a second document.
