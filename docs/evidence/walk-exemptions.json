@@ -1071,6 +1071,20 @@
    "reason": "server-side: §10.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
    "signer": "conveyor#2318 delivery author",
    "expires": "2027-03-11"
+  },
+  {
+   "surface": "decks.slide_preview",
+   "disposition": "exempt",
+   "reason": "agent-facing: renders one slide of a typed deck to a PNG for a caller's preview (#2346); no walk route or UI wires it yet",
+   "signer": "conveyor#2346 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "decks.templates",
+   "disposition": "exempt",
+   "reason": "agent-facing: the authoritative deck layout catalogue read (#2346); consumed by API/MCP callers, no walk route or UI",
+   "signer": "conveyor#2346 delivery author",
+   "expires": "2027-03-12"
   }
  ]
 }
