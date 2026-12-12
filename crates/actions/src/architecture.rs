@@ -14,10 +14,10 @@ use conveyor_store as store;
 use conveyor_store::architecture::{
     ArchitectureRule, ArchitectureStoreError, ArtifactLinkRecord, ArtifactRecord,
     ArtifactTypeRecord, ContractRecord, EntryRecord, GovernanceBodyRecord, IterationFocusRecord,
-    IterationRecord, MaturityRecord, NewArtifact, NewBody, NewContract, NewEntry, NewIteration,
-    NewProfile, NewReview, NewWaiver, ProfileRecord, ReviewRecord, SkillRecord, WaiverListRecord,
-    WaiverRecord, clear_iteration_focus_tx, create_iteration_tx, get_iteration_tx,
-    list_iteration_focus_tx, list_iterations_tx, set_iteration_focus_tx,
+    IterationRecord, MaturityRecord, NewArtifact, NewArtifactType, NewBody, NewContract, NewEntry,
+    NewIteration, NewProfile, NewReview, NewWaiver, ProfileRecord, ReviewRecord, SkillRecord,
+    WaiverListRecord, WaiverRecord, clear_iteration_focus_tx, create_iteration_tx,
+    get_iteration_tx, list_iteration_focus_tx, list_iterations_tx, set_iteration_focus_tx,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -42,6 +42,36 @@ async fn bump_record(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<(), Ac
         .map(|_version| ())
         .map_err(|error| {
             tracing::error!(%error, action = ctx.action, "record version");
+            ActionError::internal()
+        })
+}
+
+/// Emit one architecture lifecycle literal through the transactional outbox (#2089 P4.1).
+///
+/// The row and its doorbell commit with the mutation that named it, so a literal the plan claims
+/// has a named emission site rather than existing only in prose.
+async fn emit_lifecycle(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    event_type: &str,
+    aggregate_type: &str,
+    aggregate_id: Uuid,
+    payload: Value,
+) -> Result<(), ActionError> {
+    let event = store::outbox::NewEvent {
+        topic: format!("{aggregate_type}:{aggregate_id}"),
+        event_type: event_type.to_owned(),
+        aggregate_type: aggregate_type.to_owned(),
+        aggregate_id,
+        payload,
+        correlation_id: None,
+        causation_id: None,
+    };
+    store::outbox::append(&mut *conn, ctx.tenant, &event)
+        .await
+        .map(|_row| ())
+        .map_err(|error| {
+            tracing::error!(%error, action = ctx.action, "architecture lifecycle event");
             ActionError::internal()
         })
 }
@@ -448,6 +478,15 @@ async fn architecture_artifacts_create(
         .await
         .map_err(|error| arch_error(error, ctx.action))?;
     bump_record(&mut *tx, &ctx).await?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
+        "architecture_artifact.changed",
+        "architecture_artifact",
+        record.id,
+        json!({ "change": "created" }),
+    )
+    .await?;
     // The response proves the rows the write stored, not merely the input it accepted.
     let stored = store::architecture::list_entries_tx(&mut *tx, ctx.tenant, record.id)
         .await
@@ -694,6 +733,52 @@ async fn architecture_artifacts_retire(
     .map_err(|error| arch_error(error, ctx.action))?;
     bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
+}
+
+fn target_artifacts_delete(input: &ArtifactIdIn) -> Result<String, String> {
+    Ok(format!("artifact/{}", input.id))
+}
+
+/// `architecture.artifacts_delete` — hard-deletes a duplicate artefact row.
+///
+/// The delete half of delete-or-supersede: a row that is evidence is kept (usually as
+/// `superseded` through `architecture.artifacts_supersede`), while a duplicate that carries no
+/// decision is removed here. The row's entries and links cascade; a row that still names this
+/// one keeps its history with the pointer cleared. The expected version guards the write like
+/// every other artefact write.
+#[crate::action(
+    name = "architecture.artifacts_delete",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "destructive",
+    confirm = "none",
+    tenancy = "tenant",
+    approval_target = "target_artifacts_delete"
+)]
+async fn architecture_artifacts_delete(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ArtifactIdIn,
+) -> Result<HandlerOutput<ArtifactOut>, ActionError> {
+    let current = store::architecture::get_artifact_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such architecture artefact"))?;
+    let expected =
+        require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
+    let record = store::architecture::delete_artifact_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.id,
+        i64::try_from(expected.get()).unwrap_or(i64::MAX),
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::ok(artifact_out(&record)))
 }
 
 /// `architecture.artifacts_link`.
@@ -977,6 +1062,118 @@ fn type_out(record: &ArtifactTypeRecord) -> ArtifactTypeOut {
         mandatory: record.mandatory,
         position: record.position,
     }
+}
+
+/// `architecture.types_create` — a reusable artefact type becomes a row (#2089 P1.1).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TypeCreateIn {
+    /// Stable key (lower_snake_case) — the identity a requirement resolves against.
+    pub key: String,
+    /// Display name.
+    pub name: String,
+    /// catalog | matrix | diagram | principles_catalog; defaults to `catalog`.
+    #[serde(default)]
+    pub artifact_kind: Option<String>,
+    /// ADM phase; defaults to `preliminary`.
+    #[serde(default)]
+    pub phase_code: Option<String>,
+    /// psa | hld | sd; defaults to `psa`.
+    #[serde(default)]
+    pub plateau: Option<String>,
+    /// Whether the type is mandatory for its phase.
+    #[serde(default)]
+    pub mandatory: Option<bool>,
+    /// Display order.
+    #[serde(default)]
+    pub position: Option<i32>,
+}
+
+#[crate::action(
+    name = "architecture.types_create",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_types_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: TypeCreateIn,
+) -> Result<HandlerOutput<ArtifactTypeOut>, ActionError> {
+    let key = input.key.trim().to_owned();
+    // The key is a reusable catalogue identity, not display text: a blank, upper-case or dashed
+    // key would never resolve a requirement and would collide invisibly.
+    let valid_key = key.bytes().enumerate().all(|(i, b)| match i {
+        0 => b.is_ascii_lowercase(),
+        _ => b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_',
+    });
+    if key.is_empty() || !valid_key {
+        return Err(invalid(
+            "key",
+            "invalid_key",
+            "the key must be lower_snake_case, starting with a letter",
+        ));
+    }
+    let kind = input.artifact_kind.unwrap_or_else(|| "catalog".to_owned());
+    if !matches!(
+        kind.as_str(),
+        "catalog" | "matrix" | "diagram" | "principles_catalog"
+    ) {
+        return Err(invalid(
+            "artifact_kind",
+            "invalid_value",
+            "artifact_kind must be catalog, matrix, diagram or principles_catalog",
+        ));
+    }
+    let phase = input.phase_code.unwrap_or_else(|| "preliminary".to_owned());
+    if !matches!(
+        phase.as_str(),
+        "preliminary" | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h"
+    ) {
+        return Err(invalid(
+            "phase_code",
+            "invalid_value",
+            "phase_code must be preliminary or a..h",
+        ));
+    }
+    let plateau = input.plateau.unwrap_or_else(|| "psa".to_owned());
+    if !matches!(plateau.as_str(), "psa" | "hld" | "sd") {
+        return Err(invalid(
+            "plateau",
+            "invalid_value",
+            "plateau must be psa, hld or sd",
+        ));
+    }
+    if input.name.trim().is_empty() {
+        return Err(invalid(
+            "name",
+            "required",
+            "the artefact type needs a name",
+        ));
+    }
+    // Seed the standard first so a key the standard reserves (and every tenant already holds)
+    // is refused as a duplicate rather than shadowed by a second identity.
+    store::architecture::seed_standard_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
+    let new = NewArtifactType {
+        key,
+        name: input.name,
+        artifact_kind: kind,
+        phase_code: phase,
+        plateau,
+        mandatory: input.mandatory.unwrap_or(false),
+        position: input.position.unwrap_or(100),
+    };
+    let record = store::architecture::create_type_tx(&mut *tx, ctx.tenant, &new)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::created(type_out(&record)))
 }
 
 /// `architecture.profile_get`'s result.
@@ -1966,6 +2163,19 @@ async fn architecture_phases_advance(
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
+        "architecture_phase.closed",
+        "architecture_phase",
+        input.project_id,
+        json!({
+            "project_id": input.project_id.to_string(),
+            "closed_phase": advance.closed_phase.clone(),
+            "next_phase": advance.next_phase.clone(),
+        }),
+    )
+    .await?;
     Ok(HandlerOutput::ok(PhaseAdvanceOut {
         closed_phase: advance.closed_phase,
         next_phase: advance.next_phase,
@@ -2145,6 +2355,18 @@ async fn architecture_reviews_record(
     let record = store::architecture::record_review_tx(&mut *tx, ctx.tenant, &new)
         .await
         .map_err(|error| arch_error(error, ctx.action))?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
+        "compliance_review.recorded",
+        "compliance_review",
+        record.id,
+        json!({
+            "level": record.level.clone(),
+            "project_id": record.project_id.to_string(),
+        }),
+    )
+    .await?;
     Ok(HandlerOutput::created(review_out(&record)))
 }
 
@@ -2432,6 +2654,15 @@ async fn architecture_reviews_waive(
     let record = store::architecture::waive_tx(&mut *tx, ctx.tenant, &new)
         .await
         .map_err(|error| arch_error(error, ctx.action))?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
+        "architecture_waiver.granted",
+        "architecture_waiver",
+        record.id,
+        json!({ "review_id": record.review_id.to_string() }),
+    )
+    .await?;
     Ok(HandlerOutput::created(waiver_out(&record)))
 }
 

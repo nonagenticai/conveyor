@@ -737,6 +737,71 @@ pub async fn list_pi_confidence_votes_tx(
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
+// ── PI backlog read ─────────────────────────────────────────────────────────────────────
+
+/// One row of a PI's planning backlog: the node's identity, its project and its four typed
+/// WSJF inputs. The score is not carried — it is computed in the read's ordering (D-T1-4).
+#[derive(Clone, Debug, PartialEq, Eq, sqlx::FromRow)]
+pub struct PiBacklogRow {
+    /// The `wbs_node` id.
+    pub id: Uuid,
+    /// The one project the row belongs to.
+    pub project_id: Uuid,
+    /// The node title.
+    pub title: String,
+    /// WSJF business value.
+    pub business_value: i32,
+    /// WSJF time criticality.
+    pub time_criticality: i32,
+    /// WSJF risk reduction / opportunity enablement.
+    pub risk_reduction: i32,
+    /// WSJF job size.
+    pub job_size: i32,
+}
+
+/// Read the planning backlog of **one** project for a `kind='pi'` cadence.
+///
+/// The PI backlog is one project's WBS (v1-p82-5): the named project's open, un-carded
+/// `deliverable` rows, highest WSJF first. A sibling project's rows — even one in the same
+/// programme — are never returned, so PI planning reads the planned project and only it. The
+/// score is computed in the ordering and never stored (D-T1-4); `job_size` is positive by the
+/// table's CHECK, so the division cannot be undefined.
+pub async fn read_pi_backlog_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cadence_id: Uuid,
+    project_id: Uuid,
+) -> Result<Vec<PiBacklogRow>, SafeCadenceStoreError> {
+    let kind: Option<String> =
+        sqlx::query_scalar("SELECT kind FROM programme_cadence WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(cadence_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some(kind) = kind else {
+        return Err(SafeCadenceStoreError::NotFound("PI cadence"));
+    };
+    if kind != "pi" {
+        return Err(SafeCadenceStoreError::CadenceNotPi {
+            cadence: cadence_id,
+            kind,
+        });
+    }
+    let rows: Vec<PiBacklogRow> = sqlx::query_as(
+        "SELECT id, project_id, title, business_value, time_criticality, risk_reduction, job_size
+           FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'deliverable'
+            AND status = 'open' AND card_id IS NULL
+          ORDER BY ((business_value + time_criticality + risk_reduction)::numeric / job_size) DESC,
+                   position, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 /// The `(starts_on, ends_on)` window a cadence carries, when both are set.
 ///
 /// The migration's CHECK enforces it inside the database; the action uses this to refuse a

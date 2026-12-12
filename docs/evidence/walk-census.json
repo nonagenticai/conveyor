@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-12",
-    "git_sha": "b7b66ef1ef26bb1d3c4a9b417ef0f558e8ae1405",
+    "git_sha": "fb977b0c53d95267509140fbb574b07186c4d021",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 67,
-    "actions": 879,
-    "attrs": 834,
+    "actions": 881,
+    "attrs": 836,
     "manual": 45
   },
   "provenance": {
     "app_sha256": "c9c76cfc1ddd62d0d4aeb9a585c1816fbf39c51c9019d8890eaa564fd9d5c8ce",
-    "actions_sha256": "059fcc34ea9be4d53b6fefd0cb39bfdfd1e4471640b805b3d80f4378ed147eef",
-    "actions_json_sha256": "c02fc540f3e297fd926bd2b6249b71abbea49463c14c842b903c2c3b888518a0",
+    "actions_sha256": "1f8f75b2099135ce092ac3902bdc7e5a669c881366abd438d120a3377ac6f028",
+    "actions_json_sha256": "926e6fe60554149b80e1866f0d514a0f094dc6ecc91c519209e4e1e306e03602",
     "scope_map_entries": 80
   },
   "routes": [
@@ -1121,6 +1121,21 @@
       "status": "absent"
     },
     {
+      "name": "architecture.artifacts_delete",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "architecture.artifacts_entries",
       "source": "attr",
       "kind": "internal",
@@ -1671,6 +1686,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "projects:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "architecture.types_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
       ],
       "metadata_complete": true,
       "status": "absent"
