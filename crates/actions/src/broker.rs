@@ -663,6 +663,11 @@ async fn invoke_call(
     // long operation, not a silent backend failure: the ledger row is `pending` with a resume
     // token, and `tools.resume` continues it.
     let destination_timeout = Duration::from_secs(u64::try_from(tool.timeout_secs).unwrap_or(300));
+    // conveyor#2359 P9: register this call's bounded progress sink BEFORE the timeout is
+    // awaited. The metered stream records `data: {"progress": …}` frames into it, keyed by
+    // `(tenant, request_id)`, and the drain below leaves at most 20 ordered events on the run's
+    // topic. Best effort: the 202/resume body, the completion and the ledger are unchanged.
+    let progress_key = crate::progress::register(ctx.tenant, ctx.request_id.as_deref());
     let result = match tokio::time::timeout(
         destination_timeout,
         Box::pin(invoke(pool, registry(), ctx.tenant, target_request)),
@@ -671,9 +676,23 @@ async fn invoke_call(
     {
         Ok(result) => result,
         Err(_) => {
+            // The detached stream may still be draining frames; take what arrived by now.
+            crate::progress::write_progress_events(
+                pool,
+                progress_key.as_ref(),
+                run.run_id,
+                &call.tool,
+            )
+            .await;
+            crate::progress::release(progress_key.as_ref());
             return pending_call(pool, &ctx, &run, &tool, &call, destination_timeout).await;
         }
     };
+    // A call that finished under its timeout still reports the frames it streamed beside the
+    // answer; an empty sink makes this a no-op.
+    crate::progress::write_progress_events(pool, progress_key.as_ref(), run.run_id, &call.tool)
+        .await;
+    crate::progress::release(progress_key.as_ref());
     let latency_ms = i32::try_from(started.elapsed().as_millis()).unwrap_or(i32::MAX);
 
     // ── 6: normalise, redact, cap ────────────────────────────────────────────────────────

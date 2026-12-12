@@ -2336,10 +2336,11 @@ async fn send_metered(
 async fn send_metered_stream(
     builder: reqwest::RequestBuilder,
     timeout: Duration,
+    progress: Option<crate::progress::ProgressKey>,
 ) -> Result<ExternalResponse, ()> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     tokio::spawn(async move {
-        let out = read_stream(builder, timeout).await;
+        let out = read_stream(builder, timeout, progress).await;
         let _ = tx.send(out);
     });
     match tokio::time::timeout(timeout, rx).await {
@@ -2355,7 +2356,11 @@ async fn send_metered_stream(
 /// A non-2xx answer is returned as-is: the caller's error mapping needs the upstream body. A
 /// stream that closes without `data: [DONE]` is assembled from what arrived, and the call's own
 /// deadline ends the fold the same way — a generation already served is never discarded.
-async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> ExternalResponse {
+async fn read_stream(
+    builder: reqwest::RequestBuilder,
+    timeout: Duration,
+    progress: Option<crate::progress::ProgressKey>,
+) -> ExternalResponse {
     let deadline = tokio::time::Instant::now() + timeout;
     let mut response = builder.send().await?;
     let status = response.status();
@@ -2404,7 +2409,7 @@ async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> Ext
             Ok(Ok(None)) => break,
             Ok(Ok(Some(chunk))) => {
                 pending.extend_from_slice(&chunk);
-                drain_sse_lines(&mut pending, &mut assembler);
+                drain_sse_lines(&mut pending, &mut assembler, progress.as_ref());
                 if assembler.done() && post_done.is_none() {
                     post_done = Some(tokio::time::Instant::now());
                 }
@@ -2415,6 +2420,12 @@ async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> Ext
     if !pending.is_empty() {
         let text = String::from_utf8_lossy(&pending);
         assembler.feed_line(text.as_ref());
+        if let (Some(key), Some(value)) = (
+            progress.as_ref(),
+            crate::invoke_stream::feed_progress_line(text.as_ref()),
+        ) {
+            crate::progress::record(key, value);
+        }
     }
     if assembler.malformed() > 0 {
         tracing::warn!(
@@ -2442,11 +2453,19 @@ async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> Ext
 fn drain_sse_lines(
     pending: &mut Vec<u8>,
     assembler: &mut crate::invoke_stream::CompletionAssembler,
+    progress: Option<&crate::progress::ProgressKey>,
 ) {
     while let Some(position) = pending.iter().position(|byte| *byte == b'\n') {
         let line: Vec<u8> = pending.drain(..=position).collect();
         let text = String::from_utf8_lossy(&line);
-        assembler.feed_line(text.trim_end_matches('\n'));
+        let line = text.trim_end_matches('\n');
+        assembler.feed_line(line);
+        // A progress frame is a side channel: it never reaches the assembler's state, so the
+        // completion it sits beside is exactly what a frame-less stream would have assembled.
+        if let (Some(key), Some(value)) = (progress, crate::invoke_stream::feed_progress_line(line))
+        {
+            crate::progress::record(key, value);
+        }
     }
 }
 
@@ -2970,9 +2989,13 @@ async fn invoke_external(
     // calls left ~62k vLLM prompt tokens with no billing row and put
     // `LocalLlmMeteringCoverageLow` at 0.75. Unmetered actions keep the old behaviour.
     let timeout = Duration::from_millis(u64::from(timeout_ms));
+    // conveyor#2359 P9: a broker-dispatched call has registered a progress sink under
+    // `(tenant, request_id)`. The metered stream forwards `data: {"progress": …}` frames into it;
+    // a direct call (no broker) has no sink and records nothing.
+    let progress_key = crate::progress::lookup(ctx.tenant, request.request_id.as_deref());
     let result = if call.captures_usage {
         if streams_completion {
-            send_metered_stream(builder, timeout).await
+            send_metered_stream(builder, timeout, progress_key).await
         } else {
             send_metered(builder, timeout).await
         }
