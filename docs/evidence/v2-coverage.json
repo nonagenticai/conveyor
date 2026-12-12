@@ -14,7 +14,7 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 73,
+    "exists": 74,
     "extend": 5
   },
   "rows": [
@@ -705,6 +705,16 @@
       "evidence": [
         "actions: produce.* found (produce.brief, produce.script, produce.speech…)",
         "actions: produce.* missing (produce.asset)"
+      ]
+    },
+    {
+      "id": "actions:studio",
+      "spec_ref": "§10.4",
+      "kind": "actions",
+      "concept": "studio",
+      "verdict": "exists",
+      "evidence": [
+        "actions: studio.* found (studio.project_create, studio.project_get, studio.timeline_create…)"
       ]
     },
     {

@@ -3057,6 +3057,13 @@
       "lede": "One pane of the content studio, opened by its slug.",
       "level": 2,
       "note": "The per-pane view; the console runs the granted action and shows the server's refusal verbatim."
+    },
+    {
+      "path": "/studio/edit/:card_id",
+      "title": "Video editor",
+      "lede": "The M5V video-editing studio: a web-only surface named here so the census accounts for it.",
+      "level": 2,
+      "note": "The walk hosts no editing surface; the console owns the multi-track timeline at /studio/edit/<card_id> (conveyor#1749 W4)."
     }
   ]
 }
