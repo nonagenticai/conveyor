@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 68,
-    "actions": 913,
-    "attrs": 867,
+    "actions": 915,
+    "attrs": 869,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "99e9e5ee5d8945e935f8197bc0e2ce0deee7f004e0215f63bb710cd722599834",
-    "actions_sha256": "5c84ecaaf9eb10b9e28164e705e8bcadd24925574220a64b4f66a21d81998e1b",
-    "actions_json_sha256": "b125e2f6dc877ec82035f48bd209c72a49064caebb1af7f4b54c4a7dff08de44",
+    "actions_sha256": "0d29be2d69b49024d734373bc49463e6f50f9641ede9b0f3a6f02a8df25ddc74",
+    "actions_json_sha256": "21ba7c2804f94ff3c077bde34e798a2505c50f7987fbdb84d5544b75f4304fc8",
     "scope_map_entries": 83
   },
   "routes": [
@@ -4287,6 +4287,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "decks.slide_preview",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "decks.templates",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 10000,
+      "scopes": [
+        "capabilities:read"
       ],
       "metadata_complete": true,
       "status": "absent"
