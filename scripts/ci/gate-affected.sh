@@ -11,6 +11,8 @@
 #   1. invalidates the affected packages' roots, then clippy --all-targets -D warnings on them —
 #      the shared target can otherwise serve an artifact built from ANOTHER worktree (#1033);
 #   2. the tests that name a changed constant AND still carry its old value (#1079);
+#   1d. the walk route/action population is grounded — the same offline census and grounding
+#      commands CI's walk census job runs, only when the diff touches that surface;
 #   2b. the affected packages' own tests (#1678): the closure `affected.sh` returns is the diff's
 #      real test surface, so a stale expectation in one of its tests reds here, not in CI's shard;
 #   2/2b each pass `--test-threads=1`: the affected tests run serially, so this shard does not
@@ -41,7 +43,8 @@ for arg in "$@"; do
   case "$arg" in
     --no-fetch) FETCH=0 ;;
     --self-test) MODE=self-test ;;
-    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    --walk-check) MODE=walk-check ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "gate-affected: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -270,11 +273,42 @@ if [ "$MODE" = "self-test" ]; then
   exit $?
 fi
 
+# ── 1d helpers (pure enough for the walk-check test seam) ───────────────────────────────────
+# The paths whose change can move the walk route/action population or the committed record the
+# two offline checks read. It mirrors `.github/workflows/walk.yml`'s source list without the
+# build inputs (Cargo.toml, Dockerfile) the census itself does not parse.
+walk_surface_of() {
+  git diff --name-only "$BASE...$HEAD" | \
+    grep -E '^(apps/web/src/app\.rs$|apps/walk/|crates/walk-world/|crates/actions/|docs/design/data/actions\.json$|docs/evidence/walk-|served-spec\.lock\.json$|scripts/build-v2-coverage\.py$|scripts/build-walk-coverage\.py$|scripts/ci/walk-grounding-check\.py$|scripts/ci/tests/walk_|\.github/workflows/walk\.yml$)' || true
+}
+
+# CI's walk census job runs both commands (`--check --game` and `--routes --record`); they are
+# offline, need no cargo and no server. A route or action added without its scenario/coverage
+# reds `census`, `walk` and the required `walk-gate` after the PR opens; this runs first.
+check_walk_coverage() {
+  local surface="$1"
+  if [ -z "$surface" ]; then
+    echo "check 1d: skipped — the diff changes no walk route, action or coverage input"
+    return 0
+  fi
+  echo "check 1d: walk coverage — $(printf '%s' "$surface" | tr '\n' ' ')"
+  python3 scripts/build-walk-coverage.py --check --game || return 1
+  python3 -I scripts/ci/walk-grounding-check.py --routes \
+    --record docs/evidence/walk-census.json || return 1
+  return 0
+}
+
 # ── route ──────────────────────────────────────────────────────────────────────────────────────
 if [ "$FETCH" = 1 ]; then
   git fetch --quiet origin main 2>/dev/null || echo "WARN: could not fetch origin/main; using the local ref"
 fi
 git rev-parse --verify --quiet "$BASE" >/dev/null || { echo "REFUSED: $BASE does not resolve"; exit 1; }
+
+# The `--walk-check` seam runs check 1d alone. It is what the fixture test drives, and it lets a
+# person re-run the walk verdict on a walk diff without paying for the clippy checks.
+if [ "$MODE" = "walk-check" ]; then
+  if check_walk_coverage "$(walk_surface_of)"; then exit 0; else exit 1; fi
+fi
 
 # ── 1a. the base is current — CI validates the merge ref, not this branch tree ────────────────
 # The base that must be current is the branch the PR targets. Normally that is origin/main. A
@@ -461,6 +495,14 @@ if [ -n "$SPEC_SURFACE" ]; then
 else
   echo "check 1c: skipped — the diff changes no served-spec source"
 fi
+
+# ── 1d. the walk route/action population is grounded before the PR opens ─────────────────────
+# CI's walk census job runs these offline commands when the walk surface changes
+# (.github/workflows/walk.yml): `build-walk-coverage.py --check --game` and
+# `walk-grounding-check.py --routes --record`. A route or action added without its scenario or
+# re-frozen census reds `census`, `walk` and the required `walk-gate` only after the PR opens;
+# this runs the same commands first. No cargo, no server, and it skips a non-walk diff cleanly.
+if check_walk_coverage "$(walk_surface_of)"; then :; else failed=1; fi
 
 # ── 2. a changed constant's old value still expected by a test ───────────────────────────────
 CONSTS="$(git diff "$BASE...$HEAD" --unified=0 -- 'crates/**/*.rs' 'apps/**/*.rs' | changed_consts)"
