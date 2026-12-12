@@ -4612,6 +4612,10 @@ def self_test() -> int:
         unlinked = by_id.get("std-togaf-architecture-artifact-instance-a3")
         assert unlinked is not None, "a project-owned artefact still owes its page"
         assert unlinked["status"] != "evidenced", "a project-owned artefact with no link stays open"
+        unlinked_links = next(
+            section for section in unlinked["sections"] if section["heading"] == "Links"
+        )
+        assert unlinked_links["status"] != "evidenced", "an unlinked artefact's Links stay open"
         # A mandatory PMP artefact is instanced for every project even with no evidence, so the
         # gap is visible and packaged instead of silently omitted.
         pmp_gap = by_id.get("std-pmp-project-registers-t1")
