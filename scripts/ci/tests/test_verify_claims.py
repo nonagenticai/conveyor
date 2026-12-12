@@ -340,23 +340,41 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    def test_each_governance_output_maps_to_evidence(self) -> None:
+    def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
-        self.assertEqual(len(rows), 258, "the governance output set changed without a re-record")
+        self.assertEqual(len(rows), 2180, "the published output set changed without a re-record")
         for row in rows:
-            detail = row["evidence"]["detail"]
-            self.assertIn("status", detail)
-            self.assertIn("gate", detail)
-            self.assertIn("author", detail)
+            evidence = row.get("evidence")
+            if evidence is None:
+                # An output the probe has not reached is UNPROVEN with a reason, never blank.
+                self.assertEqual(row["verdict"], "UNPROVEN", row["id"])
+                self.assertTrue(row.get("reason"), row["id"])
+                continue
+            detail = evidence["detail"]
+            self.assertIn("status", detail, row["id"])
+            self.assertIn("gate", detail, row["id"])
+            self.assertIn("author", detail, row["id"])
 
     # @verify=CLAIM.10
     def test_the_gate_an_output_was_published_under_is_recorded(self) -> None:
         for row in (row for row in ledger()["rows"] if row["kind"] == "output"):
+            evidence = row.get("evidence")
+            if evidence is None:
+                continue
+            detail = evidence["detail"]
             if row["verdict"] == "PROVEN":
-                self.assertIsNotNone(row["evidence"]["detail"].get("gate"), row["id"])
+                self.assertIsNotNone(detail.get("gate"), row["id"])
+                self.assertNotIn(detail.get("author"), ("conveyor-e2e", "FR Test"), row["id"])
+            elif row["verdict"] == "FALSE":
+                self.assertIn("test identity", row["reason"], row["id"])
+            elif "skeleton" in row["reason"]:
+                self.assertIn("skeleton", row["reason"], row["id"])
+            elif detail.get("status") != 200:
+                # A transport read failure is the upstream's, not the claim's: the row stays
+                # UNPROVEN and says so rather than counting as a disproof.
+                self.assertIn("not disproved", row["reason"], row["id"])
             else:
-                self.assertIsNone(row["evidence"]["detail"].get("gate"), row["id"])
-                self.assertIn("recorded gate", row["reason"])
+                self.assertIn("recorded gate", row["reason"], row["id"])
 
     # @verify=CLAIM.11
     def test_each_check_fails_when_its_subject_is_removed(self) -> None:
@@ -1172,13 +1190,15 @@ class ProjectProbe(unittest.TestCase):
         module = load_verify_claims()
         with tempfile.TemporaryDirectory() as tmp:
             evidence = receipt(pathlib.Path(tmp), generated_at="2026-12-08T10:00:00+00:00")
+            # The verdict is UNPROVEN because a PROVEN claim is earned by its probe, never typed
+            # (#2408 P4.1); the semantics under test is the recorded time of the observation.
             row = module.record(
-                project_ledger(), "project:FIXTURE", "PROVEN", evidence, "verifier", "fixture", None
+                project_ledger(), "project:FIXTURE", "UNPROVEN", evidence, "verifier", "fixture", None
             )
             explicit = module.record(
                 project_ledger(),
                 "project:FIXTURE",
-                "PROVEN",
+                "UNPROVEN",
                 evidence,
                 "verifier",
                 "fixture",
