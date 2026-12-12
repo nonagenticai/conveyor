@@ -10,7 +10,7 @@ use conveyor_spec_ir::{build, check_committed, write};
 #[derive(Parser)]
 #[command(
     name = "spec-ir",
-    about = "Build, check and report the deterministic spec IR (v1)"
+    about = "Build, check and report the deterministic spec IR (v2)"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -27,18 +27,21 @@ enum Command {
         /// The IR document to write or check.
         #[arg(long, default_value = "proof/generated/spec.ir.json")]
         out: PathBuf,
+        /// The per-repo vocabulary that types each step and binds each scenario.
+        #[arg(long, default_value = "proof/vocabulary.toml")]
+        vocabulary: PathBuf,
         /// Rebuild in memory and fail when the committed file differs; write nothing.
         #[arg(long)]
         check: bool,
     },
-    /// Print the sources and scenarios of a fresh build.
+    /// Print one line per scenario and a totals line for a fresh build.
     Report {
         /// Directory of committed .feature files.
         #[arg(long, default_value = "proof/features")]
         features: PathBuf,
-        /// The IR document the report is measured against.
-        #[arg(long, default_value = "proof/generated/spec.ir.json")]
-        out: PathBuf,
+        /// The per-repo vocabulary that types each step and binds each scenario.
+        #[arg(long, default_value = "proof/vocabulary.toml")]
+        vocabulary: PathBuf,
     },
 }
 
@@ -48,13 +51,17 @@ fn main() -> ExitCode {
         Command::Build {
             features,
             out,
+            vocabulary,
             check,
-        } => build_command(&features, &out, check),
-        Command::Report { features, out } => report_command(&features, &out),
+        } => build_command(&features, &out, &vocabulary, check),
+        Command::Report {
+            features,
+            vocabulary,
+        } => report_command(&features, &vocabulary),
     }
 }
 
-fn build_command(features: &Path, out: &Path, check: bool) -> ExitCode {
+fn build_command(features: &Path, out: &Path, vocabulary: &Path, check: bool) -> ExitCode {
     let root = match std::env::current_dir() {
         Ok(root) => root,
         Err(error) => {
@@ -62,7 +69,7 @@ fn build_command(features: &Path, out: &Path, check: bool) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let ir = match build(features, &root) {
+    let ir = match build(features, &root, vocabulary) {
         Ok(ir) => ir,
         Err(error) => {
             eprintln!("spec-ir: {error}");
@@ -102,7 +109,7 @@ fn build_command(features: &Path, out: &Path, check: bool) -> ExitCode {
     }
 }
 
-fn report_command(features: &Path, out: &Path) -> ExitCode {
+fn report_command(features: &Path, vocabulary: &Path) -> ExitCode {
     let root = match std::env::current_dir() {
         Ok(root) => root,
         Err(error) => {
@@ -110,7 +117,7 @@ fn report_command(features: &Path, out: &Path) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let ir = match build(features, &root) {
+    let ir = match build(features, &root, vocabulary) {
         Ok(ir) => ir,
         Err(error) => {
             eprintln!("spec-ir: {error}");
@@ -118,12 +125,35 @@ fn report_command(features: &Path, out: &Path) -> ExitCode {
         }
     };
 
-    println!("ir_version {}", ir.ir_version);
-    println!("sources {}", ir.sources.len());
-    println!("scenarios {}", ir.scenarios.len());
-    println!("output {}", out.display());
+    let mut formal = 0usize;
+    let mut steps_mapped = 0usize;
+    let mut steps_total = 0usize;
     for scenario in &ir.scenarios {
-        println!("{} {} {}", scenario.verify, scenario.key, scenario.file);
+        let mapped = scenario
+            .steps
+            .iter()
+            .filter(|step| step.action.is_some())
+            .count();
+        steps_mapped += mapped;
+        steps_total += scenario.steps.len();
+        if scenario.formal {
+            formal += 1;
+        }
+        let link = scenario
+            .obligation
+            .as_ref()
+            .map_or("none", |obligation| obligation.link.backend.as_str());
+        println!(
+            "{} formal={} mapped={mapped}/{} link={link}",
+            scenario.verify,
+            scenario.formal,
+            scenario.steps.len()
+        );
     }
+    let executed_only = ir.scenarios.len() - formal;
+    println!(
+        "totals scenarios={} formal={formal} executed_only={executed_only} steps_mapped={steps_mapped}/{steps_total}",
+        ir.scenarios.len()
+    );
     ExitCode::SUCCESS
 }

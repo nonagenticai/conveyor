@@ -1,0 +1,58 @@
+# spec-ir vocabulary v1 (conveyor#2335 card C2)
+#
+# A vocabulary entry binds one Gherkin step to a typed action, and one `@verify`
+# scenario to a Lean statement. Matching is EXACT: a step matches only when its
+# trimmed text equals `text` byte for byte. There is no pattern, outline
+# placeholder or whitespace-insensitive form in v1.
+#
+# [[step]]
+#   id    = a dotted atom (e.g. "delivery.step_enum"); the step's typed action
+#   text  = the scenario step's exact text after trimming (one line)
+#
+# [[obligation]]
+#   verify    = the `@verify=<id>` it binds; it must match a committed scenario
+#   statement = a Lean `Prop` expression (a multiline """ string is allowed)
+#   prologue  = optional Lean declarations the statement needs ("""...""")
+#   [obligation.link]
+#     backend = "extracted" (the Aeneas translation) or "model" (spec-side)
+#     name    = the linked Lean declaration (e.g. "Step.requires")
+#     type    = its Lean type (e.g. "Step → Result (Slice Step)")
+#
+# A scenario is `formal` only when every one of its steps matches a [[step]]
+# AND an [[obligation]] exists for its verify id.
+
+[[step]]
+id = "delivery.step_enum"
+text = "the eight steps of the delivery path in Step::ALL order"
+
+[[step]]
+id = "delivery.requires_quantification"
+text = "the theorem quantifies over every step and its extracted requires list"
+
+[[step]]
+id = "delivery.precedes_build"
+text = "every prerequisite appears earlier in ALL and lake build exits 0"
+
+[[obligation]]
+verify = "PROOF-ORDER"
+prologue = """
+/-- The delivery order as an index: `Branch` = 0 … `RollbackExercise` = 7.
+    This is the statement, not a model of `Step.requires`. -/
+def stepIndex : Step → Nat
+  | Step.Branch => 0
+  | Step.PullRequest => 1
+  | Step.Ci => 2
+  | Step.Merge => 3
+  | Step.RollbackPlan => 4
+  | Step.Deploy => 5
+  | Step.LiveVerify => 6
+  | Step.RollbackExercise => 7
+"""
+statement = """
+∀ (s : Step) (sl : Slice Step), Step.requires s = Result.ok sl → ∀ p : Step, p ∈ sl.val → stepIndex p < stepIndex s
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "Step.requires"
+type = "Step → Result (Slice Step)"
