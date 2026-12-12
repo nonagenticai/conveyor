@@ -723,6 +723,10 @@ mod tests {
                 // conveyor#2014: the UML class and sequence diagram types, non-mandatory at
                 // C/HLD, backfilled for every existing tenant (0168_uml_class_sequence_artifacts.sql).
                 (168, "uml class sequence artifacts".to_owned()),
+                // conveyor#2312: a published tool version may carry the action's 1,200 s budget;
+                // 0055's CHECK capped it at 300 and refused a default-step image_gen call
+                // (0169_tool_timeout_bound.sql).
+                (169, "tool timeout bound".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

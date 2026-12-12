@@ -23,7 +23,7 @@ use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::benchmark::arm::Arm;
 use conveyor_domain::benchmark::mcnemar;
-use conveyor_store::benchmark::{BenchmarkStoreError, Case, Run, Suite, graded_cases_tx};
+use conveyor_store::benchmark::{BenchmarkStoreError, Case, Run, Suite, case_outcomes_tx};
 use rust_decimal::prelude::ToPrimitive;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -257,6 +257,33 @@ pub struct CaseView {
     pub updated_at: DateTime<Utc>,
 }
 
+/// The all-cases view (S18, #2274): every suite instance counted, a `no_attempt` as unresolved
+/// and a grader `infra_error` excluded. Present only when both runs cover the same complete suite.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AllCasesView {
+    /// Instances `a` resolved among the compared pairs (`both + a_only`); `cases` is the
+    /// denominator, so this never exceeds it.
+    pub a_resolved: usize,
+    /// Instances `b` resolved among the compared pairs (`both + b_only`).
+    pub b_resolved: usize,
+    /// Instances both runs resolved.
+    pub both: usize,
+    /// Instances neither run resolved.
+    pub neither: usize,
+    /// Resolved by `a` only.
+    pub a_only: usize,
+    /// Resolved by `b` only.
+    pub b_only: usize,
+    /// `a_only + b_only`.
+    pub discordant: usize,
+    /// The exact two-sided McNemar p-value.
+    pub p_value: f64,
+    /// Compared pairs (`both + neither + a_only + b_only`).
+    pub cases: usize,
+    /// Instances a grader `infra_error` excluded (a `None` on either side).
+    pub excluded: usize,
+}
+
 /// The result of `benchmark_runs.compare`; `comparable:false` carries a reason and no p-value.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct CompareView {
@@ -286,6 +313,12 @@ pub struct CompareView {
     /// Instances graded in exactly one run (reported, never dropped).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub missing_in_one: Option<usize>,
+    /// The all-cases pairing, when both runs cover the same complete suite.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub all_cases: Option<AllCasesView>,
+    /// Why the all-cases view is absent, when it is (a partial suite, or a refused pairing).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub all_cases_reason: Option<String>,
 }
 
 impl CompareView {
@@ -301,6 +334,8 @@ impl CompareView {
             discordant: None,
             p_value: None,
             missing_in_one: None,
+            all_cases: None,
+            all_cases_reason: None,
         }
     }
 }
@@ -336,21 +371,35 @@ pub(crate) async fn compare_two_tx(
         )));
     }
 
-    let a_map: BTreeMap<String, bool> = graded_cases_tx(&mut *conn, tenant, a.id)
+    let a_outcomes = case_outcomes_tx(&mut *conn, tenant, a.id)
         .await
-        .map_err(|error| benchmark_error(error, action))?
-        .into_iter()
-        .map(|(instance, verdict)| (instance, verdict == "resolved"))
+        .map_err(|error| benchmark_error(error, action))?;
+    let b_outcomes = case_outcomes_tx(&mut *conn, tenant, b.id)
+        .await
+        .map_err(|error| benchmark_error(error, action))?;
+
+    let a_map: BTreeMap<String, bool> = a_outcomes
+        .iter()
+        .filter(|row| {
+            row.produce_status != "no_attempt"
+                && row.verdict != "pending"
+                && row.verdict != "infra_error"
+        })
+        .map(|row| (row.instance_id.clone(), row.verdict == "resolved"))
         .collect();
-    let b_map: BTreeMap<String, bool> = graded_cases_tx(&mut *conn, tenant, b.id)
-        .await
-        .map_err(|error| benchmark_error(error, action))?
-        .into_iter()
-        .map(|(instance, verdict)| (instance, verdict == "resolved"))
+    let b_map: BTreeMap<String, bool> = b_outcomes
+        .iter()
+        .filter(|row| {
+            row.produce_status != "no_attempt"
+                && row.verdict != "pending"
+                && row.verdict != "infra_error"
+        })
+        .map(|row| (row.instance_id.clone(), row.verdict == "resolved"))
         .collect();
 
-    match mcnemar::compare(a_arm, b_arm, &a_map, &b_map) {
-        Ok(result) => Ok(CompareView {
+    let graded = mcnemar::compare(a_arm, b_arm, &a_map, &b_map);
+    let mut view = match graded {
+        Ok(result) => CompareView {
             comparable: true,
             reason: None,
             both: Some(result.counts.both),
@@ -360,9 +409,75 @@ pub(crate) async fn compare_two_tx(
             discordant: Some(result.counts.a_only + result.counts.b_only),
             p_value: Some(result.p_value),
             missing_in_one: Some(result.counts.missing_in_one),
-        }),
-        Err(error) => Ok(CompareView::refused(error.to_string())),
+            all_cases: None,
+            all_cases_reason: None,
+        },
+        Err(error) => return Ok(CompareView::refused(error.to_string())),
+    };
+
+    // The all-cases view counts every suite instance, so it is meaningful only when both runs
+    // cover the whole suite: a partial run would silently shrink the denominator.
+    let subset = |run: &Run| {
+        run.options
+            .get("only")
+            .and_then(Value::as_array)
+            .is_some_and(|only| !only.is_empty())
+    };
+    if a.n == b.n
+        && a_outcomes.len() as i32 == a.n
+        && b_outcomes.len() as i32 == b.n
+        && !subset(a)
+        && !subset(b)
+    {
+        let a_all: BTreeMap<String, Option<bool>> = a_outcomes
+            .iter()
+            .map(|row| {
+                let value = if row.produce_status == "no_attempt" {
+                    Some(false)
+                } else if row.verdict == "infra_error" || row.verdict == "pending" {
+                    None
+                } else {
+                    Some(row.verdict == "resolved")
+                };
+                (row.instance_id.clone(), value)
+            })
+            .collect();
+        let b_all: BTreeMap<String, Option<bool>> = b_outcomes
+            .iter()
+            .map(|row| {
+                let value = if row.produce_status == "no_attempt" {
+                    Some(false)
+                } else if row.verdict == "infra_error" || row.verdict == "pending" {
+                    None
+                } else {
+                    Some(row.verdict == "resolved")
+                };
+                (row.instance_id.clone(), value)
+            })
+            .collect();
+        match mcnemar::compare_all_cases(a_arm, b_arm, &a_all, &b_all) {
+            Ok(result) => {
+                view.all_cases = Some(AllCasesView {
+                    a_resolved: result.counts.both + result.counts.a_only,
+                    b_resolved: result.counts.both + result.counts.b_only,
+                    both: result.counts.both,
+                    neither: result.counts.neither,
+                    a_only: result.counts.a_only,
+                    b_only: result.counts.b_only,
+                    discordant: result.counts.a_only + result.counts.b_only,
+                    p_value: result.p_value,
+                    cases: result.counts.paired,
+                    excluded: result.counts.excluded,
+                });
+            }
+            Err(error) => view.all_cases_reason = Some(error.to_string()),
+        }
+    } else {
+        view.all_cases_reason =
+            Some("the all-cases view needs both runs to cover the same complete suite".to_owned());
     }
+
+    Ok(view)
 }
 
 pub(crate) fn suite_view(suite: &Suite) -> SuiteView {
@@ -483,6 +598,11 @@ pub struct RunStartIn {
     /// improvement job, which records `keep | revert | inconclusive` on the candidate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub baseline_run_id: Option<Uuid>,
+    /// `graded | all_cases`; defaults to `graded`. Declared only with `baseline_run_id`:
+    /// `graded` compares the cases both runs graded; `all_cases` counts every suite instance (a
+    /// `no_attempt` is unresolved) and therefore cannot be combined with `only`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verdict_metric: Option<String>,
 }
 
 /// `benchmark_runs.get` / `.cancel` / `.promote` input.

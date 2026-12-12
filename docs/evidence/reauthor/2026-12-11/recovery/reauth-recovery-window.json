@@ -1,0 +1,142 @@
+{
+  "actor_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "dry_run": false,
+  "evidence": "docs/evidence/reauthor/2026-12-11/recovery/reauth-recovery-window.json.evidence.md",
+  "failed": [],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-11T17:12:00+00:00",
+  "items": [
+    {
+      "approval_id": "01a26617-423e-7ee9-9fa9-85b4a868d621",
+      "body_sha256": "4a3922f44505643401889dc141725aebd813e5713b46a519813373cf727d32b9",
+      "category": "decision",
+      "claim_id": "output:01a1fdca-949a-7129-ab76-e6f7868826be",
+      "document_id": "01a26617-2901-7136-8d0b-f16b34dddbe2",
+      "publish_requested_at": "2026-12-11T17:12:06.658231Z",
+      "published_at": null,
+      "recovered": {
+        "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fdca-949a-7129-ab76-e6f7868826be.md",
+        "rationale": "authored 2026-12-11 from recorded facts; the original body was never committed",
+        "sha256": "4a3922f44505643401889dc141725aebd813e5713b46a519813373cf727d32b9",
+        "source": "commit 3f55f29068; docs/evidence/conformance-baseline.json (v3 at that commit); docs/evidence/conformance-gap-register.md (same commit); issue #526 body (P1a ledger row, plan/audit source); docs/evidence/asset-authoring/p0/journal.jsonl; docs/evidence/record/inputs/programme/compose-programme-strategies.json"
+      },
+      "request_version": 1,
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "source_id": "01a1fdca-949a-7129-ab76-e6f7868826be",
+      "state": "in review: approval pending",
+      "title": "Conformance ledger v3 \u2014 accepted (U5a)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26617-7134-7b6f-83a8-362be2c94084",
+      "body_sha256": "554e77f39ac0fbde1ca510a4ac0ba75f888c57296bcb9ca1c10fb0ed47c05b08",
+      "category": "statement-of-architecture-work",
+      "claim_id": "output:01a1fdd7-3199-73d9-a0b7-cef83e50ef8f",
+      "document_id": "01a26617-54ba-718a-8e3d-5d27b75bebd9",
+      "publish_requested_at": "2026-12-11T17:12:18.521908Z",
+      "published_at": null,
+      "recovered": {
+        "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fdd7-3199-73d9-a0b7-cef83e50ef8f.md",
+        "rationale": "the pack's authored SoAW fields, rendered under their template headings; every sentence is a verbatim field value",
+        "sha256": "554e77f39ac0fbde1ca510a4ac0ba75f888c57296bcb9ca1c10fb0ed47c05b08",
+        "source": "docs/evidence/rework/tranche-0/rework-content-P0.json#soaw (title + body.assignment/scope/responsibilities/acceptance_criteria/contract)"
+      },
+      "request_version": 1,
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "source_id": "01a1fdd7-3199-73d9-a0b7-cef83e50ef8f",
+      "state": "in review: approval pending",
+      "title": "Statement of Architecture Work \u2014 P0 (retrospective, U5a)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26617-9d7e-7022-9a0c-96b028bcafa5",
+      "body_sha256": "5f86161391418e47cd77487339e2e9377f2c88797987af988585094176aa15e8",
+      "category": "compliance-review",
+      "claim_id": "output:01a1fdd7-a5f1-76c9-b0c6-a86f157458f6",
+      "document_id": "01a26617-8368-713f-bbaf-bb0f79e256f0",
+      "publish_requested_at": "2026-12-11T17:12:29.898081Z",
+      "published_at": null,
+      "recovered": {
+        "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fdd7-a5f1-76c9-b0c6-a86f157458f6.md",
+        "rationale": "the authored review fields under the template headings; Relationship/waiver sentence and Decision level are verbatim authored text",
+        "sha256": "5f86161391418e47cd77487339e2e9377f2c88797987af988585094176aa15e8",
+        "source": "docs/evidence/rework/tranche-0/rework-content-P0.json#review (level, findings, evidence) + #delivery_contract.body.compliance"
+      },
+      "request_version": 1,
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "source_id": "01a1fdd7-a5f1-76c9-b0c6-a86f157458f6",
+      "state": "in review: approval pending",
+      "title": "Compliance review \u2014 P0 (Phase G, retrospective)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26617-ca51-72a5-aad8-d8ebf5c4abf1",
+      "body_sha256": "be81c6d4c832ddb92428d578b4c0561480905ceed5d0cc7a031df98a94db7219",
+      "category": "closure-review",
+      "claim_id": "output:01a1fdd7-ce52-715c-8eb6-06a4c5c3b92e",
+      "document_id": "01a26617-afd1-76be-9ccb-b576363da7ea",
+      "publish_requested_at": "2026-12-11T17:12:41.452418Z",
+      "published_at": null,
+      "recovered": {
+        "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fdd7-ce52-715c-8eb6-06a4c5c3b92e.md",
+        "rationale": "the pack's authored closure-review markdown, byte-for-byte",
+        "sha256": "be81c6d4c832ddb92428d578b4c0561480905ceed5d0cc7a031df98a94db7219",
+        "source": "docs/evidence/rework/tranche-0/rework-content-P0.json#closure_review"
+      },
+      "request_version": 1,
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "source_id": "01a1fdd7-ce52-715c-8eb6-06a4c5c3b92e",
+      "state": "in review: approval pending",
+      "title": "Closure review \u2014 P0 (retrospective, U5a)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26617-f62e-7135-bea9-a00af5dbfcbc",
+      "body_sha256": "2426392ddda350e7721dc12cbcdc62adb776c16a627b8ea6abd8a4596231d8f1",
+      "category": "evidence",
+      "claim_id": "output:01a1fddc-0c1a-779f-85fb-b25f53c9b396",
+      "document_id": "01a26617-dc82-7721-bd33-7bea2383c9a6",
+      "publish_requested_at": "2026-12-11T17:12:52.657698Z",
+      "published_at": null,
+      "recovered": {
+        "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fddc-0c1a-779f-85fb-b25f53c9b396.md",
+        "rationale": "authored 2026-12-11 from recorded facts; the original body was never committed",
+        "sha256": "2426392ddda350e7721dc12cbcdc62adb776c16a627b8ea6abd8a4596231d8f1",
+        "source": "docs/evidence/rework/tranche-0/rework-content-P0.json#closure (verbatim); docs/evidence/rework/P0.json; docs/evidence/rework/P0.md; issue #526"
+      },
+      "request_version": 1,
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "source_id": "01a1fddc-0c1a-779f-85fb-b25f53c9b396",
+      "state": "in review: approval pending",
+      "title": "Closure evidence \u2014 P0 (retrospective, U5a)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26618-2465-75b7-8489-7d3eb75d4a5a",
+      "body_sha256": "5ebd854e7a85b9a7316e3d2ba72881f03164ac93800e2c54c032dac8e6aaa27d",
+      "category": "decision",
+      "claim_id": "output:01a249c2-3204-708c-b3b2-ba0d36bdbec4",
+      "document_id": "01a26618-09ba-721b-bcdc-7a0394f41cf2",
+      "publish_requested_at": "2026-12-11T17:13:04.376030Z",
+      "published_at": null,
+      "recovered": {
+        "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a249c2-3204-708c-b3b2-ba0d36bdbec4.md",
+        "rationale": "authored 2026-12-11 from recorded facts; the original body was never committed",
+        "sha256": "5ebd854e7a85b9a7316e3d2ba72881f03164ac93800e2c54c032dac8e6aaa27d",
+        "source": "issue #1610 and PR #1648; crates/actions/tests/authoring_standard.rs (a_dormancy_decision_needs_the_category_headings); docs/evidence/units/2026-12-08-certified/snapshot.json; docs/evidence/claims.json"
+      },
+      "request_version": 1,
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "source_id": "01a249c2-3204-708c-b3b2-ba0d36bdbec4",
+      "state": "in review: approval pending",
+      "title": "Decision \u2014 the agent-layer toolkit estate is reconciled and the #450 manifests are retired",
+      "version": 1
+    }
+  ],
+  "limit": 0,
+  "population": 6,
+  "recover": "docs/evidence/reauthor/2026-12-11/recovery/mapping.json",
+  "schema": "reauthor-receipt/v1",
+  "skipped": [],
+  "tenant": "nonagentic"
+}

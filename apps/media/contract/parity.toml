@@ -5,6 +5,8 @@
 #
 # `disposition = "kind"` means the operation's behaviour is that capability, executed as a job.
 # `disposition = "drop"` means the rewrite does not serve it, and `reason` says why.
+# `disposition = "declared_out"` is the analysis capture's stricter drop: it carries the same
+# `reason` plus `owner`, the owner decision that leaves the operation outside the rewrite (P5).
 # `[[new]]` lists a kind this workspace publishes that no reference operation evidences — the
 # capability exists because an ADR says it does, and the row states that plainly.
 
@@ -95,67 +97,78 @@ note = "served, uncaptured: multipart/form-data cannot be expressed by the captu
 [[operation]]
 service = "video_analyzer_service"
 operation = "GET /api/analyze/{job_id}"
-disposition = "drop"
+disposition = "declared_out"
+owner = "owner decisions 2026-12-10 (conveyor#2107): legacy implementations are not carried; functions are absorbed as conveyor kinds (M1 disposition-register CI-D29)"
 reason = "job status is conveyor's ledger"
 
 [[operation]]
 service = "video_analyzer_service"
 operation = "GET /api/analyze/{job_id}/result"
-disposition = "drop"
+disposition = "declared_out"
+owner = "owner decisions 2026-12-10 (conveyor#2107): legacy implementations are not carried; functions are absorbed as conveyor kinds (M1 disposition-register CI-D29)"
 reason = "the result is the runner/v1 RunResult posted to conveyor's result route"
 
 [[operation]]
 service = "video_analyzer_service"
 operation = "GET /api/analyze/{job_id}/verification"
-disposition = "drop"
+disposition = "declared_out"
+owner = "owner decisions 2026-12-10 (conveyor#2107): legacy implementations are not carried; functions are absorbed as conveyor kinds (M1 disposition-register CI-D29)"
 reason = "verification is a field of the analysis document, not a second resource; the job ledger owns the document"
 
 [[operation]]
 service = "video_analyzer_service"
 operation = "GET /api/analyze/{job_id}/artifact/{name}"
-disposition = "drop"
+disposition = "declared_out"
+owner = "owner decisions 2026-12-10 (conveyor#2107): legacy implementations are not carried; functions are absorbed as conveyor kinds (M1 disposition-register CI-D29)"
 reason = "artefacts cross conveyor's own output route and object store (ADR 0007 §4); a pod holds no store credential"
 
 [[operation]]
 service = "video_analyzer_service"
 operation = "DELETE /api/analyze/{job_id}"
-disposition = "drop"
+disposition = "declared_out"
+owner = "owner decisions 2026-12-10 (conveyor#2107): legacy implementations are not carried; functions are absorbed as conveyor kinds (M1 disposition-register CI-D29)"
 reason = "job deletion is conveyor's ledger"
 
 [[operation]]
 service = "video_analyzer_service"
 operation = "GET /"
-disposition = "drop"
+disposition = "declared_out"
+owner = "owner decisions 2026-12-10 (conveyor#2107): legacy implementations are not carried; functions are absorbed as conveyor kinds (M1 disposition-register CI-D29)"
 reason = "a root manifest describes an HTTP service; the executor has no HTTP surface"
 
 [[operation]]
 service = "video_analyzer_service"
 operation = "GET /health"
-disposition = "drop"
+disposition = "declared_out"
+owner = "owner decisions 2026-12-10 (conveyor#2107): legacy implementations are not carried; functions are absorbed as conveyor kinds (M1 disposition-register CI-D29)"
 reason = "an executor is a batch pod; its liveness is the Job's deadline"
 
 [[operation]]
 service = "video_analyzer_service"
 operation = "GET /healthz"
-disposition = "drop"
+disposition = "declared_out"
+owner = "owner decisions 2026-12-10 (conveyor#2107): legacy implementations are not carried; functions are absorbed as conveyor kinds (M1 disposition-register CI-D29)"
 reason = "same as GET /health"
 
 [[operation]]
 service = "video_analyzer_service"
 operation = "GET /health/live"
-disposition = "drop"
+disposition = "declared_out"
+owner = "owner decisions 2026-12-10 (conveyor#2107): legacy implementations are not carried; functions are absorbed as conveyor kinds (M1 disposition-register CI-D29)"
 reason = "same as GET /health"
 
 [[operation]]
 service = "video_analyzer_service"
 operation = "GET /health/ready"
-disposition = "drop"
+disposition = "declared_out"
+owner = "owner decisions 2026-12-10 (conveyor#2107): legacy implementations are not carried; functions are absorbed as conveyor kinds (M1 disposition-register CI-D29)"
 reason = "same as GET /health"
 
 [[operation]]
 service = "video_analyzer_service"
 operation = "GET /readyz"
-disposition = "drop"
+disposition = "declared_out"
+owner = "owner decisions 2026-12-10 (conveyor#2107): legacy implementations are not carried; functions are absorbed as conveyor kinds (M1 disposition-register CI-D29)"
 reason = "same as GET /health"
 
 [[new]]

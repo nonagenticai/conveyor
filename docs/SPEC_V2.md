@@ -791,7 +791,10 @@ unreadable. The closed sets and the per-signature uniqueness are the fix.
 | **Gates** | hypothesis approval (optional, for spend), adoption (mandatory), propagation (per target) |
 
 A kata that cannot name an instrument and a success threshold is not opened. A failed kata keeps the andon cord until
-a person releases it (V1/v4 ruling carried forward).
+a person releases it (V1/v4 ruling carried forward). A benchmark run declares its verdict metric before it starts —
+`graded` (the default) or `all_cases`. `all_cases` pairs every suite instance: a case is resolved only when the
+grader says `resolved`; every other terminal outcome is unresolved; only a grader `infra_error` is excluded and
+reported (§19).
 
 **The kata is its own tenant.** The improvement loop runs as tenant `kata`: its approvals, autonomy policy, budgets
 and tool bindings are configured for the kata tenant, so a kata's write scope never inherits the target tenant's

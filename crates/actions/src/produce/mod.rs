@@ -35,6 +35,7 @@ mod deliver;
 mod qc;
 mod redesign;
 mod run;
+pub use run::{load_blueprint, stage_action_unknown, unresolved_refusal};
 mod script;
 mod still;
 mod storyboard;

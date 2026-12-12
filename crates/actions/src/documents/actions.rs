@@ -31,6 +31,15 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 use crate::views::{Page, PageIn};
 
+/// The `app_user` columns record the caller when a person made the call. A service actor (a
+/// workflow step's `KataExecutor`, actor id nil) has no `app_user` row, so the columns record no
+/// user rather than a foreign id that would violate the reference.
+/// Takes the id itself: the callers hold either a [`HandlerCtx`] (an action) or a
+/// [`CallContext`](crate::invoke::CallContext) (the shared upload writer), and both carry it.
+fn recorded_actor(actor_id: Uuid) -> Option<Uuid> {
+    (!actor_id.is_nil()).then_some(actor_id)
+}
+
 /// Canonicalise a category slot through the output standard, refusing an unknown value with 422.
 ///
 /// An empty slot stays `None`: clearing a category is allowed. An alias (`analysis`, `brief`,
@@ -336,8 +345,11 @@ pub(crate) async fn create_from_bytes(
             publishable: false,
             category,
             unit,
-            created_by: Some(ctx.actor_id),
-            updated_by: Some(ctx.actor_id),
+            // A service actor (a workflow step's `KataExecutor`, actor id nil) has no
+            // `app_user` row: the columns record no user rather than a foreign id that would
+            // violate the reference.
+            created_by: recorded_actor(ctx.actor_id),
+            updated_by: recorded_actor(ctx.actor_id),
         },
     )
     .await
@@ -357,7 +369,7 @@ pub(crate) async fn create_from_bytes(
         ctx.tenant,
         &created,
         "created",
-        Some(ctx.actor_id),
+        recorded_actor(ctx.actor_id),
     )
     .await
     .map_err(|error| document_error(error, action))?;
@@ -708,8 +720,11 @@ async fn documents_compose(
             publishable: false,
             category,
             unit,
-            created_by: Some(ctx.actor_id),
-            updated_by: Some(ctx.actor_id),
+            // A service actor (a workflow step's `KataExecutor`, actor id nil) has no
+            // `app_user` row: the columns record no user rather than a foreign id that would
+            // violate the reference.
+            created_by: recorded_actor(ctx.actor_id),
+            updated_by: recorded_actor(ctx.actor_id),
         },
     )
     .await
@@ -719,7 +734,7 @@ async fn documents_compose(
         ctx.tenant,
         &created,
         "created",
-        Some(ctx.actor_id),
+        recorded_actor(ctx.actor_id),
     )
     .await
     .map_err(|error| document_error(error, action))?;
@@ -1222,7 +1237,7 @@ async fn documents_update(
         category: input.category.map(|value| value.trim().to_owned()),
         unit: input.unit.map(|value| value.trim().to_owned()),
         status: None,
-        updated_by: Some(ctx.actor_id),
+        updated_by: recorded_actor(ctx.actor_id),
     };
     let updated = store::document::update_document_revisioned_tx(
         &mut *tx,
@@ -1231,7 +1246,7 @@ async fn documents_update(
         expected,
         &patch,
         "updated",
-        Some(ctx.actor_id),
+        recorded_actor(ctx.actor_id),
     )
     .await
     .map_err(|error| document_error(error, action))?;
@@ -1327,7 +1342,7 @@ async fn documents_delete(
         ctx.tenant,
         &deleted,
         "deleted",
-        Some(ctx.actor_id),
+        recorded_actor(ctx.actor_id),
     )
     .await
     .map_err(|error| document_error(error, action))?;
@@ -1598,8 +1613,11 @@ async fn documents_report(
             publishable: false,
             category: None,
             unit: None,
-            created_by: Some(ctx.actor_id),
-            updated_by: Some(ctx.actor_id),
+            // A service actor (a workflow step's `KataExecutor`, actor id nil) has no
+            // `app_user` row: the columns record no user rather than a foreign id that would
+            // violate the reference.
+            created_by: recorded_actor(ctx.actor_id),
+            updated_by: recorded_actor(ctx.actor_id),
         },
     )
     .await

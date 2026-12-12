@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-12",
-    "git_sha": "d81e81e4614cce475dbfd6c49bb491dc3a2aa4d1",
+    "git_sha": "860dd02d6e6784aa0f309c9b3dae6b290c21c500",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -17,7 +17,7 @@
   },
   "provenance": {
     "app_sha256": "99e9e5ee5d8945e935f8197bc0e2ce0deee7f004e0215f63bb710cd722599834",
-    "actions_sha256": "982ac008f62bcbe600f2bd3b51f14c0c17c6463422b6cbce312a88636ffd1538",
+    "actions_sha256": "884b816f07973767acbef9bc9cfa2e4ec249d19e481cda27648a8e3ccbf4968e",
     "actions_json_sha256": "6d6101d011388938d2c5dbcf4b87e8e7a43310cf7722bed49429dfeb1f33fcd1",
     "scope_map_entries": 83
   },
@@ -12919,7 +12919,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 300000,
+      "timeout_ms": 1200000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"
@@ -13020,7 +13020,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
-      "timeout_ms": 300000,
+      "timeout_ms": 1200000,
       "scopes": null,
       "metadata_complete": false,
       "status": "absent"

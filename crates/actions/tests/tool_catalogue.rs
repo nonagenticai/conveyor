@@ -223,3 +223,49 @@ async fn the_ledger_reads_back_one_call() {
         "the row pins the exact tool version: {row}"
     );
 }
+
+/// #2312 P2.1 — the published row carries its action's own 1,200 s budget.
+///
+/// `media.generate_image` declares 1,200 s because the shared image host serves one job at a
+/// time: a measured 50-step 512² render took 647 s and the host's own ceiling is 900 s. Before
+/// conveyor#2312 `toolkits.publish` clamped every row to 300 s and `migrations/0055` checked the
+/// same bound, so a default-step call could never reach the action's budget. The assertion is
+/// against the registry rather than a remembered number, so the row and the action cannot drift
+/// apart silently.
+///
+/// @verify=imagegen-published-timeout-1200
+#[tokio::test]
+async fn the_published_tool_timeout_equals_its_actions_budget() {
+    let fixture = Fixture::new().await;
+    let mut tx = begin_scoped(&fixture.pg.owner, fixture.tenant)
+        .await
+        .expect("a scoped read");
+    let timeout_secs: i32 = sqlx::query_scalar(
+        "SELECT t.timeout_secs \
+           FROM tool t JOIN toolkit k ON k.id = t.toolkit_id \
+          WHERE t.tenant_id = $1 AND k.key = 'image_gen' AND k.toolkit_version = 1 \
+            AND t.key = 'generate'",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the published image_gen.generate row");
+    tx.commit().await.expect("commit the read");
+
+    let action = conveyor_actions::registry::registry()
+        .get("media.generate_image")
+        .expect("media.generate_image is registered");
+    assert_eq!(
+        i64::from(timeout_secs) * 1_000,
+        i64::from(action.timeout_ms),
+        "the published row must carry the action's own budget"
+    );
+    assert_eq!(
+        timeout_secs, 1_200,
+        "the measured default-step render needs 1,200 s"
+    );
+    assert!(
+        timeout_secs > 900,
+        "the row must outlast the image host's own 900 s ceiling"
+    );
+}

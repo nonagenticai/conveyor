@@ -77,19 +77,21 @@ fn params_empty(phase: &Phase) -> bool {
     matches!(&phase.params, Value::Object(map) if map.is_empty())
 }
 
-/// Whether a phase's committed params read the caller's phase input: they carry at least one
-/// `{{ ... }}` reference anywhere in the document. Such a phase names the fields it needs while
-/// the caller supplies their values, so its caller input is required, never refused.
+/// Whether a phase's committed params read the caller's own phase input — a reference to
+/// `run.inputs.phases.<this phase id>`. Only such a phase requires the caller to supply that
+/// input: a reference to a run field (`run.project_id`) or to an earlier step (`steps.N.output`)
+/// is resolved by the executor from the run itself, so the phase stays self-contained.
 fn params_templated(phase: &Phase) -> bool {
-    fn has_reference(value: &Value) -> bool {
+    let own = format!("run.inputs.phases.{}", phase.id);
+    fn has_own_input(value: &Value, own: &str) -> bool {
         match value {
-            Value::String(text) => text.contains("{{"),
-            Value::Array(items) => items.iter().any(has_reference),
-            Value::Object(map) => map.values().any(has_reference),
+            Value::String(text) => text.contains(own),
+            Value::Array(items) => items.iter().any(|item| has_own_input(item, own)),
+            Value::Object(map) => map.values().any(|item| has_own_input(item, own)),
             _ => false,
         }
     }
-    has_reference(&phase.params)
+    has_own_input(&phase.params, &own)
 }
 
 /// Compile one blueprint into the workflow definition its runs start from.
