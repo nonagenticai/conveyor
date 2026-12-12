@@ -262,11 +262,28 @@ if [ -n "${CONVEYOR_LIVE_BASE:-}" ]; then
   python3 -I - "$CONVEYOR_LIVE_BASE" <<'PY'
 import json
 import sys
+import urllib.parse
 import urllib.request
 
 base = sys.argv[1].rstrip("/")
-with urllib.request.urlopen(base + "/design/data/assessment.json", timeout=20) as response:
-    data = json.load(response)
+# Cloudflare refuses the default Python-urllib agent (measured 2026-12-12: 403 on the data
+# files); a named browser-scale agent is the same door the page itself uses.
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/131.0 Safari/537.36 conveyor-live-check/1.0"
+    )
+}
+
+
+def fetch(path, timeout=60):
+    request = urllib.request.Request(base + path, headers=HEADERS)
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.status, response.read()
+
+
+status, body = fetch("/design/data/assessment.json", timeout=20)
+data = json.loads(body)
 assert data.get("schema") == "design-pack-assessment/v1", data.get("schema")
 assert data.get("generated_at"), "the served assessment carries no generated_at"
 assert isinstance(data.get("tiers"), dict) and data["tiers"], "the served assessment carries no tiers"
@@ -278,13 +295,13 @@ served_families = {
 assert {"standards", "outputs", "documents"} <= served_families, (
     "the served assessment carries no record.families: " + repr(sorted(served_families))
 )
-with urllib.request.urlopen(base + "/design/studio.html", timeout=20) as response:
-    assert response.status == 200, response.status
+status, _ = fetch("/design/studio.html", timeout=20)
+assert status == 200, status
 
 
 def served_assignment(path, marker):
-    with urllib.request.urlopen(base + path, timeout=60) as response:
-        text = response.read().decode("utf-8")
+    _, body = fetch(path)
+    text = body.decode("utf-8")
     at = text.find(marker)
     assert at >= 0, f"{path} carries no {marker} assignment"
     equals = text.find("=", at)
@@ -307,29 +324,64 @@ def norm(value):
     return text
 
 
+def probe(path):
+    """The status one served page returns, through the same door the reader uses."""
+    status, _ = fetch("/design/" + urllib.parse.quote(path), timeout=30)
+    return status
+
+
 outputs = served_assignment("/design/docs/outputs.js", "window.CONVEYOR_OUTPUTS")
-with urllib.request.urlopen(base + "/design/data/manifest.json", timeout=60) as response:
-    manifest = json.load(response)
-pages = {
-    norm(file if isinstance(file, str) else (file or {}).get("path"))
-    for file in manifest.get("files") or []
-}
 rows = [
     norm(entry.get("path"))
     for entry in outputs.get("outputs") or []
     if (entry or {}).get("path")
 ]
-dead = [path for path in rows if path not in pages]
+assert rows, "the served outputs index carries no rows"
+# #2372 review (2026-12-12): the package manifest is a snapshot BUNDLE index, not the served
+# page set — output pages written outside the bundle are served without an entry. Measured that
+# day: every one of the 49 rows the manifest did not list returned 200. So reachability is
+# probed with HTTP, and the manifest is reported as coverage, never asserted as a page set.
+stride = max(1, len(rows) // 10)
+sample = rows[::stride][:10]
+sampled_status = [(path, probe(path)) for path in sample]
+unreachable = [item for item in sampled_status if item[1] != 200]
+assert not unreachable, f"sampled served output rows that do not resolve: {unreachable[:5]}"
+print(f"ok   RECSTATE.7 {len(sample)} sampled served output row(s) resolve")
+
+# The owner's artefact question, measured the same way: a deterministic sample of the served
+# standards record's pages must resolve.
+_, standards_body = fetch("/design/data/standards.json")
+standards = json.loads(standards_body)
+artefact_paths = [
+    norm((artefact.get("document") or {}).get("path"))
+    for artefact in standards.get("artefacts") or []
+    if isinstance(artefact, dict)
+]
+artefact_paths = [path for path in artefact_paths if path]
+assert artefact_paths, "the served standards record names no artefact page"
+s_stride = max(1, len(artefact_paths) // 3)
+s_sample = artefact_paths[::s_stride][:3]
+s_status = [(path, probe(path)) for path in s_sample]
+s_unreachable = [item for item in s_status if item[1] != 200]
+assert not s_unreachable, f"sampled standards pages that do not resolve: {s_unreachable[:5]}"
+print(f"ok   RECSTATE.7 {len(s_sample)} sampled standards page(s) resolve")
+
+_, manifest_body = fetch("/design/data/manifest.json")
+manifest = json.loads(manifest_body)
+listed = {
+    norm(file if isinstance(file, str) else (file or {}).get("path"))
+    for file in manifest.get("files") or []
+}
+covered = sum(1 for path in rows if path in listed)
 print(
-    f"ok   RECSTATE.7 the served outputs index has {len(rows)} row(s), "
-    f"{len(dead)} without a page the manifest lists"
+    f"ok   RECSTATE.7 the package manifest lists {covered} of {len(rows)} indexed output "
+    "row(s) (coverage, not reachability)"
 )
-assert not dead, f"indexed outputs with no published page: {dead[:5]}"
 print(
     "ok   RECSTATE.7 the served assessment carries record.families: "
     + ", ".join(sorted(served_families))
 )
-print("ok   the served assessment, studio page and output page set are live")
+print("ok   the served assessment, studio page and sampled pages are live")
 PY
 else
   echo "deployment-gated: @verify=DELIVTRUTH.6 @verify=RECSTATE.7 — CONVEYOR_LIVE_BASE is unset; run after the publish"

@@ -3402,17 +3402,23 @@ window.CONVEYOR_DELIVERY = (function () {
 
   /* ------------------------------------------------------------------ record coverage
      #2372: the record's own coverage, measured by the assessment producer from the materialised
-     pack, plus the served drift between the published output index and the published page set.
-     An absent source is NOT MEASURED with its reason; a measured zero stays a zero. */
+     pack, plus the served manifest's coverage of the published output index. An absent source is
+     NOT MEASURED with its reason; a measured zero stays a zero.
 
-  function manifestDrift(indexPaths, manifest) {
+     The package manifest is a snapshot bundle index, not the served page set: pages written
+     outside the bundle (the console publish's output pages) are served without a manifest entry.
+     So this measures coverage — how many indexed rows the same-generation manifest accounts
+     for — and never a dead-link count. Reachability is a live HTTP probe, not a manifest join
+     (measured 2026-12-12: every one of the 49 rows the manifest did not list returned 200). */
+
+  function manifestCoverage(indexPaths, manifest) {
     if (!manifest || !Array.isArray(manifest.files)) {
       return {
         state: "not_measured",
         reason: "the package manifest is not loaded",
         indexed: null,
-        pages: null,
-        dead: null,
+        listed: null,
+        unlisted: null,
         sample: [],
       };
     }
@@ -3426,14 +3432,14 @@ window.CONVEYOR_DELIVERY = (function () {
       if (path) pages.add(norm(path));
     });
     const rows = list(indexPaths).map(norm).filter(Boolean);
-    const dead = rows.filter((path) => !pages.has(path));
+    const unlisted = rows.filter((path) => !pages.has(path));
     return {
       state: "measured",
       reason: null,
       indexed: rows.length,
-      pages: pages.size,
-      dead: dead.length,
-      sample: dead.slice(0, 20),
+      listed: rows.length - unlisted.length,
+      unlisted: unlisted.length,
+      sample: unlisted.slice(0, 20),
       generated_at: manifest.generated_at || null,
     };
   }
@@ -3558,12 +3564,12 @@ window.CONVEYOR_DELIVERY = (function () {
         : "";
     const driftLine =
       drift && drift.state === "measured"
-        ? `<div class="record-drift${Number(drift.dead) > 0 ? " bad" : ""}"><strong>Served page set</strong> ${
-            Number(drift.dead) > 0
-              ? `<strong>${Number(drift.dead)}</strong> of ${Number(drift.indexed)} indexed output(s) name no page the published manifest lists`
-              : `all ${Number(drift.indexed)} indexed output(s) are in the published page set`
-          } · manifest ${esc(drift.generated_at || "undated")}</div>`
-        : `<div class="record-drift muted"><strong>Served page set</strong> NOT MEASURED${
+        ? `<div class="record-drift"><strong>Package manifest</strong> lists ${Number(drift.listed)} of ${Number(drift.indexed)} indexed output row(s)${
+            Number(drift.unlisted) > 0
+              ? ` — ${Number(drift.unlisted)} row(s) are served outside the bundle index`
+              : ""
+          } · manifest ${esc(drift.generated_at || "undated")} · page reachability is probed live, not inferred from this index</div>`
+        : `<div class="record-drift muted"><strong>Package manifest</strong> NOT MEASURED${
             drift && drift.reason ? ` — ${esc(drift.reason)}` : ""
           }</div>`;
     return `<div class="record-coverage"><div class="record-head"><strong>The record · ${families.length} families</strong><span>assessment ${esc(
@@ -3579,7 +3585,7 @@ window.CONVEYOR_DELIVERY = (function () {
     activityIndex,
     assessmentPanel,
     recordCoverage,
-    manifestDrift,
+    manifestCoverage,
     artefactJoin,
     projectRows,
     projectDeliveryRows,

@@ -1089,9 +1089,9 @@ const recordFixture = {
 };
 const recordHtml = D.recordCoverage(recordFixture, {
   state: "measured",
-  dead: 2,
   indexed: 2180,
-  pages: 2132,
+  listed: 2131,
+  unlisted: 49,
   sample: [],
   generated_at: "2026-12-12T08:00:00Z",
 });
@@ -1112,7 +1112,8 @@ const recordWanted = [
   "#architecture",
   "#plan",
   "287</strong> shared title(s)",
-  "2</strong> of 2180 indexed output(s) name no page",
+  "lists 2131 of 2180 indexed output row(s)",
+  "49 row(s) are served outside the bundle index",
 ];
 const recordMissing = recordWanted.filter((needle) => !recordHtml.includes(needle));
 if (!recordMissing.length) {
@@ -1127,25 +1128,58 @@ if (absentRecordHtml.every((html) => html.includes("NOT MEASURED"))) {
   bad("RECSTATE.4 an absent record must be NOT MEASURED");
 }
 
-const driftMeasured = D.manifestDrift(
+const driftMeasured = D.manifestCoverage(
   ["docs/output-1.html", "docs/output-2.html", "docs/output-3.html"],
   { files: [{ path: "../docs/output-1.html" }], generated_at: "2026-12-11T21:03:38Z" },
 );
 if (
   driftMeasured.state === "measured" &&
-  driftMeasured.dead === 2 &&
-  driftMeasured.indexed === 3 &&
-  driftMeasured.pages === 1
+  driftMeasured.unlisted === 2 &&
+  driftMeasured.listed === 1 &&
+  driftMeasured.indexed === 3
 ) {
-  ok("RECSTATE.6 the served drift counts the indexed rows the manifest does not list");
+  ok("RECSTATE.6 the manifest coverage counts the indexed rows the bundle does not list");
 } else {
-  bad(`RECSTATE.6 manifestDrift is wrong: ${JSON.stringify(driftMeasured)}`);
+  bad(`RECSTATE.6 manifestCoverage is wrong: ${JSON.stringify(driftMeasured)}`);
 }
-const driftAbsent = D.manifestDrift(["docs/output-1.html"], null);
+const driftAbsent = D.manifestCoverage(["docs/output-1.html"], null);
 if (driftAbsent.state === "not_measured" && /manifest/.test(driftAbsent.reason || "")) {
   ok("RECSTATE.6 a missing manifest is NOT MEASURED with its reason");
 } else {
   bad("RECSTATE.6 a missing manifest must be NOT MEASURED");
+}
+const driftLineHtml = D.recordCoverage(
+  {
+    schema: "design-record/v1",
+    families: [
+      {
+        id: "outputs",
+        label: "Platform outputs",
+        source: "docs/outputs.js ↔ docs/output-*.html",
+        record: 2180,
+        indexed: 2180,
+        pages: 2180,
+        dead: 0,
+        orphans: 0,
+        state: "measured",
+        reason: null,
+      },
+    ],
+    totals: [],
+    dead_links: { count: 0, sample: [] },
+    duplicates: {},
+  },
+  { state: "measured", indexed: 2180, listed: 2131, unlisted: 49, generated_at: "2026-12-11T21:03:38Z" },
+);
+const driftLine = (driftLineHtml.match(/<div class="record-drift[^"]*">[\s\S]*?<\/div>/) || [""])[0];
+if (
+  /lists 2131 of 2180/.test(driftLine) &&
+  /served outside the bundle index/.test(driftLine) &&
+  !/dead|name no page/i.test(driftLine)
+) {
+  ok("RECSTATE.6 the drift line reports manifest coverage, never a dead-link count");
+} else {
+  bad("RECSTATE.6 the drift line must report coverage, not dead links");
 }
 
 const standardsFixture = {

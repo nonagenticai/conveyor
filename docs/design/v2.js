@@ -6356,7 +6356,7 @@ window.installV2 = function (api, enterprise) {
       : note("The delivery module is not loaded; no assessment can be rendered.", "bad");
     const recordBody = D
       ? D.recordCoverage(assessment && assessment.record, (() => {
-          const drift = D.manifestDrift(
+          const drift = D.manifestCoverage(
             list((window.CONVEYOR_OUTPUTS || {}).outputs).map((row) => row && row.path),
             manifestRecord(),
           );
@@ -9882,9 +9882,11 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       });
   }
 
-  /* #2372: the published package manifest is the served page set's own index. The page compares
-     the served outputs index with it, so an index refreshed after the last publish shows its
-     unbacked rows instead of hiding them. A failed fetch is NOT MEASURED with the reason. */
+  /* #2372: the published package manifest is the snapshot bundle's own index. The page reports
+     how many served output rows it accounts for — a coverage number, never a dead-link count:
+     output pages written outside the bundle are served without a manifest entry (measured
+     2026-12-12: all 49 unlisted rows returned 200). Reachability is probed live by the
+     deployment-gated test, never inferred from this index. A failed fetch is NOT MEASURED. */
   const MANIFEST_REFRESH_MS = 5 * 60 * 1000;
   let manifestRefreshedAt = 0;
   let manifestError = null;
