@@ -318,3 +318,59 @@ async fn an_unknown_tenant_slug_is_an_error_that_names_it() {
         "the error names the slug that failed: {message}"
     );
 }
+
+/// @verify=dev-seed-kata-1 — a plain dev seed gives the kata tenant the shipped benchmark suite,
+/// the instrument its end-to-end proof opens a kata against (conveyor#1981; measured #2342).
+#[tokio::test]
+async fn the_dev_seed_gives_the_kata_tenant_its_benchmark_suite() {
+    let db = support::TestDb::fresh().await;
+    conveyor_store::seed::dev(&db.owner)
+        .await
+        .expect("seed the dev tenants");
+
+    let suites: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM benchmark_suite bs
+           JOIN tenant t ON t.id = bs.tenant_id
+          WHERE t.slug = 'kata' AND bs.slug = 'verified50-v1'",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the kata tenant's seeded suite");
+    assert_eq!(
+        suites, 1,
+        "the kata tenant carries the seeded benchmark suite"
+    );
+}
+
+/// @verify=dev-seed-kata-2 — the empty tenant stays empty, and a second dev seed creates no new
+/// suite row (the seed's idempotence the local harness relies on).
+#[tokio::test]
+async fn the_dev_seed_leaves_dev_b_empty_and_is_idempotent() {
+    let db = support::TestDb::fresh().await;
+    conveyor_store::seed::dev(&db.owner)
+        .await
+        .expect("seed the dev tenants");
+    conveyor_store::seed::dev(&db.owner)
+        .await
+        .expect("a second dev seed is a no-op");
+
+    let dev_b: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM benchmark_suite bs
+           JOIN tenant t ON t.id = bs.tenant_id
+          WHERE t.slug = 'dev-b'",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count dev-b's suites");
+    assert_eq!(dev_b, 0, "the empty tenant carries no benchmark suite");
+
+    let kata: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM benchmark_suite bs
+           JOIN tenant t ON t.id = bs.tenant_id
+          WHERE t.slug = 'kata' AND bs.slug = 'verified50-v1'",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the kata tenant's suites");
+    assert_eq!(kata, 1, "the second run creates no duplicate suite");
+}
