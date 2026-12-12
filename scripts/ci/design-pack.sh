@@ -81,6 +81,11 @@ DATA=(
   # multiset and unsupported[], every hash and count is recomputed from the committed XMIs, and
   # the live verifier runs when its operator transport env is present.
   "bash scripts/ci/tests/archi_roundtrip_evidence.sh"
+  # #2340: the principles catalogue re-issue — the committed receipt and measurement assert the
+  # v4's project, approval and ten entries, the retirement of the null-project row, the reviewed
+  # derivation edge, and the post-fix zero std-togaf packages; the two live rows are re-read when
+  # the operator transport env is present.
+  "bash scripts/ci/tests/architecture_reissue_evidence.sh"
   # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
   "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
   # #1828: the T20 local pack validates and the coverage matrix binds its two approved
