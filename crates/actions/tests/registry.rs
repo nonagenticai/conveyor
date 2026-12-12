@@ -184,7 +184,7 @@ use serde_json::{Value, json};
 /// internal `review.artifacts` read; #2318 adds the six §10.4 named verbs
 /// (`jobs.create|update|release|retire`, `programme_config.get|set`). The merged head:
 /// **878 actions, 841 internal + 37 external**.
-const EXPECTED: [&str; 878] = [
+const EXPECTED: [&str; 887] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -284,6 +284,8 @@ const EXPECTED: [&str; 878] = [
     "benchmark_sandbox.run_tests",
     "benchmark_suites.list",
     "benefits.accountable_seat",
+    "benefits.baseline",
+    "benefits.close",
     "benefits.create",
     "benefits.delete",
     "benefits.dependency_add",
@@ -295,6 +297,7 @@ const EXPECTED: [&str; 878] = [
     "benefits.measure",
     "benefits.measurement_list",
     "benefits.retire",
+    "benefits.transition",
     "benefits.transition_list",
     "benefits.transition_upsert",
     "benefits.unlink",
@@ -349,8 +352,10 @@ const EXPECTED: [&str; 878] = [
     "cadences.materialise",
     "cadences.update",
     "capabilities.bind_knowledge",
+    "capabilities.design",
     "capabilities.get",
     "capabilities.list",
+    "capabilities.publish",
     "capability_agents.create",
     "capability_agents.get",
     "capability_agents.list",
@@ -783,11 +788,15 @@ const EXPECTED: [&str; 878] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.asset",
     "produce.blueprints",
     "produce.brief",
+    "produce.deck",
     "produce.deliver",
+    "produce.publish_youtube",
     "produce.qc",
     "produce.redesign",
+    "produce.render",
     "produce.run",
     "produce.script",
     "produce.speech",
@@ -1218,7 +1227,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1979 (R09) adds seven internal blog actions; #2188 adds the internal `storyboards.export`
     // read and #2122 the internal `review.artifacts` read; #2318 adds the six §10.4 named verbs:
     // 841 internal + 37 external = 878.
-    assert_eq!((internal, external), (841, 37));
+    assert_eq!((internal, external), (849, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
