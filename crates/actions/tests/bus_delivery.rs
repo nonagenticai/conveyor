@@ -157,7 +157,8 @@ async fn an_unacked_entry_is_reclaimed_and_only_an_ack_clears_it() {
     let idle = bus
         .read_group(&stream, GROUP_PROCESS, "process-c", 10, Some(25))
         .await
-        .expect("XREADGROUP … BLOCK");
+        .expect("XREADGROUP … BLOCK")
+        .entries;
     assert!(idle.is_empty());
 }
 
