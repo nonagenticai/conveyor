@@ -172,6 +172,7 @@ async fn compose_page(
             system: pure::system_prompt(),
             user: &user,
             model,
+            max_tokens: None,
             timeout_ms: TIMEOUT_MS,
         },
     )
