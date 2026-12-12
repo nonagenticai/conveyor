@@ -1,0 +1,54 @@
+{
+  "output": {
+    "items": [
+      {
+        "kind": "gate",
+        "key": "gate.closure",
+        "status": "active",
+        "version": 4
+      },
+      {
+        "kind": "gate",
+        "key": "gate.design",
+        "status": "active",
+        "version": 3
+      },
+      {
+        "kind": "scope",
+        "key": "scope.change",
+        "status": "active",
+        "version": 6
+      },
+      {
+        "kind": "change",
+        "key": "change.control",
+        "status": "active",
+        "version": 5
+      },
+      {
+        "kind": "risk",
+        "key": "risk.accept",
+        "status": "active",
+        "version": 2
+      },
+      {
+        "kind": "budget",
+        "key": "budget.increase",
+        "status": "active",
+        "version": 3
+      },
+      {
+        "kind": "priority",
+        "key": "priority.reorder",
+        "status": "draft",
+        "version": 1
+      },
+      {
+        "kind": "design",
+        "key": "design.contract",
+        "status": "retired",
+        "version": 2
+      }
+    ]
+  }
+}
