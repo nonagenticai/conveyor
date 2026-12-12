@@ -184,7 +184,7 @@ use serde_json::{Value, json};
 /// internal `review.artifacts` read; #2318 adds the six §10.4 named verbs
 /// (`jobs.create|update|release|retire`, `programme_config.get|set`). The merged head:
 /// **878 actions, 841 internal + 37 external**.
-const EXPECTED: [&str; 878] = [
+const EXPECTED: [&str; 879] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -933,6 +933,7 @@ const EXPECTED: [&str; 878] = [
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "speech.voices",
     "stakeholders.create",
     "stakeholders.delete",
     "stakeholders.get",
@@ -1218,7 +1219,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1979 (R09) adds seven internal blog actions; #2188 adds the internal `storyboards.export`
     // read and #2122 the internal `review.artifacts` read; #2318 adds the six §10.4 named verbs:
     // 841 internal + 37 external = 878.
-    assert_eq!((internal, external), (841, 37));
+    assert_eq!((internal, external), (842, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
