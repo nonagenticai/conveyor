@@ -213,11 +213,6 @@ const COMPLETE_BRIEF: &str = "{\"title\":\"the stub's title\",\"objective\":\"th
      \"audience\":\"the stub's audience\",\"key_messages\":[\"the stub's first point\",\
      \"the stub's second point\"],\"tone\":\"plain\",\"success_criteria\":[\"the stub's check\"]}";
 
-/// The same answer with the objective removed — `produce.brief` refuses it with a typed 422.
-const BRIEF_WITHOUT_OBJECTIVE: &str = "{\"title\":\"the stub's title\",\
-     \"audience\":\"the stub's audience\",\"key_messages\":[\"the stub's first point\",\
-     \"the stub's second point\"],\"tone\":\"plain\",\"success_criteria\":[\"the stub's check\"]}";
-
 // ── the fixture ────────────────────────────────────────────────────────────────────────
 
 struct Fixture {
@@ -494,6 +489,34 @@ impl Fixture {
         tx.commit().await.expect("commit the delivery document");
         id
     }
+
+    /// One document that exists but is no longer active: a manifest over it overstates the
+    /// delivery, so `produce.deliver` refuses it.
+    async fn seed_inactive_document(&self) -> Uuid {
+        let mut tx = begin_scoped(&self.pg.runtime, self.seeded.tenant)
+            .await
+            .expect("scoped tx");
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO document (tenant_id, kind, title, status, meta)
+             VALUES ($1, 'document', 'M5A retired source', 'deleted', '{}'::jsonb)
+             RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the inactive document");
+        tx.commit().await.expect("commit the inactive document");
+        id
+    }
+
+    /// How many `export` documents this tenant holds.
+    async fn export_count(&self) -> i64 {
+        sqlx::query_scalar("SELECT count(*) FROM document WHERE tenant_id = $1 AND kind = 'export'")
+            .bind(self.seeded.tenant_id)
+            .fetch_one(&self.pg.super_pool)
+            .await
+            .expect("the export count")
+    }
 }
 
 // ── P1.1 — the authoring chain runs and preserves identity and budget ───────────────────
@@ -694,6 +717,25 @@ async fn the_growth_bundle_stage_stores_its_snippet_document() {
         "the pack carries the script output: {pack}"
     );
     let pack_id = text(&pack, "id");
+
+    // P6.3.2: a document that is not in the tenant, or is no longer active, refuses the
+    // manifest; no export row is written.
+    let (status, refusal) = fixture
+        .invoke("produce.deliver", json!({"documents": [Uuid::now_v7()]}))
+        .await;
+    assert_eq!(status, 422, "{refusal}");
+    assert_eq!(refusal["errors"][0]["code"], "not_found", "{refusal}");
+    let inactive = fixture.seed_inactive_document().await;
+    let (status, refusal) = fixture
+        .invoke("produce.deliver", json!({"documents": [inactive]}))
+        .await;
+    assert_eq!(status, 422, "{refusal}");
+    assert_eq!(refusal["errors"][0]["code"], "not_active", "{refusal}");
+    assert_eq!(
+        fixture.export_count().await,
+        0,
+        "a refused manifest writes no document"
+    );
 
     // produce.deliver accepts the pack as a manifest entry.
     let (status, delivery) = fixture
