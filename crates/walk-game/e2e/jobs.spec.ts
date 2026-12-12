@@ -446,7 +446,7 @@ test("@verify=JOBS.4 Start run submits with the binding row's id", async ({ page
   const recorded = record(page);
   await mockMe(page);
   await mockManifest(page, [...JOBS_READS, "runs.create"]);
-  await mockRead(page, "job_catalogue.list", []);
+  await mockRead(page, "job_catalogue.list", [{ id: "job-1", name: "A job", status: "active" }]);
   await mockRead(page, "job_releases.list", []);
   // The bindings read (index 2) answers two rows: the second row's id must ride the form.
   await mockRead(page, "job_bindings.list", [
@@ -503,7 +503,7 @@ test("@verify=JOBS.5 the Jobs screen carries the parity client's controls in its
     "job_bindings.create",
     "runs.create",
   ]);
-  await mockRead(page, "job_catalogue.list", []);
+  await mockRead(page, "job_catalogue.list", [{ id: "job-1", name: "A job", status: "active" }]);
   await mockRead(page, "job_releases.list", []);
   await mockRead(page, "job_bindings.list", [{ id: "binding-a", name: "Binding A", status: "active" }]);
 
