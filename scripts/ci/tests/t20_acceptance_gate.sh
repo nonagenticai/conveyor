@@ -8,17 +8,28 @@
 #   @verify=T20M.5  the sole-holder group is declared and its state recorded
 #   @verify=T20M.6  the benefit-accountable-seat group is declared and its state recorded
 #   @verify=T20M.7  the generator writes the record from the manifest
+#   @verify=T20E.1  the regenerated record is green and cites the merged runs
+#   @verify=T20E.2  each group names its evidence command and its recorded pass
+#   @verify=T20E.3  the evidence verifier refuses a false green
+#   @verify=T20E.4  the record is the generator's bytes (two runs differ only in generated_at)
+#   @verify=T20E.5  every live group binding resolves to a real test target
 #
-# Each check asserts what this unit actually delivers: the manifest row exists with its
-# runnable command, and the generator's record carries the group's state at the head — a
-# measured pass, or the exact NOT-RUN with its reason. The behavioural green itself is the
-# group command's result in the record (and, where a Rust toolchain is permitted, the PR's
-# ci-public run), never a claim this script makes.
+# A group row is measured two ways. The manifest command runs the live nextest targets on a
+# box where Rust compilation is permitted, or — because local compilation is withheld on m4
+# (owner direction 2026-11-20) — verifies the immutable CI runs that executed the same
+# targets. The record's pass must therefore carry the run ids and head shas it rests on; an
+# unreachable run is an exact NOT-RUN with its reason, never a pass this script invents.
 #
-# Usage: bash scripts/ci/tests/t20_acceptance_gate.sh manifest|record|group <name>
+# Usage: bash scripts/ci/tests/t20_acceptance_gate.sh manifest|record|group <name>|
+#        self-test|live-bindings|deterministic
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
+
+RUN_PR=48882598377
+SHA_PR=ec45089f26a8976f44f360115423396183dba640
+RUN_MERGE=48889346712
+SHA_MERGE=d567247f98adae7d9b282a0ebefd52afb3f56445
 
 mode="${1:-}"
 
@@ -43,11 +54,11 @@ PY
   group)
     group="${2:-}"
     case "$group" in
-      chart-projections) check_id="T20-chart-projections"; tag="T20M.2" ;;
-      escalation) check_id="T20-escalation"; tag="T20M.3" ;;
-      one-accountable) check_id="T20-one-accountable"; tag="T20M.4" ;;
-      sole-holder) check_id="T20-sole-holder"; tag="T20M.5" ;;
-      benefit-accountable-seat) check_id="T20-benefit-accountable-seat"; tag="T20M.6" ;;
+      chart-projections) check_id="T20-chart-projections"; tag="T20E.2" ;;
+      escalation) check_id="T20-escalation"; tag="T20E.2" ;;
+      one-accountable) check_id="T20-one-accountable"; tag="T20E.2" ;;
+      sole-holder) check_id="T20-sole-holder"; tag="T20E.2" ;;
+      benefit-accountable-seat) check_id="T20-benefit-accountable-seat"; tag="T20E.2" ;;
       *)
         echo "usage: $0 group chart-projections|escalation|one-accountable|sole-holder|benefit-accountable-seat" >&2
         exit 2
@@ -59,52 +70,132 @@ import sys
 import tomllib
 
 group, check_id, tag = sys.argv[1:4]
+runs = {
+    "48882598377": "ec45089f26a8976f44f360115423396183dba640",
+    "48889346712": "d567247f98adae7d9b282a0ebefd52afb3f56445",
+}
 d = tomllib.load(open("acceptance/programme/T20.toml", "rb"))
 rows = [c for c in d["check"] if c["id"] == check_id]
 assert len(rows) == 1, "manifest row missing for %s" % check_id
+command = rows[0].get("command") or ""
 want = "bash scripts/ci/tests/t20_behavioural.sh %s" % group
-assert rows[0].get("command") == want, rows[0].get("command")
+assert want in command, command
+for run_id, sha in runs.items():
+    assert run_id in command and sha in command, (run_id, command)
 evidence = json.load(open("docs/evidence/rework/T20.json"))
 record = [c for c in evidence["checks"] if c["id"] == check_id]
 assert len(record) == 1, "record row missing for %s" % check_id
 row = record[0]
 if row.get("result") == "pass":
-    state = "pass (%s)" % row.get("detail", "exit 0")
+    blob = str(row.get("stdout") or "") + str(row.get("detail") or "")
+    for run_id, sha in runs.items():
+        assert run_id in blob and sha in blob, (run_id, blob[-400:])
+    assert "t20 evidence: verified 2 run(s)" in blob, blob[-400:]
+    state = "pass, citing runs %s" % ", ".join(sorted(runs))
 else:
     detail = str(row.get("detail", ""))
     assert detail.startswith("exit 3:") and "NOT-RUN" in detail, detail
     state = "exact NOT-RUN (%s)" % detail
-print("PASS %s: %s declared with its runnable command; recorded state=%s" % (tag, check_id, state))
+print("PASS %s: %s declares its evidence command; recorded state=%s" % (tag, check_id, state))
 PY
     ;;
   record)
-    python3 -I - <<'PY'
+    python3 -I - "$RUN_PR" "$SHA_PR" "$RUN_MERGE" "$SHA_MERGE" <<'PY'
 import json
+import sys
+
+run_pr, sha_pr, run_merge, sha_merge = sys.argv[1:5]
+runs = {run_pr: sha_pr, run_merge: sha_merge}
 e = json.load(open("docs/evidence/rework/T20.json"))
 assert e["schema"] == "project-acceptance/v1", e.get("schema")
 assert e["manifest"] == "acceptance/programme/T20.toml", e.get("manifest")
-want = {
+assert e.get("generated_at"), "the record carries no measurement time"
+assert e.get("verdict") == "green", e.get("verdict")
+assert e.get("failures") == [], e.get("failures")
+rows = {c["id"]: c for c in e["checks"]}
+tree = [
+    "T20-project", "T20-script-delivery", "T20-script-model-source",
+    "T20-script-artefact-pack", "T20-script-design-doc",
+]
+groups = [
     "T20-chart-projections", "T20-escalation", "T20-one-accountable",
     "T20-sole-holder", "T20-benefit-accountable-seat",
-}
-ids = {c["id"] for c in e["checks"]}
-assert want <= ids, want - ids
-not_run = 0
-for c in e["checks"]:
-    if c["id"] not in want:
-        continue
-    if c.get("result") == "pass":
-        continue
-    assert "NOT-RUN" in str(c.get("detail", "")), c
-    not_run += 1
+]
+for check_id in tree + groups:
+    assert check_id in rows, check_id
+    assert rows[check_id].get("result") == "pass", (check_id, rows[check_id])
+for check_id in groups:
+    blob = str(rows[check_id].get("stdout") or "") + str(rows[check_id].get("detail") or "")
+    for run_id, sha in runs.items():
+        assert run_id in blob and sha in blob, (check_id, run_id, blob[-400:])
+    assert "t20 evidence: verified 2 run(s)" in blob, (check_id, blob[-400:])
 print(
-    "PASS T20M.7: the generator's bytes name the manifest; %d pass, %d exact NOT-RUN, verdict %s"
-    % (len(want) - not_run, not_run, e["verdict"])
+    "PASS T20E.1: the record is green; %d tree rows and %d group rows pass, each group row "
+    "citing runs %s and %s" % (len(tree), len(groups), run_pr, run_merge)
 )
 PY
     ;;
+  self-test)
+    python3 -I scripts/ci/t20_ci_evidence.py --self-test
+    echo "PASS T20E.3: the evidence verifier refuses a FAIL line, a missing test, a wrong head sha and a failed run"
+    ;;
+  live-bindings)
+    python3 -I - <<'PY'
+import re
+import tomllib
+from pathlib import Path
+
+runner = Path("scripts/ci/tests/t20_behavioural.sh").read_text(encoding="utf-8")
+pairs = re.findall(r"-p (\S+) --test (\S+) \\", runner)
+assert pairs, "no live -p/--test bindings found in the runner"
+
+members = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))["workspace"]["members"]
+packages: dict[str, Path] = {}
+for pattern in members:
+    paths = Path(".").glob(pattern) if "*" in pattern else [Path(pattern)]
+    for member in paths:
+        manifest = member / "Cargo.toml"
+        if not manifest.is_file():
+            continue
+        name = tomllib.loads(manifest.read_text(encoding="utf-8"))["package"]["name"]
+        packages[name] = member
+
+for package, target in pairs:
+    assert package in packages, "no workspace package %r" % package
+    source = packages[package] / "tests" / (target + ".rs")
+    assert source.is_file(), "missing %s" % source
+assert ("conveyor-server", "organisation_loop") in pairs, pairs
+assert ("conveyor-api", "organisation_loop") not in pairs, pairs
+print(
+    "PASS T20E.5: %d live bindings resolve to tests/<target>.rs; organisation_loop is "
+    "conveyor-server" % len(pairs)
+)
+PY
+    ;;
+  deterministic)
+    tmp="$(mktemp)"
+    cp docs/evidence/rework/T20.json "$tmp"
+    python3 -I scripts/verify-project.py --project T20
+    python3 -I - "$tmp" <<'PY'
+import json
+import sys
+
+before = json.load(open(sys.argv[1]))
+after = json.load(open("docs/evidence/rework/T20.json"))
+
+def stable(record):
+    record = dict(record)
+    record.pop("generated_at", None)
+    return record
+
+assert stable(before) == stable(after), "the generator's second run differs beyond generated_at"
+assert after.get("verdict") == "green", after.get("verdict")
+print("PASS T20E.4: two generator runs at this head differ only in generated_at")
+PY
+    rm -f "$tmp"
+    ;;
   *)
-    echo "usage: $0 manifest|record|group <name>" >&2
+    echo "usage: $0 manifest|record|group <name>|self-test|live-bindings|deterministic" >&2
     exit 2
     ;;
 esac
