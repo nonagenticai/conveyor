@@ -1,11 +1,13 @@
 //! The spec IR's contracts: a committed golden document, byte determinism, a tamper-refusing
-//! `--check`, and the domain parser's `@verify` requirement.
+//! `--check`, the vocabulary's exact match and its line-named refusals.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use conveyor_domain::work_package_spec::parse_feature;
-use conveyor_spec_ir::{build, check_committed, render};
+use conveyor_spec_ir::{build, check_committed, load_vocabulary, render};
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -18,8 +20,23 @@ fn repo_root() -> PathBuf {
 
 fn fresh() -> Vec<u8> {
     let root = repo_root();
-    let ir = build(&root.join("proof/features"), &root).expect("build the IR");
+    let ir = build(
+        &root.join("proof/features"),
+        &root,
+        &root.join("proof/vocabulary.toml"),
+    )
+    .expect("build the IR");
     render(&ir).expect("render the IR")
+}
+
+/// A fresh, unique directory under the system temp dir.
+fn temp_root(tag: &str) -> PathBuf {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let unique = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("spec-ir-{}-{tag}-{unique}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create the temp root");
+    dir
 }
 
 #[test]
@@ -41,7 +58,12 @@ fn building_twice_is_byte_identical() {
 #[test]
 fn check_refuses_a_tampered_output() {
     let root = repo_root();
-    let ir = build(&root.join("proof/features"), &root).expect("build the IR");
+    let ir = build(
+        &root.join("proof/features"),
+        &root,
+        &root.join("proof/vocabulary.toml"),
+    )
+    .expect("build the IR");
     assert!(check_committed(&ir, b"{\"tampered\":true}\n").is_err());
     assert!(check_committed(&ir, &render(&ir).expect("render the IR")).is_ok());
 }
@@ -51,4 +73,119 @@ fn parse_feature_rejects_a_feature_with_no_verify_tag() {
     let feature =
         "Feature: unverified\n\n  Scenario: no tag\n    Given a\n    When b\n    Then c\n";
     assert!(parse_feature(feature).is_err());
+}
+
+#[test]
+fn the_proof_order_scenario_is_the_only_formal_one() {
+    let root = repo_root();
+    let ir = build(
+        &root.join("proof/features"),
+        &root,
+        &root.join("proof/vocabulary.toml"),
+    )
+    .expect("build the IR");
+    let order = ir
+        .scenarios
+        .iter()
+        .find(|scenario| scenario.verify == "PROOF-ORDER")
+        .expect("PROOF-ORDER is committed");
+    assert!(order.formal, "PROOF-ORDER must be formal");
+    assert_eq!(
+        order.obligation.as_ref().expect("obligation").link.name,
+        "Step.requires"
+    );
+    assert!(
+        ir.scenarios
+            .iter()
+            .filter(|scenario| scenario.verify != "PROOF-ORDER")
+            .all(|scenario| !scenario.formal),
+        "only PROOF-ORDER has an obligation"
+    );
+}
+
+#[test]
+fn an_unmatched_step_makes_the_scenario_informal_with_a_reason() {
+    let root = temp_root("unmatched");
+    let features = root.join("proof/features");
+    fs::create_dir_all(&features).expect("features dir");
+    fs::write(
+        features.join("case.feature"),
+        "Feature: t\n\n  @verify=T-1\n  Scenario: s\n    Given a known step\n    When an unknown step\n    Then an unknown final step\n",
+    )
+    .expect("feature");
+    let vocabulary = root.join("proof/vocabulary.toml");
+    fs::write(
+        &vocabulary,
+        "[[step]]\nid = \"t.known\"\ntext = \"a known step\"\n",
+    )
+    .expect("vocabulary");
+
+    let ir = build(&features, &root, &vocabulary).expect("build the IR");
+    let scenario = &ir.scenarios[0];
+    assert!(
+        !scenario.formal,
+        "an unmatched step makes the scenario informal"
+    );
+    assert!(scenario.obligation.is_none());
+    assert_eq!(scenario.steps[0].action.as_deref(), Some("t.known"));
+    assert!(scenario.steps[0].formal);
+    assert_eq!(scenario.steps[1].action, None);
+    assert!(!scenario.steps[1].formal);
+    let reason = scenario.steps[1]
+        .reason
+        .as_deref()
+        .expect("the unmatched step carries a reason");
+    assert!(reason.contains("no [[step]]"), "{reason}");
+}
+
+#[test]
+fn a_duplicate_step_text_names_its_line() {
+    let root = temp_root("duplicate");
+    let vocabulary = root.join("vocabulary.toml");
+    let source = concat!(
+        "# header\n",
+        "\n",
+        "[[step]]\n",
+        "id = \"a.one\"\n",
+        "text = \"same text\"\n",
+        "\n",
+        "[[step]]\n",
+        "id = \"a.two\"\n",
+        "text = \"same text\"\n",
+    );
+    fs::write(&vocabulary, source).expect("vocabulary");
+
+    let error = load_vocabulary(&vocabulary, &BTreeSet::new()).expect_err("must refuse");
+    let rendered = error.to_string();
+    assert!(rendered.contains("duplicate step text"), "{rendered}");
+    assert!(
+        rendered.contains(":9:"),
+        "must name the duplicate line: {rendered}"
+    );
+}
+
+#[test]
+fn an_obligation_with_an_empty_statement_is_refused() {
+    let root = temp_root("empty-statement");
+    let vocabulary = root.join("vocabulary.toml");
+    let source = concat!(
+        "[[obligation]]\n",
+        "verify = \"T-1\"\n",
+        "statement = \"\"\n",
+        "\n",
+        "[obligation.link]\n",
+        "backend = \"extracted\"\n",
+        "name = \"Step.requires\"\n",
+        "type = \"Step → Result (Slice Step)\"\n",
+    );
+    fs::write(&vocabulary, source).expect("vocabulary");
+    let known = BTreeSet::from(["T-1".to_string()]);
+
+    let error = load_vocabulary(&vocabulary, &known).expect_err("must refuse");
+    let rendered = error.to_string();
+    assert!(rendered.contains("empty `statement`"), "{rendered}");
+    assert!(
+        rendered.contains(":2:"),
+        "must name the obligation line: {rendered}"
+    );
 }
