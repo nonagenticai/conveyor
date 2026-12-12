@@ -38,6 +38,9 @@ pub enum CapabilityStoreError {
         /// The row's current version.
         current: i64,
     },
+    /// A publish was asked of a row that is not a draft.
+    #[error("the capability is {0}, not a draft")]
+    NotDraft(String),
     /// A referenced capability does not exist in this tenant.
     #[error(transparent)]
     Parent(#[from] ParentError),
@@ -383,6 +386,59 @@ pub async fn create_capability_tx(
         .await
         .map_err(map_unique)?;
     Ok(row.into())
+}
+
+/// Publish one capability draft: `draft → active` under the caller's `If-Match` version (#2331,
+/// §10.4's `capabilities.publish`).
+///
+/// Publication is the §5.6 release: only a draft publishes, a stale version writes nothing, and
+/// an active row is returned unchanged so a repeated publish is the same state rather than a
+/// second write. The action layer owns the human gate and the derived-source review; this
+/// function owns the one status transition.
+pub async fn publish_capability_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: i64,
+) -> Result<CapabilityRecord, CapabilityStoreError> {
+    let current = get_capability_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(CapabilityStoreError::NotFound)?;
+    if current.status == "active" {
+        return Ok(current);
+    }
+    if current.status != "draft" {
+        return Err(CapabilityStoreError::NotDraft(current.status));
+    }
+    let sql = format!(
+        "UPDATE capability
+            SET status = 'active', version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3 AND status = 'draft'
+          RETURNING {CAPABILITY_COLUMNS}"
+    );
+    let row: Option<CapabilityRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected_version)
+        .fetch_optional(&mut *conn)
+        .await?;
+    match row {
+        Some(row) => Ok(row.into()),
+        None => {
+            let latest = get_capability_tx(&mut *conn, tenant, id)
+                .await?
+                .ok_or(CapabilityStoreError::NotFound)?;
+            if latest.status == "active" {
+                Ok(latest)
+            } else if latest.status != "draft" {
+                Err(CapabilityStoreError::NotDraft(latest.status))
+            } else {
+                Err(CapabilityStoreError::VersionMismatch {
+                    current: latest.version,
+                })
+            }
+        }
+    }
 }
 
 /// Import one capability from the seed document. Idempotent by `(tenant_id, code)`; a change bumps
