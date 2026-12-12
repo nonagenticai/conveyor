@@ -44,6 +44,8 @@ Usage:
     python3 scripts/governance-chain.py --project T19F --check
     python3 scripts/governance-chain.py --project T19F --apply
     python3 scripts/governance-chain.py --project T19F --check --project-id <uuid>
+    python3 scripts/governance-chain.py --project T16 --check
+    python3 scripts/governance-chain.py --self-test
 
 T19F's project id is resolved from the published snapshot (`docs/design/data/programme.json`),
 which `docs/design/scripts/publish-data.sh` regenerates from the live database; pass
@@ -1991,17 +1993,151 @@ def check():
     return 0 if not failures else 1
 
 
+# ── T16 (unit #2090, LIFE.16) — the delivery-contract record is a decision, not a live row.
+#
+# GAP-2090-15 measured that T16 has no live delivery contract: the 2026-11-23 closure review
+# claimed a live contract and a compliant Phase-G review, and that claim is wrong. ADR 0030 §2
+# raises and signs the T16 delivery-contract request on 2026-12-10 and keeps the 2026-11-23
+# claim as unedited history. The T16 check therefore reads the record itself — no live engine
+# call and no write — and proves all three facts in the Decision section, while the evidence
+# record still carries the original claim wording unrewritten.
+
+T16_DECISION = ROOT / "docs" / "decisions" / "deferred" / "0030-package-b-governance-contracts.md"
+T16_CLAIM_RECORD = ROOT / "docs" / "evidence" / "rework" / "tranche-4" / "T16-pack-readiness.md"
+
+T16_CLAUSES = [
+    ("the T16 delivery-contract request is raised and signed",
+     r"T16 delivery-contract request is raised and signed"),
+    ("the request is recorded against T16",
+     r"request is recorded against T16\b"),
+    ("the Board approval is signed on 2026-12-10",
+     r"its Board approval is signed on 2026-12-10"),
+    ("the 2026-11-23 claim is marked superseded",
+     r"2026-11-23 claim of a live contract and compliant Phase-G is marked superseded"),
+    ("the superseded claim stands as unedited history",
+     r"stands as unedited history"),
+]
+
+T16_CLAIM_CHECKS = [
+    ("the original 2026-11-23 claim record is present", None),
+    ("the original claim record still names the 2026-11-23 closure review",
+     "2026-11-23 closure review"),
+    ("the original claim record still carries its unedited 'claimed' wording", "claimed"),
+]
+
+
+def _normalise(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _decision_section(text: str) -> str:
+    """The Decision section only; a fact in the Context is not the decision."""
+    start = text.find("## Decision")
+    if start < 0:
+        return ""
+    end = text.find("## Consequences", start + len("## Decision"))
+    return text[start:end if end >= 0 else len(text)]
+
+
+def t16_findings(decision_text: str, claim_text: str | None) -> list[str]:
+    """The record facts that are missing; an empty list means LIFE.16's chain holds."""
+    section = _normalise(_decision_section(decision_text))
+    findings = [label for label, pattern in T16_CLAUSES if not re.search(pattern, section)]
+    claim = _normalise(claim_text or "")
+    for label, needle in T16_CLAIM_CHECKS:
+        if needle is None:
+            if claim_text is None:
+                findings.append(label)
+        elif needle not in claim:
+            findings.append(label)
+    return findings
+
+
+def check_t16(decision=None, claim_record=None) -> int:
+    decision = Path(decision) if decision else T16_DECISION
+    claim_record = Path(claim_record) if claim_record else T16_CLAIM_RECORD
+    if not decision.exists():
+        print(f"FAIL the T16 decision record exists at {decision}")
+        return 1
+    claim_text = claim_record.read_text(encoding="utf-8") if claim_record.exists() else None
+    missing = set(t16_findings(decision.read_text(encoding="utf-8"), claim_text))
+    for label, _pattern in T16_CLAUSES:
+        print(f"{'FAIL' if label in missing else 'PASS'} {label}")
+    for label, _needle in T16_CLAIM_CHECKS:
+        print(f"{'FAIL' if label in missing else 'PASS'} {label}")
+    print("all T16 governance-chain checks passed" if not missing
+          else f"{len(missing)} check(s) failed")
+    return 0 if not missing else 1
+
+
+def t16_self_test() -> int:
+    """Drive t16_findings with mutations of the record; no live read, no write."""
+    if not T16_DECISION.exists() or not T16_CLAIM_RECORD.exists():
+        print("FAIL T16 self-test: the record fixtures are present", file=sys.stderr)
+        return 1
+    real = T16_DECISION.read_text(encoding="utf-8")
+    claim = T16_CLAIM_RECORD.read_text(encoding="utf-8")
+    cases = [
+        ("the intact record passes", real, claim, []),
+        ("a removed request clause fails",
+         real.replace("delivery-contract request is raised and signed",
+                      "delivery-contract request is pending"),
+         claim, ["the T16 delivery-contract request is raised and signed"]),
+        ("an unsigned approval fails",
+         real.replace("its Board approval is signed on 2026-12-10",
+                      "its Board approval is unsigned"),
+         claim, ["the Board approval is signed on 2026-12-10"]),
+        ("a claim left in force fails",
+         real.replace("is marked superseded", "remains in force"),
+         claim, ["the 2026-11-23 claim is marked superseded"]),
+        ("a lost 'unedited' statement fails",
+         real.replace(" and stands as unedited history", ""),
+         claim, ["the superseded claim stands as unedited history"]),
+        ("a rewritten claim fails",
+         real, claim.replace("claimed", "confirmed"),
+         ["the original claim record still carries its unedited 'claimed' wording"]),
+        ("a missing claim record fails", real, None,
+         ["the original 2026-11-23 claim record is present",
+          "the original claim record still names the 2026-11-23 closure review",
+          "the original claim record still carries its unedited 'claimed' wording"]),
+    ]
+    failed = False
+    for name, decision_text, claim_text, expected in cases:
+        findings = t16_findings(decision_text, claim_text)
+        if sorted(findings) != sorted(expected):
+            print(f"FAIL T16 self-test: {name} (got {findings})", file=sys.stderr)
+            failed = True
+        else:
+            print(f"T16 self-test: ok — {name}")
+    if check_t16() != 0:
+        print("FAIL T16 self-test: the on-disk record check fails", file=sys.stderr)
+        failed = True
+    else:
+        print("T16 self-test: ok — the on-disk record passes")
+    print("T16 self-test: all cases passed" if not failed else "T16 self-test: failed")
+    return 0 if not failed else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true")
     group.add_argument("--apply", action="store_true")
+    group.add_argument("--self-test", action="store_true",
+                       help="run the T16 record check against fixtures; no live read or write")
     parser.add_argument("--project", default="T19",
-                        help="the profile key (T19, T19F, T20); default T19 keeps the old invocation")
+                        help="the profile key (T19, T19F, T20, T16); default T19 keeps the old invocation")
     parser.add_argument("--plan", help="the plan directory the content is authored from")
     parser.add_argument("--project-id", help="override the resolved live project id")
     parser.add_argument("--programme-id", help="override the resolved live programme id")
     args = parser.parse_args()
+    if args.self_test:
+        return t16_self_test()
+    if args.project == "T16":
+        if args.apply:
+            print("T16's record is the accepted ADR 0030 §2; it is custody-only — no live write "
+                  "is performed")
+        return check_t16()
     try:
         select_profile(args.project, project_id=args.project_id,
                        programme_id=args.programme_id, plan=args.plan)

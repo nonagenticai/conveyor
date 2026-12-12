@@ -156,6 +156,9 @@ DATA=(
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"
   "python3 scripts/generate-standards.py --check --snapshot docs/design/data"
+  # #2337: a projectless artefact owes no Links package it can never evidence — the fixture
+  # case and the committed published-snapshot receipt.
+  "bash scripts/ci/tests/projectless_artefact_links.sh"
   # #1242/#1364: the gap ledger is a build output — built from the materialised pack and
   # checked here; no branch carries it, so no pack refresh can leave it stale.
   "python3 -I scripts/check-v2-gap-ledger.py --self-test"

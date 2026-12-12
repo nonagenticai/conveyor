@@ -21,6 +21,18 @@
 #   scripts/ops-live-proof.sh assert      # read the card meta back
 #   scripts/ops-live-proof.sh cleanup     # delete the fixture Deployment
 #
+#   scripts/ops-live-proof.sh --claim architecture-reads  # ART.17, read-only
+#   scripts/ops-live-proof.sh --claim pf1                 # ART.14, read-only end state; the
+#                                                         # recorded board approval is asserted
+#   scripts/ops-live-proof.sh --claim phase-advance       # ART.13, read-only end state; the
+#                                                         # recorded advance/close/archive is asserted
+#   scripts/ops-live-proof.sh --self-test                 # fixtures: PASS, NEEDS-LIVE-only, refusal
+#
+# A `--claim` run only invokes read actions (`read_action` below is the only invoke path) and
+# fetches the live snapshot. It writes nothing: each claim re-reads the live end state and asserts
+# the values the canonical receipt in docs/evidence/t9-live/ records. A receipt that carries only
+# a NEEDS-LIVE marker is a FAIL, never a pass. Exit 0 only when every printed line is PASS.
+#
 # State (ids) is kept in a state file so the steps can run in separate invocations around the
 # human decision.
 set -uo pipefail
@@ -30,12 +42,24 @@ TENANT=${TENANT:-nonagentic}
 NAMESPACE=${NAMESPACE:-nonagentic-ops}
 DEPLOYMENT=${DEPLOYMENT:-ops-proof}
 STATE=${STATE:-/tmp/ops-live-proof.state}
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+EVIDENCE_DIR=${EVIDENCE_DIR:-$ROOT/docs/evidence/t9-live}
+SNAPSHOT_URL=${SNAPSHOT_URL:-https://conveyor.nonagentic.ai/design/data/snapshot.js}
+SNAPSHOT_TIMEOUT=${SNAPSHOT_TIMEOUT:-120}
 # The host and key are the operator's, from the environment — never committed (the public repo
 # refuses internal hostnames and tailnet addresses; the same values live in the conveyor-api skill).
-: "${CONVEYOR_SSH_KEY:?export CONVEYOR_SSH_KEY (the operator key; see the conveyor-api skill)}"
-: "${CONVEYOR_HOST:?export CONVEYOR_HOST (user@host; see the conveyor-api skill)}"
+# They are required only by a command that reaches the live service, so --self-test runs offline.
+: "${CONVEYOR_SSH_KEY:=}"
+: "${CONVEYOR_HOST:=}"
+CONVEYOR_NAMESPACE=${CONVEYOR_NAMESPACE:-conveyor}
+CONVEYOR_DEPLOY=${CONVEYOR_DEPLOY:-deploy/conveyor}
 KUBECTL_SSH=(ssh -i "$CONVEYOR_SSH_KEY" -o ConnectTimeout=10 "$CONVEYOR_HOST")
 KUBECTL=(sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl)
+
+require_transport() {
+  [ -n "${CONVEYOR_SSH_KEY:-}" ] || die "CONVEYOR_SSH_KEY is unset (the operator key; see the conveyor-api skill)"
+  [ -n "${CONVEYOR_HOST:-}" ] || die "CONVEYOR_HOST is unset (user@host; see the conveyor-api skill)"
+}
 
 say() { printf '%s\n' "$*"; }
 die() { say "FAILED: $*" >&2; exit 1; }
@@ -59,6 +83,518 @@ board() {
   if [ -z "${BOARD_ID:-}" ]; then
     die "BOARD_ID is unset (export BOARD_ID=<uuid> LIST_ID=<uuid> RUNBOOK_ID=<uuid>)"
   fi
+}
+
+# --------------------------------------------------------------------------- --claim (ART.13/14/17)
+#
+# The claim mode is READ-ONLY. `read_action` is the only invocation path here and its callers are
+# fixed read actions; a write leg is printed NEEDS-LIVE instead. The claims and their canonical
+# receipts are indexed in docs/evidence/t9-live/README.md.
+
+read_action() { # name input out-file — a read-only action through the operator transport
+  local name="$1" input="$2" out="$3"
+  require_transport
+  printf '%s' "$input" | "${KUBECTL_SSH[@]}" \
+    "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n $CONVEYOR_NAMESPACE exec -i $CONVEYOR_DEPLOY -- conveyor admin action invoke --tenant $TENANT --name $name --input /dev/stdin" \
+    >"$out" 2>"$out.err"
+}
+
+invoke_shape() {
+  printf 'ssh -i %s %s sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n %s exec -i %s -- conveyor admin action invoke' \
+    "$CONVEYOR_SSH_KEY" "$CONVEYOR_HOST" "$CONVEYOR_NAMESPACE" "$CONVEYOR_DEPLOY"
+}
+
+fetch_snapshot() { # out-file — the published live snapshot (read-only)
+  local out="$1"
+  if [ -n "${SNAPSHOT_FILE:-}" ] && [ -f "$SNAPSHOT_FILE" ]; then
+    cp "$SNAPSHOT_FILE" "$out" 2>"$out.err"
+    return $?
+  fi
+  curl -fsS --max-time "$SNAPSHOT_TIMEOUT" "$SNAPSHOT_URL" -o "$out" 2>"$out.err"
+}
+
+claim_supported() {
+  case "$1" in architecture-reads|pf1|phase-advance) return 0;; *) return 1;; esac
+}
+
+claim_usage() {
+  say "usage: $0 --claim {architecture-reads|pf1|phase-advance}" >&2
+  say "  architecture-reads  ART.17 — the three read actions and the live snapshot section" >&2
+  say "  pf1                 ART.14 — PF-1 superseded onto the published principles page" >&2
+  say "  phase-advance       ART.13 — the recorded live phase advance's end state" >&2
+}
+
+judge_architecture_reads() { # profile skills maturity snapshot receipt
+  python3 -I - "$@" <<'PY'
+import json, sys
+
+profile_p, skills_p, maturity_p, snapshot_p, receipt = sys.argv[1:6]
+rows = []
+
+
+def emit(status, name, detail=""):
+    rows.append(status)
+    print(f"{status:10} {name}" + (f": {detail}" if detail else ""))
+
+
+def load(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception as error:  # noqa: BLE001 - the judge reports any unreadable fixture
+        return error
+
+
+profile = load(profile_p)
+body = profile.get("profile") if isinstance(profile, dict) else None
+if isinstance(body, dict) and body.get("id"):
+    emit("PASS", "profile_get", f"{body.get('key', '?')} v{body.get('version', '?')}")
+else:
+    emit("FAIL", "profile_get", f"no profile.id in the action output: {str(profile)[:160]}")
+
+for name, path in (("skills_list", skills_p), ("maturity_list", maturity_p)):
+    document = load(path)
+    items = document.get("items") if isinstance(document, dict) else None
+    if isinstance(items, list) and items:
+        emit("PASS", name, f"{len(items)} row(s)")
+    else:
+        emit("FAIL", name, f"no items in the action output: {str(document)[:160]}")
+
+
+def parse_snapshot(path):
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        text = handle.read()
+    marker = text.find("window.")
+    if marker != -1:
+        equals = text.find("=", marker)
+        if equals != -1:
+            body = text[equals + 1:]
+            end = body.rfind(";")
+            if end != -1:
+                body = body[:end]
+            try:
+                return json.loads(body.strip())
+            except json.JSONDecodeError:
+                pass
+    start, stop = text.find("{"), text.rfind("}")
+    if start == -1 or stop == -1:
+        raise ValueError("no JSON object in the snapshot")
+    return json.loads(text[start:stop + 1])
+
+
+def find_architecture(document):
+    if isinstance(document, dict):
+        section = document.get("architecture")
+        if isinstance(section, dict) and any(
+            key in section for key in ("artifacts", "phase_progress", "profiles", "skills", "maturity")
+        ):
+            return section
+        for value in document.values():
+            found = find_architecture(value)
+            if found is not None:
+                return found
+    elif isinstance(document, list):
+        for value in document:
+            found = find_architecture(value)
+            if found is not None:
+                return found
+    return None
+
+
+try:
+    architecture = find_architecture(parse_snapshot(snapshot_p))
+    if architecture is None:
+        emit("FAIL", "live snapshot", "the snapshot carries no architecture section")
+    else:
+        keys = sorted(architecture)
+        missing = [key for key in ("profiles", "skills", "maturity") if key not in architecture]
+        if missing:
+            emit("FAIL", "live snapshot", f"{len(keys)} architecture keys {keys}; missing {missing}")
+        else:
+            emit("PASS", "live snapshot", f"{len(keys)} architecture keys incl. profiles, skills, maturity")
+except Exception as error:  # noqa: BLE001
+    emit("FAIL", "live snapshot", f"unreadable: {error}")
+
+print(f"CLAIM architecture-reads: {'PASS' if all(row == 'PASS' for row in rows) else 'NOT-PROVEN'} (receipt: {receipt})")
+sys.exit(0 if all(row == "PASS" for row in rows) else 1)
+PY
+}
+
+judge_pf1() { # search docs artifact receipt ssh-command tenant
+  python3 -I - "$@" <<'PY'
+import json, sys
+
+search_p, docs_p, artifact_p, receipt, ssh_command, tenant = sys.argv[1:7]
+rows = []
+approved_gate = "01a26183-157d-7eab-8c25-e83e2fd48b4f"
+
+
+def emit(status, name, detail=""):
+    rows.append(status)
+    print(f"{status:10} {name}" + (f": {detail}" if detail else ""))
+
+
+def load(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception as error:  # noqa: BLE001
+        return error
+
+
+search = load(search_p)
+items = search.get("items", []) if isinstance(search, dict) else []
+candidates = [
+    item for item in items
+    if item.get("artifact_kind") == "principles_catalog"
+    and item.get("superseded_by_id") is None
+    and item.get("supersedes_id")
+]
+current = next((item for item in candidates if item.get("status") == "approved"), None)
+if current is None:
+    emit("FAIL", "pf1 supersede", "no approved principles-catalog artefact supersedes an older one")
+    artifact = None
+else:
+    emit("PASS", "pf1 supersede", f"artifact {current.get('id')} supersedes {current.get('supersedes_id')}")
+    artifact = current
+
+document_id = (artifact or {}).get("document_id")
+docs = load(docs_p)
+published = docs.get("items", []) if isinstance(docs, dict) else []
+document = next((item for item in published if item.get("id") == document_id), None)
+if document is None:
+    emit("FAIL", "published principles page", f"document {document_id} is not in the publishable architecture-principles list")
+elif document.get("status") == "active" and document.get("publishable") is True:
+    emit("PASS", "published principles page", f"document {document_id} ({document.get('title', '?')})")
+else:
+    emit("FAIL", "published principles page", f"document {document_id} is {document.get('status')} publishable={document.get('publishable')}")
+
+read_back = load(artifact_p)
+if not isinstance(read_back, dict) or not read_back.get("id"):
+    emit("FAIL", "artifacts_get", f"no artefact read back: {str(read_back)[:160]}")
+elif read_back.get("document_id") != document_id or read_back.get("status") != "approved":
+    emit("FAIL", "artifacts_get", f"document_id={read_back.get('document_id')} status={read_back.get('status')}")
+else:
+    emit("PASS", "artifacts_get", f"{read_back.get('id')} approved, document_id matches")
+
+recorded_approval = load(receipt)
+approval = recorded_approval.get("approval") if isinstance(recorded_approval, dict) else None
+if (
+    isinstance(approval, dict)
+    and approval.get("id") == approved_gate
+    and approval.get("decided_actor")
+    and isinstance(read_back, dict)
+    and read_back.get("status") == "approved"
+    and read_back.get("reviewed_at")
+):
+    emit(
+        "PASS", "human board approval",
+        f"recorded by {approval.get('decided_actor')} under gate {approval.get('id')}; "
+        f"artefact {read_back.get('id')} approved at {read_back.get('reviewed_at')}",
+    )
+else:
+    emit(
+        "FAIL", "human board approval",
+        f"the receipt records no approval under gate {approved_gate} beside an approved artefact: "
+        f"{str(approval)[:160]}",
+    )
+print(f"CLAIM pf1: {'PASS' if all(row == 'PASS' for row in rows) else 'NOT-PROVEN'} (receipt: {receipt})")
+sys.exit(0 if all(row == "PASS" for row in rows) else 1)
+PY
+}
+
+judge_phase_advance() { # project receipt project-id ssh-command tenant
+  python3 -I - "$@" <<'PY'
+import json, sys
+
+project_p, receipt_p, project_id, ssh_command, tenant = sys.argv[1:6]
+rows = []
+
+
+def emit(status, name, detail=""):
+    rows.append(status)
+    print(f"{status:10} {name}" + (f": {detail}" if detail else ""))
+
+
+def load(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception as error:  # noqa: BLE001
+        return error
+
+
+def find_id(document, ident):
+    if isinstance(document, dict):
+        if document.get("id") == ident:
+            return document
+        for value in document.values():
+            found = find_id(value, ident)
+            if found is not None:
+                return found
+    elif isinstance(document, list):
+        for value in document:
+            found = find_id(value, ident)
+            if found is not None:
+                return found
+    return None
+
+
+document = load(project_p)
+project = find_id(document, project_id)
+if project is None:
+    emit("FAIL", "phase-advance project", f"projects.get returned no row with id {project_id}: {str(document)[:160]}")
+elif project.get("status") not in ("closed", "archived"):
+    emit("FAIL", "phase-advance project", f"{project_id} is {project.get('status')}, not closed")
+else:
+    emit("PASS", "phase-advance project", f"{project_id} {project.get('status')} v{project.get('version')}")
+
+receipt = load(receipt_p)
+advance = receipt.get("advance", {}) if isinstance(receipt, dict) else {}
+close = receipt.get("close", {}) if isinstance(receipt, dict) else {}
+if (
+    isinstance(receipt, dict)
+    and receipt.get("mode") == "phase-advance"
+    and advance.get("closed_phase") == "preliminary"
+    and advance.get("next_phase") == "a"
+    and close.get("decision") == "approve"
+):
+    emit("PASS", "phase-advance trace receipt", f"{receipt_p} records preliminary -> a under approval {close.get('approval_id')}")
+else:
+    emit("FAIL", "phase-advance trace receipt", f"{receipt_p} does not record an approved preliminary -> a advance")
+
+archive = receipt.get("archive", {}) if isinstance(receipt, dict) else {}
+artifact_ids = advance.get("artifact_ids") if isinstance(advance, dict) else None
+if (
+    isinstance(receipt, dict)
+    and advance.get("closed_phase") == "preliminary"
+    and advance.get("next_phase") == "a"
+    and isinstance(artifact_ids, list) and artifact_ids
+    and close.get("decision") == "approve"
+    and close.get("approval_id")
+    and archive.get("status") == "archived"
+):
+    emit(
+        "PASS", "live phase advance",
+        f"recorded preliminary -> a under approval {close.get('approval_id')}, "
+        f"{len(artifact_ids)} artefact(s), archived v{archive.get('version')}",
+    )
+else:
+    emit(
+        "FAIL", "live phase advance",
+        "the receipt records no approved preliminary -> a advance with its artefacts, close and archive",
+    )
+print(f"CLAIM phase-advance: {'PASS' if all(row == 'PASS' for row in rows) else 'NOT-PROVEN'} (receipt: {receipt_p})")
+sys.exit(0 if all(row == "PASS" for row in rows) else 1)
+PY
+}
+
+cmd_claim_architecture_reads() {
+  local tmp; tmp=$(mktemp -d)
+  say "== ART.17 architecture-reads (read-only): the three read actions and the live snapshot"
+  read_action architecture.profile_get '{}' "$tmp/profile.json"
+  read_action architecture.skills_list '{}' "$tmp/skills.json"
+  read_action architecture.maturity_list '{}' "$tmp/maturity.json"
+  if ! fetch_snapshot "$tmp/snapshot.js"; then
+    say "FAIL       live snapshot: fetch failed: $(tr '\n' ' ' < "$tmp/snapshot.js.err" | head -c 200)"
+  fi
+  judge_architecture_reads "$tmp/profile.json" "$tmp/skills.json" "$tmp/maturity.json" \
+    "$tmp/snapshot.js" "$EVIDENCE_DIR/architecture-reads-20261210T194140Z.json"
+  local rc=$?
+  rm -rf "$tmp"
+  return "$rc"
+}
+
+cmd_claim_pf1() {
+  local tmp; tmp=$(mktemp -d)
+  say "== ART.14 pf1 (read-only): PF-1 superseded onto the published principles page"
+  read_action architecture.repository_search '{"query":"PF-1"}' "$tmp/search.json"
+  read_action documents.list '{"category":"architecture-principles","publishable":true}' "$tmp/docs.json"
+  local artifact_id; artifact_id=$(python3 -I - "$tmp/search.json" <<'PY'
+import json, sys
+try:
+    items = json.load(open(sys.argv[1], encoding="utf-8")).get("items", [])
+except Exception:
+    items = []
+for item in items:
+    if (
+        item.get("artifact_kind") == "principles_catalog"
+        and item.get("superseded_by_id") is None
+        and item.get("supersedes_id")
+        and item.get("status") == "approved"
+    ):
+        print(item.get("id", ""))
+        break
+PY
+)
+  if [ -n "$artifact_id" ]; then
+    read_action architecture.artifacts_get "{\"id\":\"$artifact_id\"}" "$tmp/artifact.json"
+  else
+    : > "$tmp/artifact.json"
+  fi
+  judge_pf1 "$tmp/search.json" "$tmp/docs.json" "$tmp/artifact.json" \
+    "$EVIDENCE_DIR/pf1-20261211T114712Z.json" "$(invoke_shape)" "$TENANT"
+  local rc=$?
+  rm -rf "$tmp"
+  return "$rc"
+}
+
+cmd_claim_phase_advance() {
+  local tmp; tmp=$(mktemp -d)
+  local project_id=01a261bc-c5c6-7f96-a596-26dae0a56d1c
+  say "== ART.13 phase-advance (read-only): the recorded live advance's end state"
+  read_action projects.get "{\"id\":\"$project_id\"}" "$tmp/project.json"
+  judge_phase_advance "$tmp/project.json" "$EVIDENCE_DIR/phase-advance-20261211T114712Z.json" \
+    "$project_id" "$(invoke_shape)" "$TENANT"
+  local rc=$?
+  rm -rf "$tmp"
+  return "$rc"
+}
+
+cmd_claim() {
+  local claim="${1:-}"
+  case "$claim" in
+    architecture-reads) cmd_claim_architecture_reads;;
+    pf1) cmd_claim_pf1;;
+    phase-advance) cmd_claim_phase_advance;;
+    "") claim_usage; return 2;;
+    *) say "REFUSED: unknown claim '$claim'" >&2; claim_usage; return 2;;
+  esac
+}
+
+cmd_self_test() {
+  local tmp; tmp=$(mktemp -d); local fails=0
+  pass() { say "PASS self-test: $*"; }
+  fail() { say "FAIL self-test: $*"; fails=$((fails + 1)); }
+
+  cat > "$tmp/profile.json" <<'JSON'
+{"profile": {"id": "p1", "key": "conveyor-software-delivery", "version": 3}, "standard": []}
+JSON
+  cat > "$tmp/skills.json" <<'JSON'
+{"items": [{"role": "programme architect", "categories": []}]}
+JSON
+  cat > "$tmp/maturity.json" <<'JSON'
+{"items": [{"assessment_id": "a1", "dimensions": []}]}
+JSON
+  cat > "$tmp/snapshot.js" <<'JSON'
+window.CONVEYOR_SNAPSHOT = {"architecture": {"profiles": {}, "skills": [], "maturity": [], "phase_progress": []}};
+JSON
+  cat > "$tmp/snapshot-missing.js" <<'JSON'
+window.CONVEYOR_SNAPSHOT = {"projects": []};
+JSON
+  cat > "$tmp/search.json" <<'JSON'
+{"items": [{"artifact_kind": "principles_catalog", "id": "new", "status": "approved", "supersedes_id": "old", "superseded_by_id": null, "document_id": "doc1"}]}
+JSON
+  cat > "$tmp/docs.json" <<'JSON'
+{"items": [{"id": "doc1", "title": "Architecture principles", "status": "active", "publishable": true}]}
+JSON
+  cat > "$tmp/artifact.json" <<'JSON'
+{"id": "new", "status": "approved", "document_id": "doc1", "reviewed_at": "2026-12-11T00:00:00Z", "reviewer_id": "board1"}
+JSON
+  cat > "$tmp/pf1-receipt.json" <<'JSON'
+{"status": "ok", "mode": "pf1", "approval": {"decided_actor": "conveyor-approver", "id": "01a26183-157d-7eab-8c25-e83e2fd48b4f"}}
+JSON
+  cat > "$tmp/pf1-needs-live.json" <<'JSON'
+{"status": "ok", "mode": "pf1", "needs_live": "human board approval NEEDS-LIVE"}
+JSON
+  cat > "$tmp/project.json" <<'JSON'
+{"project": {"id": "proj1", "status": "closed", "version": 2, "archived": "archived v3"}}
+JSON
+  cat > "$tmp/receipt.json" <<'JSON'
+{"status": "ok", "mode": "phase-advance", "advance": {"closed_phase": "preliminary", "next_phase": "a", "artifact_ids": ["a1", "a2", "a3"]}, "close": {"decision": "approve", "approval_id": "g1"}, "archive": {"status": "archived", "version": 3}}
+JSON
+  cat > "$tmp/receipt-needs-live.json" <<'JSON'
+{"status": "ok", "mode": "phase-advance", "needs_live": "live phase advance NEEDS-LIVE"}
+JSON
+
+  judge_architecture_reads "$tmp/profile.json" "$tmp/skills.json" "$tmp/maturity.json" "$tmp/snapshot.js" receipt > "$tmp/ar-good"
+  local rc=$?
+  if [ "$rc" -eq 0 ] && grep -q '^PASS' "$tmp/ar-good" && grep -q 'CLAIM architecture-reads: PASS' "$tmp/ar-good"; then
+    pass "architecture-reads: every assertion PASS, exit 0"
+  else
+    fail "architecture-reads PASS fixture (exit $rc): $(tr '\n' '|' < "$tmp/ar-good")"
+  fi
+
+  judge_architecture_reads "$tmp/profile.json" "$tmp/skills.json" "$tmp/maturity.json" "$tmp/snapshot-missing.js" receipt > "$tmp/ar-bad"
+  rc=$?
+  if [ "$rc" -eq 1 ] && grep -q '^FAIL.*live snapshot' "$tmp/ar-bad"; then
+    pass "architecture-reads: a snapshot with no architecture section FAILs"
+  else
+    fail "architecture-reads FAIL fixture (exit $rc)"
+  fi
+
+  judge_pf1 "$tmp/search.json" "$tmp/docs.json" "$tmp/artifact.json" "$tmp/pf1-receipt.json" "ssh-cmd" nonagentic > "$tmp/pf1-good"
+  rc=$?
+  if [ "$rc" -eq 0 ] && grep -q '^PASS.*pf1 supersede' "$tmp/pf1-good" && grep -q '^PASS.*human board approval' "$tmp/pf1-good" && grep -q 'CLAIM pf1: PASS' "$tmp/pf1-good"; then
+    pass "pf1: supersession and recorded board approval PASS, exit 0"
+  else
+    fail "pf1 PASS fixture (exit $rc): $(tr '\n' '|' < "$tmp/pf1-good")"
+  fi
+
+  judge_pf1 "$tmp/search.json" "$tmp/docs.json" "$tmp/artifact.json" "$tmp/pf1-needs-live.json" "ssh-cmd" nonagentic > "$tmp/pf1-only" 2>&1
+  rc=$?
+  if [ "$rc" -eq 1 ] && grep -q '^FAIL.*human board approval' "$tmp/pf1-only"; then
+    pass "pf1: a NEEDS-LIVE-only receipt FAILs, exit 1"
+  else
+    fail "pf1 NEEDS-LIVE-only fixture (exit $rc)"
+  fi
+
+  judge_phase_advance "$tmp/project.json" "$tmp/receipt.json" proj1 "ssh-cmd" nonagentic > "$tmp/pa-good"
+  rc=$?
+  if [ "$rc" -eq 0 ] && grep -q '^PASS.*phase-advance project' "$tmp/pa-good" && grep -q '^PASS.*live phase advance' "$tmp/pa-good" && grep -q 'CLAIM phase-advance: PASS' "$tmp/pa-good"; then
+    pass "phase-advance: recorded advance, close and archive PASS, exit 0"
+  else
+    fail "phase-advance PASS fixture (exit $rc): $(tr '\n' '|' < "$tmp/pa-good")"
+  fi
+
+  judge_phase_advance "$tmp/project.json" "$tmp/receipt-needs-live.json" proj1 "ssh-cmd" nonagentic > "$tmp/pa-only" 2>&1
+  rc=$?
+  if [ "$rc" -eq 1 ] && grep -q '^FAIL.*live phase advance' "$tmp/pa-only"; then
+    pass "phase-advance: a NEEDS-LIVE-only receipt FAILs, exit 1"
+  else
+    fail "phase-advance NEEDS-LIVE-only fixture (exit $rc)"
+  fi
+
+  if claim_supported architecture-reads && ! claim_supported duplicate-group; then
+    pass "claim_supported: the three claims admitted, an unknown name refused"
+  else
+    fail "claim_supported allow-list"
+  fi
+
+  "$0" --claim bogus > "$tmp/refuse" 2>&1; rc=$?
+  if [ "$rc" -eq 2 ] && grep -q 'REFUSED: unknown claim' "$tmp/refuse"; then
+    pass "refusal: --claim bogus exits 2 naming the unknown claim"
+  else
+    fail "refusal: --claim bogus (exit $rc)"
+  fi
+
+  "$0" --claim > "$tmp/refuse-empty" 2>&1; rc=$?
+  if [ "$rc" -eq 2 ] && grep -q 'usage:.*--claim' "$tmp/refuse-empty"; then
+    pass "refusal: --claim with no name exits 2 with the usage"
+  else
+    fail "refusal: --claim with no name (exit $rc)"
+  fi
+
+  ( unset CONVEYOR_SSH_KEY CONVEYOR_HOST; require_transport ) > "$tmp/refuse-env" 2>&1; rc=$?
+  if [ "$rc" -eq 1 ] && grep -q 'CONVEYOR_SSH_KEY is unset' "$tmp/refuse-env"; then
+    pass "refusal: a live claim without the operator transport refuses"
+  else
+    fail "refusal: missing operator transport (exit $rc)"
+  fi
+
+  local writes; writes=$(grep -oE 'read_action +[a-z_.]+' "$0" | awk '{print $2}' | sort -u | grep -vE '^(architecture\.(profile_get|skills_list|maturity_list|repository_search|artifacts_get)|documents\.list|projects\.get)$' || true)
+  if [ -z "$writes" ]; then
+    pass "read-only: every invoke is on the read allow-list"
+  else
+    fail "read-only: non-read action(s) invoked: $writes"
+  fi
+
+  rm -rf "$tmp"
+  if [ "$fails" -ne 0 ]; then
+    say "self-test: $fails failure(s)"
+    return 1
+  fi
+  say "self-test: PASS — 11 checks (PASS, NEEDS-LIVE-only, refusal, read-only allow-list)"
 }
 
 cmd_inject() {
@@ -225,6 +761,12 @@ cmd_cleanup() {
   rm -f "$STATE"
   say "== fixture removed"
 }
+
+case "${1:-}" in
+  --claim) cmd_claim "${2:-}"; exit $?;;
+  --self-test) cmd_self_test; exit $?;;
+  inject|open|triage|request|wait|mitigate|resolve|assert|cleanup) require_transport;;
+esac
 
 case "${1:-}" in
   inject) cmd_inject;;

@@ -743,9 +743,13 @@ pub async fn count_live_cards_in_list_tx(
     tenant: TenantId,
     list_id: Uuid,
 ) -> Result<i64, sqlx::Error> {
+    // D-T4-3: WIP capacity is consumed by delivery cards only. A coach card is the coach's own
+    // record of an interruption, so it never counts against a lane's cap.
     sqlx::query_scalar(
-        "SELECT count(*) FROM card
-          WHERE tenant_id = $1 AND list_id = $2 AND archived_at IS NULL",
+        "SELECT count(*) FROM card c
+           JOIN card_type ct ON ct.tenant_id = c.tenant_id AND ct.id = c.card_type_id
+          WHERE c.tenant_id = $1 AND c.list_id = $2 AND c.archived_at IS NULL
+            AND ct.code <> 'coach'",
     )
     .bind(tenant.as_uuid())
     .bind(list_id)
