@@ -41,12 +41,14 @@ use crate::screens::models::{ModelDetail, ModelsScreen};
 use crate::screens::operations::Operations;
 use crate::screens::org_chart::{OrgChartScreen, PositionSeatScreen, RaciScreen};
 use crate::screens::organisation::OrganisationScreen;
+use crate::screens::outputs::OutputsScreen;
 use crate::screens::plan::PlanScreen;
 use crate::screens::platform::Platform;
 use crate::screens::procedures::ProceduresScreen;
 use crate::screens::process_map::{ProcessMapDetail, ProcessMapList};
 use crate::screens::processes::{ProcessDetail, ProcessesScreen};
 use crate::screens::project_types::ProjectTypesScreen;
+use crate::screens::projects::{ProjectWorkspace, ProjectsIndex};
 use crate::screens::prompt_audit::PromptAuditScreen;
 use crate::screens::recipes::RecipesScreen;
 use crate::screens::requirements::{RequirementDetail, RequirementsScreen};
@@ -252,6 +254,9 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/decisions") view=DecisionInboxScreen/>
                             <Route path=path!("/project-types") view=ProjectTypesScreen/>
                             <Route path=path!("/execution") view=ExecutionScreen/>
+                            <Route path=path!("/outputs") view=OutputsScreen/>
+                            <Route path=path!("/projects") view=ProjectsIndex/>
+                            <Route path=path!("/projects/:project_id") view=ProjectWorkspace/>
                             <Route path=path!("/plan") view=PlanScreen/>
                             <Route path=path!("/meetings") view=MeetingsScreen/>
                             <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
@@ -550,6 +555,8 @@ fn destination_label(path: &str) -> &'static str {
         ("/procedures", "Procedures"),
         ("/authoring", "Authoring"),
         ("/portfolio", "Portfolio"),
+        ("/outputs", "Outputs"),
+        ("/projects", "Projects"),
         ("/programme", "Programme"),
         ("/boards", "Board"),
         ("/board", "Board"),

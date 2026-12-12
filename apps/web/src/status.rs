@@ -74,27 +74,29 @@ pub const NAV: &[Group] = &[
             },
             open("Portfolio", "/portfolio"),
             gated("Programme", "/programme", Gate::Action("programmes.list")),
-            open("Board", "/boards"),
-            open("Runs", "/runs"),
+            open("Projects", "/projects"),
             gated(
-                "Organisation",
-                "/organisation",
-                Gate::Action("industries.list"),
+                "Outputs",
+                "/outputs",
+                Gate::Any(&[
+                    "documents.list",
+                    "models.list",
+                    "architecture.artifacts_list",
+                    "wbs.list",
+                ]),
             ),
-            gated("Procedures", "/procedures", Gate::Action("procedures.list")),
-            gated("Authoring", "/authoring", Gate::Action("authoring.assets")),
-            gated("Improve", "/improve", Gate::Action("metrics.flow")),
-            gated("Operations", "/operations", Gate::Action("workers.list")),
-            gated("Execution room", "/execution", Gate::Action("runs.list")),
-            gated("Approvals", "/approvals", Gate::Action("approvals.list")),
             gated("Plan", "/plan", Gate::Action("wbs.list")),
+            open("Board", "/boards"),
             gated("Meetings", "/meetings", Gate::Action("meetings.list")),
             gated("Validation", "/validation", Gate::Action("programmes.list")),
+            gated("Execution room", "/execution", Gate::Action("runs.list")),
             gated(
                 "Decisions",
                 "/decisions",
                 Gate::Any(&["ladder.list", "decision_policies.list"]),
             ),
+            gated("Approvals", "/approvals", Gate::Action("approvals.list")),
+            open("Runs", "/runs"),
         ],
     },
     Group {
@@ -109,12 +111,12 @@ pub const NAV: &[Group] = &[
             gated("RACI", "/organisation/raci", Gate::Action("raci.matrix")),
             gated("Jobs", "/jobs", Gate::Action("job_catalogue.list")),
             gated("Agents", "/agents", Gate::Action("capability_agents.list")),
+            gated("Tools", "/tools", Gate::Action("tools.list")),
             gated(
                 "Project types",
                 "/project-types",
                 Gate::Action("project_requests.list"),
             ),
-            gated("Tools", "/tools", Gate::Action("tools.list")),
             gated("Members", "/settings/members", Gate::Action("members.list")),
             gated(
                 "Roles & permissions",
@@ -122,9 +124,9 @@ pub const NAV: &[Group] = &[
                 Gate::Action("roles.policy_get"),
             ),
             gated(
-                "Services",
-                "/settings/services",
-                Gate::Any(&["service_endpoint.list", "service_endpoint.set"]),
+                "Inference endpoint",
+                "/settings/inference",
+                Gate::Action("inference_endpoint.set"),
             ),
         ],
     },
@@ -150,7 +152,6 @@ pub const NAV: &[Group] = &[
                 Gate::Any(&[
                     "produce.speech",
                     "media.transcribe",
-                    "media.captions",
                     "music.register",
                     "music.list",
                     "music.attach",
@@ -191,7 +192,6 @@ pub const NAV: &[Group] = &[
                 Gate::Action("models.list"),
             ),
             gated("Documents", "/documents", Gate::Action("documents.list")),
-            gated("Review", "/review", Gate::Action("review.artifacts")),
             gated("Admin", "/settings/admin", Gate::Action("actions.list")),
         ],
     },
@@ -216,14 +216,14 @@ pub const NAV: &[Group] = &[
         label: "Measure & improve",
         items: &[
             gated(
-                "Measure",
-                "/measure",
-                Gate::Any(&["metrics.usage", "evals.list", "inference_calls.list"]),
-            ),
-            gated(
                 "Improve",
                 "/improve",
                 Gate::Any(&["coach.triage", "kata.open"]),
+            ),
+            gated(
+                "Measure",
+                "/measure",
+                Gate::Any(&["metrics.usage", "evals.list", "inference_calls.list"]),
             ),
             gated("Metering", "/metering", Gate::Action("metrics.usage")),
             gated(
@@ -308,6 +308,10 @@ pub struct Counts {
     pub approvals_more: bool,
     pub meetings: Option<usize>,
     pub meetings_more: bool,
+    /// Open `review.inbox` items; `None` when the action is absent from the manifest.
+    pub review: Option<usize>,
+    /// Documents with a pending publish request.
+    pub publish_requests: Option<usize>,
 }
 
 fn text_at(value: &Value, key: &str) -> Option<String> {
@@ -394,6 +398,8 @@ pub fn StatusRail() -> impl IntoView {
         let read_andon = ctx.has_action("andon.state");
         let read_approvals = ctx.has_action("approvals.list");
         let read_meetings = ctx.has_action("meetings.list");
+        let read_review = ctx.has_action("review.inbox");
+        let read_publish = ctx.has_action("documents.list");
         leptos::task::spawn_local(async move {
             if read_andon {
                 if let Ok(invocation) = client
@@ -432,6 +438,35 @@ pub fn StatusRail() -> impl IntoView {
                         next.meetings = Some(count);
                         next.meetings_more = more;
                     }
+                }
+            }
+            if read_publish {
+                if let Ok(invocation) = client
+                    .invoke(
+                        "documents.list",
+                        json!({ "publish_requested": true, "limit": 50 }),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    if let Some((count, _)) = page_count(&invocation.output) {
+                        next.publish_requests = Some(count);
+                    }
+                }
+            }
+            if read_review {
+                if let Ok(invocation) = client
+                    .invoke("review.inbox", json!({}), InvokeOptions::default())
+                    .await
+                {
+                    next.review = Some(
+                        invocation
+                            .output
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .map(Vec::len)
+                            .unwrap_or(0),
+                    );
                 }
             }
             counts.set(next);
@@ -668,6 +703,17 @@ pub fn StatusRail() -> impl IntoView {
                     </span>
                 }
             })}
+            {move || {
+                let counts = counts.get();
+                let total = counts.review.unwrap_or(0) + counts.publish_requests.unwrap_or(0);
+                (counts.review.is_some() || counts.publish_requests.is_some()).then(|| view! {
+                    <A href="/outputs?view=review">
+                        <span data-testid="open-items" class="rail-act">
+                            {format!("open items: {total}")}
+                        </span>
+                    </A>
+                })
+            }}
             <button
                 class="rail-act"
                 data-testid="map-open"

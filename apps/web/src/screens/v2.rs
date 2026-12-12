@@ -100,7 +100,7 @@ fn page<T: serde::de::DeserializeOwned>(
 
 /// Every project page, not only the first: `/api/projects` is a keyset page and the portfolio
 /// must not silently truncate at 200.
-async fn load_projects(client: &Client) -> Result<Vec<ProjectOut>, ApiError> {
+pub(crate) async fn load_projects(client: &Client) -> Result<Vec<ProjectOut>, ApiError> {
     let mut projects = Vec::new();
     let mut cursor: Option<String> = None;
     for _ in 0..50 {
@@ -205,12 +205,21 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
     // the same predicate `cadences.materialise` applies. No score and no row is invented here.
     let mut backlog = Vec::new();
     if ctx.has_action("wbs.list") {
-        for project in &projects {
-            // One project's node read failing must not blank the destination; that project's rows
-            // are omitted, never invented, and the tab's honest empty note covers the gap.
-            let rows = read_rows(&client, "wbs.list", json!({ "project_id": project.id }))
-                .await
-                .unwrap_or_default();
+        // One read per project, concurrent. The sequential loop cost one round-trip per project;
+        // at the suite's tenant size it outlasted the portfolio screen's 10 s budget and reddened
+        // the portfolio specs under load (measured 2026-12-12). One project's node read failing
+        // must not blank the destination: its rows are omitted, never invented.
+        let reads = projects.iter().map(|project| {
+            let client = client.clone();
+            let project_id = project.id.clone();
+            async move {
+                let rows = read_rows(&client, "wbs.list", json!({ "project_id": project_id }))
+                    .await
+                    .unwrap_or_default();
+                (project_id, rows)
+            }
+        });
+        for (project_id, rows) in futures_util::future::join_all(reads).await {
             for row in rows {
                 let carded = row
                     .get("card_id")
@@ -226,7 +235,7 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
                 }
                 backlog.push(BacklogRow {
                     id: text(&row, "id"),
-                    project_id: project.id.clone(),
+                    project_id: project_id.clone(),
                     title: text(&row, "title"),
                     status: text(&row, "status"),
                     job_size,
