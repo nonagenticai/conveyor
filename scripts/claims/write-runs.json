@@ -1586,6 +1586,34 @@
    "log_file": "logs/48587426050.log"
   },
   {
+   "test": "jobs_create_creates_the_catalogue_position",
+   "revision": "b7b66ef1ef26bb1d3c4a9b417ef0f558e8ae1405",
+   "run_id": "48932613005",
+   "status": "passed",
+   "runner": "github-actions ci #48932613005 (success, head b7b66ef1, checks shards 1-4)"
+  },
+  {
+   "test": "jobs_release_publishes_an_immutable_release",
+   "revision": "b7b66ef1ef26bb1d3c4a9b417ef0f558e8ae1405",
+   "run_id": "48932613005",
+   "status": "passed",
+   "runner": "github-actions ci #48932613005 (success, head b7b66ef1, checks shards 1-4)"
+  },
+  {
+   "test": "jobs_retire_retires_the_position",
+   "revision": "b7b66ef1ef26bb1d3c4a9b417ef0f558e8ae1405",
+   "run_id": "48932613005",
+   "status": "passed",
+   "runner": "github-actions ci #48932613005 (success, head b7b66ef1, checks shards 1-4)"
+  },
+  {
+   "test": "jobs_update_edits_under_the_version_and_requests_activation",
+   "revision": "b7b66ef1ef26bb1d3c4a9b417ef0f558e8ae1405",
+   "run_id": "48932613005",
+   "status": "passed",
+   "runner": "github-actions ci #48932613005 (success, head b7b66ef1, checks shards 1-4)"
+  },
+  {
    "test": "kata_executor_is_a_machine_only_tenant_admin",
    "revision": "4dfed152b053d44f000551686e435ca8434d7806",
    "run_id": "48587426050",
@@ -1816,6 +1844,13 @@
    "status": "passed",
    "runner": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)",
    "log_file": "logs/48587426050.log"
+  },
+  {
+   "test": "programme_config_set_writes_under_the_precondition",
+   "revision": "b7b66ef1ef26bb1d3c4a9b417ef0f558e8ae1405",
+   "run_id": "48932613005",
+   "status": "passed",
+   "runner": "github-actions ci #48932613005 (success, head b7b66ef1, checks shards 1-4)"
   },
   {
    "test": "programme_meta_owns_the_viability_verdict",

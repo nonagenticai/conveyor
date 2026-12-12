@@ -54,7 +54,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && case "${TOOLS}" in \
          "") ;; \
-         chromium) apt-get install -y --no-install-recommends chromium fonts-liberation ;; \
+         chromium) apt-get install -y --no-install-recommends chromium fonts-liberation ffmpeg ;; \
          ffmpeg) apt-get install -y --no-install-recommends ffmpeg tesseract-ocr tesseract-ocr-eng ;; \
          *) echo "unknown TOOLS=${TOOLS}: expected '', chromium or ffmpeg" >&2; exit 1 ;; \
        esac \
