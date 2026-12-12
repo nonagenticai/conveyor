@@ -5434,6 +5434,7 @@
         "phases": [
           "crawl",
           "analyse",
+          "slides",
           "report"
         ],
         "card_types": [],
@@ -5452,6 +5453,7 @@
           "brief",
           "screen_capture",
           "narration",
+          "slides",
           "render",
           "publish"
         ],
@@ -5553,6 +5555,7 @@
           "script",
           "source_ingest",
           "asset_search",
+          "slides",
           "render"
         ],
         "card_types": [],
@@ -5570,6 +5573,7 @@
         "phases": [
           "crawl",
           "analyse",
+          "slides",
           "report"
         ],
         "card_types": [],
@@ -5646,6 +5650,7 @@
           "brief",
           "screen_capture",
           "narration",
+          "slides",
           "render",
           "publish"
         ],
