@@ -714,12 +714,17 @@ jobs:
           commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack dry-run: from ${GITHUB_SHA}")
           echo "design-pack: publish would commit ${commit} (tree $(git rev-parse "${commit}^{tree}")); nothing pushed"
       - name: the pack's surfaces
+        # #2344's process-group trap reaps a leaked child, but cannot fire while the worker is
+        # blocked: on run 48936495079 this step never returned (28m35s, completed_at null, no
+        # failure) until the job cap. Healthy runs are 1.9-4.3 min, so 15 min is ~3x headroom;
+        # the inner `timeout` fails visibly at 13 min and this cap is the backstop above it.
+        timeout-minutes: 15
         env:
           # The data step built the pack in this workspace; a second build would only re-render.
           DESIGN_PACK_PREBUILT: "1"
           # #1675: same report-all mode as the data step.
           DESIGN_PACK_REPORT_ALL: "1"
-        run: bash scripts/ci/design-pack.sh --surfaces
+        run: timeout --signal=TERM --kill-after=60 780 bash scripts/ci/design-pack.sh --surfaces
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
   # settings in the legacy `ci.yml` at the time of the public flip: fmt, clippy -D warnings, nextest
