@@ -210,6 +210,7 @@ def fake_root(ledger_document: dict, bindings: dict | None = None) -> pathlib.Pa
 
 class Claims(unittest.TestCase):
     # @verify=CLAIM.1
+    # @verify=INTAKE.12
     def test_every_source_claim_has_one_row(self) -> None:
         # The observation file is checked; the source set is enumerated at read time, so a merge
         # that adds an action reports it as awaiting intake rather than failing this record.
@@ -450,9 +451,37 @@ class Intake(unittest.TestCase):
         for row in rows:
             self.assertIsInstance(row.get("evidence"), dict, f"{row['id']} carries no evidence")
 
+    # @verify=INTAKE.3
+    # @verify=INTAKE.4
+    # @verify=INTAKE.5
+    # @verify=INTAKE.6
+    # @verify=INTAKE.7
+    def test_the_five_served_writes_are_run_proven(self) -> None:
+        # The five served writes are bound to their executing tests and PROVEN from the recorded
+        # ci-public run 48932613005 at b7b66ef1; the PROVEN row carries the revision, test and
+        # run id the write gate requires.
+        expected = {
+            "jobs.create": "jobs_create_creates_the_catalogue_position",
+            "jobs.update": "jobs_update_edits_under_the_version_and_requests_activation",
+            "jobs.retire": "jobs_retire_retires_the_position",
+            "jobs.release": "jobs_release_publishes_an_immutable_release",
+            "programme_config.set": "programme_config_set_writes_under_the_precondition",
+        }
+        rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "action"}
+        for action, test in expected.items():
+            row = rows[action]
+            self.assertEqual(row["verdict"], "PROVEN", action)
+            evidence = row["evidence"]
+            self.assertEqual(evidence.get("test"), test, action)
+            self.assertEqual(evidence.get("run_id"), "48932613005", action)
+            self.assertTrue(
+                str(evidence.get("revision", "")).startswith("b7b66ef1"), action
+            )
+
     # @verify=INTAKE.9
     # @verify=INTAKE.10
     # @verify=INTAKE.11
+    # @verify=INTAKE.13
     def test_the_read_receipt_proves_the_three_actions(self) -> None:
         # The offline receipt/row assertion: one receipt records one live invocation per read,
         # its input, status and response, the schema check (or the exact refusal), and the
@@ -661,6 +690,7 @@ class WriteProofs(unittest.TestCase):
         return name
 
     # @verify=WRITE.1
+    # @verify=INTAKE.8
     def test_every_measured_write_claim_is_bound_or_named(self) -> None:
         module = load_verify_claims()
         effects = {row["subject"]: effect for row, effect in module.write_claim_rows(ledger())}
