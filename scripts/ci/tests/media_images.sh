@@ -108,8 +108,10 @@ fi
 contains dockerfile-tools-arg-default "$dockerfile" 'ARG TOOLS='
 runtime_args="$(grep -c '^ARG TOOLS$' "$dockerfile" || true)"
 same dockerfile-tools-arg-runtime 1 "$runtime_args"
+# #2348: the browser executor shells out to ffmpeg (apps/media/src/browser/produce.rs), so the
+# TOOLS=chromium install list must carry it; the deployed image without it failed every recording.
 contains dockerfile-tools-chromium "$dockerfile" \
-  'chromium) apt-get install -y --no-install-recommends chromium fonts-liberation ;;'
+  'chromium) apt-get install -y --no-install-recommends chromium fonts-liberation ffmpeg ;;'
 contains dockerfile-tools-ffmpeg "$dockerfile" \
   'ffmpeg) apt-get install -y --no-install-recommends ffmpeg tesseract-ocr tesseract-ocr-eng ;;'
 if grep -Fq -- '*) echo "unknown TOOLS=' "$dockerfile" \
