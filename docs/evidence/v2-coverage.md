@@ -5,8 +5,8 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 72 |
-| `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 7 |
+| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 74 |
+| `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 5 |
 | `new` | tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists | 0 |
 
 ## Rows
@@ -54,7 +54,7 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `table:laya_inference_config` | §10.3 | table | laya_inference_config | `exists` | migrations: CREATE TABLE laya_inference_config<br>migrations: ALTER TABLE laya_inference_config (the V2 shape) |
 | `actions:programme/plan` | §10.4 | actions | programme/plan | `exists` | actions: programmes.* found (programmes.baseline, programmes.baseline_approve, programmes.baselines_list…)<br>actions: programme_config.* found (programme_config.get, programme_config.set)<br>actions: tranches.* found (tranches.authorise, tranches.create, tranches.delete…)<br>actions: project_dependencies.* found (project_dependencies.create, project_dependencies.delete, project_dependencies.list)<br>actions: cadences.* found (cadences.approve_plan, cadences.create, cadences.credit_demo…)<br>actions: wbs.* found (wbs.create, wbs.delete, wbs.get…)<br>actions: baselines.* found (baselines.get, baselines.list, baselines.take)<br>actions: registers.* found (registers.create, registers.delete, registers.get…)<br>actions: governed_assets.* found (governed_assets.compose, governed_assets.submit, governed_assets.approve)<br>actions: tranches.* found (tranches.review) |
 | `actions:board` | §10.4 | actions | board | `exists` | actions: cards.* found (cards.add_label, cards.archive, cards.assign…)<br>actions: boards.* found (boards.get, boards.set_member)<br>actions: cards.* found (cards.spec_get, cards.spec_put) |
-| `actions:benefits` | §10.4 | actions | benefits | `extend` | actions: benefits.* found (benefits.list, benefits.get, benefits.create…)<br>actions: benefits.* missing (benefits.baseline, benefits.close, benefits.transition) |
+| `actions:benefits` | §10.4 | actions | benefits | `exists` | actions: benefits.* found (benefits.list, benefits.get, benefits.create…) |
 | `actions:architecture` | §10.4 | actions | architecture | `exists` | actions: architecture.* found (architecture.artifacts_list, architecture.artifacts_get, architecture.artifacts_entries…) |
 | `actions:organisation` | §10.4 | actions | organisation | `exists` | actions: industries.* found (industries.create, industries.get, industries.list)<br>actions: departments.* found (departments.create, departments.list)<br>actions: job_bindings.* found (job_bindings.create, job_bindings.retire, job_bindings.list)<br>actions: job_releases.* found (job_releases.publish, job_releases.retire)<br>actions: jobs.* found (jobs.create, jobs.update, jobs.release…) |
 | `actions:positions` | §10.4 | actions | positions | `exists` | actions: positions.* found (positions.create, positions.update, positions.close…) |
@@ -63,7 +63,7 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `actions:collaboration` | §10.4 | actions | collaboration | `exists` | actions: collaboration.* found (collaboration.request, collaboration.answer, collaboration.list) |
 | `actions:messages` | §10.4 | actions | messages | `exists` | actions: messages.* found (messages.open_thread, messages.post, messages.list…) |
 | `actions:queues` | §10.4 | actions | queues | `exists` | actions: queues.* found (queues.position) |
-| `actions:procedures` | §10.4 | actions | procedures | `extend` | actions: capabilities.* missing (capabilities.design, capabilities.publish)<br>actions: procedures.* found (procedures.create, procedures.update, procedures.publish…) |
+| `actions:procedures` | §10.4 | actions | procedures | `exists` | actions: capabilities.* found (capabilities.design, capabilities.publish)<br>actions: procedures.* found (procedures.create, procedures.update, procedures.publish…) |
 | `actions:authoring` | §10.4 | actions | authoring | `exists` | actions: authoring.* found (authoring.intake, authoring.draft, authoring.review…) |
 | `actions:approvals` | §10.4 | actions | approvals | `extend` | actions: approval_policies.* found (approval_policies.list, approval_policies.get, approval_policies.set)<br>actions: approvals.* found (approvals.request, approvals.decide)<br>actions: approvals.* missing (approvals.escalate) |
 | `actions:meetings` | §10.4 | actions | meetings | `exists` | actions: architecture.* found (architecture.board_open, architecture.board_get, architecture.board_decide)<br>actions: meetings.* found (meetings.schedule, meetings.open, meetings.invite…) |
@@ -74,7 +74,7 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `actions:development` | §10.4 | actions | development | `exists` | actions: dev.* found (dev.open, dev.implement, dev.verify…) |
 | `actions:operations` | §10.4 | actions | operations | `extend` | actions: ops.k8s_* absent<br>actions: ops.git_* absent<br>actions: ops.host_* found (ops.host_logs, ops.host_metrics, ops.host_restart_unit…)<br>actions: ops.* found (ops.incident, ops.triage, ops.mitigate…) |
 | `actions:analysis` | §10.4 | actions | analysis | `exists` | actions: analyse.* found (analyse.site, analyse.app, analyse.video…) |
-| `actions:production` | §10.4 | actions | production | `extend` | actions: produce.* found (produce.brief, produce.script, produce.speech…)<br>actions: produce.* missing (produce.asset, produce.deck, produce.publish_youtube, produce.render) |
+| `actions:production` | §10.4 | actions | production | `extend` | actions: produce.* found (produce.brief, produce.script, produce.speech…)<br>actions: produce.* missing (produce.asset) |
 | `actions:studio` | §10.4 | actions | studio | `exists` | actions: studio.* found (studio.project_create, studio.project_get, studio.timeline_create…) |
 | `actions:tools` | §10.4 | actions | tools | `extend` | actions: tool_authoring.* found (tool_authoring.draft, tool_authoring.validate, tool_authoring.test…)<br>actions: tool_bindings.* found (tool_bindings.create, tool_bindings.update, tool_bindings.retire)<br>actions: tool_calls.* found (tool_calls.list)<br>actions: toolkits.* found (toolkits.import_openapi, toolkits.publish, toolkits.list)<br>actions: tools.* found (tools.list, tools.get, tools.probe…)<br>actions: tools.* missing (tools.call) |
 | `actions:memory` | §10.4 | actions | memory | `exists` | actions: lessons.* found (lessons.propose, lessons.review, lessons.promote) |

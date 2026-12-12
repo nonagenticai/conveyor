@@ -189,9 +189,13 @@ use serde_json::{Value, json};
 /// review_plan|review_converge`). #2188 adds the internal `storyboards.export` read,
 /// #2122 the internal `review.artifacts` read, and **#2318 (U1) the six §10.4 named verbs**
 /// (`jobs.create|update|release|retire`, `programme_config.get|set`). **#2089 adds the two
-/// internal `architecture.types_create|artifacts_delete` actions** at the 2026-12-12 merge.
-/// At this merged head: **904 actions, 867 internal + 37 external**.
-const EXPECTED: [&str; 904] = [
+/// internal `architecture.types_create|artifacts_delete` actions** at the 2026-12-12 merge:
+/// 904 actions, 867 internal + 37 external. **#2331 (U2) adds the nine §10.4 production,
+/// benefits and capabilities verbs** (`produce.asset|deck|publish_youtube|render`,
+/// `benefits.baseline|close|transition`, `capabilities.design|publish`) — eight internal and
+/// one external — at this merge. At the merged head: **913 actions, 875 internal + 38
+/// external**.
+const EXPECTED: [&str; 913] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -293,6 +297,8 @@ const EXPECTED: [&str; 904] = [
     "benchmark_sandbox.run_tests",
     "benchmark_suites.list",
     "benefits.accountable_seat",
+    "benefits.baseline",
+    "benefits.close",
     "benefits.create",
     "benefits.delete",
     "benefits.dependency_add",
@@ -304,6 +310,7 @@ const EXPECTED: [&str; 904] = [
     "benefits.measure",
     "benefits.measurement_list",
     "benefits.retire",
+    "benefits.transition",
     "benefits.transition_list",
     "benefits.transition_upsert",
     "benefits.unlink",
@@ -358,8 +365,10 @@ const EXPECTED: [&str; 904] = [
     "cadences.materialise",
     "cadences.update",
     "capabilities.bind_knowledge",
+    "capabilities.design",
     "capabilities.get",
     "capabilities.list",
+    "capabilities.publish",
     "capability_agents.create",
     "capability_agents.get",
     "capability_agents.list",
@@ -795,11 +804,15 @@ const EXPECTED: [&str; 904] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.asset",
     "produce.blueprints",
     "produce.brief",
+    "produce.deck",
     "produce.deliver",
+    "produce.publish_youtube",
     "produce.qc",
     "produce.redesign",
+    "produce.render",
     "produce.run",
     "produce.script",
     "produce.speech",
@@ -1254,8 +1267,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // read, #2122 the internal review.artifacts read, and #2318 (U1) the six §10.4 named
     // verbs: 865 internal + 37 external = 902. #2089 adds the internal
     // architecture.types_create and architecture.artifacts_delete at the 2026-12-12 merge:
-    // 867 internal + 37 external = 904.
-    assert_eq!((internal, external), (867, 37));
+    // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
+    // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
+    // external = 913.
+    assert_eq!((internal, external), (875, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

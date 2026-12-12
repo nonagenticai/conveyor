@@ -138,6 +138,29 @@ pub struct CapabilityGetIn {
     pub code: Option<String>,
 }
 
+/// `capabilities.design` input — one capability draft (#2331, §10.4's design verb).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityDesignIn {
+    /// The tenant-unique code.
+    pub code: String,
+    /// The display label.
+    pub label: String,
+    /// The description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Free-form metadata. `source_asset_id` marks a capability derived from an archived source;
+    /// publication then requires that source to be approved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `capabilities.publish` input — the draft to release.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityPublishIn {
+    /// The capability draft.
+    pub capability_id: Uuid,
+}
+
 /// `capabilities.bind_knowledge` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BindKnowledgeIn {

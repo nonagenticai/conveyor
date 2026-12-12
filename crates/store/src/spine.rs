@@ -3228,6 +3228,66 @@ pub async fn retire_benefit_tx(
     })
 }
 
+/// Close a benefit profile: the terminal success state (#2331, §10.4's `benefits.close`).
+///
+/// A profile in an open transition is refused until that transition retires the superseded
+/// practice — close is the end of measurement, never a cut across an in-flight change (the same
+/// guard [`retire_benefit_tx`] applies). A retired profile is refused: retirement is its own
+/// terminal path. A repeated close returns the closed row unchanged, so the action is
+/// idempotent without a second write.
+pub async fn close_benefit_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+) -> Result<BenefitRecord, PlanStoreError> {
+    let current =
+        get_benefit_tx(&mut *conn, tenant, id)
+            .await?
+            .ok_or(PlanStoreError::NotFound {
+                what: "benefit profile",
+            })?;
+    if current.status == "closed" {
+        return Ok(current);
+    }
+    if current.status == "retired" {
+        return Err(PlanStoreError::Illegal(PlanError::BenefitRetired));
+    }
+    if current.version != expected {
+        return Err(PlanStoreError::Stale {
+            what: "benefit profile",
+        });
+    }
+    let open: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM benefit_transition
+             WHERE tenant_id = $1 AND benefit_id = $2 AND retired_at IS NULL
+        )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if open {
+        return Err(PlanStoreError::Illegal(PlanError::BenefitInTransition));
+    }
+    let sql = format!(
+        "UPDATE benefit_profile
+            SET status = 'closed', version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          RETURNING {BENEFIT_COLUMNS}"
+    );
+    let row: Option<BenefitRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.ok_or(PlanStoreError::Stale {
+        what: "benefit profile",
+    })
+}
+
 /// A benefits-map edge.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct BenefitLinkRecord {
