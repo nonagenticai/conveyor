@@ -1236,6 +1236,7 @@ async fn documents_update(
         publishable: input.publishable,
         category: input.category.map(|value| value.trim().to_owned()),
         unit: input.unit.map(|value| value.trim().to_owned()),
+        status: None,
         updated_by: recorded_actor(ctx.actor_id),
     };
     let updated = store::document::update_document_revisioned_tx(

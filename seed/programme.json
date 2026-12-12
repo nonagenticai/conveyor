@@ -3245,6 +3245,51 @@
       "status": "active"
     },
     {
+      "key": "M5V",
+      "name": "Video editing studio \u2014 the multi-track NLE",
+      "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md)",
+      "status": "active",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "meta": {
+        "plan": "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md",
+        "track": "merqi",
+        "issues": [
+          1749
+        ],
+        "depends_on": [
+          "M0"
+        ],
+        "plan_status": "active",
+        "measured_status": "proposed",
+        "tranche": 15,
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "adm_phase": "G",
+        "gate": "the M5V design adopted; the multi-track NLE build green before closure"
+      },
+      "programme_stage": "delivery"
+    },
+    {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M2-target-architecture.md)",
       "key": "M2",
       "meta": {

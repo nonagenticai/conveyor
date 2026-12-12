@@ -218,6 +218,14 @@ const LIVE_ATTEMPT: &str = "EXISTS (SELECT 1 FROM job j
                            AND ((j.status = 'running' AND j.lease_until > now())
                              OR (j.status = 'pending' AND j.continuation)))";
 
+/// The same live-attempt rule as [`LIVE_ATTEMPT`], rendered against the job row a statement is
+/// itself updating (`j` is that row): the report's payload write is fenced in the write, not in a
+/// preceding read, so a job that finishes or is cancelled between the two statements of
+/// [`record_result`] still takes no result document.
+const LIVE_JOB_ATTEMPT: &str = "(j.attempts = $4
+                            AND ((j.status = 'running' AND j.lease_until > now())
+                              OR (j.status = 'pending' AND j.continuation)))";
+
 /// Mark the pod as observed running. Fenced like every pod-side write.
 pub async fn mark_running(
     pool: &PgPool,
@@ -273,6 +281,14 @@ pub async fn record_progress(
 /// Store the pod's result on the attempt. This is the fence the stale-attempt test measures:
 /// a pod whose `attempt` no longer equals `job.attempts`, or whose job has already stopped
 /// running, writes nothing.
+///
+/// A successful report that carries the capability's own result document also writes it to the
+/// job's `payload.result`, in the same transaction and under the same rule. That is the link a
+/// result-path follow-up reads: `studio.render_finalize` requires `payload.result` on the
+/// succeeded `media.render_timeline` job, and the worker's follow-up runs only after THAT job's
+/// fenced finish, which the report precedes. A database failure rolls the report back and
+/// surfaces as a 500 on the route, so a result that was not persisted is never reported as
+/// accepted.
 pub async fn record_result(
     pool: &PgPool,
     tenant: TenantId,
@@ -295,8 +311,47 @@ pub async fn record_result(
         .execute(&mut *tx)
         .await?
         .rows_affected();
+    if rows == 1
+        && let Some(document) = capability_document(result)
+    {
+        let sql = format!(
+            "UPDATE job j
+                SET payload = j.payload || jsonb_build_object('result', $3::jsonb),
+                    updated_at = now()
+              WHERE j.id = $1 AND j.tenant_id = $2 AND {LIVE_JOB_ATTEMPT}"
+        );
+        let updated = sqlx::query(sqlx::AssertSqlSafe(sql))
+            .bind(job_id)
+            .bind(tenant.as_uuid())
+            .bind(document)
+            .bind(attempt)
+            .execute(&mut *tx)
+            .await?
+            .rows_affected();
+        // The runner row moved but the job row is no longer the live attempt: a cancellation or a
+        // finish landed between the two statements. Nothing is persisted and the caller's report
+        // still says the verdict was recorded — say so, rather than leaving the skip silent.
+        if updated == 0 {
+            tracing::warn!(
+                job = %job_id,
+                attempt,
+                "the report's result document was not persisted: the job stopped being live"
+            );
+        }
+    }
     tx.commit().await?;
     Ok(rows == 1)
+}
+
+/// The capability's own result document from a successful report, when the report carries one.
+///
+/// A failed report writes none: its verdict belongs on the attempt, and nothing finalizes a
+/// failure. Only an object is a document — the follow-up that reads `payload.result` requires one.
+fn capability_document(result: &Value) -> Option<&Value> {
+    if result.get("status").and_then(Value::as_str) != Some("succeeded") {
+        return None;
+    }
+    result.get("result").filter(|value| value.is_object())
 }
 
 /// Insert one artefact, idempotently on `(run_id, name)`.

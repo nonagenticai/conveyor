@@ -1989,6 +1989,38 @@
       }
     },
     {
+      "code": "video_project",
+      "label": "Video project",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "timeline_document_id",
+          "render_document_id",
+          "manifest_document_id"
+        ],
+        "acceptance": [],
+        "human_task": false,
+        "studio": {
+          "default_track_preset": "standard",
+          "project": {
+            "schema": "studio.project/1",
+            "fps": [
+              30000,
+              1001
+            ],
+            "width": 1920,
+            "height": 1080,
+            "sample_rate": 48000,
+            "loudness_lufs": -14.0,
+            "true_peak_db": -1.0,
+            "default_transition": "fade",
+            "segment_max_ticks": 2700000
+          }
+        }
+      }
+    },
+    {
       "code": "crm_company",
       "label": "CRM company",
       "definition": {

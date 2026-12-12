@@ -39,6 +39,9 @@
     "metrics": {
       "description": "Free-form measurements (durations, counts). Never used for control flow."
     },
+    "result": {
+      "description": "The capability's own result document, when the kind produces one (the media render\nreport, for example). The server persists it on the job's `payload.result` with the rest\nof a successful report, so a later reader sees what the work produced without fetching\nthe attempt row. Absent means the kind produced no such document."
+    },
     "schema": {
       "description": "Always [`CONTRACT`].",
       "type": "string"

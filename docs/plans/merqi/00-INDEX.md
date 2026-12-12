@@ -53,6 +53,8 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 | `M0/decisions/D9-autonomous-content-and-budget.md` | decision | Autonomous content with audit; per-programme spend budget; crossing it needs a person |
 | `M0/decisions/D10-m5t-content-tool-estate.md` | decision | M5T is a delivery project now: content tool estate, registry, platform exposure and licences; D6 superseded in part for M5T only |
 | `M5T/tool-estate-spec.md` | architecture-design | The M5T tool-estate spec: service vocabulary and resolution, the tool catalogue, the registry, platform exposure and video |
+| `M0/decisions/D11-video-editing-studio.md` | decision | M5V is a delivery project: the multi-track NLE in the conveyor web app on the existing media executor and the M5T service registry |
+| `M5V/video-editor-design.md` | architecture-design | The M5V video-editor design: timeline document, media bin, preview, AI proposals, partial re-render and collaboration |
 | `M0/owner-vision-coverage.md` | gap-analysis | Strategy/marketing/sales/content/growth/CRM mapped to primitives, projects and clients |
 | `M0/autonomy-governance-coverage.md` | gap-analysis | Growth's autonomy surface and RACI per agent/area measured against conveyor's primitives |
 | `M0/reuse-and-dependency-map.md` | reuse-map | Reuse sources and external dependencies, each with its analysis question |
@@ -61,6 +63,7 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 | `M0/analysis-plan.md` | inception-analysis | The M1 audit method, taxonomy and acceptance |
 | `M0/briefs/M1-as-is-analysis.md` … `M7-cutover-decommission.md` | project-brief | One P0 §4 brief per candidate project |
 | `M0/briefs/M5T-content-tool-estate.md` | project-brief | The M5T content tool estate brief (D10): tools, registry, platform exposure, video boundary |
+| `M0/briefs/M5V-video-editing-studio.md` | project-brief | The M5V video editing studio brief (D11): the multi-track NLE, its boundary and reuse sources |
 
 ## Programme increment
 
@@ -68,7 +71,8 @@ One programme of record remains `conveyor-buildout`. The increment is a new proj
 track `merqi`:
 
 - **Registered now:** `M0` — this registration and definition pack, issue #1513, tranche 14; and
-  `M5T` — content tool estate — content analysis and creation, issue #1725, tranche 15 (D10).
+  `M5T` — content tool estate — content analysis and creation, issue #1725, tranche 15 (D10); and
+  `M5V` — video editing studio — the multi-track NLE, issue #1749, tranche 15 (D11).
 - **Dossier candidates (not yet seed rows):** `M1`–`M4`, `M5A`–`M5C`, `M6`–`M7` — registered
   individually when their first unit is opened. The design-pack gate refuses a non-built project
   with no open unit
@@ -76,7 +80,8 @@ track `merqi`:
   yet see. This is the owner's staging: registration and documentation first, then the analysis and
   architecture units, then work packages and delivery issues.
 - **Tranches:** 14 (`M0`, `M1`, `M2` — define and design), 15 (`M3`, `M4`, `M5A`–`M5C`, `M5T`,
-  `M5V`, `M6` — deliver; M5V's registration is in flight on #1749), 16 (`M7` — w2v retirement).
+  `M5V`,
+  `M6` — deliver), 16 (`M7` — w2v retirement).
 
 ## The standards, in one line each
 
@@ -134,5 +139,7 @@ The register is `M0/decisions/DECISION-REGISTER.md`; the records carry the reaso
   tool estate, the per-tenant service endpoint registry and the platform exposure and licences are
   built now as a full SAFe project; D6 is superseded in part for M5T only; M5A–M5C remain gated by
   M2 and the owner's implementation decision.
-- **D11 — M5V video editing studio: decided 2026-12-07 — in flight on the #1749 lane.** The record,
-  the M5V brief and the M5V registration land with that lane's PR; main does not yet carry them.
+- **D11 — M5V video editing studio: decided 2026-12-07.** The multi-track NLE is a delivery project
+  in the conveyor web app; the timeline is a revisioned document, AI proposes and a human accepts,
+  and every render runs on the existing media executor with tenant-resolved services from the M5T
+  registry.

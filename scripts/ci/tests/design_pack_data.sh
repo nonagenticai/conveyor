@@ -15,6 +15,8 @@
 #                      gated on workflow_dispatch, and the lease/push site is the baseline's.
 # @verify=SNAPDATA.4 — publish-data.sh --data-only runs with no homepage, verifies the bundle
 #                      manifest, writes the bundle, and prints the staging-ref push and dispatch.
+# @verify=SNAPDATA.5 — the no-input case controls PACK_DATA_REF itself: the suite passes with the
+#                      publisher's ambient PACK_DATA_REF set (the dispatch step's environment).
 # @verify=DOCS.1 — publish-data.sh --data-only stages the generated docs/ pages beside data/ in
 #                  the same bundle commit, homepage-free; both halves come from one snapshot.
 # @verify=DOCS.2 — the installer installs docs/design/docs/** from the same ref as data/**, and a
@@ -311,7 +313,9 @@ run_wire() {
   (cd "$wire" && WIRE_LOG="$wire_log" DESIGN_PACK_LIB_ONLY=1 \
     DESIGN_PACK_SH="$root/scripts/ci/design-pack.sh" bash -c 'source "$DESIGN_PACK_SH"; build_pack')
 }
-run_wire
+# The case controls its environment: the publisher step exports PACK_DATA_REF for the whole
+# dispatch, so a bare call would inherit it and never observe the no-input path (SNAPDATA.5).
+PACK_DATA_REF= run_wire
 printf '%s\n' "build-design-pack" >"$tmp/wire.expected"
 cmp -s "$tmp/wire.expected" "$wire_log" ||
   { cat "$wire_log" >&2; fail "SNAPDATA.3: the no-input materialisation is not the baseline build"; }

@@ -48,11 +48,11 @@ expect_fail() { # name, expected substring, command...
 }
 
 # 1. The committed corpus grounds the whole census. This is the real-population case.
-expect_pass "the corpus grounds the census" "67 routes grounded" \
+expect_pass "the corpus grounds the census" "68 routes grounded" \
   $C --routes --record docs/evidence/walk-census.json
 
 # 1b. The committed action map grounds every served action. This is the real-population case.
-expect_pass "the action map grounds the served spec" "880 actions grounded" \
+expect_pass "the action map grounds the served spec" "913 actions grounded" \
   $C --actions --served served-spec.lock.json
 
 # 2. A record route with no scenario is named.

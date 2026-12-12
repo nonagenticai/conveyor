@@ -59,7 +59,7 @@ use crate::screens::services::Services;
 use crate::screens::sign_in::SignIn;
 use crate::screens::sources::SourcesScreen;
 use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
-use crate::screens::studio::StudioScreen;
+use crate::screens::studio::{StudioEditorScreen, StudioScreen};
 use crate::screens::system_architecture::SystemArchitectureScreen;
 use crate::screens::today::Today;
 use crate::screens::tools::Tools;
@@ -261,6 +261,10 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/storyboards") view=Storyboards/>
                             <Route path=path!("/storyboards/:id") view=StoryboardReview/>
                             <Route path=path!("/studio") view=StudioScreen/>
+                            // M5V W4: the video editor is nested under the bench (`/studio/edit/:card_id`),
+                            // a one-line deviation from the design's `/studio/:card_id` because the
+                            // two-segment `:tool` bench already owns `/studio/<slug>`.
+                            <Route path=path!("/studio/edit/:card_id") view=StudioEditorScreen/>
                             <Route path=path!("/studio/:tool") view=StudioScreen/>
                             <Route path=path!("/design/adm") view=ArchitectureScreen/>
                             <Route path=path!("/documents") view=DocumentsScreen/>
