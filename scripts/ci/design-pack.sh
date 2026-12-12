@@ -475,6 +475,13 @@ dp_reap_worker_groups() {
 #     end, and the function returns 1 if any failed (it never stops at the first failure).
 #   * the per-command `==> [Ns] command` / `==> [Ns] command (FAILED)` lines match `timed`, so
 #     the log keeps the shape the cap test and a killed-job triage already read.
+#   * a per-checker deadline (DESIGN_PACK_CHECK_TIMEOUT, default 300 s) bounds every command.
+#     A checker that never exits (an open handle, a server, a fetch with no timeout) would
+#     otherwise keep the step silent until the job timeout — measured 2026-12-12 (run
+#     48936495079): "the pack's surfaces" ran 28m35s with `completed_at: null`, then the job
+#     was cancelled. 300 s is 2.4x the slowest measured surface checker (check-v2, 123 s) in a
+#     healthy 1.9-4.3 min step. `timeout --foreground` is deliberate: it must NOT create a new
+#     process group, because the worker-group reaper above owns every descendant.
 #   * a per-command summary (status + elapsed) closes the audit.
 run_parallel_list() {
   local label="$1"; shift
@@ -483,6 +490,16 @@ run_parallel_list() {
   local jobs="${DESIGN_PACK_JOBS:-4}"
   case "$jobs" in ''|*[!0-9]*) echo "design-pack: DESIGN_PACK_JOBS must be a positive integer (got '$jobs')" >&2; exit 2 ;; esac
   if [ "$jobs" -lt 1 ]; then echo "design-pack: DESIGN_PACK_JOBS must be >= 1 (got '$jobs')" >&2; exit 2; fi
+  local check_timeout="${DESIGN_PACK_CHECK_TIMEOUT:-300}"
+  case "$check_timeout" in ''|*[!0-9]*) echo "design-pack: DESIGN_PACK_CHECK_TIMEOUT must be a positive integer (got '$check_timeout')" >&2; exit 2 ;; esac
+  if [ "$check_timeout" -lt 1 ]; then echo "design-pack: DESIGN_PACK_CHECK_TIMEOUT must be >= 1 (got '$check_timeout')" >&2; exit 2; fi
+  # A missing coreutils `timeout` is a named refusal, never an unbounded run: the whole point of
+  # this list is that one checker cannot hold the step. macOS ships it as `gtimeout`.
+  local to
+  if command -v timeout >/dev/null 2>&1; then to="timeout"
+  elif command -v gtimeout >/dev/null 2>&1; then to="gtimeout"
+  else echo "design-pack: no GNU timeout on PATH (coreutils) — refusing to run surface checkers unbounded" >&2; exit 2
+  fi
   local tmpdir; tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-par.XXXXXX")"
   local start=$SECONDS active=0 i=0
   local -a pids=()
@@ -500,9 +517,19 @@ run_parallel_list() {
     (
       c="${cmds[$idx]}"; s=$SECONDS; rc=0; e=0
       echo "==> $c"
-      bash -c "$c" || rc=$?
+      "$to" --foreground --signal=TERM --kill-after=10 "$check_timeout" bash -c "$c" || rc=$?
       e=$((SECONDS - s))
-      if [ "$rc" -eq 0 ]; then echo "==> [${e}s] $c"; else echo "==> [${e}s] $c (FAILED)"; fi
+      case "$rc" in
+        124|137)
+          # The deadline, not the check, ended this one. Record it so the failure block prints
+          # the checker's name beside whatever output it managed to capture (a hang usually has
+          # none) instead of leaving an anonymous FAILED line.
+          printf '%s\n' "$check_timeout" >"$tmpdir/to.$idx"
+          echo "==> [${e}s] $c (TIMEOUT after ${check_timeout}s)"
+          ;;
+        0) echo "==> [${e}s] $c" ;;
+        *) echo "==> [${e}s] $c (FAILED)" ;;
+      esac
       printf '%s\n' "$rc" >"$tmpdir/rc.$idx"
       printf '%s\n' "$e" >"$tmpdir/el.$idx"
     ) >"$tmpdir/out.$idx" 2>&1 &
@@ -544,7 +571,7 @@ run_parallel_list() {
     cat "$tmpdir/out.$i"
     if [ "$(cat "$tmpdir/rc.$i" 2>/dev/null || printf '1')" -ne 0 ]; then failed+=("$i"); fi
   done
-  echo "==> ${label} summary: ${n} command(s), ${jobs} worker(s), $((SECONDS - start))s wall"
+  echo "==> ${label} summary: ${n} command(s), ${jobs} worker(s), ${check_timeout}s/check, $((SECONDS - start))s wall"
   for ((i = 0; i < n; i++)); do
     local rc el status
     rc="$(cat "$tmpdir/rc.$i" 2>/dev/null || printf '1')"
@@ -554,7 +581,13 @@ run_parallel_list() {
   done
   if [ "${#failed[@]}" -ne 0 ]; then
     for i in "${failed[@]}"; do
-      printf 'design-pack: FAILED (%s) — %s\n' "$label" "${cmds[$i]}" >&2
+      if [ -f "$tmpdir/to.$i" ]; then
+        printf 'design-pack: FAILED (%s) — %s exceeded the %ss deadline; captured output:\n' \
+          "$label" "${cmds[$i]}" "$(cat "$tmpdir/to.$i")" >&2
+        cat "$tmpdir/out.$i" >&2
+      else
+        printf 'design-pack: FAILED (%s) — %s\n' "$label" "${cmds[$i]}" >&2
+      fi
     done
     echo "design-pack: ${#failed[@]} ${label} check(s) failed (PARALLEL)" >&2
     rm -rf "$tmpdir"

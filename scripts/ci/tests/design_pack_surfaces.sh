@@ -3,6 +3,8 @@
 #
 # @verify=dp-surfaces.1 — a failing surface check cannot leave a child alive past the launcher.
 # @verify=dp-surfaces.2 — the two checkers that used to skip cleanup on failure close it instead.
+# @verify=dp-surfaces.3 — a checker that never exits is killed at the per-checker deadline, the
+#   launcher returns non-zero, and the failure names it in the output.
 #
 # DEFECT (measured 2026-12-12, run 48911390407): "the pack's surfaces" failed in 1m53s and the
 # job then sat in "Complete job" for 26m34s until the 30-minute cap cancelled the run, hiding
@@ -55,6 +57,17 @@ run_pool() { # $1=pidfile  $2..=commands; prints the launcher's exit code
   printf '%s\n' "$rc"
 }
 
+# Same pass, keeping the launcher's output (stdout+stderr) so the failure text can be asserted.
+run_pool_capture() { # $1=outfile  $2=pidfile  $3..=commands; prints the launcher's exit code
+  local of="$1" pf="$2"; shift 2
+  local rc=0
+  env PIDFILE="$pf" DESIGN_PACK_JOBS="${DESIGN_PACK_JOBS:-2}" \
+    DESIGN_PACK_CHECK_TIMEOUT="${DESIGN_PACK_CHECK_TIMEOUT:-300}" DESIGN_PACK_LIB_ONLY=1 \
+    bash -c 'cmds=("$@"); set --; source scripts/ci/design-pack.sh; run_parallel_list surfaces "${cmds[@]}"' _ "$@" \
+    >"$of" 2>&1 || rc=$?
+  printf '%s\n' "$rc"
+}
+
 # Bounded wait so a reaped child is not mistaken for a survivor between SIGKILL and reaping.
 alive_after() { # $1=pidfile; prints yes | no | missing
   local pid; pid="$(cat "$1" 2>/dev/null || true)"
@@ -77,6 +90,30 @@ chk "dp-surfaces.1 a passing worker exits zero" "$(run_pool "$tmp/ok.pid" "true"
 rc="$(run_pool "$tmp/mixed.pid" "true" "$survivor" "true")"
 chk "dp-surfaces.1 a mixed pool exits non-zero" "$([ "$rc" -ne 0 ] && echo yes || echo no)" "yes"
 chk "dp-surfaces.1 no child survives a mixed pool" "$(alive_after "$tmp/mixed.pid")" "no"
+
+# dp-surfaces.3 — the measured hang (run 48936495079: 28m35s, `completed_at: null`, cancelled):
+# a checker that never exits must be killed at the per-checker deadline, not held until the job
+# timeout. The stub records its pid and then blocks; the test scales the deadline down to 2s so
+# the assertion runs in seconds.
+cat >"$tmp/hang.sh" <<'FIX'
+#!/usr/bin/env bash
+printf '%s\n' "$$" >"$PIDFILE"
+echo "hang stub started"
+exec sleep 60
+FIX
+chmod +x "$tmp/hang.sh"
+hang="bash $tmp/hang.sh"
+
+hang_start=$SECONDS
+rc="$(DESIGN_PACK_CHECK_TIMEOUT=2 run_pool_capture "$tmp/hang.out" "$tmp/hang.pid" "$hang")"
+hang_el=$((SECONDS - hang_start))
+chk "dp-surfaces.3 a hanging checker makes the launcher non-zero" "$([ "$rc" -ne 0 ] && echo yes || echo no)" "yes"
+chk "dp-surfaces.3 the deadline fires in seconds, not the job timeout" "$([ "$hang_el" -lt 30 ] && echo yes || echo no)" "yes"
+chk "dp-surfaces.3 the failure names the checker" \
+  "$(grep -qF "$tmp/hang.sh" "$tmp/hang.out" && echo yes || echo no)" "yes"
+chk "dp-surfaces.3 the failure names the timeout and its deadline" \
+  "$(grep -qF 'TIMEOUT after 2s' "$tmp/hang.out" && echo yes || echo no)" "yes"
+chk "dp-surfaces.3 the killed checker is reaped" "$(alive_after "$tmp/hang.pid")" "no"
 
 # dp-surfaces.2 — the two checkers that skipped cleanup on failure now close the browser (and,
 # for the game surfaces, the stub server) before exiting. Playwright launches the browser
