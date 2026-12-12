@@ -372,6 +372,120 @@ class Claims(unittest.TestCase):
         self.assertIn("scripts/verify-claims.py --check", pack)
 
 
+class Intake(unittest.TestCase):
+    """#2353 — every registry action carries one evidenced ledger row.
+
+    The registry (`docs/design/data/actions.json`, minus `fixtures.*`) is the source set; the
+    ledger must hold exactly one row per action with a non-null evidence object. The read proof
+    is recorded by a live, schema-checked invocation and cited by receipt hash; the write proof
+    is the bound test run (`--writes`).
+    """
+
+    def intake_root(self, actions: list[str], rows: list[dict]) -> pathlib.Path:
+        root = pathlib.Path(tempfile.mkdtemp(prefix="verify-claims-intake-"))
+        self.addCleanup(lambda: shutil.rmtree(root, ignore_errors=True))
+        (root / "docs" / "design" / "data").mkdir(parents=True)
+        (root / "docs" / "design" / "data" / "actions.json").write_text(
+            json.dumps({"actions": actions}), encoding="utf-8"
+        )
+        return root
+
+    # @verify=INTAKE.1
+    def test_a_missing_registry_row_is_refused(self) -> None:
+        module = load_verify_claims()
+        rows = [write_row("widgets.create", "write")]
+        root = self.intake_root(["widgets.create", "widgets.orphan", "fixtures.timeout"], rows)
+        failures = module.intake_failures(
+            root, {"schema": "claims/v1", "evidence_window_days": 30, "rows": rows}
+        )
+        self.assertEqual(len(failures), 1, failures)
+        self.assertIn("action:widgets.orphan", failures[0])
+        self.assertNotIn("fixtures.timeout", " ".join(failures))
+
+        # A row that exists but carries no evidence object is refused by name too, and a
+        # duplicated row is a second row for one claim.
+        bare = write_row("widgets.orphan", "write")
+        bare["evidence"] = None
+        root = self.intake_root(["widgets.create", "widgets.orphan"], [])
+        failures = module.intake_failures(
+            root,
+            {
+                "schema": "claims/v1",
+                "evidence_window_days": 30,
+                "rows": [write_row("widgets.create", "write"), bare],
+            },
+        )
+        self.assertTrue(any("action:widgets.orphan" in item and "no evidence" in item
+                            for item in failures), failures)
+        failures = module.intake_failures(
+            root,
+            {
+                "schema": "claims/v1",
+                "evidence_window_days": 30,
+                "rows": [write_row("widgets.create", "write"), bare, dict(bare)],
+            },
+        )
+        self.assertTrue(any("action:widgets.orphan" in item and "2 rows" in item
+                            for item in failures), failures)
+
+        # The gate passes only when every registry action has its evidenced row.
+        failures = module.intake_failures(
+            root,
+            {
+                "schema": "claims/v1",
+                "evidence_window_days": 30,
+                "rows": [write_row("widgets.create", "write"), write_row("widgets.orphan", "write")],
+            },
+        )
+        self.assertEqual(failures, [])
+
+    # @verify=INTAKE.2
+    def test_every_registry_action_has_evidence(self) -> None:
+        module = load_verify_claims()
+        failures = module.intake_failures(ROOT, ledger())
+        self.assertEqual(failures, [])
+        rows = [row for row in ledger()["rows"] if row["kind"] == "action"]
+        self.assertEqual(len(rows), len({row["subject"] for row in rows}), "a duplicated action row")
+        for row in rows:
+            self.assertIsInstance(row.get("evidence"), dict, f"{row['id']} carries no evidence")
+
+    # @verify=INTAKE.9
+    # @verify=INTAKE.10
+    # @verify=INTAKE.11
+    def test_the_read_receipt_proves_the_three_actions(self) -> None:
+        # The offline receipt/row assertion: one receipt records one live invocation per read,
+        # its input, status and response, the schema check (or the exact refusal), and the
+        # deployed identity; each row cites it by sha256 and reports the receipt's own outcome.
+        actions = ("programme_config.get", "review.artifacts", "storyboards.export")
+        rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "action"}
+        receipts = set()
+        for name in actions:
+            row = rows[name]
+            evidence = row["evidence"]
+            detail = evidence["detail"]
+            path = ROOT / detail["evidence_file"]
+            self.assertTrue(path.is_file(), f"{name} cites a missing receipt {path}")
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.assertEqual(detail["evidence_sha256"], digest, f"{name} cites another receipt")
+            receipts.add(detail["evidence_file"])
+            document = json.loads(path.read_text(encoding="utf-8"))
+            probe = document["rows"][name]
+            self.assertEqual(probe["status"], detail["status"], name)
+            self.assertEqual(probe["output_sha256"], detail["response_sha256"], name)
+            self.assertEqual(probe["input"], detail["input"], name)
+            # The row never claims more than the call returned: PROVEN only on a 2xx whose
+            # output satisfied the deployed schema.
+            proven = 200 <= int(probe["status"]) < 300 and probe.get("conforms") is True
+            self.assertEqual(row["verdict"], "PROVEN" if proven else "UNPROVEN", name)
+            if not proven:
+                self.assertIn(str(probe["status"]), row["reason"], name)
+        self.assertEqual(len(receipts), 1, "the three reads cite one receipt")
+        document = json.loads((ROOT / receipts.pop()).read_text(encoding="utf-8"))
+        self.assertEqual(document["manifest"]["actions_served"], 868)
+        self.assertTrue(document["deployment"]["image"].startswith("ghcr.io/"))
+        self.assertEqual(document["deployment"]["revision"], "816")
+
+
 class ProjectAcceptance(unittest.TestCase):
     """#2167 — a project's claim names its own plan's acceptance, executes it and is receipted.
 
@@ -423,9 +537,16 @@ class ProjectAcceptance(unittest.TestCase):
         self.assertTrue(receipted, "the executed receipt set is empty")
         for row in receipted:
             detail = row["receipt"]
-            self.assertTrue(detail["basis"], row["id"])
-            self.assertRegex(detail["run_id"], r"^\d+$", row["id"])
-            self.assertRegex(detail["revision"], r"^[0-9a-f]{40}$", row["id"])
+            if detail["state"] in ("RUN", "FAILED"):
+                # An exit claim is an executed command with the run's basis and identity.
+                self.assertTrue(detail["basis"], row["id"])
+                self.assertRegex(detail["run_id"], r"^\d+$", row["id"])
+                self.assertRegex(detail["revision"], r"^[0-9a-f]{40}$", row["id"])
+            else:
+                # A NOT-RUN stub carries no exit claim and no execution identity.
+                self.assertIsNone(detail["basis"], row["id"])
+                self.assertIsNone(detail["run_id"], row["id"])
+                self.assertIsNone(detail["revision"], row["id"])
             if detail["state"] == "RUN":
                 self.assertIs(detail["executed"], True, row["id"])
                 self.assertEqual(detail["exit"], 0, row["id"])
@@ -538,7 +659,7 @@ class WriteProofs(unittest.TestCase):
             # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
-            {"write": 440, "destructive": 41, "spend": 12},
+            {"write": 445, "destructive": 41, "spend": 12},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -629,7 +750,7 @@ class WriteProofs(unittest.TestCase):
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("457 bindings and 31 residuals reproduce", generated.stdout)
+        self.assertIn("462 bindings and 33 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -1148,7 +1269,9 @@ class ReadProof(unittest.TestCase):
             for row in ledger()["rows"]
             if row["kind"] == "action" and str(row["subject"]).startswith("architecture.")
         ]
-        self.assertEqual(len(rows), 40, "the architecture action set changed without a re-record")
+        # #2353 records the two architecture actions fb977b0c added (types_create,
+        # artifacts_delete), so the served architecture set is 42 rows, each classed.
+        self.assertEqual(len(rows), 42, "the architecture action set changed without a re-record")
         for row in rows:
             self.assertNotIn("schema gate only", row.get("reason") or "", row["id"])
             self.assertIn(

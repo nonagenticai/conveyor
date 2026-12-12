@@ -434,6 +434,36 @@ def action_claims(root: pathlib.Path) -> list[dict]:
     ]
 
 
+def intake_failures(root: pathlib.Path, ledger: dict) -> list[str]:
+    """The standing intake gate (#2353 P1): every non-fixture registry action has one
+    evidenced ledger row.
+
+    The registry is the source set: `--check` names an action that awaits intake but tolerates
+    it, because a merge can add an action after the ledger was last built. This gate is the
+    stricter half: a source action with no row, a duplicated row or a row carrying no evidence
+    object is refused by name, so a ledger rebuild cannot introduce an unproven action. It is
+    pure so the test drives it with a fixture registry and ledger; `fixtures.*` is the engine's
+    test-double namespace and is never a claim.
+    """
+    rows: dict[str, list[dict]] = {}
+    for row in ledger.get("rows", []):
+        if row.get("kind") == "action":
+            rows.setdefault(str(row.get("subject", "")), []).append(row)
+    failures: list[str] = []
+    for claim in action_claims(root):
+        name = claim["subject"]
+        matches = rows.get(name, [])
+        if not matches:
+            failures.append(f"{claim['id']}: the registry declares it, but the ledger carries no row")
+        elif len(matches) > 1:
+            failures.append(
+                f"{claim['id']}: the ledger carries {len(matches)} rows; a claim is one row"
+            )
+        elif not isinstance(matches[0].get("evidence"), dict):
+            failures.append(f"{claim['id']}: the ledger row carries no evidence object")
+    return failures
+
+
 def parse_outputs(text: str) -> dict | None:
     """Parse `window.CONVEYOR_OUTPUTS = {…};`, or None when the file is the placeholder."""
     code = re.sub(r"^\s*//.*$", "", text, flags=re.M)
