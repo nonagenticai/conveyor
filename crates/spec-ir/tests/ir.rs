@@ -276,6 +276,56 @@ fn an_informal_scenario_is_only_a_gap_comment_and_a_manifest_gap() {
 }
 
 #[test]
+fn a_scenario_without_a_hand_theorem_has_a_null_manifest_theorem() {
+    let root = temp_root("null-theorem");
+    let features = root.join("proof/features");
+    fs::create_dir_all(&features).expect("features dir");
+    fs::write(
+        features.join("null.feature"),
+        "Feature: null theorem\n\n  @verify=T-NULL\n  Scenario: a statement with no hand theorem\n    Given a known step\n    When a known step\n    Then a known step\n",
+    )
+    .expect("feature");
+
+    let vocabulary = root.join("proof/vocabulary.toml");
+    let source = concat!(
+        "[[step]]\n",
+        "id = \"t.null\"\n",
+        "text = \"a known step\"\n",
+        "\n",
+        "[[obligation]]\n",
+        "verify = \"T-NULL\"\n",
+        "statement = \"True\"\n",
+        "\n",
+        "[obligation.link]\n",
+        "backend = \"model\"\n",
+        "name = \"True\"\n",
+        "type = \"Prop\"\n",
+    );
+    fs::write(&vocabulary, source).expect("vocabulary");
+
+    let ir = build(&features, &root, &vocabulary).expect("build the IR");
+    let lean = emit_lean(&ir).expect("emit the Lean file");
+    let lean_text = String::from_utf8(lean.clone()).expect("UTF-8");
+    assert!(lean_text.contains("def TNull : Prop"), "{lean_text}");
+
+    let extracted = root.join("proof/extracted/ProofCore.lean");
+    fs::create_dir_all(extracted.parent().expect("parent")).expect("extracted dir");
+    fs::write(&extracted, "-- stub\n").expect("extracted");
+    let manifest = emit_manifest(&ir, &lean, &extracted).expect("emit the manifest");
+    let manifest: serde_json::Value = serde_json::from_slice(&manifest).expect("manifest is JSON");
+
+    let entries = manifest["scenarios"].as_array().expect("entries");
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["verify"], "T-NULL");
+    assert!(
+        entries[0]["theorem"].is_null(),
+        "no hand theorem means null, never the generated Prop: {}",
+        entries[0]["theorem"]
+    );
+    assert_eq!(entries[0]["grade"], "assumed");
+}
+
+#[test]
 fn an_invalid_lean_identifier_is_refused_with_the_vocabulary_line() {
     let root = temp_root("bad-identifier");
     let features = root.join("proof/features");
