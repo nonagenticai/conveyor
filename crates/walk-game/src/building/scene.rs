@@ -1473,6 +1473,7 @@ pub(crate) fn sway_figures(
 pub(crate) fn update_seating(
     time: Res<Time>,
     active: Res<ActiveFloor>,
+    colliders: Res<CollisionMap>,
     mut figures: Query<(&FigureMarker, &mut Transform, &mut SeatedAgent), Without<Avatar>>,
 ) {
     let dt = time.delta_secs().min(0.1);
@@ -1482,7 +1483,7 @@ pub(crate) fn update_seating(
             continue;
         }
         let mut position = Vec2::new(transform.translation.x, transform.translation.z);
-        seated.assignment.advance(&mut position, dt);
+        seated.assignment.advance(&mut position, &colliders, dt);
         transform.translation.x = position.x;
         transform.translation.z = position.y;
         let target = if seated.assignment.seated() {
@@ -1588,6 +1589,7 @@ pub(crate) fn seat_offer(
 /// the point and not around it — so the seat the player ends in is the seat the model says it is.
 pub(crate) fn update_player_seat(
     time: Res<Time>,
+    colliders: Res<CollisionMap>,
     mut seat: ResMut<PlayerSeat>,
     mut drop: ResMut<PlayerSeatDrop>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
@@ -1601,7 +1603,7 @@ pub(crate) fn update_player_seat(
     let dt = time.delta_secs().min(0.1);
     let blend = 1.0 - (-8.0 * dt).exp();
     let mut position = Vec2::new(avatar.translation.x, avatar.translation.z);
-    seat.advance(&mut position, dt);
+    seat.advance(&mut position, &colliders, dt);
     avatar.translation.x = position.x;
     avatar.translation.z = position.y;
     let target = if seat.seated() { SEATED_DROP } else { 0.0 };
