@@ -13,13 +13,34 @@ use conveyor_produce::manifest::{self, Blueprint, Family, Phase};
 use conveyor_workflow::definition::{NodeKindTag, PublishFacts, validate_publish};
 use serde_json::{Value, json};
 
-/// Every phase's input, empty — enough for a blueprint whose committed params say nothing.
+/// The phases that require a caller input, matching `define::build`'s rule: an empty-param phase
+/// takes the default template, and a phase whose committed params read its own caller input
+/// (`run.inputs.phases.<id>`) names the fields the caller supplies. A phase whose params are
+/// self-contained (run/step references only) refuses a caller input.
 fn one_input_per_phase(blueprint: &Blueprint) -> BTreeMap<String, Value> {
     blueprint
         .phases
         .iter()
+        .filter(|phase| needs_caller_input(phase))
         .map(|phase| (phase.id.clone(), json!({})))
         .collect()
+}
+
+/// Whether a phase takes a caller input (the mirror of the crate's own predicate).
+fn needs_caller_input(phase: &Phase) -> bool {
+    let own = format!("run.inputs.phases.{}", phase.id);
+    fn has_own(value: &Value, own: &str) -> bool {
+        match value {
+            Value::String(text) => text.contains(own),
+            Value::Array(items) => items.iter().any(|item| has_own(item, own)),
+            Value::Object(map) => map.values().any(|item| has_own(item, own)),
+            _ => false,
+        }
+    }
+    match &phase.params {
+        Value::Object(map) => map.is_empty() || has_own(&phase.params, &own),
+        _ => false,
+    }
 }
 
 /// The registry facts `validate_publish` needs, from the live action set.

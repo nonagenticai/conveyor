@@ -1,0 +1,18 @@
+{
+  "output": {
+    "items": [
+      { "key": "architecture_epic", "name": "Architecture epic" },
+      { "key": "development_feature_new", "name": "Development feature new" },
+      { "key": "development_bug_fix", "name": "Development bug fix" },
+      { "key": "testing_plan", "name": "Testing plan" },
+      { "key": "testing_execution", "name": "Testing execution" },
+      { "key": "bdd_test_development", "name": "Bdd test development" },
+      { "key": "change_impact_analysis", "name": "Change impact analysis" },
+      { "key": "requirement_development", "name": "Requirement development" },
+      { "key": "wf_root_cause", "name": "Wf root cause" },
+      { "key": "project_setup", "name": "Project setup" },
+      { "key": "security_analysis", "name": "Security analysis" },
+      { "key": "incident", "name": "Incident" }
+    ]
+  }
+}

@@ -790,6 +790,47 @@ async fn seed_benchmark_controls(
         ));
     }
 
+    // A second suite carries the all-cases metric. A single promoted baseline cannot serve both
+    // the existing revert (baseline 7/8) and a coverage keep (the baseline must resolve few
+    // cases), so this one is seeded separately. Its eight instances are copied from the same
+    // seed document, and its `created_at` is fixed in the past so the suite picker still defaults
+    // to `verified50-v1`; the screen test selects this suite explicitly.
+    let coverage_suite_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO benchmark_suite
+             (tenant_id, slug, dataset, dataset_revision, seed_sha256, image_lock_sha256,
+              swebench_version, parser_version, created_at)
+         SELECT tenant_id, 'verified8-coverage', dataset, dataset_revision, seed_sha256,
+                image_lock_sha256, swebench_version, parser_version,
+                '2020-01-01T00:00:00Z'::timestamptz
+           FROM benchmark_suite
+          WHERE tenant_id = $1 AND slug = 'verified50-v1'
+         ON CONFLICT (tenant_id, slug) DO UPDATE SET updated_at = now()
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    for (instance,) in &instances {
+        sqlx::query(
+            "INSERT INTO benchmark_instance
+                 (tenant_id, suite_id, instance_id, repo, base_commit, image, problem_statement,
+                  oracle_files, gold_patch, test_patch, fail_to_pass, pass_to_pass, eval_script,
+                  parser)
+             SELECT tenant_id, $2, instance_id, repo, base_commit, image, problem_statement,
+                    oracle_files, gold_patch, test_patch, fail_to_pass, pass_to_pass, eval_script,
+                    parser
+               FROM benchmark_instance
+              WHERE tenant_id = $1 AND suite_id = $3 AND instance_id = $4
+             ON CONFLICT (suite_id, instance_id) DO NOTHING",
+        )
+        .bind(tenant_id)
+        .bind(coverage_suite_id)
+        .bind(suite_id)
+        .bind(instance)
+        .execute(&mut *conn)
+        .await?;
+    }
+
     // A conveyor run pins a real capability agent (the schema refuses `arm='conveyor'` on a
     // `suite` subject), so the fixture owns one. It is also what the screen's candidate picker
     // lists, so the dev screen is not empty.
@@ -818,88 +859,149 @@ async fn seed_benchmark_controls(
 
     struct SeededRun<'a> {
         id: &'a str,
+        suite_id: Uuid,
         case_prefix: &'a str,
         arm: &'a str,
         label: &'a str,
         agent: Option<Uuid>,
         resolved: i32,
+        /// Cases the producer never attempted: withheld from the graded denominator, counted as
+        /// unresolved by the all-cases metric.
+        withheld: i32,
         control_ok: Option<bool>,
         verdict: Option<&'a str>,
         of_run: Option<Uuid>,
         note: Option<&'a str>,
+        /// The run options; `verdict_metric` selects the metric the improvement job recorded.
+        options: serde_json::Value,
     }
 
     const BASELINE: &str = "0195f4c0-0000-7000-8000-000000000003";
     let baseline = Uuid::parse_str(BASELINE).expect("the seeded baseline id is a uuid");
+    const COVERAGE_BASELINE: &str = "0195f4c0-0000-7000-8000-000000000006";
+    let coverage_baseline =
+        Uuid::parse_str(COVERAGE_BASELINE).expect("the coverage baseline id is a uuid");
     // Baseline 7/8; the revert candidate 0/8 (7 baseline-only, p = 0.015625); the inconclusive
     // candidate 6/8 (1 baseline-only, p = 1.0).
+    //
+    // The coverage suite is the all-cases fixture: its baseline grades 2 (2 resolved, 6
+    // `no_attempt` withheld) and its candidate grades and resolves 8, so the graded view is
+    // unchanged while the all-cases view is a significant keep (6 a-only, p = 0.03125).
     let runs = [
         SeededRun {
             id: "0195f4c0-0000-7000-8000-000000000001",
+            suite_id,
             case_prefix: "0195f4c1-0000-7000-8000-",
             arm: "gold",
             label: "gold",
             agent: None,
             resolved: 8,
+            withheld: 0,
             control_ok: Some(true),
             verdict: None,
             of_run: None,
             note: None,
+            options: serde_json::json!({}),
         },
         SeededRun {
             id: "0195f4c0-0000-7000-8000-000000000002",
+            suite_id,
             case_prefix: "0195f4c2-0000-7000-8000-",
             arm: "empty",
             label: "empty",
             agent: None,
             resolved: 0,
+            withheld: 0,
             control_ok: Some(true),
             verdict: None,
             of_run: None,
             note: None,
+            options: serde_json::json!({}),
         },
         SeededRun {
             id: BASELINE,
+            suite_id,
             case_prefix: "0195f4c3-0000-7000-8000-",
             arm: "conveyor",
             label: "conveyor-oracle-files",
             agent: Some(agent_id),
             resolved: 7,
+            withheld: 0,
             control_ok: None,
             verdict: None,
             of_run: None,
             note: None,
+            options: serde_json::json!({}),
         },
         SeededRun {
             id: "0195f4c0-0000-7000-8000-000000000004",
+            suite_id,
             case_prefix: "0195f4c4-0000-7000-8000-",
             arm: "conveyor",
             label: "conveyor-oracle-files",
             agent: Some(agent_id),
             resolved: 0,
+            withheld: 0,
             control_ok: None,
             verdict: Some("revert"),
             of_run: Some(baseline),
             note: Some("p = 0.0156 with a negative delta (7 baseline-only vs 0)"),
+            options: serde_json::json!({}),
         },
         SeededRun {
             id: "0195f4c0-0000-7000-8000-000000000005",
+            suite_id,
             case_prefix: "0195f4c5-0000-7000-8000-",
             arm: "conveyor",
             label: "conveyor-oracle-files",
             agent: Some(agent_id),
             resolved: 6,
+            withheld: 0,
             control_ok: None,
             verdict: Some("inconclusive"),
             of_run: Some(baseline),
             note: Some("p = 1.0000 is not below 0.05: the candidate has not moved the result"),
+            options: serde_json::json!({}),
+        },
+        SeededRun {
+            id: COVERAGE_BASELINE,
+            suite_id: coverage_suite_id,
+            case_prefix: "0195f4c6-0000-7000-8000-",
+            arm: "conveyor",
+            label: "conveyor-oracle-files",
+            agent: Some(agent_id),
+            resolved: 2,
+            withheld: 6,
+            control_ok: None,
+            verdict: None,
+            of_run: None,
+            note: None,
+            options: serde_json::json!({}),
+        },
+        SeededRun {
+            id: "0195f4c0-0000-7000-8000-000000000007",
+            suite_id: coverage_suite_id,
+            case_prefix: "0195f4c7-0000-7000-8000-",
+            arm: "conveyor",
+            label: "conveyor-oracle-files",
+            agent: Some(agent_id),
+            resolved: 8,
+            withheld: 0,
+            control_ok: None,
+            verdict: Some("keep"),
+            of_run: Some(coverage_baseline),
+            note: Some("all-cases p = 0.0313 (a-only 6, b-only 0); the graded view is unchanged"),
+            options: serde_json::json!({"verdict_metric": "all_cases"}),
         },
     ];
     for run in runs {
-        let counts = serde_json::json!({
+        let mut counts = serde_json::json!({
             "resolved": run.resolved,
-            "unresolved": 8 - run.resolved,
+            "unresolved": 8 - run.resolved - run.withheld,
         });
+        if run.withheld > 0 {
+            counts["withheld"] = serde_json::json!(run.withheld);
+        }
         let subject_kind = if run.agent.is_some() {
             "capability_agent"
         } else {
@@ -912,55 +1014,65 @@ async fn seed_benchmark_controls(
                   improvement_verdict, improvement_of_run_id, improvement_note, last_polled_at,
                   started_at, finished_at, environment, options, created_at, updated_at)
              VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7, 'claude-sonnet-5-5', 'succeeded',
-                     8, 8, $8, 0, $9, $10, $11, $12::uuid, $13,
+                     8, $8, $9, $10, $11, $12, $13, $14::uuid, $15,
                      now() - interval '2 hours', now() - interval '3 hours',
-                     now() - interval '2 hours', '{}', '{}',
+                     now() - interval '2 hours', '{}', $16,
                      now() - interval '3 hours', now() - interval '2 hours')
              ON CONFLICT (id) DO NOTHING",
         )
         .bind(run.id)
         .bind(tenant_id)
-        .bind(suite_id)
+        .bind(run.suite_id)
         .bind(run.arm)
         .bind(subject_kind)
         .bind(run.agent)
         .bind(run.label)
+        .bind(8 - run.withheld)
         .bind(run.resolved)
+        .bind(run.withheld)
         .bind(&counts)
         .bind(run.control_ok)
         .bind(run.verdict)
         .bind(run.of_run)
         .bind(run.note)
+        .bind(&run.options)
         .execute(&mut *conn)
         .await?;
 
         for (index, (instance,)) in instances.iter().enumerate() {
             let case_id = format!("{}{:012}", run.case_prefix, index + 1);
-            let verdict = if (index as i32) < run.resolved {
-                "resolved"
+            let index = index as i32;
+            // A withheld case is a producer that never attempted: `no_attempt` with a pending
+            // verdict, so the graded read (resolved/unresolved) drops it while the all-cases read
+            // counts it as unresolved.
+            let (produce_status, verdict) = if index < run.resolved {
+                ("ok", "resolved")
+            } else if index < 8 - run.withheld {
+                ("ok", "unresolved")
             } else {
-                "unresolved"
+                ("no_attempt", "pending")
             };
             sqlx::query(
                 "INSERT INTO benchmark_case
                      (id, tenant_id, benchmark_run_id, instance_id, produce_status, attempts,
                       verdict, seconds, detail, created_at, updated_at)
-                 VALUES ($1::uuid, $2, $3::uuid, $4, 'ok', 1, $5,
-                         $6::numeric, '{}', now() - interval '3 hours', now() - interval '2 hours')
+                 VALUES ($1::uuid, $2, $3::uuid, $4, $5, 1, $6,
+                         $7::numeric, '{}', now() - interval '3 hours', now() - interval '2 hours')
                  ON CONFLICT (id) DO NOTHING",
             )
             .bind(&case_id)
             .bind(tenant_id)
             .bind(run.id)
             .bind(instance)
+            .bind(produce_status)
             .bind(verdict)
-            .bind(45.0 + (index as f64) * 17.5)
+            .bind(45.0 + f64::from(index) * 17.5)
             .execute(&mut *conn)
             .await?;
         }
     }
 
-    // The promoted baseline the trend reads; re-setting the same row is idempotent.
+    // The promoted baselines the trend reads; re-setting the same row is idempotent.
     sqlx::query(
         "UPDATE benchmark_suite
             SET baseline_run_id = $3::uuid, updated_at = now()
@@ -969,6 +1081,19 @@ async fn seed_benchmark_controls(
     .bind(tenant_id)
     .bind(suite_id)
     .bind(BASELINE)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "UPDATE benchmark_suite
+            SET baseline_run_id = $3::uuid, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant_id)
+    .bind(coverage_suite_id)
+    // Bind the text form, exactly as the promoted-baseline update above: the two statements are
+    // identical SQL, so a cached prepared statement prepared for a `&str` must not receive a
+    // `Uuid`'s binary bytes (the coverage id's second byte is 0x95, which UTF-8 rejects).
+    .bind(COVERAGE_BASELINE)
     .execute(&mut *conn)
     .await?;
     Ok(())

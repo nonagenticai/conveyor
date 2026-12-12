@@ -1,0 +1,87 @@
+{
+  "public_count": 8,
+  "of": 9,
+  "rows": [
+    {
+      "index": 1,
+      "document_id": "01a26569-c104-7791-8b47-8e9e3c814790",
+      "title": "The programme site is live",
+      "version": 1,
+      "publishable": false,
+      "published_at": null,
+      "public": false
+    },
+    {
+      "index": 2,
+      "document_id": "01a26569-edc9-74c1-9d4a-479d308d14bb",
+      "title": "Evidence \u2014 DESIGN-PUBLISH Publish the SPEC_V2 studio design pack, live",
+      "version": 1,
+      "publishable": true,
+      "published_at": "2026-12-11T14:08:56.565128Z",
+      "public": true
+    },
+    {
+      "index": 3,
+      "document_id": "01a2656a-18bb-718f-837c-6647aa6c4a47",
+      "title": "Evidence \u2014 PLATFORM CI, runners and platform",
+      "version": 1,
+      "publishable": true,
+      "published_at": "2026-12-11T14:09:01.668411Z",
+      "public": true
+    },
+    {
+      "index": 4,
+      "document_id": "01a2656a-4cb0-75fb-aaff-590b4bb68e63",
+      "title": "Evidence \u2014 S00 Usage inventory \u2192 parity/parity.yaml",
+      "version": 1,
+      "publishable": true,
+      "published_at": "2026-12-11T14:09:06.582446Z",
+      "public": true
+    },
+    {
+      "index": 5,
+      "document_id": "01a2656a-7c4b-77f0-829f-247f0516c76b",
+      "title": "Evidence \u2014 S01 UI spike \u2014 Leptos CSR vs Leptos SSR",
+      "version": 1,
+      "publishable": true,
+      "published_at": "2026-12-11T14:09:11.597476Z",
+      "public": true
+    },
+    {
+      "index": 6,
+      "document_id": "01a2656a-a960-72a0-b891-cfdd5012f8ad",
+      "title": "Evidence \u2014 S02 Skeleton \u2014 workspace, tenancy, auth, jobs, SSE",
+      "version": 1,
+      "publishable": true,
+      "published_at": "2026-12-11T14:09:16.647238Z",
+      "public": true
+    },
+    {
+      "index": 7,
+      "document_id": "01a2656a-d7cd-75cf-825d-4c3a55d8e903",
+      "title": "Evidence \u2014 S03 Domain and schema \u2014 aggregates, state machines, baseline domain migration",
+      "version": 1,
+      "publishable": true,
+      "published_at": "2026-12-11T14:09:21.488226Z",
+      "public": true
+    },
+    {
+      "index": 8,
+      "document_id": "01a2656b-080e-706e-b9d4-e501ef198258",
+      "title": "Evidence \u2014 S04 Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest",
+      "version": 1,
+      "publishable": true,
+      "published_at": "2026-12-11T14:09:26.413345Z",
+      "public": true
+    },
+    {
+      "index": 9,
+      "document_id": "01a2656b-3779-75c5-9be4-2d58fb641331",
+      "title": "Evidence \u2014 S05 Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
+      "version": 1,
+      "publishable": true,
+      "published_at": "2026-12-11T14:09:31.307459Z",
+      "public": true
+    }
+  ]
+}

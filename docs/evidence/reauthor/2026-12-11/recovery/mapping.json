@@ -1,0 +1,38 @@
+{
+ "01a1fdca-949a-7129-ab76-e6f7868826be": {
+  "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fdca-949a-7129-ab76-e6f7868826be.md",
+  "rationale": "authored 2026-12-11 from recorded facts; the original body was never committed",
+  "sha256": "4a3922f44505643401889dc141725aebd813e5713b46a519813373cf727d32b9",
+  "source": "commit 3f55f29068; docs/evidence/conformance-baseline.json (v3 at that commit); docs/evidence/conformance-gap-register.md (same commit); issue #526 body (P1a ledger row, plan/audit source); docs/evidence/asset-authoring/p0/journal.jsonl; docs/evidence/record/inputs/programme/compose-programme-strategies.json"
+ },
+ "01a1fdd7-3199-73d9-a0b7-cef83e50ef8f": {
+  "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fdd7-3199-73d9-a0b7-cef83e50ef8f.md",
+  "rationale": "the pack's authored SoAW fields, rendered under their template headings; every sentence is a verbatim field value",
+  "sha256": "554e77f39ac0fbde1ca510a4ac0ba75f888c57296bcb9ca1c10fb0ed47c05b08",
+  "source": "docs/evidence/rework/tranche-0/rework-content-P0.json#soaw (title + body.assignment/scope/responsibilities/acceptance_criteria/contract)"
+ },
+ "01a1fdd7-a5f1-76c9-b0c6-a86f157458f6": {
+  "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fdd7-a5f1-76c9-b0c6-a86f157458f6.md",
+  "rationale": "the authored review fields under the template headings; Relationship/waiver sentence and Decision level are verbatim authored text",
+  "sha256": "5f86161391418e47cd77487339e2e9377f2c88797987af988585094176aa15e8",
+  "source": "docs/evidence/rework/tranche-0/rework-content-P0.json#review (level, findings, evidence) + #delivery_contract.body.compliance"
+ },
+ "01a1fdd7-ce52-715c-8eb6-06a4c5c3b92e": {
+  "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fdd7-ce52-715c-8eb6-06a4c5c3b92e.md",
+  "rationale": "the pack's authored closure-review markdown, byte-for-byte",
+  "sha256": "be81c6d4c832ddb92428d578b4c0561480905ceed5d0cc7a031df98a94db7219",
+  "source": "docs/evidence/rework/tranche-0/rework-content-P0.json#closure_review"
+ },
+ "01a1fddc-0c1a-779f-85fb-b25f53c9b396": {
+  "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fddc-0c1a-779f-85fb-b25f53c9b396.md",
+  "rationale": "authored 2026-12-11 from recorded facts; the original body was never committed",
+  "sha256": "2426392ddda350e7721dc12cbcdc62adb776c16a627b8ea6abd8a4596231d8f1",
+  "source": "docs/evidence/rework/tranche-0/rework-content-P0.json#closure (verbatim); docs/evidence/rework/P0.json; docs/evidence/rework/P0.md; issue #526"
+ },
+ "01a249c2-3204-708c-b3b2-ba0d36bdbec4": {
+  "body_file": "docs/evidence/reauthor/2026-12-11/recovery/bodies/01a249c2-3204-708c-b3b2-ba0d36bdbec4.md",
+  "rationale": "authored 2026-12-11 from recorded facts; the original body was never committed",
+  "sha256": "5ebd854e7a85b9a7316e3d2ba72881f03164ac93800e2c54c032dac8e6aaa27d",
+  "source": "issue #1610 and PR #1648; crates/actions/tests/authoring_standard.rs (a_dormancy_decision_needs_the_category_headings); docs/evidence/units/2026-12-08-certified/snapshot.json; docs/evidence/claims.json"
+ }
+}

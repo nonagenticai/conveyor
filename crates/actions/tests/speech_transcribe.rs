@@ -353,6 +353,7 @@ async fn speech_without_an_endpoint_refuses() {
 }
 
 /// P2.1 — the document is uploaded as one multipart part and its text becomes a second document.
+// @verify=ANA.P2.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn transcribe_stores_a_transcript() {
     let pg = support::Pg::fresh().await;
