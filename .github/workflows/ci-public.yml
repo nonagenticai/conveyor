@@ -1043,12 +1043,14 @@ jobs:
     needs: classify
     if: ${{ !github.event.repository.private && github.event_name == 'merge_group' }}
     runs-on: ubuntu-latest
-    # ⛔ 120, not 60. This is the ONLY test job the merge queue runs, and a cold dependency
-    # compile was measured at 49-51 min on 2026-12-10 (two queue entries started 13:47 and were
-    # still running at 14:24). At 60 a cold entry could be killed after paying almost the whole
-    # compile, and a killed entry leaves the queue and pays it again from zero. The cap exists to
-    # bound a hang, not to bound a compile; `checks-shard` already carries the same 120.
-    timeout-minutes: 120
+    # ⛔ 240, not 120. This is the ONLY test job the merge queue runs, and a cold build now
+    # exceeds 120: run 49010586995 (job 150748616309) started 18:32:58 and was killed at the cap
+    # at 20:32:48 (119 min) with the diff-scoped gate step never completing; run 49024311782 was
+    # still inside that same step at 95 min. A killed entry leaves the queue and pays the full
+    # cold compile again, so the queue can never warm its own cache. The cap exists to bound a
+    # hang, not a cold compile. GitHub's job maximum is 360; the queue's
+    # check_response_timeout_minutes is 300, so 240 keeps each entry inside it.
+    timeout-minutes: 240
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_BUILD_JOBS: "4"
