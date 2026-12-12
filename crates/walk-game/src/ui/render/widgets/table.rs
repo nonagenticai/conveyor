@@ -159,6 +159,23 @@ pub fn spawn_table(
             &column.label,
         );
     }
+    if !spec.row_actions.is_empty() {
+        // The rows add an action cell, so the header reserves the same column: without it the
+        // data columns shrink under headers that still assume the full width.
+        let actions_width = spec
+            .columns
+            .last()
+            .map(|column| column.width)
+            .unwrap_or(0.0);
+        cell(
+            commands,
+            header,
+            tokens,
+            actions_width,
+            TextRole::Eyebrow,
+            "",
+        );
+    }
     commands.entity(table).add_child(header);
 
     let mut rows = Vec::with_capacity(spec.rows.len());

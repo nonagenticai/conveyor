@@ -39,10 +39,11 @@ jobs **native success · wasm success · e2e success** — 20 passed (59.7 min).
 | Scenario | Result |
 |---|---|
 | JOBS.1 | PASS — the native test `destinations::screens::tests::the_jobs_actions_parse_in_order` in the native job; the coverage instrument reports 0 gaps |
-| JOBS.2 | PASS 2.2 min — the granted action draws, the ungranted one draws none and issues no request |
+| JOBS.2 | PASS 2.2 min — the granted action draws; the ungranted screen action and the ungranted row action (`runs.create`) draw none and issue no request |
 | JOBS.3 | PASS 6.2 min — the form describes and the invocation carries the catalogue row's `job_id` |
 | JOBS.4 | PASS 5.0 min — each binding row draws Start run; the second row's invocation carries `binding-b` |
 | JOBS.5 | PASS 2.4 min — Publish release left of Create binding, both above the row action |
+| JOBS.2/5 | the row action is grant-filtered like a screen action (`action_available`), and the table header reserves the action column |
 | JOBS.6 | PASS 3.8 min — signed out the demo publishes in memory (one new row) with zero `/api` |
 
 Regression set at the same head: DEMO.1–DEMO.6, GATE.1–GATE.6 and TENANT.1–TENANT.3 all PASS.

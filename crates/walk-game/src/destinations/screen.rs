@@ -613,8 +613,9 @@ fn spawn(
     }
 
     // The screen's ordered action controls, and the open action's form under them. Drawn
-    // before the storyboard/meetings/v1/v2 blocks so the actions stay together at the top.
-    if !spec.actions.is_empty() {
+    // before the storyboard/meetings/v1/v2 blocks so the actions stay together at the top. A
+    // row action opens the same form, so the call also runs when only that form is open.
+    if !spec.actions.is_empty() || state::action_state().is_some() {
         spawn_actions(commands, root, tokens, spec, forms, preserved);
     }
 
@@ -797,6 +798,21 @@ fn spawn_actions(
     if let Some(outcome) = &open.form.outcome {
         style::spawn_line(commands, section, tokens, TextRole::Hint, outcome.clone());
     }
+    // The player can leave an action without submitting it (the same courtesy the board sheet
+    // has); the form state is cleared, so the panel rebuilds without it.
+    let close = button::spawn_button(
+        commands,
+        section,
+        tokens,
+        &ButtonSpec {
+            key: "dest.action.close".to_string(),
+            label: "Close".to_string(),
+            kind: ButtonKind::Ghost,
+        },
+    );
+    commands.entity(close).observe(|_: On<Activate>| {
+        state::action_close();
+    });
 }
 
 // ── the storyboard destination (conveyor#1839) ────────────────────────────────────────────
@@ -1357,6 +1373,7 @@ fn spawn_read(
                 .row_actions
                 .iter()
                 .enumerate()
+                .filter(|(_, row_action)| action_available(&row_action.action))
                 .map(|(cell_index, row_action)| table::RowActionCell {
                     label: row_action.label.clone(),
                     key: format!("dest.row.{index}.{cell_index}"),

@@ -386,6 +386,11 @@ test("@verify=JOBS.2 a granted action draws a control and an ungranted one draws
     nodes["dest.action.job-bindings-create"],
     "an ungranted action draws no control",
   ).toBeUndefined();
+  // A row action is granted the same way: this manifest does not carry runs.create.
+  expect(
+    nodes["dest.row.2.0.0.runs-create"],
+    "an ungranted row action draws no control",
+  ).toBeUndefined();
   // And it issues neither a describe nor an invoke — in the URL or in any request body.
   expect(
     recorded.some(
