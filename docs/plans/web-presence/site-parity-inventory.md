@@ -34,17 +34,19 @@ Command: `git -C gitops-production grep -n ... origin/main -- clusters/strato/se
 
 Build command and image digest per site: §4. Gaps are named there, not assumed.
 
-Live images, dumped from the cluster (`kubectl get deploy -A -o json`, 2026-12-12):
+Live images, dumped from the cluster (`kubectl get deploy -A -o json`, 2026-12-12). The registry
+host is private infrastructure and is not published here: `<registry>` is the estate registry named
+in the machine table, not a placeholder for a missing fact.
 
 | workload | image |
 |---|---|
-| `nonagentic-homepage/nonagentic-homepage` | `registry.internal:5000/nonagentic-homepage:latest@sha256:f29a5866…` |
-| `chat-bridge/chat-bridge` | `registry.internal:5000/chat-bridge:latest@sha256:2cbe49e9…`; env `CAREBUS_ENABLED=true`, channel key `wc_76ef…` (redacted) |
-| `raisemytickets-site/raisemytickets-site` | `registry.internal:5000/raisemytickets-site:latest@sha256:6f402378…` |
-| `merqi-site/merqi-site` | `registry.internal:5000/merqi-site:latest@sha256:7cf7ef7b…` |
-| `book-fulfillment/book-fulfillment` | `registry.internal:5000/book-fulfillment:latest@sha256:4875469b…` |
-| `commonpractice-coaching/commonpractice-coaching` | `registry.internal:5000/commonpractice-coaching:latest@sha256:f18a9947…` |
-| `poppy-connector/poppy-connector` | `registry.internal:5000/poppy-connector:latest@sha256:81389a6e…` |
+| `nonagentic-homepage/nonagentic-homepage` | `<registry>/nonagentic-homepage:latest@sha256:f29a5866…` |
+| `chat-bridge/chat-bridge` | `<registry>/chat-bridge:latest@sha256:2cbe49e9…`; env `CAREBUS_ENABLED=true`, channel key `wc_76ef…` (redacted) |
+| `raisemytickets-site/raisemytickets-site` | `<registry>/raisemytickets-site:latest@sha256:6f402378…` |
+| `merqi-site/merqi-site` | `<registry>/merqi-site:latest@sha256:7cf7ef7b…` |
+| `book-fulfillment/book-fulfillment` | `<registry>/book-fulfillment:latest@sha256:4875469b…` |
+| `commonpractice-coaching/commonpractice-coaching` | `<registry>/commonpractice-coaching:latest@sha256:f18a9947…` |
+| `poppy-connector/poppy-connector` | `<registry>/poppy-connector:latest@sha256:81389a6e…` |
 | `commonpractice/commonpractice` | backend `ghcr.io/nonagenticai/commonpractice-backend@sha256:96f1315b…`, frontend `…-frontend@sha256:8528ea1c…` |
 
 Two facts the drain must carry that the plan's "one Deployment" phrasing hides:
