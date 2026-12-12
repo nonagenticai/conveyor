@@ -108,8 +108,14 @@ fi
 contains dockerfile-tools-arg-default "$dockerfile" 'ARG TOOLS='
 runtime_args="$(grep -c '^ARG TOOLS$' "$dockerfile" || true)"
 same dockerfile-tools-arg-runtime 1 "$runtime_args"
+# #2348 BIMG.1: the browser executor shells out to ffmpeg (apps/media/src/browser/produce.rs), so
+# the TOOLS=chromium install list must carry it; the deployed image without it failed every
+# recording. This static half fails if the install list loses ffmpeg or if the publish smoke stops
+# running `ffmpeg -version` on the built image; the run itself is the publish job on main, where
+# the image exists (a PR never builds a service image).
+# @verify=BIMG.1
 contains dockerfile-tools-chromium "$dockerfile" \
-  'chromium) apt-get install -y --no-install-recommends chromium fonts-liberation ;;'
+  'chromium) apt-get install -y --no-install-recommends chromium fonts-liberation ffmpeg ;;'
 contains dockerfile-tools-ffmpeg "$dockerfile" \
   'ffmpeg) apt-get install -y --no-install-recommends ffmpeg tesseract-ocr tesseract-ocr-eng ;;'
 if grep -Fq -- '*) echo "unknown TOOLS=' "$dockerfile" \
@@ -125,6 +131,9 @@ contains workflow-tools-env "$workflow" "TOOLS: \${{ matrix.tools || '' }}"
 contains workflow-tools-build-arg "$workflow" '--build-arg TOOLS="$TOOLS"'
 contains workflow-smoke-env "$workflow" "SMOKE: \${{ matrix.smoke || '' }}"
 contains workflow-smoke-command "$workflow" 'docker run --rm "$IMG" "$SMOKE"'
+# #2348 BIMG.1: the publish smoke runs `ffmpeg -version` on the built browser image and requires a
+# parseable version; this pins that live check so it cannot be dropped silently.
+contains workflow-browser-ffmpeg-smoke "$workflow" '--entrypoint ffmpeg "$IMG" -version'
 contains workflow-matrix-single-source "$workflow" \
   'matrix: ${{ fromJSON(needs.classify.outputs.service_matrix) }}'
 absent workflow-no-second-row-copy "$workflow" 'conveyor-media-'

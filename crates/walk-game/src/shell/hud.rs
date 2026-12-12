@@ -14,6 +14,8 @@ use bevy::ui_widgets::Activate;
 
 use crate::look::DisplayFont;
 use crate::model::building::Building;
+use crate::model::simulation::WallClock;
+use crate::ui::render::focus::UiKey;
 use crate::ui::render::style::{self, TextRole, ascii};
 use crate::ui::render::widgets::HudMarker;
 use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
@@ -136,6 +138,20 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, building: &Building, level: u
     );
     style::spawn_line(commands, identity, tokens, TextRole::Hint, name.to_string());
     commands.entity(bar).add_child(identity);
+
+    // The floor's clock: the simulated time the floor has lived through, keyed `hud.clock` for
+    // the bridge and updated in place by `sync_clock` — never rebuilt with the bar
+    // (#2147 G1970.P4.2). The clock itself ticks in the fixed loop; this line only reads it.
+    let clock_line = commands
+        .spawn((
+            ClockLine,
+            UiKey::new(CLOCK_KEY),
+            Text::new("Floor time 0s"),
+            TextFont::from_font_size(tokens.font_body),
+            TextColor(style::color(tokens.parchment)),
+        ))
+        .id();
+    commands.entity(bar).add_child(clock_line);
 
     let spacer = commands.spawn(style::spacer()).id();
     commands.entity(bar).add_child(spacer);
@@ -396,5 +412,33 @@ pub(crate) fn sync_inbox_count(
                 }
             }
         }
+    }
+}
+
+/// The floor's clock line: the keyed `hud.clock` text, spawned with the bar and updated in
+/// place by [`sync_clock`] (#2147 G1970.P4.2).
+#[derive(Component)]
+pub(crate) struct ClockLine;
+
+/// The clock line's stable key — the bridge-visible name of the floor's time.
+pub(crate) const CLOCK_KEY: &str = "hud.clock";
+
+/// Writes the floor's wall-clock seconds into the keyed clock line, and only when the whole
+/// second count changes: the line is spawned with the bar and lives for the app's life, the
+/// way the hover tooltip does (#2147 G1970.P4.1). The clock itself ticks in the fixed loop
+/// (`world::scene::tick_wall_clock`) — this system only reads it, so the line shows the time
+/// the simulation has actually lived through, never a frame's wall time.
+pub(crate) fn sync_clock(
+    clock: Res<WallClock>,
+    mut lines: Query<&mut Text, With<ClockLine>>,
+    mut last: Local<u64>,
+) {
+    let seconds = clock.seconds();
+    if seconds == *last {
+        return;
+    }
+    *last = seconds;
+    for mut text in &mut lines {
+        text.0 = format!("Floor time {seconds}s");
     }
 }
