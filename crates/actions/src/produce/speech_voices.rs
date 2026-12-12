@@ -1,11 +1,11 @@
-//! `produce.speech_voices` — the canonical Kokoro catalogue as a registered internal read
+//! `speech.voices` — the canonical Kokoro catalogue as a registered internal read
 //! (#2345).
 //!
-//! The issue spells the action `produce.speech.voices`, but the registry's name grammar
-//! (CONTRACT §6, enforced at macro expansion in `crates/actions-derive`) is `<resource>.<verb>`
-//! with **exactly one dot**. The sanctioned resolution is the one `architecture.*` and
-//! `meetings.*` took: fold the noun and the verb with an underscore, so this action is
-//! `produce.speech_voices`.
+//! The registry's name grammar (CONTRACT §6, enforced at macro expansion in
+//! `crates/actions-derive`) is `<resource>.<verb>` with **exactly one dot**, so the `produce`
+//! family cannot carry a `produce.speech.voices` name. This action is the speech capability's
+//! own read: resource `speech` (the route registry's app key for `/tts/`), verb `voices` — the
+//! same noun-as-verb shape as `media.capabilities`.
 //!
 //! The data is pure and lives in `conveyor_produce::speech` — mirrored by hand from the
 //! orchestrator's `voice_catalog.py` and the frontend's `kokoro-voices.ts`, both of which the
@@ -21,7 +21,7 @@ use conveyor_produce::speech as pure;
 
 use crate::invoke::{ActionError, HandlerCtx};
 
-/// `produce.speech_voices` takes nothing, and refuses a caller who sends anything.
+/// `speech.voices` takes nothing, and refuses a caller who sends anything.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct VoicesIn {}
@@ -72,7 +72,7 @@ fn catalogue() -> VoicesOut {
 
 /// The catalogue read: no parameters, no effect on tenant state.
 #[crate::action(
-    name = "produce.speech_voices",
+    name = "speech.voices",
     version = 1,
     kind = "internal",
     scopes = ["capabilities:read"],

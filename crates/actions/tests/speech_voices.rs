@@ -1,4 +1,4 @@
-//! #2345 — `produce.speech_voices`: the canonical Kokoro catalogue as a registered read.
+//! #2345 — `speech.voices`: the canonical Kokoro catalogue as a registered read.
 //!
 //! Three properties, one per acceptance criterion: the catalogue is 54 voices with exactly one
 //! default (`af_heart`); every row's language and gender follow its two-letter id prefix across
@@ -41,8 +41,8 @@ fn voices_one_default() {
 
     // The action is registered, as an internal read a member may call.
     let spec = registry()
-        .get("produce.speech_voices")
-        .expect("produce.speech_voices is registered");
+        .get("speech.voices")
+        .expect("speech.voices is registered");
     assert_eq!(spec.effect.as_str(), "read");
     assert_eq!(spec.scope_names(), vec!["capabilities:read"]);
     assert!(spec.idempotent, "a constant read is idempotent");
@@ -124,8 +124,8 @@ fn voices_rejects_unknown() {
     // The engine validates against the generated schema before deserialising; that schema
     // closes the object, so the refusal is the action's contract, not only serde's.
     let spec = registry()
-        .get("produce.speech_voices")
-        .expect("produce.speech_voices is registered");
+        .get("speech.voices")
+        .expect("speech.voices is registered");
     assert_eq!(
         spec.input_schema()["additionalProperties"],
         json!(false),
