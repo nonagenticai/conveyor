@@ -766,6 +766,21 @@ fn spawn_actions(
     if open.form.destructive {
         fields.push(state::approval_field());
     }
+    // The resolved prefill seeds the fields, not only the submit: a required id the player never
+    // types (the row's own id) is filled in, so the widget's validation does not refuse the
+    // record the click came from. What the player typed wins over it.
+    let mut initial: std::collections::BTreeMap<String, String> = open
+        .input
+        .as_object()
+        .map(|map| {
+            map.iter()
+                .filter_map(|(field, value)| {
+                    value.as_str().map(|text| (field.clone(), text.to_string()))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    initial.extend(preserved.drafts_for(key));
     form::spawn_form(
         commands,
         section,
@@ -776,9 +791,7 @@ fn spawn_actions(
             fields,
             submit: open.spec.label().to_string(),
             notify: false,
-            // The player's place: what they had typed survives a rebuild onto this screen,
-            // exactly as the write form's does.
-            initial: preserved.drafts_for(key),
+            initial,
         },
     );
     if let Some(outcome) = &open.form.outcome {
