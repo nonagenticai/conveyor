@@ -11,7 +11,7 @@ adds_modules: [domain, store]
 parity_ids: PENDING-S0
 ---
 
-⚠️ **Amended 2026-11-09 (process model).** `run` becomes a **tree**: `parent_run_id uuid → run`, `step_id uuid → process_step`, `depth int NOT NULL DEFAULT 0 CHECK (depth BETWEEN 0 AND 3)`, `CHECK (parent_run_id IS NULL OR step_id IS NOT NULL)`. The card-wide `uq_run_live` is replaced by root-only indexes — `(tenant_id, card_id) WHERE parent_run_id IS NULL AND status IN ('queued','running','waiting_approval')` and the project form `(tenant_id, project_id) WHERE parent_run_id IS NULL AND card_id IS NULL AND status IN (…)` — plus `uq (parent_run_id, step_id) WHERE parent_run_id IS NOT NULL AND status IN (…)` and `uq (tenant_id, parent_run_id, step_id, attempt)` for history. The columns land in migration `0037`, not `0002`; the old index is dropped there. The DAG's `workflow` table and `run.workflow_id` are dropped by `0034`.
+⚠️ **Amended 2026-11-09 (process model), 2026-12-12 (workflow step).** `run` becomes a **tree**: `parent_run_id uuid → run`, a process parent's `step_id → process_step`, a workflow parent's `workflow_step_id uuid → run_step`, `depth int NOT NULL DEFAULT 0 CHECK (depth BETWEEN 0 AND 3)`, and `CHECK (parent_run_id IS NULL OR ((step_id IS NULL) <> (workflow_step_id IS NULL)))` — a child names exactly one step kind. The card-wide `uq_run_live` is replaced by root-only indexes — `(tenant_id, card_id) WHERE parent_run_id IS NULL AND status IN ('queued','running','waiting_approval')` and the project form `(tenant_id, project_id) WHERE parent_run_id IS NULL AND card_id IS NULL AND status IN (…)` — plus the process-kind `uq (parent_run_id, step_id) WHERE parent_run_id IS NOT NULL AND status IN (…)` and `uq (tenant_id, parent_run_id, step_id, attempt)` for history, and the workflow-kind `uq (parent_run_id, workflow_step_id)` and `uq (tenant_id, parent_run_id, workflow_step_id, attempt)` child-uniqueness pair. The columns land in migration `0037`, not `0002` — `workflow_step_id uuid` FK → `run_step (id)`, the workflow parent's step, is added additively there alongside the workflow-kind child-uniqueness pair; the `parent_run_id`/`step_id` tree arrived in `0035`, and the old index is dropped in `0037`. The DAG's `workflow` table and `run.workflow_id` are dropped by `0034`.
 
 # S03 — Domain and schema
 
@@ -128,7 +128,8 @@ CREATE POLICY tenant_isolation ON card FOR ALL
 10. `store/src/{run,approval}.rs`: `transition_run_tx`, `insert_approval_tx` (23505 → `ApprovalConflict`), `record_decision_tx`, `expire_due_tx`. `cargo clippy -p conveyor-store --all-targets -- -D warnings`.
 11. `store/src/{governance,catalogue,revision,andon}.rs`; `transition_asset_tx` writes the `revision` row with `seq = version` in the same transaction. `cargo clippy -p conveyor-store --all-targets -- -D warnings`.
 12. Store tests: RLS as `conveyor_runtime` for 14; claim race (b); approval race (c).
-13. Schema review by a second reader against §2.3/§2.4 line by line — 14 tables, zero deviations or a reviewed list; `cargo clippy --workspace --all-targets -- -D warnings`.
+13. First reader against §2.3/§2.4 line by line — 14 tables, zero deviations or a reviewed list.
+14. Second reader against §2.3/§2.4 line by line — independent pass, then `cargo clippy --workspace --all-targets -- -D warnings`.
 
 ## 7. Gate
 

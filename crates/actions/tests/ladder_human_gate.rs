@@ -557,11 +557,18 @@ async fn only_a_human_draft_apply_decision_can_gate_a_draft() {
     assert_eq!(refused.status, 422, "{refused:?}");
     assert_eq!(refused.code, "draft_requires_gate");
 
-    // A `draft.apply` human decision that names no card.
+    // A `draft.apply` human decision that names no card (its gate is named, because a human
+    // decision without a gate, card or project is refused at record time by `gate_missing`).
     let nocard = fx
         .invoke(
             "ladder.record",
-            human_record(None, approved, DRAFT_APPLY_GATE),
+            human_record_for(
+                None,
+                None,
+                Some(DRAFT_APPLY_GATE),
+                approved,
+                DRAFT_APPLY_GATE,
+            ),
             "user",
         )
         .await

@@ -1,0 +1,85 @@
+{
+  "actions": [
+    {
+      "action": "projects.get",
+      "input": {
+        "id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c"
+      },
+      "output": {
+        "boards": [
+          {
+            "id": "01a261bc-c613-7ef9-ba4b-f65aa1cde236",
+            "name": "Board",
+            "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+            "version": 1
+          }
+        ],
+        "project": {
+          "description": "",
+          "id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+          "key": "T9-ART-13-LIVE-PROOF-20261210T20",
+          "meta": {
+            "close_reason": "#2089 ART.13 live phase-advance proof"
+          },
+          "name": "T9 ART.13 live proof 20261210T205450Z",
+          "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "phase_code": null,
+          "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+          "programme_id": null,
+          "project_type_code": "architecture",
+          "repo_url": null,
+          "status": "archived",
+          "version": 3
+        }
+      }
+    }
+  ],
+  "advance": {
+    "artifact_ids": [
+      "01a261bc-d513-7f3d-81ae-44cfbcc23079",
+      "01a261bc-d966-7d02-9d31-1691b6c664a4",
+      "01a261bc-dceb-7e7e-b6a1-bb11312c6c08"
+    ],
+    "closed_phase": "preliminary",
+    "compliance_review_id": null,
+    "contract_id": null,
+    "next_phase": "a"
+  },
+  "archive": {
+    "status": "archived",
+    "version": 3
+  },
+  "chain": "projects.create (architecture, nine phase nodes) -> documents.compose x2 -> architecture.artifacts_create+approve x3 -> architecture.phases_advance preliminary -> projects.close (approved exact-target gate) -> projects.archive",
+  "claim": "ART.13 \u2014 one live phase advance records its trace",
+  "close": {
+    "approval_id": "01a261c1-3615-7880-9697-c8e0c3f54a2c",
+    "decided_by": "conveyor-approver",
+    "decision": "approve",
+    "note": "#2089 ART.13: the live-proof project is closed so it is not left as an active probe"
+  },
+  "mode": "phase-advance",
+  "note": "Live re-read 2026-12-11: project archived v3; the recorded advance/close/archive trace is carried from phase-advance-live-20261210T205459Z.json.",
+  "project": {
+    "description": "",
+    "id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+    "key": "T9-ART-13-LIVE-PROOF-20261210T20",
+    "meta": {
+      "close_reason": "#2089 ART.13 live phase-advance proof"
+    },
+    "name": "T9 ART.13 live proof 20261210T205450Z",
+    "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": null,
+    "project_type_code": "architecture",
+    "repo_url": null,
+    "status": "archived",
+    "version": 3
+  },
+  "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+  "project_status": "archived",
+  "project_version": 3,
+  "status": "ok",
+  "tenant": "nonagentic",
+  "timestamp": "2026-12-11T11:47:12Z"
+}

@@ -1,0 +1,420 @@
+{
+  "actions": [
+    {
+      "action": "wbs.list",
+      "input": {
+        "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072"
+      },
+      "output": {
+        "items": [
+          {
+            "acceptance": {
+              "gate": "the Rust host matrix, the walk workflow, and the real conveyor-e2e sign-in on https://game.nonagentic.ai/"
+            },
+            "body": "The host dispatch, its own public client conveyor-game, the client foundation, Portfolio read+write, and the live sign-in proof. Work packages W0\u2013W2c.",
+            "business_value": 8,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:16.473568Z",
+            "evidence": [],
+            "id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "job_size": 13,
+            "kind": "deliverable",
+            "meta": {
+              "change": "CR-WALK-001",
+              "plan": "docs/plans/GEMBA-WALK.md"
+            },
+            "parent_id": null,
+            "position": 1.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 8,
+            "status": "open",
+            "time_criticality": 5,
+            "title": "G0 \u2014 the game client at game.nonagentic.ai",
+            "updated_at": "2026-11-27T07:45:16.473568Z",
+            "version": 1,
+            "wsjf": 1.6153846153846154
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's Verify: for W0"
+            },
+            "body": "",
+            "business_value": 8,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:22.029278Z",
+            "evidence": [],
+            "id": "01a21bf7-4fd0-7a63-93cf-1e51974faa95",
+            "job_size": 8,
+            "kind": "work_package",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "work_package": "W0"
+            },
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 2.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W0 \u2014 census and the serverless parity instrument",
+            "updated_at": "2026-11-27T07:45:22.029278Z",
+            "version": 1,
+            "wsjf": 2.0
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's Verify: for W1"
+            },
+            "body": "",
+            "business_value": 8,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:23.782109Z",
+            "evidence": [],
+            "id": "01a21bf7-56b1-70f2-9a07-882790325225",
+            "job_size": 5,
+            "kind": "work_package",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "work_package": "W1"
+            },
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 3.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1 \u2014 renderer and contract spike; ADR 0023",
+            "updated_at": "2026-11-27T07:45:23.782109Z",
+            "version": 1,
+            "wsjf": 3.2
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's Verify: for W1a"
+            },
+            "body": "",
+            "business_value": 8,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:25.589033Z",
+            "evidence": [],
+            "id": "01a21bf7-5de0-7f01-a6b4-20c3321851cc",
+            "job_size": 8,
+            "kind": "work_package",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "work_package": "W1a"
+            },
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 4.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1a \u2014 the walk-world ECS core",
+            "updated_at": "2026-11-27T07:45:25.589033Z",
+            "version": 1,
+            "wsjf": 2.0
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's Verify: for W1b"
+            },
+            "body": "",
+            "business_value": 8,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:27.416023Z",
+            "evidence": [],
+            "id": "01a21bf7-64ef-78aa-b20a-a74ba8636f9f",
+            "job_size": 8,
+            "kind": "work_package",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "work_package": "W1b"
+            },
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 5.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1b \u2014 the command path and the wasm boundary",
+            "updated_at": "2026-11-27T07:45:27.416023Z",
+            "version": 1,
+            "wsjf": 2.0
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's Verify: for W1c"
+            },
+            "body": "",
+            "business_value": 8,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:29.217776Z",
+            "evidence": [],
+            "id": "01a21bf7-6be7-7d54-bb8b-65d43cfeb117",
+            "job_size": 5,
+            "kind": "work_package",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "work_package": "W1c"
+            },
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 6.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1c \u2014 replay and determinism",
+            "updated_at": "2026-11-27T07:45:29.217776Z",
+            "version": 1,
+            "wsjf": 3.2
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's Verify: for W1d"
+            },
+            "body": "",
+            "business_value": 8,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:31.020997Z",
+            "evidence": [],
+            "id": "01a21bf7-7314-7160-883f-0d234d0749f2",
+            "job_size": 5,
+            "kind": "work_package",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "work_package": "W1d"
+            },
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 7.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W1d \u2014 the FrameView adapter and canvas-2D",
+            "updated_at": "2026-11-27T07:45:31.020997Z",
+            "version": 1,
+            "wsjf": 3.2
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's Verify: for W2a"
+            },
+            "body": "",
+            "business_value": 8,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:32.827270Z",
+            "evidence": [],
+            "id": "01a21bf7-7a28-72a7-a42e-8d63e1d6c1bb",
+            "job_size": 8,
+            "kind": "work_package",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "work_package": "W2a"
+            },
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 8.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2a \u2014 serving and identity: the host dispatch, the router gate, the azp allowlist and conveyor-game",
+            "updated_at": "2026-11-27T07:45:32.827270Z",
+            "version": 1,
+            "wsjf": 2.0
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's Verify: for W2b"
+            },
+            "body": "",
+            "business_value": 8,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:34.729836Z",
+            "evidence": [],
+            "id": "01a21bf7-8178-7a3b-9c39-2fe7b43b2de6",
+            "job_size": 13,
+            "kind": "work_package",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "work_package": "W2b"
+            },
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 9.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2b \u2014 the client: auth, API, forms, router, shell, world, Portfolio",
+            "updated_at": "2026-11-27T07:45:34.729836Z",
+            "version": 1,
+            "wsjf": 1.2307692307692308
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's Verify: for W2c"
+            },
+            "body": "",
+            "business_value": 8,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:36.634224Z",
+            "evidence": [],
+            "id": "01a21bf7-88ea-73b4-884c-b5990740879f",
+            "job_size": 5,
+            "kind": "work_package",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "work_package": "W2c"
+            },
+            "parent_id": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+            "position": 10.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "W2c \u2014 tests and CI: the walk workflow, the deployed OIDC spec, the Dockerfile/wasm",
+            "updated_at": "2026-11-27T07:45:36.634224Z",
+            "version": 1,
+            "wsjf": 3.2
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's stage gate for S1"
+            },
+            "body": "A queued sibling of G0; file-disjoint by plan \u00a78.",
+            "business_value": 5,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:38.461843Z",
+            "evidence": [],
+            "id": "01a21bf7-8fdb-7240-aa6d-38057e030a41",
+            "job_size": 13,
+            "kind": "deliverable",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "sibling": "S1"
+            },
+            "parent_id": null,
+            "position": 11.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S1 \u2014 Portfolio & plan + Organisation",
+            "updated_at": "2026-11-27T07:45:38.461843Z",
+            "version": 1,
+            "wsjf": 0.9230769230769231
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's stage gate for S2"
+            },
+            "body": "A queued sibling of G0; file-disjoint by plan \u00a78.",
+            "business_value": 5,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:40.370648Z",
+            "evidence": [],
+            "id": "01a21bf7-973b-710c-a6d1-9118ad8137eb",
+            "job_size": 13,
+            "kind": "deliverable",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "sibling": "S2"
+            },
+            "parent_id": null,
+            "position": 12.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S2 \u2014 Procedures & authoring + Govern & design",
+            "updated_at": "2026-11-27T07:45:40.370648Z",
+            "version": 1,
+            "wsjf": 0.9230769230769231
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's stage gate for S3"
+            },
+            "body": "A queued sibling of G0; file-disjoint by plan \u00a78.",
+            "business_value": 5,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:42.166031Z",
+            "evidence": [],
+            "id": "01a21bf7-9e42-7215-87f6-4ca01c681c84",
+            "job_size": 13,
+            "kind": "deliverable",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "sibling": "S3"
+            },
+            "parent_id": null,
+            "position": 13.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "S3 \u2014 Knowledge, Measure, Operations & Utilities",
+            "updated_at": "2026-11-27T07:45:42.166031Z",
+            "version": 1,
+            "wsjf": 0.9230769230769231
+          },
+          {
+            "acceptance": {
+              "gate": "the plan's stage gate for S4"
+            },
+            "body": "A queued sibling of G0; file-disjoint by plan \u00a78.",
+            "business_value": 5,
+            "card_id": null,
+            "created_at": "2026-11-27T07:45:44.001523Z",
+            "evidence": {
+              "acceptance": "the stage exit gate: retained V1 routes, slice-gate audit, P6 parity; parity instrument green; accessibility and performance budgets met",
+              "coverage_record": "docs/evidence/walk-coverage.json",
+              "recorded_at": "2026-11-29T14:29:39Z",
+              "review_id": "01a227b6-2944-7dbd-9934-8b9cbf0b34f9",
+              "stage": "S4"
+            },
+            "id": "01a21bf7-a565-7651-9e56-a7e97f517338",
+            "job_size": 13,
+            "kind": "deliverable",
+            "meta": {
+              "plan": "docs/plans/GEMBA-WALK.md",
+              "sibling": "S4"
+            },
+            "parent_id": null,
+            "position": 14.0,
+            "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+            "risk_reduction": 5,
+            "status": "accepted",
+            "time_criticality": 2,
+            "title": "S4 \u2014 retained V1, slice-gate audit, P6 parity gate",
+            "updated_at": "2026-11-29T14:53:31.992085Z",
+            "version": 2,
+            "wsjf": 0.9230769230769231
+          }
+        ]
+      }
+    },
+    {
+      "action": "architecture.phases_advance",
+      "approval_id": "01a2618d-b589-7617-9383-1a1b63de23f8",
+      "input": {
+        "phase_code": "preliminary",
+        "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072"
+      },
+      "output": {
+        "error": "Defaulted container \"conveyor\" out of: conveyor, design-pack-sync, migrate (init), design-pack-seed (init)\nerror: architecture.phases_advance refused (409): phase \"preliminary\" cannot follow \"none\"\ncommand terminated with exit code 1\n"
+      }
+    }
+  ],
+  "approval": {
+    "decided_actor": "conveyor-approver",
+    "id": "01a2618d-b589-7617-9383-1a1b63de23f8"
+  },
+  "mode": "phase-advance",
+  "read_back": {
+    "error": "architecture.phases_advance refused: Defaulted container \"conveyor\" out of: conveyor, design-pack-sync, migrate (init), design-pack-seed (init)\nerror: architecture.phases_advance refused (409): phase \"preliminary\" cannot follow \"none\"\ncommand terminated with exit code 1"
+  },
+  "status": "failed",
+  "tenant": "nonagentic",
+  "timestamp": "2026-12-10T20:09:34Z"
+}
