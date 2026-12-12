@@ -761,7 +761,17 @@ jobs:
           # #2378: Playwright creates its browser profile under os.tmpdir(), so pointing TMPDIR at
           # the job's own RUNNER_TEMP scopes the final teardown's browser match to THIS job.
           TMPDIR: ${{ runner.temp }}
-        run: timeout --signal=TERM --kill-after=60 780 bash scripts/ci/design-pack.sh --surfaces
+        # #2400: a detached chromium holds this step's stdout open, so the step stays in_progress
+        # until the job cap even after the driver printed its summary (job 150649880258: summary
+        # 13:39:27Z, step still in_progress at the 14:03:22Z cap) and the `if: always()` teardown
+        # below never runs because it waits on THIS step. So run the teardown in this step's own
+        # shell, unconditionally, before exiting with the driver's captured code. The `if: always()`
+        # step stays as the second backstop for a step that dies before reaching this line.
+        run: |
+          rc=0
+          timeout --signal=TERM --kill-after=60 780 bash scripts/ci/design-pack.sh --surfaces || rc=$?
+          bash scripts/ci/design-pack-teardown.sh || true
+          exit "$rc"
       # The job's LAST step (#2378). #2344's worker-group reaper cannot reach Playwright's browser:
       # `detached: true` puts chromium in its own session (setsid), and a checker killed by the
       # 300 s deadline never runs `browser.close()`. The survivor holds the runner in "Complete

@@ -12,6 +12,12 @@ const WORKSTATION = "world.workstation";
 const PORTFOLIOS = "portfolios.list";
 const PROGRAMMES = "programmes.list";
 const CREATE = "programmes.create";
+// The seat and the zone filter (#2147 G1970.P2.1/P2.2): the spec drives these keyed controls and
+// reads their keyed facts through `window.__walkGame.ui()`, and never a pixel.
+const SEAT_TAKE = "world.seat.take";
+const SEAT_STAND = "world.seat.stand";
+const SEAT_ROLE = "world.seat.role";
+const ZONES = ["ops", "change", "kata", "strategy", "arch", "runtime"] as const;
 
 type Rect = [number, number, number, number];
 type Tenant = { id: string; slug: string };
@@ -121,7 +127,10 @@ async function walkUntil(
   try {
     await expect.poll(async () => reached(await inspect(page, "state")), {
       intervals: [35, 40, 50],
-      timeout: t(10_000),
+      // The walk is ~1-2 m at WALK_SPEED 1.62, so ~1 s of game time. This budget
+      // exists for frame degradation under CPU contention; CI's x6 scale already
+      // covers the slow runner.
+      timeout: t(30_000),
     }).toBe(true);
   } finally {
     await page.keyboard.up(key);
@@ -148,6 +157,38 @@ async function walkNearColleague(page: Page) {
   const x = colleague!.x;
   await walkUntil(page, "KeyA", ({ avatar }) => Math.abs(avatar[0] - x) < 0.23);
   await walkUntil(page, "KeyW", ({ prompt }) => prompt.includes(`Talk to ${COLLEAGUE}`));
+}
+
+// The seat offer and the conversation prompt are two different ranges of the same walk: the
+// offer needs a role-bearing station within SEAT_RANGE 4.5 (`building/scene.rs`), while
+// `Talk to <colleague>` needs 1.45 (`world/input.rs`). The offer is therefore reached EARLIER.
+// A test that only needs the seat walks to the offer and stops there: it never drives on to the
+// tighter conversation range, which on a slow or cold renderer the avatar can stall against
+// (measured: the KeyW hold to 1.45 timed out at 360 s on the CI runner while the 4.5 m offer was
+// already on screen). Stopping at the offer is both sufficient and the robust target.
+async function walkIntoSeatReach(page: Page) {
+  await expect.poll(async () => {
+    const look = (await inspect(page, "state")).look;
+    return !!look?.gltf && look.graph && look.targets > 0 && look.targets === look.wired;
+  }, { timeout: t(35_000) }).toBe(true);
+  const inventory = await inspect(page, "inventory");
+  expect(inventory.code).toBe("O1");
+  const colleague = inventory.people.find((person) => person.room === ROOM);
+  expect(colleague).toMatchObject({ name: COLLEAGUE, role: COLLEAGUE_ROLE });
+  const x = colleague!.x;
+  await walkUntil(page, "KeyA", ({ avatar }) => Math.abs(avatar[0] - x) < 0.23);
+  // Forward until the floor offers the seat; the key is released the moment it does, so the
+  // hold ends at the 4.5 m offer rather than at the 1.45 m conversation range.
+  await page.keyboard.down("KeyW");
+  try {
+    await expect
+      .poll(async () => (await inspect(page, "ui")).nodes?.[SEAT_TAKE], {
+        timeout: t(45_000),
+      })
+      .toBeDefined();
+  } finally {
+    await page.keyboard.up("KeyW");
+  }
 }
 
 async function expectColleagueContext(page: Page) {
@@ -583,4 +624,115 @@ test("@verify=WALK-STATIONS.2 an O1 workstation opens its own destination on O1"
   await expect.poll(async () => (await inspect(page, "destinations")).open).toBe("/design/models");
   await page.goBack();
   await expectRoomSheet(page, "op8");
+});
+
+async function zoneStates(page: Page) {
+  const { texts } = await inspect(page, "ui");
+  return Object.fromEntries(
+    ZONES.map((zone) => [zone, texts?.[`floor.zone.${zone}.state`] ?? null]),
+  );
+}
+
+function allZones(value: string) {
+  return Object.fromEntries(ZONES.map((zone) => [zone, value]));
+}
+
+function zonesExcept(active: string) {
+  return Object.fromEntries(
+    ZONES.map((zone) => [zone, zone === active ? "on" : "off"]),
+  );
+}
+
+test("@verify=G1970.P2.1 a player sits at a station and takes its role", async ({ page }) => {
+  test.setTimeout(t(100_000));
+  await signIn(page);
+  // The walk stops at the seat offer, so the offer is already proven by the time it returns —
+  // no second poll is needed between the walk and the click.
+  await walkIntoSeatReach(page);
+  await clickNode(page, SEAT_TAKE);
+
+  // Sitting walks the player to the chair; only an occupying player is offered the stand
+  // control, and only then does the keyed line name the role the seat carries. The walk to
+  // the chair is the same frame-degradation budget as the offer above: in a long batch the
+  // warm browser slows it past a 20 s poll (measured: P2.1 reds on SEAT_STAND in the batch,
+  // green in 14 s in isolation).
+  await expect
+    .poll(async () => (await inspect(page, "ui")).nodes?.[SEAT_STAND], {
+      timeout: t(45_000),
+    })
+    .toBeDefined();
+  await expect
+    .poll(async () => (await inspect(page, "ui")).texts?.[SEAT_ROLE] ?? "", {
+      timeout: t(45_000),
+    })
+    .toMatch(/^You are seated as .+$/);
+
+  // The keys are held for the whole of the sit: the seat the player ends in is the seat the
+  // model says it is, never a position they steered to by accident.
+  const before = (await inspect(page, "state")).avatar;
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(700);
+  await page.keyboard.up("KeyW");
+  const after = (await inspect(page, "state")).avatar;
+  expect(Math.abs(after[0] - before[0])).toBeLessThan(0.05);
+  expect(Math.abs(after[1] - before[1])).toBeLessThan(0.05);
+
+  // Giving the seat back clears the role line and offers the seat again: the machine runs both
+  // ways, and the stand control is never offered to a player who is not occupying the chair.
+  await clickNode(page, SEAT_STAND);
+  await expect
+    .poll(async () => (await inspect(page, "ui")).nodes?.[SEAT_ROLE], {
+      timeout: t(45_000),
+    })
+    .toBeUndefined();
+
+  // Standing gives the walk back — the Gherkin's last clause: the keys that were held for the
+  // whole sit move the player again once the seat is released.
+  const standing = (await inspect(page, "state")).avatar;
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(700);
+  await page.keyboard.up("KeyW");
+  const walked = (await inspect(page, "state")).avatar;
+  expect(
+    Math.abs(walked[0] - standing[0]) + Math.abs(walked[1] - standing[1]),
+    "standing restores walking",
+  ).toBeGreaterThan(0.05);
+});
+
+test("@verify=G1970.P2.2 a zone chip filters the floor view", async ({ page }) => {
+  test.setTimeout(t(100_000));
+  await signIn(page);
+
+  // One chip per zone in the palette's order, each keyed by the zone's own id, and each carrying
+  // the keyed state line the filter publishes.
+  await expect
+    .poll(
+      async () => {
+        const { nodes } = await inspect(page, "ui");
+        return ZONES.every((zone) => nodes?.[`floor.zone.${zone}`] !== undefined);
+      },
+      { timeout: t(30_000) },
+    )
+    .toBe(true);
+  await expect.poll(() => zoneStates(page), { timeout: t(10_000) }).toEqual(
+    allZones("off"),
+  );
+
+  // Toggling a chip narrows the floor to that zone and leaves every other zone unfiltered.
+  await clickNode(page, "floor.zone.ops");
+  await expect.poll(() => zoneStates(page), { timeout: t(10_000) }).toEqual(
+    zonesExcept("ops"),
+  );
+
+  // Toggling it again restores the full floor.
+  await clickNode(page, "floor.zone.ops");
+  await expect.poll(() => zoneStates(page), { timeout: t(10_000) }).toEqual(
+    allZones("off"),
+  );
+
+  // Moving to another zone moves the filter; two zones are never narrowed to at once.
+  await clickNode(page, "floor.zone.kata");
+  await expect.poll(() => zoneStates(page), { timeout: t(10_000) }).toEqual(
+    zonesExcept("kata"),
+  );
 });

@@ -390,7 +390,19 @@ fn spawn(
             .id()
     });
 
-    let header = commands.spawn(style::row_node(tokens)).id();
+    let header = commands
+        .spawn((
+            style::row_node(tokens),
+            // The header stays pinned while the panel scrolls: Close and Refresh remain
+            // reachable at any offset. Without it a scrolled panel pushes the header out of
+            // the pointer band, and every Refresh click wheel-scrolls back to the top first —
+            // the player's place is lost before the refetch even starts (measured: the #2147
+            // diagnostic trace, `dest.screen` 34 -> 0 inside the click window).
+            bevy::ui::IgnoreScroll(BVec2::new(true, true)),
+            BackgroundColor(style::color(tokens.panel)),
+            GlobalZIndex(41),
+        ))
+        .id();
     commands.entity(root).add_child(header);
     let close = button::spawn_button(
         commands,

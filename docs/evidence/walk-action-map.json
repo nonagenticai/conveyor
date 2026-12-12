@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "generated": {
-    "date": "2026-12-11",
-    "git_sha": "68a460babd66ec8008f20d41451206a39c7fb844",
+    "date": "2026-12-12",
+    "git_sha": "dcf7b817265fd0a8ae8aa0ced9c08b67f5ca4cba",
     "served": "served-spec.lock.json",
     "census": "docs/evidence/walk-census.json",
     "method": "destination hasAction/openAction rows mapped through the route that loads the module; the remainder grounded at the shell palette step"
@@ -1893,6 +1893,14 @@
       "actions": [
         "sheets.export",
         "sheets.import"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "speech.voices"
       ]
     },
     {

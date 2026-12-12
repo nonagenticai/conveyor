@@ -53,6 +53,12 @@ pub const DECKS_RENDER: &str = "decks.render";
 /// The persisted deck action's name, as the broker and the registry spell it.
 pub const GENERATE_DECK: &str = "media.generate_deck";
 
+/// The layout catalogue action's name (#2346).
+pub const DECKS_TEMPLATES: &str = "decks.templates";
+
+/// The single-slide preview action's name (#2346).
+pub const DECKS_SLIDE_PREVIEW: &str = "decks.slide_preview";
+
 /// The largest artefact this action will carry inline, in bytes.
 ///
 /// Past it the caller is pointed at the documents route: an invocation body is not an object
@@ -289,6 +295,221 @@ fn resolve_base(raw: &str) -> Result<PathBuf, ActionError> {
         "must be `.`, a `./…` path, or an absolute directory inside the server's working \
          directory",
     ))
+}
+
+// ── the layout catalogue: `decks.templates` (#2346) ─────────────────────────────────────────
+
+/// The input: none. The catalogue is the deck model's own v1 layout set, so it takes no
+/// parameters.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DeckTemplatesIn {}
+
+/// One layout's catalogue entry.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DeckLayoutTemplate {
+    /// The `layout` tag a slide of this kind carries on the wire.
+    pub layout: String,
+    /// What the layout renders.
+    pub description: String,
+    /// The slide fields the layout requires.
+    pub required: Vec<String>,
+    /// The slide fields the layout accepts but does not require.
+    pub optional: Vec<String>,
+    /// A valid [`conveyor_deck::Slide`] of this layout, serialised back through the same enum.
+    pub example: conveyor_deck::Slide,
+}
+
+/// The output: every layout the model can render, in catalogue order.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DeckTemplatesOut {
+    /// The layouts, ordered `title`, `bullets`, `image`, `notes`.
+    pub layouts: Vec<DeckLayoutTemplate>,
+    /// How many layouts the catalogue carries.
+    pub count: u64,
+}
+
+/// List the deck model's v1 layouts with their fields and a valid example slide.
+#[crate::action(
+    name = "decks.templates",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:read"],
+    idempotent = true,
+    timeout_ms = 10000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn decks_templates(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    _input: DeckTemplatesIn,
+) -> Result<DeckTemplatesOut, ActionError> {
+    Ok(deck_templates())
+}
+
+/// The handler's whole body, split out so the tests can call it without a database connection.
+///
+/// The four entries are [`conveyor_deck::Slide`]'s variants in declaration order; each
+/// `example` is a real model value, so a caller that tags a slide with the named `layout` and
+/// fills `required` is guaranteed a shape the writer accepts (an `image` slide still needs its
+/// file on disk when it is rendered).
+pub fn deck_templates() -> DeckTemplatesOut {
+    let layouts = vec![
+        DeckLayoutTemplate {
+            layout: "title".to_owned(),
+            description: "A centred title and an optional subtitle.".to_owned(),
+            required: vec!["title".to_owned()],
+            optional: vec!["subtitle".to_owned()],
+            example: conveyor_deck::Slide::Title {
+                title: "Deck title".to_owned(),
+                subtitle: Some("A subtitle".to_owned()),
+            },
+        },
+        DeckLayoutTemplate {
+            layout: "bullets".to_owned(),
+            description: "An optional title above a non-empty list of bullet lines.".to_owned(),
+            required: vec!["bullets".to_owned()],
+            optional: vec!["title".to_owned()],
+            example: conveyor_deck::Slide::Bullets {
+                title: Some("Findings".to_owned()),
+                bullets: vec!["First point".to_owned(), "Second point".to_owned()],
+            },
+        },
+        DeckLayoutTemplate {
+            layout: "image".to_owned(),
+            description: "An optional title, one PNG or JPEG image, and an optional caption."
+                .to_owned(),
+            required: vec!["image".to_owned()],
+            optional: vec!["title".to_owned(), "caption".to_owned()],
+            example: conveyor_deck::Slide::Image {
+                title: Some("Figure".to_owned()),
+                image: "images/figure-1.png".to_owned(),
+                caption: Some("A caption".to_owned()),
+            },
+        },
+        DeckLayoutTemplate {
+            layout: "notes".to_owned(),
+            description: "A title whose speaker notes are written to the slide's notes part."
+                .to_owned(),
+            required: vec!["title".to_owned(), "notes".to_owned()],
+            optional: Vec::new(),
+            example: conveyor_deck::Slide::Notes {
+                title: "Speaker notes".to_owned(),
+                notes: vec!["One paragraph.".to_owned(), "Another paragraph.".to_owned()],
+            },
+        },
+    ];
+    DeckTemplatesOut {
+        count: layouts.len() as u64,
+        layouts,
+    }
+}
+
+// ── the single-slide preview: `decks.slide_preview` (#2346) ─────────────────────────────────
+
+/// The input: one deck, the 1-based slide to render, and the directory image paths resolve
+/// against — the same `base` rule as `decks.render`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DeckSlidePreviewIn {
+    /// The deck model, exactly as `conveyor-deck` deserializes it.
+    pub deck: Deck,
+    /// The slide to render, 1-based — the number `decks.render`'s `slide-<n>.png` uses.
+    pub slide_index: u32,
+    /// The directory an image slide's relative path resolves against.
+    #[serde(default = "default_base")]
+    pub base: String,
+}
+
+/// The previewed slide: its PNG inline, with the identity a caller can verify it by.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DeckSlidePreviewOut {
+    /// Always `png`.
+    pub format: String,
+    /// The artefact's MIME type — always `image/png`.
+    pub media_type: String,
+    /// The 1-based slide the PNG renders, echoing the request.
+    pub slide_index: u32,
+    /// The PNG's length before base64, in bytes.
+    pub bytes: u64,
+    /// SHA-256 of the PNG, lowercase hex.
+    pub sha256: String,
+    /// The PNG itself, standard base64 (padded).
+    pub base64: String,
+}
+
+/// Render exactly one slide of a deck as a PNG.
+#[crate::action(
+    name = "decks.slide_preview",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn decks_slide_preview(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: DeckSlidePreviewIn,
+) -> Result<DeckSlidePreviewOut, ActionError> {
+    slide_preview(&input)
+}
+
+/// The handler's whole body, split out so the tests can call it without a database connection.
+///
+/// The deck's PNGs are rendered in order and the requested one is returned, so the preview of
+/// slide `n` is byte-identical to the `slide-n.png` entry in a `decks.render` ZIP. `slide_index`
+/// is 1-based; `0` and any index past the last slide are refused on the field. A PNG past the
+/// inline cap is refused by size, exactly as `decks.render` caps its artefact.
+pub fn slide_preview(input: &DeckSlidePreviewIn) -> Result<DeckSlidePreviewOut, ActionError> {
+    use base64::Engine as _;
+
+    let base = resolve_base(&input.base)?;
+    if input.slide_index == 0 {
+        return Err(invalid_field(
+            "slide_index",
+            "out_of_range",
+            "slides are 1-based; the first slide is 1",
+        ));
+    }
+    let pages = conveyor_deck::to_pngs(&input.deck, &base).map_err(deck_error)?;
+    let index = input.slide_index as usize;
+    let Some(png) = pages.get(index - 1) else {
+        return Err(invalid_field(
+            "slide_index",
+            "out_of_range",
+            format!(
+                "slide {index} is out of range; the deck has {} slide(s)",
+                pages.len()
+            ),
+        ));
+    };
+
+    if png.len() > MAX_INLINE_BYTES {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "slide_index".to_owned(),
+            code: "too_large".to_owned(),
+            detail: format!(
+                "the rendered slide is {} bytes; the inline cap is {MAX_INLINE_BYTES} — post the \
+                 deck to the documents route instead",
+                png.len()
+            ),
+        }]));
+    }
+
+    Ok(DeckSlidePreviewOut {
+        format: "png".to_owned(),
+        media_type: "image/png".to_owned(),
+        slide_index: input.slide_index,
+        bytes: png.len() as u64,
+        sha256: sha256_hex(png),
+        base64: base64::engine::general_purpose::STANDARD.encode(png),
+    })
 }
 
 // ── the persisted path: `media.generate_deck` (#1802) ───────────────────────────────────────

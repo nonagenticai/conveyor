@@ -86,6 +86,10 @@ DATA=(
   # derivation edge, and the post-fix zero std-togaf packages; the two live rows are re-read when
   # the operator transport env is present.
   "bash scripts/ci/tests/architecture_reissue_evidence.sh"
+  # #2277: the Links packages — the committed receipt and measurement assert the eleven live rows,
+  # both halves' togaf verdicts and the per-pair justification; the last stranded package closed
+  # with #2340's project-scoped re-issue.
+  "bash scripts/ci/tests/architecture_links_evidence.sh"
   # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
   "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
   # #1828: the T20 local pack validates and the coverage matrix binds its two approved
