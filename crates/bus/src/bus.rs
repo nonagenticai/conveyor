@@ -33,6 +33,30 @@ pub enum BusError {
     },
 }
 
+/// One entry the bus could not decode: its stream id, the raw `envelope` field exactly as it
+/// arrived (`None` when the entry carried no such field), and why it is unusable.
+///
+/// This is evidence, not an error to retry: the bytes are kept so an operator can see what poisoned
+/// the handler and a caller can store them on [`DEAD_STREAM`] before acking the source entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Poison {
+    pub entry_id: String,
+    pub raw: Option<String>,
+    pub reason: String,
+}
+
+/// What one [`Bus::read_group`] or [`Bus::autoclaim`] yields: the entries this consumer can
+/// execute, and the entries the bus could not decode.
+///
+/// A poison entry is reported beside the batch instead of aborting it. Before this split one bad
+/// entry made the whole read an `Err`, so a single poison message stranded every well-formed entry
+/// read with it.
+#[derive(Debug, Default)]
+pub struct Batch {
+    pub entries: Vec<(String, Envelope)>,
+    pub poison: Vec<Poison>,
+}
+
 /// The care-bus's Redis Streams operations, over one multiplexed async connection.
 ///
 /// One connection serves every command; [`connect`](Self::connect) is a single handshake and
@@ -122,8 +146,8 @@ impl Bus {
     /// stream instead of copying it; the entries this returns are **pending** until
     /// [`ack`](Self::ack) or [`autoclaim`](Self::autoclaim).
     ///
-    /// An entry without a parsable envelope is an error naming its id, not a skip: skipping would
-    /// leave it pending forever with nothing to dead-letter.
+    /// An entry without a parsable envelope is returned in [`Batch::poison`], never skipped and
+    /// never allowed to abort the batch: the caller dead-letters its raw payload and acks it.
     pub async fn read_group(
         &self,
         stream: &str,
@@ -131,7 +155,7 @@ impl Bus {
         consumer: &str,
         count: usize,
         block_ms: Option<usize>,
-    ) -> Result<Vec<(String, Envelope)>, BusError> {
+    ) -> Result<Batch, BusError> {
         let mut conn = self.conn.clone();
         let mut command = redis::cmd("XREADGROUP");
         // ⛔ The argument order is Redis's: COUNT and BLOCK precede STREAMS, never follow it.
@@ -146,13 +170,16 @@ impl Bus {
         }
         command.arg("STREAMS").arg(stream).arg(">");
         let reply: Option<StreamReadReply> = command.query_async(&mut conn).await?;
-        let mut entries = Vec::new();
+        let mut batch = Batch::default();
         for key in reply.map(|reply| reply.keys).unwrap_or_default() {
             for entry in key.ids {
-                entries.push(decode(stream, &entry)?);
+                match decode(stream, &entry) {
+                    Ok(delivery) => batch.entries.push(delivery),
+                    Err(poison) => batch.poison.push(poison),
+                }
             }
         }
-        Ok(entries)
+        Ok(batch)
     }
 
     /// `XACK` one entry: the handler's transaction has committed, so it must never be redelivered.
@@ -183,7 +210,7 @@ impl Bus {
         consumer: &str,
         min_idle_ms: u64,
         count: usize,
-    ) -> Result<Vec<(String, Envelope)>, BusError> {
+    ) -> Result<Batch, BusError> {
         let mut conn = self.conn.clone();
         let reply: StreamAutoClaimReply = redis::cmd("XAUTOCLAIM")
             .arg(stream)
@@ -195,11 +222,17 @@ impl Bus {
             .arg(count)
             .query_async(&mut conn)
             .await?;
-        let mut entries = Vec::with_capacity(reply.claimed.len());
+        let mut batch = Batch {
+            entries: Vec::with_capacity(reply.claimed.len()),
+            poison: Vec::new(),
+        };
         for entry in &reply.claimed {
-            entries.push(decode(stream, entry)?);
+            match decode(stream, entry) {
+                Ok(delivery) => batch.entries.push(delivery),
+                Err(poison) => batch.poison.push(poison),
+            }
         }
-        Ok(entries)
+        Ok(batch)
     }
 
     /// How many times `group` has delivered entry `id`, from `XPENDING`'s extended form; `0` when
@@ -246,11 +279,46 @@ impl Bus {
         Ok(id)
     }
 
+    /// `XADD bus:dead MAXLEN ~10000` with `{reason, source_stream, entry_id, raw}`; returns the
+    /// dead letter's entry id.
+    ///
+    /// This is the poison path: there is no [`Envelope`] to store, so the evidence is the raw
+    /// `envelope` field exactly as it arrived, beside where it came from. The caller writes this
+    /// **before** acking the source entry, so a failed write leaves the entry pending instead of
+    /// destroying its evidence. The stream is trimmed so a flood of poison entries is bounded.
+    pub async fn dead_letter_raw(
+        &self,
+        stream: &str,
+        entry_id: &str,
+        raw: &str,
+        reason: &str,
+    ) -> Result<String, BusError> {
+        let mut conn = self.conn.clone();
+        let id: String = redis::cmd("XADD")
+            .arg(DEAD_STREAM)
+            .arg("MAXLEN")
+            .arg("~")
+            .arg(10_000)
+            .arg("*")
+            .arg("reason")
+            .arg(reason)
+            .arg("source_stream")
+            .arg(stream)
+            .arg("entry_id")
+            .arg(entry_id)
+            .arg("raw")
+            .arg(raw)
+            .query_async(&mut conn)
+            .await?;
+        Ok(id)
+    }
+
     /// One stream entry's raw fields (`XRANGE <stream> <id> <id>`); empty when the id is not on
     /// the stream.
     ///
-    /// No consumer group reads `bus:dead`, so this is how a dead letter is inspected: its fields
-    /// are `reason` and `envelope`, and [`dead_letter`](Self::dead_letter) returns the id to ask
+    /// No consumer group reads `bus:dead`, so this is how a dead letter is inspected: an envelope
+    /// dead letter's fields are `reason` and `envelope`, a poison dead letter's are `reason`,
+    /// `source_stream`, `entry_id` and `raw`, and both dead-lettering methods return the id to ask
     /// for. Reading by id rather than by range keeps a busy dead-letter stream from truncating the
     /// entry an operator (or a test) is looking for.
     pub async fn read_entry(
@@ -281,18 +349,36 @@ impl Bus {
     }
 }
 
-/// One stream entry as `(entry_id, envelope)`, or the error naming which entry is unusable.
-fn decode(stream: &str, entry: &StreamId) -> Result<(String, Envelope), BusError> {
-    let raw: String = entry
-        .get("envelope")
-        .ok_or_else(|| BusError::MissingEnvelope {
+/// One stream entry as `(entry_id, envelope)`, or a [`Poison`] naming which entry is unusable.
+///
+/// A missing `envelope` field and an unparsable one are both poison, not errors that abort the
+/// batch: the reason is carried with the raw bytes so the caller can keep the evidence.
+fn decode(stream: &str, entry: &StreamId) -> Result<(String, Envelope), Poison> {
+    let entry_id = entry.id.clone();
+    let Some(raw) = entry.get::<String>("envelope") else {
+        let error = BusError::MissingEnvelope {
             stream: stream.to_owned(),
-            entry_id: entry.id.clone(),
-        })?;
-    let envelope: Envelope = serde_json::from_str(&raw).map_err(|source| BusError::Envelope {
-        stream: stream.to_owned(),
-        entry_id: entry.id.clone(),
-        source,
-    })?;
-    Ok((entry.id.clone(), envelope))
+            entry_id: entry_id.clone(),
+        };
+        return Err(Poison {
+            entry_id,
+            raw: None,
+            reason: error.to_string(),
+        });
+    };
+    match serde_json::from_str::<Envelope>(&raw) {
+        Ok(envelope) => Ok((entry.id.clone(), envelope)),
+        Err(source) => {
+            let error = BusError::Envelope {
+                stream: stream.to_owned(),
+                entry_id: entry_id.clone(),
+                source,
+            };
+            Err(Poison {
+                entry_id,
+                raw: Some(raw),
+                reason: error.to_string(),
+            })
+        }
+    }
 }

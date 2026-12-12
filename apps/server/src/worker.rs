@@ -56,7 +56,7 @@ use conveyor_api::Config;
 use conveyor_auth::licence::LicenceSyncClient;
 use conveyor_auth::{ChannelAuthority, Role};
 use conveyor_bus::{
-    Bus, Envelope, GROUP_PROCESS, MAX_DELIVERIES, TOPIC_WORK_REQUESTED, stream_for,
+    Batch, Bus, Envelope, GROUP_PROCESS, MAX_DELIVERIES, Poison, TOPIC_WORK_REQUESTED, stream_for,
 };
 use conveyor_domain::quality::{self, QualityScore, RubricInput};
 use conveyor_domain::{Delivery, ListKind, RunStatus, TenantId};
@@ -2947,11 +2947,15 @@ async fn consume_once(
             bus.ensure_group(&stream, GROUP_PROCESS).await?;
             grouped.insert(tenant.as_uuid());
         }
-        for (entry, envelope) in read_group(bus, &stream, consumer).await? {
+        let batch = read_group(bus, &stream, consumer).await?;
+        discard_undecodable(bus, &stream, &batch.poison).await?;
+        for (entry, envelope) in batch.entries {
             deliver(pool, app_key, bus, &stream, &entry, envelope, tenant).await?;
         }
         if claim {
-            for (entry, envelope) in autoclaim(bus, &stream, consumer).await? {
+            let batch = autoclaim(bus, &stream, consumer).await?;
+            discard_undecodable(bus, &stream, &batch.poison).await?;
+            for (entry, envelope) in batch.entries {
                 deliver(pool, app_key, bus, &stream, &entry, envelope, tenant).await?;
             }
         }
@@ -2962,55 +2966,48 @@ async fn consume_once(
     Ok(())
 }
 
-/// One `XREADGROUP` of new entries, with an undecodable entry acked rather than returned.
-async fn read_group(
-    bus: &Bus,
-    stream: &str,
-    consumer: &str,
-) -> Result<Vec<(String, Envelope)>, BusConsumerError> {
-    let read = bus
+/// One `XREADGROUP` of new entries.
+async fn read_group(bus: &Bus, stream: &str, consumer: &str) -> Result<Batch, BusConsumerError> {
+    Ok(bus
         .read_group(stream, GROUP_PROCESS, consumer, BUS_BATCH, None)
-        .await;
-    match read {
-        Ok(entries) => Ok(entries),
-        Err(error) => discard_undecodable(bus, stream, error).await,
-    }
+        .await?)
 }
 
-/// One `XAUTOCLAIM` of idle pending entries, with the same undecodable-entry disposal.
-async fn autoclaim(
-    bus: &Bus,
-    stream: &str,
-    consumer: &str,
-) -> Result<Vec<(String, Envelope)>, BusConsumerError> {
-    let claimed = bus
+/// One `XAUTOCLAIM` of idle pending entries.
+async fn autoclaim(bus: &Bus, stream: &str, consumer: &str) -> Result<Batch, BusConsumerError> {
+    Ok(bus
         .autoclaim(stream, GROUP_PROCESS, consumer, BUS_MIN_IDLE_MS, BUS_BATCH)
-        .await;
-    match claimed {
-        Ok(entries) => Ok(entries),
-        Err(error) => discard_undecodable(bus, stream, error).await,
-    }
+        .await?)
 }
 
-/// An entry the bus cannot decode has no envelope to dead-letter, so it is acked and logged.
+/// Dead-letter every entry the bus could not decode, **then** ack it.
 ///
-/// The alternative — returning the error forever — poisons every later read of the group: the
-/// entry is already past `>` and sits in the PEL, so it would be reclaimed, fail, and reclaim
-/// again. The bus's own docs put this decision with the caller precisely because only the
-/// caller knows what it can do without an envelope.
+/// With no decoded envelope there is nothing to replay, so the evidence is the raw field as it
+/// arrived. The order is the whole guarantee: the dead letter is written first, and a failed write
+/// returns early with the source entry still pending — a batch is unblocked by keeping evidence,
+/// never by destroying it. The decodable entries beside the poison are delivered by the caller.
 async fn discard_undecodable(
     bus: &Bus,
     stream: &str,
-    error: conveyor_bus::BusError,
-) -> Result<Vec<(String, Envelope)>, BusConsumerError> {
-    let entry = match &error {
-        conveyor_bus::BusError::MissingEnvelope { entry_id, .. }
-        | conveyor_bus::BusError::Envelope { entry_id, .. } => entry_id.clone(),
-        _ => return Err(error.into()),
-    };
-    tracing::error!(stream, entry = %entry, %error, "an undecodable bus entry is discarded");
-    bus.ack(stream, GROUP_PROCESS, &entry).await?;
-    Ok(Vec::new())
+    poison: &[Poison],
+) -> Result<(), BusConsumerError> {
+    for entry in poison {
+        tracing::error!(
+            stream,
+            entry = %entry.entry_id,
+            reason = %entry.reason,
+            "an undecodable bus entry is dead-lettered with its raw payload"
+        );
+        bus.dead_letter_raw(
+            stream,
+            &entry.entry_id,
+            entry.raw.as_deref().unwrap_or_default(),
+            &entry.reason,
+        )
+        .await?;
+        bus.ack(stream, GROUP_PROCESS, &entry.entry_id).await?;
+    }
+    Ok(())
 }
 
 /// Handle one delivered entry: execute the step it names, then ack — or leave it pending.

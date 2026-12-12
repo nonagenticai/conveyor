@@ -47,6 +47,25 @@ async fn fixture() -> (conveyor_bus::Bus, Uuid, String) {
     (bus, tenant, stream)
 }
 
+/// `XADD` an arbitrary `envelope` field, bypassing [`conveyor_bus::Bus::publish`]: only a malformed
+/// payload can produce the poison entry these tests are about, and the port refuses to serialise
+/// one. It drives the same real Redis as the port.
+async fn publish_raw(stream: &str, raw: &str) -> String {
+    let client = redis::Client::open(support::redis::url().await).expect("a Redis client");
+    let mut conn = client
+        .get_multiplexed_async_connection()
+        .await
+        .expect("a Redis connection");
+    redis::cmd("XADD")
+        .arg(stream)
+        .arg("*")
+        .arg("envelope")
+        .arg(raw)
+        .query_async(&mut conn)
+        .await
+        .expect("XADD a raw entry")
+}
+
 /// (1) A consumer group **balances** a stream, it does not de-duplicate it: a second consumer of
 /// the same group receives the same entry after claiming it, and both copies carry one envelope id.
 #[tokio::test]
@@ -58,7 +77,8 @@ async fn two_consumers_of_one_group_carry_the_same_envelope() {
     let first = bus
         .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
         .await
-        .expect("XREADGROUP");
+        .expect("XREADGROUP")
+        .entries;
     assert_eq!(first.len(), 1, "the group's first read gets the entry");
     assert_eq!(first[0].0, entry);
     assert_eq!(first[0].1.id, sent.id);
@@ -68,7 +88,8 @@ async fn two_consumers_of_one_group_carry_the_same_envelope() {
     let fresh = bus
         .read_group(&stream, GROUP_PROCESS, "process-b", 10, None)
         .await
-        .expect("XREADGROUP");
+        .expect("XREADGROUP")
+        .entries;
     assert!(
         fresh.is_empty(),
         "a group splits work between consumers; it does not fan out"
@@ -78,7 +99,8 @@ async fn two_consumers_of_one_group_carry_the_same_envelope() {
     let claimed = bus
         .autoclaim(&stream, GROUP_PROCESS, "process-b", 0, 10)
         .await
-        .expect("XAUTOCLAIM");
+        .expect("XAUTOCLAIM")
+        .entries;
     assert_eq!(claimed.len(), 1, "an idle pending entry is claimable");
     assert_eq!(claimed[0].0, entry, "the stream entry id is the same one");
     assert_eq!(claimed[0].1.id, sent.id, "and so is the envelope id");
@@ -94,7 +116,8 @@ async fn an_unacked_entry_is_reclaimed_and_only_an_ack_clears_it() {
     let read = bus
         .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
         .await
-        .expect("XREADGROUP");
+        .expect("XREADGROUP")
+        .entries;
     assert_eq!(read.len(), 1);
     assert_eq!(
         bus.deliveries(&stream, GROUP_PROCESS, &entry)
@@ -107,7 +130,8 @@ async fn an_unacked_entry_is_reclaimed_and_only_an_ack_clears_it() {
     let claimed = bus
         .autoclaim(&stream, GROUP_PROCESS, "process-b", 0, 10)
         .await
-        .expect("XAUTOCLAIM");
+        .expect("XAUTOCLAIM")
+        .entries;
     assert_eq!(claimed.len(), 1, "min_idle 0 claims the pending entry");
     assert_eq!(claimed[0].1.id, sent.id);
     assert_eq!(
@@ -148,14 +172,16 @@ async fn five_deliveries_dead_letter_the_envelope_and_its_reason() {
     let first = bus
         .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
         .await
-        .expect("XREADGROUP");
+        .expect("XREADGROUP")
+        .entries;
     assert_eq!(first.len(), 1);
     // The first delivery came from the read; each reclaim is one more.
     for _ in 1..MAX_DELIVERIES {
         let claimed = bus
             .autoclaim(&stream, GROUP_PROCESS, "process-a", 0, 10)
             .await
-            .expect("XAUTOCLAIM");
+            .expect("XAUTOCLAIM")
+            .entries;
         assert_eq!(claimed.len(), 1);
     }
     assert_eq!(
@@ -236,7 +262,8 @@ async fn a_large_job_round_trips_intact() {
     let read = bus
         .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
         .await
-        .expect("XREADGROUP");
+        .expect("XREADGROUP")
+        .entries;
     assert_eq!(read.len(), 1);
     assert_eq!(read[0].0, entry);
     assert_eq!(read[0].1, sent, "the job document round-trips unchanged");
@@ -430,7 +457,8 @@ async fn a_flushall_replays_from_postgres_without_a_double_outcome() {
     let delivered = bus
         .read_group(&stream, GROUP_PROCESS, "replay-a", 10, None)
         .await
-        .expect("XREADGROUP");
+        .expect("XREADGROUP")
+        .entries;
     assert_eq!(delivered.len(), 1, "one nudge for the first step");
     assert_eq!(
         delivered[0]
@@ -515,4 +543,159 @@ async fn a_flushall_replays_from_postgres_without_a_double_outcome() {
         successes_after, successes,
         "a re-delivered step is the executor's replay, not a second effect"
     );
+}
+
+/// (5) A poison entry keeps its evidence: an entry whose `envelope` is not JSON is reported with
+/// its raw field, dead-lettered as `{reason, source_stream, entry_id, raw}`, and acked only after
+/// the dead letter exists.
+#[tokio::test]
+async fn an_undecodable_entry_is_dead_lettered_with_raw_payload() {
+    let (bus, _tenant, stream) = fixture().await;
+    let poison_raw = "{\"id\": \"not-json\"";
+    let entry = publish_raw(&stream, poison_raw).await;
+
+    let batch = bus
+        .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
+        .await
+        .expect("XREADGROUP");
+    assert!(
+        batch.entries.is_empty(),
+        "the batch holds no decodable entry"
+    );
+    assert_eq!(
+        batch.poison.len(),
+        1,
+        "the poison entry is reported, not skipped silently"
+    );
+    let poison = &batch.poison[0];
+    assert_eq!(poison.entry_id, entry, "the entry id is kept");
+    assert_eq!(
+        poison.raw.as_deref(),
+        Some(poison_raw),
+        "the raw field is kept byte for byte"
+    );
+    assert!(
+        !poison.reason.is_empty(),
+        "the reason names the decode failure"
+    );
+
+    // The worker's order: the dead letter first, the ack second.
+    assert_eq!(
+        bus.deliveries(&stream, GROUP_PROCESS, &entry)
+            .await
+            .expect("XPENDING"),
+        1,
+        "the entry is still pending before its evidence is written"
+    );
+    let dead_id = bus
+        .dead_letter_raw(
+            &stream,
+            &poison.entry_id,
+            poison.raw.as_deref().unwrap_or_default(),
+            &poison.reason,
+        )
+        .await
+        .expect("XADD bus:dead");
+    bus.ack(&stream, GROUP_PROCESS, &entry)
+        .await
+        .expect("XACK after dead-lettering");
+
+    let fields = bus
+        .read_entry(DEAD_STREAM, &dead_id)
+        .await
+        .expect("XRANGE bus:dead");
+    assert_eq!(
+        fields.get("reason").map(String::as_str),
+        Some(poison.reason.as_str()),
+        "bus:dead carries the reason"
+    );
+    assert_eq!(
+        fields.get("source_stream").map(String::as_str),
+        Some(stream.as_str()),
+        "bus:dead names the stream it came from"
+    );
+    assert_eq!(
+        fields.get("entry_id").map(String::as_str),
+        Some(entry.as_str()),
+        "bus:dead names the source entry"
+    );
+    assert_eq!(
+        fields.get("raw").map(String::as_str),
+        Some(poison_raw),
+        "bus:dead keeps the exact bytes that poisoned the handler"
+    );
+    assert_eq!(
+        bus.deliveries(&stream, GROUP_PROCESS, &entry)
+            .await
+            .expect("XPENDING"),
+        0,
+        "the source entry is acked after its evidence is durable"
+    );
+}
+
+/// (6) One poison entry does not hide the batch: both the read and the claim return the decodable
+/// entries beside the poison, so the consumer can still deliver the rest of the batch.
+#[tokio::test]
+async fn a_poison_entry_does_not_hide_the_batch() {
+    let (bus, tenant, stream) = fixture().await;
+    let first = envelope(tenant, None);
+    let second = envelope(tenant, None);
+    let first_entry = bus.publish(&stream, &first).await.expect("XADD first");
+    let poison_entry = publish_raw(&stream, "this is not an envelope").await;
+    let second_entry = bus.publish(&stream, &second).await.expect("XADD second");
+
+    let batch = bus
+        .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
+        .await
+        .expect("XREADGROUP");
+    assert_eq!(
+        batch.poison.len(),
+        1,
+        "the poison entry is set aside, not fatal to the read"
+    );
+    assert_eq!(
+        batch
+            .entries
+            .iter()
+            .map(|(entry, _)| entry.as_str())
+            .collect::<Vec<_>>(),
+        [first_entry.as_str(), second_entry.as_str()],
+        "both decodable entries survive the read, in stream order"
+    );
+    assert_eq!(batch.entries[0].1.id, first.id);
+    assert_eq!(batch.entries[1].1.id, second.id);
+    assert_eq!(batch.poison[0].entry_id, poison_entry);
+
+    // The claim path separates them the same way: the three entries are still pending, so an
+    // idle claim returns the same two plus the poison rather than failing on it.
+    let claimed = bus
+        .autoclaim(&stream, GROUP_PROCESS, "process-b", 0, 10)
+        .await
+        .expect("XAUTOCLAIM");
+    assert_eq!(
+        claimed.entries.len(),
+        2,
+        "the claim still yields both entries"
+    );
+    assert_eq!(claimed.poison.len(), 1, "and never aborts on the poison");
+
+    // Leave the stream clean: evidence first, then the acks.
+    let poison = &claimed.poison[0];
+    bus.dead_letter_raw(
+        &stream,
+        &poison.entry_id,
+        poison.raw.as_deref().unwrap_or_default(),
+        &poison.reason,
+    )
+    .await
+    .expect("XADD bus:dead");
+    bus.ack(&stream, GROUP_PROCESS, &poison_entry)
+        .await
+        .expect("XACK the poison");
+    bus.ack(&stream, GROUP_PROCESS, &first_entry)
+        .await
+        .expect("XACK the first");
+    bus.ack(&stream, GROUP_PROCESS, &second_entry)
+        .await
+        .expect("XACK the second");
 }

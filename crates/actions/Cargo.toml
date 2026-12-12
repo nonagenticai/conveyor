@@ -86,6 +86,9 @@ tempfile = "3.27.0"
 # The bus tests (`tests/bus_delivery.rs`) publish and consume through the real port against a real
 # Redis, so the transport is exercised rather than a mock of it.
 conveyor-bus = { path = "../bus" }
+# The poison-entry test must write an `envelope` field that is NOT a valid envelope, which the port
+# deliberately cannot publish; it drives the same real Redis with a bare `XADD`.
+redis = { workspace = true }
 # The integration tests start a real HTTP server, so they need the composition root's
 # router. A dev-dependency cycle (api → actions) is legal: the cycle is broken in the test
 # target, and it is the only way `cargo test -p conveyor-actions` can exercise HTTP and MCP.

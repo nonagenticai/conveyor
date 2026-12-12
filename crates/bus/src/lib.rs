@@ -20,7 +20,7 @@
 mod bus;
 mod envelope;
 
-pub use bus::{Bus, BusError};
+pub use bus::{Batch, Bus, BusError, Poison};
 pub use envelope::Envelope;
 
 /// The consumer group that executes process steps.
