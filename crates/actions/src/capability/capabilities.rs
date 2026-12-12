@@ -1,22 +1,36 @@
 #![forbid(unsafe_code)]
-//! `capabilities.list` · `.get` · `.bind_knowledge`.
+//! `capabilities.list` · `.get` · `.bind_knowledge` · `.design` · `.publish`.
 //!
 //! Reads never widen what a caller may see: every query is tenant-scoped by the store and RLS is
 //! forced on all five capability tables, so another tenant's row is a `404`, not a hidden hit.
+//!
+//! `design` and `publish` carry §10.4's names (#2331): the design writes the same draft
+//! `procedures.ingest_sop` writes, and the publish is the §5.6 release — a derived capability's
+//! source must be approved and the release carries an approved human approval naming the row
+//! (the `processes.publish` gate, waivable by the tenant's `approval_policy`).
 
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use conveyor_store as store;
 
 use crate::board::events::{KNOWLEDGE_BOUND, RawEvent, append_raw_event};
 use crate::capability::{
-    BindKnowledgeIn, CapabilityDetailOut, CapabilityGetIn, CapabilityListIn, CapabilityOut,
-    KnowledgeOut, capability_out, decode_key_cursor, invalid, key_cursor, knowledge_out,
-    parse_min_score, parse_status, store_error,
+    BindKnowledgeIn, CapabilityDesignIn, CapabilityDetailOut, CapabilityGetIn, CapabilityListIn,
+    CapabilityOut, CapabilityPublishIn, KnowledgeOut, capability_out, decode_key_cursor, invalid,
+    key_cursor, knowledge_out, parse_min_score, parse_status, store_error,
 };
+use crate::control::{etag_of, require_precondition_with};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 use crate::views::Page;
+
+/// The event a successful publish appends.
+const CAPABILITY_PUBLISHED: &str = "capability.published";
+
+/// The gate name the publication approval carries — the action's own name, the same convention
+/// `processes.publish` uses for its derived-artefact gate.
+const CAPABILITY_PUBLISH_GATE: &str = "capabilities.publish";
 
 /// One page of capabilities, ordered by code.
 #[crate::action(
@@ -178,4 +192,177 @@ async fn capabilities_bind_knowledge(
     .await?;
 
     Ok(HandlerOutput::ok(out))
+}
+
+// ── the §10.4 named capability verbs (#2331) ────────────────────────────────────────────────
+
+/// `capabilities.design` — draft one capability through the one create path
+/// (`store::capability::create_capability_tx`, the same function `procedures.ingest_sop` uses
+/// for the capability it derives). A duplicate code is the store's typed `409`.
+#[crate::action(
+    name = "capabilities.design",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn capabilities_design(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CapabilityDesignIn,
+) -> Result<HandlerOutput<CapabilityOut>, ActionError> {
+    let action = "capabilities.design";
+    let record = store::capability::create_capability_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::capability::NewCapability {
+            code: input.code.trim().to_owned(),
+            label: input.label.trim().to_owned(),
+            description: input.description.unwrap_or_default(),
+            status: "draft".to_owned(),
+            meta: input.meta.unwrap_or_else(|| serde_json::json!({})),
+        },
+    )
+    .await
+    .map_err(|error| store_error(error, action, "capability"))?;
+    Ok(HandlerOutput::created(capability_out(&record)).with_etag(etag_of(record.version)))
+}
+
+/// T16's rule, for a capability derived from an archived source: the source must be a person's
+/// approved artefact before the derived capability can publish. Checked before the approval gate
+/// and regardless of the tenant's policy — a waiver lets a tenant skip the publication approval,
+/// never the review of an untrusted document.
+async fn require_capability_source_reviewed_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    capability: &store::capability::CapabilityRecord,
+) -> Result<(), ActionError> {
+    let Some(source_id) = capability
+        .meta
+        .get("source_asset_id")
+        .and_then(serde_json::Value::as_str)
+    else {
+        return Ok(());
+    };
+    let source = Uuid::parse_str(source_id).map_err(|_| {
+        ActionError::new(
+            422,
+            "source.missing",
+            format!("the capability names source {source_id:?}, which is not an asset id"),
+        )
+    })?;
+    let asset = store::governance::get_asset_tx(&mut *tx, tenant, source)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the derived capability's source");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "source.missing",
+                format!("the capability was derived from source {source}, which no longer exists"),
+            )
+        })?;
+    if asset.status != conveyor_domain::AssetStatus::Approved {
+        return Err(ActionError::new(
+            422,
+            "source.unapproved",
+            format!(
+                "the source {source} is {:?}; a human must review it before the derived capability can publish",
+                asset.status
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// `capabilities.publish` — freeze one draft to `active`: §5.6's release.
+///
+/// Publication is a person's act: the action requires an approved human approval whose gate is
+/// `capabilities.publish` and whose target is this capability (the `processes.publish` pattern;
+/// a tenant `approval_policy` row may waive it), and a capability derived from an archived
+/// source additionally requires that source to be approved. A stale version writes nothing, and
+/// a repeated publish returns the same active row.
+#[crate::action(
+    name = "capabilities.publish",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn capabilities_publish(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CapabilityPublishIn,
+) -> Result<HandlerOutput<CapabilityOut>, ActionError> {
+    let action = "capabilities.publish";
+    let current = store::capability::get_capability_tx(&mut *tx, ctx.tenant, input.capability_id)
+        .await
+        .map_err(|error| store_error(error, action, "capability"))?
+        .ok_or_else(|| ActionError::resource_not_found("capability"))?;
+    if current.status == "active" {
+        return Ok(HandlerOutput::ok(capability_out(&current)).with_etag(etag_of(current.version)));
+    }
+    if current.status != "draft" {
+        return Err(ActionError::new(
+            409,
+            "capability.not_draft",
+            format!("the capability is {}, not a draft", current.status),
+        ));
+    }
+
+    require_capability_source_reviewed_tx(&mut *tx, ctx.tenant, &current).await?;
+    crate::control::approvals::require_human_gate_tx(
+        &mut *tx,
+        &ctx,
+        CAPABILITY_PUBLISH_GATE,
+        current.id,
+    )
+    .await?;
+
+    let expected = require_precondition_with(
+        &ctx,
+        action,
+        serde_json::json!({ "version": current.version }),
+    )?;
+    let record = store::capability::publish_capability_tx(
+        &mut *tx,
+        ctx.tenant,
+        current.id,
+        i64::try_from(expected.get()).unwrap_or(i64::MAX),
+    )
+    .await
+    .map_err(|error| store_error(error, action, "capability"))?;
+
+    let out = capability_out(&record);
+    append_raw_event(
+        &mut *tx,
+        &ctx,
+        &RawEvent {
+            topic: format!("capability:{}", record.id),
+            board_id: None,
+            aggregate_type: "capability",
+            aggregate_id: record.id,
+            event_type: CAPABILITY_PUBLISHED,
+            payload: serde_json::json!({
+                "capability_id": record.id,
+                "code": record.code,
+                "status": record.status,
+            }),
+            data: serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
+            prev_data: serde_json::Value::Null,
+        },
+    )
+    .await?;
+
+    Ok(HandlerOutput::ok(out).with_etag(etag_of(record.version)))
 }

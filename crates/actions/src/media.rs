@@ -1619,6 +1619,31 @@ async fn media_compile_video(
     enqueue_job(tx, &ctx, COMPILE_VIDEO, params, documents).await
 }
 
+/// `produce.render` — §10.4's name for the render primitive (#2331): the shot list compiled into
+/// one encoded video, over `media.compile_video`'s enqueue path.
+///
+/// The M5T tool-estate spec (§3, owner 2026-12-07) names the compile kind as the render
+/// primitive; the payload, the shot validation and the dedupe are the enqueue's. This action
+/// adds §10.4's name, never a second renderer or scheduler.
+#[crate::action(
+    name = "produce.render",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn produce_render(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CompileVideoIn,
+) -> Result<MediaJobOut, ActionError> {
+    media_compile_video(tx, ctx, input).await
+}
+
 /// Extract poster candidates from a video.
 #[crate::action(
     name = "media.thumbnail",

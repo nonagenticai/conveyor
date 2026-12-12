@@ -154,10 +154,17 @@ fn no_second_deck_renderer_exists() {
         .copied()
         .filter(|name| name.to_ascii_lowercase().contains("deck"))
         .collect();
+    // #2331: `produce.deck` is §10.4's alias for `decks.render` — it calls `decks_render`, same
+    // renderer (`crates/deck`), so this stays "no second renderer"; a new renderer still reds it.
     assert_eq!(
         deck_actions,
-        BTreeSet::from(["decks.animate", "decks.render", "media.generate_deck"]),
-        "the only deck entry points are `decks.render`, `decks.animate` and `media.generate_deck`"
+        BTreeSet::from([
+            "decks.animate",
+            "decks.render",
+            "media.generate_deck",
+            "produce.deck",
+        ]),
+        "the only deck entry points are `decks.render`, `decks.animate`, `media.generate_deck` and #2331's `produce.deck` alias"
     );
 
     // No committed phase binds a second renderer. `media.generate_deck` is the persisted entry
