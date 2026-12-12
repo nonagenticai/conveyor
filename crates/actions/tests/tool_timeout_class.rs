@@ -33,6 +33,7 @@ fn crm_manifest(class: Option<&str>) -> ToolkitManifest {
             verification: None,
             verify: None,
             timeout_class: class.map(str::to_owned),
+            scope_echo: None,
         }],
     }
 }

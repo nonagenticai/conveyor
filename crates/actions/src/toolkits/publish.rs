@@ -281,6 +281,13 @@ async fn insert_version(
             .ok()
             .filter(|value| !value.is_null())
             .unwrap_or_else(|| json!({}));
+        // The declared scope echo travels with the tool version as `{sent_field, echo_pointer,
+        // required}`, or JSON `null` when the tool declares none (P7, #2359). A tool that
+        // declares none is unchecked; the broker only ever judges a declaration it can see.
+        let scope_echo = serde_json::to_value(tool.scope_echo.as_ref())
+            .ok()
+            .filter(|value| !value.is_null())
+            .unwrap_or(Value::Null);
         store::tool::insert_tool(
             &mut *tx,
             ctx.tenant,
@@ -291,6 +298,7 @@ async fn insert_version(
                 input_schema: &schema,
                 output_schema: &output_schema,
                 verify: &verify,
+                scope_echo: &scope_echo,
                 effect: spec.effect.as_str(),
                 idempotency: tool.idempotency.as_deref().unwrap_or("optional"),
                 timeout_secs,
