@@ -25,7 +25,7 @@ use bevy::prelude::*;
 use crate::building::materials::Art;
 use crate::model::building::Building;
 use crate::model::collision::CollisionMap;
-use crate::model::simulation::{MAX_FRAME_DELTA, PhysicalArrival, Presses, STEP};
+use crate::model::simulation::{MAX_FRAME_DELTA, PhysicalArrival, Presses, STEP, WallClock};
 
 /// The loaded building, shared by the scene, the sheet and the state bridge.
 #[derive(Resource)]
@@ -203,9 +203,22 @@ impl Plugin for WorldPlugin {
             .init_resource::<input::InspectRequests>()
             .init_resource::<Presses>()
             .init_resource::<PhysicalArrival>()
+            // The floor's wall clock (#2147 G1970.P4.2): the simulated time accumulated across
+            // the fixed ticks, ticked by `scene::tick_wall_clock` and read by the colleagues'
+            // work cycles and the HUD's `hud.clock` line.
+            .init_resource::<WallClock>()
             .init_resource::<WorldPrompt>()
             .init_resource::<character::CharacterWalk>()
             .init_resource::<character::CharacterStatus>()
+            // The player's seat and the floor view's zone filter (#2147 G1970.P2.1/P2.2): the two
+            // machines the models carry, registered here so a system and the UI read one state.
+            .init_resource::<crate::model::seating::PlayerSeat>()
+            .init_resource::<crate::model::building::ZoneFilter>()
+            .init_resource::<crate::building::scene::PlayerSeatDrop>()
+            .init_resource::<crate::building::scene::SeatOffer>()
+            // The hover seam and the selection tile (#2147 G1970.P4.1): the pointer's target
+            // and the floor's gold tile, written by the scene's observers and systems.
+            .init_resource::<crate::building::scene::Hovered>()
             // Start the GLB loads and build the materials before furnishing the first floor.
             // The model scenes attach when their GLBs are ready.
             .add_systems(
@@ -220,7 +233,17 @@ impl Plugin for WorldPlugin {
             )
             .add_systems(
                 FixedUpdate,
-                (input::move_avatar, input::apply_presses, travel::tick_lift).chain(),
+                (
+                    input::move_avatar,
+                    input::apply_presses,
+                    travel::tick_lift,
+                    // The floor's clock ticks once per fixed step, and every colleague's work
+                    // cycle advances against it right after (#2147 G1970.P4.2). The full path:
+                    // bare `scene::` in this module resolves to `world::scene`, a different one.
+                    crate::building::scene::tick_wall_clock,
+                    crate::building::scene::advance_colleague_paces,
+                )
+                    .chain(),
             )
             .add_systems(
                 Update,
@@ -231,11 +254,20 @@ impl Plugin for WorldPlugin {
                     character::attach_players,
                     character::configure_picking,
                     // Seating runs before the animation drive so a colleague that sits this
-                    // frame is frozen in the same frame.
+                    // frame is frozen in the same frame. The player's seat runs next to it: the
+                    // colleague machine is clock-driven, this one is keyed, and they never share
+                    // a chair (#2147 G1970.P2.1).
                     crate::building::scene::update_seating,
+                    crate::building::scene::update_player_seat,
                     character::drive_avatar,
                     input::interact,
                     scene::apply_floor_change,
+                    crate::building::scene::apply_zone_filter,
+                    // The floor renders what the simulation writes: the gold tile follows the
+                    // Selection state, after the floor change that may have cleared it.
+                    crate::building::scene::apply_selection_highlight,
+                    input::sync_seat_controls,
+                    input::sync_zone_chips,
                     crate::building::scene::animate_lift,
                     camera::follow_camera,
                     sheet::sync_sheet,
@@ -243,6 +275,9 @@ impl Plugin for WorldPlugin {
                     // After the camera and the figures: a plate is placed at the projection of
                     // the transform this frame has already moved it to.
                     labels::nameplates,
+                    // The hover tooltip: a keyed line beside the cursor, fed by the pointer's
+                    // target (#2147 G1970.P4.1).
+                    crate::building::scene::hover_tooltip,
                 )
                     .chain(),
             )

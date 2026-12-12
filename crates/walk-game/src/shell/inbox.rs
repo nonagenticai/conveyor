@@ -839,10 +839,8 @@ fn approval_detail(
             format!("Proposed answer: {proposed}"),
         );
     }
-    if sending
-        || !runtime::granted("approvals.decide")
-        || !(item.allows("approve") || item.allows("reject"))
-    {
+    let decisions = item.offered_decisions();
+    if sending || !runtime::granted("approvals.decide") || decisions.is_empty() {
         return None;
     }
     let edit = field(
@@ -863,22 +861,20 @@ fn approval_detail(
         })
         .id();
     commands.entity(body).add_child(actions);
-    for (decision, key, label) in [
-        (
-            "approve",
-            "inbox.approve",
-            if item.requires_answer {
-                "Send answer"
-            } else {
-                "Approve"
-            },
-        ),
-        ("reject", "inbox.reject", "Reject"),
-    ] {
-        if !item.allows(decision) {
-            continue;
-        }
-        let button = action_button(commands, actions, tokens, key, label);
+    for decision in decisions {
+        let key = if decision == "approve" {
+            "inbox.approve".to_owned()
+        } else if decision == "reject" {
+            "inbox.reject".to_owned()
+        } else {
+            format!("inbox.decide.{decision}")
+        };
+        let label = if decision == "approve" && item.requires_answer {
+            "Send answer".to_owned()
+        } else {
+            decision_label(&decision)
+        };
+        let button = action_button(commands, actions, tokens, &key, &label);
         let (session, item) = (session.clone(), item.clone());
         commands
             .entity(button)
@@ -887,10 +883,26 @@ fn approval_detail(
                     submit(
                         session.clone(),
                         "approvals.decide",
-                        item.answer(decision, &edit.value().to_string()),
+                        item.answer(&decision, &edit.value().to_string()),
                     );
                 }
             });
     }
     Some(edit)
+}
+
+/// The label a decision button carries: approve and reject keep their standing words;
+/// any other decision the stage allows is its own word, capitalised (#2147).
+fn decision_label(decision: &str) -> String {
+    match decision {
+        "approve" => "Approve".to_owned(),
+        "reject" => "Reject".to_owned(),
+        other => {
+            let mut chars = other.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => String::new(),
+            }
+        }
+    }
 }

@@ -156,15 +156,19 @@ fn no_second_deck_renderer_exists() {
         .collect();
     // #2331: `produce.deck` is §10.4's alias for `decks.render` — it calls `decks_render`, same
     // renderer (`crates/deck`), so this stays "no second renderer"; a new renderer still reds it.
+    // #2346: `decks.slide_preview` calls `conveyor_deck::to_pngs`, the same renderer `decks.render`'s
+    // `png` archive uses; `decks.templates` renders nothing (a layout catalogue). Neither is a renderer.
     assert_eq!(
         deck_actions,
         BTreeSet::from([
             "decks.animate",
             "decks.render",
+            "decks.slide_preview",
+            "decks.templates",
             "media.generate_deck",
             "produce.deck",
         ]),
-        "the only deck entry points are `decks.render`, `decks.animate`, `media.generate_deck` and #2331's `produce.deck` alias"
+        "the only deck entry points are `decks.render`, `decks.animate`, `media.generate_deck`, #2331's `produce.deck` alias, and #2346's `decks.slide_preview` (→ `to_pngs`) and `decks.templates` (no renderer)"
     );
 
     // No committed phase binds a second renderer. `media.generate_deck` is the persisted entry
