@@ -36,3 +36,7 @@ pub mod qc;
 // #1725 S11: the model-backed redesign. Pure: the prompt, the answer shape and its validation;
 // the action in `conveyor-actions` owns the transport.
 pub mod redesign;
+
+// #2345: the Kokoro speech catalogue — the 54 live voice ids and their display facts. Pure data;
+// the action in `conveyor-actions` owns the registration and the wire schema.
+pub mod speech;

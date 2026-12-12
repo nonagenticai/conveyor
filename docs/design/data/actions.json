@@ -765,6 +765,7 @@
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "speech.voices",
     "stakeholders.create",
     "stakeholders.delete",
     "stakeholders.get",
