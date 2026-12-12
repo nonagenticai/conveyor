@@ -467,7 +467,7 @@ async fn a_refinement_rescores_wsjf_without_overwriting_the_prior_score() {
     let programme = create_programme(&running, "Refinement").await;
     let project = create_project(&running, "Refinement delivery", Some(&programme)).await;
     let cadence = create_cadence(&running, &programme, "refinement", None).await;
-    let (item, version) = create_deliverable(&running, &project, (3, 2, 1, 2)).await;
+    let (item, _) = create_deliverable(&running, &project, (3, 2, 1, 2)).await;
 
     let (status, body) = running
         .invoke(
@@ -485,6 +485,12 @@ async fn a_refinement_rescores_wsjf_without_overwriting_the_prior_score() {
     assert!(refined["prior_score"].is_null(), "{body}");
 
     // The inputs change; the next refinement recomputes and keeps the prior score recorded.
+    // The refinement appended to the item's audit, so its row version moved: re-read the If-Match.
+    let (status, body) = running
+        .invoke("wbs.get", TOKEN, json!({"id": item}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let version = output(&body)["version"].as_i64().expect("a version");
     let (status, body) = running
         .invoke(
             "wbs.update",
