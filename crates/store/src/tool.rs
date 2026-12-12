@@ -73,6 +73,9 @@ pub struct ResolvedTool {
     pub handler_action: String,
     /// The write verification declaration (§11.3); `{}` on a non-writing tool.
     pub verify: Value,
+    /// The declared scope echo `{sent_field, echo_pointer, required}` (P7, #2359), or `null` when
+    /// the tool declares none and the broker does not check the answer's scope.
+    pub scope_echo: Value,
     /// The registered source an authored/BYO tool dispatches to (T15), when it has one.
     pub source_id: Option<Uuid>,
     /// `{kind, method, path}` or `{kind, mcp_tool}` for a registered source; `{}` otherwise.
@@ -144,7 +147,8 @@ pub async fn step_belongs_to_run(
 
 const RESOLVED_COLUMNS: &str = "t.id AS tool_id, k.id AS toolkit_id, b.id AS binding_id, \
      k.key AS toolkit_key, k.toolkit_version, t.key AS tool_key, t.input_schema, t.effect, \
-     t.idempotency, t.timeout_secs, t.redact, t.handler_action, t.verify, t.source_id, \
+     t.idempotency, t.timeout_secs, t.redact, t.handler_action, t.verify, \
+     COALESCE(t.scope_echo, 'null'::jsonb) AS scope_echo, t.source_id, \
      t.destination, b.effect_ceiling, b.credential_alias, k.auth_adapter, \
      b.meta->>'namespace' AS namespace";
 
@@ -163,6 +167,7 @@ struct ResolvedRow {
     redact: Value,
     handler_action: String,
     verify: Value,
+    scope_echo: Value,
     source_id: Option<Uuid>,
     destination: Value,
     effect_ceiling: String,
@@ -187,6 +192,7 @@ impl From<ResolvedRow> for ResolvedTool {
             redact: row.redact,
             handler_action: row.handler_action,
             verify: row.verify,
+            scope_echo: row.scope_echo,
             source_id: row.source_id,
             destination: row.destination,
             effect_ceiling: row.effect_ceiling,
@@ -593,6 +599,9 @@ pub struct NewTool<'a> {
     pub output_schema: &'a Value,
     /// The write verification declaration (§11.3); `{}` on a non-writing tool.
     pub verify: &'a Value,
+    /// The declared scope echo `{sent_field, echo_pointer, required}` (P7, #2359), or JSON `null`
+    /// when the tool declares none.
+    pub scope_echo: &'a Value,
     /// The effect class copied from the action.
     pub effect: &'a str,
     /// `required | optional | forbidden`.
@@ -702,8 +711,8 @@ pub async fn insert_tool(
     let (id,): (Uuid,) = sqlx::query_as(
         "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, output_schema, effect,
                            idempotency, timeout_secs, timeout_class, redact, meta, handler_action,
-                           verify, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'published')
+                           verify, scope_echo, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'published')
          RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -719,6 +728,7 @@ pub async fn insert_tool(
     .bind(tool.meta)
     .bind(tool.handler_action)
     .bind(tool.verify)
+    .bind(tool.scope_echo)
     .fetch_one(conn)
     .await?;
     Ok(id)

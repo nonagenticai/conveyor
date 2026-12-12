@@ -151,6 +151,11 @@ pub struct ToolManifest {
     /// class hashes and publishes exactly as it did before the field existed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_class: Option<String>,
+    /// The scope the destination must echo back (P7, #2359). Absent on every tool that does not
+    /// declare one — such a tool is unchecked, so a manifest that never names an echo hashes and
+    /// publishes exactly as it did before the field existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_echo: Option<ScopeEchoManifest>,
 }
 
 /// The published `timeout_secs` ceiling (1..=1,200 s). It equals the broker's own limit
@@ -203,6 +208,22 @@ pub struct VerifyManifest {
     /// The tool key of a read-back tool in THIS toolkit (asynchronous writes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read_back: Option<String>,
+}
+
+/// The scope one tool sends and requires its destination to echo (P7, #2359).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScopeEchoManifest {
+    /// The tool input member carrying the scope (for example `leaf_ids`).
+    pub sent_field: String,
+    /// Where the destination echoes it: a JSON pointer (`/leaf_ids`) or a dotted path
+    /// (`result.leaf_ids`). The broker resolves it against the destination document, inside the
+    /// invocation envelope's `output` member.
+    pub echo_pointer: String,
+    /// Whether a *missing* echo is refused. A present-but-different echo is always refused, so a
+    /// scoped read cannot silently drop or widen its scope. Defaults to `false`.
+    #[serde(default)]
+    pub required: bool,
 }
 
 /// Why a manifest cannot be published.
@@ -320,6 +341,13 @@ pub enum ManifestError {
         /// The rejected value.
         value: String,
     },
+    /// A scope echo declaration cannot be checked: it lacks the field to send or the pointer to
+    /// read (P7, #2359).
+    #[error("{tool:?} declares a scope_echo with an empty sent_field or echo_pointer")]
+    EmptyScopeEcho {
+        /// The tool.
+        tool: String,
+    },
     /// The idempotency rule is not one of the three the column accepts.
     #[error("{tool:?} has idempotency {value:?}, not required|optional|forbidden")]
     InvalidIdempotency {
@@ -412,6 +440,16 @@ pub fn validate(manifest: &ToolkitManifest) -> Result<(), ManifestError> {
             return Err(ManifestError::InvalidTimeoutClass {
                 tool: tool.key.clone(),
                 value: class.to_owned(),
+            });
+        }
+        // A scope echo the broker cannot resolve is refused at publish (P7, #2359): it names the
+        // input member to send and the pointer to read, and an empty half is a declaration that
+        // can never confirm anything.
+        if let Some(echo) = &tool.scope_echo
+            && (echo.sent_field.is_empty() || echo.echo_pointer.is_empty())
+        {
+            return Err(ManifestError::EmptyScopeEcho {
+                tool: tool.key.clone(),
             });
         }
         let spec = crate::registry::registry()
@@ -607,6 +645,13 @@ pub fn content_hash(manifest: &ToolkitManifest) -> String {
             hasher.update(class.as_bytes());
             hasher.update([0u8]);
         }
+        // Only a declared echo is content: a tool that never carried one hashes exactly as it did
+        // before the field existed, so the first publish after the upgrade bumps only the tools
+        // whose scope declaration changed (P7, #2359).
+        if let Some(echo) = &tool.scope_echo {
+            hasher.update(serde_json::to_vec(echo).unwrap_or_default());
+            hasher.update([0u8]);
+        }
         hasher.update(tool.idempotency.as_deref().unwrap_or("").as_bytes());
         hasher.update([0u8]);
         let redact = serde_json::to_vec(&tool.redact).unwrap_or_default();
@@ -677,6 +722,7 @@ mod tests {
                 verification: None,
                 verify,
                 timeout_class: None,
+                scope_echo: None,
             }],
         }
     }
@@ -734,6 +780,7 @@ mod tests {
                     verification: None,
                     verify: None,
                     timeout_class: None,
+                    scope_echo: None,
                 },
                 ToolManifest {
                     key: "jobs_get".to_owned(),
@@ -743,6 +790,7 @@ mod tests {
                     verification: None,
                     verify: None,
                     timeout_class: None,
+                    scope_echo: None,
                 },
             ],
             ..coding_manifest(None)

@@ -261,6 +261,55 @@ fn write_verification_failure(tool: &store::tool::ResolvedTool, body: &Value) ->
     None
 }
 
+/// The declared scope echo a 2xx answer failed (P7, #2359).
+///
+/// A tool that declares `scope_echo` sends a scope (`sent_field`) and requires its destination to
+/// return the same value at `echo_pointer`. A different echo — or, when `required`, a missing one —
+/// means the destination answered for a different or wider scope than it was asked for. The check
+/// is pure and runs on the destination document **before** redaction, because a redacted field
+/// could erase the echo the declaration exists to confirm.
+fn scope_echo_failure(input: &Value, body: &Value, decl: &Value) -> Option<String> {
+    // Undeclared tools are unchecked: the declaration is opt-in, not a runtime exemption.
+    if decl.is_null() {
+        return None;
+    }
+    let sent_field = decl.get("sent_field").and_then(Value::as_str)?;
+    let echo_pointer = decl.get("echo_pointer").and_then(Value::as_str)?;
+    let required = decl
+        .get("required")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let sent = input.get(sent_field);
+    let document = body.get("output").unwrap_or(body);
+    let echoed = echo_at(document, echo_pointer);
+    match (sent, echoed) {
+        (_, None) if !required => None,
+        (_, None) => Some(format!(
+            "the destination did not echo `{sent_field}` at `{echo_pointer}`"
+        )),
+        (None, Some(_)) => Some(format!(
+            "the tool input carried no `{sent_field}` scope to confirm"
+        )),
+        (Some(sent), Some(echoed)) if sent == echoed => None,
+        (Some(sent), Some(echoed)) => Some(format!(
+            "the destination echoed `{sent_field}` as {echoed}, not the sent {sent}"
+        )),
+    }
+}
+
+/// Resolve an echo declaration's pointer: a JSON pointer (`/a/b`) or a dotted path (`a.b`).
+fn echo_at<'a>(document: &'a Value, pointer: &str) -> Option<&'a Value> {
+    if pointer.is_empty() {
+        Some(document)
+    } else if pointer.starts_with('/') {
+        document.pointer(pointer)
+    } else {
+        pointer
+            .split('.')
+            .try_fold(document, |node, key| node.get(key))
+    }
+}
+
 /// Resolve, check, validate, gate, call and ledger one tool call.
 pub(crate) async fn invoke_broker(
     pool: &PgPool,
@@ -710,21 +759,34 @@ async fn invoke_call(
 
     let outcome = match result {
         Ok(mut outcome) => {
-            redact_fields(&mut outcome.body, &redact);
-            let bytes = serde_json::to_vec(&outcome.body)
-                .map(|bytes| bytes.len())
-                .unwrap_or(0);
-            if bytes > MAX_RESPONSE_BYTES {
-                Err(ActionError::new(
-                    502,
-                    "tool_response_too_large",
-                    format!(
-                        "{} answered {bytes} bytes; the broker caps a tool result at {MAX_RESPONSE_BYTES}",
-                        call.tool
-                    ),
-                ))
-            } else {
-                Ok(outcome)
+            // P7 (#2359): a declared scope echo is judged on the destination's document BEFORE
+            // redaction — redaction could erase the very field the declaration confirms. A
+            // mismatch is a 422 the ordinary mapping below ledgers `check_failed`; an undeclared
+            // tool has `scope_echo = null` and runs no check.
+            match scope_echo_failure(&call.input, &outcome.body, &tool.scope_echo) {
+                Some(detail) => Err(ActionError::new(
+                    422,
+                    "scope_not_confirmed",
+                    format!("{}: {detail}", call.tool),
+                )),
+                None => {
+                    redact_fields(&mut outcome.body, &redact);
+                    let bytes = serde_json::to_vec(&outcome.body)
+                        .map(|bytes| bytes.len())
+                        .unwrap_or(0);
+                    if bytes > MAX_RESPONSE_BYTES {
+                        Err(ActionError::new(
+                            502,
+                            "tool_response_too_large",
+                            format!(
+                                "{} answered {bytes} bytes; the broker caps a tool result at {MAX_RESPONSE_BYTES}",
+                                call.tool
+                            ),
+                        ))
+                    } else {
+                        Ok(outcome)
+                    }
+                }
             }
         }
         Err(error) => Err(error),
