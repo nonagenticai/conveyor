@@ -677,6 +677,24 @@ impl ActionError {
         )
     }
 
+    /// `409` when the binding's sealed credential is quarantined after repeated refusals.
+    ///
+    /// The external-call engine answers this BEFORE any dispatch: a destination that refused the
+    /// alias twice inside [`store::credential_health::REFUSAL_WINDOW_SECS`] is not called again
+    /// until the quarantine window ends. The alias name is not a secret (it is the sealed value's
+    /// name); the credential itself is never echoed.
+    pub fn credential_rotation_required(alias: &str, until: &str) -> Self {
+        Self::new(
+            409,
+            "credential_rotation_required",
+            format!(
+                "the sealed credential {alias:?} is quarantined after repeated upstream refusals; \
+                 the call was not dispatched. Rotate or re-seal the credential, or retry after \
+                 {until}"
+            ),
+        )
+    }
+
     /// `503` when the per-action breaker is open.
     pub fn circuit_open(action: &str) -> Self {
         Self::new(
@@ -938,6 +956,15 @@ async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> O
 /// the service, so the engine accepts either shape and never guesses at a third. `produce.script`
 /// shares this unwrap, so the envelope keeps working on its own transport.
 pub(crate) fn bearer_from_secret(bytes: Vec<u8>) -> Option<String> {
+    bearer_and_source_from_secret(bytes).map(|(token, _source)| token)
+}
+
+/// The bearer a sealed secret carries, plus the envelope's `source` member when it has one.
+///
+/// `source` names the provenance a minted envelope records (`licences`); a raw BYO credential
+/// has none. The credential-health path reads it so ONLY a `licences`-sourced alias is re-mint
+/// eligible — the engine never mints an arbitrary credential (conveyor#2359 P8).
+pub(crate) fn bearer_and_source_from_secret(bytes: Vec<u8>) -> Option<(String, Option<String>)> {
     let text = String::from_utf8(bytes).ok()?;
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -949,14 +976,19 @@ pub(crate) fn bearer_from_secret(bytes: Vec<u8>) -> Option<String> {
         return serde_json::from_str::<Value>(trimmed)
             .ok()
             .and_then(|value| {
-                value
+                let token = value
                     .get("token")
                     .and_then(Value::as_str)
                     .map(str::to_owned)
-            })
-            .filter(|token| !token.trim().is_empty());
+                    .filter(|token| !token.trim().is_empty())?;
+                let source = value
+                    .get("source")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
+                Some((token, source))
+            });
     }
-    Some(text)
+    Some((text, None))
 }
 
 /// The marker naming why a licence-gated destination did not admit the tenant's credential.
@@ -2671,6 +2703,41 @@ async fn invoke_external(
         return Err(ActionError::circuit_open(call.name));
     }
 
+    // A credential alias the destination refused twice inside the window is quarantined: answer
+    // `409 credential_rotation_required` BEFORE any dispatch (conveyor#2359 P8). A failed health
+    // read fails OPEN — a quarantine-table outage must not brick every credentialed call — while
+    // a recorded quarantine is enforced.
+    if let Some(alias) = request.credential_alias.as_deref() {
+        match store::credential_health::quarantined_until(pool, ctx.tenant, alias).await {
+            Ok(Some(until)) => {
+                let elapsed = started.elapsed().as_millis() as i32;
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    ctx,
+                    &input_hash,
+                    request,
+                    "refused",
+                    "refused",
+                    elapsed,
+                    // No call was made, so there is no refusal to classify.
+                    None,
+                )
+                .await;
+                settle_claim(&claim_settled);
+                return Err(ActionError::credential_rotation_required(
+                    alias,
+                    &until.to_rfc3339(),
+                ));
+            }
+            Ok(None) => {}
+            Err(error) => {
+                tracing::warn!(%error, action = call.name, alias, "read the credential quarantine");
+            }
+        }
+    }
+
     let base = match tenant_service_url(pool, ctx.tenant, service).await {
         Some(url) => Some(url),
         None => service_url(service),
@@ -2718,6 +2785,10 @@ async fn invoke_external(
         candidates.push(name);
     }
     let mut bearer: Option<String> = None;
+    // The envelope provenance of the credential the ALIAS resolved to (conveyor#2359 P8). Only a
+    // `licences`-sourced alias is ever re-mint eligible; a fallback to another secret must not
+    // lend its provenance to the alias.
+    let mut alias_source: Option<String> = None;
     for name in candidates {
         let mut tx = store::begin_scoped(pool, ctx.tenant)
             .await
@@ -2726,7 +2797,10 @@ async fn invoke_external(
         let _ = tx.rollback().await;
         match opened {
             Ok(bytes) => {
-                if let Some(token) = bearer_from_secret(bytes) {
+                if let Some((token, source)) = bearer_and_source_from_secret(bytes) {
+                    if Some(name) == request.credential_alias.as_deref() {
+                        alias_source = source;
+                    }
                     bearer = Some(token);
                     break;
                 }
@@ -3061,6 +3135,37 @@ async fn invoke_external(
             upstream = %truncate(&detail),
             "the upstream refused the engine's credential"
         );
+        // Only a 401/403 refusal of a binding-supplied alias is counted (conveyor#2359 P8): the
+        // second refusal inside the window quarantines the alias. The envelope's provenance is
+        // recorded with it; only a `licences`-sourced alias becomes re-mint eligible.
+        if matches!(status.as_u16(), 401 | 403)
+            && let Some(alias) = request.credential_alias.as_deref()
+        {
+            match store::credential_health::record_refusal(
+                pool,
+                ctx.tenant,
+                alias,
+                alias_source.as_deref(),
+            )
+            .await
+            {
+                Ok(state) => {
+                    if let Some(until) = state.quarantined_until {
+                        tracing::warn!(
+                            action = call.name,
+                            alias,
+                            refusals = state.refusal_count,
+                            quarantined_until = %until,
+                            re_mint = state.re_mint,
+                            "quarantined the repeatedly refused credential"
+                        );
+                    }
+                }
+                Err(error) => {
+                    tracing::warn!(%error, action = call.name, alias, "record the credential refusal");
+                }
+            }
+        }
         // Never trip the breaker: the host is answering; the credential/config is what is wrong,
         // and an open breaker would keep refusing the call after the service is fixed.
         return failure(
@@ -3132,6 +3237,15 @@ async fn invoke_external(
         }
     };
     breaker_record_success(ctx.tenant, call.name);
+
+    // A successful call after the window clears the alias's refusals: the credential works again
+    // (re-sealed, rotated, or the destination recovered). Best effort — the call already
+    // succeeded, so a reset failure is logged, never turned into an action failure.
+    if let Some(alias) = request.credential_alias.as_deref()
+        && let Err(error) = store::credential_health::record_success(pool, ctx.tenant, alias).await
+    {
+        tracing::warn!(%error, action = call.name, alias, "reset the credential refusal count");
+    }
 
     // S09 §5.2: a declared artefact is written HERE, in the engine, not by a handler — the same rule
     // the ledger row follows one block below. The external call already happened, so the fact it

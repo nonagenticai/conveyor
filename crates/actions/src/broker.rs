@@ -799,6 +799,19 @@ async fn invoke_call(
         ),
     }
 
+    // A refused binding credential is an audited fact on the tool's own topic (conveyor#2359
+    // P8): the upstream refusal, or the pre-dispatch quarantine answer. The health counters
+    // themselves are recorded by the external-call engine.
+    if let Err(error) = &outcome
+        && tool.credential_alias.is_some()
+        && matches!(
+            error.code,
+            "action-upstream-unauthenticated" | "credential_rotation_required"
+        )
+    {
+        write_credential_refused(pool, ctx.tenant, &tool, &call, error).await;
+    }
+
     outcome
 }
 
@@ -1004,6 +1017,56 @@ async fn write_ledger(
         .map_err(|error| error.to_string())?;
     tx.commit().await.map_err(|error| error.to_string())?;
     Ok(call_id)
+}
+
+/// The event type a refused binding credential emits (conveyor#2359 P8).
+const TOOL_CREDENTIAL_REFUSED: &str = "tool.credential_refused";
+
+/// Append `tool.credential_refused` on the tool's topic when the destination refused the
+/// binding's sealed credential.
+///
+/// Best effort: the tool_call ledger row is already written, so a failed event is logged and
+/// never changes the caller's outcome. The event's topic is the tool version, like
+/// `tool.called`, so one tool's credential health is followable from its own topic.
+async fn write_credential_refused(
+    pool: &PgPool,
+    tenant: conveyor_domain::TenantId,
+    tool: &store::tool::ResolvedTool,
+    call: &ToolCallIn,
+    error: &ActionError,
+) {
+    let Some(alias) = tool.credential_alias.as_deref() else {
+        return;
+    };
+    let mut tx = match store::begin_scoped(pool, tenant).await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::error!(%error, "broker: scope the credential_refused event");
+            return;
+        }
+    };
+    let event = store::NewEvent {
+        topic: format!("tool:{}", tool.tool_id),
+        event_type: TOOL_CREDENTIAL_REFUSED.to_owned(),
+        aggregate_type: "tool".to_owned(),
+        aggregate_id: tool.tool_id,
+        payload: serde_json::json!({
+            "tool": call.tool,
+            // The alias is the sealed value's NAME, never its plaintext.
+            "credential_alias": alias,
+            "code": error.code,
+            "http_status": error.status,
+        }),
+        correlation_id: None,
+        causation_id: None,
+    };
+    if let Err(error) = store::outbox::append(&mut tx, tenant, &event).await {
+        tracing::error!(%error, "broker: append the credential_refused event");
+        return;
+    }
+    if let Err(error) = tx.commit().await {
+        tracing::error!(%error, "broker: commit the credential_refused event");
+    }
 }
 
 /// Replace every declared field's value with a marker, at any depth.
