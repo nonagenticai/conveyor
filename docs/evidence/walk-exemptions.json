@@ -1297,6 +1297,20 @@
    "expires": "2027-03-11"
   },
   {
+   "surface": "decks.slide_preview",
+   "disposition": "exempt",
+   "reason": "agent-facing: renders one slide of a typed deck to a PNG for a caller's preview (#2346); no walk route or UI wires it yet",
+   "signer": "conveyor#2346 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "decks.templates",
+   "disposition": "exempt",
+   "reason": "agent-facing: the authoritative deck layout catalogue read (#2346); consumed by API/MCP callers, no walk route or UI",
+   "signer": "conveyor#2346 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
    "surface": "produce.asset",
    "disposition": "exempt",
    "reason": "server-side: \u00a710.4's name over the asset-search transport (media_discovery.search POST /api/search; M5T's owner split of the assets phase, #2331); the walk hosts no production asset-search surface",
