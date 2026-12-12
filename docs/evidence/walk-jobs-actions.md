@@ -32,13 +32,13 @@ own row.
 
 ## Verification
 
-Head measured: `359d1110ba`. Run [48962334964](https://github.com/nonagenticai/conveyor/actions/runs/48962334964)
+Head measured: `b8ab210f44`. Run [48969243570](https://github.com/nonagenticai/conveyor/actions/runs/48969243570)
 (`bevy.yml`, `e2e_profile=full`, `e2e_project=interaction`, `e2e_grep=@verify=(JOBS|DEMO|GATE|TENANT)`):
-jobs **native success · wasm success · e2e success** — 20 passed (59.7 min).
+jobs **native success · wasm success · e2e success** — 20 passed (58.8 min).
 
 | Scenario | Result |
 |---|---|
-| JOBS.1 | PASS — the native test `destinations::screens::tests::the_jobs_actions_parse_in_order` in the native job; the coverage instrument reports 0 gaps |
+| JOBS.1 | PASS — the tagged integration test `crates/walk-game/tests/jobs_actions.rs` in the native job; the coverage instrument reports 0 gaps |
 | JOBS.2 | PASS 2.2 min — the granted action draws; the ungranted screen action and the ungranted row action (`runs.create`) draw none and issue no request |
 | JOBS.3 | PASS 6.2 min — the form describes and the invocation carries the catalogue row's `job_id` |
 | JOBS.4 | PASS 5.0 min — each binding row draws Start run; the second row's invocation carries `binding-b` |
@@ -53,6 +53,11 @@ Non-compiling local gates: `cargo fmt --all -- --check` 0 · `cargo metadata --l
 
 ## Defects the loop caught before the PR
 
+0. The final audit returned NO on the grant gate: row actions were never filtered by the manifest,
+   so an ungranted Start run drew a button whose click no-oped; the fix filters the cells exactly
+   as the screen actions are filtered (JOBS.2 now asserts it). The same review caught the form's
+   missing close control, the table header not reserving the action column, and `spawn_actions`
+   not running when only a row-opened form existed.
 1. `ActionSpec` already existed for board actions — the schema reuses it (no duplicate type).
 2. `shell/lab.rs`'s `TableSpec` literal missed the two new fields (wasm E0063).
 3. A clippy `question_mark` suggest in the prefill resolver.
