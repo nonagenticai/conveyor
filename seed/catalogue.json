@@ -5398,7 +5398,8 @@
           "extract_frames",
           "ocr",
           "vision_verification",
-          "report"
+          "report",
+          "store"
         ],
         "card_types": [],
         "matrix": {}
@@ -5624,7 +5625,10 @@
         "phases": [
           "capture",
           "analyse",
-          "report"
+          "slide_plan",
+          "slides",
+          "report",
+          "store"
         ],
         "card_types": [],
         "matrix": {}
