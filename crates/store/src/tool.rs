@@ -597,8 +597,11 @@ pub struct NewTool<'a> {
     pub effect: &'a str,
     /// `required | optional | forbidden`.
     pub idempotency: &'a str,
-    /// 1..=300.
+    /// 1..=1200.
     pub timeout_secs: i32,
+    /// The declared timeout class (`fast | standard | slow`), or `None` when the manifest declared
+    /// none and `timeout_secs` came from the action's own budget (P5, #2359).
+    pub timeout_class: Option<&'a str>,
     /// The result fields the broker redacts.
     pub redact: &'a Value,
     /// The verification declaration, or an empty object.
@@ -698,8 +701,9 @@ pub async fn insert_tool(
 ) -> Result<Uuid, ToolStoreError> {
     let (id,): (Uuid,) = sqlx::query_as(
         "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, output_schema, effect,
-                           idempotency, timeout_secs, redact, meta, handler_action, verify, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'published')
+                           idempotency, timeout_secs, timeout_class, redact, meta, handler_action,
+                           verify, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'published')
          RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -710,6 +714,7 @@ pub async fn insert_tool(
     .bind(tool.effect)
     .bind(tool.idempotency)
     .bind(tool.timeout_secs)
+    .bind(tool.timeout_class)
     .bind(tool.redact)
     .bind(tool.meta)
     .bind(tool.handler_action)

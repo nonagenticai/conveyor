@@ -741,6 +741,15 @@ mod tests {
                 // a new `toolkit_version`, never an edit (0172_toolkit_publication_immutable.sql;
                 // renumbered above the same 0169-0171 set).
                 (172, "toolkit publication immutable".to_owned()),
+                // conveyor#2359 P4: the per-step fail-closed gate's `run_step_gate` verdict table
+                // (0173_run_step_gate.sql).
+                (173, "run step gate".to_owned()),
+                // conveyor#2359 P5: a tool declares a timeout class resolved into the existing
+                // `timeout_secs` column at publish (0174_tool_timeout_class.sql).
+                (174, "tool timeout class".to_owned()),
+                // conveyor#2359 P8: a repeatedly refused credential alias is quarantined
+                // (0176_tool_credential_health.sql).
+                (176, "tool credential health".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
