@@ -311,6 +311,9 @@ jobs:
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 
+      - name: checks-merge timeout covers a cold build
+        run: bash scripts/ci/tests/checks_merge_timeout.sh
+
       # The closure record's own controls are source, so CI runs them: the carrier ledger and
       # the frozen reopen-debt list (#2088), T13's unit ledger (TOOL.6), the duplicate-group claim
       # record (T9) and the T9 live-proof judges with their committed receipts (T9).
