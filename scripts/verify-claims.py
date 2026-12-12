@@ -2636,12 +2636,14 @@ def category_sample_verdict(observations: list[dict]) -> tuple[str, str, dict]:
     skeletons = sum(1 for item in observations if item.get("skeleton"))
     no_provenance = sum(1 for item in observations if not item.get("author"))
     false_sample = sum(1 for item in observations if item.get("verdict") == "FALSE")
+    not_proven = sum(1 for item in observations if item.get("verdict") != "PROVEN")
     detail = {
         "sample": len(observations),
         "served": served,
         "skeletons": skeletons,
         "unprovenance": no_provenance,
         "false_sample": false_sample,
+        "not_proven": not_proven,
     }
     if not observations:
         return "UNPROVEN", "no published output to sample in this category", detail
@@ -2649,6 +2651,14 @@ def category_sample_verdict(observations: list[dict]) -> tuple[str, str, dict]:
         return (
             "UNPROVEN",
             f"{false_sample} sampled page(s) are FALSE: a test identity authors the output",
+            detail,
+        )
+    if not_proven:
+        # A category never outranks its own sample: if the ledger records no proof for a
+        # sampled page, the category is not proved either (#2408 P3; PR audit, second finding).
+        return (
+            "UNPROVEN",
+            f"{not_proven} of {len(observations)} sampled page(s) are not PROVEN in the ledger",
             detail,
         )
     if served < len(observations):
@@ -3349,7 +3359,7 @@ def self_test() -> None:
     # A category claim is executed from its sample, never asserted.
     assert category_sample_verdict([])[0] == "UNPROVEN"
     assert category_sample_verdict(
-        [{"status": 200, "author": "georgiedekker", "skeleton": False}]
+        [{"status": 200, "author": "georgiedekker", "skeleton": False, "verdict": "PROVEN"}]
     )[0] == "PROVEN"
     assert category_sample_verdict(
         [{"status": 404, "author": "x", "skeleton": False}]
@@ -3360,10 +3370,14 @@ def self_test() -> None:
     assert category_sample_verdict(
         [{"status": 200, "author": None, "skeleton": False}]
     )[0] == "UNPROVEN"
-    # A category is never PROVEN over a sample its own ledger marks undelivered.
+    # A category is never PROVEN over a sample its own ledger marks undelivered: neither a
+    # FALSE page nor an UNPROVEN one.
     assert category_sample_verdict(
         [{"status": 200, "author": "conveyor-e2e", "skeleton": False, "verdict": "FALSE"}]
     )[1].find("FALSE") != -1
+    assert category_sample_verdict(
+        [{"status": 200, "author": "georgiedekker", "skeleton": False, "verdict": "UNPROVEN"}]
+    )[0] == "UNPROVEN"
     # The sample is stratified across the category, not the first three rows.
     spread = [{"id": f"o{index}"} for index in range(9)]
     assert stratified_sample(spread, 3) == [spread[0], spread[3], spread[6]]
