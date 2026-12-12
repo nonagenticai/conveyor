@@ -330,6 +330,14 @@ pub async fn dev(pool: &PgPool) -> Result<(), SeedError> {
     // dev-a carries them, dev-b stays empty.
     measure_improve(pool).await?;
 
+    // The kata tenant owns the improvement loop's rows (D45), and its end-to-end proof opens a
+    // kata against the shipped benchmark suite and the production vocabulary. CI runs
+    // `migrate --seed --tenant kata` for that; seeding it here makes a plain `--dev-seed`
+    // self-sufficient (both calls are idempotent), so a local harness and CI start from the same
+    // rows. dev-b stays empty, as for every other fixture.
+    seed_catalogue(pool, Some("kata")).await?;
+    crate::seed_benchmark::seed_benchmark(pool, Some("kata")).await?;
+
     // The catalogue gap S05 closes for development: without a `project_type` row every
     // `may_move` denies, and without a `board_template` row `projects.create` has no lanes to
     // create. S07 owns the FULL catalogue seed; this is the worked row plus one template.

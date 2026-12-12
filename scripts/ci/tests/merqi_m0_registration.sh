@@ -43,6 +43,8 @@ run merqi-m0-pack "the pack files exist with programme headers" bash -c '
     docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md \
     docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md \
     docs/plans/merqi/M5T/tool-estate-spec.md \
+    docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md \
+    docs/plans/merqi/M5V/video-editor-design.md \
     docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md \
     docs/plans/merqi/M0/briefs/M7-cutover-decommission.md; do
     test -f "$f" || exit 1
@@ -69,6 +71,7 @@ run merqi-m0-doctrine "the standards and evidence rules are written down" bash -
   test -f docs/plans/merqi/M0/decisions/D8-three-content-projects.md &&
   test -f docs/plans/merqi/M0/decisions/D9-autonomous-content-and-budget.md &&
   test -f docs/plans/merqi/M0/decisions/D10-m5t-content-tool-estate.md &&
+  test -f docs/plans/merqi/M0/decisions/D11-video-editing-studio.md &&
   test -f docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
   test -f docs/plans/merqi/M0/owner-vision-coverage.md &&
   test -f docs/plans/merqi/M0/autonomy-governance-coverage.md &&
@@ -79,10 +82,11 @@ run merqi-m0-doctrine "the standards and evidence rules are written down" bash -
   grep -q "D8 — Three content projects: decided 2026-12-04" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
   grep -q "D9 — Autonomous content and the per-programme budget: decided 2026-12-04" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
   grep -q "D10 — M5T content tool estate: decided 2026-12-06" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
+  grep -q "D11" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
   grep -q "decided 2026-12-04" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
   grep -q "Fresh-agent validation" docs/plans/merqi/M0/decisions/D6-design-first-delivery.md &&
   grep -q "read-only inputs" docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md &&
-  for m in M1 M2 M3 M4 M5A M5B M5C M5T M6 M7; do
+  for m in M1 M2 M3 M4 M5A M5B M5C M5T M5V M6 M7; do
     grep -q "^### $m " docs/plans/merqi/M0/session-playbook.md || exit 1
   done
 '
@@ -94,7 +98,7 @@ run merqi-m0-produce-evidence "the w2v produce state is recorded as measured" ba
   grep -q "produce.still" docs/plans/merqi/M0/as-is-evidence-register.md
 '
 
-run merqi-m0-seed-row "the M0 and M5T proposal rows carry plan, track, tranche and their units" python3 -c '
+run merqi-m0-seed-row "the M0, M5T and M5V proposal rows carry plan, track, tranche and their units" python3 -c '
 import json
 d = json.load(open("seed/programme.json"))
 rows = [p for p in d["projects"] if p["key"] == "M0"]
@@ -119,7 +123,19 @@ assert m5t_meta["measured_status"] == "proposed"
 assert m5t_meta["issues"] == [1725]
 assert m5t_meta["depends_on"] == ["M0"]
 assert m5t_row["programme_stage"] == "delivery"
-assert not [p for p in d["projects"] if p["key"].startswith("M") and p["key"] not in ("M0", "M5T")]
+m5v = [p for p in d["projects"] if p["key"] == "M5V"]
+assert len(m5v) == 1, m5v
+m5v_row = m5v[0]
+m5v_meta = m5v_row["meta"]
+assert m5v_row["status"] == "active"
+assert m5v_meta["track"] == "merqi"
+assert m5v_meta["plan"] == "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md"
+assert m5v_meta["tranche"] == 15
+assert m5v_meta["measured_status"] == "proposed"
+assert m5v_meta["issues"] == [1749]
+assert m5v_meta["depends_on"] == ["M0"]
+assert m5v_row["programme_stage"] == "delivery"
+assert not [p for p in d["projects"] if p["key"].startswith("M") and p["key"] not in ("M0", "M5T", "M5V")]
 '
 
 run merqi-m0-tranches "the tranche plan exists and no benefit is claimed early" python3 -c '
@@ -129,10 +145,11 @@ numbers = {t["number"] for t in d["tranches"]}
 assert {14, 15, 16} <= numbers, numbers
 assert "M0" in d["projects"]
 assert d["projects"]["M5T"] == {"adm_phase": "G", "programme_stage": "delivery"}
+assert d["projects"]["M5V"] == {"adm_phase": "G", "programme_stage": "delivery"}
 t15 = next(t for t in d["tranches"] if t["number"] == 15)
-for key in ("M5A", "M5B", "M5C", "M5T"):
+for key in ("M5A", "M5B", "M5C", "M5T", "M5V"):
     assert key in t15["exit"], t15["exit"]
-assert not [k for k in d["projects"] if k.startswith("M") and k not in ("M0", "M5T")]
+assert not [k for k in d["projects"] if k.startswith("M") and k not in ("M0", "M5T", "M5V")]
 '
 
 run merqi-m0-seed-counts "the frozen seed counts follow the registration" python3 -c '
@@ -160,6 +177,9 @@ assert row["meta"]["expected_outputs"] == classes["merqi-definition"]["now"]
 m5t = next(p for p in seed["projects"] if p["key"] == "M5T")
 assert m5t["meta"]["expected_outputs"] == classes["merqi-proposed"]["now"]
 assert m5t["meta"]["closure_outputs"] == classes["merqi-proposed"]["closure"]
+m5v = next(p for p in seed["projects"] if p["key"] == "M5V")
+assert m5v["meta"]["expected_outputs"] == classes["merqi-proposed"]["now"]
+assert m5v["meta"]["closure_outputs"] == classes["merqi-proposed"]["closure"]
 assert {"merqi-proposed", "merqi-built"} <= set(classes)
 '
 
@@ -167,7 +187,9 @@ run merqi-m0-index "the programme index lists the merqi pack" bash -c '
   grep -q "docs/plans/merqi/" docs/plans/00-INDEX.md &&
   grep -q "M0 — Programme registration" docs/plans/00-INDEX.md &&
   grep -q "M5T — Content tool estate" docs/plans/00-INDEX.md &&
-  grep -q "docs/plans/merqi/M5T/" docs/plans/00-INDEX.md
+  grep -q "docs/plans/merqi/M5T/" docs/plans/00-INDEX.md &&
+  grep -q "M5V — Video editing studio" docs/plans/00-INDEX.md &&
+  grep -q "docs/plans/merqi/M5V/" docs/plans/00-INDEX.md
 '
 
 # The design pack is a build output (scripts/ci/fetch-design-pack.sh): a fresh checkout

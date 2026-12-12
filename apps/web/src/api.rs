@@ -16,6 +16,11 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{Headers, Request, RequestCredentials, RequestInit, RequestMode, Response};
 
+/// The contract read's deadline. `actions.describe` is metadata (no database, no external
+/// service), so a stall is an outage rather than a long job; the actions' own 30 s-and-up
+/// timeouts do not apply to it. The sheet names the expiry instead of waiting forever.
+pub const DESCRIBE_TIMEOUT_MS: u32 = 15_000;
+
 /// The caller's credential and selected tenant, copied per request.
 #[derive(Clone, Debug, Default)]
 pub struct Client {
@@ -228,11 +233,23 @@ impl Client {
     /// `actions.describe` — one action's full contract. Describe is itself an action, so it
     /// travels the invocation route and carries the same role filter as the manifest.
     pub async fn describe(&self, name: &str) -> Result<ActionSpec, ApiError> {
+        self.describe_within(name, None).await
+    }
+
+    /// `actions.describe` with an optional deadline. The action sheet passes
+    /// [`DESCRIBE_TIMEOUT_MS`]: a contract read that never answers must name its expiry, not
+    /// leave the operator on "Reading the action's contract…".
+    pub async fn describe_within(
+        &self,
+        name: &str,
+        deadline_ms: Option<u32>,
+    ) -> Result<ActionSpec, ApiError> {
         let invocation = self
-            .invoke(
+            .invoke_within(
                 "actions.describe",
                 serde_json::json!({ "name": name }),
                 InvokeOptions::default(),
+                deadline_ms,
             )
             .await?;
         serde_json::from_value(invocation.output)
@@ -246,40 +263,53 @@ impl Client {
         input: Value,
         options: InvokeOptions,
     ) -> Result<Invocation, ApiError> {
-        let body = match &options.approval_id {
-            None => serde_json::json!({ "input": input }).to_string(),
-            Some(id) => serde_json::json!({ "input": input, "approval_id": id }).to_string(),
-        };
-        let mut headers: Vec<(&str, String)> =
-            vec![("content-type", "application/json".to_owned())];
-        if let Some(version) = options.if_match {
-            headers.push(("if-match", version.to_string()));
-        }
-        if let Some(key) = options.idempotency_key {
-            headers.push(("idempotency-key", key));
-        }
+        self.invoke_within(name, input, options, None).await
+    }
+
+    /// The same invocation with an optional client deadline (a contract read names its stall;
+    /// an action keeps its own declared timeout).
+    pub async fn invoke_within(
+        &self,
+        name: &str,
+        input: Value,
+        options: InvokeOptions,
+        deadline_ms: Option<u32>,
+    ) -> Result<Invocation, ApiError> {
+        let (body, headers) = invocation_request(&input, &options);
         let path = format!("/api/actions/{name}/invocations");
-        let raw = self.send("POST", &path, Some(body), &headers).await?;
+        let raw = self
+            .send_within("POST", &path, Some(body), &headers, deadline_ms)
+            .await?;
         if !(200..300).contains(&raw.status) {
             return Err(problem(raw.status, &raw.text));
         }
-        if raw.text.trim().is_empty() {
-            return Ok(Invocation {
-                output: Value::Null,
-                etag: raw.etag,
-                ..Invocation::default()
-            });
+        parse_invocation(&raw.text, raw.etag)
+    }
+
+    /// `POST /api/actions/{name}/invocations`, keeping the whole problem document on a refusal.
+    ///
+    /// [`invoke`](Self::invoke) classifies the problem and drops `current`; the studio's
+    /// optimistic-concurrency save needs it, because a stale `studio.timeline_apply` answers
+    /// `409 version_mismatch` with the `studio.conflict/1` body (base/head versions and the
+    /// per-path diff) in `current` (M5V design §4.7). Every other refusal is the same
+    /// [`ApiError`] the shared classifier returns, shown verbatim.
+    pub async fn invoke_problem(
+        &self,
+        name: &str,
+        input: Value,
+        options: InvokeOptions,
+    ) -> Result<Invocation, (ApiError, Problem)> {
+        let (body, headers) = invocation_request(&input, &options);
+        let path = format!("/api/actions/{name}/invocations");
+        let raw = match self.send("POST", &path, Some(body), &headers).await {
+            Ok(raw) => raw,
+            Err(error) => return Err((error, Problem::default())),
+        };
+        if !(200..300).contains(&raw.status) {
+            let problem_doc: Problem = serde_json::from_str(&raw.text).unwrap_or_default();
+            return Err((problem(raw.status, &raw.text), problem_doc));
         }
-        let envelope: Value = parse_json(&raw.text)?;
-        Ok(Invocation {
-            output: envelope.get("output").cloned().unwrap_or(Value::Null),
-            request_id: envelope
-                .get("request_id")
-                .and_then(Value::as_str)
-                .map(str::to_owned),
-            duration_ms: envelope.get("duration_ms").and_then(Value::as_f64),
-            etag: raw.etag,
-        })
+        parse_invocation(&raw.text, raw.etag).map_err(|error| (error, Problem::default()))
     }
 
     /// `POST /api/actions/{name}/invocations`, keeping a non-2xx envelope.
@@ -312,7 +342,7 @@ impl Client {
     /// is a bearer in memory (ADR 0001), so the viewer fetches through this client and renders a
     /// blob URL instead.
     pub async fn get_bytes(&self, path: &str) -> Result<Bytes, ApiError> {
-        let response = self.request("GET", path, None, &[]).await?;
+        let response = self.request("GET", path, None, &[], None).await?;
         let status = response.status();
         if !(200..300).contains(&status) {
             let text = JsFuture::from(response.text().map_err(js)?)
@@ -400,7 +430,18 @@ impl Client {
         body: Option<String>,
         extra: &[(&str, String)],
     ) -> Result<Raw, ApiError> {
-        let response = self.request(method, path, body, extra).await?;
+        self.send_within(method, path, body, extra, None).await
+    }
+
+    async fn send_within(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<String>,
+        extra: &[(&str, String)],
+        deadline_ms: Option<u32>,
+    ) -> Result<Raw, ApiError> {
+        let response = self.request(method, path, body, extra, deadline_ms).await?;
         let status = response.status();
         let text = JsFuture::from(response.text().map_err(js)?)
             .await
@@ -416,6 +457,7 @@ impl Client {
         path: &str,
         body: Option<String>,
         extra: &[(&str, String)],
+        deadline_ms: Option<u32>,
     ) -> Result<Response, ApiError> {
         let window = web_sys::window().ok_or_else(|| ApiError::Network("no window".into()))?;
         let headers = Headers::new().map_err(js)?;
@@ -440,15 +482,73 @@ impl Client {
         if let Some(body) = body {
             init.set_body(&JsValue::from_str(&body));
         }
+        // A deadline is the browser's own abort signal, so a stalled fetch is released rather
+        // than left pending forever. `None` keeps the action's declared timeout as the bound.
+        let signal = deadline_ms.map(|ms| {
+            let signal = web_sys::AbortSignal::timeout_with_u32(ms);
+            init.set_signal(Some(&signal));
+            signal
+        });
 
         let request = Request::new_with_str_and_init(path, &init).map_err(js)?;
-        let response = JsFuture::from(window.fetch_with_request(&request))
-            .await
-            .map_err(js)?;
+        let response = match JsFuture::from(window.fetch_with_request(&request)).await {
+            Ok(response) => response,
+            Err(error) => {
+                if signal.as_ref().is_some_and(|signal| signal.aborted()) {
+                    return Err(ApiError::Network(format!(
+                        "the request did not answer within {} s",
+                        deadline_ms.unwrap_or(0) / 1000
+                    )));
+                }
+                return Err(js(error));
+            }
+        };
         response
             .dyn_into()
             .map_err(|_| ApiError::Network("fetch did not return a Response".into()))
     }
+}
+
+/// The body and headers one invocation posts: `{"input": …}`, with the approval beside it and
+/// the precondition as `If-Match`.
+fn invocation_request(
+    input: &Value,
+    options: &InvokeOptions,
+) -> (String, Vec<(&'static str, String)>) {
+    let body = match &options.approval_id {
+        None => serde_json::json!({ "input": input }).to_string(),
+        Some(id) => serde_json::json!({ "input": input, "approval_id": id }).to_string(),
+    };
+    let mut headers: Vec<(&'static str, String)> =
+        vec![("content-type", "application/json".to_owned())];
+    if let Some(version) = options.if_match {
+        headers.push(("if-match", version.to_string()));
+    }
+    if let Some(key) = options.idempotency_key.clone() {
+        headers.push(("idempotency-key", key));
+    }
+    (body, headers)
+}
+
+/// One successful invocation envelope. An empty body is a `Null` output, as before.
+fn parse_invocation(text: &str, etag: Option<String>) -> Result<Invocation, ApiError> {
+    if text.trim().is_empty() {
+        return Ok(Invocation {
+            output: Value::Null,
+            etag,
+            ..Invocation::default()
+        });
+    }
+    let envelope: Value = parse_json(text)?;
+    Ok(Invocation {
+        output: envelope.get("output").cloned().unwrap_or(Value::Null),
+        request_id: envelope
+            .get("request_id")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        duration_ms: envelope.get("duration_ms").and_then(Value::as_f64),
+        etag,
+    })
 }
 
 /// Map a non-2xx problem body. Kept public for the SSE path, which has no `Raw`.
