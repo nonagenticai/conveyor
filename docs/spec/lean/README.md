@@ -33,9 +33,15 @@ from the prover beyond an answer of `valid`.
 Assumed, and stated in every certificate:
 
 - **Refinement.** That the engine builds the facts from what it actually recorded — an approved
-  approval row, a card in its done list, a run's evidence. Lean does not see the database. Proving
-  that the Rust implementation refines the model is a different tool's job (Verus, Kani, or a
-  refinement proof); this corpus does not claim it.
+  approval row, a card in its done list, a run's evidence. Lean does not see the database, and
+  this corpus still does not claim refinement for its facts. Separately, the build-time proof
+  lane in `proof/` now extracts a zero-dependency Rust decision leaf with Aeneas/Charon, generates
+  a Lean statement per formal `@verify` scenario, pins the link with `#check`, and records a link
+  grade (`extracted`, `traced` or `assumed`) on certificates; see `proof/README.md` and
+  `proof/generated/manifest.json`. Today exactly one scenario, `PROOF-ORDER`, is linked
+  (`extracted`); every other committed scenario is a named gap. The remaining assumptions stand:
+  I/O, database and clock behaviour are still execution evidence, and the extracted tier is not
+  gate-admissible until the Lean 4.36 + Aeneas prover image exists.
 - **The spec pin.** `spec_sha256` names the `docs/SPEC_V2.md` the facts were taken against. The
   renderer refuses a facts document whose recorded model digest is not the model it embeds, so a
   certificate cannot silently mix models.
