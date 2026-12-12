@@ -1120,8 +1120,9 @@ if (!recordMissing.length) {
 } else {
   bad(`RECSTATE.3 the record matrix is missing: ${recordMissing.join(", ")}`);
 }
-if (D.recordCoverage(null).includes("NOT MEASURED")) {
-  ok("RECSTATE.4 an absent record is NOT MEASURED, never zero");
+const absentRecordHtml = [D.recordCoverage(null), D.recordCoverage({})];
+if (absentRecordHtml.every((html) => html.includes("NOT MEASURED"))) {
+  ok("RECSTATE.4 an absent record (or an assessment without one) is NOT MEASURED, never zero");
 } else {
   bad("RECSTATE.4 an absent record must be NOT MEASURED");
 }

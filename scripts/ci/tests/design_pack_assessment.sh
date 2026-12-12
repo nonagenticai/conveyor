@@ -122,8 +122,7 @@ cat > "$recordpack/data/manifest.json" <<'JSON'
 JSON
 cat > "$recordpack/data/standards.json" <<'JSON'
 {"artefacts":[
- {"id":"std-a","status":"evidenced","subject":{"project_key":"p1"},"document":{"path":"docs/standards/a.html"}},
- {"id":"std-b","status":"absent","subject":{"project_key":"p1"},"document":{"path":"docs/standards/b.html"}}
+ {"id":"std-a","status":"evidenced","subject":{"project_key":"p1"},"document":{"path":"docs/standards/a.html"}}
 ]}
 JSON
 printf '<html><body>alpha</body></html>\n' > "$recordpack/docs/standards/a.html"
@@ -138,7 +137,6 @@ window.CONVEYOR_OUTPUTS = {
 };
 JS
 printf '<html><body>alpha</body></html>\n' > "$recordpack/docs/output-1.html"
-printf '<html><body>beta</body></html>\n' > "$recordpack/docs/output-3.html"
 cat > "$recordpack/docs/documents.js" <<'JS'
 window.CONVEYOR_DOCUMENTS = {
   "schema": "design-docs/v1",
@@ -177,16 +175,16 @@ def check(condition, label):
 families = {family["id"]: family for family in record.get("families") or []}
 check(record.get("schema") == "design-record/v1", "the record section carries its schema")
 check(
-    families.get("standards", {}).get("record") == 2
+    families.get("standards", {}).get("record") == 1
     and families.get("standards", {}).get("pages") == 1
-    and families.get("standards", {}).get("dead") == 1,
-    "RECSTATE.1 the standards family counts record 2, pages 1 and dead 1",
+    and families.get("standards", {}).get("dead") == 0,
+    "RECSTATE.1 the standards family counts record 1, pages 1 and dead 0",
 )
 check(
     families.get("outputs", {}).get("record") == 3
-    and families.get("outputs", {}).get("pages") == 2
-    and families.get("outputs", {}).get("dead") == 1,
-    "RECSTATE.1 the outputs family counts record 3, pages 2 and dead 1",
+    and families.get("outputs", {}).get("pages") == 1
+    and families.get("outputs", {}).get("dead") == 2,
+    "RECSTATE.1 the outputs family counts record 3, pages 1 and dead 2",
 )
 check(
     record.get("dead_links", {}).get("count") == 2,
@@ -273,6 +271,13 @@ assert data.get("schema") == "design-pack-assessment/v1", data.get("schema")
 assert data.get("generated_at"), "the served assessment carries no generated_at"
 assert isinstance(data.get("tiers"), dict) and data["tiers"], "the served assessment carries no tiers"
 assert isinstance(data.get("plan"), dict), "the served assessment carries no plan block"
+record = data.get("record") or {}
+served_families = {
+    family.get("id") for family in record.get("families") or [] if isinstance(family, dict)
+}
+assert {"standards", "outputs", "documents"} <= served_families, (
+    "the served assessment carries no record.families: " + repr(sorted(served_families))
+)
 with urllib.request.urlopen(base + "/design/studio.html", timeout=20) as response:
     assert response.status == 200, response.status
 
@@ -320,6 +325,10 @@ print(
     f"{len(dead)} without a page the manifest lists"
 )
 assert not dead, f"indexed outputs with no published page: {dead[:5]}"
+print(
+    "ok   RECSTATE.7 the served assessment carries record.families: "
+    + ", ".join(sorted(served_families))
+)
 print("ok   the served assessment, studio page and output page set are live")
 PY
 else
