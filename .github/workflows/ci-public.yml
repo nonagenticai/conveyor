@@ -1856,6 +1856,17 @@ jobs:
             docker run --rm "$IMG" --version
             docker run --rm "$IMG" --check-lock
           fi
+          # #2348: the browser executor shells out to ffmpeg to encode captured frames, and the
+          # binary has no version flag, so prove the tool it drives is on PATH in the image that
+          # ships: `ffmpeg -version` exits 0 and prints a parseable version (a missing tool makes
+          # `docker run` exit 127 here, and the match fails on any non-version output).
+          if [ "$TOOLS" = "chromium" ]; then
+            version="$(docker run --rm --entrypoint ffmpeg "$IMG" -version 2>&1)"
+            case "$version" in
+              "ffmpeg version "[0-9]*.[0-9]*) ;;
+              *) echo "ffmpeg -version is not a parseable version: $version" >&2; exit 1 ;;
+            esac
+          fi
 
       # Same tag shape as the server image: `sha-*` is the immutable rollback record, `main-*`
       # the run ordinal, `latest` what an ImagePolicy tracks.
