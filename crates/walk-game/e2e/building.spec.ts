@@ -122,9 +122,9 @@ async function enterFloor(page: Page, level: number): Promise<Inventory> {
 
 test("P3.1 every level's stations and fixtures are rendered and labelled", async ({ page }) => {
   // The nine-floor keyboard traversal is frame-bound on the CI runner's software renderer: it
-  // took 10.3 min in the green smoke run 48782718814 and hit the suite's 720 s budget in run
-  // 48829968380 (P3.2 passed at 12.0 min in the same run). Give the traversal room for the
-  // documented ~2x run-to-run variance; the assertions are unchanged.
+  // took 7.5 min in the green smoke run 48795988988 and hit the suite's 720 s budget in run
+  // 48800017942 on the same walk-game tree. Give the traversal room for the documented ~2x
+  // run-to-run variance; the assertions are unchanged.
   test.setTimeout(t(90_000));
   await openGame(page);
   // Walk the building from the top floor to the bottom, checking each floor as it loads.

@@ -529,6 +529,10 @@
       "adm_phase": "G",
       "programme_stage": "delivery"
     },
+    "M5V": {
+      "adm_phase": "G",
+      "programme_stage": "delivery"
+    },
     "M2": {
       "adm_phase": "A",
       "programme_stage": "definition"
