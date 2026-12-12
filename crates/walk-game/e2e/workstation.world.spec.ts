@@ -159,6 +159,38 @@ async function walkNearColleague(page: Page) {
   await walkUntil(page, "KeyW", ({ prompt }) => prompt.includes(`Talk to ${COLLEAGUE}`));
 }
 
+// The seat offer and the conversation prompt are two different ranges of the same walk: the
+// offer needs a role-bearing station within SEAT_RANGE 4.5 (`building/scene.rs`), while
+// `Talk to <colleague>` needs 1.45 (`world/input.rs`). The offer is therefore reached EARLIER.
+// A test that only needs the seat walks to the offer and stops there: it never drives on to the
+// tighter conversation range, which on a slow or cold renderer the avatar can stall against
+// (measured: the KeyW hold to 1.45 timed out at 360 s on the CI runner while the 4.5 m offer was
+// already on screen). Stopping at the offer is both sufficient and the robust target.
+async function walkIntoSeatReach(page: Page) {
+  await expect.poll(async () => {
+    const look = (await inspect(page, "state")).look;
+    return !!look?.gltf && look.graph && look.targets > 0 && look.targets === look.wired;
+  }, { timeout: t(35_000) }).toBe(true);
+  const inventory = await inspect(page, "inventory");
+  expect(inventory.code).toBe("O1");
+  const colleague = inventory.people.find((person) => person.room === ROOM);
+  expect(colleague).toMatchObject({ name: COLLEAGUE, role: COLLEAGUE_ROLE });
+  const x = colleague!.x;
+  await walkUntil(page, "KeyA", ({ avatar }) => Math.abs(avatar[0] - x) < 0.23);
+  // Forward until the floor offers the seat; the key is released the moment it does, so the
+  // hold ends at the 4.5 m offer rather than at the 1.45 m conversation range.
+  await page.keyboard.down("KeyW");
+  try {
+    await expect
+      .poll(async () => (await inspect(page, "ui")).nodes?.[SEAT_TAKE], {
+        timeout: t(45_000),
+      })
+      .toBeDefined();
+  } finally {
+    await page.keyboard.up("KeyW");
+  }
+}
+
 async function expectColleagueContext(page: Page) {
   await expect.poll(async () => (await inspect(page, "state")).speakingRoom).toBe(ROOM);
   const { dialogue } = await inspect(page, "state");
@@ -614,16 +646,9 @@ function zonesExcept(active: string) {
 test("@verify=G1970.P2.1 a player sits at a station and takes its role", async ({ page }) => {
   test.setTimeout(t(100_000));
   await signIn(page);
-  await walkNearColleague(page);
-
-  // The seat control is offered by the floor: within reach of a station that carries a role.
-  // The offer needs the avatar walked into reach first; under contention the walk
-  // eats the budget.
-  await expect
-    .poll(async () => (await inspect(page, "ui")).nodes?.[SEAT_TAKE], {
-      timeout: t(45_000),
-    })
-    .toBeDefined();
+  // The walk stops at the seat offer, so the offer is already proven by the time it returns —
+  // no second poll is needed between the walk and the click.
+  await walkIntoSeatReach(page);
   await clickNode(page, SEAT_TAKE);
 
   // Sitting walks the player to the chair; only an occupying player is offered the stand
