@@ -1,0 +1,1142 @@
+{
+  "version": 1,
+  "source": "docs/plans/merqi/M1/procedure-inventory.md \u00a72 (PR-P27..PR-P148, the produce family); docs/plans/merqi/M1/capability-inventory.md \u00a72-\u00a73 (CI-A30/CI-A31/CI-A32/CI-A34/CI-A37, CI-B01..CI-B15); docs/plans/merqi/M5T/tool-estate-spec.md \u00a73 and \u00a76; docs/plans/merqi/M2/procedure-conversion-design.md \u00a73-\u00a74, \u00a76. The PR- ids and their actions mirror seed/content-stages.json (FAB.P2.1); this file adds the executable binding \u2014 each row's steps call the registered action the M1 conversion target names.",
+  "stages": [
+    {
+      "id": "PR-P27",
+      "blueprint": "action_reel",
+      "stage": "render_manifest",
+      "kind": "procedure",
+      "action": "produce.deliver",
+      "key": "merqi.action_reel.render_manifest",
+      "title": "Action Reel \u2014 render manifest",
+      "description": "the render/delivery manifest stored as one export document (produce.deliver).",
+      "steps": [
+        {
+          "action": "produce.deliver",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the manifest names every source document and carries its source hash"
+          ],
+          "outputs": [
+            "manifest_document_id",
+            "source_hash",
+            "entries"
+          ],
+          "input_template": {
+            "documents": "{{run.inputs.documents}}",
+            "title": "{{run.inputs.title}}"
+          },
+          "stage": "PR-P27"
+        }
+      ]
+    },
+    {
+      "id": "PR-P30",
+      "blueprint": "app_review",
+      "stage": "app_review_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "key": "merqi.app_review.app_review_script",
+      "title": "App Review \u2014 app review script",
+      "description": "the storyline and shot list bound to stable ids and a duration budget (produce.script).",
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "PR-P30"
+        }
+      ]
+    },
+    {
+      "id": "PR-P33",
+      "blueprint": "app_review",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": "documents.compose",
+      "key": "merqi.app_review.growth_bundle",
+      "title": "App Review \u2014 growth bundle",
+      "description": "the typed snippet pack composed from the analysis and script outputs into one active document.",
+      "steps": [
+        {
+          "action": "documents.compose",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the pack is one active document carrying its typed parts"
+          ],
+          "outputs": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ],
+          "input_template": {
+            "title": "{{run.inputs.title}}",
+            "body": "{{run.inputs.body}}",
+            "meta": "{{run.inputs.meta}}",
+            "category": "evidence"
+          },
+          "stage": "PR-P33"
+        }
+      ]
+    },
+    {
+      "id": "PR-P47",
+      "blueprint": "course",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": "documents.compose",
+      "key": "merqi.course.growth_bundle",
+      "title": "Course \u2014 growth bundle",
+      "description": "the typed snippet pack composed from the analysis and script outputs into one active document.",
+      "steps": [
+        {
+          "action": "documents.compose",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the pack is one active document carrying its typed parts"
+          ],
+          "outputs": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ],
+          "input_template": {
+            "title": "{{run.inputs.title}}",
+            "body": "{{run.inputs.body}}",
+            "meta": "{{run.inputs.meta}}",
+            "category": "evidence"
+          },
+          "stage": "PR-P47"
+        }
+      ]
+    },
+    {
+      "id": "PR-P52",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "key": "merqi.cro_audit.cro_audit_script",
+      "title": "Cro Audit \u2014 cro audit script",
+      "description": "the storyline and shot list bound to stable ids and a duration budget (produce.script).",
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "PR-P52"
+        }
+      ]
+    },
+    {
+      "id": "PR-P58",
+      "blueprint": "demo_video",
+      "stage": "script_doctor",
+      "kind": "procedure",
+      "action": "produce.script",
+      "key": "merqi.demo_video.script_doctor",
+      "title": "Demo Video \u2014 script doctor",
+      "description": "the storyline and shot list bound to stable ids and a duration budget (produce.script).",
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "PR-P58"
+        }
+      ]
+    },
+    {
+      "id": "PR-P70",
+      "blueprint": "demo_video",
+      "stage": "final_critique",
+      "kind": "procedure",
+      "action": "produce.qc",
+      "key": "merqi.demo_video.final_critique",
+      "title": "Demo Video \u2014 final critique",
+      "description": "the final deliverable quality read over the run's render jobs (produce.qc).",
+      "steps": [
+        {
+          "action": "produce.qc",
+          "inspection": {
+            "kind": "laya",
+            "threshold": 0.7
+          },
+          "acceptance_criteria": [
+            "a pass verdict carries no error finding over the rendered media"
+          ],
+          "outputs": [
+            "verdict",
+            "findings",
+            "evidence"
+          ],
+          "input_template": {
+            "jobs": "{{run.inputs.jobs}}",
+            "requirements": "{{run.inputs.requirements}}"
+          },
+          "stage": "PR-P70"
+        }
+      ]
+    },
+    {
+      "id": "PR-P71",
+      "blueprint": "demo_video",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": "documents.compose",
+      "key": "merqi.demo_video.growth_bundle",
+      "title": "Demo Video \u2014 growth bundle",
+      "description": "the typed snippet pack composed from the analysis and script outputs into one active document.",
+      "steps": [
+        {
+          "action": "documents.compose",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the pack is one active document carrying its typed parts"
+          ],
+          "outputs": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ],
+          "input_template": {
+            "title": "{{run.inputs.title}}",
+            "body": "{{run.inputs.body}}",
+            "meta": "{{run.inputs.meta}}",
+            "category": "evidence"
+          },
+          "stage": "PR-P71"
+        }
+      ]
+    },
+    {
+      "id": "PR-P72",
+      "blueprint": "demo_video",
+      "stage": "render_manifest",
+      "kind": "procedure",
+      "action": "produce.deliver",
+      "key": "merqi.demo_video.render_manifest",
+      "title": "Demo Video \u2014 render manifest",
+      "description": "the render/delivery manifest stored as one export document (produce.deliver).",
+      "steps": [
+        {
+          "action": "produce.deliver",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the manifest names every source document and carries its source hash"
+          ],
+          "outputs": [
+            "manifest_document_id",
+            "source_hash",
+            "entries"
+          ],
+          "input_template": {
+            "documents": "{{run.inputs.documents}}",
+            "title": "{{run.inputs.title}}"
+          },
+          "stage": "PR-P72"
+        }
+      ]
+    },
+    {
+      "id": "PR-P73",
+      "blueprint": "generic",
+      "stage": "brief_intake",
+      "kind": "procedure",
+      "action": "produce.brief",
+      "key": "merqi.generic.brief_intake",
+      "title": "Generic \u2014 brief intake",
+      "description": "the production brief a piece is made against (produce.brief).",
+      "steps": [
+        {
+          "action": "produce.brief",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the brief names a title, an objective and at least one key message"
+          ],
+          "outputs": [
+            "title",
+            "objective",
+            "audience",
+            "key_messages",
+            "tone",
+            "success_criteria"
+          ],
+          "input_template": {
+            "topic": "{{run.inputs.topic}}"
+          },
+          "stage": "PR-P73"
+        }
+      ]
+    },
+    {
+      "id": "PR-P74",
+      "blueprint": "generic",
+      "stage": "script_draft",
+      "kind": "procedure",
+      "action": "produce.script",
+      "key": "merqi.generic.script_draft",
+      "title": "Generic \u2014 script draft",
+      "description": "the storyline and shot list bound to stable ids and a duration budget (produce.script).",
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "PR-P74"
+        }
+      ]
+    },
+    {
+      "id": "PR-P75",
+      "blueprint": "generic",
+      "stage": "storyboard_draft",
+      "kind": "procedure",
+      "action": "produce.storyboard",
+      "key": "merqi.generic.storyboard_draft",
+      "title": "Generic \u2014 storyboard draft",
+      "description": "per-shot visual direction bound to the script's ids (produce.storyboard).",
+      "steps": [
+        {
+          "action": "produce.storyboard",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "every shot id has one frame and the shot durations are preserved"
+          ],
+          "outputs": [
+            "frames"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "shots": "{{run.inputs.shots}}"
+          },
+          "stage": "PR-P75"
+        }
+      ]
+    },
+    {
+      "id": "PR-P83",
+      "blueprint": "growth_bundle",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": "documents.compose",
+      "key": "merqi.growth_bundle.growth_bundle",
+      "title": "Growth Bundle \u2014 growth bundle",
+      "description": "the typed snippet pack composed from the analysis and script outputs into one active document.",
+      "steps": [
+        {
+          "action": "documents.compose",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the pack is one active document carrying its typed parts"
+          ],
+          "outputs": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ],
+          "input_template": {
+            "title": "{{run.inputs.title}}",
+            "body": "{{run.inputs.body}}",
+            "meta": "{{run.inputs.meta}}",
+            "category": "evidence"
+          },
+          "stage": "PR-P83"
+        }
+      ]
+    },
+    {
+      "id": "PR-P84",
+      "blueprint": "lesson",
+      "stage": "lesson_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "key": "merqi.lesson.lesson_script",
+      "title": "Lesson \u2014 lesson script",
+      "description": "the storyline and shot list bound to stable ids and a duration budget (produce.script).",
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "PR-P84"
+        }
+      ]
+    },
+    {
+      "id": "PR-P96",
+      "blueprint": "promo",
+      "stage": "promo_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "key": "merqi.promo.promo_script",
+      "title": "Promo \u2014 promo script",
+      "description": "the storyline and shot list bound to stable ids and a duration budget (produce.script).",
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "PR-P96"
+        }
+      ]
+    },
+    {
+      "id": "PR-P97",
+      "blueprint": "promo",
+      "stage": "promo_storyboard",
+      "kind": "knowledge",
+      "action": "produce.storyboard",
+      "key": "merqi.promo.promo_storyboard",
+      "title": "Promo \u2014 promo storyboard",
+      "description": "per-shot visual direction bound to the script's ids (produce.storyboard).",
+      "steps": [
+        {
+          "action": "produce.storyboard",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "every shot id has one frame and the shot durations are preserved"
+          ],
+          "outputs": [
+            "frames"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "shots": "{{run.inputs.shots}}"
+          },
+          "stage": "PR-P97"
+        }
+      ]
+    },
+    {
+      "id": "PR-P102",
+      "blueprint": "promo",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": "documents.compose",
+      "key": "merqi.promo.growth_bundle",
+      "title": "Promo \u2014 growth bundle",
+      "description": "the typed snippet pack composed from the analysis and script outputs into one active document.",
+      "steps": [
+        {
+          "action": "documents.compose",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the pack is one active document carrying its typed parts"
+          ],
+          "outputs": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ],
+          "input_template": {
+            "title": "{{run.inputs.title}}",
+            "body": "{{run.inputs.body}}",
+            "meta": "{{run.inputs.meta}}",
+            "category": "evidence"
+          },
+          "stage": "PR-P102"
+        }
+      ]
+    },
+    {
+      "id": "PR-P118",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "key": "merqi.seo_audit.seo_audit_script",
+      "title": "Seo Audit \u2014 seo audit script",
+      "description": "the storyline and shot list bound to stable ids and a duration budget (produce.script).",
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "PR-P118"
+        }
+      ]
+    },
+    {
+      "id": "PR-P124",
+      "blueprint": "showcase",
+      "stage": "script_doctor",
+      "kind": "procedure",
+      "action": "produce.script",
+      "key": "merqi.showcase.script_doctor",
+      "title": "Showcase \u2014 script doctor",
+      "description": "the storyline and shot list bound to stable ids and a duration budget (produce.script).",
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "PR-P124"
+        }
+      ]
+    },
+    {
+      "id": "PR-P138",
+      "blueprint": "showcase",
+      "stage": "final_critique",
+      "kind": "procedure",
+      "action": "produce.qc",
+      "key": "merqi.showcase.final_critique",
+      "title": "Showcase \u2014 final critique",
+      "description": "the final deliverable quality read over the run's render jobs (produce.qc).",
+      "steps": [
+        {
+          "action": "produce.qc",
+          "inspection": {
+            "kind": "laya",
+            "threshold": 0.7
+          },
+          "acceptance_criteria": [
+            "a pass verdict carries no error finding over the rendered media"
+          ],
+          "outputs": [
+            "verdict",
+            "findings",
+            "evidence"
+          ],
+          "input_template": {
+            "jobs": "{{run.inputs.jobs}}",
+            "requirements": "{{run.inputs.requirements}}"
+          },
+          "stage": "PR-P138"
+        }
+      ]
+    },
+    {
+      "id": "PR-P139",
+      "blueprint": "showcase",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": "documents.compose",
+      "key": "merqi.showcase.growth_bundle",
+      "title": "Showcase \u2014 growth bundle",
+      "description": "the typed snippet pack composed from the analysis and script outputs into one active document.",
+      "steps": [
+        {
+          "action": "documents.compose",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the pack is one active document carrying its typed parts"
+          ],
+          "outputs": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ],
+          "input_template": {
+            "title": "{{run.inputs.title}}",
+            "body": "{{run.inputs.body}}",
+            "meta": "{{run.inputs.meta}}",
+            "category": "evidence"
+          },
+          "stage": "PR-P139"
+        }
+      ]
+    },
+    {
+      "id": "PR-P140",
+      "blueprint": "showcase",
+      "stage": "render_manifest",
+      "kind": "procedure",
+      "action": "produce.deliver",
+      "key": "merqi.showcase.render_manifest",
+      "title": "Showcase \u2014 render manifest",
+      "description": "the render/delivery manifest stored as one export document (produce.deliver).",
+      "steps": [
+        {
+          "action": "produce.deliver",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the manifest names every source document and carries its source hash"
+          ],
+          "outputs": [
+            "manifest_document_id",
+            "source_hash",
+            "entries"
+          ],
+          "input_template": {
+            "documents": "{{run.inputs.documents}}",
+            "title": "{{run.inputs.title}}"
+          },
+          "stage": "PR-P140"
+        }
+      ]
+    },
+    {
+      "id": "PR-P144",
+      "blueprint": "web_design_v2",
+      "stage": "verify",
+      "kind": "procedure",
+      "action": "produce.qc",
+      "key": "merqi.web_design_v2.verify",
+      "title": "Web Design V2 \u2014 verify",
+      "description": "the final deliverable quality read over the run's render jobs (produce.qc).",
+      "steps": [
+        {
+          "action": "produce.qc",
+          "inspection": {
+            "kind": "laya",
+            "threshold": 0.7
+          },
+          "acceptance_criteria": [
+            "a pass verdict carries no error finding over the rendered media"
+          ],
+          "outputs": [
+            "verdict",
+            "findings",
+            "evidence"
+          ],
+          "input_template": {
+            "jobs": "{{run.inputs.jobs}}",
+            "requirements": "{{run.inputs.requirements}}"
+          },
+          "stage": "PR-P144"
+        }
+      ]
+    },
+    {
+      "id": "PR-P148",
+      "blueprint": "website_review",
+      "stage": "website_review_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "key": "merqi.website_review.website_review_script",
+      "title": "Website Review \u2014 website review script",
+      "description": "the storyline and shot list bound to stable ids and a duration budget (produce.script).",
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "PR-P148"
+        }
+      ]
+    }
+  ],
+  "procedures": [
+    {
+      "key": "merqi.produce.authoring",
+      "title": "Production authoring chain \u2014 brief \u2192 script \u2192 storyboard",
+      "description": "The M2 conversion of PR-P73/PR-P74/PR-P75 (and every family's brief/script/storyboard phase): one procedure whose three computed steps call produce.brief, produce.script and produce.storyboard. The brief's title and objective are wired into the script; the script's three shot ids, descriptions and durations are wired into the storyboard, so the identity and the duration budget are preserved end to end.",
+      "serves": [
+        "PR-P73",
+        "PR-P74",
+        "PR-P75"
+      ],
+      "steps": [
+        {
+          "action": "produce.brief",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the brief names a title, an objective and at least one key message"
+          ],
+          "outputs": [
+            "title",
+            "objective",
+            "audience",
+            "key_messages",
+            "tone",
+            "success_criteria"
+          ],
+          "input_template": {
+            "topic": "{{run.inputs.topic}}"
+          },
+          "stage": "PR-P73"
+        },
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{steps.1.output.title}}: {{steps.1.output.objective}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "PR-P74"
+        },
+        {
+          "action": "produce.storyboard",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "every shot id has one frame and the shot durations are preserved"
+          ],
+          "outputs": [
+            "frames"
+          ],
+          "input_template": {
+            "brief": "{{steps.2.output.storyline}}",
+            "shots": [
+              {
+                "id": "{{steps.2.output.shots.0.id}}",
+                "description": "{{steps.2.output.shots.0.description}}",
+                "duration_ms": "{{steps.2.output.shots.0.duration_ms}}"
+              },
+              {
+                "id": "{{steps.2.output.shots.1.id}}",
+                "description": "{{steps.2.output.shots.1.description}}",
+                "duration_ms": "{{steps.2.output.shots.1.duration_ms}}"
+              },
+              {
+                "id": "{{steps.2.output.shots.2.id}}",
+                "description": "{{steps.2.output.shots.2.description}}",
+                "duration_ms": "{{steps.2.output.shots.2.duration_ms}}"
+              }
+            ]
+          },
+          "stage": "PR-P75"
+        }
+      ]
+    },
+    {
+      "key": "merqi.produce.final_critique_gate",
+      "title": "Production QC gate \u2014 final critique before delivery",
+      "description": "PR-P70/PR-P138/PR-P144's final_critique and PR-P72's render_manifest as one procedure: produce.qc judges the run's render jobs against the caller's requirements through the final_critique SOP, and a rejected verdict stops the run before the render_manifest step calls produce.deliver.",
+      "serves": [
+        "PR-P70",
+        "PR-P72",
+        "PR-P138",
+        "PR-P140",
+        "PR-P144"
+      ],
+      "steps": [
+        {
+          "action": "produce.qc",
+          "inspection": {
+            "kind": "laya",
+            "threshold": 0.7
+          },
+          "acceptance_criteria": [
+            "a pass verdict carries no error finding over the rendered media"
+          ],
+          "outputs": [
+            "verdict",
+            "findings",
+            "evidence"
+          ],
+          "input_template": {
+            "jobs": "{{run.inputs.jobs}}",
+            "requirements": "{{run.inputs.requirements}}"
+          },
+          "stage": "PR-P70"
+        },
+        {
+          "action": "produce.deliver",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the manifest names every source document and carries its source hash"
+          ],
+          "outputs": [
+            "manifest_document_id",
+            "source_hash",
+            "entries"
+          ],
+          "input_template": {
+            "documents": "{{run.inputs.documents}}",
+            "title": "{{run.inputs.title}}"
+          },
+          "stage": "PR-P72"
+        }
+      ]
+    },
+    {
+      "key": "merqi.produce.growth_bundle",
+      "title": "Growth bundle \u2014 typed snippet pack from the analysis and the script",
+      "description": "PR-P33/PR-P47/PR-P71/PR-P83/PR-P102/PR-P139: an analysis output and a script output in the run's steps are composed into one active snippet-pack document; produce.deliver accepts that document as a manifest entry.",
+      "serves": [
+        "PR-P33",
+        "PR-P47",
+        "PR-P71",
+        "PR-P83",
+        "PR-P102",
+        "PR-P139"
+      ],
+      "steps": [
+        {
+          "action": "documents.compose",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the pack is one active document carrying its typed parts"
+          ],
+          "outputs": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ],
+          "input_template": {
+            "title": "{{run.inputs.analysis_title}}",
+            "body": "{{run.inputs.analysis_body}}",
+            "category": "evidence"
+          },
+          "stage": null
+        },
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "PR-P74"
+        },
+        {
+          "action": "documents.compose",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the pack is one active document carrying its typed parts"
+          ],
+          "outputs": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ],
+          "input_template": {
+            "title": "{{run.inputs.title}}",
+            "body": "{{steps.2.output.storyline}}",
+            "meta": {
+              "analysis": {
+                "id": "{{steps.1.output.id}}",
+                "status": "{{steps.1.output.status}}",
+                "body": "{{steps.1.output.body}}"
+              },
+              "script": {
+                "storyline": "{{steps.2.output.storyline}}",
+                "shots": "{{steps.2.output.shots}}",
+                "target_duration_ms": "{{steps.2.output.target_duration_ms}}"
+              }
+            },
+            "category": "evidence"
+          },
+          "stage": "PR-P33"
+        }
+      ]
+    },
+    {
+      "key": "merqi.process.narrative",
+      "title": "Narrative \u2014 the script's lines narrated to audio",
+      "description": "The predecessor.narrative row delivered by #2105 binds to produce.script then produce.speech: the script's storyline is the narration text and the produced audio document is the step's artefact.",
+      "serves": [
+        "predecessor.narrative"
+      ],
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot list fits the target duration budget and keeps its stable ids"
+          ],
+          "outputs": [
+            "storyline",
+            "shots",
+            "target_duration_ms"
+          ],
+          "input_template": {
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
+          },
+          "stage": "predecessor.narrative"
+        },
+        {
+          "action": "produce.speech",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the narration is one stored audio document"
+          ],
+          "outputs": [
+            "document",
+            "audio_base64"
+          ],
+          "input_template": {
+            "text": "{{steps.1.output.storyline}}"
+          },
+          "stage": "predecessor.narrative"
+        }
+      ]
+    }
+  ],
+  "families": [
+    {
+      "blueprint": "action_reel",
+      "procedure": "merqi.produce.authoring",
+      "authoring_phases": [
+        "brief"
+      ]
+    },
+    {
+      "blueprint": "audiobook",
+      "procedure": "merqi.produce.authoring",
+      "authoring_phases": [
+        "script"
+      ]
+    },
+    {
+      "blueprint": "course",
+      "procedure": "merqi.produce.authoring",
+      "authoring_phases": [
+        "outline"
+      ]
+    },
+    {
+      "blueprint": "demo_video",
+      "procedure": "merqi.produce.authoring",
+      "authoring_phases": [
+        "brief"
+      ]
+    },
+    {
+      "blueprint": "generic",
+      "procedure": "merqi.produce.authoring",
+      "authoring_phases": [
+        "brief",
+        "script",
+        "storyboard"
+      ]
+    },
+    {
+      "blueprint": "lesson",
+      "procedure": "merqi.produce.authoring",
+      "authoring_phases": [
+        "script"
+      ]
+    },
+    {
+      "blueprint": "promo",
+      "procedure": "merqi.produce.authoring",
+      "authoring_phases": [
+        "brief",
+        "script"
+      ]
+    },
+    {
+      "blueprint": "showcase",
+      "procedure": "merqi.produce.authoring",
+      "authoring_phases": [
+        "brief"
+      ]
+    }
+  ]
+}
