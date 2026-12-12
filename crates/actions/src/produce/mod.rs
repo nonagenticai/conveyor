@@ -41,6 +41,9 @@ mod script;
 mod still;
 mod storyboard;
 mod walkthrough;
+// #2347: the model-backed web design — a stored, self-contained HTML page.
+mod webdesign;
 
+// #2345: the Kokoro speech catalogue — registration and the wire schema.
 mod speech_voices;
 pub use speech_voices::{VoicesIn, VoicesOut};

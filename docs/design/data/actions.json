@@ -888,6 +888,8 @@
     "wbs.get",
     "wbs.list",
     "wbs.update",
+    "webdesign.redesign",
+    "webdesign.refine",
     "webhooks.create",
     "webhooks.delete",
     "webhooks.test",
