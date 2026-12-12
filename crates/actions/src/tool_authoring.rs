@@ -655,6 +655,26 @@ fn parse_operation(
     })
 }
 
+/// The first OpenAPI 3.1 `$ref` that is **typed** — a reference carrying a sibling `type`.
+///
+/// JSON Schema 2020-12 (OpenAPI 3.1) permits `{"$ref": …, "type": …}`, but [`crate::ingest::resolve`]
+/// replaces the whole object with its target, dropping the sibling. Importing such a schema would
+/// publish a contract that differs from the document, so the import refuses with a typed error.
+fn typed_ref(value: &Value) -> Option<String> {
+    match value {
+        Value::Object(map) => {
+            if let Some(reference) = map.get("$ref").and_then(Value::as_str)
+                && map.contains_key("type")
+            {
+                return Some(reference.to_owned());
+            }
+            map.values().find_map(typed_ref)
+        }
+        Value::Array(items) => items.iter().find_map(typed_ref),
+        _ => None,
+    }
+}
+
 /// Parse an OpenAPI 3.x document into draft operations.
 fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
     let version = document
@@ -677,12 +697,27 @@ fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
     };
     let mut operations = Vec::new();
     let mut keys = std::collections::BTreeSet::new();
-    for (path, item) in paths {
-        let item = crate::ingest::resolve(item, document, 0);
+    for (path, raw_item) in paths {
+        let item = crate::ingest::resolve(raw_item, document, 0);
         for method in ["get", "post", "put", "patch", "delete"] {
             let Some(operation) = item.get(method).filter(|value| value.is_object()) else {
                 continue;
             };
+            // The typed-ref check reads the RAW operation: `resolve` replaces a `$ref` object
+            // with its target and drops the sibling `type`, so checking the resolved tree could
+            // never see the defect this refuses.
+            if let Some(raw_operation) = raw_item.get(method).filter(|value| value.is_object())
+                && let Some(reference) = typed_ref(raw_operation)
+            {
+                return Err(invalid(
+                    "document.paths",
+                    "openapi_typed_ref",
+                    format!(
+                        "{method} {path}: the OpenAPI 3.1 typed $ref {reference:?} carries a \
+                         sibling `type` and cannot be imported"
+                    ),
+                ));
+            }
             let parsed = parse_operation(document, path, method, operation)?;
             if !keys.insert(parsed.key.clone()) {
                 return Err(invalid(
@@ -1089,6 +1124,9 @@ pub struct PromoteOut {
     pub development_project_id: Uuid,
     /// The approved review gate.
     pub review_approval_id: Uuid,
+    /// The platform-catalogue version this promotion stamps on the request row. The record is
+    /// stamped before the response is returned, so the promotion is never `requested` alone.
+    pub platform_version: i64,
     /// `requested`.
     pub status: String,
 }
@@ -2394,6 +2432,9 @@ async fn tool_authoring_promote(
             "the development project has no approved review gate",
         )
     })?;
+    // §11.5: the platform catalogue adopts the tenant version being promoted, and the promotion
+    // row is stamped with it so the request carries a platform version, not `requested` alone.
+    let platform_version = toolkit.toolkit_version;
     let promotion = store::tool_authoring::open_promotion_tx(
         &mut *tx,
         ctx.tenant,
@@ -2401,6 +2442,7 @@ async fn tool_authoring_promote(
         development_project_id,
         review,
         Some(ctx.actor_id),
+        platform_version,
     )
     .await
     .map_err(|error| authoring_store_error(error, "tool_authoring.promote"))?;
@@ -2409,6 +2451,7 @@ async fn tool_authoring_promote(
         toolkit_id: toolkit.id,
         development_project_id: promotion.development_project_id,
         review_approval_id: promotion.review_approval_id,
+        platform_version,
         status: promotion.status,
     })
 }

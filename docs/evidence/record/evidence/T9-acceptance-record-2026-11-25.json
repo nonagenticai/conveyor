@@ -1,0 +1,274 @@
+{
+  "unit": "nonagenticai/conveyor#2089",
+  "verify": "ART.4",
+  "recorded_at": "2026-11-25",
+  "note": "The artefact-standard acceptance record the seeded content pack reproduces: the rows seed_standard_tx writes. The served standard must equal this committed copy.",
+  "rows": [
+    {
+      "key": "principles_catalog",
+      "artifact_kind": "principles_catalog",
+      "phase_code": "preliminary",
+      "plateau": "psa",
+      "mandatory": true
+    },
+    {
+      "key": "principle_derivation",
+      "artifact_kind": "diagram",
+      "phase_code": "preliminary",
+      "plateau": "psa",
+      "mandatory": true
+    },
+    {
+      "key": "principle_realization",
+      "artifact_kind": "diagram",
+      "phase_code": "preliminary",
+      "plateau": "psa",
+      "mandatory": true
+    },
+    {
+      "key": "stakeholder_map",
+      "artifact_kind": "matrix",
+      "phase_code": "a",
+      "plateau": "psa",
+      "mandatory": true
+    },
+    {
+      "key": "driver_goal_objective",
+      "artifact_kind": "catalog",
+      "phase_code": "a",
+      "plateau": "psa",
+      "mandatory": true
+    },
+    {
+      "key": "requirements_catalog",
+      "artifact_kind": "catalog",
+      "phase_code": "a",
+      "plateau": "psa",
+      "mandatory": true
+    },
+    {
+      "key": "solution_concept",
+      "artifact_kind": "diagram",
+      "phase_code": "a",
+      "plateau": "psa",
+      "mandatory": true
+    },
+    {
+      "key": "business_capability_map",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": true
+    },
+    {
+      "key": "data_entity_catalog",
+      "artifact_kind": "catalog",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": true
+    },
+    {
+      "key": "technology_standards",
+      "artifact_kind": "catalog",
+      "phase_code": "d",
+      "plateau": "hld",
+      "mandatory": true
+    },
+    {
+      "key": "gap_analysis",
+      "artifact_kind": "matrix",
+      "phase_code": "e",
+      "plateau": "hld",
+      "mandatory": true
+    },
+    {
+      "key": "candidate_solutions",
+      "artifact_kind": "catalog",
+      "phase_code": "e",
+      "plateau": "hld",
+      "mandatory": true
+    },
+    {
+      "key": "project_context_diagram",
+      "artifact_kind": "diagram",
+      "phase_code": "e",
+      "plateau": "hld",
+      "mandatory": true
+    },
+    {
+      "key": "benefits_diagram",
+      "artifact_kind": "diagram",
+      "phase_code": "e",
+      "plateau": "hld",
+      "mandatory": true
+    },
+    {
+      "key": "implementation_migration_plan",
+      "artifact_kind": "catalog",
+      "phase_code": "f",
+      "plateau": "hld",
+      "mandatory": true
+    },
+    {
+      "key": "compliance_review",
+      "artifact_kind": "catalog",
+      "phase_code": "g",
+      "plateau": "hld",
+      "mandatory": true
+    },
+    {
+      "key": "architecture_change_request",
+      "artifact_kind": "catalog",
+      "phase_code": "h",
+      "plateau": "hld",
+      "mandatory": true
+    },
+    {
+      "key": "architecture_requirement",
+      "artifact_kind": "catalog",
+      "phase_code": "h",
+      "plateau": "hld",
+      "mandatory": true
+    },
+    {
+      "key": "data_entity_business_function",
+      "artifact_kind": "matrix",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_data",
+      "artifact_kind": "matrix",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "conceptual_data",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "logical_data",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "data_dissemination",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_portfolio",
+      "artifact_kind": "catalog",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "interface_catalog",
+      "artifact_kind": "catalog",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_organization",
+      "artifact_kind": "matrix",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "role_application",
+      "artifact_kind": "matrix",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_function",
+      "artifact_kind": "matrix",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_interaction",
+      "artifact_kind": "matrix",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_communication",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_use_case",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "process_application_realization",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "application_migration",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "software_distribution",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "business_use_case",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "process_flow",
+      "artifact_kind": "diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "class_diagram",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    },
+    {
+      "key": "sequence_diagram",
+      "artifact_kind": "diagram",
+      "phase_code": "c",
+      "plateau": "hld",
+      "mandatory": false
+    }
+  ]
+}
