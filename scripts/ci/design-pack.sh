@@ -77,6 +77,10 @@ DATA=(
   # per use case, and the data family declares one owner.
   "bash scripts/ci/tests/use_case_owners.sh"
   "bash scripts/ci/tests/model_artefacts_endpoints.sh"
+  # #2171: the S08 Archi 5.12.1 round-trip evidence — the document names the build, the imported
+  # multiset and unsupported[], every hash and count is recomputed from the committed XMIs, and
+  # the live verifier runs when its operator transport env is present.
+  "bash scripts/ci/tests/archi_roundtrip_evidence.sh"
   # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
   "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
   # #1828: the T20 local pack validates and the coverage matrix binds its two approved
@@ -156,6 +160,9 @@ DATA=(
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"
   "python3 scripts/generate-standards.py --check --snapshot docs/design/data"
+  # #2337: a projectless artefact owes no Links package it can never evidence — the fixture
+  # case and the committed published-snapshot receipt.
+  "bash scripts/ci/tests/projectless_artefact_links.sh"
   # #1242/#1364: the gap ledger is a build output — built from the materialised pack and
   # checked here; no branch carries it, so no pack refresh can leave it stale.
   "python3 -I scripts/check-v2-gap-ledger.py --self-test"

@@ -239,6 +239,11 @@ fn lesson_error(error: LessonStoreError, action: &str) -> ActionError {
             "not_found",
             format!("no cadence {id} in this tenant"),
         ),
+        LessonStoreError::KataCandidate => ActionError::new(
+            422,
+            "lesson_kata_candidate_refused",
+            format!("{action}: the lesson's systemic kata candidate was refused"),
+        ),
         LessonStoreError::Database(error) => store_error(error, action),
     }
 }
