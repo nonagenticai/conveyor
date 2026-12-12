@@ -244,6 +244,8 @@
     "decisions.update",
     "decks.animate",
     "decks.render",
+    "decks.slide_preview",
+    "decks.templates",
     "departments.create",
     "departments.list",
     "dev.implement",

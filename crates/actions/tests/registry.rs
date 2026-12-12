@@ -195,7 +195,7 @@ use serde_json::{Value, json};
 /// `benefits.baseline|close|transition`, `capabilities.design|publish`) — eight internal and
 /// one external — at this merge. At the merged head: **913 actions, 875 internal + 38
 /// external**.
-const EXPECTED: [&str; 915] = [
+const EXPECTED: [&str; 917] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -440,6 +440,8 @@ const EXPECTED: [&str; 915] = [
     "decisions.update",
     "decks.animate",
     "decks.render",
+    "decks.slide_preview",
+    "decks.templates",
     "departments.create",
     "departments.list",
     "dev.implement",
@@ -1272,7 +1274,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913.
-    assert_eq!((internal, external), (877, 38));
+    assert_eq!((internal, external), (879, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
