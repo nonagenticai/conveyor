@@ -187,6 +187,12 @@ fn submit(mut forms: ResMut<Forms>) {
     if let Some(object) = forms.take_submitted(key) {
         state::submit_write(object);
     }
+    if let Some(action) = state::action_state() {
+        let key = screen::action_key(&action.spec.action);
+        if let Some(object) = forms.take_submitted(key) {
+            state::action_submit(object);
+        }
+    }
     if spec.console
         && let Some(object) = forms.take_submitted(screen::console_key())
     {

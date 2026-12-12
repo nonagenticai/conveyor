@@ -48,6 +48,9 @@ pub struct ReadSpec {
     /// The table's columns (empty renders a JSON line instead of a table).
     #[serde(default)]
     pub columns: Vec<Column>,
+    /// The actions each row offers in its action cell (empty draws no action cell).
+    #[serde(default)]
+    pub row_actions: Vec<RowActionSpec>,
     /// The route a row opens when it names a record (`/card/:card_id`). The row's own `id`
     /// fills the template's single parameter; a template with more than one is never offered,
     /// because guessing which value fills which slot draws a link that lands somewhere wrong.
@@ -131,7 +134,10 @@ pub enum Section {
     Board(Box<BoardSpec>),
 }
 
-/// One row action on the board (a card's or a lane's).
+/// One action a screen or a board row offers, in catalog order.
+///
+/// A board row action names a card's or a lane's act; a screen's `actions` list names the
+/// ordered buttons the screen draws. Both share the action, label and destructive gate.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct ActionSpec {
     /// The action name (must be in the manifest to be drawn).
@@ -142,6 +148,10 @@ pub struct ActionSpec {
     /// Whether the action carries an approval id (the confirmation gate).
     #[serde(default)]
     pub destructive: bool,
+    /// The base input; `@<read>/…` placeholders resolve against the screen's read outputs,
+    /// exactly as a `ReadSpec.input` does.
+    #[serde(default)]
+    pub input: Value,
     /// The row property sent as `If-Match` (`version`).
     #[serde(default)]
     pub if_match_key: Option<String>,
@@ -177,6 +187,25 @@ impl ActionSpec {
             .and_then(|key| row.get(key))
             .and_then(Value::as_i64)
     }
+}
+
+/// One action a table row offers in its action cell.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct RowActionSpec {
+    /// The action name.
+    pub action: String,
+    /// The button's label.
+    pub label: String,
+    /// The row field whose value fills `key`.
+    pub field: String,
+    /// The input key the row field's value fills.
+    pub key: String,
+    /// Other fixed input values, merged under the row value.
+    #[serde(default)]
+    pub input: Value,
+    /// Whether the action requires an approval id (the confirmation gate).
+    #[serde(default)]
+    pub destructive: bool,
 }
 
 /// The board section: two reads and the row actions.
@@ -262,6 +291,9 @@ pub struct ScreenSpec {
     /// The primary write, when the destination owns one.
     #[serde(default)]
     pub write: Option<WriteSpec>,
+    /// The actions the screen offers, in catalog order.
+    #[serde(default)]
+    pub actions: Vec<ActionSpec>,
     /// A screen whose section is transported elsewhere (the honest gate); rendered when the
     /// screen has no reads.
     #[serde(default)]
@@ -756,5 +788,46 @@ mod tests {
         assert_eq!(rows(&json!({ "id": "x" })).len(), 1);
         assert_eq!(rows(&json!(["a", "b"])).len(), 2);
         assert!(rows(&json!("scalar")).is_empty());
+    }
+
+    /// @verify=JOBS.1 — the catalog's Jobs actions, in order, with their prefill and the
+    /// bindings read's row action. The scenario's Verify: line names this test.
+    #[test]
+    fn the_jobs_actions_parse_in_order() {
+        let screens = load();
+        let jobs = screens
+            .iter()
+            .find(|screen| screen.path == "/jobs")
+            .expect("the jobs row");
+        // The screen's ordered action surface, exactly as the catalog names it.
+        let actions: Vec<&str> = jobs
+            .actions
+            .iter()
+            .map(|action| action.action.as_str())
+            .collect();
+        assert_eq!(actions, ["job_releases.publish", "job_bindings.create"]);
+        assert_eq!(jobs.actions[0].label, "Publish release");
+        assert_eq!(jobs.actions[1].label, "Create binding");
+        for action in &jobs.actions {
+            assert_eq!(
+                action.input.get("job_id").and_then(|value| value.as_str()),
+                Some("@0:/items/0/id"),
+                "{}: job_id placeholder",
+                action.action
+            );
+        }
+        // The bindings table offers one row action that starts a run.
+        let bindings = jobs
+            .reads
+            .iter()
+            .find(|read| read.action == "job_bindings.list")
+            .expect("the bindings read");
+        assert_eq!(bindings.row_actions.len(), 1);
+        let row_action = &bindings.row_actions[0];
+        assert_eq!(row_action.action, "runs.create");
+        assert_eq!(row_action.label, "Start run");
+        assert_eq!(row_action.field, "id");
+        assert_eq!(row_action.key, "job_binding_id");
+        assert!(!row_action.destructive);
     }
 }
