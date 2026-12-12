@@ -1,0 +1,300 @@
+{
+ "gate": "documents.publish",
+ "approver_account": "conveyor-approver",
+ "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "approvals": [
+  {
+   "key": "S12",
+   "category": "waiver",
+   "document_id": "01a26900-a1f2-77ec-a12c-94909f5df378",
+   "approval_id": "01a26900-a355-79f4-9240-c055bd6fbb96"
+  },
+  {
+   "key": "S14",
+   "category": "waiver",
+   "document_id": "01a26900-a425-7143-88f2-1840ca7bbb2a",
+   "approval_id": "01a26900-a549-7b0e-9674-f65468aacbec"
+  },
+  {
+   "key": "S18",
+   "category": "waiver",
+   "document_id": "01a26900-a5e4-76f0-b35e-8faee08894a5",
+   "approval_id": "01a26900-a751-7f5a-a92d-2520f1161f6f"
+  },
+  {
+   "key": "S20",
+   "category": "waiver",
+   "document_id": "01a26900-a7e0-7403-8b91-8c347a7c9e8e",
+   "approval_id": "01a26900-a90e-71ea-bfb6-5dc38ed08e58"
+  },
+  {
+   "key": "S21",
+   "category": "waiver",
+   "document_id": "01a26900-a99f-7792-8525-41be347f530d",
+   "approval_id": "01a26900-aad1-7b70-a2f1-03eb8e0adcb6"
+  },
+  {
+   "key": "T12",
+   "category": "waiver",
+   "document_id": "01a26900-ab87-73e6-902c-fef47d31881c",
+   "approval_id": "01a26900-ad2a-7dbc-af74-be62c8da4d22"
+  },
+  {
+   "key": "T15",
+   "category": "waiver",
+   "document_id": "01a26900-adcc-7102-9675-1ce4f34dcd1a",
+   "approval_id": "01a26900-af26-7867-aac8-3a5be3789575"
+  },
+  {
+   "key": "T5",
+   "category": "waiver",
+   "document_id": "01a26900-afc7-718f-aa21-c1b6a9f8d21e",
+   "approval_id": "01a26900-b114-739a-a7e6-a78f1d4e6c93"
+  },
+  {
+   "key": "T6",
+   "category": "waiver",
+   "document_id": "01a26900-b19f-7097-b830-6d73743f7214",
+   "approval_id": "01a26900-b2f7-707a-9307-c6f715bcb853"
+  },
+  {
+   "key": "T8",
+   "category": "waiver",
+   "document_id": "01a26900-b3b7-7358-812e-7d58b50de070",
+   "approval_id": "01a26900-b510-7c01-b563-b728a5625d4c"
+  },
+  {
+   "key": "DESIGN-PUBLISH",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-b5bb-7154-a80e-f282176c508d",
+   "approval_id": "01a26900-b7b0-72e5-aaf1-0db08fa93916"
+  },
+  {
+   "key": "P0",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-b888-7052-846b-0d4ece169a20",
+   "approval_id": "01a26900-ba19-7b38-851f-c7dc0ad2d2bb"
+  },
+  {
+   "key": "PLATFORM",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-bad3-74ad-ba38-4d77d98e97f0",
+   "approval_id": "01a26900-bc6a-7366-aeb6-30fbfd1ed920"
+  },
+  {
+   "key": "S01",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-bd1a-7231-beb3-df17e7cb2491",
+   "approval_id": "01a26900-be5a-7977-a3fd-fb0ee3acb4e1"
+  },
+  {
+   "key": "S02",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-bf15-762f-a969-edb3039e3ead",
+   "approval_id": "01a26900-c065-72da-8e41-0d0fc0aa39b7"
+  },
+  {
+   "key": "S03",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-c0ee-737f-8f25-e3153c71e0ab",
+   "approval_id": "01a26900-c250-7872-b97e-3b2e636a1232"
+  },
+  {
+   "key": "S04",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-c2f9-7682-a66b-69fbc55afade",
+   "approval_id": "01a26900-c44f-7bbb-9255-719035d31a8e"
+  },
+  {
+   "key": "S05",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-c4f1-73af-bd13-79bece4e5f94",
+   "approval_id": "01a26900-c60d-710b-8461-d9a86ca181dd"
+  },
+  {
+   "key": "S06",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-c6a6-7213-a584-dc7c4c152786",
+   "approval_id": "01a26900-c819-7d71-b5e7-5bf52c7c172f"
+  },
+  {
+   "key": "S06b",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-c8b2-763b-9eb9-f3ee3e689729",
+   "approval_id": "01a26900-c9f7-7097-a58c-1e6ce10fa765"
+  },
+  {
+   "key": "S06c",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-ca80-7090-8dfe-f5a24f4f5800",
+   "approval_id": "01a26900-cbbf-7b06-87b2-6159af781936"
+  },
+  {
+   "key": "S06d",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-cc75-72d0-993c-5cbec383c366",
+   "approval_id": "01a26900-cde6-72f2-85ae-4857ed0c343d"
+  },
+  {
+   "key": "S07",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-ce7f-7342-9d55-d35ef2be2bb5",
+   "approval_id": "01a26900-cfef-7671-9b74-2d58d1020792"
+  },
+  {
+   "key": "S08",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-d0be-7216-b45d-ea509acf1e0e",
+   "approval_id": "01a26900-d2cf-7ad1-a5c0-19df14906e55"
+  },
+  {
+   "key": "S09",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-d388-75f0-afbe-351b22f250e6",
+   "approval_id": "01a26900-d4e6-79c6-b8ec-e9c76731946c"
+  },
+  {
+   "key": "S10",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-d5b9-73ce-99e4-4f454675898f",
+   "approval_id": "01a26900-d749-7baa-a69a-00928f27848d"
+  },
+  {
+   "key": "S11",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-d7e0-763b-a5b2-41a1e4488f06",
+   "approval_id": "01a26900-d9b2-7ab6-9d5b-bfd1a24fdc37"
+  },
+  {
+   "key": "S13",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-da65-73a3-b875-14ffda4ce698",
+   "approval_id": "01a26900-dbcb-7699-87ee-5be969dbfa2a"
+  },
+  {
+   "key": "S15",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-dc84-775f-861d-3ee6683f1cc6",
+   "approval_id": "01a26900-ddcb-7cae-ba7d-1cbc6e036bec"
+  },
+  {
+   "key": "S16",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-de7c-7341-995e-d7ceb9267bd7",
+   "approval_id": "01a26900-dfba-72d9-b20f-59bda1fcb952"
+  },
+  {
+   "key": "S17",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-e048-77d7-99dd-649ceea8a6d7",
+   "approval_id": "01a26900-e193-72c0-89bb-8cc0dca72fd1"
+  },
+  {
+   "key": "S19",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-e221-76e2-9ae2-f39351a80318",
+   "approval_id": "01a26900-e33e-7b27-8849-2ab4c6cbd8bc"
+  },
+  {
+   "key": "SPEC-V2",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-e3c9-771e-819f-7f540e1446f3",
+   "approval_id": "01a26900-e51d-7c64-b1b1-119f1d742ce9"
+  },
+  {
+   "key": "T0",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-e5a6-77f9-adeb-cc8ba31d7b6a",
+   "approval_id": "01a26900-e6d5-7ecd-97b6-dbd7e0259c60"
+  },
+  {
+   "key": "T1",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-e777-7092-9c4c-50ffc28eaba0",
+   "approval_id": "01a26900-e8d4-7546-b5fe-ba70f9b9f1a9"
+  },
+  {
+   "key": "T10",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-e96b-743c-a288-f4db39b2d735",
+   "approval_id": "01a26900-eabd-71ef-977f-30b0cfcf6656"
+  },
+  {
+   "key": "T11",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-eb4d-711f-9346-81113be37c55",
+   "approval_id": "01a26900-ec86-71ab-a31c-5a2b78f62eb3"
+  },
+  {
+   "key": "T14",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-ed10-71b1-b489-405154d3a11a",
+   "approval_id": "01a26900-ef39-734e-91ae-47620e40eb80"
+  },
+  {
+   "key": "T16",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-f010-756d-b346-6f6bdd74ce64",
+   "approval_id": "01a26900-f127-73ba-8d45-ad6f75a6c9b0"
+  },
+  {
+   "key": "T17",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-f1b2-7575-95cf-ea9c83e1fb44",
+   "approval_id": "01a26900-f322-7e37-8518-fd8400f96546"
+  },
+  {
+   "key": "T18",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-f3b8-7082-8f4d-8c207db466bd",
+   "approval_id": "01a26900-f51f-72b3-835d-2c0639e364bd"
+  },
+  {
+   "key": "T19",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-f5b8-7737-8084-52b863196ce6",
+   "approval_id": "01a26900-f70a-7f7f-9789-92df8ac0bf9a"
+  },
+  {
+   "key": "T19F",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-f7b3-7021-8bcb-913dc7c5da48",
+   "approval_id": "01a26900-f8ed-7c7a-9a1e-6aa4f57ee2c9"
+  },
+  {
+   "key": "T2",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-f974-76c2-864c-f9907160ac4a",
+   "approval_id": "01a26900-faac-71d4-8958-d6018c5680cc"
+  },
+  {
+   "key": "T3",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-fb3b-70a1-8c7e-d026566980b4",
+   "approval_id": "01a26900-fc5c-7eaa-9ccd-13ed3d116d87"
+  },
+  {
+   "key": "T4",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-fce3-71f5-881b-af7f025ee195",
+   "approval_id": "01a26900-fe13-7603-ae58-589c5e991966"
+  },
+  {
+   "key": "T7",
+   "category": "statement-of-intent",
+   "document_id": "01a26900-feb7-7088-b741-dc74f0c99373",
+   "approval_id": "01a26901-0049-76af-9d3f-ae67ab22edcb"
+  },
+  {
+   "key": "T9",
+   "category": "statement-of-intent",
+   "document_id": "01a26901-00f4-715b-b6d0-2f5ba315ebb9",
+   "approval_id": "01a26901-023c-7fc8-a9b8-dab85fe569f0"
+  }
+ ],
+ "probe": {
+  "key": "S00",
+  "document_id": "01a268fe-0da5-7041-99e2-5b9fdb755012",
+  "approval_id": "01a268fe-31f6-70fa-bc92-1f80144f393f"
+ }
+}

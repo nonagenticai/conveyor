@@ -477,10 +477,11 @@ mod tests {
         // `blog.*` actions: 863 -> 870; #2188 adds the internal `storyboards.export` read:
         // 870 -> 871; #2122 adds the internal `review.artifacts` read: 871 -> 872; #2089 adds
         // `architecture.types_create` and `architecture.artifacts_delete`: 872 -> 874; #2318 adds
-        // the six §10.4 named verbs (`jobs.*`, `programme_config.*`): 874 -> 880.
+        // the six §10.4 named verbs (`jobs.*`, `programme_config.*`): 874 -> 880; #2331 adds the
+        // nine §10.4 production/benefits/capabilities verbs: 880 -> 889.
         assert_eq!(
             registry.len(),
-            882,
+            891,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \
