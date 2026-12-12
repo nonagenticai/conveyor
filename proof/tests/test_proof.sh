@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# The four acceptance scenarios of conveyor#2311, executed in order.
+# The acceptance scenarios of conveyor#2311, executed in order, plus the spec-spine scenarios of
+# conveyor#2335: the generated artefacts must be re-derivable (never hand edited) and the spec
+# negative control must break the build.
 #
 # Each tag below is the binding the PR contract resolves: the scenario's `Verify:` line runs the
 # same script this test runs. The controls are the point of the unit — a green build alone proves
@@ -10,6 +12,11 @@
 # @verify=PROOF-LINK
 # @verify=PROOF-ORDER
 # @verify=PROOF-MUTATION
+# @verify=SPINE-IR
+# @verify=SPINE-VOCAB
+# @verify=SPINE-LEAN
+# @verify=SPINE-NEGATIVE
+# @verify=SPINE-DETERMINISM
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -26,4 +33,24 @@ run PROOF-ORDER proof/scripts/check.sh
 run PROOF-LINK proof/scripts/negative-control.sh
 run PROOF-MUTATION proof/scripts/mutation-check.sh
 
-echo "all four scenarios passed"
+cd "${REPO_ROOT}"
+
+echo "== SPINE-IR: cargo run --locked -p conveyor-spec-ir -- build --check"
+cargo run --locked -p conveyor-spec-ir -- build --check
+echo "PASS SPINE-IR"
+
+echo "== SPINE-VOCAB: the report grades every scenario against proof/vocabulary.toml"
+cargo run --locked -p conveyor-spec-ir -- report | tee /dev/stderr | grep -q '^PROOF-ORDER formal=true'
+echo "PASS SPINE-VOCAB"
+
+echo "== SPINE-LEAN: cargo run --locked -p conveyor-spec-ir -- emit-lean --check"
+cargo run --locked -p conveyor-spec-ir -- emit-lean --check
+echo "PASS SPINE-LEAN"
+
+echo "== SPINE-DETERMINISM: git diff --exit-code proof/generated"
+git diff --exit-code proof/generated
+echo "PASS SPINE-DETERMINISM"
+
+run SPINE-NEGATIVE proof/scripts/spec-negative-control.sh
+
+echo "all scenarios passed"
