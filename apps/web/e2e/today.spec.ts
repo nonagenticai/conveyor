@@ -43,6 +43,8 @@ test("the page head carries the studio scaffold", async ({ page }) => {
   await expect(metrics.locator(".metric .metric-number").first()).toBeVisible();
 });
 
+// @verify=delivery-console-16 — Today groups the open work by who acts next: four panels, each
+// with its own badge and the studio's panel idiom.
 test("the approvals and runs panels use the panel idiom", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('.page[data-ds="studio"]')).toBeVisible();
