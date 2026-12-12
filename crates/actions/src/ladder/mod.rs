@@ -2458,6 +2458,7 @@ pub(crate) async fn apply_draft_tx(
         publishable: None,
         category: None,
         unit: None,
+        status: None,
         updated_by: Some(ctx.actor_id),
     };
     let updated = store::document::update_document_revisioned_tx(
