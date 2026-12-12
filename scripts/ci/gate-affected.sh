@@ -673,6 +673,11 @@ fi
 echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1
 echo "check 5: release-fetch retry"; python3 scripts/ci/check-release-fetch.py --self-test || failed=1
 echo "check 5: release-fetch retry (618)"; bash scripts/ci/tests/release_fetch_retry.sh || failed=1
+# A workflow that runs on a merge to main must queue, never cancel: the fixed-group record
+# publish was cut off mid-flight by the next merge (run 48971497084).
+if [ -f scripts/ci/tests/workflow_cancel_guard.sh ]; then
+  echo "check 5: workflow cancel guard"; bash scripts/ci/tests/workflow_cancel_guard.sh || failed=1
+fi
 
 # The queue's own mechanisms (#2101): the pinned toolchain, the retrying distribution install, the
 # failure classifier, the healer's closed table and the served-spec lock. Each is offline and

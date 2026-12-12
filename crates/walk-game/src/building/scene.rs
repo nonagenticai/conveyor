@@ -16,20 +16,23 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 
 use crate::destinations::plugin::PendingStationDestination;
-use crate::model::building::{Building, hex_to_srgb};
+use crate::model::building::ZoneFilter;
+use crate::model::building::{Building, carpet_colour, hex_to_srgb};
 use crate::model::collision::{
     Aabb2, COLLEAGUE_RADIUS, CharacterBody, CollisionMap, WALL_THICKNESS,
 };
 use crate::model::layout::map_floor;
-use crate::model::seating::{SEATED_DROP, SeatAssignment, SeatCandidate, seat_plan};
-use crate::model::simulation::{Press, Presses};
+use crate::model::picking::{HoverTarget, Spot, highlighted_spot, tooltip_text};
+use crate::model::seating::{PlayerSeat, SEATED_DROP, SeatAssignment, SeatCandidate, seat_plan};
+use crate::model::simulation::{Press, Presses, WallClock};
 use crate::model::traversal::{
     LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, Mouth, STAIR_BOTTOM, STAIR_LEFT,
     STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, StairLinks, floor_base,
 };
+use crate::ui::render::focus::UiKey;
 use crate::world::character::DemoModel;
 use crate::world::travel::Travel;
-use crate::world::{ActiveFloor, Avatar, RoomId, Selection, WorldPrompt};
+use crate::world::{ActiveFloor, Avatar, FloorRoot, RoomId, Selection, WorldPrompt};
 
 use super::StationKind;
 use super::materials::Art;
@@ -87,6 +90,9 @@ pub struct FigureMarker {
 #[derive(Component)]
 pub(crate) struct WorkstationDevice {
     pub room: String,
+    /// The device's name: its station's label, what the hover tooltip shows (#2147
+    /// G1970.P4.1).
+    pub name: String,
     pub probe: Vec3,
 }
 
@@ -585,17 +591,40 @@ fn spawn_floor_finish(
                 .cloned()
                 .unwrap_or_else(|| art.fabric.clone())
         });
-        cube_at(
-            parent,
-            cube,
-            &carpet,
-            band.x + band.w / 2.0,
-            0.012,
-            band.z + band.d / 2.0,
-            band.w,
-            0.024,
-            band.d,
-        );
+        // Each band owns a clone of its zone's carpet material, so the zone filter can dim one
+        // band without touching the shared art handle every other band and floor reads (#2147
+        // G1970.P2.2). The clone is per band at furnish time, never in `build_art`, so the art
+        // inventory still counts the palette's carpets and not the floor's copies.
+        let own = {
+            let base = materials.get(&carpet).map(|shared| shared.base_color);
+            match base {
+                Some(base) => materials.add(StandardMaterial {
+                    base_color: base,
+                    ..default()
+                }),
+                None => carpet.clone(),
+            }
+        };
+        let tint = materials.get(&own).map(|material| material.base_color);
+        parent.spawn((
+            Mesh3d(cube.clone()),
+            MeshMaterial3d(own),
+            Transform::from_xyz(band.x + band.w / 2.0, 0.012, band.z + band.d / 2.0)
+                .with_scale(Vec3::new(band.w, 0.024, band.d)),
+            Pickable::IGNORE,
+            ZoneCarpet {
+                zone: band.zone.clone(),
+                // The band's own colour in the space the filter writes back — linear, so the
+                // dim multiplies components that mean the same thing on both sides.
+                colour: match tint {
+                    Some(tint) => {
+                        let lin = tint.to_linear();
+                        [lin.red, lin.green, lin.blue, lin.alpha]
+                    }
+                    None => [0.0, 0.0, 0.0, 1.0],
+                },
+            },
+        ));
         let accent = building
             .zone(&band.zone)
             .map(|zone| zone.colour.clone())
@@ -653,10 +682,13 @@ fn spawn_station(
                     DemoModel::Monitor,
                     WorkstationDevice {
                         room: station.room.clone(),
+                        name: station.label.clone(),
                         probe: Vec3::new(0.0, 0.27, 0.0),
                     },
                 ))
-                .observe(on_device_click);
+                .observe(on_device_click)
+                .observe(on_device_hover)
+                .observe(on_hover_out);
             // Keyboard, mouse, papers, mug.
             cube_at(
                 parent,
@@ -923,7 +955,10 @@ fn spawn_figure(
             DemoModel::Sam
         },
     ));
-    figure.observe(on_colleague_click);
+    figure
+        .observe(on_colleague_click)
+        .observe(on_colleague_hover)
+        .observe(on_hover_out);
     if let Some(assignment) = seat {
         figure.insert(SeatedAgent {
             assignment,
@@ -1400,10 +1435,13 @@ fn spawn_device(
             Transform::from_translation(position).with_scale(size),
             WorkstationDevice {
                 room: station.room.clone(),
+                name: station.label.clone(),
                 probe: Vec3::ZERO,
             },
         ))
-        .observe(on_device_click);
+        .observe(on_device_click)
+        .observe(on_device_hover)
+        .observe(on_hover_out);
 }
 
 /// Turn toward the player during a conversation and settle back toward the desk.
@@ -1456,6 +1494,121 @@ pub(crate) fn update_seating(
         seated.drop += (target - seated.drop) * blend;
         transform.translation.y = -seated.drop;
     }
+}
+
+/// The floor's wall clock: one fixed step per simulation tick (#2147 G1970.P4.2). The clock
+/// accumulates only through the fixed loop — a stalled frame adds nothing it did not simulate —
+/// and the HUD's keyed `hud.clock` line reads it, so the floor's time is one fact the whole
+/// game shares, rendered game and native replay alike.
+pub(crate) fn tick_wall_clock(mut clock: ResMut<WallClock>) {
+    clock.tick();
+}
+
+/// Advance every colleague's work cycle against the floor's clock (#2147 G1970.P4.2): the
+/// decision is the model's — `WorkCycle::tick` flips each pace at the clock's boundaries (the
+/// batch helper `advance_paces` stays in the model for the native suite) — and this system
+/// walks the floor's figures one at a time: a reborrow collected out of the query's iterator
+/// cannot outlive the item that yielded it.
+/// No renderer work: the pace is model state the native suite drives, and the keyed `hud.clock`
+/// line is the scenario's honest visible surface.
+pub(crate) fn advance_colleague_paces(
+    clock: Res<WallClock>,
+    mut figures: Query<&mut SeatedAgent, Without<Avatar>>,
+) {
+    for mut seated in figures.iter_mut() {
+        seated.assignment.pace.tick(&clock);
+    }
+}
+
+/// One zone carpet band on the floor finish, tagged with the zone it wears and its own undimmed
+/// colour, so [`apply_zone_filter`] can paint the filter's decision onto the room the player is
+/// standing in (#2147 G1970.P2.2). The colour is the band's material's own `base_color` at
+/// furnish time — the dim is a function of this, never of a guess.
+#[derive(Component, Clone, Debug)]
+pub struct ZoneCarpet {
+    pub zone: String,
+    /// The band's undimmed `base_color`, as RGBA components.
+    pub colour: [f32; 4],
+}
+
+/// Paints the zone filter onto the floor's carpets: a dimmed zone is the floor narrowed away
+/// from, and the highlighted zone keeps the colour the art gave it.
+pub(crate) fn apply_zone_filter(
+    filter: Res<ZoneFilter>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut carpets: Query<(&ZoneCarpet, &MeshMaterial3d<StandardMaterial>)>,
+) {
+    for (carpet, mesh) in &mut carpets {
+        let Some(mut material) = materials.get_mut(&mesh.0) else {
+            continue;
+        };
+        let dims = filter.dims(&carpet.zone);
+        let [r, g, b, a] = carpet_colour(carpet.colour, dims);
+        material.base_color = Color::LinearRgba(bevy::color::LinearRgba::new(r, g, b, a));
+    }
+}
+
+/// The avatar's sit blend — the player's counterpart to a colleague's `SeatedAgent::drop`.
+#[derive(Resource, Default)]
+pub struct PlayerSeatDrop(pub f32);
+
+/// The seat the seat control is offering this frame, written by `sync_seat_controls` and read by
+/// the take-seat observer: the claim's arguments are the floor's facts, decided once, not
+/// re-derived from the pointer at click time.
+#[derive(Resource, Default)]
+pub struct SeatOffer {
+    /// The point the player stood at when the seat was claimed.
+    pub home: Vec2,
+    /// The chair the player claims.
+    pub seat: Vec2,
+    /// The role the seat carries, named by the floor.
+    pub role: String,
+    /// The room the seat belongs to, empty when no station is in reach.
+    pub room: String,
+}
+
+/// How close the player must be for a station to offer its seat: the same reach the workstation
+/// click already uses, so "in reach" means one thing in this world.
+pub(crate) const SEAT_RANGE: f32 = DEVICE_RANGE;
+
+/// The station the seat control offers at the floor's own reach: the decision is the model's
+/// (`model::seating::seat_offer`, natively tested), and this adapter only names how near "in
+/// reach" is — [`SEAT_RANGE`], the same reach the workstation click uses, so "in reach" means
+/// one thing in this world.
+pub(crate) fn seat_offer(
+    position: Vec2,
+    stations: &[(Vec2, String, String)],
+) -> Option<(Vec2, String, String)> {
+    crate::model::seating::seat_offer(position, stations, SEAT_RANGE)
+}
+
+/// The player's own seat machine, the keyed counterpart to the colleague machine above
+/// (#2147 G1970.P2.1). A free player is untouched — `world::input::move_avatar` is what holds
+/// their motion, and it asks [`PlayerSeat::walks`] before it lets them walk. Once claimed, the
+/// avatar walks the straight line to the chair — the same committed walk a colleague's uses, to
+/// the point and not around it — so the seat the player ends in is the seat the model says it is.
+pub(crate) fn update_player_seat(
+    time: Res<Time>,
+    colliders: Res<CollisionMap>,
+    mut seat: ResMut<PlayerSeat>,
+    mut drop: ResMut<PlayerSeatDrop>,
+    mut avatar: Query<&mut Transform, With<Avatar>>,
+) {
+    if seat.walks() {
+        return;
+    }
+    let Ok(mut avatar) = avatar.single_mut() else {
+        return;
+    };
+    let dt = time.delta_secs().min(0.1);
+    let blend = 1.0 - (-8.0 * dt).exp();
+    let mut position = Vec2::new(avatar.translation.x, avatar.translation.z);
+    seat.advance(&mut position, &colliders, dt);
+    avatar.translation.x = position.x;
+    avatar.translation.z = position.y;
+    let target = if seat.seated() { SEATED_DROP } else { 0.0 };
+    drop.0 += (target - drop.0) * blend;
+    avatar.translation.y = -drop.0;
 }
 
 /// A click on a station opens that room's work sheet.
@@ -1587,4 +1740,238 @@ fn on_colleague_click(
 fn on_lift_click(mut click: On<PointerClick>, mut presses: ResMut<Presses>) {
     presses.0.push_back(Press::UseLift);
     click.propagate(false);
+}
+
+// ── #2147 G1970.P4.1: the floor renders what the simulation writes ───────────────────────
+
+/// The prototype's gold: the colour the selection highlight wears.
+pub const SELECTION_GOLD: [f32; 4] = [1.0, 0.84, 0.0, 1.0];
+
+/// The highlight the floor wears under the selected entity: a thin gold tile under the marked
+/// station, a child of the floor root, so a floor change frees it with the floor. Its presence
+/// follows the `Selection` state exactly — [`apply_selection_highlight`] is the only writer,
+/// and an empty selection leaves no tile. Which station is marked is
+/// [`crate::model::picking::highlighted_spot`]'s decision (#2147 G1970.P4.1).
+#[derive(Component, Clone, Debug)]
+pub struct SelectionTile {
+    /// The room the tile marks.
+    pub room: String,
+    /// The gold the tile wears, as RGBA components.
+    pub colour: [f32; 4],
+}
+
+/// The tile's extent and slab: a gold plate laid on the carpet, wide enough to read under any
+/// station footprint, resting on the carpet's top face.
+const TILE_SIZE: f32 = 1.9;
+const TILE_Y: f32 = 0.032;
+const TILE_THICKNESS: f32 = 0.016;
+
+/// Turns the `Selection` state into the floor's gold tile: the marked station's identity is
+/// the model's decision, the tile is its render. The click systems write `Selection`; this
+/// system draws the consequence, so the floor renders what the simulation writes
+/// (#2147 G1970.P4.1). A tile is kept only while it still marks the selected room, so an
+/// empty selection, a selection that moved, or a room with no station on this floor all leave
+/// the floor bare.
+#[allow(clippy::too_many_arguments)]
+pub fn apply_selection_highlight(
+    mut commands: Commands,
+    selection: Res<Selection>,
+    active: Res<ActiveFloor>,
+    stations: Query<(&StationMarker, &ChildOf)>,
+    roots: Query<&FloorRoot>,
+    tiles: Query<(Entity, &SelectionTile)>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut mesh: Local<Option<Handle<Mesh>>>,
+    mut gold: Local<Option<Handle<StandardMaterial>>>,
+) {
+    // The active floor's spots and the roots they hang from, as one list.
+    let mut spots: Vec<Spot> = Vec::new();
+    let mut parents: Vec<Entity> = Vec::new();
+    for (marker, parent) in &stations {
+        if roots
+            .get(parent.parent())
+            .is_ok_and(|root| root.level == active.level)
+        {
+            spots.push(Spot {
+                room: marker.room.clone(),
+                x: marker.x,
+                z: marker.z,
+            });
+            parents.push(parent.parent());
+        }
+    }
+
+    let marked = highlighted_spot(selection.room.as_deref(), &spots);
+    let existing = tiles.iter().next();
+
+    // A tile stays only while it still marks the selected room; anything else leaves.
+    let keep = match (marked, existing) {
+        (Some(index), Some((entity, tile))) if tile.room == spots[index].room => Some(entity),
+        _ => None,
+    };
+    if let Some((entity, _)) = existing
+        && Some(entity) != keep
+    {
+        commands.entity(entity).despawn();
+    }
+    if keep.is_some() {
+        return;
+    }
+    let Some(index) = marked else {
+        return;
+    };
+    let spot = &spots[index];
+    let root = parents[index];
+
+    // Once per world: the tile's mesh and its gold.
+    let mesh =
+        mesh.get_or_insert_with(|| meshes.add(bevy::mesh::Mesh::from(Cuboid::new(1.0, 1.0, 1.0))));
+    let gold = gold.get_or_insert_with(|| {
+        materials.add(StandardMaterial {
+            base_color: Color::srgba(
+                SELECTION_GOLD[0],
+                SELECTION_GOLD[1],
+                SELECTION_GOLD[2],
+                SELECTION_GOLD[3],
+            ),
+            // The tile's own light, so the gold reads even in a station's shadow — the same
+            // `LinearRgba` emissive the floor's coves and LEDs wear.
+            emissive: bevy::color::LinearRgba::rgb(
+                SELECTION_GOLD[0],
+                SELECTION_GOLD[1],
+                SELECTION_GOLD[2],
+            ),
+            perceptual_roughness: 0.4,
+            ..default()
+        })
+    });
+    let tile = commands
+        .spawn((
+            Mesh3d(mesh.clone()),
+            MeshMaterial3d(gold.clone()),
+            Transform::from_xyz(spot.x, TILE_Y, spot.z).with_scale(Vec3::new(
+                TILE_SIZE,
+                TILE_THICKNESS,
+                TILE_SIZE,
+            )),
+            SelectionTile {
+                room: spot.room.clone(),
+                colour: SELECTION_GOLD,
+            },
+            Pickable::IGNORE,
+        ))
+        .id();
+    commands.entity(root).add_child(tile);
+}
+
+/// What the pointer is over: the one seam between picking and the tooltip line. Written by
+/// the hover observers at the spawn sites (device, colleague), read by [`hover_tooltip`]; a
+/// target that leaves clears only the name it wrote (#2147 G1970.P4.1).
+#[derive(Resource, Default)]
+pub struct Hovered {
+    /// The hovered target, as the floor names it.
+    pub target: Option<HoverTarget>,
+    /// The hovered entity, so a `PointerOut` clears only the name it wrote.
+    pub entity: Option<Entity>,
+    /// The pointer's position in window space, where the line sits beside the cursor.
+    pub position: Vec2,
+}
+
+fn on_device_hover(
+    over: On<PointerOver>,
+    devices: Query<&WorkstationDevice>,
+    mut hovered: ResMut<Hovered>,
+) {
+    if let Ok(device) = devices.get(over.entity) {
+        hovered.target = Some(HoverTarget::Device(device.name.clone()));
+        hovered.entity = Some(over.entity);
+        hovered.position = over.pointer.position;
+    }
+}
+
+fn on_colleague_hover(
+    over: On<PointerOver>,
+    figures: Query<&FigureMarker>,
+    mut hovered: ResMut<Hovered>,
+) {
+    if let Ok(figure) = figures.get(over.entity) {
+        hovered.target = Some(HoverTarget::Colleague(figure.name.clone()));
+        hovered.entity = Some(over.entity);
+        hovered.position = over.pointer.position;
+    }
+}
+
+fn on_hover_out(out: On<PointerOut>, mut hovered: ResMut<Hovered>) {
+    if hovered.entity == Some(out.entity) {
+        hovered.target = None;
+        hovered.entity = None;
+    }
+}
+
+/// The overlay line's key: the bridge names it the way the work sheet names its lines.
+pub const TOOLTIP_KEY: &str = "world.tooltip";
+
+/// The tooltip line: one keyed UI text node, maintained by [`hover_tooltip`]. It is UI, not
+/// floor content — a floor change never touches it.
+#[derive(Component)]
+pub struct TooltipLine;
+
+/// The line's layer and ink: above the nameplates (z 8), below the game bar (z 10), in the
+/// selection's gold family so the two read as one language.
+const TOOLTIP_Z: i32 = 9;
+const TOOLTIP_INK: Color = Color::srgb(1.0, 0.93, 0.75);
+/// The line's offset from the cursor, in pixels.
+const TOOLTIP_LIFT: Vec2 = Vec2::new(14.0, 18.0);
+
+/// Renders the hover seam: one keyed UI line (`world.tooltip`) whose text is
+/// [`tooltip_text`] of the hovered target, beside the cursor; when the pointer names nothing
+/// the line is empty and hidden, but stays keyed (#2147 G1970.P4.1). The line is spawned at
+/// the first hover and lives for the app's life.
+pub fn hover_tooltip(
+    hovered: Res<Hovered>,
+    mut commands: Commands,
+    mut lines: Query<(Entity, &mut Node, &mut Text), With<TooltipLine>>,
+) {
+    let text = tooltip_text(hovered.target.as_ref());
+    let visible = !text.is_empty();
+    match lines.iter_mut().next() {
+        Some((_, mut node, mut line)) => {
+            if line.0 != text {
+                line.0 = text;
+            }
+            place_tooltip(&mut node, hovered.position, visible);
+        }
+        None if visible => {
+            let mut node = Node {
+                position_type: PositionType::Absolute,
+                ..default()
+            };
+            place_tooltip(&mut node, hovered.position, true);
+            commands.spawn((
+                TooltipLine,
+                UiKey::new(TOOLTIP_KEY),
+                GlobalZIndex(TOOLTIP_Z),
+                Pickable::IGNORE,
+                node,
+                Text::new(text),
+                TextFont::from_font_size(14.0),
+                TextColor(TOOLTIP_INK),
+                TextShadow {
+                    color: Color::srgba(0.0, 0.0, 0.0, 0.6),
+                    offset: Vec2::new(1.0, 1.0),
+                },
+            ));
+        }
+        None => {}
+    }
+}
+
+/// Positions the line beside the cursor, or hides it when there is nothing to name. The
+/// pointer's position is window pixels, y down — the space the nameplates' projection writes
+/// in, so the two never disagree.
+fn place_tooltip(node: &mut Node, position: Vec2, shown: bool) {
+    node.left = Val::Px(position.x + TOOLTIP_LIFT.x);
+    node.top = Val::Px(position.y + TOOLTIP_LIFT.y);
+    node.display = if shown { Display::Flex } else { Display::None };
 }
