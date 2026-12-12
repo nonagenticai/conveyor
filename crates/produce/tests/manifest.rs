@@ -68,6 +68,7 @@ fn unknown_action_is_refused() {
     }
 }
 
+// @verify=ANA.P4.2
 #[test]
 fn all_sixteen_load() {
     let loaded = manifest::load_all(&registered())
