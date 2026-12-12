@@ -73,6 +73,7 @@ const META_JS: &str = r#"(() => {
 ///
 /// Parsing is the only place `params` is read, and it is pure, so the rules (scheme, default,
 /// clamp) are exercised without a browser.
+#[derive(Debug)]
 struct Plan {
     /// The normalised start URL (fragment stripped).
     start: Url,
