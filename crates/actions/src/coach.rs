@@ -861,11 +861,15 @@ async fn coach_interrupt(
                 .await
                 .map_err(|error| store_failure("coach.interrupt: read the run", error))?
                 .ok_or_else(|| ActionError::resource_not_found("run"))?;
-            if run.status != RunStatus::Failed {
+            // v1-p6-5 (COACH.6): every failing terminal state is coachable, not only `failed`.
+            // A timed-out run is stored `failed` with `error_class = 'timeout'`; an interrupted
+            // run is stored `cancelled`. Both are terminal failures a person must see, so both
+            // open an interruption. `succeeded` is the only terminal state that does not.
+            if !matches!(run.status, RunStatus::Failed | RunStatus::Cancelled) {
                 return Err(ActionError::new(
                     409,
                     "coach.run_not_failed",
-                    "only a failed run has an interruption to coach",
+                    "only a failing terminal run has an interruption to coach",
                 ));
             }
             let Some(card_id) = run.card_id else {
@@ -977,59 +981,28 @@ async fn coach_interrupt(
             .await
             .map_err(|error| store_failure("coach.interrupt: read the open interruption", error))?
     {
-        // P2: a repeat inside the window escalates. An already-escalated signature is not
-        // escalated twice and never gets a remedy.
-        if open.state == "escalated" {
-            return Ok(HandlerOutput::ok(CoachInterruptOut {
-                interruption_id: open.id.to_string(),
-                coach_card_id: Some(open.coach_card_id.to_string()),
-                coach_run_id: None,
-                created: false,
-                escalated: true,
-                approval_id: open.approval_id.map(|id| id.to_string()),
-            }));
-        }
-        let approval_id = open_gate_tx(
-            &mut *tx,
+        return escalate_open_tx(
+            tx,
             &ctx,
-            ESCALATION_GATE,
+            open,
             interrupted_card_id,
             board.project_id,
-            json!({
-                "interruption_id": open.id,
-                "signature": signature,
-                "reason": "the signature repeated inside its window",
-            }),
+            &signature,
         )
-        .await?;
-        let escalated =
-            store::coach::mark_escalated_tx(&mut *tx, ctx.tenant, open.id, Some(approval_id))
-                .await
-                .map_err(|error| store_failure("coach.interrupt: escalate", error))?;
-        emit(
-            &mut *tx,
-            &ctx,
-            "coach.escalated",
-            escalated.id,
-            json!({
-                "interruption_id": escalated.id,
-                "approval_id": approval_id,
-                "signature": signature,
-            }),
-        )
-        .await?;
-        return Ok(HandlerOutput::ok(CoachInterruptOut {
-            interruption_id: escalated.id.to_string(),
-            coach_card_id: Some(escalated.coach_card_id.to_string()),
-            coach_run_id: None,
-            created: false,
-            escalated: true,
-            approval_id: Some(approval_id.to_string()),
-        }));
+        .await;
     }
 
     // The coach card: an ordinary card of type `coach`, in the interrupted card's lane, on its
     // board (decision Q1). Created through `cards.create` so the board's own rules apply.
+    //
+    // The card creation and the interruption insert share a savepoint (COACH.3): two concurrent
+    // evaluations of the same signature both pass the open check above, and one loses the
+    // `uq_coach_interruption_open` race. The savepoint lets the loser drop its own coach card
+    // and take the winner's row as an escalation, never a rollback of the whole admission.
+    sqlx::query("SAVEPOINT coach_admit")
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| store_failure("coach.interrupt: open the admission savepoint", error))?;
     let coach_card = crate::board::cards::cards_create(
         &mut *tx,
         ctx.clone(),
@@ -1060,7 +1033,7 @@ async fn coach_interrupt(
         ActionError::internal()
     })?;
 
-    let interruption = store::coach::insert_interruption_tx(
+    let interruption = match store::coach::insert_interruption_tx(
         &mut *tx,
         ctx.tenant,
         &store::coach::NewInterruption {
@@ -1068,23 +1041,70 @@ async fn coach_interrupt(
             interrupted_card_id,
             failed_run_id,
             trigger_kind: trigger_kind.clone(),
-            signature,
+            signature: signature.clone(),
             signature_parts,
             window_ends_at: now + policy.window,
         },
     )
     .await
-    .map_err(|error| match error {
-        // The concurrent-signature race: the other evaluation opened this signature first.
-        // The loser is a typed duplicate (P1.3), and this transaction's card rolls back with
-        // it, so exactly one open interruption and one coach card remain.
-        store::coach::CoachStoreError::Duplicate { signature } => ActionError::new(
-            409,
-            "coach.duplicate_signature",
-            format!("a concurrent evaluation opened the {signature:?} interruption first"),
-        ),
-        error => store_failure("coach.interrupt: insert the interruption", error),
-    })?;
+    {
+        Ok(interruption) => {
+            sqlx::query("RELEASE SAVEPOINT coach_admit")
+                .execute(&mut *tx)
+                .await
+                .map_err(|error| {
+                    store_failure("coach.interrupt: release the admission savepoint", error)
+                })?;
+            interruption
+        }
+        // COACH.3: a concurrent admission of this signature won the partial unique index. The
+        // store reports the loser as the typed `Duplicate` (P1.3); undo our coach card, read the
+        // winner's open row (committed under READ COMMITTED) and take the same escalation path a
+        // sequential repeat takes. A typed non-created outcome, never an internal error.
+        Err(store::coach::CoachStoreError::Duplicate { .. }) => {
+            sqlx::query("ROLLBACK TO SAVEPOINT coach_admit")
+                .execute(&mut *tx)
+                .await
+                .map_err(|error| {
+                    store_failure("coach.interrupt: roll back the admission savepoint", error)
+                })?;
+            sqlx::query("RELEASE SAVEPOINT coach_admit")
+                .execute(&mut *tx)
+                .await
+                .map_err(|error| {
+                    store_failure("coach.interrupt: release the admission savepoint", error)
+                })?;
+            let open = store::coach::open_interruption_tx(
+                &mut *tx,
+                ctx.tenant,
+                interrupted_card_id,
+                &signature,
+            )
+            .await
+            .map_err(|error| store_failure("coach.interrupt: re-read the won interruption", error))?
+            .ok_or_else(|| {
+                tracing::error!(
+                    "coach.interrupt: the open-signature index fired but no row is visible"
+                );
+                ActionError::internal()
+            })?;
+            return escalate_open_tx(
+                tx,
+                &ctx,
+                open,
+                interrupted_card_id,
+                board.project_id,
+                &signature,
+            )
+            .await;
+        }
+        Err(other) => {
+            return Err(store_failure(
+                "coach.interrupt: insert the interruption",
+                other,
+            ));
+        }
+    };
 
     // The coach run, on the coach card. Its agent step triages; its computed step remedies.
     let started = crate::process::runs::process_runs_start(
@@ -1137,6 +1157,69 @@ async fn coach_interrupt(
         created: true,
         escalated: false,
         approval_id: None,
+    }))
+}
+
+/// Escalate a repeat signature inside its window: raise the human gate, mark the interruption
+/// escalated and emit, returning the typed non-created outcome.
+///
+/// Shared by a sequential repeat (the pre-insert open read) and by the concurrent admission that
+/// lost `uq_coach_interruption_open` (COACH.3), so both reach the same answer.
+async fn escalate_open_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    open: store::coach::CoachInterruption,
+    interrupted_card_id: Uuid,
+    project_id: Uuid,
+    signature: &str,
+) -> Result<HandlerOutput<CoachInterruptOut>, ActionError> {
+    // P2: an already-escalated signature is not escalated twice and never gets a remedy.
+    if open.state == "escalated" {
+        return Ok(HandlerOutput::ok(CoachInterruptOut {
+            interruption_id: open.id.to_string(),
+            coach_card_id: Some(open.coach_card_id.to_string()),
+            coach_run_id: None,
+            created: false,
+            escalated: true,
+            approval_id: open.approval_id.map(|id| id.to_string()),
+        }));
+    }
+    let approval_id = open_gate_tx(
+        &mut *tx,
+        ctx,
+        ESCALATION_GATE,
+        interrupted_card_id,
+        project_id,
+        json!({
+            "interruption_id": open.id,
+            "signature": signature,
+            "reason": "the signature repeated inside its window",
+        }),
+    )
+    .await?;
+    let escalated =
+        store::coach::mark_escalated_tx(&mut *tx, ctx.tenant, open.id, Some(approval_id))
+            .await
+            .map_err(|error| store_failure("coach.interrupt: escalate", error))?;
+    emit(
+        &mut *tx,
+        ctx,
+        "coach.escalated",
+        escalated.id,
+        json!({
+            "interruption_id": escalated.id,
+            "approval_id": approval_id,
+            "signature": signature,
+        }),
+    )
+    .await?;
+    Ok(HandlerOutput::ok(CoachInterruptOut {
+        interruption_id: escalated.id.to_string(),
+        coach_card_id: Some(escalated.coach_card_id.to_string()),
+        coach_run_id: None,
+        created: false,
+        escalated: true,
+        approval_id: Some(approval_id.to_string()),
     }))
 }
 

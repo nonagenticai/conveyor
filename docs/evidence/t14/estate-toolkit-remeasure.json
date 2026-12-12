@@ -1,0 +1,39 @@
+{
+  "measured_at": "2026-12-10",
+  "source": "nonagenticai/conveyor#2092 Baseline (live four-toolkit re-measure), read against the deployed build",
+  "command": "printf '{\"page\":{\"limit\":200}}' | ssh -i \"$CONVEYOR_SSH_KEY\" -o ConnectTimeout=10 -T \"$CONVEYOR_HOST\" 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor exec -i -c conveyor deploy/conveyor -- conveyor admin action invoke --tenant nonagentic --name tools.list --input /dev/stdin'",
+  "proven_live": [
+    "coding",
+    "speech",
+    "transcription",
+    "image_gen"
+  ],
+  "dispositions": {
+    "retrieval": {
+      "disposition": "draft_by_design",
+      "reason": "Kept a draft outside the published gate by #2092 P4.2 (TOOL.19); the decision row is the estate-toolkit drafts record.",
+      "source": "nonagenticai/conveyor#2092 P4.2; docs/evidence/t14/estate-toolkit-drafts.json"
+    },
+    "scientific": {
+      "disposition": "pending_live_proof",
+      "reason": "The toolkit row exists, but its publish, probe, one live call and scale-up/scale-back are unproven; TOOL.18 is the carrier.",
+      "source": "nonagenticai/conveyor#2092 P4.1; scripts/ci/tools/estate_toolkit_probe.sh"
+    }
+  },
+  "observed": {
+    "toolkits": [
+      "coding",
+      "discovery",
+      "image_gen",
+      "lean4",
+      "media_discovery",
+      "ops",
+      "retrieval",
+      "scientific",
+      "speech",
+      "transcription",
+      "webscraper"
+    ],
+    "note": "tools.list on the deployed build returns eleven published toolkits. The 2026-11-26 catalogue's six therefore all exist as rows; the live-proved set the issue's baseline names is four, so the divergence is in proof, not in row existence."
+  }
+}

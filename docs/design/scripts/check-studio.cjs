@@ -8,8 +8,9 @@ const base = pathToFileURL(path.resolve(__dirname, "../studio.html")).href + "?d
 const shot = (name) =>
   path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), name);
 
+let browser;
 (async () => {
-  const browser = await chromium.launch({
+  browser = await chromium.launch({
     executablePath:
       process.env.CHROME_BIN ||
       (process.platform === "darwin"
@@ -540,7 +541,14 @@ const shot = (name) =>
   ok(external.length === 0, "no external network dependencies");
   console.log(JSON.stringify({ checks, errors, failed, external }));
   await browser.close();
-})().catch((e) => {
+})().catch(async (e) => {
   console.error(e);
+  // A check that throws before the close (the failure path the design-pack job hit) must still
+  // close the browser: Playwright launches it `detached` in its own process group, so it is not
+  // in the step's group and the design-pack reaper cannot reach it. Closing here is the only
+  // cleanup that keeps a failed run from leaving the browser alive past the step.
+  if (browser) {
+    try { await browser.close(); } catch {}
+  }
   process.exit(1);
 });

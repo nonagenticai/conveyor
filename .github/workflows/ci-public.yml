@@ -311,6 +311,36 @@ jobs:
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 
+      # The closure record's own controls are source, so CI runs them: the carrier ledger and
+      # the frozen reopen-debt list (#2088), T13's unit ledger (TOOL.6), the duplicate-group claim
+      # record (T9) and the T9 live-proof judges with their committed receipts (T9).
+      - name: closure-review carrier and reopen-debt gate
+        run: bash scripts/ci/tests/closure_reviews.sh
+
+      - name: T13 open-item ledger
+        run: python3 -I scripts/ci/tests/t13_open_items.py --check
+
+      - name: duplicate-group claim record
+        run: bash scripts/ci/tests/duplicate_group_claim.sh
+
+      - name: T9 live-proof judges and receipts
+        run: bash scripts/ci/tests/ops_live_proof.sh
+
+      - name: package B design-review evidence
+        run: bash scripts/ci/tests/package_b_review.sh
+
+      - name: T16 delivery-contract record (LIFE.16)
+        run: bash scripts/ci/tests/governance_chain_t16.sh
+
+      - name: estate toolkit live receipt and probe (TOOL.18)
+        run: bash scripts/ci/tests/estate_toolkit_probe.sh
+
+      - name: toolkit census divergence (TOOL.20)
+        run: bash scripts/ci/tests/toolkit_census.sh
+
+      - name: coach workspace suites (COACH.21)
+        run: bash scripts/ci/tests/test_coach_workspace.sh
+
       - name: BDD-gap census fixtures
         run: bash scripts/ci/tests/classify_bdd_gaps.sh
 
@@ -448,7 +478,11 @@ jobs:
         id: served_spec_lock
         run: bash scripts/ci/served-spec-lock.sh --binary target/debug/conveyor --check
       - name: upload the regenerated lock for a lane that cannot compile locally
-        if: steps.served_spec_lock.outcome == 'failure'
+        # A condition with no status-check function is implicitly `&& success()`, so the
+        # previous `steps.served_spec_lock.outcome == 'failure'` never fired on the failing job
+        # and no artifact was ever produced. `failure()` makes the upload run exactly when the
+        # lock step reds the job.
+        if: failure() && steps.served_spec_lock.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: served-spec-lock
@@ -714,12 +748,17 @@ jobs:
           commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack dry-run: from ${GITHUB_SHA}")
           echo "design-pack: publish would commit ${commit} (tree $(git rev-parse "${commit}^{tree}")); nothing pushed"
       - name: the pack's surfaces
+        # #2344's process-group trap reaps a leaked child, but cannot fire while the worker is
+        # blocked: on run 48936495079 this step never returned (28m35s, completed_at null, no
+        # failure) until the job cap. Healthy runs are 1.9-4.3 min, so 15 min is ~3x headroom;
+        # the inner `timeout` fails visibly at 13 min and this cap is the backstop above it.
+        timeout-minutes: 15
         env:
           # The data step built the pack in this workspace; a second build would only re-render.
           DESIGN_PACK_PREBUILT: "1"
           # #1675: same report-all mode as the data step.
           DESIGN_PACK_REPORT_ALL: "1"
-        run: bash scripts/ci/design-pack.sh --surfaces
+        run: timeout --signal=TERM --kill-after=60 780 bash scripts/ci/design-pack.sh --surfaces
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
   # settings in the legacy `ci.yml` at the time of the public flip: fmt, clippy -D warnings, nextest
