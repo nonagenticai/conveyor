@@ -618,6 +618,14 @@ def build_subjects(
         # package that could never close (measured 2026-11-25: 7-24 per tr4 member).
         if str(row.get("status") or "").strip().lower() in {"superseded", "archived"}:
             continue
+        # A project-level artefact page belongs to a project. An artefact with no project has no
+        # project to share with a link (`link_artifacts_tx` joins on f.project_id = t.project_id,
+        # and a NULL project joins nothing), so its Links section could never be evidenced and
+        # the package could never close (conveyor#2337; measured live 2026-12-12: artefact
+        # 01a2618d-3b2b-7f17-a5e9-71499e5278db, approved, project_id NULL). The artefact stays
+        # in the architecture record; it simply owes no project-scoped page.
+        if not str(row.get("project_id") or "").strip():
+            continue
         project = project_by_id.get(str(row.get("project_id") or ""))
         subjects["artifact"].append({
             "kind": "artifact",
@@ -3442,6 +3450,16 @@ def self_test_fixture() -> dict[str, Any]:
                 "phase_code": "preliminary", "plateau": "psa", "status": "approved",
                 "project_id": "p1", "document_id": "d3",
                 "entries": [{"id": "e1", "axis_a": "P1", "axis_b": "One model, one store"}],
+            }, {
+                # conveyor#2337: a programme-level artefact with no project. Its Links source
+                # can never resolve (a NULL project joins nothing), so it owes no page.
+                "id": "a0", "title": "Programme principles catalogue",
+                "artifact_kind": "principles_catalog", "phase_code": "preliminary",
+                "plateau": "psa", "status": "approved", "project_id": None,
+            }, {
+                # conveyor#2337 guard: a project-owned artefact with no link must stay open.
+                "id": "a3", "title": "Unlinked project catalogue", "artifact_kind": "catalog",
+                "phase_code": "a", "plateau": "psa", "status": "approved", "project_id": "p1",
             }],
             "links": [{"id": "l1", "kind": "derivation", "from_artifact_id": "a1", "to_artifact_id": "a2"}],
             "contracts": [],
@@ -4581,6 +4599,19 @@ def self_test() -> int:
         assert entries["sources"][0]["items"][0]["title"] == "One model, one store", entries
         links = next(section for section in typed["sections"] if section["heading"] == "Links")
         assert "derivation" in links["sources"][0]["items"][0]["title"], links
+        # conveyor#2337: a project-level artefact page belongs to a project. An artefact with no
+        # project has no project to link within, so its Links source could never evidence and
+        # the package could never close.
+        assert by_id.get("std-togaf-architecture-artifact-instance-a0") is None, (
+            "a projectless artefact must instance no project-level package"
+        )
+        assert any(row.get("id") == "a0" for row in fixture["architecture"]["artifacts"]), (
+            "the projectless artefact is still in the architecture record"
+        )
+        # The guard against weakening: a project-owned artefact with no link stays open.
+        unlinked = by_id.get("std-togaf-architecture-artifact-instance-a3")
+        assert unlinked is not None, "a project-owned artefact still owes its page"
+        assert unlinked["status"] != "evidenced", "a project-owned artefact with no link stays open"
         # A mandatory PMP artefact is instanced for every project even with no evidence, so the
         # gap is visible and packaged instead of silently omitted.
         pmp_gap = by_id.get("std-pmp-project-registers-t1")
