@@ -4195,7 +4195,7 @@ mod tests {
     async fn an_abrupt_stream_close_is_a_retryable_502() {
         let base = sse_upstream(vec![": keepalive\n\n", ": keepalive\n\n"]).await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -4215,7 +4215,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -4232,7 +4232,7 @@ mod tests {
     async fn a_done_with_nothing_served_is_a_502() {
         let base = sse_upstream(vec!["data: [DONE]\n\n"]).await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -4252,7 +4252,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -4271,7 +4271,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -4291,7 +4291,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -4314,7 +4314,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("a served answer survives a reset after [DONE]");
         assert_eq!(status, reqwest::StatusCode::OK);
