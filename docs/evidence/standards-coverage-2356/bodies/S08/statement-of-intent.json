@@ -1,0 +1,59 @@
+{
+  "body_sha256": "aa9f7d45970cccc711e5fa3ba234c6b14bff212b7e0e39fd2453874f2f6df005",
+  "category": "statement-of-intent",
+  "headings": [
+    {
+      "heading": "Intended use",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Ownership",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Measures of effectiveness",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    }
+  ],
+  "schema": "artefact-body/v1",
+  "skeleton_sha256": "6831b23d2f6ee1be5409b633d419226a93f9a8fe6e320f17f467ce19f5a2fb05",
+  "spec": "\u00a78.1",
+  "standard": "TOGAF",
+  "subject": {
+    "id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
+    "key": "S08",
+    "kind": "project",
+    "title": "Governance, modelling, render and export"
+  },
+  "title": "Statement Of Intent \u2014 Governance, modelling, render and export"
+}
