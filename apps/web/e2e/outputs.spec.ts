@@ -544,7 +544,6 @@ test("the tree lists programmes, projects and work packages with their counts", 
   await expect(
     treeRow(page, `project:${tree.projectId}`).getByTestId("outputs-tree-count"),
   ).toHaveText("2/2", { timeout: 40_000 });
-  await treeRow(page, `project:${tree.projectId}`).getByTestId("outputs-tree-toggle").click();
   const wp = treeNode(page, `wp:${tree.cardId}`);
   await expect(wp).toBeVisible();
   await expect(treeRow(page, `wp:${tree.cardId}`).getByTestId("outputs-tree-count")).toHaveText("2/2");
@@ -711,13 +710,21 @@ test("a KPI tile filters the register to what it counts", async ({ page, request
 
 // @verify=outputs-workbench-10 — a source at its read cap labels its counts as loaded.
 test("a truncated source leaves the counts labelled", async ({ page }) => {
+  let replay: string | null = null;
   await page.route(/\/api\/actions\/documents\.list\/invocations/, async (route) => {
-    const response = await route.fetch();
-    const body = (await response.json()) as { output?: Record<string, unknown> };
-    if (body.output) {
-      body.output.next_cursor = "a-next-page";
+    if (replay === null) {
+      const response = await route.fetch();
+      const body = (await response.json()) as { output?: Record<string, unknown> };
+      if (body.output) {
+        body.output.next_cursor = "a-next-page";
+      }
+      replay = JSON.stringify(body);
     }
-    await route.fulfill({ response, json: body });
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: replay,
+    });
   });
   await page.goto("/outputs");
   await expect(page.getByTestId("outputs-truncated")).toBeVisible({ timeout: 60_000 });
