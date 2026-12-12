@@ -246,40 +246,39 @@ impl Client {
         input: Value,
         options: InvokeOptions,
     ) -> Result<Invocation, ApiError> {
-        let body = match &options.approval_id {
-            None => serde_json::json!({ "input": input }).to_string(),
-            Some(id) => serde_json::json!({ "input": input, "approval_id": id }).to_string(),
-        };
-        let mut headers: Vec<(&str, String)> =
-            vec![("content-type", "application/json".to_owned())];
-        if let Some(version) = options.if_match {
-            headers.push(("if-match", version.to_string()));
-        }
-        if let Some(key) = options.idempotency_key {
-            headers.push(("idempotency-key", key));
-        }
+        let (body, headers) = invocation_request(&input, &options);
         let path = format!("/api/actions/{name}/invocations");
         let raw = self.send("POST", &path, Some(body), &headers).await?;
         if !(200..300).contains(&raw.status) {
             return Err(problem(raw.status, &raw.text));
         }
-        if raw.text.trim().is_empty() {
-            return Ok(Invocation {
-                output: Value::Null,
-                etag: raw.etag,
-                ..Invocation::default()
-            });
+        parse_invocation(&raw.text, raw.etag)
+    }
+
+    /// `POST /api/actions/{name}/invocations`, keeping the whole problem document on a refusal.
+    ///
+    /// [`invoke`](Self::invoke) classifies the problem and drops `current`; the studio's
+    /// optimistic-concurrency save needs it, because a stale `studio.timeline_apply` answers
+    /// `409 version_mismatch` with the `studio.conflict/1` body (base/head versions and the
+    /// per-path diff) in `current` (M5V design §4.7). Every other refusal is the same
+    /// [`ApiError`] the shared classifier returns, shown verbatim.
+    pub async fn invoke_problem(
+        &self,
+        name: &str,
+        input: Value,
+        options: InvokeOptions,
+    ) -> Result<Invocation, (ApiError, Problem)> {
+        let (body, headers) = invocation_request(&input, &options);
+        let path = format!("/api/actions/{name}/invocations");
+        let raw = match self.send("POST", &path, Some(body), &headers).await {
+            Ok(raw) => raw,
+            Err(error) => return Err((error, Problem::default())),
+        };
+        if !(200..300).contains(&raw.status) {
+            let problem_doc: Problem = serde_json::from_str(&raw.text).unwrap_or_default();
+            return Err((problem(raw.status, &raw.text), problem_doc));
         }
-        let envelope: Value = parse_json(&raw.text)?;
-        Ok(Invocation {
-            output: envelope.get("output").cloned().unwrap_or(Value::Null),
-            request_id: envelope
-                .get("request_id")
-                .and_then(Value::as_str)
-                .map(str::to_owned),
-            duration_ms: envelope.get("duration_ms").and_then(Value::as_f64),
-            etag: raw.etag,
-        })
+        parse_invocation(&raw.text, raw.etag).map_err(|error| (error, Problem::default()))
     }
 
     /// `POST /api/actions/{name}/invocations`, keeping a non-2xx envelope.
@@ -449,6 +448,48 @@ impl Client {
             .dyn_into()
             .map_err(|_| ApiError::Network("fetch did not return a Response".into()))
     }
+}
+
+/// The body and headers one invocation posts: `{"input": …}`, with the approval beside it and
+/// the precondition as `If-Match`.
+fn invocation_request(
+    input: &Value,
+    options: &InvokeOptions,
+) -> (String, Vec<(&'static str, String)>) {
+    let body = match &options.approval_id {
+        None => serde_json::json!({ "input": input }).to_string(),
+        Some(id) => serde_json::json!({ "input": input, "approval_id": id }).to_string(),
+    };
+    let mut headers: Vec<(&'static str, String)> =
+        vec![("content-type", "application/json".to_owned())];
+    if let Some(version) = options.if_match {
+        headers.push(("if-match", version.to_string()));
+    }
+    if let Some(key) = options.idempotency_key.clone() {
+        headers.push(("idempotency-key", key));
+    }
+    (body, headers)
+}
+
+/// One successful invocation envelope. An empty body is a `Null` output, as before.
+fn parse_invocation(text: &str, etag: Option<String>) -> Result<Invocation, ApiError> {
+    if text.trim().is_empty() {
+        return Ok(Invocation {
+            output: Value::Null,
+            etag,
+            ..Invocation::default()
+        });
+    }
+    let envelope: Value = parse_json(text)?;
+    Ok(Invocation {
+        output: envelope.get("output").cloned().unwrap_or(Value::Null),
+        request_id: envelope
+            .get("request_id")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        duration_ms: envelope.get("duration_ms").and_then(Value::as_f64),
+        etag,
+    })
 }
 
 /// Map a non-2xx problem body. Kept public for the SSE path, which has no `Raw`.

@@ -180,6 +180,26 @@ kind = "media.ocr"
 reason = "ADR 0007 §1 puts tesseract in the ffmpeg image; the reference's OCR is a licence-gated vision-provider call, so no reference operation evidences a local one"
 
 [[new]]
+kind = "media.render_timeline"
+reason = "M5V W5 publishes the timeline render as its own executor kind (video-editor-design §6.3); its input is a timeline-derived render plan, and no captured reference operation evidences a segment-cached multi-track render"
+
+[[new]]
+kind = "media.render_segment"
+reason = "M5V W5 renders one plan segment as its own kind so a one-clip edit re-renders only the segments whose key changed (video-editor-design §6.2–§6.3); no reference operation evidences it"
+
+[[new]]
+kind = "media.export_captions"
+reason = "M5V W5 exports the caption track as an SRT or WebVTT sidecar (video-editor-design §6.3); the reference only muxed captions into a compile, so no reference operation evidences a sidecar export"
+
+[[new]]
+kind = "media.proxy"
+reason = "M5V W6 generates the per-source editing proxy video-editor-design §6.3/§7.6 declares; the reference has no proxy generation, so no captured operation evidences it"
+
+[[new]]
+kind = "media.waveform"
+reason = "M5V W6 generates peak data for audio scrubbing (video-editor-design §6.3/§7.6); the reference exposes no waveform document, so no captured operation evidences it"
+
+[[new]]
 kind = "media.mux_video"
 reason = "the reference muxed narration inside its compile request's `audio_url` branch; the port splits the mux out so the composer can speak the narration as `produce.speech` first (#1802 P4), and no captured operation names a separate mux route"
 

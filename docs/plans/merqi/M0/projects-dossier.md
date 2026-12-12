@@ -24,14 +24,15 @@ review_date: 2027-01-15
 | M5A | Content creation — text, stills, audio | 15 | M2 | `produce.still`, the text/asset phases, the audio path, the converted production procedures and the per-programme budget | its first unit is opened |
 | M5B | Content analysis — QC, performance, research | 15 | M2 | `produce.qc`, `analyse.*`/`webscraper.*` wiring, the analysis procedures and their documents | its first unit is opened |
 | M5C | Website review and redesign | 15 | M2 | The review report and the redesign specification/mockup as documents; no live site change | its first unit is opened |
+| M5V | Video editing studio — the multi-track NLE | 15 | M5T | The multi-track NLE and its documents | its first unit is opened |
 | M6 | Native CRM cards and the confirmed autonomy-governance gap | 15 | M1, M2 | The native card model carries the used CRM facts; a confirmed governance gap is closed or dispositioned; no Twenty/growth runtime; retires if no gap | its first unit is opened |
 | M7 | w2v service retirement | 16 | M5A, M5B, M5C | The remaining v1 w2v services retired with parity evidence; video/render retirement deferred until the capability exists (D10); the old applications untouched (D4) | its first unit is opened |
 
-**Registration staging.** M0 (issue #1513) and M5T (issue #1725) are seed rows today. M5T registers
-now because D10 (2026-12-06) authorises its definition/SAFe unit; its delivery is the one `M5T`
-work package. The design-pack gate (`docs/design/scripts/check-coverage.cjs`) refuses a non-built
-project with no open unit, so every other candidate registers when its first unit exists — never
-with a placeholder issue.
+**Registration staging.** M0 (issue #1513), M5T (issue #1725) and M5V (issue #1749) are seed rows
+today. M5T registers now because D10 (2026-12-06) authorises its definition/SAFe unit; its delivery
+is the one `M5T` work package. The design-pack gate
+(`docs/design/scripts/check-coverage.cjs`) refuses a non-built project with no open unit, so every
+other candidate registers when its first unit exists — never with a placeholder issue.
 
 ## 2. Outputs per project
 

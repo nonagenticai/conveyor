@@ -120,16 +120,33 @@ async fn stale_attempt_result_is_rejected() {
         AttemptState::Superseded,
         "the typed rule and the signalled refusal agree"
     );
-    let accepted =
-        runner::record_result(pool, tenant, job.id, 1, &json!({ "status": "succeeded" }))
-            .await
-            .expect("the stale write runs");
+    let accepted = runner::record_result(
+        pool,
+        tenant,
+        job.id,
+        1,
+        &json!({
+            "status": "succeeded",
+            "result": {"output": "render.mp4", "segments": []},
+        }),
+    )
+    .await
+    .expect("the stale write runs");
     assert!(!accepted, "a superseded attempt's result is refused");
 
     let (status, attempts) = job_state(pool, tenant, job.id).await;
     println!("job after the stale write: status={status} attempts={attempts}");
     assert_eq!(status, "running", "the job row is untouched");
     assert_eq!(attempts, 2, "the attempt counter is untouched");
+    let row = jobs::get(pool, tenant, job.id)
+        .await
+        .expect("read the job")
+        .expect("the row is still there");
+    assert!(
+        row.payload.get("result").is_none(),
+        "a stale report writes no capability result on the job: {}",
+        row.payload
+    );
 
     let first = runner::attempt(pool, tenant, job.id, 1)
         .await
@@ -310,13 +327,72 @@ async fn a_deferred_attempt_records_its_result() {
         tenant,
         job.id,
         job.attempts,
-        &json!({ "status": "succeeded" }),
+        &json!({
+            "status": "succeeded",
+            "result": {
+                "output": "render.mp4",
+                "sha256": "a".repeat(64),
+                "bytes": 1024,
+                "segments": [{"index": 0, "key": "k0", "reused": false}],
+            },
+        }),
     )
     .await
     .expect("the deferred write runs");
     assert!(
         accepted,
         "a deferred attempt is still the live attempt, so its result is recorded"
+    );
+    let recorded = jobs::get(&db.runtime, tenant, job.id)
+        .await
+        .expect("read the job")
+        .expect("the row is still there");
+    assert_eq!(
+        recorded.payload["result"],
+        json!({
+            "output": "render.mp4",
+            "sha256": "a".repeat(64),
+            "bytes": 1024,
+            "segments": [{"index": 0, "key": "k0", "reused": false}],
+        }),
+        "a successful report persists the capability's document on the job, for the follow-up"
+    );
+}
+
+/// A failed report is a verdict on the attempt, not a result for the job: nothing finalizes a
+/// failure, so no capability document is persisted.
+#[tokio::test]
+async fn a_failed_report_writes_no_capability_result() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    let job = a_claimed_job(&db.runtime, tenant).await;
+    runner::begin(&db.runtime, tenant, &new_run(job.id, job.attempts))
+        .await
+        .expect("begin")
+        .expect("a new attempt inserts");
+
+    let accepted = runner::record_result(
+        &db.runtime,
+        tenant,
+        job.id,
+        job.attempts,
+        &json!({
+            "status": "failed",
+            "error": {"class": "permanent", "code": "render_failed", "message": "no"},
+            "result": {"output": "render.mp4", "segments": []},
+        }),
+    )
+    .await
+    .expect("the write runs");
+    assert!(accepted, "the failed verdict is recorded on the attempt");
+    let row = jobs::get(&db.runtime, tenant, job.id)
+        .await
+        .expect("read the job")
+        .expect("the row is still there");
+    assert!(
+        row.payload.get("result").is_none(),
+        "a failed report persists no capability result: {}",
+        row.payload
     );
 }
 
@@ -352,7 +428,10 @@ async fn an_expired_lease_result_is_rejected() {
         tenant,
         job.id,
         job.attempts,
-        &json!({ "status": "succeeded" }),
+        &json!({
+            "status": "succeeded",
+            "result": {"output": "render.mp4", "segments": []},
+        }),
     )
     .await
     .expect("the fenced write runs");
@@ -366,6 +445,15 @@ async fn an_expired_lease_result_is_rejected() {
         "the refused write left the row alone"
     );
     assert!(run.result.is_none());
+    let row = jobs::get(&db.runtime, tenant, job.id)
+        .await
+        .expect("read the job")
+        .expect("the row is still there");
+    assert!(
+        row.payload.get("result").is_none(),
+        "a stale lease writes no capability result on the job: {}",
+        row.payload
+    );
 }
 
 /// A finished job is the last word: a pod that posts after it writes nothing.

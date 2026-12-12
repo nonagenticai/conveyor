@@ -5,7 +5,7 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 73 |
+| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 74 |
 | `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 5 |
 | `new` | tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists | 0 |
 
@@ -75,6 +75,7 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `actions:operations` | §10.4 | actions | operations | `extend` | actions: ops.k8s_* absent<br>actions: ops.git_* absent<br>actions: ops.host_* found (ops.host_logs, ops.host_metrics, ops.host_restart_unit…)<br>actions: ops.* found (ops.incident, ops.triage, ops.mitigate…) |
 | `actions:analysis` | §10.4 | actions | analysis | `exists` | actions: analyse.* found (analyse.site, analyse.app, analyse.video…) |
 | `actions:production` | §10.4 | actions | production | `extend` | actions: produce.* found (produce.brief, produce.script, produce.speech…)<br>actions: produce.* missing (produce.asset) |
+| `actions:studio` | §10.4 | actions | studio | `exists` | actions: studio.* found (studio.project_create, studio.project_get, studio.timeline_create…) |
 | `actions:tools` | §10.4 | actions | tools | `extend` | actions: tool_authoring.* found (tool_authoring.draft, tool_authoring.validate, tool_authoring.test…)<br>actions: tool_bindings.* found (tool_bindings.create, tool_bindings.update, tool_bindings.retire)<br>actions: tool_calls.* found (tool_calls.list)<br>actions: toolkits.* found (toolkits.import_openapi, toolkits.publish, toolkits.list)<br>actions: tools.* found (tools.list, tools.get, tools.probe…)<br>actions: tools.* missing (tools.call) |
 | `actions:memory` | §10.4 | actions | memory | `exists` | actions: lessons.* found (lessons.propose, lessons.review, lessons.promote) |
 | `actions:metrics` | §10.4 | actions | metrics | `exists` | actions: metrics.* found (metrics.flow, metrics.job, metrics.usage…) |

@@ -121,6 +121,9 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/authoring": ("procedures", "S2", "e2e/procedures-governance/authoring.spec.ts"),
     "/studio": ("procedures", "T15", "e2e/studio.spec.ts"),
     "/studio/:tool": ("procedures", "T15", "e2e/studio.spec.ts"),
+    # M5V W4: the video editor is a web-only surface; the walk route renders the
+    # planned state that names the console, so the route is censused and explained.
+    "/studio/edit/:card_id": ("procedures", "M5V", "e2e/studio.spec.ts"),
     "/design/adm": ("governance", "S2", "e2e/procedures-governance/adm.spec.ts"),
     "/documents": ("governance", "S2", "e2e/procedures-governance/documents.spec.ts"),
     # conveyor#2122 — the cross-project review queue and its decision screen.
