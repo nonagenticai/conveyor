@@ -99,7 +99,7 @@ impl SeatAssignment {
     pub fn advance(
         &mut self,
         position: &mut Vec2,
-        colliders: &CollisionMap,
+        _colliders: &CollisionMap,
         dt: f32,
     ) -> SeatingPhase {
         self.age += dt;
@@ -262,7 +262,7 @@ impl PlayerSeat {
     pub fn advance(
         &mut self,
         position: &mut Vec2,
-        colliders: &CollisionMap,
+        _colliders: &CollisionMap,
         dt: f32,
     ) -> PlayerSeatPhase {
         match self.phase {
