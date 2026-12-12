@@ -143,6 +143,51 @@ pub struct ToolManifest {
     /// sibling-key form. A write tool declares at least one of the two.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verify: Option<VerifyManifest>,
+    /// The timeout class the tool declares: `fast | standard | slow` (P5, #2359).
+    ///
+    /// The class resolves into the published `timeout_secs` column — fast = 30 s,
+    /// standard = 300 s, slow = 1,200 s — at publish time. Absent falls back to the action's own
+    /// `timeout_ms`, clamped to the column's 1..=1,200 bound, so a manifest that never declares a
+    /// class hashes and publishes exactly as it did before the field existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_class: Option<String>,
+}
+
+/// The published `timeout_secs` ceiling (1..=1,200 s). It equals the broker's own limit
+/// (`tools.call` / `tools.resume`) and the `tool.timeout_secs` CHECK, so a row above it could
+/// never be reached: the narrower caller would give up first.
+pub const TOOL_TIMEOUT_SECS_CAP: i32 = 1_200;
+
+/// The seconds a declared timeout class resolves to (P5, #2359).
+pub const TIMEOUT_CLASS_FAST_SECS: i32 = 30;
+/// See [`TIMEOUT_CLASS_FAST_SECS`].
+pub const TIMEOUT_CLASS_STANDARD_SECS: i32 = 300;
+/// See [`TIMEOUT_CLASS_FAST_SECS`].
+pub const TIMEOUT_CLASS_SLOW_SECS: i32 = 1_200;
+
+/// The timeout a class names, or `None` for a value that is not a class.
+pub fn timeout_class_secs(class: &str) -> Option<i32> {
+    match class {
+        "fast" => Some(TIMEOUT_CLASS_FAST_SECS),
+        "standard" => Some(TIMEOUT_CLASS_STANDARD_SECS),
+        "slow" => Some(TIMEOUT_CLASS_SLOW_SECS),
+        _ => None,
+    }
+}
+
+impl ToolManifest {
+    /// The published timeout in seconds (P5, #2359): a declared class wins; absent falls back to
+    /// the action's own `timeout_ms`, clamped to 1..=1,200 so the row cannot exceed the budget the
+    /// broker would honour. An unknown class cannot reach publish — [`validate`] refuses it — and
+    /// conservatively resolves to the fallback here.
+    pub fn resolved_timeout_secs(&self, action_timeout_ms: u32) -> i32 {
+        match self.timeout_class.as_deref().and_then(timeout_class_secs) {
+            Some(secs) => secs,
+            None => i32::try_from(action_timeout_ms.div_ceil(1000))
+                .unwrap_or(i32::MAX)
+                .clamp(1, TOOL_TIMEOUT_SECS_CAP),
+        }
+    }
 }
 
 /// The verification path a write tool declares (SPEC_V2 §11.3).
@@ -267,6 +312,14 @@ pub enum ManifestError {
         /// The read-back tool key the manifest named.
         read_back: String,
     },
+    /// The timeout class is not one of the three the platform resolves (P5, #2359).
+    #[error("{tool:?} declares timeout_class {value:?}, not fast|standard|slow")]
+    InvalidTimeoutClass {
+        /// The tool.
+        tool: String,
+        /// The rejected value.
+        value: String,
+    },
     /// The idempotency rule is not one of the three the column accepts.
     #[error("{tool:?} has idempotency {value:?}, not required|optional|forbidden")]
     InvalidIdempotency {
@@ -324,7 +377,7 @@ fn parse_and_validate() -> Result<Vec<ToolkitManifest>, ManifestError> {
 }
 
 /// Validate one manifest against the registry and itself.
-fn validate(manifest: &ToolkitManifest) -> Result<(), ManifestError> {
+pub fn validate(manifest: &ToolkitManifest) -> Result<(), ManifestError> {
     if !key_shape(&manifest.key) {
         return Err(ManifestError::KeyShape {
             key: manifest.key.clone(),
@@ -349,6 +402,16 @@ fn validate(manifest: &ToolkitManifest) -> Result<(), ManifestError> {
         if !key_shape(&tool.key) {
             return Err(ManifestError::KeyShape {
                 key: tool.key.clone(),
+            });
+        }
+        // A class that resolves to no seconds is a refused contract (P5, #2359): publishing it
+        // would either silently ignore the declaration or guess a budget the author never named.
+        if let Some(class) = tool.timeout_class.as_deref()
+            && timeout_class_secs(class).is_none()
+        {
+            return Err(ManifestError::InvalidTimeoutClass {
+                tool: tool.key.clone(),
+                value: class.to_owned(),
             });
         }
         let spec = crate::registry::registry()
@@ -536,6 +599,14 @@ pub fn content_hash(manifest: &ToolkitManifest) -> String {
             hasher.update(Sha256::digest(&output));
             hasher.update([0u8]);
         }
+        // Only a declared class is content: a tool that never carried one hashes exactly as it did
+        // before the field existed, so the first publish after the upgrade bumps only the tools
+        // whose timeout declaration changed. A class change resolves a different `timeout_secs`,
+        // so it must move the hash — otherwise a re-publish would (wrongly) answer `unchanged`.
+        if let Some(class) = &tool.timeout_class {
+            hasher.update(class.as_bytes());
+            hasher.update([0u8]);
+        }
         hasher.update(tool.idempotency.as_deref().unwrap_or("").as_bytes());
         hasher.update([0u8]);
         let redact = serde_json::to_vec(&tool.redact).unwrap_or_default();
@@ -605,6 +676,7 @@ mod tests {
                 redact: Vec::new(),
                 verification: None,
                 verify,
+                timeout_class: None,
             }],
         }
     }
@@ -661,6 +733,7 @@ mod tests {
                     redact: Vec::new(),
                     verification: None,
                     verify: None,
+                    timeout_class: None,
                 },
                 ToolManifest {
                     key: "jobs_get".to_owned(),
@@ -669,6 +742,7 @@ mod tests {
                     redact: Vec::new(),
                     verification: None,
                     verify: None,
+                    timeout_class: None,
                 },
             ],
             ..coding_manifest(None)
