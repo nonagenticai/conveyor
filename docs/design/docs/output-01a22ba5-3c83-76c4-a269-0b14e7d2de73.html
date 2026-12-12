@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement of Architecture Work — T6 Development project (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="4f0b50faf685aafc4a4408dcdc3c828b12ea5c6fb9fa8c40d69cbc2098fd3ddf" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>4f0b50faf685aafc4a4408dcdc3c828b12ea5c6fb9fa8c40d69cbc2098fd3ddf</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Statement of Architecture Work — T6 Development project (retrospective, 2026-11-28)</h1>
+<h2>Assignment</h2>
+<p>The sponsoring group assigns T6 the governance of the conveyor's own development: every delivery is a project row, every step is recorded, every gate is decided by a seat distinct from the builder, and every deploy is reversible. The architect answers to the SRO and the Architecture Board.</p>
+<h2>Scope</h2>
+<p>In scope: the development-project aggregate, its transitions, the gate refusals, the rollback record and the tenant auto-merge policy. Out of scope: the CI system, the deploy applier's implementation, the kata loop that reads the record (T5), and the programme definition (P0).</p>
+<h2>Responsibilities</h2>
+<p>The programme architect owns this statement and the Phase-G review; the implementer runs lanes and decides no gate that judges it; the release manager proves a deployed digest; the SRO is accountable for the capability. The sponsoring group decides the close.</p>
+<h2>Acceptance criteria</h2>
+<p>The six scenarios pass: the step record, the red-CI refusal, the distinct-approver refusals, the rollback refusal and record, the auto-merge default, and the coverage agreement. The live rollback record is the end-to-end evidence for the deploy columns.</p>
+<h2>Contract</h2>
+<p>This statement is the architecture contract the Phase-G review reads. It binds the project to the estate's CI, approval and deploy primitives and forbids the two shortcuts the analysis refused: a second CI and a second approval store.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Development project · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — T4 Kanban coach (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="eb133d4a5b20e3c142dbb863279e8839d693b440cacae056da5dda2ed18d0a71" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>eb133d4a5b20e3c142dbb863279e8839d693b440cacae056da5dda2ed18d0a71</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — T4 Kanban coach (retrospective, 2026-11-28)</h1>
+<h2>Scenarios</h2>
+<p>AC1 Given the T4 record, when <code>T4-baseline</code> runs, then the scope baseline is approved; the close gate reads the approved row.
+AC2 Given the T4 record, when <code>T4-charter</code> runs, then the charter asset exists and the charter gate is approved.
+AC3 Given the T4 record, when <code>T4-closure-outputs</code> runs, then the declared closure outputs are declared and published.
+AC4 Given the T4 record, when <code>T4-contract</code> runs, then a live board-approved delivery contract exists.
+AC5 Given the T4 record, when <code>T4-review</code> runs, then the Phase-G review cites a published standing delegation.
+AC6 Given the T4 record, when <code>T4-closure-gate</code> runs, then the closure gate was decided by an approver other than its requester.
+AC7 Given the T4 record, when <code>T4-waivers</code> runs, then no active waiver is expired or owned by its reviewer.
+AC8 Given the T4 record, when <code>T4-pi-cadence</code> runs, then the project's PI has a cadence row and a backlog-refinement row.
+AC9 Given the T4 record, when <code>T4-pi-plan</code> runs, then the project tranche's PI plan is published.
+AC10 Given the T4 record, when <code>T4-pi-objectives</code> runs, then the project tranche's PI objectives are published.
+AC11 Given the T4 record, when <code>T4-wsjf</code> runs, then every WBS deliverable of the project carries the four typed WSJF inputs.
+AC12 Given the T4 record, when <code>T4-demo-credits</code> runs, then every accepted deliverable has a demo credit carrying its evidence.
+AC13 Given the T4 record, when <code>T4-lessons</code> runs, then the tranche retro produced at least one lesson.
+AC14 Given the T4 record, when <code>T4-product</code> runs, then no open P0 product finding remains for the project.
+AC15 Given the T4 record, when <code>T4-artefact-standard</code> runs, then every mandatory standard artefact this project owns is evidenced.
+AC16 Given the T4 record, when <code>T4-rework</code> runs, then no unresolved P0/P1 rework package remains for the project.
+AC17 Given the T4 record, when <code>T4-coach-gate</code> runs, then the named coach tests exercise the gate: an injected failure yields exactly one coach card and one remedy; a repeat signature escalates instead of a second card; no coach card about a coach card; a systemic class opens a kata; a duplicate remedy is refused.</p>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project T4 --snapshot &lt;snap&gt;/data</code></li>
+<li><code>python3 scripts/rework-content-check.py --project T4 --content docs/evidence/rework/tranche-4/rework-content-T4.json --snapshot &lt;snap&gt;/data</code></li>
+<li><code>python3 scripts/promote-record.py --check</code></li>
+</ul>
+<h2>Results</h2>
+<p>At the 2026-11-28 live audit, T4 Kanban coach carries <strong>13 open packages</strong> of the v4 standard: std-delivery-acceptance-criteria-t4, std-delivery-definition-of-done-t4, std-delivery-definition-of-ready-t4, std-delivery-user-stories-t4, std-pmp-project-registers-t4, std-togaf-architecture-artifact-instance-01a2028c-33a0-76d6-acd6-57365a79dd10, std-togaf-architecture-artifact-instance-01a2028c-6415-7dbb-bb08-ef2baa58aaa4, std-togaf-architecture-artifact-instance-01a2028c-94d6-7e50-9d94-9e94feda14aa, std-togaf-architecture-artifact-instance-01a2028c-c575-749c-a0c8-82c44effa477, std-togaf-architecture-artifact-instance-01a2028c-f584-75ea-90cd-b929dd945aa4, std-togaf-architecture-artifact-instance-01a2028d-27ab-7464-918c-e0e07c1a43dc, std-togaf-architecture-artifact-instance-01a2028d-57ed-7267-ab06-1a3585f3acd8, std-togaf-architecture-artifact-t4. Each criterion above is the gate check the receipt runs; the results are read from <code>docs/evidence/rework/T4.json</code> at the rehearsal snapshot, never asserted here before that run.</p>
+<h2>Status</h2>
+<p>Rework pending. The live row is <code>closed</code> at version 12 with viability <code>rework</code>; the toml expects <code>closed</code>. The rework reopens the row, records the lifecycle set, and re-closes through the instrument under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#75 — T4 — Kanban coach</li>
+<li>#179 — engine: err.card must not coach a coach — cap the recursion and skip closed projects</li>
+<li>#831 — T4/T9/T10: the tranche-4 P0 residuals — six code findings and the two missing reviews</li>
+<li>#1339 — record: S05 — the 2 open rework packages as one project work package</li>
+<li>#1343 — record: T18 — the 2 open rework packages as one project work package</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a2240f-637c-72d5-bab1-36b93aeb2695.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kanban coach · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

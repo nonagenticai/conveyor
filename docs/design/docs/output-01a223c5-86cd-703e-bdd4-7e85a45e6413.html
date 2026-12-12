@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — Plan spine (T1) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="9c164389632e4b4cbc68a0193627d2dfc4efc81d3d2b722d6d2a56c042f050b1" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9c164389632e4b4cbc68a0193627d2dfc4efc81d3d2b722d6d2a56c042f050b1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — Plan spine (T1)</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Scenario</th><th>Evidence</th><th>Verify</th></tr></thead><tbody>
+<tr><td><code>@verify=T1.1</code> baseline frozen when rows change</td><td>pass at <code>e3d7c4e</code></td><td><code>cargo test -p conveyor-actions --test plan_spine a_baseline_does_not_move_when_rows_change</code></td></tr>
+<tr><td><code>@verify=T1.2</code> change request without impact refused</td><td>pass at <code>e3d7c4e</code></td><td><code>cargo test -p conveyor-actions --test plan_spine a_change_request_without_impact_is_refused</code></td></tr>
+<tr><td><code>@verify=T1.3</code> requester cannot decide their own gate</td><td>pass at <code>e3d7c4e</code></td><td><code>cargo test -p conveyor-api --test approval_dual the_requester_cannot_decide_their_own_gate</code></td></tr>
+<tr><td><code>@verify=T1.4</code> WSJF recomputes from its inputs</td><td>pass at <code>e3d7c4e</code></td><td><code>cargo test -p conveyor-actions --test plan_spine wsjf_recomputes_when_an_input_changes</code></td></tr>
+<tr><td><code>@verify=T1.5</code> portfolio lists only the in-flight set</td><td>pass at <code>e3d7c4e</code></td><td><code>cargo test -p conveyor-actions --test plan_spine the_portfolio_lists_only_the_in_flight_set</code></td></tr>
+<tr><td><code>@verify=T1.6</code> two-node dependency cycle refused</td><td>pass at <code>e3d7c4e</code></td><td><code>cargo test -p conveyor-actions --test plan_spine a_two_node_dependency_cycle_is_refused</code></td></tr>
+<tr><td><code>@verify=T1.7</code> deep dependency cycle leaves no row</td><td>pass at <code>e3d7c4e</code></td><td><code>cargo test -p conveyor-actions --test plan_spine a_deep_dependency_cycle_leaves_no_row</code></td></tr>
+<tr><td><code>@verify=T1.8</code> benefit without its measurement record refused</td><td>pass at <code>e3d7c4e</code></td><td><code>cargo test -p conveyor-actions --test plan_spine a_benefit_without_baseline_target_method_or_owner_is_refused</code></td></tr>
+<tr><td><code>@verify=T1.9</code> benefits-map edge names its five levels</td><td>pass at <code>e3d7c4e</code></td><td><code>cargo test -p conveyor-actions --test plan_spine a_benefit_map_edge_names_its_five_levels</code></td></tr>
+<tr><td><code>@verify=T1.10</code> tranche review without evidence refused</td><td>pass at <code>e3d7c4e</code></td><td><code>cargo test -p conveyor-actions --test plan_spine a_tranche_review_without_evidence_is_refused</code></td></tr>
+<tr><td><code>@verify=T1.11</code> cadence and stakeholder-profile rows read back</td><td>pass at <code>e3d7c4e</code></td><td><code>cargo test -p conveyor-actions --test plan_spine cadences_and_stakeholder_profiles_are_rows</code></td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<p>The #72 evidence table records <code>pass</code> at <code>e3d7c4e</code> for all eleven scenarios; the issue is closed. The PR-head gates: clippy with <code>-D warnings</code>; the workspace suite in CI (2343 tests); <code>--print-openapi --check-lock</code>; the design-pack data step; the registry parity test (378 actions, all sampled). The local full suite was green except <code>bus_delivery</code>, which needs Redis and passed in CI.</p>
+<h2>Repo gate</h2>
+<p>The repo gate at the exact head was the clippy gate, the workspace suite, the OpenAPI lock check, the design-pack data step and the registry parity test. The historical DoD names <code>rbuild --gate</code>; that route is retired — the compile/lint verdict is the repository's GitHub-hosted preflight and the PR's CI. The plan-spine tests run against real Postgres 18 and none is skipped.</p>
+<h2>Merge and closure</h2>
+<p>One issue #72, one branch <code>issue/72-plan-spine</code>, one PR merged at <code>e3d7c4e</code>; the issue is closed. Out of scope and left to their own units: the decision ladder (T2), the PM job (T3), cadence materialisation and PI planning (T10), the tranche review and benefits-realization procedures (T10), and metrics (T11). The Portfolio page's WSJF-backlog, cadence and capacity tabs stay fixtures; only the in-flight set became live.</p>
+<h2>Links</h2>
+<ul>
+<li>Issue #72; <code>docs/SPEC_V2.md</code> §12 T1 row, §5.1, §5.3, §5.5, §8.3 (MSP, D62), §10.3.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Plan spine · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

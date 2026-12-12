@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T0 — Model and contracts · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="3" data-provenance-hash="7747bbeb899130806a9c87ddc949261fd93d2c2cc1e4a4e06c28ae5150a459e2" data-provenance-status="active" data-provenance-owner="unrecorded" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>3</dd></div><div><dt>SHA-256</dt><dd>7747bbeb899130806a9c87ddc949261fd93d2c2cc1e4a4e06c28ae5150a459e2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>unrecorded</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>T0 — Model and contracts</h1>
+<ul>
+<li><strong>Status:</strong> published</li>
+<li><strong>Version:</strong> 1.1</li>
+<li><strong>Author / date:</strong> conveyor programme session / 2026-12-11 (retrospective, under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the 2026-11-14 close carried no contemporaneous brief)</li>
+<li><strong>Reviewer / review date:</strong> the T0 closure review <code>01a1ff47-7d5c-7431-9a56-63b73c739d92</code> (retrospective, 2026-11-21)</li>
+<li><strong>Related project:</strong> T0 — Model and contracts · issue #34 · live document <code>01a1e008-0d4f-7170-8a5e-0e89861340fe</code></li>
+<li><strong>Rationale:</strong> state the inception basis for T0: the organisation spine and the internal Executor contract, their boundary, the reused surfaces, and how the delivery is accepted.</li>
+<li><strong>Published document:</strong> <code>01a1e008-0d4f-7170-8a5e-0e89861340fe</code> — published 2026-12-11</li>
+<li><strong>Contract:</strong> the live board-approved delivery contract (T0 closure review)</li>
+<li><strong>ADM phase / plateau:</strong> A / PSA for the artefact (project row: G / capability)</li>
+<li><strong>Entries:</strong> outcome, boundary, reuse sources, inception units, dependencies, acceptance, capabilities, plan, risks, links.</li>
+<li><strong>Derivation:</strong> <code>docs/SPEC_V2.md</code> §12 (the T0 row), §4.4 (the executor seam, D61) and §10.1 (the ownership matrix); P0 §4; <code>docs/architecture/t0/manifest.json</code>.</li>
+<li><strong>Links:</strong> issue #34 (closed); #2150 (this settlement); #2088 (the carrier ledger); <code>docs/architecture/t0/manifest.json</code>; <code>acceptance/programme/T0.toml</code>; the T0 closure review <code>01a1ff47-7d5c-7431-9a56-63b73c739d92</code>; the evidence page <code>01a1e688-678d-76fd-8ae7-6ca2712b64c2</code>.</li>
+</ul>
+<h2>Outcome</h2>
+<p>The V2 model is adopted: the ownership matrix, the organisation vocabulary, the decision-ladder types and the internal Executor contract are in the conveyor, with a job, an immutable release and a pinned binding proven.</p>
+<h2>Boundary</h2>
+<p>In scope: the V2 slice as defined in <code>docs/SPEC_V2.md</code> §12 — the ownership matrix; <code>industry</code>, <code>department</code>, <code>job_catalogue</code>, <code>job_release</code> and <code>job_binding</code>; the decision-ladder types; the internal Executor contract with two live kinds and an open <code>executor_kind</code>.</p>
+<p>Out of scope: V1's built slices (they are not re-opened); T1's plan spine, T2's decision evaluation path and T3's PM job execution; the product surfaces outside this slice's aggregates. V1's <code>job</code> work queue and <code>job_catalogue</code> the position are two concepts and are never merged.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>migrations/0040_organisation.sql</code> — the ten organisation tables, their RLS and the immutability rules.</li>
+<li><code>crates/domain/src/executor.rs</code> — the internal Executor trait; the two live kinds; the open <code>executor_kind</code> slug.</li>
+<li><code>crates/domain/src/organisation.rs</code> — the industry, department, job catalogue and release types.</li>
+<li><code>crates/store/src/organisation.rs</code> — the release hash, the binding pin and the transactional writers.</li>
+<li><code>crates/actions/src/organisation.rs</code> — the organisation action family over HTTP and MCP from one <code>ActionSpec</code>.</li>
+<li><code>seed/organisation.json</code> — the industry, departments and jobs image input; a publish never rewrites it.</li>
+<li><code>docs/architecture/t0/manifest.json</code> — the T0 A–D artefact pack and its sources.</li>
+<li><code>docs/plans/04-TOOL-ESTATE-INVENTORY.md</code> — the estate capabilities this slice does not re-build.</li>
+<li>Upstream: PostgreSQL 19 and sqlx; every rule stays a constraint or an action in <code>crates/</code>.</li>
+</ul>
+<h2>Inception units</h2>
+<ol>
+<li><code>analysis</code> — current state and reuse: what already exists, the contract and licence constraints, the build-vs-reuse decision, and the risks. The contemporaneous record is the published evidence document <code>01a1e688-678d-76fd-8ae7-6ca2712b64c2</code> (main@cc88052, 2026-11-16).</li>
+<li><code>architecture</code> — the project's design: aggregates, tables, actions, modules, integrations, the decision record, and acceptance. The A–D artefact pack is <code>docs/architecture/t0/manifest.json</code>; its approved rows include the solution_concept <code>01a22787-c252-7681-966c-18908d60abc9</code>, the business_capability_map <code>01a22787-e938-78b0-8aa6-f653d50a5200</code> and the stakeholder_map <code>01a22787-520e-76e7-b960-37b2fac96fcf</code>.</li>
+</ol>
+<p>Both are documents on this project with <code>meta.category</code> set to <code>analysis</code> / <code>architecture</code>; both published is the inception standard.</p>
+<h2>Dependencies</h2>
+<p>Blocked-by: P0 (the programme definition set that authorised the buildout) — closed.</p>
+<p>Blocks: T1, T2 and T3 per <code>docs/SPEC_V2.md</code> §12; T18 and T20 start after T0/T1/T2.</p>
+<p>Related: T2 owns the decision-ladder evaluation path (T0 ships only the types); T4 reads the run path the Executor contract defines.</p>
+<h2>Acceptance</h2>
+<p>The <code>docs/SPEC_V2.md</code> §12 T0 gate: a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses <code>409 job_binding_stale</code>; no concept has two stores; a test-only third executor kind registers without editing the run path.</p>
+<pre><code class="language-gherkin">@verify=T0GATE.1
+Scenario: a release is published and its hash is pinned by a binding
+  Given a job in the job catalogue
+  When a release is published and a binding pins its hash
+  Then the same content yields one release with an identical hash
+
+@verify=T0GATE.2
+Scenario: a run on a retired binding is refused
+  Given a binding whose release is retired
+  When a run is created on that binding
+  Then it refuses 409 job_binding_stale naming both hashes
+
+@verify=T0GATE.3
+Scenario: a test-only third executor kind registers without editing the run path
+  Given the two live executor kinds
+  When a test-only third executor_kind is registered
+  Then it runs without touching the built-in kinds or the run path
+</code></pre>
+<p>Verify:</p>
+<ul>
+<li><code>crates/store/tests/organisation.rs::release_hash_is_deterministic_and_publish_is_idempotent</code></li>
+<li><code>crates/store/tests/organisation.rs::a_run_pins_its_binding_and_a_retired_or_mismatched_pin_is_refused</code></li>
+<li><code>crates/actions/tests/sop_ingestion.rs::a_bound_job_runs_the_pddl_steps</code></li>
+<li><code>crates/domain/src/executor.rs::a_third_kind_registers_without_touching_the_builtins</code></li>
+<li><code>crates/store/tests/organisation.rs::third_executor_kind_registers_without_editing_the_run_path</code></li>
+</ul>
+<p>The gate manifest is <code>acceptance/programme/T0.toml</code>.</p>
+<h2>Capabilities</h2>
+<p><code>project_management</code>, <code>architecture</code>. The programme office's PM owns the gate; the architecture capability owns the model; delivery's Backend/Platform engineer and Tech lead build it (<code>seed/organisation.json</code>).</p>
+<h2>Plan</h2>
+<p><code>docs/SPEC_V2.md</code> §12 — the T0 row. The gate manifest is <code>acceptance/programme/T0.toml</code>; the close record is the T0 closure review <code>01a1ff47-7d5c-7431-9a56-63b73c739d92</code>. The A–D artefact pack is published in the T0 rework; its sources and approved rows are named in <code>docs/architecture/t0/manifest.json</code>.</p>
+<h2>Risks</h2>
+<ul>
+<li>A second dispatch path grows before T2 adds step execution: the Executor trait deliberately has no step-execution method; first check <code>crates/domain/src/executor.rs</code>.</li>
+<li>Two job stores merge: V1's <code>job</code> work queue and <code>job_catalogue</code> are distinct by design; first check <code>docs/SPEC_V2.md</code> §10.1 and the T0 closure review's open item.</li>
+<li>Retrospective authorship reads as contemporaneous: this header states the standing delegation and the review date; first check this header.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Issue #34 (closed), #2150 (this settlement), #2088 (the carrier ledger).</li>
+<li><code>docs/architecture/t0/manifest.json</code>; <code>acceptance/programme/T0.toml</code>; <code>docs/SPEC_V2.md</code> §12.</li>
+<li>T0 closure review <code>01a1ff47-7d5c-7431-9a56-63b73c739d92</code>; evidence page <code>01a1e688-678d-76fd-8ae7-6ca2712b64c2</code>.</li>
+<li>Live document <code>01a1e008-0d4f-7170-8a5e-0e89861340fe</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-12T06:48:40.506471+00:00</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

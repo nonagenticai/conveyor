@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — S18 (retrospective, 2026-11-30) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="e13e6aa240043ccaf168c087c2d5120fc649bdf214f168e49f5c59b4ac704a14" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e13e6aa240043ccaf168c087c2d5120fc649bdf214f168e49f5c59b4ac704a14</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — S18 Kata Continuous Improvement (retrospective, 2026-11-28)</h1>
+<h2>Outcome</h2>
+<p>The benchmark becomes the kata loop's measuring instrument, so the question 'did this candidate version help?' gets an answer before it gets a process: a <code>conveyor</code>-arm run measures one pinned <code>capability_agent</code> or <code>procedure</code> version on the same 50 instances with the same suite hashes, grader and prompt/oracle pair; two runs are compared with S17's exact McNemar; the promoted baseline is the fixed point every later run is read against; and the improvement iteration records keep, revert or inconclusive with the delta. Screen 14 shows the version-to-version trend and flags a significant regression with its controls.</p>
+<h2>Boundary</h2>
+<p>S18 owns the <code>conveyor</code> arm's producer, the version pinning on the run, <code>benchmark_runs.trend</code>, the improvement job <code>benchmark.improvement.run</code>, the baseline and regression semantics, and screen 14's data contract. It does not own a new agent runtime or a second model loop — the arm calls S13's <code>agent.run</code> exactly as a card run does — automatic code changes, any new table or event, or a second benchmark driver. S17 keeps the run, the compare, the promote, the arms and the reaper; S12 builds screen 14; S15 keeps <code>capability_agent</code> and readiness.</p>
+<h2>Reuse sources</h2>
+<p>The plan's source table names <code>crates/actions/src/procedure/step.rs</code> for how a step invokes an action internally with a resolved template, <code>docs/plans/01-CONTRACT.md</code> §17 for the executor slot, the caps and the readiness rules, S15's slice for <code>capability_agent</code>, <code>prompt_ref</code> and readiness, and S17's slice for the arms, the compare refusal and <code>promote</code>. The producer is a consumer of that public surface: it may start a run, read a run and compare runs, and nothing else.</p>
+<h2>Inception units</h2>
+<p>Six build-order steps. First the producer seam — given an instance and a subject, start the run through the action layer and return the patch — with unit tests for <code>no_attempt</code>, <code>fail</code> and a typed refusal. Second <code>benchmark_runs.trend</code>, the query and its read model with the regression rule. Third the improvement job: enqueue, wait, compare, record, reaping through S17's <code>benchmark.reap</code>. Fourth the arm wiring in S17's driver. Fifth screen 14's rows and spec plus the lock delta of one action and one operation. Sixth the gate.</p>
+<h2>Dependencies</h2>
+<p>The plan's frontmatter declares <code>depends_on: [S13, S15, S17]</code>: S13 supplies <code>agent.run</code>, S15 supplies <code>capability_agent</code> and the readiness check that refuses an unusable binding before a run, and S17 supplies <code>benchmark_run</code>/<code>benchmark_case</code>, the driver, <code>compare</code>, <code>promote</code>, the arms and the reaper. The live kata proof is issue #12's and remains open at the snapshot; issue #30 is closed. The dependency edge on S12 is the declared screen 14, which S12 must build from the contract S18 sets.</p>
+<h2>Acceptance</h2>
+<p><code>acceptance/programme/S18.toml</code> carries the acceptance, and the plan's §7 gate is its content: <code>benchmark_arm</code> for the producer and its three failure classes, <code>benchmark_trend</code> for the exact McNemar delta between two versions of one subject, <code>benchmark_improvement</code> for the job performing the same calls a person does, <code>--print-openapi --check-lock</code> for the served surface, the workspace suite and clippy. The end-to-end proof is one real katas-tenant iteration with the screen showing the same numbers; a green product gate is the build lane's to report, not this pack's to claim.</p>
+<h2>Capabilities</h2>
+<p>Five. Measure a subject version: a pinned <code>capability_agent</code> or <code>procedure</code> version becomes a suite run. Compare against the baseline: two runs become an exact McNemar delta with its direction. Promote the baseline: one run becomes the suite's fixed point by an explicit act. Run the improvement iteration: a candidate becomes a recorded keep, revert or inconclusive. Read the trend: stored runs become points with regression flags on screen 14. None of the five owns a model loop, a private store or a second state machine.</p>
+<h2>Plan</h2>
+<p>The plan is <code>docs/plans/slices/S18-kata-improvement.md</code>. The project stays active: this brief accompanies the record set and the two declared outputs, and it does not close the project. The tranche-9 authorisation, the open kata proof on issue #12, the end-to-end katas-tenant iteration and S12's screen 14 stay open, and the tranche review reads them from the manifest's receipt rather than from this brief.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata continuous improvement · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

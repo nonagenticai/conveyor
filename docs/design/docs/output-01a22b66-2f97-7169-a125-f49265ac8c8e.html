@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — T5 Kata (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="947155c4585014138054be210c8eac5585de2fa3ec561a6d41d61d97699580a6" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>947155c4585014138054be210c8eac5585de2fa3ec561a6d41d61d97699580a6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria</h1>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">@verify=t5-a1
+Scenario: a kata opens only with an instrument and a recorded prediction
+  Given a procedure change with a replayable flow
+  When the coach opens a kata without an instrument, or with no prediction recorded first
+  Then the open is refused and the prediction-before-measurement path is recorded
+
+@verify=t5-a2
+Scenario: a second open kata for the same signature is refused
+  Given an open kata for a signature
+  When another kata is opened for the same signature
+  Then the second open is refused
+
+@verify=t5-a3
+Scenario: the measurement runs on the held-out split
+  Given an opened kata with its instrument
+  When the measurement runs
+  Then it evaluates the test split and never the split the candidate was chosen on
+
+@verify=t5-a4
+Scenario: a regression reverts and a flat result adopts nothing
+  Given a measured candidate
+  When the candidate loses to the base, or is flat
+  Then the measured regression restores the base version and the flat result adopts nothing
+
+@verify=t5-a5
+Scenario: the kata cannot approve its own adoption
+  Given a kata whose actor proposes adoption
+  When the adoption decision is requested
+  Then the proposing actor cannot approve it
+
+@verify=t5-a6
+Scenario: a completed eval run pins the instrument it measured
+  Given a completed eval run
+  When the run is read back
+  Then it names the digest of the instrument it measured (delivered at `8588c1edf`)
+
+@verify=t5-a7
+Scenario: a systemic kata opens under tenant kata
+  Given a systemic kata
+  When it is created
+  Then it is created under tenant kata with its own policy (to create)
+
+@verify=t5-a8
+Scenario: a schema drift opens a kata with a contract-test instrument
+  Given a 422 schema drift
+  When the drift is recorded
+  Then a kata opens with a contract-test instrument and a typed threshold (to create)
+</code></pre>
+<h2>Verify commands</h2>
+<p>A1-A5: <code>cargo test -p conveyor-actions --test kata_gets --test kata_open --test kata_measure --test kata_revert --test kata_adopt</code>. A6: <code>cargo test -p conveyor-actions --test eval_instrument_digest</code>. A7: <code>cargo test -p conveyor-actions --test kata_tenant</code> (to create). A8: <code>cargo test -p conveyor-actions --test kata_contract_instrument</code> (to create). The compile and lint verdict is the repository's preflight, not a local build.</p>
+<h2>Results</h2>
+<table><thead><tr><th>Criterion</th><th>Result</th><th>Date</th><th>Commit</th><th>Status</th></tr></thead><tbody>
+<tr><td>A1</td><td>pass: prediction recorded before measurement (kata_gets); instrument-less open refused (kata_open)</td><td>2026-11-25</td><td><code>7e617673</code></td><td>met</td></tr>
+<tr><td>A2</td><td>pass: second open for a signature refused</td><td>2026-11-25</td><td><code>7e617673</code></td><td>met</td></tr>
+<tr><td>A3</td><td>pass: measured on the held-out split</td><td>2026-11-25</td><td><code>7e617673</code></td><td>met</td></tr>
+<tr><td>A4</td><td>pass: regression reverts, flat adopts nothing</td><td>2026-11-25</td><td><code>7e617673</code></td><td>met</td></tr>
+<tr><td>A5</td><td>pass: self-approval refused</td><td>2026-11-25</td><td><code>7e617673</code></td><td>met</td></tr>
+<tr><td>A6</td><td>pass: 6 passed / 0 failed at <code>28889b9ed</code></td><td>2026-11-28</td><td><code>8588c1edf</code></td><td>met</td></tr>
+<tr><td>A7</td><td>not run: the test does not exist</td><td>2026-11-28</td><td><code>ea03b188a</code></td><td>not met, carried by #975</td></tr>
+<tr><td>A8</td><td>not run: the test does not exist</td><td>2026-11-28</td><td><code>ea03b188a</code></td><td>not met, carried by #976</td></tr>
+</tbody></table>
+<h2>Status</h2>
+<p>Delivered: A1-A5, on the evidence of the five kata test suites and migrations 0066/0067, and A6 at <code>8588c1edf</code> (#962, PR #978). Open: A7-A8, carried by #975 and #976. The project's acceptance against SPEC_V2 §12 is met on A1-A5; the programme's rework resolution is not, and the receipt's <code>T5-rework</code> check stays red until they land. The receipt is green only after the factory's closure gate (step 11) is decided.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#77 — T5 — Kata</li>
+<li>#653 — data: T5 measures built — register the kata's tables, actions and module</li>
+<li>#962 — fix(kata): T5's three code packages — the instrument digest, the kata tenant and the schema-drift instrument</li>
+<li>#964 — programme: tranche 10 — S12 and T5 packs, readiness and both closure reviews</li>
+<li>#975 — fix(kata): the kata tenant and its adoption gate — D45, D-T5-4 and D-T5-6</li>
+<li>… and 4 more in the issue registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22b66-2f97-7169-a125-f49265ac8c8e.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

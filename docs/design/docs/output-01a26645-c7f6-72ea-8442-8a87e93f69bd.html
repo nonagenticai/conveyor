@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T8 — Evidence · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="56a78f62ede8053959f4983a637ddef2e19c47a843efb30313a80a1d674512aa" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26645-e18f-7008-beb9-b982ba6e267a" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>56a78f62ede8053959f4983a637ddef2e19c47a843efb30313a80a1d674512aa</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26645-e18f-7008-beb9-b982ba6e267a</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — T8 Organisational memory</h1>
+<h2>Claim</h2>
+<p>T8 delivered the programme's organisational memory: a lesson is proposed from a run, refused when its evidence is not independent, and promoted only by a person's review; a bad run's lesson is recorded and never becomes doctrine.</p>
+<h2>Evidence</h2>
+<ul>
+<li><code>crates/actions/tests/lessons.rs</code> — the three action scenarios.</li>
+<li><code>crates/store/tests/lesson.rs</code> — the database's one-independent-reference refusal.</li>
+<li><code>migrations/0069_lesson_lifecycle.sql</code> — the lifecycle and its constraints.</li>
+<li>Merge <code>57d8ef8fe07de413e6a73430584ddd2cf2d59d7f</code> (PR #664, head <code>9e2b7f57</code>); issue #79 closed.</li>
+</ul>
+<h2>Verification</h2>
+<p>Run <code>cargo test -p conveyor-actions --test lessons</code> and <code>cargo test -p conveyor-store --test lesson</code> at a checked-out main; the CI equivalent is PR #664's preflight run 45393424722.</p>
+<h2>Links</h2>
+<ul>
+<li>Closure review: <code>docs/plans/T8/closure-review.md</code> — the decision and its outcome table.</li>
+<li>Project brief: <code>docs/plans/T8/project-brief.md</code> — the outcome, boundary and acceptance.</li>
+<li>Unit: #79 — the delivery issue, closed by PR #664.</li>
+<li>Plan: <code>docs/SPEC_V2.md</code> §12 T8 — the gate sentence this evidence answers.</li>
+</ul>
+<h2>Gap</h2>
+<p>Incident-reference lessons are a typed 422 until T7's table exists; <code>strata_rag</code> publishing and embeddings were never in T8's scope, and the live organisation loop is T12's.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Organisational memory · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

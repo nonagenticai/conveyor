@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>B03 — Research and evidence acquisition · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="8baffa95b9f76d4e4123fdd15afc04309e25a8a07881fa9105a7629c615e6184" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8baffa95b9f76d4e4123fdd15afc04309e25a8a07881fa9105a7629c615e6184</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>B03 — Research and evidence acquisition</h1>
+<h2>Context</h2>
+<p>This plan owns BLOG-SPEC §4 (citation discipline) and §5 (evidence discipline), and the research
+half of §15 step 2 ("Research, before any prose"). Its job is to make evidence acquisition a conveyor
+capability instead of a researcher's hand-run Python script: seven tool groups — eight operations —
+declared as builtin Rust actions, each with one <code>ActionSpec</code>, so a research card can gather a dossier
+under the same tenancy, scope, timeout and provenance rules as every other conveyor action.</p>
+<p>The two rules the area exists to enforce: every borrowed idea is a paraphrase with a chapter and a
+page from the edition actually opened, and every claim about conveyor resolves to a dated artefact.
+An unobtainable source is recorded as an <code>open_question</code>, never replaced with a substitute. Research
+and writing stay separate actions on purpose — the evidence is produced first, machine-checked, and
+only then is prose authored from it.</p>
+<h2>Current state</h2>
+<p>The behaviour lives in one Python CLI, <code>nonagentic_homepage/scripts/research.py</code> at the blog-discovery
+worktree, with five subcommands: <code>web</code>, <code>media</code>, <code>book</code>, <code>papers</code>, <code>ledger</code>. It writes captured
+pages, transcripts and query hits under <code>docs/blog/research/&lt;slug&gt;/&lt;kind&gt;/</code> and validates a dossier
+with <code>check_dossier</code> (<code>research.py:347</code>).</p>
+<ul>
+<li><code>book</code> (<code>research.py:262</code>) posts to strata-rag <code>POST /api/query</code> with <code>Authorization: Bearer</code>,
+<code>X-Tenant-Id</code>, a <code>leaf_ids</code> books store and optional <code>source_ids</code>, and prints hits carrying
+<code>page_start</code> / <code>page_end</code> (<code>research.py:285-305</code>). It refuses a <code>--source</code> that <code>books.toml</code> marks
+anything other than <code>done</code> (<code>research.py:252-274</code>).</li>
+<li><code>media</code> (<code>research.py:216</code>) posts <code>POST /api/search</code> and fetches <code>GET /api/items/{id}/transcript</code>
+from media-discovery behind a licence bearer (<code>research.py:224-248</code>).</li>
+<li><code>web</code> (<code>research.py:179</code>) posts <code>POST /api/scrape/url</code> with <code>scraper_type: auto</code>, writes the page
+text as <code>.md</code>, records title and links, and fails when static capture returns no text (a JS-only
+page).</li>
+<li><code>papers</code> (<code>research.py:309</code>) fails closed: with <code>RESEARCH_LITERATURE_URL</code> unset it raises
+<code>Unavailable</code> and exits 2 rather than returning an empty list.</li>
+<li><code>ledger</code> (<code>research.py:435</code>) delegates to <code>check_dossier</code>.</li>
+</ul>
+<p>What conveyor has today, measured at the inception baseline:</p>
+<ul>
+<li><code>crates/actions/src/integrations/github.rs</code> is the GitHub transport: <code>GitHub::new</code>,
+<code>branch_head</code> (<code>:298</code>), <code>commit_tree</code> (<code>:319</code>), <code>tree</code> (<code>:337</code>), <code>create_blob</code>, <code>create_tree</code>,
+<code>create_commit</code>, <code>create_ref</code>, <code>open_pull</code>, <code>list_pulls</code> (<code>:513</code>). It is a write-capable client; it
+exposes no single read-only "file at a ref" operation.</li>
+<li><code>crates/actions/src/integrations/research.rs</code> already declares the generic webscraper reads
+<code>webscraper.scrape_url</code> (<code>:234</code>) and <code>webscraper.scrape_bulk</code> (<code>:245</code>) as <code>ActionKind::External</code>,
+no auth, output passed through unchanged. They fetch a page; they do not store evidence as a
+document, and they do not produce a typed <code>unavailable</code>.</li>
+<li><code>crates/actions/src/integrations/media_discovery.rs</code> exists and, by the header comment in
+<code>research.rs:9-20</code>, declares the media binary. That comment records two facts: since #688 the media
+service accepts the licence bearer in <code>X-Tenant-Id</code> or <code>Authorization</code>, which the engine sends; and
+the by-id operations (<code>GET /api/items/{id}/transcript</code>) cannot yet be declared because
+<code>HandlerRef</code> has no path templating and a GET carries no body — those stay provenance <code>DROP</code> until
+the service serves body-carrying POST reads (#1674).</li>
+<li><code>crates/actions/src/integrations/strata.rs</code> exists as the generic strata integration.</li>
+<li><code>crates/actions/src/spec.rs:912</code> defines <code>ActionSpec</code>; <code>crates/actions/src/registry.rs:199</code>
+builds the registry from <code>inventory::iter::&lt;ActionRegistration&gt;()</code>, and <code>registry.rs:261</code>
+(<code>assert_registry_consistent</code>) validates it. <code>Registry::permitted</code> (<code>registry.rs:151</code>) filters by
+role.</li>
+<li><code>migrations/0055_tool_platform.sql</code> is the tool-platform schema.</li>
+</ul>
+<p>Absent today: no <code>research.*</code> action exists; there is no book query that returns page spans through a
+tenant header, no media transcript read that satisfies the handler contract, no papers seam, no
+web-capture that stores a Markdown document with a typed <code>unavailable</code>, and no GitHub
+artifact lookup for PR/file/commit/branch state. The Python CLI is the only implementation, and it
+is not a conveyor action.</p>
+<h2>Target design</h2>
+<p>A new action module <code>crates/actions/src/integrations/research_evidence.rs</code> declares the research
+family, registered by <code>inventory::submit! { ActionRegistration::new(...) }</code> exactly as
+<code>research.rs:242</code> does. Each operation is one <code>ActionSpec</code> (<code>spec.rs:912</code>), <code>version: 1</code>,
+<code>effect: Effect::Read</code>, <code>scopes: &amp;[Scope::IntegrationsRead]</code>, <code>idempotent: true</code>, with a closed input
+schema (<code>#[serde(deny_unknown_fields)]</code>) and a typed output that distinguishes an evidence result
+from a typed <code>unavailable</code>.</p>
+<table><thead><tr><th>Action</th><th>Kind / handler</th><th>Input</th><th>Output</th><th>Failure semantics</th></tr></thead><tbody>
+<tr><td><code>research.repo_snapshot</code></td><td>Internal — GitHub transport</td><td>repo, ref, path globs over the registers and templates</td><td>resolved commit sha + <code>{path, blob_sha}</code> entries</td><td>typed <code>unavailable</code> on missing ref or auth</td></tr>
+<tr><td><code>research.repo_read</code></td><td>Internal — GitHub transport</td><td>repo, commit sha, path</td><td>path, blob sha, content, content hash</td><td>typed <code>not_found</code>; refused outside the allow-list</td></tr>
+<tr><td><code>research.book_query</code></td><td>Internal — strata-rag</td><td>query, <code>source_ids</code>, <code>leaf_ids</code>, <code>top_k</code>, tenant</td><td>hits with <code>title</code>, <code>source</code>, <code>page_start</code>, <code>page_end</code>, <code>text</code></td><td>typed <code>unavailable</code> when unconfigured; empty result is distinct from unavailable</td></tr>
+<tr><td><code>research.media_search</code></td><td>External-with-bearer if the live header contract allows, otherwise internal</td><td>query, limit</td><td>media items</td><td>typed <code>unavailable</code> on missing token / 401</td></tr>
+<tr><td><code>research.media_transcript</code></td><td>Internal, or deferred behind #1674</td><td>item id</td><td>transcript text</td><td>typed <code>unavailable</code>, never a fabricated transcript</td></tr>
+<tr><td><code>research.papers_search</code></td><td>Internal — literature provider</td><td>query</td><td>literature hits</td><td>typed <code>unavailable</code> when the provider URL is empty — never an empty result</td></tr>
+<tr><td><code>research.web_capture</code></td><td>Internal composite over <code>webscraper.scrape_url</code> + documents</td><td>url</td><td>document id, title, links, word count</td><td>typed <code>unavailable</code> for a JS-only page or empty text</td></tr>
+<tr><td><code>research.artifact_lookup</code></td><td>Internal — GitHub transport</td><td>repo, kind (<code>pr</code>/<code>file</code>/<code>commit</code>/<code>branch</code>), ref</td><td>state, sha, <code>merged_at</code>, check runs</td><td>typed <code>not_found</code>; never invents a state</td></tr>
+</tbody></table>
+<p>Design decisions:</p>
+<ul>
+<li><strong>Pinned refs.</strong> <code>repo_snapshot</code> resolves a branch to a sha with <code>branch_head</code> and lists the tree;
+<code>repo_read</code> reads at the sha, never at a mutable branch, so a dossier names the exact bytes it was
+produced from. The registers this reads are <code>docs/blog/sources.toml</code>, <code>docs/blog/books.toml</code>,
+<code>docs/blog/taxonomy.json</code>, <code>docs/blog/templates/article.html</code>, <code>docs/blog/BACKLOG.md</code> and
+<code>docs/blog/role-map.md</code>.</li>
+<li><strong>Book query is internal.</strong> <code>HandlerRef::External</code> cannot set the <code>X-Tenant-Id</code> header the strata
+shelf requires (<code>research.py:285</code>), so the action is internal and the tenant comes from the caller's
+tenancy, not from a header the caller forges.</li>
+<li><strong>Media.</strong> <code>media_search</code> is external-with-bearer only if the live service header contract keeps
+accepting the engine's bearer (#688); otherwise it is internal. <code>media_transcript</code> is an internal
+read or a typed <code>unavailable</code> until #1674 lands body-carrying POST reads or <code>HandlerRef</code> gains path
+templating. It must never be declared as an external GET against a templated path that cannot be
+expressed.</li>
+<li><strong>Papers fails closed.</strong> An empty <code>RESEARCH_LITERATURE_URL</code> yields a typed <code>unavailable</code> that the
+dossier records as an <code>open_question</code>; it is never an empty result that a writer could read as
+"no literature exists".</li>
+<li><strong>Web capture stores evidence.</strong> <code>web_capture</code> calls the existing external scrape operation, writes
+the Markdown through the documents subsystem, and returns the document id, title and links. A
+page that yields no static text is a typed <code>unavailable</code>, not a failed capture that a researcher
+retries with different arguments.</li>
+<li><strong>Artifact lookup is the §5 backbone.</strong> One call returns the state a claim needs: PR open/merged
+with <code>merged_at</code>, a file at a commit, a commit or branch head, and check runs.</li>
+</ul>
+<h2>Critical assessment</h2>
+<p>The value of this area is in what it refuses, not in what it wraps.</p>
+<ul>
+<li><strong>No book, media or papers integration exists as a conveyor research action today.</strong> The strata
+and media modules are generic integrations; none of them returns a dossier-shaped hit, and the
+Python CLI is still the only thing that produces page spans. The brief's estimate of "seven tools"
+is six tool groups (eight operations); the two second reads (<code>repo_read</code>, <code>media_transcript</code>) are
+where most of the risk sits, because both need engine capability the <code>HandlerRef</code> does not yet have.</li>
+<li><strong>The webscraper toolkit is still draft.</strong> The raw <code>webscraper.scrape_url</code> / <code>scrape_bulk</code> actions
+exist (<code>research.rs:234-253</code>), but the research toolkit that composes them into evidence capture —
+store Markdown as a document, return id/title/links, fail a JS-only page as typed <code>unavailable</code> —
+does not. Wrapping the existing passthrough is not the same as the B03 contract.</li>
+<li><strong>The Github transport is write-shaped.</strong> <code>github.rs</code> has the head/tree/pull calls the reads need,
+but no read-only blob-content method and no check-runs read. <code>artifact_lookup</code> therefore needs a
+small transport addition; it must not reuse the write path to read.</li>
+<li><strong>Rejected: shelling out to <code>scripts/research.py</code>.</strong> The CLI writes files and reads
+`[redacted-path] that is a developer machine contract, not a tenant-scoped action. The
+conveyor action must take its tenant, bearer and provider URL from configuration, not from a
+researcher's home directory.</li>
+<li><strong>Rejected: external handlers for tenant-scoped reads.</strong> Any read that needs <code>X-Tenant-Id</code> is
+internal. Declaring it external would either drop the header or let a caller supply it.</li>
+<li><strong>Rejected: a substitute source.</strong> A blog post summarising a book is not the book; a secondary
+source must be labelled as one in the text. The tools must make the substitute path unavailable
+rather than convenient.</li>
+<li><strong>The shelf's completeness is unresolved.</strong> The strata shelf is private, and a 393-page PDF ingest
+was OOM-killed. That is an open question about capacity and coverage, not a proven defect of the
+integration and not a licence to cite a summary instead. The action reports what the shelf returns;
+the dossier records a missing edition as <code>open_question</code>.</li>
+</ul>
+<h2>Tools and engine changes</h2>
+<p>Owned by B03 (each is one <code>ActionSpec</code> in <code>crates/actions/src/integrations/research_evidence.rs</code>):</p>
+<ol>
+<li><code>research.repo_snapshot</code> — internal; GitHub <code>branch_head</code> + <code>tree</code>.</li>
+<li><code>research.repo_read</code> — internal; GitHub blob read at a pinned sha (transport method added).</li>
+<li><code>research.book_query</code> — internal; strata-rag <code>POST /api/query</code>, Bearer + <code>X-Tenant-Id</code>, page spans.</li>
+<li><code>research.media_search</code> — external-with-bearer if the live contract allows, else internal;
+media-discovery <code>POST /api/search</code>.</li>
+<li><code>research.media_transcript</code> — internal, or typed <code>unavailable</code> until #1674.</li>
+<li><code>research.papers_search</code> — internal; typed <code>unavailable</code> on an empty provider URL.</li>
+<li><code>research.web_capture</code> — internal composite; <code>webscraper.scrape_url</code> + documents store.</li>
+<li><code>research.artifact_lookup</code> — internal; GitHub PR/file/commit/branch state, sha, <code>merged_at</code>,
+check runs.</li>
+</ol>
+<p>Shared engine changes are requested through <strong>B08</strong>, not restated here:</p>
+<ul>
+<li>a typed action outcome that carries <code>unavailable { reason }</code> / <code>not_found</code> distinct from a success
+with an empty collection, so a caller cannot read "unavailable" as "nothing exists";</li>
+<li><code>HandlerRef</code> path templating or a body-carrying POST read, to unblock <code>media_transcript</code> (#1674);</li>
+<li>a documents-store hook an internal action can call to persist captured Markdown.</li>
+</ul>
+<p>Registration follows <code>crates/actions/src/registry.rs</code>: <code>inventory::submit!</code> per spec,
+<code>assert_registry_consistent</code> must stay green, and <code>migrations/0055_tool_platform.sql</code> is the schema
+the toolkit registration lands on. Dossier persistence and ledger validation are <strong>B04</strong>'s data
+model; this area produces evidence, it does not own the dossier table.</p>
+<h2>Acceptance criteria</h2>
+<pre><code class="language-gherkin">Feature: Research and evidence acquisition as builtin conveyor actions
+  The research family gathers a dossier as tenant-scoped, provenance-carrying actions.
+
+  @verify=B03.1
+  Scenario: A snapshot pins the registers and templates to one commit
+    Given a repository and a branch holding the blog registers and templates
+    When research.repo_snapshot is invoked for that branch
+    Then the result names the resolved commit sha and a blob sha for every matched path
+    And a branch that cannot be resolved returns a typed unavailable, not an empty snapshot
+
+  @verify=B03.2
+  Scenario: A file is read at a pinned sha, never at a moving branch
+    Given a repository, a commit sha and a path under the research allow-list
+    When research.repo_read is invoked
+    Then the result carries the content, its blob sha and a content hash
+    And a path outside the allow-list is refused, and a missing path is a typed not-found
+
+  @verify=B03.3
+  Scenario: A book query returns page spans under the caller's tenancy
+    Given strata-rag is configured with a bearer, a tenant and the books leaf
+    When research.book_query is invoked with a question and an edition id
+    Then every hit carries title, source, page_start and page_end
+    And the action is internal, so an external caller cannot supply the tenant header
+
+  @verify=B03.4
+  Scenario: Media search returns items or a typed unavailability
+    Given the media service and its licence bearer
+    When research.media_search is invoked with a query
+    Then the result is the service's item list
+    And a missing token or a 401 is a typed unavailable, not an empty result
+
+  @verify=B03.5
+  Scenario: A transcript is returned, or its absence is typed
+    Given a media item id
+    When research.media_transcript is invoked
+    Then the transcript text is returned when the handler contract can express the read
+    And otherwise the result is a typed unavailable, never a fabricated transcript
+
+  @verify=B03.6
+  Scenario: Papers fail closed when the literature provider is absent
+    Given RESEARCH_LITERATURE_URL is empty
+    When research.papers_search is invoked with a query
+    Then the result is a typed unavailable naming the missing provider
+    And the result is never an empty list that reads as "no literature exists"
+
+  @verify=B03.7
+  Scenario: A static page is stored as a Markdown evidence document
+    Given a URL that serves static content
+    When research.web_capture is invoked
+    Then the captured Markdown is stored as a document and the result returns its id, title and links
+    And a page that yields no static text is a typed unavailable, not a retry loop
+
+  @verify=B03.8
+  Scenario: An artefact lookup returns the state a claim needs
+    Given a repository and a pull request, file, commit or branch reference
+    When research.artifact_lookup is invoked
+    Then the result carries the state, the sha, merged_at for a pull request, and its check runs
+    And an unknown reference is a typed not-found rather than an invented state
+</code></pre>
+<p>Verify: B03.1 — <code>cargo nextest -p conveyor-actions --test research_evidence b03_1_repo_snapshot_pins</code>
+Verify: B03.2 — <code>cargo nextest -p conveyor-actions --test research_evidence b03_2_repo_read_pins_sha</code>
+Verify: B03.3 — <code>cargo nextest -p conveyor-actions --test research_evidence b03_3_book_query_page_spans</code>
+Verify: B03.4 — <code>cargo nextest -p conveyor-actions --test research_evidence b03_4_media_search_unavailable</code>
+Verify: B03.5 — <code>cargo nextest -p conveyor-actions --test research_evidence b03_5_media_transcript_typed</code>
+Verify: B03.6 — <code>cargo nextest -p conveyor-actions --test research_evidence b03_6_papers_fail_closed</code>
+Verify: B03.7 — <code>cargo nextest -p conveyor-actions --test research_evidence b03_7_web_capture_document</code>
+Verify: B03.8 — <code>cargo nextest -p conveyor-actions --test research_evidence b03_8_artifact_lookup_state</code></p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>nonagentic_homepage/scripts/research.py:262</code> <code>book</code> — the page-span query shape (<code>page_start</code> /
+<code>page_end</code>) is the contract <code>research.book_query</code> must return.</li>
+<li><code>nonagentic_homepage/scripts/research.py:216</code> <code>media</code> — the search then transcript endpoint
+sequence reused for <code>research.media_search</code> and <code>research.media_transcript</code>.</li>
+<li><code>nonagentic_homepage/scripts/research.py:179</code> <code>web</code> — the static-capture-then-store flow reused by
+<code>research.web_capture</code>.</li>
+<li><code>nonagentic_homepage/scripts/research.py:347</code> <code>check_dossier</code> — the ledger discipline the evidence
+must satisfy (<code>ledger</code>, <code>:435</code>, delegates to it).</li>
+<li><code>crates/actions/src/integrations/github.rs:298</code> <code>branch_head</code> and <code>:337</code> <code>tree</code> — reused directly
+by <code>research.repo_snapshot</code> to resolve a branch to a sha and list it.</li>
+<li><code>crates/actions/src/integrations/research.rs:234</code> <code>webscraper.scrape_url</code> / <code>:245</code>
+<code>webscraper.scrape_bulk</code> — reused as the fetch primitive under <code>research.web_capture</code>.</li>
+<li><code>crates/actions/src/spec.rs:912</code> <code>ActionSpec</code> and <code>crates/actions/src/registry.rs:199</code> / <code>:261</code>
+(<code>assert_registry_consistent</code>) — the registration pattern each new spec follows.</li>
+<li><code>migrations/0055_tool_platform.sql</code> — the tool-platform schema the toolkit registration lands on.</li>
+</ul>
+<h2>Build vs reuse</h2>
+<table><thead><tr><th>Need</th><th>Decision</th><th>Why</th></tr></thead><tbody>
+<tr><td>Book query with page spans</td><td>Reuse the <code>research.py:262</code> contract; build an internal action</td><td><code>HandlerRef::External</code> cannot set <code>X-Tenant-Id</code>, so the tenant must come from the caller's tenancy</td></tr>
+<tr><td>Web evidence capture</td><td>Reuse <code>webscraper.scrape_url</code>; build a composite</td><td>The raw passthrough stores no Markdown document and produces no typed <code>unavailable</code></td></tr>
+<tr><td>Repo snapshot</td><td>Reuse <code>github.rs</code> <code>branch_head</code> + <code>tree</code></td><td>The transport already exposes both reads</td></tr>
+<tr><td>Repo read at a sha</td><td>Reuse the transport; build one read-only blob method</td><td><code>github.rs</code> has no file-at-ref read and is write-shaped, so the write path must not be reused to read</td></tr>
+<tr><td>Media search</td><td>Reuse the #688 bearer contract; external only while it holds, else internal</td><td>The engine already sends the bearer in <code>X-Tenant-Id</code> or <code>Authorization</code></td></tr>
+<tr><td>Media transcript</td><td>Build as typed <code>unavailable</code> until #1674</td><td><code>HandlerRef</code> has no path templating and a GET carries no body</td></tr>
+<tr><td>Papers search</td><td>Build internal, fail closed</td><td>No provider exists in conveyor; an empty result would read as "no literature"</td></tr>
+</tbody></table>
+<h2>Risks</h2>
+<ul>
+<li><strong><code>media_transcript</code> blocked on #1674</strong> — effect: the read cannot be declared today; mitigation:
+ship a typed <code>unavailable</code> and let the scenario assert the refusal, switching to the read when B08
+lands templating or a body-carrying POST read.</li>
+<li><strong>Private shelf coverage and a 393-page PDF OOM</strong> — effect: a cited edition may be missing;
+mitigation: record it as an <code>open_question</code>, never cite a summary substitute.</li>
+<li><strong>Write-shaped GitHub transport</strong> — effect: a naive read piggybacks the <code>create_*</code> / <code>open_pull</code>
+path; mitigation: a small read-only blob addition reviewed in the module, not a reuse of the
+write path to read.</li>
+<li><strong>Media header contract is open</strong> — effect: <code>media_search</code> may be declared with the wrong kind;
+mitigation: confirm against the live service and fall back to internal.</li>
+<li><strong>Empty versus unavailable</strong> — effect: a caller reads "nothing exists" as fact; mitigation: typed
+<code>unavailable</code> / <code>not_found</code> distinct from an empty collection, and papers fail closed.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li><strong>B01</strong> — programme and delivery model; supplies the unit, project and card the research action runs
+in.</li>
+<li><strong>B04</strong> — dossier and evidence data model; owns the dossier table and ledger validation this area
+feeds. B03 produces evidence; B04 persists and checks it.</li>
+<li><strong>B08</strong> — engine enablers; owns the typed <code>unavailable</code> outcome, <code>HandlerRef</code> templating / POST read
+(#1674) and the documents hook.</li>
+<li>Unit issue <strong>#1711</strong> (inception) and rollup <strong>#1709</strong>.</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>Writing article prose. Research and writing are separate steps; B05 owns authoring.</li>
+<li>The dossier schema, its persistence and the <code>ledger</code> check — B04 and B06.</li>
+<li>Publishing and retrieval verification — B07.</li>
+<li>A literature provider implementation: B03 consumes <code>RESEARCH_LITERATURE_URL</code>; the provider is
+another lane's work.</li>
+<li>Rendering figures or sourcing images — B09 §11.</li>
+</ul>
+<h2>Open questions</h2>
+<ul>
+<li><strong>Does the live media header contract still admit an external bearer?</strong> The <code>research.rs:9-20</code>
+comment says it does since #688; the design keeps <code>media_search</code> external only while that holds and
+otherwise internal. Confirm against the live service before declaring the kind.</li>
+<li><strong>When does #1674 land?</strong> <code>media_transcript</code> is blocked on path templating or a body-carrying POST
+read. Until then it is a typed <code>unavailable</code>, and the scenario asserts the refusal rather than the
+transcript.</li>
+<li><strong>Is the private book shelf complete for the editions the corpus cites?</strong> The shelf is private and a
+393-page PDF ingest was OOM-killed; whether the required editions are ingestable within the current
+memory envelope is unresolved. Record a missing edition as <code>open_question</code>; do not treat the shelf
+as complete, and do not treat the OOM as proof the integration is broken.</li>
+<li><strong>Which GitHub read backs <code>repo_read</code>?</strong> The transport today has <code>tree</code> and <code>commit_tree</code> but no
+single read-only blob-content method; adding one is a small transport change whose exact shape
+belongs to the module review.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>BLOG-PROGRAMME — the conveyor-native blog programme · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

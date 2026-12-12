@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="804f13b53d80bc9fc4f998ea7f1f390757f9ad687b638a8f56de3ab089bbb98b" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>804f13b53d80bc9fc4f998ea7f1f390757f9ad687b638a8f56de3ab089bbb98b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>T16 owns no document platform: it is a thin ingestion and governance layer inside conveyor, and the boundary is the approval gate. Two record families carry it: <code>governed_asset</code> rows of kind <code>sop_source</code> hold the untrusted bytes with provenance and sha256, and <code>process</code> plus <code>process_step</code> hold the PDDL draft, with steps <code>computed</code> and naming a registry action; <code>action_text</code> is text, never an instruction. Capability/organisation job drafts land unpublished with <code>allowed_actions</code> empty, a <code>tool_request</code> card opens for every requested tool with no published toolkit (§11.6 item 3), and <code>knowledge_pack_ref</code> names a strata job — conveyor holds no RDF store, reasoner or parser (D53). The actions live in <code>crates/actions/src/procedure/ingest.rs</code>: <code>procedures.ingest_sop</code>, <code>ingest_process</code>, <code>ingest_rdf</code>, <code>validate</code>, <code>review_source</code> and <code>publish</code>; the converter seam is <code>crates/actions/src/integrations/convert.rs</code> (<code>prose@1</code>, <code>bpmn@1</code>). The 2026-11-28 lane work (commit <code>05450e279</code>) resolved the review decider by SPEC §5.4/§5.6 and added <code>procedures.ingest_batch</code>; <code>crates/actions/tests/sop_ingestion.rs</code> is 20/20. The seven A–D artefacts in this pack record the design the live gate executed.</p>
+<h2>Options considered</h2>
+<p>(a) An in-conveyor RDF store, parser and reasoner: rejected — D53 keeps the semantic engine out of conveyor and <code>knowledge_pack_ref</code> names the strata job that does the work. (b) Executing imported text as instructions: rejected — a step is <code>computed</code>, must name a registry action, and <code>action_text</code> is data; binding is the only route to execution. (c) Binding a requested tool automatically: rejected — where no toolkit is published, a <code>tool_request</code> card opens (§11.6 item 3) and nothing binds silently. (d) Publishing on ingest or on review alone: rejected — publication is <code>processes.publish</code> behind an approval gate, and a re-ingest creates the next draft version while the published row keeps its source and pack. (e) Review by any approver: rejected — the decider is resolved from the tenant's <code>approval_policy</code> row naming the decider kind or a published P0-owned <code>category='decision'</code> delegation (SPEC §5.4/§5.6), recorded on <code>meta.review</code>; the supplier cannot review their own source. (f) A batch-only or a single-only intake: neither — <code>procedures.ingest_batch</code> (1..=200, savepoint per item, per-item results) wraps the same single-source primitive and never publishes.</p>
+<h2>Risks</h2>
+<p>Untrusted input: the source bytes live in <code>governed_asset</code> with provenance and sha256, and the only route to execution runs review -&gt; publish -&gt; bind. Tool-binding drift: <code>procedures.validate</code> re-reads the bindings, so a toolkit unpublished after ingest must refuse rather than run. Semantic risk at the strata seam: <code>knowledge_pack_ref</code> is a reference, not a proof of reasoning correctness. Version races: re-ingest produces the next draft version while the published row keeps its source and pack, and the per-item savepoint contains a partial batch failure without publishing anything. Record risk: the live record carries no delivery contract though the 2026-11-23 closure claimed one — this rework is the remedy. Dependency risk: issue #448 (the <code>/procedures</code> destination's live-over-intake work) and T17 (generalisation to every tenant asset) mean fixes must land in the general pattern, not a local special case.</p>
+<h2>Dependency map</h2>
+<p>T2 -&gt; T16: the <code>governed_asset</code> aggregate that stores the <code>sop_source</code> bytes. T13 -&gt; T16: the tool family, the broker and the tool bindings a computed step names, plus the <code>tool_request</code> route for an unpublished toolkit. P0 -&gt; T16: the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code> and the accepted exception. Strata -&gt; T16: the knowledge job behind <code>knowledge_pack_ref</code>; conveyor holds only the reference (D53). T16 -&gt; T17: the ingestion/review/publication pattern generalised to every tenant asset. T16 ~ T19: meetings share the governed-asset discipline and are related, not a blocker. Issue #448: the <code>/procedures</code> destination's live-over-intake work is related and carries the UI half.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

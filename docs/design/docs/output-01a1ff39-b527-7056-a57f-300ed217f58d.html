@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — S00 (retrospective, 2026-11-21) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="0e8e0c233a16b2b3d9d9c51d3c8d887b54ce9bda0ca94a78055f58330ebba3ff" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0e8e0c233a16b2b3d9d9c51d3c8d887b54ce9bda0ca94a78055f58330ebba3ff</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure review — S00 usage inventory</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate is "the feature list is signed; zero-usage features are dropped, not ported." The
+inventory records 1,300 surfaces, 244 of them explicitly dropped and 543 unused; the port set is the
+218 used plus the 295 rare. The gate is met on the record.</p>
+<h2>Evidence</h2>
+<p><code>parity/parity.yaml</code> (1,300 rows), <code>parity/evidence/</code> (preflight, samples, counts, match script), the
+acceptance manifest, and the slice plan. The evidence classes are A 173, B 66, D 1,061.</p>
+<h2>Open items</h2>
+<p>The samples are dated 2026-11-07/08 and the live sources have moved on; a re-measurement is not
+recoverable from the estate and is not claimed.</p>
+<h2>Decision</h2>
+<p>Close the project. The original closure row (2026-11-17) remains; this review supersedes it and is
+dated 2026-11-21.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — S18 Kata continuous improvement (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="b53ce0e36559cdffd9ea6fa4e2cf33562bd5f84834a41a93dedd23f8063d1916" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>b53ce0e36559cdffd9ea6fa4e2cf33562bd5f84834a41a93dedd23f8063d1916</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — S18 Kata continuous improvement (retrospective, Phase G)</h1>
+<h2>Scenarios</h2>
+<p>Six scenarios carry S18: the arm's pre-first-case refusal, the no_attempt classification, the exact McNemar between two versions of one subject, the refusal of a non-comparable run, the improvement job's start-wait-compare-record sequence, and the dead job that does not hold a run. Each maps to a requirement in the pack's Requirements Catalog and to one of the plan's §7 gate steps or §8 traps, so no scenario is asserted without an owning clause.</p>
+<h2>Verify commands</h2>
+<p>The plan's gate is cargo test -p conveyor-api --test benchmark_arm, cargo test -p conveyor-api --test benchmark_trend, cargo test -p conveyor-server --test benchmark_improvement, the --print-openapi --check-lock command, the workspace test suite and clippy. The web contract verifies with npx playwright test apps/web/e2e/improvement.spec.ts. The plan records these in their pre-2026-11-20 local-compile form; the compile and lint verdict is the GitHub-hosted preflight's at the exact PR head.</p>
+<h2>Results</h2>
+<p>Re-measured 2026-11-28: crates/api/tests/benchmark_arm.rs exists, crates/api/tests/benchmark_trend.rs exists, apps/server/tests/benchmark_improvement.rs exists, and apps/web/e2e/improvement.spec.ts exists; apps/server/tests/benchmark_arm.rs does not exist, which is why the arm's check is cargo test -p conveyor-api --test benchmark_arm and its state names the crates/api path. The pack claims no gate execution; the build lane owns the product result.</p>
+<h2>Status</h2>
+<p>Open. The project row is active and measured built at the 2026-11-28 snapshot in tranche 9; the product gate has not been re-run for this pack and the live kata proof is issue #12's, which is open. The measured inventory is 3 P1 and 1 P2: this pack supplies the lifecycle record the P2 <code>wbs_absent</code> asks for, while project_in_unauthorised_tranche needs the tranche decision and unpublished_declared_output and mandatory_artefacts are answered here.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#12 — S18 — executor-backed producers and the real improvement loop</li>
+<li>#30 — S18: the real improvement-loop proof at one deployed revision</li>
+<li>#938 — benchmark: the baseline arm refuses 5 of 12 cases on a 64 KiB source cap</li>
+<li>#954 — programme: tranche 9 — S18, S20, S21 packs, readiness and S20's closure review</li>
+<li>#1151 — bug: a deploy roll's leaked claims spend the producer's attempt budget, so cases are written no_attempt</li>
+<li>… and 1 more in the issue registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22b23-be5c-77f6-88fd-cad60fb40f9b.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata continuous improvement · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

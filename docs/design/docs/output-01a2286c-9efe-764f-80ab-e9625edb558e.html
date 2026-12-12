@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Data Entity/Data Component Catalog — S11 Processes, Steps and SOPs (Phase C) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="d1c53b2e36ab03b48afbbc22d028ead48570b891ad0f638962adcbc93896fde1" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d1c53b2e36ab03b48afbbc22d028ead48570b891ad0f638962adcbc93896fde1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Data Entity/Data Component Catalog — S11 Processes, Steps and SOPs (Phase C)</h1>
+<h2>Metadata</h2>
+<p>Type catalog; phase C; plateau hld; version 1; status draft; owner the programme architect (conveyor-e2e); reviewer the Architecture Board; review date 2026-11-27; project S11; tranche 6; retrospective under the standing delegation. The entities are the rows the process author and the executor write or read; the revision and event rows are listed because they are the publish and trace contract.</p>
+<h2>Entries</h2>
+<p>Nine entities: process, process_step, procedure (the SOP), process_map, run with its inputs, run_step with its attempt, revision, the S06 approval a gate opens, and the event row each transition appends. Each names its writer and the module that owns it; the run and run_step rows carry the columns the plan's §5.1 checklist adds.</p>
+<h2>Links</h2>
+<p>Depends on the Technology Standards Catalog for the storage and transaction standards. The source is <code>crates/store/src/process.rs</code> for the process and run_step writers, <code>crates/store/src/procedure.rs</code> for the SOP, <code>migrations/0015_s11_procedure.sql</code> and <code>migrations/0035_process_tree.sql</code> for the table shapes, and the plan's §5.1 table for the two run columns.</p>
+<h2>Document</h2>
+<p>The catalog is published as an architecture-artifact-instance by the rework factory. It gives the Phase C view of executable documentation: the rows an auditor would read after a run, and the component that writes each one.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Processes, steps and SOPs — executable documentation · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

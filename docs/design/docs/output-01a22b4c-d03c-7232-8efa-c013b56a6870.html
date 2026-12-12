@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>GEMBA-WALK — Project context diagram · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-context-diagram" data-provenance-version="1" data-provenance-hash="e55fa6b0160a7adc35dcf2a1953694c238a421df8b23c13e2df129893d06fedb" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-context-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e55fa6b0160a7adc35dcf2a1953694c238a421df8b23c13e2df129893d06fedb</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>GEMBA-WALK — Project context diagram</h1>
+<h2>Context</h2>
+<p>The walk sits inside the conveyor's existing runtime. A browser at <code>https://game.nonagentic.ai/</code>
+reaches Cloudflare, the <code>cloudflared-apps</code> tunnel and the istio gateway, then the <code>conveyor</code>
+service. The same service serves the operator UI at the operator origin and the API on both hosts,
+so the walk's API calls are same-origin. Keycloak at <code>auth.nonagentic.ai</code> (realm <code>conveyor</code>) issues
+the token through the <code>conveyor-game</code> public client; the API accepts <code>azp ∈ {conveyor-web, conveyor-game}</code> against the <code>conveyor</code> audience. The programme record, the action registry, the read
+models and the SSE topics are the same ones the operator UI uses.</p>
+<h2>Affected organisation</h2>
+<p>The owner and sponsoring group decide primacy; the SRO accepts the benefit and the P6 evidence; the
+programme office owns the plan, the registers and the issue queue; the delivery seats (Product
+owner, Programme, Owner, Reviewer) use the client; the Architecture Board reviews the architecture
+set and records one compliance level; platform and security own the host, the identity client and
+the headers; the BCM owns the benefit profile and the transition measurement; accessibility and UX
+own the keyboard and contrast budget. The requester never approves its own gate.</p>
+<h2>Affected systems</h2>
+<ul>
+<li><code>apps/walk</code> — the static client, its router, sheets, world, auth, API, forms and Playwright suite.</li>
+<li><code>crates/api</code> — the host dispatch, the router-level game-host gate, <code>/config.json</code> per host and the <code>/walk</code> 308.</li>
+<li><code>crates/auth</code> — the optional game client id and the two-id <code>azp</code> allowlist.</li>
+<li>Keycloak realm <code>conveyor</code> — the <code>conveyor-game</code> public client, its redirect set, web origin, PKCE and audience mapper.</li>
+<li>gitops <code>strato</code> — the tunnel ingress, the <code>conveyor-public-vs</code> host and the deployment env.</li>
+<li>The programme record — the project, its documents, contracts, reviews, registers and gates.</li>
+<li>The census and instrument — <code>docs/evidence/walk-census.json</code>, <code>walk-coverage.json</code> and <code>scripts/build-walk-coverage.py</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>The Gemba Walk — a separate game-style client · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

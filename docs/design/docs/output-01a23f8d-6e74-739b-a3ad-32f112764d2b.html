@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S02 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="5b3744c2f283a28d5e31051f76b06a27e37763d1483d977b8dce5d1f7be97ce7" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5b3744c2f283a28d5e31051f76b06a27e37763d1483d977b8dce5d1f7be97ce7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S02</h1>
+<h2>Current state</h2>
+<p><code>conveyor</code> was docs-only at the slice's start — no <code>Cargo.toml</code>, <code>crates/</code> or git repo — and CONTRACT §13 records that <code>scripts/rename.sh</code> cannot run because there is no <code>git ls-files</code>, so the ten-member workspace is hand-built from the template's patterns. S00 had written <code>parity.yaml</code>; S01 had recorded the UI ADR and left <code>apps/web</code> reserved but empty. S02 delivers one binary (<code>serve | migrate | worker | admin</code>) over Postgres 18: eleven platform tables, forced RLS, OIDC and dev auth, a fail-closed licence gate, a fenced job runner and a replaying SSE stream, with exact workspace pins such as tokio 1.53.3, axum 0.8.9 and sqlx 0.9.0. The gate is two tenants isolated including RLS and login working.</p>
+<h2>Options considered</h2>
+<p>The slice records its choices as rejected alternatives: tenant scope comes from a transaction-local <code>set_config</code> in <code>begin_scoped</code>, never a session <code>SET</code> or a client-supplied <code>ACTIVE_TENANT_HEADER</code> (CONTRACT §9 forbids the header), and the migrator uses a direct connection because sqlx takes a session advisory lock that a transaction pooler cannot honour. <code>pg_notify</code> is a seq-only doorbell, with each subscriber re-querying its own RLS scope, rather than a Redis pub/sub bridge, and this keeps R6's no-Redis rule intact. Roles are superuser-created and the migrator asserts <code>rolsuper = false AND rolbypassrls = false</code>, rather than a <code>DO</code> block that could swallow <code>insufficient_privilege</code>. Dev principals resolve through <code>membership</code> to exactly one <code>(app_user, tenant)</code>, not through a header, and <code>migrate --dev-seed</code> creates <code>dev-a</code>/<code>alice</code> and <code>dev-b</code>/<code>bob</code> so every later <code>dev-a</code> gate has a principal.</p>
+<h2>Risks</h2>
+<p>RLS owner bypass is the first risk: <code>ENABLE</code> alone lets the owner read everything and a superuser bypasses even <code>FORCE</code>, so the isolation test runs as <code>conveyor_runtime</code> and prints <code>current_user</code>, with the owner proving 0 rows and the superuser proving both tenants. <code>sqlx::migrate!</code> resolves against the defining crate's manifest directory, so a bare <code>./migrations</code> silently means <code>crates/store/migrations</code>; the fix is <code>../../migrations</code> plus an embedded-set assertion. <code>LISTEN</code> is session-scoped and PgBouncer is transaction-pooled, so the listener holds a dedicated direct <code>DATABASE_LISTEN_URL</code>, and <code>pg_notify</code> carries <code>seq::text</code> only because its payload limit is 8,000 bytes. A <code>set_config</code> left session-level survives COMMIT and poisons the next client of that backend, the pooler and migrator must never share a connection path, and <code>Router::merge</code> versus <code>OpenApiRouter::merge</code> can drop paths from the document while the routes still serve.</p>
+<h2>Dependency map</h2>
+<p><code>depends_on: [S00]</code>, and S00's <code>parity.yaml</code> is ignored; S01's ADR fixes the UI stack while S02 only ships an empty <code>apps/web</code> and leaves the Keycloak realm to S14 (<code>CONVEYOR_OIDC_ISSUER</code> is consumed, not created). S03 builds its fourteen aggregates on S02's <code>0001_platform.sql</code>, <code>begin_scoped</code>, <code>conveyor_runtime</code> and <code>domain::{TenantId, Id, Version}</code>; S04 registers actions on the invocation and idempotency stores; S06's control plane consumes the <code>job</code>, <code>schedule</code>, <code>event</code>, <code>audit_event</code> and SSE replay. The licences service (D12), cluster deploy and pgbouncer configuration (S14), pgvector/search (S07) and the UI (S12) are downstream or out of scope, so the edge direction is S02 → domain/store slices, never back into the platform migration.</p>
+<p>Sources: docs/plans/slices/S02-skeleton.md</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Skeleton — workspace, tenancy, auth, jobs, SSE · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

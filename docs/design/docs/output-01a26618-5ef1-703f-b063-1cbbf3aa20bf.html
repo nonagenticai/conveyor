@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement of Architecture Work — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="af02cf6f7dcd61cbdaaa4630f01b344a0c5518f796ad6d208cb472582e098b68" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26618-7d09-76f2-9aa1-dd40e9b0d0b4" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>af02cf6f7dcd61cbdaaa4630f01b344a0c5518f796ad6d208cb472582e098b68</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26618-7d09-76f2-9aa1-dd40e9b0d0b4</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Statement of Architecture Work — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)</h1>
+<h2>Assignment</h2>
+<p>The programme assigns S07 Requirements, catalogues, revisions, quality scoring, search the retrospective reconstruction of the slice in <code>docs/plans/slices/S07-requirements-search.md</code>, under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code> and the tranche-4 authorisation.</p>
+<h2>Scope</h2>
+<p>Out of scope: the TOC API and screens and ArchiMate/UML/renders (S08), project CRUD (S05), <code>bulk</code> and RM's <code>promote</code>/<code>project-copy</code> (dropped), and the UI (S12). <code>outline</code> and <code>outline_node</code> were built by 0007 and dropped by 0011 after S00 measured zero usage, and this project does not recreate them. S07 must not filter in Rust, must not score quality inside the mutation transaction, and must not create a second writer of <code>trace_link</code> or a second lifecycle table.</p>
+<h2>Responsibilities</h2>
+<p>The Architecture Board approves this Statement and the delivery contract; the programme architect owns the record and the Phase-G review; the conveyor-approver decides the gates under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</p>
+<h2>Acceptance criteria</h2>
+<p>the relevance eval set beats the agreed baseline — 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan</p>
+<h2>Contract</h2>
+<p>The delivery contract for S07 is the live row this rework requests and the Board approves (kind <code>delivery_contract</code>, phase F); its Phase-G review is recorded against that contract at level <code>consistent</code>. At the 2026-11-24 snapshot S07 has no charter, Statement of Architecture Work, delivery contract, Phase A-D artefact set or Phase-G review; this retrospective contract is the contract of record, approved through the rework's Architecture Board path under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the consistent Phase-G level is recorded, and the close gate is decided by an appro</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Requirements, catalogues, revisions, quality scoring, search · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

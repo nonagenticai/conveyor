@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — T4 Kanban coach (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="31768463827795b778247291dc879f661aa3f2911089c41d61ef84b3b86d9f83" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>31768463827795b778247291dc879f661aa3f2911089c41d61ef84b3b86d9f83</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — T4 Kanban coach (retrospective, 2026-11-28)</h1>
+<h2>Personas</h2>
+<p>The slice's Stakeholder Map names: Sponsoring group — tranche-4 authorisation and the exit criteria that name T4 (engagement: decide); SRO — accountable for the coach capability and the tranche outcome (engagement: accountable); Programme architect (conveyor-e2e) — owns the coach slice, the Phase A–D set and this retrospective pack (engagement: responsible); Architecture Board (conveyor-architecture-board) — approves the seven artefacts and the delivery contract (engagement: approve); conveyor-approver — recorded the live Phase-G review 01a2028e-a1be-779d-a762-8d118fc2ec0b at level non_conformant (engagement: review). The live row is <code>closed</code> at version 12; the instrument each story is proved through is <code>acceptance/programme/T4.toml</code>.</p>
+<h2>Stories</h2>
+<ul>
+<li>As the Sponsoring group, I want one coach card per interruption carrying one triage, removing the driver: an interruption is opaque to the board.</li>
+<li>As the SRO, I want a closed remedy set selected by the computed step, removing the driver: a model that chooses remedies is unbound.</li>
+<li>As the Programme architect (conveyor-e2e), I want a per-signature window with escalation, removing the driver: repeating faults flood the board.</li>
+<li>As the Architecture Board (conveyor-architecture-board), I want a depth cap that settles at one card, removing the driver: coach runs can recurse.</li>
+<li>As the conveyor-approver, I want one measured kata per systemic class, removing the driver: systemic faults recur without learning.</li>
+<li>As the Board users, I want an append-only remedy record, removing the driver: remedy history is editable.</li>
+<li>As the Runtime operators, I want a retrospective that records rather than hides, removing the driver: the governance record is red at the snapshot.</li>
+</ul>
+<h2>Scenarios</h2>
+<p>S1 R1 one interruption produces exactly one coach card, one triage and at most one remedy — acceptance: an_interruption_yields_one_coach_card_one_triage_and_one_remedy; the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy.
+S2 R2 both class vocabularies are closed and a foreign term is refused before any write — acceptance: a_duplicate_remedy_is_refused; the closed-set validation in crates/actions/src/coach.rs.
+S3 R3 a repeat signature inside its window escalates instead of opening a second card — acceptance: a_repeat_signature_escalates_instead_of_a_second_card.
+S4 R4 an escalated signature is never retried — acceptance: an_escalated_signature_is_not_retried.
+S5 R5 no coach card about a coach card (the depth cap) — acceptance: a_failed_coach_run_never_opens_a_coach_card; a_nested_coach_run_is_refused; a_coach_card_cannot_be_created_through_the_public_path; the_coach_chain_settles_at_one_card.
+S6 R6 a systemic class opens one measured kata; without a pinned instrument it escalates; a transient class opens none — acceptance: a_systemic_class_opens_one_measured_kata; a_systemic_class_without_a_pinned_instrument_escalates; a_transient_class_opens_no_kata.
+S7 R7 the remedy is applied before it is recorded, in one transaction — acceptance: the remedy path in crates/actions/src/coach.rs; a_duplicate_remedy_is_refused.
+S8 R8 below the confidence floor the coach asks instead of acting — acceptance: policy_tx and remedy_for in crates/actions/src/coach.rs; DEFAULT_CONFIDENCE_FLOOR.
+S9 R9 the gate is executable and its evidence is sha-bound — acceptance: --self-test asserts every clause and test is mapped; --run writes the evidence; --check validates it against HEAD.
+S10 R10 remedy history cannot be edited by the runtime — acceptance: the grants in scripts/grants-runtime.sql and the store contract in crates/store/src/coach.rs.
+The plan of record is <code>docs/SPEC_V2.md#12</code>; the gate sentence is: an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata</p>
+<h2>Verify</h2>
+<p><code>python3 scripts/verify-project.py --project T4 --snapshot &lt;snap&gt;/data</code> runs the 18 gate checks; <code>docs/evidence/rework/T4.json</code> is the receipt it writes. The pack's facts are checked offline by <code>scripts/rework-content-check.py --project T4</code>; the live record is the snapshot the receipt cites.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#75 — T4 — Kanban coach</li>
+<li>#179 — engine: err.card must not coach a coach — cap the recursion and skip closed projects</li>
+<li>#831 — T4/T9/T10: the tranche-4 P0 residuals — six code findings and the two missing reviews</li>
+<li>#1339 — record: S05 — the 2 open rework packages as one project work package</li>
+<li>#1343 — record: T18 — the 2 open rework packages as one project work package</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a2240f-541c-7552-a127-8749f4b53b19.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of T4 — Kanban coach; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kanban coach · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

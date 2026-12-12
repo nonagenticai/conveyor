@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S18 Kata continuous improvement · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="287244597f19aee548d3fd10a4e86e28f96129cd9009adeca7a7476b3a4ee088" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26644-4f00-7aeb-b76a-fe0e77f85676" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>287244597f19aee548d3fd10a4e86e28f96129cd9009adeca7a7476b3a4ee088</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26644-4f00-7aeb-b76a-fe0e77f85676</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S18 Kata Continuous Improvement (retrospective, 2026-11-28)</h1>
+<h2>Claim</h2>
+<p>S18 delivers the kata loop's measuring instrument on the conveyor's public surface: a <code>conveyor</code>-arm producer that starts one conveyor run per benchmark instance through the action a person uses and takes the patch from the run's output; a run row that pins <code>subject_kind</code> and the version id; <code>benchmark_runs.trend</code> computed from stored runs and cases with no table of its own; a regression rule that is McNemar p &lt; 0.05 with a negative delta and both runs <code>control_ok=true</code>; and a durable improvement job that records keep, revert or inconclusive with the delta. A non-comparable run is refused rather than averaged into the trend.</p>
+<h2>Evidence</h2>
+<p>The plan's §5 deliverable set is the object of the claim: the producer with <code>409 arm_not_ready</code> before the first case and <code>no_attempt</code> for scope, prompt or capability failures; the trend's request and response shape including <code>baseline_run_id</code> and <code>vs_baseline</code>; and <code>benchmark.improvement.run</code> invoking <code>benchmark_runs.start</code>, <code>benchmark_runs.get</code> and <code>benchmark_runs.compare</code>. The three test targets are <code>apps/server/tests/benchmark_arm.rs</code>, <code>crates/api/tests/benchmark_trend.rs</code> and <code>apps/server/tests/benchmark_improvement.rs</code>; §9 records the four decisions and §8 the five traps.</p>
+<h2>Verification</h2>
+<p>The plan's §7 gate is the verification: <code>cargo test -p conveyor-api --test benchmark_arm</code>, <code>cargo test -p conveyor-api --test benchmark_trend</code>, <code>cargo test -p conveyor-server --test benchmark_improvement</code>, <code>--print-openapi --check-lock</code>, the workspace suite and clippy. The plan records these in their historical rbuild form, written before the 2026-11-20 owner direction retired local compilation; today the compile and lint verdict comes from the GitHub-hosted preflight and the PR's CI, and a piped command's exit status is not trusted. The manifest <code>acceptance/programme/S18.toml</code> is the acceptance of record.</p>
+<h2>Links</h2>
+<p>The source of truth is <code>docs/plans/slices/S18-kata-improvement.md</code>; the acceptance is <code>acceptance/programme/S18.toml</code>; the artefact set is indexed by the architecture-artifact document in this pack; the project row is <code>01a1d039-0d30-7f95-9d93-30eaabfec6da</code>; and the live kata proof is issue #12, which is open at the snapshot. Issue #30 is closed. Nothing in this pack is a product receipt.</p>
+<h2>Gap</h2>
+<p>The project stays active and this pack does not close it. The live kata proof — the plan's end-to-end demonstration of one real katas-tenant iteration, with a candidate version, the comparison against the promoted baseline and the screen showing the same numbers — is issue #12's, not this pack's. project_in_unauthorised_tranche:S18 needs the sponsoring group's authorisation of tranche 9, which no content pack can supply. Screen 14 is S12's and is not built here. No green product gate and no deployed receipt are claimed.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata continuous improvement · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

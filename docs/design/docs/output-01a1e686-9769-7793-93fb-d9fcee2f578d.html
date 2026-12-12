@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S00 Usage inventory → parity/parity.yaml · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="8254c7170211c494ea37787efecca0594d6bfb1d37b7767bc3dfb5689e0e2a3b" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>8254c7170211c494ea37787efecca0594d6bfb1d37b7767bc3dfb5689e0e2a3b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S00 usage inventory (retrospective, 2026-11-26)</h1>
+<h2>Claim</h2>
+<p>S00 measured which fr, RM, Planka and n8n operations are actually used and published one signed contract for the rebuild: parity/parity.yaml holds 1,300 surfaces classified as 218 used, 295 rare, 543 unused and 244 dropped, sampled on 2026-11-07 and 2026-11-08. Every used row carries an acceptance string, every dropped row carries a named reason, the gate G1 to G7 and the schema check passed at sign-off, and every later slice consumes parity_ids from this one list with S14 gating on 100 % of used.</p>
+<h2>Evidence</h2>
+<p>The contract is parity/parity.yaml with parity/schema.json, which fixes nine required keys and admits no others. The surface sets are the four manifests under parity/surfaces/: fr from served-spec.lock.json at fr@4a579e91d355, 785 operations over 616 paths; RM from src/routers at rm@191086942ce5, 314 decorators; Planka from docs/openapi.json at kanban@aafb771cea4c, 67 paths; and n8n from the active workflow tuples plus conveyor.start, wip.pull, ask_fr and err.card. The evidence under parity/evidence/ holds the two Loki samples, the execution census, the row counts, matched.tsv and the preflight. parity/SUMMARY.md carries the counts per area and status, the gate output and the sign block.</p>
+<h2>Verification</h2>
+<p>The gate in the plan's §7 was run under bash with set -euo pipefail: G1 found no duplicate id, G2 every id matched ^P-[0-9]4$, G3 every used row carried a test:, e2e: or probe: string, G4 the manifest union and the contract agreed with no diff, G5 the count reconciled at 1,300, G6 two samples supported the B-class used rows, G7 no dropped row lacked a reason, and check-jsonschema validated the contract against its schema. The rework note records scripts/verify-project.py --project S00 --snapshot &lt;fresh&gt; green with 11 checks and 0 failures at d7293f96 and no P0/P1 entry on the strict audit. This content pack is checked offline by scripts/rework-content-check.py --project S00 before the factory reads it.</p>
+<h2>Links</h2>
+<p>The plan is docs/plans/slices/S00-usage-inventory.md, against SPEC §4, §8 S0, §9 and §11 R5. The governance record is the Statement of Architecture Work 01a1ff37-e240-779b-aab5-74a3fa86ecad, the delivery contract 01a1ff39-4ee0-7ecc-93cc-eeaf21fb9738 approved by 01a1ff39-637a-7a73-b91f-f95a02e804da, the scope baseline 01a1ff39-8d6e-7270-b2ba-9d235eb28b83, the Phase-G review 01a1ff3a-6a97-7c12-841c-1c4f803cffb6 and the rework note docs/evidence/rework/S00.md. The published outputs are the evidence 01a1e686-9769-7793-93fb-d9fcee2f578d, the project brief 01a1ff39-ec59-70c2-91a0-45f2e9de1086 and the closure review 01a1ff39-b527-7056-a57f-300ed217f58d.</p>
+<h2>Gap</h2>
+<p>Two limits are recorded and neither is closed by this pack. The samples are dated 2026-11-07 and 2026-11-08 and the live sources have moved on; a re-measurement is not recoverable and is not claimed, so the counts describe those two windows and nothing later. Within those windows the measurement is bounded by its instruments: Loki covers ingress traffic for 24 hours per sample, the execution census covers three days and 470 rows, and Planka holds four boards and five test cards, so its surfaces are classified from call sites rather than from stored rows.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

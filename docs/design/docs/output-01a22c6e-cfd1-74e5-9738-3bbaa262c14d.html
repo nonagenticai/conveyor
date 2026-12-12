@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of Done — T15 Tool authoring and BYO (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="2" data-provenance-hash="06b1c12610294e91b9209abd45d67cfa0ac2d7089c72822a2ebc62406beabec2" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>06b1c12610294e91b9209abd45d67cfa0ac2d7089c72822a2ebc62406beabec2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of Done — T15 Tool authoring and BYO (retrospective, 2026-11-28)</h1>
+<h2>Acceptance criteria</h2>
+<p>One row per gate criterion A1–A4 and design scenario A5–A8, each keyed to its test or its named residual. A unit is done only when every row has a result at the merge head; a suite green on a different revision is not the evidence, and a residual is recorded as open rather than counted as a pass.</p>
+<h2>Evidence at completion</h2>
+<p>The command, its result and the merge SHA per row. A1–A7 carry their merged test names at PR #666 (merge <code>a2ef9194eb2c</code>, checks all SUCCESS); A8 carries the 3.1 samples and the uncreated <code>openapi31.rs</code> fixture as an open risk. The closure review records the same rows, and the receipt at execution is the executable proof against the manifest.</p>
+<h2>Repo gate</h2>
+<p>The repository's GitHub-hosted preflight is the compile and lint verdict; the PR's public CI is the final gate. The merged suites are the two test binaries named in the acceptance rows, and no test is skipped, quarantined or weakened to make the gate green. The retired rbuild command is not re-run or claimed.</p>
+<h2>Merge and closure</h2>
+<p>PR #666 closed issue #86 at merge <code>a2ef9194eb2c</code>; the branch was deleted after the merge. The project row is closed with measured status built and the published closure review <code>01a2121b-2e58-7407-84a3-3329dc2c1a8c</code>. The receipt on <code>acceptance/programme/T15.toml</code> is re-read at the execution snapshot after tranche 12 is authorised, and the tranche exit reads the same snapshot.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#86 — T15 — Tool authoring and BYO</li>
+<li>#961 — programme: tranche 12 — T15 pack, readiness and its closure record</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22c6e-cfd1-74e5-9738-3bbaa262c14d.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

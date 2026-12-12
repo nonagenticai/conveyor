@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project WBS — S00 usage inventory (retrospective, 2026-11-26) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-wbs" data-provenance-version="1" data-provenance-hash="5c6372a99185e83ec44fe0c806f72e0ebeaa62e08943aeb96862e63ca2144e73" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-wbs</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5c6372a99185e83ec44fe0c806f72e0ebeaa62e08943aeb96862e63ca2144e73</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project WBS — S00 usage inventory (retrospective, 2026-11-26)</h1>
+<h2>Work packages</h2>
+<p>The deliverable is <strong>the usage inventory and its evidence record</strong> (business value 5, time
+criticality 5, risk reduction 3, job size 12). Its packages follow the plan's steps 0–14:</p>
+<ol>
+<li>Preflight and output directories; disk and tool check; any miss stops the run.</li>
+<li>fr manifest — <code>served-spec.lock.json</code> plus handlers absent from the lock.</li>
+<li>RM manifest — 314 decorators paired with paths and the mount prefix.</li>
+<li>Planka manifest — 67 OpenAPI paths.</li>
+<li>n8n operations — distinct <code>(package, resource, operation)</code> in active workflows, the 348/332
+census and the four named flows.</li>
+<li>Keycloak clients — the <code>client</code> table, clients only, never tokens.</li>
+<li>Normalise — UUID/number segments to <code>:id</code>, strip queries, dedupe, sort, assign <code>P-0001…</code>.</li>
+<li>Loki sample 1 — 24 h per host with a positive control.</li>
+<li>Loki sample 2 — ≥24 h later, same command, new file.</li>
+<li>Execution census — <code>execution_entity</code> joined to workflow names.</li>
+<li>Row counts — all 88 fr base tables, the six conveyor tables, RM's catalogue, Planka's census.</li>
+<li>Cross-match — n8n call sites to fr/RM/Planka endpoints, <code>matched.tsv</code>.</li>
+<li>Classify and write — <code>parity/schema.json</code> and <code>parity/parity.yaml</code>.</li>
+<li>Acceptance and conflicts — an acceptance string per <code>used</code> row; re-sample B-only rows.</li>
+<li>Gate, SUMMARY and sign — G1–G7, the schema check, the signed hash.</li>
+</ol>
+<h2>Acceptance</h2>
+<p>Every package's evidence is a file under <code>parity/evidence/</code> or a line in <code>parity/SUMMARY.md</code>; the
+deliverable is accepted when the gate G1–G7 and the schema check pass, <code>SUMMARY.md</code> carries
+<code>signed_off: &lt;reviewer&gt; &lt;date&gt; &lt;sha256 parity.yaml&gt;</code>, and the reviewer has signed that every <code>used</code>
+id will be built and every <code>dropped</code> id will not. S14 later re-accepts the same list at 100 % of
+<code>used</code>.</p>
+<h2>Status</h2>
+<p>Delivered and signed on 2026-11-07/08: 1,300 surfaces — 218 used, 295 rare, 543 unused, 244 dropped.
+The WBS deliverable is credited to the tranche-0 demo cadence; the project closed on its signed
+inventory and was reopened only for this retrospective record.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

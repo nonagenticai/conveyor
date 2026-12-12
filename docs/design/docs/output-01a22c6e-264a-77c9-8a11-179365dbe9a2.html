@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — T15 Tool authoring and BYO (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="a3cad6e2dab46b98b1a77f8ed122cb40d73dd24c247412697d986e940b7aae54" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a3cad6e2dab46b98b1a77f8ed122cb40d73dd24c247412697d986e940b7aae54</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — T15 Tool authoring and BYO (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>The estate the design surveyed is unchanged in its primitives: T13 owns the four tool aggregates, the broker and the only call path; T6 owns the approval policy and service registration; T14 imports the estate. T15's delivered front door adds the draft lifecycle, both BYO adapters, tenant resolution and promotion without a new service, port or control plane. The design's open question — whether <code>openapiv3</code> 2.2.0 accepts 3.1 — remains the recorded risk T15-R1: the merged import proves parse-or-refuse on 3.1 samples, and the design's dedicated fixture was not created.</p>
+<h2>Options considered</h2>
+<p>The eight decisions are the options actually taken. D1: reuse <code>approval_policy</code> keyed <code>tools.publish</code> rather than a toolkit policy table. D2: extend <code>governed_asset</code> with <code>tool_draft</code> rather than add an aggregate. D3: binding-scoped MCP discovery rather than a full remote list. D4: a tenant binding narrowed by the job, tenant and operation ceilings. D5: promotion opens a kata or development request rather than stamping a platform version. D6: reuse <code>ingest.rs</code> rather than a second OpenAPI reader. D7: <code>rmcp</code> client-only, never a second server. D8: 3.1 parse-or-refuse with a 3.0 fallback. Each consequence is recorded in the design's Decisions section and restated in this pack's Architecture Design document.</p>
+<h2>Risks</h2>
+<p>The analysis risks are the register's T15-R1 to T15-R6. The material residual is T15-R1: the dedicated 3.1 fixture was not created, so the design's eighth scenario has samples but no dedicated proof; the risk stays open and the gate does not depend on it. The namespace-leak, MCP-widening, approval-key, credential and seed-claim risks were answered by the delivery's invariants and are recorded with owners and review dates. No risk is waived, suppressed or silently dropped.</p>
+<h2>Dependency map</h2>
+<p>T15 declares <code>needs</code> on T13 (the tool aggregates, the broker and the call path), T6 (the approval policy and service registration) and P0 (the programme definition). The record marks all three closed, so no open construction edge remains. The design's specification sources are <code>docs/SPEC_V2.md</code> §11.5–§11.6 and §12; its realisation is issue #86 and PR #666 at merge <code>a2ef9194eb2c</code>; its sibling documents are the inception analysis <code>01a1ee5f-51f8-7613-8d20-35d470d53ecc</code> and the design <code>01a1ee5f-5b42-70c5-9c35-86f977d14e85</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

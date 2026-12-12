@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — Governance, modelling, render and export (retrospective, 2026-11-27) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="2" data-provenance-hash="b8b4f469d54ae6a246ceb8a1b3fa1a620a5095a3fe882327fab832ac210af420" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>b8b4f469d54ae6a246ceb8a1b3fa1a620a5095a3fe882327fab832ac210af420</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Verify command</th><th>Result</th><th>Status</th></tr></thead><tbody>
+<tr><td>the artefact set exists and is linked</td><td><code>rework-content-check.py --project S08</code> and <code>verify-project.py --project S08</code></td><td>the pack validates; the receipt renders the artefact checks</td><td>met at the pack, receipt at the factory</td></tr>
+<tr><td>the registers carry the member's risks and issues</td><td>the same checker</td><td>five register kinds present</td><td>met at the pack</td></tr>
+<tr><td>the contract and review are authored</td><td>the pack's <code>soaw</code>, <code>delivery_contract</code> and <code>review</code> bodies</td><td>each carries its required headings</td><td>met at the pack</td></tr>
+<tr><td>the project's status is the manifest's</td><td><code>--closes true</code></td><td>closure and closure review authored</td><td>met at the pack</td></tr>
+<tr><td>the receipt is green at the factory's snapshot</td><td><code>check-tranche-exit.py --tranche 5</code></td><td>not claimed before the factory run</td><td>not run</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<table><thead><tr><th>Criterion</th><th>Command</th><th>Result</th><th>Date</th></tr></thead><tbody>
+<tr><td>pack validity</td><td><code>python3 scripts/rework-content-check.py --project S08 --content docs/evidence/rework/tranche-5/rework-content-S08.json --snapshot &lt;snap&gt;/data --wsjf 6,8,8,7 --closes true</code></td><td>exit 0</td><td>2026-11-29</td></tr>
+<tr><td>receipt</td><td><code>python3 scripts/verify-project.py --project S08 --snapshot &lt;snap&gt;/data</code></td><td>rendered at the factory's snapshot</td><td>pending the factory run</td></tr>
+</tbody></table>
+<h2>Repo gate</h2>
+<p>The repository's preflight is the compile and lint verdict; the PR's public CI is the final gate. No test is skipped to make the gate green, and the pack edits no acceptance manifest.</p>
+<h2>Merge and closure</h2>
+<p>One PR closes the tranche-5 unit. The project closes with its closure and closure review once the factory snapshot is green; the receipt and the tranche exit are the gate.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>no unit is recorded for this project in the registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22835-a60e-7783-b310-b5a7adaa3634.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Governance, modelling, render and export · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

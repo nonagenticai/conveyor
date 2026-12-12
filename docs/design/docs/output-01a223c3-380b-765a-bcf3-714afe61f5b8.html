@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — Domain and schema (S03) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="df6f6f3afd5b9abbefc8f9721d38563a5e19e173f6af717afdb0d4f62a20e8db" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>df6f6f3afd5b9abbefc8f9721d38563a5e19e173f6af717afdb0d4f62a20e8db</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — Domain and schema (S03)</h1>
+<h2>Scenarios</h2>
+<ul>
+<li><code>@verify=S03.1</code> — a matrix-permitted move (feature card, Active to Waiting) succeeds; Intake to Done is <code>MoveNotAllowed</code> and 409 <code>card-move-not-allowed</code>; an absent card type, row or matrix entry denies.</li>
+<li><code>@verify=S03.2</code> — over random card, list and kind sequences, <code>archived_at.is_some()</code> implies <code>list.kind = 'archive'</code>, and restore off a non-archive list is refused.</li>
+<li><code>@verify=S03.3</code> — 32 distinct workers race one card: exactly one <code>ClaimGranted{claim_fence, version}</code>, 31 <code>None</code>; a stranger at the current version is refused; renewals strictly increase <code>claim_fence</code>; a stale-fence completion writes nothing.</li>
+<li><code>@verify=S03.4</code> — 16 concurrent inserts for one (run, gate): one <code>Ok</code>, fifteen <code>ApprovalConflict</code>, pending count 1.</li>
+<li><code>@verify=S03.5</code> — a terminal run (<code>succeeded</code>, <code>failed</code>, <code>cancelled</code>) refuses every transition, and <code>uq_run_live</code> admits one live root run per card.</li>
+<li><code>@verify=S03.6</code> — <code>information_schema</code> finds no <code>state</code> or <code>status</code> column on <code>card</code>; the <code>Card</code> insta snapshot pins the field set; the word <code>state</code> does not appear in <code>0002_domain.sql</code>.</li>
+<li><code>@verify=S03.7</code> — as <code>conveyor_runtime</code> scoped to A, B's rows are absent from all 14 tables and a forged <code>tenant_id=B</code> insert fails <code>WITH CHECK</code>; the owner sees 0, a superuser both.</li>
+<li><code>@verify=S03.8</code> — a fresh database applies 2 migrations; a second run exits 0 and leaves <code>_sqlx_migrations</code> unchanged; 14 tables, 14 FORCE policies, zero <code>CREATE TYPE</code>.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>@verify=S03.1</code> — <code>cargo test -p conveyor-domain board</code></li>
+<li><code>@verify=S03.2</code> — <code>cargo test -p conveyor-domain board</code> (proptest (a), 256 cases)</li>
+<li><code>@verify=S03.3</code> — <code>cargo test -p conveyor-store --test claim_race</code></li>
+<li><code>@verify=S03.4</code> — <code>cargo test -p conveyor-store --test approval_race</code></li>
+<li><code>@verify=S03.5</code> — <code>cargo test -p conveyor-store --test transitions</code></li>
+<li><code>@verify=S03.6</code> — <code>psql -tAc "select column_name from information_schema.columns where table_name='card' and column_name in ('state','status')"</code> (0 rows, connection from DATABASE_MIGRATE_URL); plus <code>grep -niE '\bstate\b' migrations/0002_domain.sql</code> (0)</li>
+<li><code>@verify=S03.7</code> — <code>cargo test -p conveyor-store --test rls_domain</code></li>
+<li><code>@verify=S03.8</code> — <code>cargo run -p conveyor-server -- migrate</code> twice, then <code>psql -tAc 'select count(*) from _sqlx_migrations'</code> (2); <code>grep -c 'FORCE ROW LEVEL SECURITY' migrations/0002_domain.sql</code> (14); <code>grep -ci 'create type' migrations/0002_domain.sql</code> (0)</li>
+</ul>
+<h2>Results</h2>
+<p>Measured in this worktree on 2026-11-28: <code>migrations/0002_domain.sql</code> holds 14 <code>CREATE TABLE</code>, 14 <code>FORCE ROW LEVEL SECURITY</code>, the <code>uq_run_live</code> and <code>uq_appr_pending</code> partial uniques, the <code>card_lease_pair</code> CHECK and zero <code>CREATE TYPE</code> statements. <code>crates/domain/src/</code> carries <code>ids.rs</code>, <code>catalogue.rs</code>, <code>board.rs</code> (with <code>may_move</code>), <code>run.rs</code>, <code>approval.rs</code> (<code>decide</code>) and <code>governance.rs</code> (<code>transition</code>); <code>board.rs</code> runs its proptest at 256 cases. <code>crates/store/src/</code> carries the ten store modules and <code>card.rs</code> carries <code>claim_card_tx</code>; <code>crates/store/tests/</code> carries <code>rls_domain.rs</code>, <code>claim_race.rs</code>, <code>approval_race.rs</code> and <code>transitions.rs</code>. No gate command was re-run while composing this document, so this section records the proof's location and the measured counts, not a fresh pass claim.</p>
+<h2>Status</h2>
+<p>built — every artefact and test the plan §5 names is in the tree; the plan §7 gate is the acceptance and stands on its last recorded run, not on a re-run made here. The plan's frontmatter still reads <code>status: planned</code> and <code>issues: none yet</code>; the tree and the register's <code>built</code> row are the closing record, and this document does not rewrite the plan.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/slices/S03-domain-schema.md</code> §5, §6, §7, §9; <code>docs/SPEC.md</code> §5.3, §6, §8 S3, §11 R8/R10.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Domain and schema — aggregates, state machines, baseline domain migration · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

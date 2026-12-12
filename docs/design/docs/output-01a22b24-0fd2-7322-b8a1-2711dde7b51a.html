@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — S18 Kata continuous improvement (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="2" data-provenance-hash="4b0c1079ae488bdff42d913af5fc1d88ca94120ee9ab023aae21618bd26d4dab" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>4b0c1079ae488bdff42d913af5fc1d88ca94120ee9ab023aae21618bd26d4dab</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — S18 Kata continuous improvement (retrospective, Phase G)</h1>
+<h2>Acceptance criteria</h2>
+<p>The plan's §7 gate is the acceptance: cargo test -p conveyor-api --test benchmark_arm for the producer and its three failure classes, cargo test -p conveyor-api --test benchmark_trend for the exact McNemar between two versions of one subject, cargo test -p conveyor-server --test benchmark_improvement for the job's person-equivalent calls, the OpenAPI lock, the workspace suite and clippy. A green product gate is the build lane's to report.</p>
+<h2>Evidence at completion</h2>
+<p>The evidence is the record of this pack at the pinned 2026-11-28 snapshot: nine document categories, the seven Phase A–D artefacts, the registers, the delivery contract, the WBS row with its four typed WSJF inputs 9, 6, 9 and 13, and the corrected Requirements Catalog states. The four named suites — crates/api/tests/benchmark_arm.rs, crates/api/tests/benchmark_trend.rs, apps/server/tests/benchmark_improvement.rs and apps/web/e2e/improvement.spec.ts — are the tree evidence; no product receipt is claimed.</p>
+<h2>Repo gate</h2>
+<p>The change is docs-only inside one worktree: the content checker at the pinned snapshot must pass, the JSON must stay parseable with nine unique document categories, and the repository's own preflight and CI are the compile and lint verdict at the exact head. No compiling cargo command is run locally under the 2026-11-20 owner direction, and no other pack or issue is touched.</p>
+<h2>Merge and closure</h2>
+<p>The unit is one branch and one pull request against the issue's lane; this pack does not merge or close it. The project stays active, the tranche-9 question stays with the sponsoring group, and the live kata proof stays with issue #12. Closure is claimed only when the receipt is green and the tranche review accepts it, neither of which this pack performs.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#12 — S18 — executor-backed producers and the real improvement loop</li>
+<li>#30 — S18: the real improvement-loop proof at one deployed revision</li>
+<li>#938 — benchmark: the baseline arm refuses 5 of 12 cases on a 64 KiB source cap</li>
+<li>#954 — programme: tranche 9 — S18, S20, S21 packs, readiness and S20's closure review</li>
+<li>#1151 — bug: a deploy roll's leaked claims spend the producer's attempt budget, so cases are written no_attempt</li>
+<li>… and 1 more in the issue registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22b24-0fd2-7322-b8a1-2711dde7b51a.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata continuous improvement · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

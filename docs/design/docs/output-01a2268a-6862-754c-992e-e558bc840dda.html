@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture design — P0 programme definition · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="cb969b65e1ac00f7013b24b895ee22d3cbfebe2db3447a785eee783ea40bcc1a" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>cb969b65e1ac00f7013b24b895ee22d3cbfebe2db3447a785eee783ea40bcc1a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture design</h1>
+<h2>Context and boundary</h2>
+<p>P0 owns the programme's definition, not an application component: its design boundary is the set of
+published definition documents, the two approved contracts and the scope baseline. It must not
+duplicate the architecture artefact standard (owned by the architecture service) or the delivery
+contract of any later project.</p>
+<h2>Aggregates, tables and actions</h2>
+<p>The record's own rows are the design: <code>project</code> (P0, closed), <code>baseline</code> (scope, approved),
+<code>architecture_contract</code> (2: SoAW and delivery contract), <code>architecture_compliance_review</code> (1,
+level <code>compliant</code>), <code>wbs_deliverable</code> (1 accepted), <code>register_item</code> (11: 1 issue, 10 changes) and
+the published <code>document</code> rows for the 21 declared outputs. The actions that wrote them are the
+programme record's own: <code>projects.programme_meta</code>, <code>projects.baseline</code>, <code>architecture.contracts_*</code>,
+<code>compliance.reviews_create</code>, <code>registers.create</code>, <code>wbs.*</code> and <code>documents.compose|publish</code>.</p>
+<h2>Decisions</h2>
+<ul>
+<li>The definition set is delivered as published documents under P0, not as a separate microsite.</li>
+<li>The two contracts are the Phase A statement of architecture work and the Phase F delivery contract.</li>
+<li>The project closes on a green manifest (<code>acceptance/programme/P0.toml</code>) and a distinct approver.</li>
+</ul>
+<h2>Acceptance</h2>
+<p><code>acceptance/programme/P0.toml</code> green against the live record at the published SHA; the
+compliance review records <code>compliant</code> against the delivery contract.</p>
+<h2>Architecture artefacts</h2>
+<p>The 14 recorded artefacts for P0 (kinds recorded in <code>architecture.artifacts</code>) and the published
+architecture-artifact index (<code>Architecture Artefact Index — P0</code>), plus the Phase A/F contracts they
+trace to.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

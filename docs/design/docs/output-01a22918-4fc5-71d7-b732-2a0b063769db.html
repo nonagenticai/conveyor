@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — S16 Inference Ledger and Prompt Audit (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="5c9db0b0621bf9ae5f3b2a28015f08776c1d5f56d6325588445bf5e350d9e55c" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5c9db0b0621bf9ae5f3b2a28015f08776c1d5f56d6325588445bf5e350d9e55c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Design — S16 Inference Ledger and Prompt Audit (retrospective, 2026-11-28)</h1>
+<h2>Context and boundary</h2>
+<p>The design puts the ledger at the engine's single seam so every model call is recorded once, by construction rather than by caller discipline. In scope are the three inference tables, the capture at the seam, the bounded audit procedure and the publish gate. Out of scope are provider billing, the model router's own metrics and any dashboard of its own.</p>
+<h2>Aggregates, tables and actions</h2>
+<p>The ledger rows are the aggregate: one row per model call carrying the prompt's identity, the token counts and both prompt-cache classes, tenant-scoped and row-level-secured. The capture is the engine seam; the audit reads the same rows as a bounded procedure grouped by prompt sha; the publish gate refuses a high finding. No action invents a second write path.</p>
+<h2>Decisions</h2>
+<p>One row per call at the seam; both cache classes recorded in three states plus unknown; the prompt sha is the identity that ties cost to the prompt version; and a high prompt-audit finding blocks the publish. The retrospective review records the live-router rehearsal as deferred, not met.</p>
+<h2>Acceptance</h2>
+<p>The manifest's seventeen checks accept the design: the three tables, the engine seam as the only capture, the bounded audit and its grouping, the cost query, the closure set and the artefact standard. <code>crates/actions/tests/inference_capture.rs</code>, the live suite and <code>crates/store/tests/inference_cache.rs</code> are the executing half.</p>
+<h2>Architecture artefacts</h2>
+<p>The seven Phase A–D artefacts sit in the pack and the record: the Stakeholder Map, the Driver/Goal/Objective Catalog, the Requirements Catalog and the Solution Concept Diagram at Phase A; the Business Capability Map at Phase B; the Data Entity/Data Component Catalog at Phase C; and the Technology Standards Catalog at Phase D. The Architecture Artefact Index documents their titles and edges.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Inference ledger and prompt audit · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

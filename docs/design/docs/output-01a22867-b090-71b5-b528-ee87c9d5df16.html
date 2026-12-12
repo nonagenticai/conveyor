@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Technology Standards Catalog — S10 Copilot / AG-UI (Phase D) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="d980df92d1d6d31f178011e8a1176455877eaeeeb78212503f704f29bc04400f" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d980df92d1d6d31f178011e8a1176455877eaeeeb78212503f704f29bc04400f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Technology Standards Catalog — S10 Copilot / AG-UI (Phase D)</h1>
+<h2>Metadata</h2>
+<p>Type catalog; phase D; plateau hld; version 1; status draft; owner the programme architect (conveyor-e2e); reviewer the Architecture Board; review date 2026-11-27; project S10; tranche 6; retrospective under the standing delegation. The standards are the ones the tree actually uses; the catalog is a reading of the workspace, not a wish list.</p>
+<h2>Entries</h2>
+<p>Eight technology standards: Postgres with forced row-level security, scoped store transactions, the one action registry, RFC 9457 problems, the outbox and SSE replay rule, the external completion action, the AG-UI frame vocabulary, and the no-expiry approval ruling. Each names the rule that makes it safe and the file that carries it; the AG-UI row records a serializer over the native stream rather than a second protocol.</p>
+<h2>Links</h2>
+<p>Reuses the Solution Concept Diagram's node set and depends on the Data Entity catalog's writers. The source is <code>migrations/0018_copilot.sql</code>, <code>crates/store/src/copilot.rs</code>, <code>crates/actions/src/agent_surface.rs</code>, <code>crates/actions/src/integrations/inference.rs</code>, <code>crates/api/src/copilot/agui.rs</code> and <code>crates/api/src/copilot/turns.rs</code>.</p>
+<h2>Document</h2>
+<p>The catalog is published as an architecture-artifact-instance by the rework factory. It closes the Phase D view: a reader can see which standards the copilot rests on, which one is an explicit owner ruling, and where the external model boundary refuses rather than substitutes.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Copilot / AG-UI — one action surface, proposals, conversations · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — S06d Interaction Connector Standard (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="820377c57f867afd70eadca0500f46092788a4247c779288b05184aa30e2c41e" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>820377c57f867afd70eadca0500f46092788a4247c779288b05184aa30e2c41e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Design — S06d Interaction Connector Standard (retrospective, 2026-11-29)</h1>
+<h2>Context and boundary</h2>
+<p>In scope are <code>crates/actions/src/channel/{mod,command}.rs</code>, <code>crates/actions/src/channel/connectors/{mod,telegram,webhook}.rs</code>, <code>crates/actions/src/control/channels.rs</code>, the <code>Authority::Channel</code> and <code>machine_forbidden</code> rules in <code>invoke</code> and <code>spec</code>, the store modules for interaction, RBAC, channel and delivery, the single inbound route in <code>crates/api/src/routes/channels.rs</code>, and the dispatch and close worker in <code>apps/server/src/worker.rs</code>. Out of scope are per-connector environment variables, a se…</p>
+<p>The boundary is the member's own product surface and the record rows this rework writes; no other project's files are touched.</p>
+<h2>Aggregates, tables and actions</h2>
+<p>The design is the delivered one: the member's product surfaces named in the SoAW, the register and WBS rows the factory writes, and the actions the acceptance manifest exercises. The acceptance checks are: S06d-project; S06d-baseline; S06d-charter; S06d-closure-outputs; S06d-contract; S06d-review; S06d-closure-gate; S06d-waivers; S06d-pi-cadence; S06d-pi-plan; S06d-pi-objectives; S06d-lessons; S06d-wsjf; S06d-demo-credits; S06d-product; S06d-artefact-standard; S06d-rework.</p>
+<h2>Decisions</h2>
+<p>S06d delivers the interaction connector standard: one ConnectorSpec per kind, one binding row validated by the kind's schema, one inbound route, one shared command grammar, one multicast dispatcher with a first-response close, and a tenant-admin grant matrix over a machine floor that cannot be granted. Config and credentials are Postgres rows; there are no per-connector environment variables, and the web channel carries no machine grants.</p>
+<p>The Phase-G review level is <code>compliant</code>: This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves rather than leaving them implicit. The absent or partial records are std-delivery-user-stories-s06d:S06d, std-delivery-acceptance-criteria-s06d:S06d, std-delivery-definition-of-ready-s06d:S06d, std-delivery-definition-of-done-s06d:S06d, std-pmp-change-control-s06d:S06d, std-pmp-project-b…</p>
+<h2>Acceptance</h2>
+<p>The gate is the slice plan's §5 result at <code>99ed39f</code> plus the five-failure fix: clippy and fmt clean, the served OpenAPI lock OK, and every affected binary re-run green (<code>conveyor-api --lib</code>, <code>externals_declared</code>, <code>kata_role</code>, <code>channel_inbound</code>, <code>channel_policy</code>, <code>conveyor-server --test prune</code>, <code>interaction_dispatch</code>, <code>conveyor-store --lib</code>). The full workspace suite was not repeated end-to-end after the fixes, and that is recorded as a limitation rather than a pass.</p>
+<h2>Architecture artefacts</h2>
+<ul>
+<li>Stakeholder Map — S06d Interaction Connector Standard (Phase A)</li>
+<li>Driver/Goal/Objective Catalog — S06d Interaction Connector Standard (Phase A)</li>
+<li>Requirements Catalog — S06d Interaction Connector Standard (Phase A)</li>
+<li>Solution Concept Diagram — S06d Interaction Connector Standard (Phase A)</li>
+<li>Business Capability Map — S06d Interaction Connector Standard (Phase B)</li>
+<li>Data Entity/Data Component Catalog — S06d Interaction Connector Standard (Phase C)</li>
+<li>Technology Standards Catalog — S06d Interaction Connector Standard (Phase D)</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Interaction connector standard — web, Telegram, MCP first · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

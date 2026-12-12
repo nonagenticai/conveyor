@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — S06 Control Plane (retrospective, 2026-11-27) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="3" data-provenance-hash="559e3183f6c93ec1b88c1fd4f1b471c60174e697bd38bcc61c24a4fb93b1f04b" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>3</dd></div><div><dt>SHA-256</dt><dd>559e3183f6c93ec1b88c1fd4f1b471c60174e697bd38bcc61c24a4fb93b1f04b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria</h1>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">@verify=s06-a1
+Scenario: the golden card-type by list path succeeds end to end
+  Given the seeded board and the six card types
+  When each card type moves through its list path
+  Then the transition is stored and its event is emitted
+
+@verify=s06-a2
+Scenario: a claim is one conditional update with a monotonic fence
+  Given two workers racing for one card
+  When both claim
+  Then exactly one wins and the fence is strictly monotonic
+
+@verify=s06-a3
+Scenario: the run survives a kill and closes its retry
+  Given a run started and the process killed
+  When the runner restarts
+  Then the run resumes or closes within the retry bound
+
+@verify=s06-a4
+Scenario: the andon pauses the poller and refuses runs.create
+  Given an engaged andon
+  When the poller ticks and a run is created
+  Then the poller does not start a run and the create is refused
+
+@verify=s06-a5
+Scenario: no timer scan remains in the control plane
+  Given the crates and apps at the snapshot
+  When the code is searched for setInterval
+  Then no timer scan remains; jobs are rows with a period
+
+@verify=s06-a6
+Scenario: the approval path distinguishes human from agent decisions
+  Given one approval decided by a rule and one by a person
+  When both are read back
+  Then decided_by_kind records the distinction and the channel is named
+</code></pre>
+<h2>Verify commands</h2>
+<p>A1, A2 and A6: <code>cargo test -p conveyor-api --test golden_path --test claim_race --test approval_dual --test notifications --test sse_control --test channel_inbound</code>. A3, A4 and A6: <code>cargo test -p conveyor-server --test run_retry --test approval_expire --test andon --test delivery_retry</code>. A5: <code>rg -n 'setInterval' crates apps</code> is empty.</p>
+<h2>Results</h2>
+<table><thead><tr><th>Criterion</th><th>Result at the 2026-11-27 snapshot</th><th>Date</th><th>Status</th></tr></thead><tbody>
+<tr><td>A1</td><td>no run recorded in the snapshot; the gate is the slice gate in <code>acceptance/programme/S06.toml</code></td><td>2026-11-27</td><td>not run</td></tr>
+<tr><td>A2</td><td>no run recorded; the refusal is specified by <code>claim_race</code></td><td>2026-11-27</td><td>not run</td></tr>
+<tr><td>A3</td><td>no run recorded; <code>run_retry</code> is the retry gate</td><td>2026-11-27</td><td>not run</td></tr>
+<tr><td>A4</td><td>no run recorded; <code>andon</code> is the refusal gate</td><td>2026-11-27</td><td>not run</td></tr>
+<tr><td>A5</td><td>the search is the recorded state of the code at the snapshot</td><td>2026-11-27</td><td>not run</td></tr>
+<tr><td>A6</td><td>no run recorded; <code>approval_dual</code> names the distinction</td><td>2026-11-27</td><td>not run</td></tr>
+</tbody></table>
+<h2>Status</h2>
+<p>Retrospective: the record claims the slice built (<code>meta.measured_status: built</code>) but carries no gate run at the snapshot, and the Phase-G review is <code>non_conformant</code> for that reason. The acceptance criteria are the contract the gate must meet; they are not claimed as passed.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#4 — S06 — one shared decision boundary; Telegram sender identity</li>
+<li>#604 — bug: the multicast approval test times out at 10 s under full-suite load</li>
+<li>#952 — programme: tranche 8 — S06d, S13, S19 packs, readiness and S13's workflow catalogue</li>
+<li>#1197 — governance: the sole-holder waiver — a one-human tenant decides its own gates, recorded (S06)</li>
+<li>#1198 — approvals: the sole-holder waiver is visible and settable in the app and the walk (S06 UI)</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a2282c-22ca-77d0-8f85-0382f0be5df7.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Control plane — claims, runs, approvals, andon, comms and notifications · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

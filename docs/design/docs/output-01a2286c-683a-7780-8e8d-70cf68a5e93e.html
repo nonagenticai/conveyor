@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Solution Concept Diagram — S11 Processes, Steps and SOPs (Phase A) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="a11f31e9d4388e692f51889e3a29d471f96958c99ae29d13644ccc6a0cc75fcf" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a11f31e9d4388e692f51889e3a29d471f96958c99ae29d13644ccc6a0cc75fcf</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Solution Concept Diagram — S11 Processes, Steps and SOPs (Phase A)</h1>
+<h2>Metadata</h2>
+<p>Type diagram; phase A; plateau psa; version 1; status draft; owner the programme architect (conveyor-e2e); reviewer the Architecture Board; review date 2026-11-27; project S11; tranche 6; retrospective under the standing delegation. The diagram is textual: the record's artefact action carries entries, so the nodes and edges are enumerated rather than drawn.</p>
+<h2>Entries</h2>
+<p>Nine nodes and edges: the process author over the action registry, the process and SOP stores, the pure resolver, the process.step worker executor, the S06 approval park, the run and run_step trace, the frozen revision and event bus, and the S13 and S16 seams that stay outside this project.</p>
+<h2>Links</h2>
+<p>Derives from the requirements and realizes them on one path. The source is <code>docs/plans/slices/S11-procedures.md</code> §5.3–§5.5, whose model, resolver and execution subsections are the component map, and <code>crates/actions/src/process/step.rs</code>, whose execute_step entry point carries the claim, resolve, invoke and record sequence the diagram shows.</p>
+<h2>Document</h2>
+<p>The diagram is published as an architecture-artifact-instance by the rework factory. It shows the S13 and S16 seams as boundary nodes on purpose: the plan's traps warn that sub-processes need the run tree first and that the prompt audit changes a built publish action, so a reader sees the boundary rather than reconstructing it.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Processes, steps and SOPs — executable documentation · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

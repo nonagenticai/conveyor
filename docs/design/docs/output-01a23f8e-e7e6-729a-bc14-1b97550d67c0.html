@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — T19F · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="a79ca007b4be390bf993437c7753a5f70e7ec79f0b79a0ccb8ec8b70362aea39" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a79ca007b4be390bf993437c7753a5f70e7ec79f0b79a0ccb8ec8b70362aea39</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — T19F</h1>
+<h2>Current state</h2>
+<p>Measured at <code>main@2debb226</code> on 2026-11-24: policy versioning is PARTIAL — <code>0065_meetings.sql</code> makes <code>meeting_type</code> versioned and immutable and <code>schedule_tx</code> refuses a change — but the policy authoring route is ABSENT (<code>git grep -n 'name = "meetings.type' origin/main -- crates</code> returns 0 and <code>authoring.publish</code> writes no <code>meeting_type</code> row). The board binding is ABSENT (<code>governance_body</code> has no meeting-type column and <code>decide_board_tx</code> writes one approval row directly) and the cadence binding is ABSENT (<code>programme_cadence</code> has only <code>meta</code> and no action materialises a meeting), while T19's meeting arithmetic and T17's authoring route are DONE and reused. The T19F programme row is ABSENT from <code>seed/programme.json</code>, coverage and the programme doc, and the mock UI has a Meetings page but no policy, sitting or cadence panel. The plan therefore closes two seams without rebuilding either consumer.</p>
+<h2>Options considered</h2>
+<p>A policy change is a new versioned release, not an edit: <code>meeting_type</code> rows stay immutable, a <code>kind='policy'</code> asset is reviewed through <code>authoring.review</code> and published by <code>authoring.publish</code>, and publication writes <code>max(version)+1</code> for the policy key in the same transaction. Because T17 keeps one published row per <code>(tenant, kind, key)</code>, a new version needs a new asset key carrying the same <code>meeting_type_key</code>, and an in-flight meeting pins <code>meeting_type_id</code> and <code>meeting_type_version</code> at schedule time rather than following a later version. The board sits through T19's existing <code>close_item_tx</code> arithmetic instead of a second decision store, so quorum, required departments, the meeting rule, the linked approval's stricter policy, P4 exclusion and <code>via='meeting'</code> rows all come from one implementation, while the direct <code>architecture.board_decide</code> path stays unchanged. Cadence materialisation locks the cadence row (<code>SELECT … FOR UPDATE</code>) before the existing-instance lookup rather than adding a stronger unique index, because T19's <code>uq_meeting_live</code> already owns the slot rule and permits a second scheduled meeting.</p>
+<h2>Risks</h2>
+<p>The route's first check is that an unreviewed policy asset is refused and an already-published asset key cannot be rewritten — a new version needs a new key — which the <code>meetings_authoring</code> tests assert. An in-flight meeting must keep its pinned version after a publication, or versioning is theatre. A quorum miss must defer <code>inquorate</code> rather than error, and the sitting must leave the direct <code>board_decide</code> path working. Cadence materialisation must return the existing non-cancelled instance on a repeat without changing T19's slot contract; a cancelled instance may be replaced. The migration is additive only (<code>0073_meeting_bindings.sql</code>, no new table and no FK on a versioned key), and the ledger must reach 68.</p>
+<h2>Dependency map</h2>
+<p><code>depends_on: [T19, T17, T9, T10, P0]</code>; T19 and T17 are built, so the dependency is provenance rather than a frozen construction order. The plan is blocked by #682 (this plan and its artefacts) and related to #606/#650 (T19 implementation and close-out), #655 (<code>authoring.intakes</code>, file-adjacent with no ordering), #565/#566 (T18's Meetings screen, screen-local) and #526 (the tranche 2→4 retrospective chain, with T19F staying active). T19F is a follow-on at tranche 6 by the coverage graph, and its closure review defers closure to the tranche-6 review. The direction is T19/T17 → T19F, adding a binding layer without rebuilding T9's board, T10's cadence or the approval primitive.</p>
+<p>Sources: docs/plans/T19F-meeting-bindings.md</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision-forum governance (follow-on) · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

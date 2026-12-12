@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — Plan spine (T1) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="8ce80d46e8eb3e6e98c66ada6cb32edb82888aee36cc6cf5aa6d2b7957e4e5d3" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8ce80d46e8eb3e6e98c66ada6cb32edb82888aee36cc6cf5aa6d2b7957e4e5d3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — Plan spine (T1)</h1>
+<h2>Scenarios</h2>
+<ul>
+<li><code>@verify=T1.1</code> — a baseline still reads its frozen snapshot when scope, schedule or cost rows change afterwards, and existing runs keep their pins.</li>
+<li><code>@verify=T1.2</code> — a change request without a scope, schedule, cost or risk impact block is refused; one that carries the block records the baseline it changes and the approver's rationale.</li>
+<li><code>@verify=T1.3</code> — a gate's requester cannot decide that gate; the gate stays pending.</li>
+<li><code>@verify=T1.4</code> — the WSJF score read back changes when one of its four stored typed inputs changes, and no score is stored.</li>
+<li><code>@verify=T1.5</code> — the portfolio view lists only the projects in the tenant's in-flight set (<code>active</code>, <code>paused</code> by default).</li>
+<li><code>@verify=T1.6</code> — a two-node dependency cycle is refused.</li>
+<li><code>@verify=T1.7</code> — a deep dependency cycle is refused and leaves no partial row.</li>
+<li><code>@verify=T1.8</code> — a benefit profile missing its baseline, target, measurement method or owner is refused and writes no register row.</li>
+<li><code>@verify=T1.9</code> — a benefits-map edge names all five levels; an incomplete edge is refused.</li>
+<li><code>@verify=T1.10</code> — a tranche review without baselines, benefit status or risk-register evidence is refused; with evidence it records continue, pause or stop.</li>
+<li><code>@verify=T1.11</code> — tranche, cadence and stakeholder-profile rows read back, and no cadence materialisation is created.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>@verify=T1.1</code> — <code>cargo test -p conveyor-actions --test plan_spine a_baseline_does_not_move_when_rows_change</code></li>
+<li><code>@verify=T1.2</code> — <code>cargo test -p conveyor-actions --test plan_spine a_change_request_without_impact_is_refused</code></li>
+<li><code>@verify=T1.3</code> — <code>cargo test -p conveyor-api --test approval_dual the_requester_cannot_decide_their_own_gate</code></li>
+<li><code>@verify=T1.4</code> — <code>cargo test -p conveyor-actions --test plan_spine wsjf_recomputes_when_an_input_changes</code></li>
+<li><code>@verify=T1.5</code> — <code>cargo test -p conveyor-actions --test plan_spine the_portfolio_lists_only_the_in_flight_set</code></li>
+<li><code>@verify=T1.6</code> — <code>cargo test -p conveyor-actions --test plan_spine a_two_node_dependency_cycle_is_refused</code></li>
+<li><code>@verify=T1.7</code> — <code>cargo test -p conveyor-actions --test plan_spine a_deep_dependency_cycle_leaves_no_row</code></li>
+<li><code>@verify=T1.8</code> — <code>cargo test -p conveyor-actions --test plan_spine a_benefit_without_baseline_target_method_or_owner_is_refused</code></li>
+<li><code>@verify=T1.9</code> — <code>cargo test -p conveyor-actions --test plan_spine a_benefit_map_edge_names_its_five_levels</code></li>
+<li><code>@verify=T1.10</code> — <code>cargo test -p conveyor-actions --test plan_spine a_tranche_review_without_evidence_is_refused</code></li>
+<li><code>@verify=T1.11</code> — <code>cargo test -p conveyor-actions --test plan_spine cadences_and_stakeholder_profiles_are_rows</code></li>
+</ul>
+<h2>Results</h2>
+<p>All eleven scenarios passed at the merged head <code>e3d7c4e</code>; the #72 evidence table records <code>pass</code> for every row. The PR-head gates were green: clippy with <code>-D warnings</code>, the workspace suite in CI (2343 tests), <code>--print-openapi --check-lock</code>, the design-pack data step and the registry parity test (378 actions, all sampled). The only local red was <code>bus_delivery</code>, which needs Redis and passed in CI. The historical DoD names <code>rbuild</code>; that route is retired — the compile and lint verdict is the repository's GitHub-hosted preflight and the PR's CI.</p>
+<p>Reconstructed from the closed #72 record on 2026-11-28 for standard v4; it adds no new claim.</p>
+<h2>Status</h2>
+<p>met — #72 is closed at <code>e3d7c4e</code> and every scenario has its pass row.</p>
+<h2>Links</h2>
+<ul>
+<li>Issue #72; <code>docs/SPEC_V2.md</code> §12 T1 row, §5.1, §5.3, §5.5, §8.2, §8.3 (MSP, D62), §10.3.</li>
+<li>Tests: <code>crates/actions/tests/plan_spine.rs</code>, <code>crates/api/tests/approval_dual.rs</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Plan spine · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

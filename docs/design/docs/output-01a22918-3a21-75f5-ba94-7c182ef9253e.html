@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S16 Inference Ledger and Prompt Audit (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="97eb1f9fab78f166278dd80840286a8c65241edf62e72eb6ef27691918e3a5b4" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>97eb1f9fab78f166278dd80840286a8c65241edf62e72eb6ef27691918e3a5b4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S16 Inference Ledger and Prompt Audit (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>Before the ledger the conveyor could not answer what a model call cost or whether it was cached: the engine called the provider and the caller saw tokens at best, and cost was reconstructed after the fact from provider dashboards that are not tenant-scoped and not queryable with the run. The three inference tables exist with row-level security forced; the capture is the engine's single seam; the audit is a bounded procedure.</p>
+<h2>Options considered</h2>
+<p>Three options were weighed. (a) Provider-dashboard reporting only: rejected — not tenant-scoped, not durable and not joined to the prompt. (b) One durable row per call written at the engine seam: chosen — the cost question becomes a query and the prompt identity travels with the row. (c) Sampling: rejected — a sampled ledger cannot prove cost and hides the calls that matter.</p>
+<h2>Risks</h2>
+<p>A call path that bypasses the engine seam would leave an unrecorded call; the cache-class vocabulary can change under the provider; and a high prompt-audit finding must block the publish without false positives. Each has an owning check in the manifest and a suite in the tree, and the live-router rehearsal is recorded as deferred rather than met.</p>
+<h2>Dependency map</h2>
+<p>S02 supplies the engine seam; S03 the action catalogue; S04 the registry and invocation; S10 and S11 the copilot and start surfaces that read the ledger. Each dependency is delivered and closed, and none is a service outside this repository.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Inference ledger and prompt audit · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

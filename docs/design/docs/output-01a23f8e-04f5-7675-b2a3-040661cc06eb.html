@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S17 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="7b778d6f90fd040461e7c83a988fda2a7e711588f207e7104a33c0bf7c5ba439" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>7b778d6f90fd040461e7c83a988fda2a7e711588f207e7104a33c0bf7c5ba439</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S17</h1>
+<h2>Current state</h2>
+<p>S04's registry, invocation/audit/idempotency and job runner existed, and S09's <code>document</code> plus object store were the log sink (<code>log_document_id</code>, §2.18); no Kubernetes client existed anywhere and the conveyor pod had no sandbox RBAC. The banked oracle is committed in <code>conveyor-bench/results/2026-09-17-full/artefacts/</code>: drive and grade run directories, per-instance eval logs and <code>results.jsonl</code> for the conveyor, baseline and control arms, with the 17 runs carrying both a <code>results.jsonl</code> and an <code>eval-logs.tgz</code> frozen into <code>crates/actions/tests/fixtures/benchmark/2026-09-17/</code> (557 rows; 555 graded plus 2 harness-level k8s timeouts). The slice absorbs <code>conveyor-bench</code> into four tables (§2.18), a hashed seed artefact, a pure Rust grader with the 12 repo parsers and exact McNemar, a k8s Job sandbox adapter, three arms, a single run driver plus reaper, eight actions and two events. The frontmatter records the slice as built 2026-11-09.</p>
+<h2>Options considered</h2>
+<p>The slice ports the harness rather than depending on it: swebench 5.0.2's <code>make_test_spec</code> is ported byte for byte and the eval script is generated at seed time in Rust, after the owner resolved on 2026-11-09 that no Python runs anywhere in the seed path, the build or the image. The committed banked logs are the oracle and the central parity proof, not a live dependency: <code>benchmark_parity.rs</code> reproduces every banked grade run's <code>results.jsonl</code> row for row before any sandbox code is written. The baseline is the model control, measured and displayed, never an arm compared against a <code>conveyor</code> run whose oracle or prompt differs; the <code>conveyor</code> arm itself is out of scope and refuses <code>409 arm_not_ready</code> until S18. One writer per run (<code>benchmark.run.poll</code>), with no ingest action and no second driver, and no benchmark action in <code>AGENT_TOOLS</code>, so a model-driven principal cannot start a run or read an answer.</p>
+<h2>Risks</h2>
+<p>The parser is the score: a regex that silently matches nothing turns a testbed fault into a model failure, so parity compares every instance and an unparseable case is <code>infra_error</code>, never <code>unresolved</code>. Sandbox mechanics carry their own limits: <code>swb-&lt;run8&gt;-&lt;slug&gt;</code> can exceed 63 characters or collide and a 409 on create is a reattach, the ConfigMap shares a 1 MiB cap across three files, and the patch cap is 256 KiB in both domain and CHECK because truncating a patch fabricates an <code>apply_failed</code>. Answers are not producer input: <code>gold_patch</code>, <code>test_patch</code> and <code>FAIL_TO_PASS</code> are read only by the grader, and an action that returns them is the bug. A control miss is data, not a failure to hide — gold 50/50 and empty 0/50 gate the grader, and a miss records <code>control_ok=false</code> with no score shown. The named gap is explicit: no live sandbox test exists (<code>apps/server/tests/sandbox_live.rs</code> is absent), so the live cluster proof stays NOT PROVEN until that test and the grading node exist.</p>
+<h2>Dependency map</h2>
+<p><code>depends_on: [S02, S03, S04, S09]</code>; S02/S03 supply the job runner and tenant tables, and S09 supplies the document/object log sink. The <code>conveyor</code> arm is S18's, which waits for S13 and S15; S17 ships the columns and refuses the arm with <code>409 arm_not_ready</code>. S12 owns screens 13 (benchmarks) and 14 (improvement, data contract only), and the eight actions are registered with scopes <code>benchmarks:read</code> and <code>benchmarks:write</code>. The old repo is frozen and its committed logs are the slice's oracle, so the edge is S04/S09 → S17 → S18 (arm) and S17 → S12 (screens), not a runtime dependency on <code>conveyor-bench</code>.</p>
+<p>Sources: docs/plans/slices/S17-benchmark-harness.md</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Native benchmark harness · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — Plan spine (T1) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="8ca7d181fa86b2534c4dcabd4c7a4fa0776c7b20b75564222400d412afe2c4f2" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8ca7d181fa86b2534c4dcabd4c7a4fa0776c7b20b75564222400d412afe2c4f2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — Plan spine (T1)</h1>
+<h2>Independent</h2>
+<p>The unit is one migration set, one plan-spine action family and one test file (<code>crates/actions/tests/plan_spine.rs</code>, plus one case in <code>crates/api/tests/approval_dual.rs</code>), disjoint from T0's files. Its ordering is the typed dependency on #34, not a shared-file coupling.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed — the five parts' scenarios. The implementation was settled at delivery; the four open questions the issue carried have stated defaults (<code>wbs_node</code> is a new table beside <code>outline_node</code> with no backfill; the WSJF inputs sit on <code>wbs_node</code>; the in-flight set is tenant configuration defaulting to <code>active,paused</code>; the stated default applies the requester refusal to all gates).</p>
+<h2>Valuable</h2>
+<p>It removes the named gap: at baseline <code>main@5cf3d75</code> no <code>project_baseline</code>, <code>project_register_item</code>, <code>project_dependency</code> or WSJF code existed, and the portfolio had no in-flight rule. It is the spine #73 (T2), #81 (T9), #82 (T10) and #88 (T12) build on.</p>
+<h2>Estimable</h2>
+<p>Baseline <code>main@5cf3d75</code>, measured 2026-11-13, with references pinned at <code>main@48fc44c</code>; every part names its file and test target, and the acceptance is eleven test commands.</p>
+<h2>Small</h2>
+<p>One issue #72, one branch <code>issue/72-plan-spine</code>, one PR, merged at <code>e3d7c4e</code>. No slice was split out of the unit.</p>
+<h2>Testable</h2>
+<p>Every part carries a Given/When/Then scenario with a <code>@verify</code> id (<code>@verify=T1.1</code>, <code>@verify=T1.2</code>, <code>@verify=T1.3</code> and the rest through <code>@verify=T1.11</code>) and an exact command; the tests are real Postgres 18 integration tests and none is skipped. The DoD table has one row per scenario.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>blocked-by: #34 (T0) — <code>seed/programme.json</code> T1 <code>depends_on: ["T0"]</code>; closed 2026-11-14.</li>
+<li>blocks: #73 (T2); #81 (T9); #82 (T10); #84 (T11, soft — §12 calls T11 continuous); #88 (T12).</li>
+<li>related: #46, re-scoped by the ADR 0005 amendment (#243) to GPU-surface usage; it is not an absorption.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed for standard v4 on 2026-11-28 from the #72 body and its closed record.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Plan spine · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

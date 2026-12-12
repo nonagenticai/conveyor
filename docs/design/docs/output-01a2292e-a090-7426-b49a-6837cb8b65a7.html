@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of Done — S06d Interaction Connector Standard (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="2" data-provenance-hash="ba6a05b328ad7c836e305fcfb434ee4620af43a45daf68ad3002dff49fefa566" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>ba6a05b328ad7c836e305fcfb434ee4620af43a45daf68ad3002dff49fefa566</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of Done — S06d Interaction Connector Standard</h1>
+<h2>Acceptance criteria</h2>
+<p>One row per scenario in the acceptance-criteria document: AC-1 binding validation, AC-2 inbound interaction, AC-3 the shared grammar, AC-4 multicast, AC-5 first response, AC-6 the machine floor and eval refusal, and AC-7 config as data. At the recorded gate each row is met by its named suite, and the one row without a whole-workspace verdict is AC-7's externals check combined with the un-repeated full run, which stays open as S06d-I3.</p>
+<h2>Evidence at completion</h2>
+<p>The completion evidence is the plan's §5 gate result at <code>99ed39f</code> plus the five-failure fix, <code>migrations/0038_s06d_connector_standard.sql</code>, and the suites <code>crates/api/tests/channel_inbound.rs</code>, <code>crates/api/tests/channel_policy.rs</code> and <code>apps/server/tests/interaction_dispatch.rs</code>. The pack's receipt is <code>docs/evidence/rework/S06d.json</code>, read against the seventeen checks in <code>acceptance/programme/S06d.toml</code> at the pinned snapshot.</p>
+<h2>Repo gate</h2>
+<p>The repository gate at delivery time was the plan's §5 sequence: the workspace test suite, clippy with warnings denied, fmt check and the served OpenAPI lock. After the five-failure fix each affected binary was re-run individually and the lock passed. The current compile route is the GitHub-hosted preflight workflow; the pack adds the offline rework content check and the normal pull-request CI as its own gates.</p>
+<h2>Merge and closure</h2>
+<p>The pack merges as the tranche-8 rework's content, and its closure is the record the close gate reads: charter, baseline statement, seven Phase A–D artefacts, five register kinds, delivery contract, WBS deliverable, Phase-G review, project brief, evidence output and closure review. The project row is re-closed only on a green receipt with an approver other than the requester, and the tranche-8 review accepts the close; the un-repeated workspace run stays open as an issue, not as a passed item.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>no unit is recorded for this project in the registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a2292e-a090-7426-b49a-6837cb8b65a7.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Interaction connector standard — web, Telegram, MCP first · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — T2 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="36526b48e4eef15f8754802390a0dbe19fba5dc11475a66617b208a72d593bea" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>36526b48e4eef15f8754802390a0dbe19fba5dc11475a66617b208a72d593bea</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception Analysis — T2</h1>
+<h2>Current state</h2>
+<p>At T2's inception V1 treats approvals as the one human-escalation primitive: decisions appear as <code>approval</code> rows driven by people, with <code>run</code>, <code>action_invocation</code> and <code>event</code> as the audit trail. There are no <code>decision</code>, <code>decision_option</code>, <code>decision_policy</code>, <code>decision_policy_refinement</code> or <code>laya_inference_config</code> rows, so a choice is neither recorded with its option set and confidence nor reproducible from its inputs. <code>laya</code> itself is live on the DGX host behind a Jev-compatible bridge at <code>:9210</code>, at roughly 17–21 ms per request (measured 2026-10-10), and the agent platform's <code>job_gates.threshold</code> plus <code>job_gate_rule_refinement</code> have proven the shape the conveyor now needs. T2 depends on T0 and T1, and T13 depends on T2.</p>
+<h2>Reuse sources</h2>
+<p>The laya service contract — <code>POST /v1/systemone {model, state, questions}</code> with <code>noul</code>, <code>choice</code> (2–255 labelled options) and <code>score</code> (2–10 ordered scale) questions, <code>answers.&lt;qid&gt;</code>, and probabilities where the type provides them — including the measured latency. The agent platform's proven threshold + refinement shape is reused as a design, reimplemented by the conveyor (D33), not imported as a dependency. V1's approval primitive is reused as the L3 rung and its <code>inference_call</code> ledger as the L2 record, while <code>action_invocation</code> remains the L0 record. The policy rows are the configuration: <code>decision_option</code> is authored and versioned, <code>decision_policy</code> carries <code>fire_when</code>, <code>min_confidence</code>, <code>fail_policy ∈ closed|open</code> and <code>action ∈ handover|block|annotate</code>, and a tenant's <code>decision_policy_refinement</code> overrides a threshold or fail action as a gated, versioned change.</p>
+<h2>Build vs reuse</h2>
+<p>Build the <code>decision</code>, <code>decision_option</code>, <code>decision_policy</code> and <code>decision_policy_refinement</code> tables plus <code>laya_inference_config</code>, the laya client, policy evaluation and the rule → laya → generation → human split. L2 generation stays a draft with no path to a state transition; the type system refuses a generation result in any transition function. Do not reimplement laya's calibration, do not let an LLM select, route, classify or approve at L1, and do not let an option set come from free prompt text. The gate is fourfold: a rule decision, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions it used; and a generated draft cannot transition a card.</p>
+<h2>Risks</h2>
+<ul>
+<li><strong>LLM decision creep (R4)</strong>: routing logic reappears in prompts. First check: the generation result type is not accepted by any transition and each surface has a negative test.</li>
+<li><strong>Below-threshold treated as an error or a pass</strong>: it is an outcome. First check: it escalates (<code>approval</code>) or refuses per <code>fail_policy</code>, and <code>Unavailable</code> is <code>gate_unavailable</code> following the fail policy, never a silent pass.</li>
+<li><strong>Unpinned versions</strong>: a decision cannot be reconstructed. First check: every <code>decision</code> row records the policy, refinement and laya config versions, the option-set version, the answer, probability/confidence, latency and input hash.</li>
+<li><strong>Tenant configuration sprawl (R18)</strong>: thousands of refinements nobody can explain. First check: platform defaults, versioned gated refinements, a per-tenant configuration report, and unused refinements retired (P10).</li>
+<li><strong>Policy in code (P11)</strong>: a hard-coded threshold or fail action is a review finding. First check: every policy value is a tenant-scoped versioned row with a platform default.</li>
+<li><strong>Laya latency or outage</strong>: a 1500 ms default / 3 s hard budget with a per-tenant <code>laya_inference_config</code>. First check: the fail policy is exercised by a stub outage, not assumed.</li>
+</ul>
+<p>Sources: docs/SPEC_V2.md §12 (T2 row), §7.1–§7.5, §14 (R4, R7, R18), §15.1 (D30, D33, D51)</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision ladder · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

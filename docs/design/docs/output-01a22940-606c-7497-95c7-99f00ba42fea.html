@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — S19 Eval Builder (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="7d5e6047978806ca00bce036cf0c3d43ed1b6dc74332a6a89c41490dfc05ce58" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>7d5e6047978806ca00bce036cf0c3d43ed1b6dc74332a6a89c41490dfc05ce58</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance Criteria — S19 Eval Builder (retrospective, 2026-11-28)</h1>
+<h2>Scenarios</h2>
+<p>Scenario 1, @verify=s19-schema: the ten eval tables are row-level-security forced and migration 0026 is present and successful in <code>_sqlx_migrations</code>. Scenario 2, @verify=s19-signoff-index: a second pending sign-off on the same eval gate is refused by <code>uq_appr_eval_pending</code>, not by a check-then-insert. Scenario 3, @verify=s19-run-refused: no run starts without both sign-offs, the refusal names the missing gate, and an edit voids a decided sign-off whose artifact digest no longer matches. Scenario 4, @verify=s19-answer-key: the subject input type carries no <code>expected</code> field and no view or export returns it. Scenario 5, @verify=s19-heldout-wall: the held-out half is enforced by the <code>evals:approve</code> scope, and an agent reads the instrument but never the held-out half. Scenario 6, @verify=s19-attempt-slot: a failed attempt cannot occupy its <code>(case, rep)</code> slot and its error row survives a later success. Scenario 7, @verify=s19-cost-derived: no eval table has a cost column, asserted as a negative column count. Scenario 8, @verify=s19-controls: the oracle scores near 100 percent, the null near 0 percent, an induced error is a classified attempt and the judge fails its three known negatives. Scenario 9, @verify=s19-invariants: the variant grammar, the grade-object shape and the label length are database invariants. Scenario 10, @verify=s19-machine-reach: no answer-key or sign-off action is machine-reachable. Scenario 11, @verify=s19-served-lock: the served surface matches <code>served-spec.lock.json</code>. Scenario 12, @verify=s19-gate: fmt, clippy with warnings denied, and the whole suite pass.</p>
+<h2>Verify commands</h2>
+<p>The plan's §7 pairs each scenario with a test binary: <code>eval_schema</code>, <code>eval_signoff_idx</code>, <code>eval_signoff_gate</code>, <code>eval_isolation</code>, <code>eval_heldout</code>, <code>eval_slot</code>, <code>eval_constraints</code>, <code>eval_controls</code> and the registry suite, ending with the OpenAPI lock check and the full gate. The commands are recorded in the plan's historical <code>rbuild</code> form; the current route is the GitHub-hosted preflight for the compile and lint verdict and <code>cargo-guard.py</code> on m4 for interactive work. A libtest filter must be listed by exact name first, because a filter that matches zero tests exits zero and would read as a pass.</p>
+<h2>Results</h2>
+<p>The record at the pinned snapshot carries the project row with <code>measured_status</code> built against a plan status of planned, and the ten eval tables, the actions and the modules are the state the plan describes. This pack does not claim a fresh execution of the twelve-step gate: the manifest <code>acceptance/programme/S19.toml</code> is the acceptance and the build lane's preflight is the compile verdict. The results this review records are the record set's existence and consistency with the plan, not a green product gate re-run for the pack.</p>
+<h2>Status</h2>
+<p>S19 stays active. The twelve product scenarios above remain the build lane's acceptance and are not discharged by authoring this pack; what the pack discharges is the record gap — the charter, the baseline, the artefact set, the registers, the contract, the WBS, the two declared outputs and the Phase-G review. A tranche review that reads this pack must read the manifest's receipt for the product state and must not read this Status section as a closure.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#13 — S19 — one ledger-derived accounting model and the Tier-3 auditor</li>
+<li>#31 — S19: the Tier-3 per-case LLM auditor</li>
+<li>#952 — programme: tranche 8 — S06d, S13, S19 packs, readiness and S13's workflow catalogue</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22940-606c-7497-95c7-99f00ba42fea.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval builder · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

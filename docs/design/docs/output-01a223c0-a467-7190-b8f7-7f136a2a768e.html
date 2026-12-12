@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — CI, runners and platform (PLATFORM) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="037393320b44200c48dd12b2ddeddafa420fdab748e2fd718947e389c7379fe9" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>037393320b44200c48dd12b2ddeddafa420fdab748e2fd718947e389c7379fe9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — CI, runners and platform (PLATFORM)</h1>
+<h2>Independent</h2>
+<p>The units are file-disjoint. #17 changes only <code>.github/workflows/ci-public.yml</code> and records its evidence on the issue; #16 reconciles issue state, branches and the sweep evidence with no product code; #526's batches are parts of one issue landing serially on <code>issue/526-u5a</code>. PLATFORM is a programme-level unit with no incoming blocker, and it sits outside the delivery dependency chain of the delivery projects.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed — a trustworthy CI verdict and a reworked, evidenced platform record. The mechanism was settled at delivery: #17's amendment of 2026-11-24 replaced the impossible private-workflow caller with the self-contained public mirror, a recorded scope move with its reason in the file header, not a silent one.</p>
+<h2>Valuable</h2>
+<p>PLATFORM removes the gap the 2026-11-10 audit measured: a 40-run snapshot with 25 cancellations, 13 failures and zero successes, and a 102.2-minute run whose 75.1 minutes were queue. It maps to B1 — auditable decisions — because the unit protocol, the two-run CI budget and the acceptance manifest turn each delivery into dated, re-runnable evidence.</p>
+<h2>Estimable</h2>
+<p>Every unit names its baseline SHA, its files and its verify command before work: #17 at <code>origin/main@a8c22f8e</code>, measured 2026-11-24; #526 at <code>main@7314a2d0</code>; the PLATFORM manifest at snapshot <code>81e9ec6d</code>. The plan's "Acceptance targets" give the measured budgets.</p>
+<h2>Small</h2>
+<p>One issue is one branch and one PR; slices are commits on that branch. #17 is bounded by its own Definition of Done — no conveyor product code — and the repository's CI budget is two runs per issue. The 27 PLATFORM issues are separate units, not one batch.</p>
+<h2>Testable</h2>
+<p>Every part carries a Given/When/Then scenario with a <code>Verify:</code>, and completion evidence is a command, result and SHA table, as #17's. The project-level test is executable: <code>acceptance/programme/PLATFORM.toml</code> discharged by <code>scripts/verify-project.py</code>, green at nine checks and zero failures on snapshot <code>81e9ec6d</code>.</p>
+<h2>Dependencies</h2>
+<table><thead><tr><th>Relation</th><th>Unit</th><th>Why</th><th>State at source</th></tr></thead><tbody>
+<tr><td>blocked-by</td><td>none</td><td>PLATFORM is a programme-level unit; <code>depends_on</code> is empty</td><td>measured 2026-11-24</td></tr>
+<tr><td>blocks</td><td>#22</td><td>#17 P3 gates the merge-run tree-equality workflow change</td><td>open at #17's table, 2026-11-24</td></tr>
+<tr><td>related</td><td>#16</td><td>the train run is the historical green baseline</td><td>open</td></tr>
+<tr><td>related</td><td>#1</td><td>the delivery protocol whose runs are the evidence</td><td>open</td></tr>
+<tr><td>related</td><td>#8</td><td>the deploy gate consumes the same archetype</td><td>open at #17's table</td></tr>
+<tr><td>external</td><td>gitops-production</td><td>the private archetype is the gate source; its changes belong to its own queue</td><td>private repository, consumed by mirror</td></tr>
+</tbody></table>
+<h2>Notes</h2>
+<p>Reconstructed for the standard v4 Delivery set on 2026-11-28; the project's active state and its open residuals are the record's, not this document's.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>CI, runners and platform · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — T0 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="6619ccb6bd19816f9f76d8ce35d46fc617fe8d9d4b61af6fe72492475a882295" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6619ccb6bd19816f9f76d8ce35d46fc617fe8d9d4b61af6fe72492475a882295</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception Analysis — T0</h1>
+<h2>Current state</h2>
+<p>At T0's inception V2 exists as a written model and V1 is the live application: projects, boards, cards, runs, approvals, procedures, capabilities, capability agents, knowledge and memory bindings, the inference ledger, the SWE-bench harness, evals, hillclimb and the compiled-prompt pipeline, live on <code>conveyor.nonagentic.ai</code> (3 pods, health 200, deploy record 2026-11-10). V1 has no industry, department, job, release or binding, no decision-ladder types, no internal <code>Executor</code> contract and no ownership matrix. T0 is the first V2 slice — the dependency line is T0 → T1 → T2 → T3, with T0–T3 plus T13 as the first three months — so its job is to approve the model and install the spine the later jobs consume. The slice's gate is a job created in the conveyor, a release published, a binding pinning its hash, and a run on a retired binding refusing <code>409 job_binding_stale</code>.</p>
+<h2>Reuse sources</h2>
+<p>V1's typed action registry, its run/approval/<code>action_invocation</code>/<code>event</code> primitives, the tenant and RLS machinery and the single Rust binary are the substrate T0 extends rather than replaces. The agent platform's KH concepts — industry → department(s) → job, immutable release, the compile order — are the proven shape for the catalogue, release and binding, reused as ideas and implemented by the conveyor (D33); no manifest is imported at runtime. V1's existing run path is the seam the internal <code>Executor</code> contract formalises: <code>procedure</code> and <code>internal_agent</code> are two live implementations behind one contract, with <code>executor_kind</code> an extensible enum (D46/D61). The ownership matrix (§10.1) is the seam contract that says which system owns each fact, and the tenant-configuration principle (P11) says policy values are versioned rows with platform defaults.</p>
+<h2>Build vs reuse</h2>
+<p>Build the V2 approval and the ownership matrix; the <code>industry</code>, <code>department</code>, <code>job_catalogue</code>, <code>job_release</code> and <code>job_binding</code> tables; the decision-ladder types; and the internal <code>Executor</code> contract with the two live kinds and an extensible <code>executor_kind</code>. Reuse V1's primitives as the run, approval and action path the new aggregates join. Do not introduce a second store for any concept (P1), do not branch the run path per executor kind, and do not import the agent platform's manifest: the join is internal and <code>job_binding</code> references the conveyor's own rows. The gate is explicit — a test-only third executor kind must register without editing the run path, and no concept may have two stores.</p>
+<h2>Risks</h2>
+<ul>
+<li><strong>Two stores for one concept</strong>: the ownership matrix is only a document unless tested. First check: a contract test per seam, and a review finding for any duplicate definition.</li>
+<li><strong>Executor kind as a branch</strong>: a <code>match</code> through the run path makes the seam a lie. First check: a test-only third kind registers and runs without editing the run path.</li>
+<li><strong>Release drift</strong>: a binding points at a superseded release. First check: the release is immutable, the binding pins its hash, a retired binding refuses <code>409 job_binding_stale</code>, and the run records the release hash it used.</li>
+<li><strong>Over-abstraction</strong>: T0–T3 must stay the spine, not every future aggregate. First check: P10 — a table exists because a named procedure uses it and a metric reads it.</li>
+<li><strong>Policy in code</strong>: a hard-coded threshold is a review finding. First check: every policy value is a tenant-scoped versioned row with a platform default (P11).</li>
+</ul>
+<p>Sources: docs/SPEC_V2.md §12 (T0 row), §1.1–§1.2, §2, §10.1, §14 (R1, R3, R8), §15.1 (D33, D61)</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

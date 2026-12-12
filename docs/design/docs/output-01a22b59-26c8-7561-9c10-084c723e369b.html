@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Artefact Index — S12 (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact" data-provenance-version="1" data-provenance-hash="6b6092ca9b1604d6ef2e6a625643408b517eecd4e1acf27bdd0a331a2c73c005" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6b6092ca9b1604d6ef2e6a625643408b517eecd4e1acf27bdd0a331a2c73c005</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture artefact index</h1>
+<h2>Metadata</h2>
+<p>Seven A–D artefacts for S12 UI Build-out, the UI build-out, at the 2026-11-28 retrospective snapshot. Phase A carries four PSA artefacts (a stakeholder matrix, two catalogs and a diagram); Phases B, C and D carry one HLD artefact each. Owner: the conveyor programme session; reviewer: the Architecture Board's standing delegation; the related project row is closed.</p>
+<h2>Entries</h2>
+<table><thead><tr><th>#</th><th>artefact</th><th>phase</th><th>plateau</th><th>kind</th><th>principal links</th></tr></thead><tbody>
+<tr><td>1</td><td>Stakeholder Map — S12 UI Build-out (Phase A)</td><td>a</td><td>psa</td><td>matrix</td><td>derivation → Driver/Goal/Objective Catalog</td></tr>
+<tr><td>2</td><td>Driver/Goal/Objective Catalog — S12 UI Build-out (Phase A)</td><td>a</td><td>psa</td><td>catalog</td><td>dependency → Stakeholder Map; realization → Requirements Catalog</td></tr>
+<tr><td>3</td><td>Requirements Catalog — S12 UI Build-out (Phase A)</td><td>a</td><td>psa</td><td>catalog</td><td>derivation → Driver/Goal/Objective Catalog; realization → Solution Concept Diagram</td></tr>
+<tr><td>4</td><td>Solution Concept Diagram — S12 UI Build-out (Phase A)</td><td>a</td><td>psa</td><td>diagram</td><td>dependency → Requirements Catalog; realization → Business Capability Map</td></tr>
+<tr><td>5</td><td>Business Capability Map — S12 UI Build-out (Phase B)</td><td>b</td><td>hld</td><td>diagram</td><td>derivation → Solution Concept Diagram; realization → Data Entity/Data Component Catalog</td></tr>
+<tr><td>6</td><td>Data Entity/Data Component Catalog — S12 UI Build-out (Phase C)</td><td>c</td><td>hld</td><td>catalog</td><td>dependency → Business Capability Map; realization → Technology Standards Catalog</td></tr>
+<tr><td>7</td><td>Technology Standards Catalog — S12 UI Build-out (Phase D)</td><td>d</td><td>hld</td><td>catalog</td><td>dependency → Data Entity/Data Component Catalog; reuse → Solution Concept Diagram</td></tr>
+</tbody></table>
+<h2>Links</h2>
+<p>The derivation chain is: driver catalog from stakeholder map, requirements catalog from driver catalog, solution concept realizing the requirements, capability map from the solution concept, data catalog realizing the capability map, and the technology catalog reused by the solution concept. An artefact with no link is an orphan and is refused before the create; every target above is a title in this pack.</p>
+<h2>Document</h2>
+<p>This index is the <code>architecture-artifact</code> document of the pack and is published by the factory's batch at execution. The individual artefacts carry the substance; the closure review cites the requirements catalog for the gate status, and the record's two closure packages are named there rather than omitted.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI build-out · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

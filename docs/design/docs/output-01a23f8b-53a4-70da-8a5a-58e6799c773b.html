@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — PLATFORM · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="24f65ac1b3705ae3843b51e201640174c115317f2d51d6f844a09730a94ba551" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>24f65ac1b3705ae3843b51e201640174c115317f2d51d6f844a09730a94ba551</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception Analysis — PLATFORM</h1>
+<h2>Current state</h2>
+<p>The audit of 2026-11-10 (<code>0ace3ee</code>, branch <code>lane/train-2026-11-09</code>) measured a ten-member Rust workspace with Rust 1.99.0 pinned in the toolchain file, manifest, Dockerfile and caller workflow; <code>.github/workflows/ci.yml</code> calls shared <code>rust-service.yml@main</code>, which calls <code>rust-library.yml@main</code>. Local hooks installed from <code>gitops-production/scripts/hooks</code> dispatch Python/Node checks and no Rust commands, so full Rust compilation in hooks does not explain commit latency. Shared CI already sets <code>CARGO_INCREMENTAL=0</code> and <code>CARGO_PROFILE_DEV_DEBUG=line-tables-only</code>, while the root <code>[profile.dev]</code> uses <code>debug = 1</code> and the custom test command uses <code>0</code>; MinIO-backed sccache secrets were added on 2026-11-09 and the installation step runs, but cache hits remain unverified. The heavy-runner GitOps configuration sets <code>maxRunners: 2</code>, a 4-CPU/16-GiB runner and a 20-GiB work volume, while Cargo build jobs default to 8, and the four packages hold 164 integration executables (store 40, actions 51, API 51, server 22). Run 42680838271 took 102.2 minutes end to end — 75.1 minutes waiting for the heavy job, 27.1 minutes executing it, 18.9 minutes in the test step — and the 40-run snapshot held 25 cancelled, 13 failed, one queued and one running run, with no successes.</p>
+<h2>Reuse sources</h2>
+<p>The shared workflows in <code>gitops-production</code> (<code>rust-service.yml</code>, <code>rust-library.yml</code>) are where the change belongs; the caller rules and developer commands live in <code>conveyor</code>. The existing optimization surface: MinIO-backed sccache, the Cargo registry/download restore logic, the <code>CARGO_INCREMENTAL=0</code> setting, and the pinned toolchain and Dockerfile. The existing test harness: a process-local <code>OnceCell</code> Postgres and a process-local setup mutex, the <code>TEST_DATABASE_URL</code> escape hatch, and a fresh database plus migrations per test. The measurement surfaces the plan relies on: <code>cargo test --no-run --timings</code>, Cargo timings, test logs, sccache statistics and disk usage. Upstream references: Cargo profiles, sccache's Rust limitations, nextest's execution model, the LLD default from Rust 1.90, and Docker cache persistence.</p>
+<h2>Build vs reuse</h2>
+<p>Reuse the shared-workflow architecture and the existing caches; do not fork CI per repository or add a second pipeline. Build the changes the audit sequences: queue time recorded separately from execution; formatting and cheap checks moved to the light runner; an always-running change classifier with a final gate; explicit lane readiness for expensive validation; versioned local Rust commands kept to secrets and formatting; measured sccache effectiveness; one effective CI debug configuration; a Cargo jobs 4-versus-8 benchmark against real CPU limits; durable Docker caching; consolidated integration suites; one disposable Postgres 18 per CI job with a cross-process advisory lock; a template database and nextest only after shared setup is safe; and a simplified merge path after the full suite is reliable. Explicitly not bought: <code>rust-cache</code> as a solution by itself, blanket nightly frontend or Cranelift changes, <code>paths-ignore</code> skipping a required workflow, or removing gates to obtain a faster number.</p>
+<h2>Risks</h2>
+<ul>
+<li><strong>Queue time misread as compile time</strong>: the 75-minute wait is capacity, not compilation. First check: rerun with queue and execution recorded as separate phases.</li>
+<li><strong>sccache installed but ineffective</strong>: installation success is not the acceptance criterion. First check: two identical runs plus a small edit, reporting hit/miss counts, noncacheable reasons and errors.</li>
+<li><strong>Cache poisoning and disk pressure</strong>: untrusted PR writes must not enter a release-trusted cache, and the target archive must fit the bounded work volume. First check: inspect cache scope and headroom on a failing run.</li>
+<li><strong>Runner contention</strong>: splitting every compiler command or adding a shard matrix increases pressure on the two-slot heavy pool. First check: benchmark Cargo jobs 4 versus 8 against actual CPU throttling before adding parallelism.</li>
+<li><strong>Shared Postgres races</strong>: a Rust mutex is insufficient across processes, and concurrent role updates corrupt setup. First check: run the tenancy, privilege and migration tests repeatedly under the selected parallelism with a database advisory lock held on the same connection.</li>
+<li><strong>Nextest changes the fixture model</strong>: each test process would need its own container. First check: make shared server setup safe across processes and remove the custom <code>test_command</code> override before expecting the shared <code>test_runner</code> selection to apply.</li>
+</ul>
+<p>Sources: docs/plans/development-process-speed.md</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>CI, runners and platform · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — S19 Eval Builder (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="53c40261040a333ef1c4326ee531114b05012fcc605a9286bca4e9739b1f8fdd" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>53c40261040a333ef1c4326ee531114b05012fcc605a9286bca4e9739b1f8fdd</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Design — S19 Eval Builder (retrospective, 2026-11-29)</h1>
+<h2>Context and boundary</h2>
+<p>In scope are the ten tables, the <code>approval.eval_id</code> column and its partial unique index, the thirty-three actions, the <code>evals:read</code>, <code>evals:write</code> and <code>evals:approve</code> scopes, the seven events, the four jobs (<code>eval.case.run</code>, <code>eval.run.tick</code>, <code>eval.reap</code>, <code>eval.prune</code>), the three built-in versioned prompts, and screens 15–20 declared so S12 cannot invent them. Out of scope are any UI built here, any model call of S19's own — the runner invokes a registered action and never reconstructs a request…</p>
+<p>The boundary is the member's own product surface and the record rows this rework writes; no other project's files are touched.</p>
+<h2>Aggregates, tables and actions</h2>
+<p>The design is the delivered one: the member's product surfaces named in the SoAW, the register and WBS rows the factory writes, and the actions the acceptance manifest exercises. The acceptance checks are: S19-project; S19-baseline; S19-charter; S19-contract; S19-review; S19-waivers; S19-pi-cadence; S19-pi-plan; S19-pi-objectives; S19-lessons; S19-wsjf; S19-demo-credits; S19-product; S19-artefact-standard; S19-rework.</p>
+<h2>Decisions</h2>
+<p>S19 delivers the eval builder as product rows: the ten tables of §2.19 under forced row-level security; the <code>approval.eval_id</code> column and <code>uq_appr_eval_pending</code>; thirty-three actions across three scopes; seven events; four jobs; three built-in versioned prompts; and screens 15–20 declared for S12. It commits to one invocation path through S04's engine, one model call through S10, sign-offs as S06 approval rows, the answer key structurally unreachable, and cost derived from the inference ledger with no eval cost column.</p>
+<p>The Phase-G review level is <code>compliant</code>: This retrospective Phase-G review records the level compliant for the record set this pack supplies at the 2026-11-28 snapshot under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The open packages it discharges are std-pmp-change-control-s19:S19 and std-pmp-project-baseline-s19:S19 (P0); std-pmp-project-registers-s19:S19; std-togaf-delivery-contract-s19:S19; the four delivery-standard packages std-delivery-user-stories-s19:S19, std-delivery-acceptance-criteria-s19:S19, std-delive…</p>
+<h2>Acceptance</h2>
+<p>The gate is the plan's §7 twelve-step sequence: ten tables row-level-security forced and migration 0026 present in <code>_sqlx_migrations</code>; a second pending sign-off refused by <code>uq_appr_eval_pending</code>; no run without both sign-offs, with the refusal naming the missing gate and an edit voiding a decided sign-off whose artifact digest no longer matches; the subject input type carrying no <code>expected</code> bytes; the held-out wall enforced by access rather than by a prompt; a failed attempt unable to occupy its <code>(case, rep)</code> slot; cost derived with a negative column count asserting no eval table has a cost co…</p>
+<h2>Architecture artefacts</h2>
+<ul>
+<li>Stakeholder Map — S19 Eval Builder (Phase A)</li>
+<li>Driver/Goal/Objective Catalog — S19 Eval Builder (Phase A)</li>
+<li>Requirements Catalog — S19 Eval Builder (Phase A)</li>
+<li>Solution Concept Diagram — S19 Eval Builder (Phase A)</li>
+<li>Business Capability Map — S19 Eval Builder (Phase B)</li>
+<li>Data Entity/Data Component Catalog — S19 Eval Builder (Phase C)</li>
+<li>Technology Standards Catalog — S19 Eval Builder (Phase D)</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval builder · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

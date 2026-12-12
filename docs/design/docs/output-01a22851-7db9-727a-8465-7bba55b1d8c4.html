@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — T7 Operations (retrospective, 2026-11-27) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="35088eac66792c5c735664aab857b42f908daa6a9b8a79dc9956dddd52380410" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>35088eac66792c5c735664aab857b42f908daa6a9b8a79dc9956dddd52380410</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture and analysis pack</h1>
+<h2>Current state</h2>
+<p>At the 2026-11-27 snapshot T7 holds the operations job family: the five incident actions (<code>ops.incident</code>, <code>ops.triage</code>, <code>ops.mitigate</code>, <code>ops.postmortem</code>, <code>ops.resolve</code>), the four cluster write verbs behind the destructive gate, the Kubernetes read family and the <code>/operations</code> console. The acceptance record (<code>docs/evidence/record/evidence/T7-acceptance.md</code>, 31 tests, 2026-11-24) evidences triage, the approved mitigation and read-back, the postmortem and resolution, the refused unapproved write, the callable four verbs, the policy quorum, the systemic kata and the RLS/read family. The live cluster proof <code>scripts/ops-live-proof.sh</code> is deploy-bound and was not executed on this box; the manifest's gate is the executed suite, as the acceptance record states.</p>
+<h2>Options considered</h2>
+<p>The read family reaches the estate's Kubernetes API through the worker's service-account token, with every input closed to a namespace and a selector and no caller-supplied URL. Routing the same verbs as tenant-bound toolkit operations through the broker was considered and is the direction the v1-p102-2 finding names: it would give one <code>tool_call</code> row per call and a namespace binding per tenant. The fixed-verb host agent was chosen for bare-metal over a generic command path, so the destination comes from <code>host_registry</code>, never from the caller.</p>
+<h2>Risks</h2>
+<p>The destructive write family is the first risk: an approved approval naming the exact operation is the gate, and an unapproved write must be refused before it reaches the cluster. The live proof's absence from this box is the second: the gate is the executed suite, and the deploy-bound proof is recorded as not run rather than claimed. The third is the read credential: the worker's token is the only pod template that carries it, and the serve container must not.</p>
+<h2>Dependency map</h2>
+<p>S06 supplies approvals and the incident card's meta lifecycle; S05 supplies the cards and comments the incident uses; T13's toolkit and broker are the direction the ops binding finding names; the cluster and the host agent are the external systems. The manifest carries 17 checks and the gate binaries named in the charter.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Operations · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

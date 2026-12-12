@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="f1ab7c4425627cc71dd49002f93bd1846befc1772c424b650a3c1acb656adb16" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f1ab7c4425627cc71dd49002f93bd1846befc1772c424b650a3c1acb656adb16</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception Analysis — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>The live row at the 2026-11-28 snapshot: <code>closed</code> at version 10, track <code>v1</code>, ADM phase <code>G</code>, plateau <code>delivery</code>, tranche 4. Documents, repositories, secrets, coding jobs, external declarations, workers, billing, reports and the strata ingest handoff. The v4 audit derives 13 open packages: closed_without_closure_review, std-delivery-acceptance-criteria-s09, std-delivery-definition-of-done-s09, std-delivery-definition-of-ready-s09, std-delivery-user-stories-s09, std-pmp-change-control-s09, std-pmp-project-baseline-s09, std-pmp-project-registers-s09, std-pmp-project-wbs-s09, std-togaf-architecture-artifact-s09, std-togaf-compliance-review-s09, std-togaf-delivery-contract-s09, std-togaf-phase-g-s09-g.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li>SPEC sections 2, 3 D12/D14, 5.2, 5.5 and 8 S9 for the nine-service list and the boundary.</li>
+<li>01-CONTRACT sections 6, 9 and 14 for external-action fields, timeout and breaker, and tenant from membership.</li>
+<li>02-DATA-ARCHITECTURE sections 2.10, 5 and 8 for the four tables' DDL and the meta read-whole rule.</li>
+<li>02-source-map/20-fr account, admin, operate, settings and integrations for the repository registry, secret store and display shapes; kag.ts, licensing, pricing, billing sync and project-requests are not carried.</li>
+<li>02-source-map/30 section 4 for artifacts and observability as external nodes only.</li>
+</ul>
+<h2>Build vs reuse</h2>
+<p>Out of scope and never absorbed: billing logic and metering writes (billing_service), worker scheduling (worker_management), artifact objects, code analysis (coding-*), licence issuance (licenses), ingestion and embeddings as services (strata_ingest and strata_rag), screens (S12) and project_request.repository_url (S07). The slice also refuses bytes in Postgres, local disk, presigned URLs, a reveal endpoint, repository clones, a rollup metrics table and a direct read of any neighbour's database. The Phase-G review records the level <code>consistent</code> for the contract this pack requests; its finding names the historical record set as the gap the rework closes rather than claiming a gate pass.</p>
+<h2>Risks</h2>
+<ul>
+<li>S09-R1: The seven gate properties a to g have no recorded run, so the built claim is unproven — The Phase-G review findings, the delivery contract compliance statement, the closure review's Outcome vs acceptance and the evidence Gap all record that at the 2026-11-24 snapshot no run of the plan section 7 properties exists: round-trip, cap, secret, workers, reports, externals and billing are each named with a test target, but no receipt is recorded. The project row is closed with meta.measured_status built, but built is a record claim, not a gate pass.</li>
+<li>S09-R2: The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven — The Solution Concept Diagram and the Business Capability Map record the deployed MinIO credentials and bucket policy as unproven, with scripts/prove-s3.sh proving only the S3 wire; strata_ingest is not reachable from a local gate, and documents.ingest is the one declared action of 27 that is not registered. The round-trip property may pass against an ephemeral bucket while the store the product will use stays unestablished.</li>
+<li>S09-R3: The strata_rag path contract is unresolved: /query versus /api/query — The Solution Concept Diagram's Links section and the Phase-G review findings both record that the strata_rag base-URL contract and the /query versus /api/query discrepancy remain a stated risk rather than a verified contract. Until the path is measured against a live target, any external action that reaches strata_rag rests on an unconfirmed interface.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Documents, repositories, secrets, workers UI, reports/metrics, billing display · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

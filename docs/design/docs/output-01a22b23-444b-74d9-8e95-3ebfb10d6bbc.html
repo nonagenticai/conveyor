@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — S18 Kata continuous improvement (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="716827b2fc04a27ea12b807963fd3d71b389d14021a9f8ce7660deeebd2700f7" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>716827b2fc04a27ea12b807963fd3d71b389d14021a9f8ce7660deeebd2700f7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Design — S18 Kata continuous improvement (retrospective, Phase G)</h1>
+<h2>Context and boundary</h2>
+<p>The design keeps the measurement outside S18's runtime: every benchmark run is a conveyor run started through the action a person uses, with the patch taken from the run's output. In scope are the producer, the subject pinning, benchmark_runs.trend, benchmark.improvement.run, the baseline and regression semantics, and screen 14's declared data contract. Out of scope are a model loop, a private executor, a new table or event, and a second benchmark driver.</p>
+<h2>Aggregates, tables and actions</h2>
+<p>S17's benchmark_run and benchmark_case remain the aggregate; a run pins subject_kind and the capability_agent or procedure id, and S17's CHECK refuses a suite subject with arm conveyor. S18 adds no table. The two new actions are benchmark_runs.trend and benchmark.improvement.run, reusing benchmark_runs.start, benchmark_runs.get, benchmark_runs.compare and benchmark_runs.promote; the job records keep, revert or inconclusive with the McNemar delta on an existing queue row.</p>
+<h2>Decisions</h2>
+<p>The plan's §9 closes four decisions: the improvement loop is a consumer of the action registry with no private store or privileged path; the baseline is per suite and promoted explicitly, never because a newer run arrived; the trend is a query, not a table; and a trend point is only a run of the same suite and arm. A regression is McNemar p &lt; 0.05 with a negative delta and both runs control_ok=true; the flag is recorded and the revert stays a decision.</p>
+<h2>Acceptance</h2>
+<p>The plan's §7 gate names three targets: cargo test -p conveyor-api --test benchmark_arm, cargo test -p conveyor-api --test benchmark_trend and cargo test -p conveyor-server --test benchmark_improvement, plus the --print-openapi --check-lock command, the workspace suite and clippy. Re-measured 2026-11-28, the suites sit at crates/api/tests/benchmark_arm.rs, crates/api/tests/benchmark_trend.rs and apps/server/tests/benchmark_improvement.rs, and the web contract at apps/web/e2e/improvement.spec.ts.</p>
+<h2>Architecture artefacts</h2>
+<p>The seven mandatory Phase A–D artefacts are the pack's architecture-artifact rows: the Stakeholder Map, the Driver/Goal/Objective Catalog, the Requirements Catalog and the Solution Concept Diagram at phase A; the Business Capability Map at phase B; the Data Entity/Data Component Catalog at phase C; and the Technology Standards Catalog at phase D. The Architecture Artefact Index document carries their titles, order and link kinds, so the set can be read without reopening the plan.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata continuous improvement · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

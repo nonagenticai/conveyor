@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — T15 Tool authoring and BYO · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="08cc18c2fd8a85257ff6967b18f4db423bd95d89e54a09e616d40fc5cc1b2fb7" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>08cc18c2fd8a85257ff6967b18f4db423bd95d89e54a09e616d40fc5cc1b2fb7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — T15 Tool authoring and BYO (retrospective, 2026-11-28)</h1>
+<h2>Claim</h2>
+<p>T15 delivers the tool authoring front door: a tool generated from a spec is published and called by a job, publication approval defaults to a human and is tenant-configurable, a BYO MCP server is bound, narrowed and audited, and a tenant cannot exceed its effect ceiling. The record marks the project closed and measured built; the delivered merge is PR #666 at <code>a2ef9194eb2c</code>.</p>
+<h2>Evidence</h2>
+<p>The merged scenarios are <code>crates/actions/tests/tool_authoring.rs::a_tool_generated_from_a_spec_is_published_and_called</code>, <code>::a_scaffolded_service_registers_its_own_openapi</code>, <code>::publication_waits_for_a_human_by_default</code>, <code>::a_tenant_policy_changes_the_publication_gate_without_a_code_change</code>, <code>::the_publishing_job_cannot_widen_its_own_effect_ceiling</code>, <code>::publication_refuses_an_unbounded_draft_and_defaults_the_class_to_read</code>, <code>::a_destructive_tool_needs_a_named_approver</code> and <code>crates/actions/tests/byo_tools.rs::only_the_bound_subset_is_callable_and_each_call_is_audited</code>, <code>::a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped</code>. The design's promotion refusal is proved by <code>tool_authoring.rs::promotion_is_not_an_admin_toggle</code>.</p>
+<h2>Verification</h2>
+<p>The verification route is the GitHub-hosted preflight for the compile and lint verdict and the PR's <code>ci-public</code> as the final gate at the merge commit. The targeted binaries are <code>tool_authoring</code> and <code>byo_tools</code> in <code>conveyor-actions</code>, can be run through <code>[redacted-path] for an interactive check, while the acceptance evidence is the merged suite at PR #666, whose preflight, dco, checks and image checks all concluded SUCCESS at merge </code>a2ef9194eb2c`. rbuild was retired on 2026-11-20 and no retired command is claimed in this record.</p>
+<h2>Links</h2>
+<ul>
+<li><code>docs/plans/inception/T15/00-project-brief.md</code>, <code>01-inception-analysis.md</code>, <code>02-architecture-design.md</code></li>
+<li><code>docs/plans/T15/evidence.md</code>, <code>docs/plans/T15/closure-review.md</code></li>
+<li>Issue #86; PR #666; <code>acceptance/programme/T15.toml</code>; <code>docs/evidence/v2-coverage.md</code></li>
+</ul>
+<h2>Gap</h2>
+<p>The V1 <code>/tools</code> surface is the legacy surface and is not evidence for T15. A promotion returns <code>requested</code>; no platform version is stamped. Caller-supplied URLs and an archived-kag binding are refused or unclaimed by design. No other delivery gap is named by the record; the remaining open package is the tranche authorisation, which is #1044's act.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

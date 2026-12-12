@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — Metrics, metering and maturity (T11) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="c80566bc71e6629e2e0cca2a5173b1c7c09db054728f12df981b4b49e8cdaadf" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c80566bc71e6629e2e0cca2a5173b1c7c09db054728f12df981b4b49e8cdaadf</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — Metrics, metering and maturity (T11)</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>@verify=T11.1 — every metric and metering level recomputes from its rows; an unattributed call has its own bucket; reading writes no metric row.</li>
+<li>@verify=T11.2 — a run's drill-down returns its steps and calls and their spend sums to the run total.</li>
+<li>@verify=T11.3 — reconciliation is exact or opens an incident: a match records the totals, a difference opens an incident card with both totals and the delta, an unreachable service is unavailable, never a zero.</li>
+<li>@verify=T11.4 — a C0–C5 level changes only when measured evidence crosses the recorded threshold, and the result names the threshold version.</li>
+<li>@verify=T11.5 — threshold configuration and computed levels are tenant-isolated.</li>
+<li>@verify=T11.6 — a gate with approvals and no refusal is listed as never-refused with its count; one rejecting decision clears the flag.</li>
+<li>@verify=T11.7 — benefits realised versus planned, tranche gate outcomes and benefit-at-risk recompute from the MSP rows, and a null baseline reads <code>unmeasured</code>.</li>
+<li>@verify=T11.8 — the Metering console screen renders the snapshot's live <code>measure.inference</code> rows and shows no fixture number.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li>T11.1 — <code>cargo test -p conveyor-actions --test metrics every_metering_level_sums_to_its_children</code> and <code>cargo test -p conveyor-actions --test metrics flow_recomputes_and_knowledge_rates_are_null_without_rows</code> and <code>cargo test -p conveyor-actions --test metrics rework_rate_is_a_read_time_ratio_over_runs_and_approvals</code></li>
+<li>T11.2 — <code>cargo test -p conveyor-actions --test metrics the_run_drilldown_sums_to_the_call_rows</code></li>
+<li>T11.3 — <code>cargo test -p conveyor-actions --test metrics reconciliation_is_exact_or_opens_an_incident</code> and <code>cargo test -p conveyor-actions --test metrics an_unpriced_period_refuses_an_exact_reconciliation</code> and <code>cargo test -p conveyor-actions --test metrics a_malformed_billing_rollup_is_refused_not_read_as_zero</code></li>
+<li>T11.4 — <code>cargo test -p conveyor-actions --test metrics a_level_moves_only_when_the_evidence_crosses_the_recorded_threshold</code></li>
+<li>T11.5 — <code>cargo test -p conveyor-store --test rls_domain metric_thresholds_are_tenant_isolated</code></li>
+<li>T11.6 — <code>cargo test -p conveyor-actions --test metrics a_gate_with_no_refusal_is_flagged_and_one_refusal_clears_it</code></li>
+<li>T11.7 — <code>cargo test -p conveyor-actions --test metrics realised_versus_planned_recomputes_and_an_unmeasured_baseline_is_not_zero</code> and <code>cargo test -p conveyor-actions --test metrics a_dependency_slip_names_the_benefits_it_puts_at_risk</code></li>
+<li>T11.8 — <code>node docs/design/scripts/check-v2.cjs</code> and <code>node docs/design/scripts/check-console.cjs</code></li>
+</ul>
+<h2>Results</h2>
+<table><thead><tr><th>Id</th><th>Result</th><th>Where</th></tr></thead><tbody>
+<tr><td>T11.1</td><td>PASS at <code>0dc1eb8</code></td><td>#84's Evidence at completion (P1.1, P1.2, P1.4)</td></tr>
+<tr><td>T11.2</td><td>PASS at <code>0dc1eb8</code></td><td>#84 (P1.3)</td></tr>
+<tr><td>T11.3</td><td>PASS at <code>0dc1eb8</code></td><td>#84 (P2.1–P2.3)</td></tr>
+<tr><td>T11.4</td><td>PASS at <code>0dc1eb8</code></td><td>#84 (P3.1–P3.3)</td></tr>
+<tr><td>T11.5</td><td>PASS at <code>0dc1eb8</code></td><td>#84 (P3.4, <code>rls_domain</code>)</td></tr>
+<tr><td>T11.6</td><td>PASS at <code>0dc1eb8</code></td><td>#84 (P4.1, P4.2)</td></tr>
+<tr><td>T11.7</td><td>PASS at <code>0dc1eb8</code></td><td>#84 (P5.1–P5.4)</td></tr>
+<tr><td>T11.8</td><td>closed</td><td>#458's console checks in <code>check-v2.cjs</code></td></tr>
+</tbody></table>
+<p>Honest scope: the named test functions are present in the tree at this baseline (<code>crates/actions/tests/metrics.rs</code>, 1171 lines; <code>crates/store/tests/rls_domain.rs:210</code>); the PASS verdict is #84's recorded evidence at <code>0dc1eb8</code>, not a re-run made for this document. #84's final DoD snapshot still showed the merge box unchecked, while the issue now reads CLOSED and #458's body — written after it — states that #84 built the engine and is closed.</p>
+<h2>Status</h2>
+<p>met — T11 is closed with <code>measured_status: built</code>; both units are closed (#84 with PR #404, #458 with its console branch). The live half of P2 — a real <code>billing_service</code> answer — is recorded when the platform is deployed, as #84's deployment prerequisite states; no unit gates on it.</p>
+<h2>Links</h2>
+<ul>
+<li><code>docs/SPEC_V2.md</code> §12 T11 row; #84; #458; the seed's T11 row.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Metrics, metering and maturity · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

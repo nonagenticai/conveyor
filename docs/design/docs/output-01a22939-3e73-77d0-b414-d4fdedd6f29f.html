@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — S13 (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="59aa326c8c013e75423ed0d06d0eaa80e18274add9b68c22de49312997adbe97" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>59aa326c8c013e75423ed0d06d0eaa80e18274add9b68c22de49312997adbe97</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — S13 Process Engine, Judge, Map and Care-Bus (retrospective, 2026-11-28)</h1>
+<h2>Outcome</h2>
+<p>The conveyor executes processes rather than n8n graphs: a card's work is an ordered list of agent, computed, gate and call steps, each with an SOP that states its definition of ready and done and the inspection that judges its output. A run is a tree rooted once per card, the coach can work under the same card's live root, and the 348 old flows are dispositioned node by node with no delta rows.</p>
+<h2>Boundary</h2>
+<p>In scope are the three migrations, the process and SOP publish validation, the step executor, the judge, the run tree, <code>crates/bus</code> and its relay, the computed set, the 280-process default catalogue and the dispositions ledger. Out of scope are data migration D7, the map and stage editor beyond a read/author form (S12), the <code>cap.*</code> prompts (S15/S21), the benchmark and eval slices, w2v/media production, parallel fan-out, any Python, and old-flow retirement, which the 2026-11-10 scope correction removed from the launch gate.</p>
+<h2>Reuse sources</h2>
+<p>The plan's §4 table is the source list: the v4 <code>model.md</code> and <code>capability-flows.md</code> vocabulary, the v4 <code>README.md</code> rules R348(2), R359(1-4) and R347(3) for the laya judge, <code>agent/crates/agent-api/src/runtime/bus.rs</code> from <code>care-bus-agents@96c608c</code> for the care-bus envelope and groups, the case and orchestrator shapes for a run that waits, S11's process and step storage, S15's capability readiness seam, and <code>docs/evidence/S13-ENGINE.md</code> for the DAG's measured history.</p>
+<h2>Inception units</h2>
+<p>The build order is the inception sequence: schema and validation; the step executor and run tree; the judge; <code>projects.create</code> and the start card; the computed handlers; the bus; the catalogue; the session-2 executor defects W4, W5, D29 readiness, the catalogue end to end and the per-tenant upstream tokens; and the session-3 step, gate/call, lifecycle, lease, judge-record, map and install contracts. Item 13, the reusable workflow catalogue, is the one inception unit not shipped.</p>
+<h2>Dependencies</h2>
+<p>The project row records needs-edges to S03, S04, S11 and S15. S12 owns screens 7 (processes) and 22 (process map), S19's <code>eval_runs</code> carries the eval inspection, and the retained workflow engine inside this repository supplies the tool-sequence limb. <code>v1-s13-1</code> is the open code finding whose route is a minimal workflow catalogue or a withdrawn built claim.</p>
+<h2>Acceptance</h2>
+<p>The plan's §7 gate is the acceptance: the process limb with the gate parked and resumed and the coach child; the judge's accept, reject-rerun, two-reject BLOCK and outage wait; the bus's duplicate idempotency, <code>FLUSHALL</code> re-delivery and dead-letter; the 280-process catalogue; the absence of a <code>delta:</code> row in the 348-row ledger; and the Postgres-only limb with Redis stopped. The 17 checks in <code>acceptance/programme/S13.toml</code> are the record-side gate.</p>
+<h2>Capabilities</h2>
+<p>Seven capabilities: process authoring and publish, process execution, judged acceptance, run-tree orchestration, durable bus delivery, map authoring and read, and flow-disposition parity. Each is delivered by a named module in the Phase B and C artefacts and proven by a named test or generated file; none is an aspiration without a target.</p>
+<h2>Plan</h2>
+<p>The plan is <code>docs/plans/slices/S13-n8n-engine.md</code>. Its build order is complete except item 13, the reusable workflow catalogue; item 14's historical fixtures are in the repository and drive the workflow-side diff. The bus test is CI-only in this environment. The map's live-status source, the laya wire shape and the tenant map node remain the plan's open questions with defaults, and the tranche-8 rework is the project's re-closure forum.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

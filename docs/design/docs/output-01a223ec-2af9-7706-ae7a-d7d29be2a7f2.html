@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="a4ee0ab7b42e22db1f53c94d98a6a0b79d0d01fea979e0b35ed6b847d9d48749" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a4ee0ab7b42e22db1f53c94d98a6a0b79d0d01fea979e0b35ed6b847d9d48749</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception Analysis — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>The live row at the 2026-11-28 snapshot: <code>closed</code> at version 7, track <code>v1</code>, ADM phase <code>G</code>, plateau <code>delivery</code>, tranche 4. Phase B capability view: requirement lifecycle, principle governance and conflicts, decisions, catalogue management, quality scoring, search, traceability, project intake and revision comparison. The v4 audit derives 13 open packages: closed_without_closure_review, std-delivery-acceptance-criteria-s07, std-delivery-definition-of-done-s07, std-delivery-definition-of-ready-s07, std-delivery-user-stories-s07, std-pmp-change-control-s07, std-pmp-project-baseline-s07, std-pmp-project-registers-s07, std-pmp-project-wbs-s07, std-togaf-architecture-artifact-s07, std-togaf-compliance-review-s07, std-togaf-delivery-contract-s07, std-togaf-phase-g-s07-g.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li>S03: <code>governed_asset</code> with its generated <code>tsv</code> and <code>gin(tsv)</code>, <code>revision</code>, <code>catalogue_entry</code>, <code>trace_link</code>, <code>card_type</code> and <code>card.tsv</code>.</li>
+<li>S04: the action registry, <code>/api/actions</code> and the OpenAPI plus MCP projection.</li>
+<li>S02: <code>migrate</code>, <code>event</code> and <code>job</code>, for the outbox and the post-commit quality job.</li>
+<li>02-DATA-ARCHITECTURE §2.4, §2.7, §3.4, §4 and §5: columns, indexes, the state machine and the JSONB policy verbatim.</li>
+<li>02-source-map/30-rm §1 (RM <code>9ee72ab</code>) and 20-fr <code>6f7c509</code>: the 28 routers, asset shape, traceability and intake — not <code>bulk</code>, <code>pm_card_ledger</code> or promote/project-copy.</li>
+</ul>
+<h2>Build vs reuse</h2>
+<p>Out of scope: the TOC API and screens and ArchiMate/UML/renders (S08), project CRUD (S05), <code>bulk</code> and RM's <code>promote</code>/<code>project-copy</code> (dropped), and the UI (S12). <code>outline</code> and <code>outline_node</code> were built by 0007 and dropped by 0011 after S00 measured zero usage, and this project does not recreate them. S07 must not filter in Rust, must not score quality inside the mutation transaction, and must not create a second writer of <code>trace_link</code> or a second lifecycle table. The Phase-G review records the level <code>consistent</code> for the contract this pack requests; its finding names the historical record set as the gap the rework closes rather than claiming a gate pass.</p>
+<h2>Risks</h2>
+<ul>
+<li>S07-R1: The plan §7 functional gate has no recorded run — The charter, the Phase-G review, the closure and its review all record that plan §7's seven properties (a)–(g), the six named test targets and the EXPLAIN index check have no run at the snapshot; the close stands on the record-level checks of acceptance/programme/S07.toml alone. The slice could therefore close with a gate that has never refused anything outside this pack's checker.</li>
+<li>S07-R2: The §5.6 relevance targets have no measured eval numbers — No A/B/C/D numbers and no completion record exist for the 40-query eval. The Phase-G review records the level consistent rather than compliant because recall@5 ≥ 0.75, MRR ≥ 0.60 and B ≥ C are unmeasured, and the pgvector contingency (loss above 0.05 or C unreachable) cannot be decided without them.</li>
+<li>S07-R3: Both GIN indexes are dead if the trigram operators are not LEAKPROOF — The Technology Standards Catalog records that ts_match_vq and word_similarity_op must be LEAKPROOF or both GIN indexes are dead under FORCE ROW LEVEL SECURITY, and that the 2026-11-08 measurement showed a degraded plan satisfying a loose grep before the check was tightened. No run at the snapshot proves the operators are provisioned.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Requirements, catalogues, revisions, quality scoring, search · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

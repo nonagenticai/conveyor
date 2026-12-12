@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — Tenant asset authoring (retrospective, 2026-11-27) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="33febc173f3de2b67a9f7fd48b7fff90964aa2054e7fcf428db848965366be1c" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>33febc173f3de2b67a9f7fd48b7fff90964aa2054e7fcf428db848965366be1c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories</h1>
+<h2>Personas</h2>
+<p>The tenant user works tenant asset authoring through the ordinary action path; the approver decides the gates and reads who decided and through which channel; the operations user reads the record and its evidence; the rework owner runs the unit that restores the lifecycle record and its receipt.</p>
+<h2>Stories</h2>
+<p>As a tenant user, I want tenant asset authoring to be usable through its declared actions, so that the capability the slice promised is real rather than recorded. As an approver, I want the project's gates to be decided on evidence, so that its contract, review and baselines are auditable. As a rework owner, I want every artefact-standard package for the project closed at one pinned snapshot, so that the tranche exit is measurable. As the programme, I want the lifecycle record to exist as documents, so that the retrospective does not rest on an assertion.</p>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">@verify=T17-us-1
+Scenario: the project's gate is the acceptance contract
+  Given the manifest at acceptance/programme/T17.toml
+  When the gate is read
+  Then it states A tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and …
+
+@verify=T17-us-2
+Scenario: every mandatory artefact exists and is linked
+  Given the project's record at the snapshot
+  When rework-project.py applies this pack
+  Then every artefact-standard package for T17 closes and the artefact links resolve
+
+@verify=T17-us-3
+Scenario: the receipt tells the truth at one pinned snapshot
+  Given the pack applied at the snapshot
+  When verify-project.py renders the receipt
+  Then every check result is recorded and no check is skipped to make it green
+
+@verify=T17-us-4
+Scenario: the lifecycle record is readable by the programme
+  Given the published outputs
+  When the record is read back
+  Then the charter, contract, review and registers carry the facts this rework states
+</code></pre>
+<h2>Verify</h2>
+<p>The scenarios are the acceptance manifest's own checks (<code>T17-project</code>, <code>T17-baseline</code>, <code>T17-charter</code>, <code>T17-contract</code>, <code>T17-review</code>, <code>T17-waivers</code>, …) run by <code>python3 scripts/verify-project.py --project T17 --snapshot &lt;snap&gt;/data</code>. At the 2026-11-27 snapshot no gate run is recorded for the slice; this rework reconstructs the lifecycle record and records that rather than claiming a pass.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#87 — T17 — Tenant asset authoring</li>
+<li>#629 — T18-3b: the Authoring destination live over T17's authoring.* actions</li>
+<li>#655 — add: the authoring intake queue read (authoring.intakes)</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22848-e569-75d1-81a8-eccd54bf5354.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of T17 — Tenant asset authoring; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tenant asset authoring · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — SPEC V2 — the organisational operating model · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="62b350f75f06965e77efaacb75546bc9412de43127c10462eee42edadd0a67f5" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>62b350f75f06965e77efaacb75546bc9412de43127c10462eee42edadd0a67f5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — SPEC V2 — the organisational operating model</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>The V2 model lands as exactly one file, <code>docs/SPEC_V2.md</code>, with no code, schema, config, CI or migration change.</li>
+<li>The document carries 18 top-level sections: §1–§15 and Appendices A–C.</li>
+<li>§15.1 carries D56–D60 with their rulings; §15.2 carries open questions 17–20 with an owner each.</li>
+<li>Markdown integrity holds: 39 tables, 451 rows, zero pipe-count mismatches.</li>
+<li>The review record holds: a deep adversarial audit returned NO with four findings, all fixed; a fresh validator returned PASS.</li>
+<li>§12 defines the T-slice set — T0–T19 plus the T19F follow-on — with a gate per slice and typed dependencies; T0–T3 plus T13 are the first three months, and T12 is the one-organisation-loop acceptance.</li>
+<li>The thesis names exactly four units — job, card, approval, run — and states invariants P1–P11 with an enforcement per principle.</li>
+<li>Every action family in §10.4 is an <code>ActionSpec</code>: one declaration → HTTP + MCP + OpenAPI + generated client.</li>
+<li>The design pack remains the public programme site and reviewed reference; the real UI is the app, and no production screen renders a fixture (D64).</li>
+<li>#24 is closed by one PR whose body carries a <code>Closes</code> line naming it, and the branch <code>issue/24-spec-v2-landing</code> is deleted.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>git show origin/main:docs/SPEC_V2.md | grep -c '^## '</code> → 18.</li>
+<li><code>git show origin/main:docs/SPEC_V2.md | grep -cE 'D5[6-9]|D60'</code> ≥ 5.</li>
+<li><code>git show origin/main:docs/SPEC_V2.md | sed -n '/^## 15\./,/^## Appendix A/p' | grep -cE '\b(17|18|19|20)\b'</code> ≥ 4.</li>
+<li>The reviewed blob <code>c5567f8</code> measured 1,538 lines (issue #24, measured 2026-11-11).</li>
+<li>The landing PR's file list recorded on #24: one file, <code>+1538 -0</code>.</li>
+<li>The landing PR's CI run, and the review verdict recorded on v1 PR #36 (archived).</li>
+</ul>
+<h2>Results</h2>
+<p>met at landing; #24 is CLOSED. The reviewed blob <code>c5567f8</code> landed on main through the fresh docs PR from <code>issue/24-spec-v2-landing</code> (HEAD <code>c3b363b4</code>, the 2026-11-26 session recorded on the issue). The PR changed one file, <code>+1538 -0</code>; the deep audit's four findings were fixed before the fresh validator returned PASS. The seed row reads <code>status: closed</code>, <code>measured_status: built</code>, tranche 0, <code>plan_status: active</code> — the document remains the live plan after the project closes. The document has since been revised by later units: it is 2,041 lines in the current tree, still 18 top-level sections, and carries D67 and D68. Those revisions are outside #24's acceptance.</p>
+<h2>Status</h2>
+<p>met — the document landed docs-only, the decisions and open questions are recorded, and #24 is closed. A later edit to §15 belongs to the unit that makes it and must re-pin <code>SPEC_V2_SHA256</code> or checks-shard reds.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan §12 and §15; #24; the seed row <code>SPEC-V2</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SPEC V2 — the organisational operating model · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

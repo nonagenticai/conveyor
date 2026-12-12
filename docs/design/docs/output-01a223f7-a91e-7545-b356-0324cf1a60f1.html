@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="1a7cd7ce4b5575ed5567592eed1e048d1b3361b2d97eab825eb71b843cc24b1e" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>1a7cd7ce4b5575ed5567592eed1e048d1b3361b2d97eab825eb71b843cc24b1e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)</h1>
+<h2>Scenarios</h2>
+<p>AC1 Given the T10 record, when <code>T10-baseline</code> runs, then the scope baseline is approved; the close gate reads the approved row.
+AC2 Given the T10 record, when <code>T10-charter</code> runs, then the charter asset exists and the charter gate is approved.
+AC3 Given the T10 record, when <code>T10-closure-outputs</code> runs, then the declared closure outputs are declared and published.
+AC4 Given the T10 record, when <code>T10-contract</code> runs, then a live board-approved delivery contract exists.
+AC5 Given the T10 record, when <code>T10-review</code> runs, then the Phase-G review cites a published standing delegation.
+AC6 Given the T10 record, when <code>T10-closure-gate</code> runs, then the closure gate was decided by an approver other than its requester.
+AC7 Given the T10 record, when <code>T10-waivers</code> runs, then no active waiver is expired or owned by its reviewer.
+AC8 Given the T10 record, when <code>T10-pi-cadence</code> runs, then the project's PI has a cadence row and a backlog-refinement row.
+AC9 Given the T10 record, when <code>T10-pi-plan</code> runs, then the project tranche's PI plan is published.
+AC10 Given the T10 record, when <code>T10-pi-objectives</code> runs, then the project tranche's PI objectives are published.
+AC11 Given the T10 record, when <code>T10-wsjf</code> runs, then every WBS deliverable of the project carries the four typed WSJF inputs.
+AC12 Given the T10 record, when <code>T10-demo-credits</code> runs, then every accepted deliverable has a demo credit carrying its evidence.
+AC13 Given the T10 record, when <code>T10-lessons</code> runs, then the tranche retro produced at least one lesson.
+AC14 Given the T10 record, when <code>T10-product</code> runs, then no open P0 product finding remains for the project.
+AC15 Given the T10 record, when <code>T10-artefact-standard</code> runs, then every mandatory standard artefact this project owns is evidenced.
+AC16 Given the T10 record, when <code>T10-rework</code> runs, then no unresolved P0/P1 rework package remains for the project.</p>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project T10 --snapshot &lt;snap&gt;/data</code></li>
+<li><code>python3 scripts/rework-content-check.py --project T10 --content docs/evidence/rework/tranche-4/rework-content-T10.json --snapshot &lt;snap&gt;/data</code></li>
+<li><code>python3 scripts/promote-record.py --check</code></li>
+</ul>
+<h2>Results</h2>
+<p>At the 2026-11-28 live audit, T10 SAFe cadence and MSP tranches carries <strong>26 open packages</strong> of the v4 standard: backlog_refinement_missing, pi_cadence_missing, std-delivery-acceptance-criteria-t10, std-delivery-definition-of-done-t10, std-delivery-definition-of-ready-t10, std-delivery-user-stories-t10, std-pmp-project-registers-t10, std-togaf-architecture-artifact-instance-01a20287-be6f-76c8-8024-2bf280f120e7, std-togaf-architecture-artifact-instance-01a20287-ef55-75a2-9520-b7cb2b48958a, std-togaf-architecture-artifact-instance-01a20288-20d5-713d-ac36-3f02673fdb32, std-togaf-architecture-artifact-instance-01a20288-525a-714d-98bc-69c7a43b3c86, std-togaf-architecture-artifact-instance-01a20288-849f-713b-890d-abd4806f8761, std-togaf-architecture-artifact-instance-01a20288-bb35-78b7-a45c-d75d52ff609a, std-togaf-architecture-artifact-instance-01a20288-ed42-7aec-b41d-800371d6d732. Each criterion above is the gate check the receipt runs; the results are read from <code>docs/evidence/rework/T10.json</code> at the rehearsal snapshot, never asserted here before that run.</p>
+<h2>Status</h2>
+<p>Rework pending. The live row is <code>closed</code> at version 13 with viability <code>rework</code>; the toml expects <code>closed</code>. The rework reopens the row, records the lifecycle set, and re-closes through the instrument under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#82 — T10 — SAFe cadence and MSP tranches</li>
+<li>#502 — benefits: a realized status needs a measured transition</li>
+<li>#831 — T4/T9/T10: the tranche-4 P0 residuals — six code findings and the two missing reviews</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a223f7-a91e-7545-b356-0324cf1a60f1.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SAFe cadence and MSP tranches · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S17 Native benchmark harness · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="917aa3c514a54ba2e4a7efdced93ba0fcbd65e687d6e1209571d80a93aa65e81" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26644-2428-76ef-bb6a-44cb7861f1ac" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>917aa3c514a54ba2e4a7efdced93ba0fcbd65e687d6e1209571d80a93aa65e81</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26644-2428-76ef-bb6a-44cb7861f1ac</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S17 Native Benchmark Harness (retrospective, 2026-11-27)</h1>
+<h2>Claim</h2>
+<p>S17 is built and its acceptance is proven by <code>acceptance/programme/S17.toml</code>: the banked parity oracle 555/555, the gold control 50/50, the empty control 0/50, the golden eval scripts 50/50, the exact McNemar vectors, RLS on the four tables, the fail-closed sandbox, the deterministic Job name, no answers to producers, no benchmark action in AGENT_TOOLS and the live compute-1 lifecycle.</p>
+<h2>Evidence</h2>
+<p>The evidence is docs/evidence/S17-CORE.md (the 2026-11-09 build and the 2026-11-22 live run), the four benchmark tables, the seed artifact and image lock, the banked fixtures, the parity/specgen/benchmark_jobs/prune tests, the sandbox_live.rs live run with its Job <code>swb-7fa599e09fc0-conveyor-live-proof</code>, and the <code>v1-s17-1</code> resolution at <code>bf2bb4c6ec8a013dbc7027a992cb7a5e90aa7d74</code>.</p>
+<h2>Verification</h2>
+<p>Verification is <code>verify-project.py --project S17</code> at a fresh snapshot: 15 checks plus the gate, 0 failures. The gate binaries are the plan's §7 commands; the live sandbox test is deployment-gated and its result is recorded rather than run in CI. The findings ledger verifies with <code>scripts/verify-findings.py</code> (200 findings, 183 resolved).</p>
+<h2>Links</h2>
+<p>The links are the slice plan, the acceptance manifest, the seven A–D artefacts and the architecture-artefact index, the delivery contract, the Phase-G review and the S17-CORE receipt. The plan is <code>docs/plans/slices/S17-benchmark-harness.md</code>; the manifest is <code>acceptance/programme/S17.toml</code>; the receipt is <code>docs/evidence/S17-CORE.md</code>.</p>
+<h2>Gap</h2>
+<p>The gap is the conveyor arm: S17 ships its columns and refuses it 409 arm_not_ready until S18 lands with its S13/S15 dependencies. The second gap is the live proof's estate dependency: a re-run needs the compute-1 grading node and the digest-pinned image, and a missing config is the fail-closed 503. Neither gap is a non-conformance; both are named risks S17-R1 and S17-R2.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Native benchmark harness · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

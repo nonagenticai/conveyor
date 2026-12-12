@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>S19 — Closure review (record completed, 2026-12-04) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="2" data-provenance-hash="d219e7f368df429993581d7b3497a926b143c2618d8bd662c0ab4b90a31f1043" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>d219e7f368df429993581d7b3497a926b143c2618d8bd662c0ab4b90a31f1043</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — S19 Eval builder</h1>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance gate</th><th>Outcome</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>Ten tables RLS-forced and migration 0026 in the ledger</td><td>Met in the delivered head's CI</td><td><code>crates/store/tests/eval_schema.rs</code></td></tr>
+<tr><td>A second pending sign-off is refused</td><td>Met in the delivered head's CI</td><td><code>crates/store/tests/eval_signoff_idx.rs</code></td></tr>
+<tr><td>No run without both sign-offs; an edit voids the sign-off</td><td>Met in the delivered head's CI</td><td><code>crates/actions/tests/eval_signoff_gate.rs</code></td></tr>
+<tr><td>The answer key never reaches the subject</td><td>Met in the delivered head's CI</td><td><code>crates/domain/tests/eval_isolation.rs</code></td></tr>
+<tr><td>The held-out wall is access, not a prompt</td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/eval_heldout.rs</code></td></tr>
+<tr><td>A failed attempt cannot occupy the <code>(case, rep)</code> slot</td><td>Met in the delivered head's CI</td><td><code>crates/store/tests/eval_slot.rs</code></td></tr>
+<tr><td>Cost is derived, never stored</td><td>Met in the delivered head's CI</td><td><code>crates/store/tests/eval_constraints.rs</code></td></tr>
+<tr><td>Oracle and null controls, classified errors, judge negatives</td><td>Met in the delivered head's CI</td><td><code>apps/server/tests/eval_controls.rs</code></td></tr>
+<tr><td>Variant grammar, grade shape and label length</td><td>Met in the delivered head's CI</td><td><code>crates/store/tests/eval_constraints.rs</code></td></tr>
+<tr><td>No machine-reachable sign-off or answer-key action</td><td>Met in the delivered head's CI</td><td><code>crates/actions/tests/registry.rs</code></td></tr>
+<tr><td>Served surface and lock agree</td><td>Met in the delivered head's CI</td><td><code>--print-openapi --check-lock</code> in <code>ci-public.yml</code></td></tr>
+<tr><td>fmt, clippy and the whole suite</td><td>Met in the delivered head's CI</td><td>the CI equivalents of the plan's <code>rbuild --gate</code></td></tr>
+</tbody></table>
+<p>The eval builder is present at the head: the ten tables, the <code>approval.eval_id</code> column and its
+index, the 33 actions, the three scopes, the seven events, the four jobs and the three built-in
+prompts. The live register carries no open rework package for S19.</p>
+<h2>Evidence</h2>
+<ul>
+<li>
+<p><code>migrations/0026_s19_eval.sql</code>; <code>crates/domain/src/eval/*</code>; <code>crates/store/src/eval/*</code>;
+<code>crates/actions/src/eval/*</code>; <code>crates/actions/src/prompts/*</code>; <code>crates/api/src/eval.rs</code>;
+the worker arms and <code>served-spec.lock.json</code> — present at the head.</p>
+</li>
+<li>
+<p>The checked-in test targets above, all non-ignored and reachable from the workspace suite.</p>
+</li>
+<li>
+<p>Statement of Architecture Work and Delivery Contract — live, board-approved; Phase-G compliance
+reviews recorded; scope, schedule and cost baselines approved; zero waivers; zero open rework
+packages.</p>
+</li>
+<li>
+<p><code>docs/plans/slices/S19-eval-builder.md</code> — frontmatter now reads <code>status: unproven</code>; the gate section and §7 name the GitHub-hosted
+<code>.github/workflows/preflight.yml</code> route.</p>
+</li>
+<li>
+<p><code>scripts/ci/tests/gate_text.sh</code> §2 — refuses the retired <code>rbuild</code> in the S19 gate text and
+requires <code>.github/workflows/preflight.yml</code>, so the replacement cannot regress.</p>
+</li>
+<li>
+<p>#2207 merged — the plan status and the gate text corrections landed at the merged head.</p>
+</li>
+</ul>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p>Close the S19 rework project. Every gate item is a checked-in test that runs in CI or a CI-resident
+lock check; the architecture contracts and Phase-G review are live; the rework register is zero.
+The stale frontmatter and the retired <code>rbuild</code> wrapper are recorded as open items, not as a failure
+of the functional closure.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-04.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval builder · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="fa362e290cb1ba3c2a59bd66d59cc38ba267287f504ed76ca3d98fcaf048bc50" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>fa362e290cb1ba3c2a59bd66d59cc38ba267287f504ed76ca3d98fcaf048bc50</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)</h1>
+<h2>Personas</h2>
+<p>The process owner who holds the SOP and signs the procedure; the procedure author whose drafting job writes the draft; the reviewer who decides under the tenant <code>approval_policy</code> row or a published P0-owned <code>category='decision'</code> delegation; the job author who binds a published procedure to a run; and the programme operator who must show that a real SOP, an OWL file and a BPMN diagram each travelled the whole path. The live closure review <code>01a21a17-6427-71c1-af30-f74e08021058</code> (2026-11-23) is written for the same readers.</p>
+<h2>Stories</h2>
+<ul>
+<li>As a process owner, I want <code>procedures.ingest_sop</code> to store my source as a <code>governed_asset</code> of kind <code>sop_source</code> and produce a draft SOP judge and a draft executable process, so that the original document remains the auditable source of record.</li>
+<li>As a knowledge engineer, I want an OWL file imported as a strata knowledge pack bound by <code>knowledge_pack_ref</code>, so that the ontology informs procedures without a runtime RDF store standing beside them.</li>
+<li>As a process author, I want BPMN, Visio and draw.io diagrams converted into PDDL procedure drafts, so that the diagram I already maintain becomes executable steps instead of a second document to keep in step.</li>
+<li>As a reviewer, I want <code>procedures.review_source</code> to resolve its decider from the tenant <code>approval_policy</code> row or a published P0-owned <code>category='decision'</code> delegation and to record the decision on the source's <code>meta.review</code>, so that the review is attributable and not the drafting session's own word.</li>
+<li>As the drafting job, I want <code>procedures.publish</code> to refuse me my own procedure, so that a human gate stands between draft and publication.</li>
+<li>As a batch operator, I want <code>procedures.ingest_batch</code> to accept 1..=200 sources with each on its own savepoint and land unpublished drafts with per-item results, so that one bad file neither sinks the batch nor publishes anything.</li>
+<li>As a job author, I want a job bound to a published procedure to run the PDDL steps, so that an unreviewed source never binds to a run.</li>
+<li>As the programme operator, I want a re-ingest to create the next draft version while the published row keeps its source and pack, so that revision never rewrites what was published.</li>
+</ul>
+<h2>Scenarios</h2>
+<p>S1 a real SOP ingests end to end (<code>a_pdf_sop_becomes_a_pddl_procedure_draft</code>); S2 an OWL file ingests as a knowledge pack (<code>an_owl_file_becomes_a_knowledge_pack</code>); S3 a BPMN diagram becomes a procedure draft (<code>a_bpmn_diagram_becomes_a_procedure_draft</code>); S4 the draft publishes behind a human approval (<code>a_human_approval_publishes_the_procedure</code>) and the drafting job cannot publish its own (<code>the_drafting_job_cannot_publish_its_own_procedure</code>); S5 a re-ingest creates a new draft version (<code>a_reingest_creates_a_new_draft_version</code>) and the published row keeps its source and pack (<code>the_published_procedure_keeps_its_source_and_pack</code>); S6 a bound job runs the PDDL steps (<code>a_bound_job_runs_the_pddl_steps</code>) and an unreviewed source cannot bind (<code>an_unreviewed_source_cannot_bind</code>); S7 the reviewer resolves from the policy or the delegation and the decision lands on <code>meta.review</code>; S8 a batch of 1..=200 sources lands unpublished drafts with <code>published: 0</code>. The gate is the SPEC_V2 §12 T16 row.</p>
+<h2>Verify</h2>
+<p><code>cargo test -p conveyor-actions --test sop_ingestion</code> — <code>crates/actions/tests/sop_ingestion.rs</code>, suite 20/20 at lane commit <code>05450e279</code> (2026-11-28), covering S7 and S8 and the review-decider rules of SPEC §5.4/§5.6; the nine gate tests named in S1–S6, 25 passed and 0 skipped at lane head <code>46fc49e2</code>, per the closure review <code>01a21a17-6427-71c1-af30-f74e08021058</code>; and the action surface itself — <code>procedures.ingest_sop</code>, <code>procedures.ingest_process</code>, <code>procedures.ingest_rdf</code>, <code>procedures.validate</code>, <code>procedures.review_source</code>, <code>procedures.publish</code>, <code>processes.publish</code>. Delivery issues #85 and #448.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#85 — T16 — SOP, RDF/OWL and process-document ingestion</li>
+<li>#448 — T16 — the Procedures destination live over the intake and its gates</li>
+<li>#1101 — skills: ArchiMate, UML and BPMN modelling artefacts</li>
+<li>#1103 — architecture: seed the Phase B UML use-case and BPMN process-flow types</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22400-11ad-75f4-84ca-2fdf6ea261cf.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of T16 — SOP, RDF/OWL and process-document ingestion; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

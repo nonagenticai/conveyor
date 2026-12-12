@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — SPEC V2 — the organisational operating model · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="588458e1f2f55c8a9d37f437d49963ac3d5dd56f9c27f0c9327e2bff4f9529fc" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>588458e1f2f55c8a9d37f437d49963ac3d5dd56f9c27f0c9327e2bff4f9529fc</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — SPEC V2 — the organisational operating model</h1>
+<h2>Independent</h2>
+<p>The unit is file-disjoint: one file, <code>docs/SPEC_V2.md</code>, docs-only. It changes no crate, schema, config, CI workflow or migration, and it implements no V2 slice or V2 decision — those are separate issues. The seed row carries <code>depends_on: []</code>.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed — the V2 organisational model adopted, with its decisions and open questions recorded. How the document was reviewed (one adversarial audit, four findings fixed, a fresh validator) and the order that produced it were settled at delivery.</p>
+<h2>Valuable</h2>
+<p>The programme had a delivery queue but no V2 model: jobs, the decision ladder, the tool platform and the T-slice sequence were undefined. The document is the contract the slices cite — it names the four units (job, card, approval, run), the invariants P1–P11 with an enforcement each, the action families, and the gate for every T-slice.</p>
+<h2>Estimable</h2>
+<p>Baseline named with blob shas: <code>SPEC.md</code> blob <code>78a3322</code>, <code>00-INDEX.md</code> blob <code>7bcc0a1</code>, <code>SPEC_V2.md</code> blob <code>c5567f8</code> — 1,538 lines, 18 sections — measured 2026-11-11. The issue's P1–P3 scenarios and their <code>Verify:</code> commands are the measured target.</p>
+<h2>Small</h2>
+<p>One document, 1,538 lines, in one file: one issue (#24), one branch <code>issue/24-spec-v2-landing</code>, one PR. The work the document defines is deliberately out of scope and is carried by the T-slices, each with its own issue, branch and PR.</p>
+<h2>Testable</h2>
+<p>Each part carries a Given/When/Then with a <code>Verify:</code> command: the file list (<code>+1538 -0</code>), the section count (18), the §15.1 decision grep (D56–D60), the §15.2 question grep (17–20), and the <code>Closes</code> line. Markdown integrity is counted (39 tables, 451 rows, zero pipe-count mismatches), and the review is a recorded verdict, not an opinion.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>blocked-by: none — the seed row has <code>depends_on: []</code>.</li>
+<li>related: #18 — both touch the docs body; #18 reconciles the V1 contradictions, this lands V2. #8 — the deployment gate; V2 does not change the V1 delivery queue.</li>
+<li>blocks: nothing at the seed level; the T-slice set in §12 takes the document as its plan of record, and each slice is a separate issue.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>The issue's dependency table; <code>docs/SPEC_V2.md</code> §12; the seed row <code>SPEC-V2</code>.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed from the project record on 2026-11-28 for standard v4.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SPEC V2 — the organisational operating model · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement of Architecture Work — S06c MCP Tasks (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="bc84bbe3cdccdc3e2ee4dadf92df538f5b72c35ff326d12dce6807832cfd33c3" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bc84bbe3cdccdc3e2ee4dadf92df538f5b72c35ff326d12dce6807832cfd33c3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Statement of Architecture Work — S06c MCP Tasks (retrospective, 2026-11-28)</h1>
+<h2>Assignment</h2>
+<p>Deliver the architectural record for durable agent tasks: a client that declares the MCP task extension drives a long-running project — starting it, polling it, answering the approval it waits on and reading a terminal result — without a second store and without a service between the client and the conveyor. The assignment is retrospective: the product shipped on 2026-11-09 and this statement records the architecture it was built to.</p>
+<h2>Scope</h2>
+<p>In scope: the Phase A–D artefact set, the task-to-run identity, the project-scoped <code>inputRequests</code> listing, the answer path through <code>approvals.decide</code>, and the two indexes migration 0023 adds. Out of scope: the agent's own task support against external MCP servers, decommissioning <code>mcp_server</code>, SSE or push delivery, a progress percentage, and any new table.</p>
+<h2>Responsibilities</h2>
+<p>The programme architect authors the set under the standing delegation; the Architecture Board reviews it; the SRO is accountable for the agent interface; the MCP client author is the consumer whose conformance the contract is written against. The retrospective author is not the accepting role, so the separation of duties holds even though one session wrote the product record and this set.</p>
+<h2>Acceptance criteria</h2>
+<p>The manifest's checks, each with its own target: exactly one task-capable action read from the compiled registry; the project-scoped <code>inputRequests</code>; the answer written as <code>approvals.decide</code>; a terminal result that never says <code>failed</code> on the wire; one <code>-32602</code> for every ownership failure; and the parity suite proving the task surface and the HTTP action agree.</p>
+<h2>Contract</h2>
+<p>The delivery contract records the commitments this statement is accepted against: The delivery commits to the five requirements the Requirements Catalog states, each with its owning check in <code>acceptance/programme/S06c.toml</code>, and to the boundary the Statement of Architecture Work draws: no new table, no new service, no push channel and no progress percentage. The retrospective nature of the contract is declared rather than concealed. The review cites the published delegation, and the contract is live in the record before the close gate reads it.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>MCP tasks — a long-running project asks for input · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

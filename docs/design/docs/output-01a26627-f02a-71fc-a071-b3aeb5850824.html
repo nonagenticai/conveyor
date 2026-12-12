@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Compliance Review — Kata · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="compliance-review" data-provenance-version="1" data-provenance-hash="142937a986981386140c7a48e1746d12f8a7f1bbaf7f77d5e6dcc13392c648cd" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26628-0a0c-7fa8-b781-bfcb136d62c1" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>compliance-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>142937a986981386140c7a48e1746d12f8a7f1bbaf7f77d5e6dcc13392c648cd</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26628-0a0c-7fa8-b781-bfcb136d62c1</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Compliance Review — Kata</h1>
+<h2>Relationship</h2>
+<p>Exactly one of irrelevant, consistent, compliant, conformant, fully conformant or non-conformant.</p>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "contract_id": "01a22b67-286d-7550-b8bf-3c4d65666aaf",
+      "created_at": "2026-11-30T07:43:55.453202+00:00",
+      "evidence": {
+        "closure_review": "docs/plans/T5/closure-review.md",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T5.toml",
+        "merges": "7e617673 (PR #636), f8c82c68 (PR #654)",
+        "migrations": "migrations/0066_kata.sql, migrations/0067_kata_gate.sql",
+        "sha": "3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753",
+        "suite": "crates/actions/tests/kata_{open,measure,revert,adopt,gets,union,benchmark}.rs"
+      },
+      "findings": [
+        {
+          "code": "PG-1",
+          "note": "The delivered kata gate is evidenced by the five test suites and migrations 0066/0067; the closure review reproduces the outcome-vs-acceptance table."
+        },
+        {
+          "code": "PG-2",
+          "note": "The manifest pinned active against a closed row; corrected to closed before preflight, with the before/after recorded in the tranche's pin evidence."
+        },
+        {
+          "code": "PG-3",
+          "note": "Three P1 code findings (instrument digest, kata tenant, schema-drift instrument) were open; the instrument digest is delivered at `8588c1edf` (#962, PR #978), and the kata tenant and schema-drift instrument remain open, carried by #975 and #976 respectively; they are named open in the closure review and red the receipt until they land. Remedy: #975 (the kata tenant and adoption) and #976 (the contract-test instrument); owner: the two remaining T5 code units; reassessment: the tranche-10 exit."
+        }
+      ],
+      "id": "01a22b69-1223-749e-80d1-cf16176f2cb6",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
+      "reviewed_at": "2026-11-30T07:43:55.453202+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-30T07:43:55.453202+00:00",
+      "version": 1
+    }
+  ],
+  "source": "architecture.json#/compliance_reviews"
+}
+</code></pre>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "contract_id": "01a22b67-286d-7550-b8bf-3c4d65666aaf",
+      "created_at": "2026-11-30T07:43:55.453202+00:00",
+      "evidence": {
+        "closure_review": "docs/plans/T5/closure-review.md",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T5.toml",
+        "merges": "7e617673 (PR #636), f8c82c68 (PR #654)",
+        "migrations": "migrations/0066_kata.sql, migrations/0067_kata_gate.sql",
+        "sha": "3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753",
+        "suite": "crates/actions/tests/kata_{open,measure,revert,adopt,gets,union,benchmark}.rs"
+      },
+      "findings": [
+        {
+          "code": "PG-1",
+          "note": "The delivered kata gate is evidenced by the five test suites and migrations 0066/0067; the closure review reproduces the outcome-vs-acceptance table."
+        },
+        {
+          "code": "PG-2",
+          "note": "The manifest pinned active against a closed row; corrected to closed before preflight, with the before/after recorded in the tranche's pin evidence."
+        },
+        {
+          "code": "PG-3",
+          "note": "Three P1 code findings (instrument digest, kata tenant, schema-drift instrument) were open; the instrument digest is delivered at `8588c1edf` (#962, PR #978), and the kata tenant and schema-drift instrument remain open, carried by #975 and #976 respectively; they are named open in the closure review and red the receipt until they land. Remedy: #975 (the kata tenant and adoption) and #976 (the contract-test instrument); owner: the two remaining T5 code units; reassessment: the tranche-10 exit."
+        }
+      ],
+      "id": "01a22b69-1223-749e-80d1-cf16176f2cb6",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
+      "reviewed_at": "2026-11-30T07:43:55.453202+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-30T07:43:55.453202+00:00",
+      "version": 1
+    }
+  ],
+  "source": "architecture.json#/compliance_reviews"
+}
+</code></pre>
+<h2>Findings</h2>
+<p>The evidence for each finding, against the contract.</p>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "contract_id": "01a22b67-286d-7550-b8bf-3c4d65666aaf",
+      "created_at": "2026-11-30T07:43:55.453202+00:00",
+      "evidence": {
+        "closure_review": "docs/plans/T5/closure-review.md",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T5.toml",
+        "merges": "7e617673 (PR #636), f8c82c68 (PR #654)",
+        "migrations": "migrations/0066_kata.sql, migrations/0067_kata_gate.sql",
+        "sha": "3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753",
+        "suite": "crates/actions/tests/kata_{open,measure,revert,adopt,gets,union,benchmark}.rs"
+      },
+      "findings": [
+        {
+          "code": "PG-1",
+          "note": "The delivered kata gate is evidenced by the five test suites and migrations 0066/0067; the closure review reproduces the outcome-vs-acceptance table."
+        },
+        {
+          "code": "PG-2",
+          "note": "The manifest pinned active against a closed row; corrected to closed before preflight, with the before/after recorded in the tranche's pin evidence."
+        },
+        {
+          "code": "PG-3",
+          "note": "Three P1 code findings (instrument digest, kata tenant, schema-drift instrument) were open; the instrument digest is delivered at `8588c1edf` (#962, PR #978), and the kata tenant and schema-drift instrument remain open, carried by #975 and #976 respectively; they are named open in the closure review and red the receipt until they land. Remedy: #975 (the kata tenant and adoption) and #976 (the contract-test instrument); owner: the two remaining T5 code units; reassessment: the tranche-10 exit."
+        }
+      ],
+      "id": "01a22b69-1223-749e-80d1-cf16176f2cb6",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
+      "reviewed_at": "2026-11-30T07:43:55.453202+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-30T07:43:55.453202+00:00",
+      "version": 1
+    }
+  ],
+  "source": "architecture.json#/compliance_reviews"
+}
+</code></pre>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "contract_id": "01a22b67-286d-7550-b8bf-3c4d65666aaf",
+      "created_at": "2026-11-30T07:43:55.453202+00:00",
+      "evidence": {
+        "closure_review": "docs/plans/T5/closure-review.md",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T5.toml",
+        "merges": "7e617673 (PR #636), f8c82c68 (PR #654)",
+        "migrations": "migrations/0066_kata.sql, migrations/0067_kata_gate.sql",
+        "sha": "3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753",
+        "suite": "crates/actions/tests/kata_{open,measure,revert,adopt,gets,union,benchmark}.rs"
+      },
+      "findings": [
+        {
+          "code": "PG-1",
+          "note": "The delivered kata gate is evidenced by the five test suites and migrations 0066/0067; the closure review reproduces the outcome-vs-acceptance table."
+        },
+        {
+          "code": "PG-2",
+          "note": "The manifest pinned active against a closed row; corrected to closed before preflight, with the before/after recorded in the tranche's pin evidence."
+        },
+        {
+          "code": "PG-3",
+          "note": "Three P1 code findings (instrument digest, kata tenant, schema-drift instrument) were open; the instrument digest is delivered at `8588c1edf` (#962, PR #978), and the kata tenant and schema-drift instrument remain open, carried by #975 and #976 respectively; they are named open in the closure review and red the receipt until they land. Remedy: #975 (the kata tenant and adoption) and #976 (the contract-test instrument); owner: the two remaining T5 code units; reassessment: the tranche-10 exit."
+        }
+      ],
+      "id": "01a22b69-1223-749e-80d1-cf16176f2cb6",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
+      "reviewed_at": "2026-11-30T07:43:55.453202+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-30T07:43:55.453202+00:00",
+      "version": 1
+    }
+  ],
+  "source": "architecture.json#/compliance_reviews"
+}
+</code></pre>
+<h2>Waivers</h2>
+<p>Each accepted deviation with its owner, reason, cost, risk and reassessment date.</p>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "kind": "waiver_status",
+      "title": "None recorded \u2014 0 waivers for this project",
+      "waivers": 0
+    }
+  ],
+  "source": "computed:waiver_status"
+}
+</code></pre>
+<h2>Decision</h2>
+<p>The outcome and the conditions that attach to it.</p>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "conditions": "none recorded",
+      "decision": "compliant",
+      "findings": [
+        {
+          "code": "PG-1",
+          "note": "The delivered kata gate is evidenced by the five test suites and migrations 0066/0067; the closure review reproduces the outcome-vs-acceptance table."
+        },
+        {
+          "code": "PG-2",
+          "note": "The manifest pinned active against a closed row; corrected to closed before preflight, with the before/after recorded in the tranche's pin evidence."
+        },
+        {
+          "code": "PG-3",
+          "note": "Three P1 code findings (instrument digest, kata tenant, schema-drift instrument) were open; the instrument digest is delivered at `8588c1edf` (#962, PR #978), and the kata tenant and schema-drift instrument remain open, carried by #975 and #976 respectively; they are named open in the closure review and red the receipt until they land. Remedy: #975 (the kata tenant and adoption) and #976 (the contract-test instrument); owner: the two remaining T5 code units; reassessment: the tranche-10 exit."
+        }
+      ],
+      "id": "01a22b69-1223-749e-80d1-cf16176f2cb6",
+      "kind": "governing_review",
+      "level": "compliant",
+      "phase_h_outcome": null,
+      "reviewed_at": "2026-11-30T07:43:55.453202+00:00",
+      "reviewed_by_name": "conveyor-approver",
+      "title": "governing review 01a22b69-1223-749e-80d1-cf16176f2cb6: compliant governs; phase-H outcome not recorded (a phase-G decision is its level)"
+    }
+  ],
+  "source": "computed:governing_review"
+}
+</code></pre>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "contract_id": "01a22b67-286d-7550-b8bf-3c4d65666aaf",
+      "created_at": "2026-11-30T07:43:55.453202+00:00",
+      "evidence": {
+        "closure_review": "docs/plans/T5/closure-review.md",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T5.toml",
+        "merges": "7e617673 (PR #636), f8c82c68 (PR #654)",
+        "migrations": "migrations/0066_kata.sql, migrations/0067_kata_gate.sql",
+        "sha": "3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753",
+        "suite": "crates/actions/tests/kata_{open,measure,revert,adopt,gets,union,benchmark}.rs"
+      },
+      "findings": [
+        {
+          "code": "PG-1",
+          "note": "The delivered kata gate is evidenced by the five test suites and migrations 0066/0067; the closure review reproduces the outcome-vs-acceptance table."
+        },
+        {
+          "code": "PG-2",
+          "note": "The manifest pinned active against a closed row; corrected to closed before preflight, with the before/after recorded in the tranche's pin evidence."
+        },
+        {
+          "code": "PG-3",
+          "note": "Three P1 code findings (instrument digest, kata tenant, schema-drift instrument) were open; the instrument digest is delivered at `8588c1edf` (#962, PR #978), and the kata tenant and schema-drift instrument remain open, carried by #975 and #976 respectively; they are named open in the closure review and red the receipt until they land. Remedy: #975 (the kata tenant and adoption) and #976 (the contract-test instrument); owner: the two remaining T5 code units; reassessment: the tranche-10 exit."
+        }
+      ],
+      "id": "01a22b69-1223-749e-80d1-cf16176f2cb6",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
+      "reviewed_at": "2026-11-30T07:43:55.453202+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-30T07:43:55.453202+00:00",
+      "version": 1
+    }
+  ],
+  "source": "architecture.json#/compliance_reviews"
+}
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

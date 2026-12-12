@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — T6 Development project (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="2" data-provenance-hash="325c9a676876d5660a217eaa81640f0c9f96c70322d2cf3add4212dad6e1f912" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>325c9a676876d5660a217eaa81640f0c9f96c70322d2cf3add4212dad6e1f912</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — T6 Development project (retrospective, 2026-11-28)</h1>
+<h2>Acceptance criteria</h2>
+<p>All six criteria are evidenced at their merge heads: AC1–AC5 by the named tests, AC4 additionally by the 2026-11-27 live rollback, and AC6 by the coverage check at <code>7d5ef094</code>. A criterion without a named test is not done, whatever the prose says.</p>
+<h2>Evidence at completion</h2>
+<p>The evidence is <code>crates/actions/tests/development_project.rs</code>, migration <code>0068_development_project.sql</code>, the merges <code>00094194130b2e652a2c62fe1f0c11ccfa3e3fdb</code> (PR #658) and <code>a8c22f8e3401d66f2e2f00d579ee00d73b7775b3</code> (PR #672), and <code>docs/evidence/2026-11-27-rollback-migration-boundary.md</code>.</p>
+<h2>Repo gate</h2>
+<p>The compile and lint verdict is the repository's GitHub-hosted preflight; the targeted suite runs through the sanctioned route. No local cargo build is a gate, and the closure does not claim one.</p>
+<h2>Merge and closure</h2>
+<p>The delivery merged and the project closes in tranche 11 through its closure gate: the closure review is published with its four sections, the manifest states <code>closed</code>, and the receipt is green at the pinned snapshot. The applier gap is recorded as other scope.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#80 — T6 — Development project</li>
+<li>#963 — programme: tranche 11 — S14, T6, T8 packs, readiness and the two closures</li>
+<li>#1333 — record: T19F — the 3 open rework packages as one project work package</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22ba4-f0c7-76d6-b193-76ca1aa20de7.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Development project · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

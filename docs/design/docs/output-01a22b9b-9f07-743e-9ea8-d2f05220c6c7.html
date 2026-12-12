@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — S14 Cutover (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="2bbcc9e492f2d6240ad68c8f9afbb43e9662a297367ac6c17064a257cbdd1ea7" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>2bbcc9e492f2d6240ad68c8f9afbb43e9662a297367ac6c17064a257cbdd1ea7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Design — S14 Cutover (retrospective, 2026-11-28)</h1>
+<h2>Context and boundary</h2>
+<p>S14 is the cutover of the programme's own service from the legacy chain to conveyor. Inside: the deployment shape, the seed, the agent registration, the parity proof, the decommission and the rollback runbook. Outside: any data migration, the agent's own code, the licences and billing services, and the n8n flows themselves (retired at S13).</p>
+<h2>Aggregates, tables and actions</h2>
+<p>The cutover adds no table and no action. It reads the existing aggregates — project, run, approval, document — and its only writes are the seed and the ordinary programme acts. The andon pair (<code>andon.engage</code>, <code>andon.release</code>) and <code>runs.create</code>'s 409 are S06's, exercised here as the live proof.</p>
+<h2>Decisions</h2>
+<p>D7 (no data migration), D8 (freeze and one writer), D13 (one Keycloak realm with two clients), D16 (new host; the old one serves until decommission). The point of no return is <code>dropdb</code>, not the switch: scaling and re-pointing are reversible, dropping is not.</p>
+<h2>Acceptance</h2>
+<p>The acceptance is the native harness plus the parity map: <code>scripts/acceptance.py</code> runs the contexts and probes; <code>scripts/check-parity.py --require-native</code> refuses a used id with no disposition. The <code>/health</code> 200 and the andon pair are the live proofs; the object-absence reads are the decommission proof.</p>
+<h2>Architecture artefacts</h2>
+<p>The seven A–D artefacts record the seats, the decisions, the requirements, the concept, the two capabilities, the data rows and the standards. They are published as documents and bound to this project; the design's links are the artefact chain, not an appendix.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — S00 usage inventory · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="e6bfa3db6681133b53ca9db458e9f7a7e8ada0f7520ced64a618f1c595b45cd5" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e6bfa3db6681133b53ca9db458e9f7a7e8ada0f7520ced64a618f1c595b45cd5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — S00</h1>
+<h2>Independent</h2>
+<p>S00 produces the parity baseline and nothing else; its only dependency is the source systems'
+evidence. Its plan (<code>docs/plans/slices/S00-usage-inventory.md</code>) adds no table, action, event or
+module (<code>adds_tables: []</code>, <code>adds_actions: []</code>, <code>adds_events: []</code>, <code>adds_modules: []</code>).</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed — a signed <code>parity/parity.yaml</code> every later slice consumes. The measurement
+sampling and the file's exact rows are settled at delivery.</p>
+<h2>Valuable</h2>
+<p>It drops zero-usage surface rather than porting it (D2/R5) and gives every later slice one id source;
+S14's 100 %-of-used gate reads it.</p>
+<h2>Estimable</h2>
+<p>Baseline <code>docs/plans/slices/S00-usage-inventory.md</code> with its four spec sections (§4, §8 S0, §9,
+§11 R5); the measured starting state is recorded in §2 of the plan (25 files, no <code>Cargo.toml</code>, no
+<code>parity/</code>).</p>
+<h2>Small</h2>
+<p>One slice, one signed artefact and its supporting files; no schema, action or module.</p>
+<h2>Testable</h2>
+<p>The manifest <code>acceptance/programme/S00.toml</code> (14 checks) and the receipt
+<code>docs/evidence/rework/S00.json</code> are the test.</p>
+<h2>Dependencies</h2>
+<p>None in the plan (<code>depends_on: []</code>); every later slice depends on this one.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

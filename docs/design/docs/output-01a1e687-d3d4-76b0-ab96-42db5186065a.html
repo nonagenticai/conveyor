@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S14 Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="80e400ceadd57052065e728ef8db13ce0dbf95e6a12ecb839c1788d892c07316" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>80e400ceadd57052065e728ef8db13ce0dbf95e6a12ecb839c1788d892c07316</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S14 Cutover</h1>
+<h2>Claim</h2>
+<p>S14 executed the cutover: one native service serves the agent platform's conveyor path, the legacy fr, requirements and Planka surfaces are absent by object, and a rollback runbook exists with its rehearsal record. The project is <code>partial</code> because issue #29 — the plan rewrite — remains open.</p>
+<h2>Evidence</h2>
+<ul>
+<li><code>docs/plans/slices/S14-cutover.md</code> — the plan, its §7 gate and the §9.9 decommission order.</li>
+<li><code>acceptance/native.toml</code>, <code>scripts/acceptance.py</code>, <code>.github/workflows/acceptance.yml</code> — the native harness shipped by #8 (PR #483).</li>
+<li><code>parity/native.tsv</code>, <code>scripts/check-parity.py</code> — the parity map and its gate.</li>
+<li>GitOps #5333 — the decommission merge; the n8n namespace and database measured absent on 2026-11-19.</li>
+</ul>
+<h2>Verification</h2>
+<p>Run <code>python3 scripts/acceptance.py --self-test</code> for the hermetic harness, then <code>python3 scripts/check-parity.py --require-native</code> at a checked-out main. The live harness needs <code>BASE</code>, <code>TOK</code>, <code>CARD</code> and the k3s kubeconfig exported; the plan's §7 lists every probe. The R0–R7 receipts do not exist and are not claimed.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/slices/S14-cutover.md</code></li>
+<li>Artefact index: the published <code>architecture-artifact</code> document for S14.</li>
+<li>Units: #8 (closed), #29 (open).</li>
+</ul>
+<h2>Gap</h2>
+<p>The R0–R7 receipts and the P6 release receipt were never committed and the systems they rehearsed are decommissioned; the plan records them as requirements, not receipts. The closure set is outstanding because #29 is open, so the project stays active and no closure review is claimed.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

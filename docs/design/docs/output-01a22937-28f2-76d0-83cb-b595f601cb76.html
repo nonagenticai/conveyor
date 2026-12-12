@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Data Entity/Data Component Catalog — S13 Process Engine (Phase C) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="20d0b2a07ae0fb040f4cbef5d67cc787bd754b5e3639c37a6d23738dedd51621" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>20d0b2a07ae0fb040f4cbef5d67cc787bd754b5e3639c37a6d23738dedd51621</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Data Entity/Data Component Catalog — S13 Process Engine (Phase C)</h1>
+<h2>Metadata</h2>
+<p>Type catalog; phase C; plateau hld; version 1; status draft; owner the programme architect (conveyor-e2e); reviewer the Architecture Board; review date 2026-11-28; project S13; tranche 8; retrospective under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The entities are the rows the executor, the judge, the relay and the published catalogue write or read, plus the one non-database component on the delivery path.</p>
+<h2>Entries</h2>
+<p>Ten data entities and components: process, process_step, the SOP, the process map, run, run_step, event, capability_agent, the renamed inference caller kind and the care-bus stream. Each names its writer and the rule or index that makes it safe. The run and run_step rows carry the liveness indexes and the judge record; the event row is the relay's source; the care-bus is listed because it is on the delivery path but is explicitly not the system of record.</p>
+<h2>Links</h2>
+<p>Depends on the Technology Standards Catalog for the storage, migration, stream and idempotency standards. The source is <code>crates/store/src/run.rs</code> for the live-run indexes, <code>crates/store/src/process_seed.rs</code> for the catalogue writes, <code>crates/actions</code> for the step and judge writers, and the plan's §5.1 and §5.3 for the schema and run-tree columns.</p>
+<h2>Document</h2>
+<p>The catalog is published as an architecture-artifact-instance by the rework factory. It gives the Phase C view of the process engine: the rows an audit would read after a run, the writer of each, and the one component whose loss must be recoverable from Postgres. The absence of a workflows catalogue row is the data-side statement of <code>v1-s13-1</code>; the table family has no shipped source for that limb.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

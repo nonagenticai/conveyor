@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Requirements Catalog — S06c MCP Tasks (Phase A) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="e08a9b251cfa2227c78d2b2892c9e1498e1d25e65e63f43db3b0f619106c45c4" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e08a9b251cfa2227c78d2b2892c9e1498e1d25e65e63f43db3b0f619106c45c4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Requirements Catalog — S06c MCP Tasks (Phase A)</h1>
+<h2>Metadata</h2>
+<p>Type catalog; phase A; plateau psa; version 1; status draft; owner the programme architect (conveyor-e2e); reviewer the Architecture Board; review date 2026-11-28; project S06c; tranche 7; retrospective under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. This artefact is authored by the retrospective rework and does not attest contemporaneous intent.</p>
+<h2>Entries</h2>
+<p>Five requirements. R1 exactly one task-capable action, <code>projects.execute</code>, read from the compiled registry. R2 <code>tasks/get</code> returns the pending approvals as <code>inputRequests</code> for the project, not for the run. R3 <code>tasks/update</code> answers an approval through <code>approvals.decide</code>. R4 a terminal run returns a terminal result with <code>isError</code> for failure, never a <code>failed</code> state on the wire. R5 every ownership failure returns the same <code>-32602</code>, so the endpoint is not an oracle.</p>
+<h2>Links</h2>
+<p>Derives from the Driver/Goal/Objective Catalog; realized by the Solution Concept Diagram; sourced from <code>docs/plans/slices/S06c-mcp-tasks.md</code> §7, which names the exact test target behind each requirement. R1's check reads the compiled registry rather than a flag on a serialised action list, because that list carries no flags — a filter for one would match nothing and exit 0.</p>
+<h2>Document</h2>
+<p>Each requirement carries one owning check in <code>acceptance/programme/S06c.toml</code>. R2's project-scoped listing is the subtle one: filtering <code>inputRequests</code> by run id hides every card-level gate, which is most of them, and the surface would look correct while answering nothing.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>MCP tasks — a long-running project asks for input · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

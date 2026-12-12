@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="ddc4ec91a029a128a62fe6d88ce16e972e79daf1c46d5509cc13a61caa73ee7c" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26642-c4f5-72dc-aa8a-790b132cc23c" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ddc4ec91a029a128a62fe6d88ce16e972e79daf1c46d5509cc13a61caa73ee7c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26642-c4f5-72dc-aa8a-790b132cc23c</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S09 Documents and integrations (retrospective, 2026-11-24)</h1>
+<h2>Claim</h2>
+<p>S09 is the delivery track's document, repository, secret and read-only display boundary: four tables, 26 of 27 actions, nine events, MinIO bytes behind one authorized stream and write-only secrets. The record claims it built, but at the 2026-11-24 snapshot the project is closed with no baseline, charter, delivery contract or Phase-G review in the record and no run of the gate properties; this rework reconstructs the lifecycle set, publishes the project brief and this evidence page, and re-closes the project retrospectively at level consistent.</p>
+<h2>Evidence</h2>
+<ul>
+<li><strong>Project row:</strong> 01a1d039-0d2d-71f1-a403-c9abe52c1888, key S09, status closed, version 10, created 2026-11-12T14:46:02Z, updated 2026-11-24T07:41:22Z; meta adm_phase G, plateau delivery, track v1, tranche 4, viability rework, measured_status built, plan_status planned, depends_on S03 and S04, expected_outputs project-brief and evidence, closure_outputs empty.</li>
+<li><strong>Linked issues:</strong> 156, 168, 183, 195, 231, 245, 571, 577 and 579, all recorded closed in the snapshot.</li>
+<li><strong>Tranche:</strong> tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) authorised 2026-11-24T17:04:34Z by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb.</li>
+<li><strong>Publication:</strong> the project's only contemporaneous document is the evidence page 01a1e687-7682-753d-b60e-1f00243b13a3, published 2026-11-16T22:43:22Z.</li>
+<li><strong>Plan content:</strong> migrations/0013_documents.sql for the four tables; the integrations module; 27 declared actions of which 26 are registered; nine event types; the seven gate properties a to g in section 7.</li>
+<li><strong>Pre-rework audit:</strong> docs/evidence/rework/S09.json records verdict red with failures for the baseline, charter, delivery contract, Phase-G review and closure outputs.</li>
+</ul>
+<h2>Verification</h2>
+<p>An independent reader can repeat the record checks through acceptance/programme/S09.toml and the plan section 7 gate: bring up Postgres and an ephemeral MinIO container, apply migration 0013 twice through the server binary, run the named test targets documents_roundtrip, documents_limits, documents_ingest, secrets_never_revealed, externals_declared, reports_match_sql, repositories_crud and s07_requests, and check the served-spec lock with --check-lock. The deployed MinIO leg needs the operator's endpoint, credentials and bucket policy; the live strata_ingest call needs a reachable target and a sealed per-tenant token. The compile and test verdict comes from the repository's GitHub-hosted preflight. This rework's write is checked by scripts/rework-content-check.py before scripts/rework-project.py runs it.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan: docs/plans/slices/S09-documents-integrations.md</li>
+<li>Acceptance instrument: acceptance/programme/S09.toml</li>
+<li>Project: 01a1d039-0d2d-71f1-a403-c9abe52c1888</li>
+<li>Tranche 4: 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce; authorising review: 01a22231-474d-7ce9-bc57-8bb7c99c2dbb</li>
+<li>Published evidence page: 01a1e687-7682-753d-b60e-1f00243b13a3</li>
+<li>Standing delegation: 01a1ff1f-e4ba-72dc-9c1a-13049933cf14</li>
+<li>Audit pack: docs/evidence/rework/S09.json</li>
+</ul>
+<h2>Gap</h2>
+<ul>
+<li>No recorded run of the seven gate properties: round-trip, cap, secret, workers, reports, externals and billing are defined in plan section 7 but not evidenced in the snapshot.</li>
+<li>No contemporaneous charter, Statement of Architecture Work, delivery contract, Phase A–D set or Phase-G review existed; this set is retrospective and does not attest contemporaneous intent.</li>
+<li>No project baseline exists in the record, and the closure outputs are empty, so the original closed row had no governed close behind it; this retrospective closure supplies the decision without inventing a baseline.</li>
+<li>documents.ingest is the one declared action of 27 not registered, because it needs a live strata_ingest target.</li>
+<li>The deployed MinIO leg and its bucket policy are unproven; only the S3 wire was proven locally.</li>
+<li>The plan frontmatter reads planned while the meta says measured_status built; the two are not reconciled.</li>
+<li>The nine linked issues are recorded closed but their acceptance is not re-verified here, and the strata_rag /query versus /api/query path contract remains a stated risk.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Documents, repositories, secrets, workers UI, reports/metrics, billing display · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

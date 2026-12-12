@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — S00 usage inventory · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="3880ab7a328f8d10f6e61167bbec6e58469b9985b605b79423c7a819191a97d3" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3880ab7a328f8d10f6e61167bbec6e58469b9985b605b79423c7a819191a97d3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — S00</h1>
+<h2>Scenarios</h2>
+<p>Each scenario is one check of S00's acceptance manifest:</p>
+<ul>
+<li><strong>S00-project</strong> — S00 is closed.</li>
+<li><strong>S00-baseline</strong> — the scope baseline is approved; the close gate reads the approved row.</li>
+<li><strong>S00-charter</strong> — the charter asset exists and the charter gate is approved.</li>
+<li><strong>S00-closure-outputs</strong> — the declared closure outputs are declared and published.</li>
+<li><strong>S00-contract</strong> — a live board-approved delivery contract exists.</li>
+<li><strong>S00-review</strong> — the Phase-G review cites a published standing delegation.</li>
+<li><strong>S00-closure-gate</strong> — the closure gate was decided by an approver other than its requester.</li>
+<li><strong>S00-waivers</strong> — no active waiver is expired or owned by its reviewer.</li>
+<li><strong>S00-pi-cadence</strong> — the project's PI has a cadence row and a backlog-refinement row.</li>
+<li><strong>S00-wsjf</strong> — every WBS deliverable carries the four typed WSJF inputs.</li>
+<li><strong>S00-demo-credits</strong> — every accepted deliverable has a demo credit carrying its evidence.</li>
+<li><strong>S00-product</strong> — no open P0 product finding remains for the project.</li>
+<li><strong>S00-artefact-standard</strong> — every mandatory standard artefact this project owns is evidenced.</li>
+<li><strong>S00-rework</strong> — no unresolved P0/P1 rework package remains for the project.</li>
+</ul>
+<h2>Verify commands</h2>
+<p><code>python3 scripts/verify-project.py --project S00 --snapshot &lt;fresh snapshot&gt;/data</code> runs the manifest;
+the command checks (<code>S00-charter</code>) shell through <code>scripts/programme-record.py --check</code>.</p>
+<h2>Results</h2>
+<p>The recorded receipt <code>docs/evidence/rework/S00.json</code> (2026-11-26) is <strong>green</strong>: 15 checks, 0 failures,
+gate "The A–D artefacts, the closure review and the declared outputs exist; the project re-closes
+through the one gate."</p>
+<h2>Status</h2>
+<p>Accepted at the receipt's snapshot; the project is closed and its tranche-0 review recorded
+<code>continue</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

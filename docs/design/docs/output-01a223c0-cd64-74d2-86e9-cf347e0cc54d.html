@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — CI, runners and platform (PLATFORM) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="6de948ec010dc565b86b61e90eda8ed008c6d4a5be571e8c8aa92373faaae362" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6de948ec010dc565b86b61e90eda8ed008c6d4a5be571e8c8aa92373faaae362</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — CI, runners and platform (PLATFORM)</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Verify</th></tr></thead><tbody>
+<tr><td>The public mirror is canonical and gate-parity with the archetype's rust-library set</td><td><code>git grep -n 'cargo fmt|cargo clippy|cargo nextest|cargo audit' origin/main -- .github/workflows/ci-public.yml</code>; no <code>ci.yml</code> at main (#17 P1 and P2)</td></tr>
+<tr><td>A run at the final head concludes inside its declared timeouts</td><td><code>gh run view</code> on the 2026-11-24 run recorded on #17 — shard 1 19m33s, shard 2 12m40s against 120 minutes, image 14m42s against 60 minutes</td></tr>
+<tr><td>Every completed run records queue wait and wall time</td><td>the checks job's job summary — 18:35:16Z, queue 0 s, wall about 19m56s at <code>83f774c3</code></td></tr>
+<tr><td>A cancelled run is classified from its job timeline</td><td><code>gh run view</code> with the jobs and event fields (#17 P3.3)</td></tr>
+<tr><td>PLATFORM's declared gate discharges on a fresh snapshot</td><td><code>python3 scripts/verify-project.py --project PLATFORM --snapshot retained-snapshot/81e9ec6d653cd8d337d4c82aee693afb7a78405e</code> — green, nine checks, zero failures</td></tr>
+<tr><td>No P0/P1 conformance entry for PLATFORM</td><td><code>python3 scripts/audit-programme-conformance.py --strict</code></td></tr>
+<tr><td>The Delivery documents carry the standard's required headings</td><td><code>python3 scripts/check-output-standard.py</code></td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<p>#17 carries a full evidence row per part at <code>83f774c3</code>: P1.1 the absent <code>ci.yml</code>, P2.1 the five gates, P3.1 the times inside the ceilings, P4.1 the queue-wait instrument. #526 is closed; tranche 0 was closed and reviewed 2026-11-17, and the rework instrument is re-runnable — <code>governance/conformance.json</code>, <code>audit-programme-conformance.py</code> with <code>--strict</code> and <code>--self-test</code>, <code>programme-record.py</code>, <code>verify-project.py</code> with <code>acceptance/programme/PLATFORM.toml</code>. Under the 2026-11-27 scope change, #526 lands tranches 0 to 5 and the tranche-6 governance, with the tranche-6 member packs and tranches 7 to 13 continuing in #838 and its successors. PLATFORM's record: <code>docs/evidence/rework/PLATFORM.json</code> green at nine checks and zero failures, generated 2026-11-26; the note of 2026-11-21 green at six checks at <code>d7293f96</code>. #16 remains open; this document does not claim the queue sweep complete.</p>
+<h2>Repo gate</h2>
+<p>The PR's CI is <code>ci-public.yml</code>: <code>checks-shard</code> runs fmt, clippy with <code>-D warnings</code>, nextest, doctests and cargo audit, and the image job builds beside it. <code>issue-dor.yml</code> refuses an unready issue, and repository guards deny a PR unless the head is <code>issue/&lt;n&gt;-*</code> and the body carries <code>Closes #&lt;n&gt;</code>, failing open only on an unparseable command. Since the 2026-11-20 owner direction local Rust compilation is retired: the git hooks run <code>cargo fmt --all -- --check</code>, <code>cargo metadata --locked --format-version 1</code> and actionlint on changed workflows; the compile/lint verdict is the GitHub-hosted <code>preflight.yml</code>, and <code>cargo-guard.py</code> on m4 is for interactive work only. Commits are signed off for DCO; the CI budget is two runs per issue.</p>
+<h2>Merge and closure</h2>
+<p>Each issue closes through its one PR on <code>issue/&lt;n&gt;-&lt;slug&gt;</code>; slices are commits and never get their own PR. The merge queue is the single integration gate, and a squash merge is verified by its merge commit and an empty tree diff before the branch is deleted. Closure evidence follows the #302 gate. PLATFORM itself does not close: the standing row's gate reads "The standing platform row carries an approved charter and a baseline; it does not close."</p>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/development-process-speed.md</code>; <code>docs/plans/03-DELIVERY.md</code> issue content contract.</li>
+<li>Units: #16 (open), #17 (closed), #526 (closed), #838 (successor).</li>
+<li>Record: <code>acceptance/programme/PLATFORM.toml</code>; <code>docs/evidence/rework/PLATFORM.json</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>CI, runners and platform · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

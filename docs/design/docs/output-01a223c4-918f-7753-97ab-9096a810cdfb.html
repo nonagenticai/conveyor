@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — Model and contracts (T0) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="9e5790daac644ebe9df7b2071f3f15f61f6406c1a265e50d549b5defce21760e" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9e5790daac644ebe9df7b2071f3f15f61f6406c1a265e50d549b5defce21760e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — Model and contracts (T0)</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme owner</strong> — approves V2's organisational model and the tranche-0 T0 gate; the project re-closes on that approval.</li>
+<li><strong>The tenant admin</strong> — creates industries and departments, curates the job catalogue, publishes and retires releases, and creates and retires bindings.</li>
+<li><strong>The job author</strong> — writes the job anatomy (charter, capability, procedure reference, model reference, recipe, knowledge pins, memory, tool grants, limits, gates, authority) that a release freezes.</li>
+<li><strong>The run caller</strong> — names a binding when creating a run; a retired or unpinned binding must be refused, not honoured.</li>
+<li><strong>The executor author</strong> — adds an executor kind as an implementation plus an enum value, never as a branch in the run path (D61).</li>
+<li><strong>The T2 owner</strong> — consumes the decision-ladder schema and contracts; evaluation behaviour is T2's, not T0's.</li>
+<li><strong>The delivery leads of T1, T2 and T3</strong> — blocked by T0; the organisation spine is their prerequisite (SPEC §12).</li>
+<li><strong>The design-site reader</strong> — reads the Organisation page with its live rows and LIVE ribbon.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the programme owner, I want the organisational model approved and the spine shipped first, so that T1–T3 start on real rows and no concept has two stores (D40).</li>
+<li>As a tenant admin, I want <code>industries.create</code> and an ordered <code>department</code> tree, so that the organisation is tenant-scoped rows rather than fixtures.</li>
+<li>As a job author, I want a <code>job_catalogue</code> and an immutable <code>job_release</code> with a SHA-256 release hash, so that a published release cannot be rewritten by an application bug.</li>
+<li>As a tenant admin, I want a <code>job_binding</code> that pins exactly one release hash and one executor kind, so that a run executes a known, frozen job.</li>
+<li>As a run caller, I want a run on a retired or mismatched binding refused <code>409 job_binding_stale</code> before any model call, so that stale work neither executes nor spends.</li>
+<li>As an executor author, I want one internal <code>Executor</code> contract with an extensible <code>executor_kind</code>, so that a new kind is an implementation plus an enum value, not a branch through the run path.</li>
+<li>As the T2 owner, I want the decision-ladder types as schema and contracts only, so that T2 evaluates them without a second store.</li>
+<li>As a design-site reader, I want the Organisation page to render the live rows with a LIVE ribbon, so that the published surface is inspectable and unwired sections stay DESIGN.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given a fresh database, when migrations run, then <code>industry</code>, <code>job_catalogue</code>, <code>job_department</code>, <code>job_release</code> and <code>job_binding</code> exist with FORCE RLS and tenant policies, <code>department</code> carries <code>industry_id</code>, <code>ordinal</code> and <code>is_primary</code>, and <code>run.job_binding_id</code> and <code>run.release_hash</code> are nullable.</li>
+<li>Given the embedded migration list, when it is read, then it carries <code>(40, "organisation")</code> — the next free number moved to 40 when <code>0039_document_outputs.sql</code> took 39.</li>
+<li>Given one job placed in two departments, when the join rows are read, then the ordinals are contiguous from 1 and exactly one placement is primary.</li>
+<li>Given the same job and pins compiled twice, when the release hash is computed, then the hashes are identical and the snapshots byte-identical — explicit recursive key sort, then SHA-256.</li>
+<li>Given a retired binding, when <code>runs.create</code> names it, then the response is <code>409 job_binding_stale</code>, it names the binding's release hash and the requested one, and no <code>run</code> or <code>job</code> row is written.</li>
+<li>Given an active binding, when a run names it with its pinned release, then the run records <code>job_binding_id</code> and <code>release_hash</code>; an internal-agent binding also records its pinned agent.</li>
+<li>Given a job with no capability, agent or procedure, when a binding is created, then it is refused <code>422</code>; given a viewer, when <code>job_releases.publish</code> is invoked, then it is <code>403</code> and no release row is written.</li>
+<li>Given a test-only third executor kind, when it registers, then a run resolves it without editing the run path.</li>
+<li>Given one tenant, when <code>migrate --seed</code> runs twice, then the three industries, the five ordered departments and the job rows exist once and the second run changes no row.</li>
+<li>Given a seeded tenant, when <code>conveyor snapshot</code> runs, then <code>organisation.json</code> carries the industries, departments, jobs, releases and bindings and no secret value or email.</li>
+<li>Given the live design site, when the Organisation page loads, then it renders the live rows and the ribbon shows LIVE, while unwired sections keep DESIGN.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>cargo test -p conveyor-store --test organisation</code> — schema and RLS, department ordering, release-hash determinism, binding/executor agreement, the retired-pin refusal, the third-kind registration and the seed.</li>
+<li><code>cargo test -p conveyor-server --test organisation_gate</code> — the 409 before the insert, the pin recording, and the 422/403 refusals.</li>
+<li><code>cargo test -p conveyor-actions --test registry --test parity_http_mcp</code> — every organisation action served over HTTP and MCP and matching <code>served-spec.lock.json</code>.</li>
+<li><code>cargo test -p conveyor-server --test snapshot_deterministic organisation_is_populated_for_a_seeded_tenant</code> — <code>organisation.json</code> populated for a seeded tenant.</li>
+<li><code>node docs/design/scripts/check-data.cjs</code> — the design data matches the snapshot.</li>
+<li><code>python3 scripts/verify-project.py --project T0</code> — the acceptance manifest <code>acceptance/programme/T0.toml</code>.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Issue: #34; PR #65 (merged <code>1f48e2685e333ef2f6704e677afaae9f80e664f1</code>, 2026-11-14).</li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §4.1–§4.6, §10.3–§10.5, §12 T0; decisions D38, D40, D60, D61.</li>
+<li>Design source: <code>docs/design/v2.js</code> F.industries/departments/jobs/releases/bindings (#32, closed).</li>
+<li>Code: <code>migrations/0040_organisation.sql</code>, <code>crates/domain/src/executor.rs</code>, <code>crates/store/src/organisation.rs</code>, <code>crates/actions/src/organisation.rs</code>, <code>seed/organisation.json</code>.</li>
+<li>Record: <code>docs/evidence/rework/T0.json</code>; <code>acceptance/programme/T0.toml</code>.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed from the issue, the merged PR and the programme record on 2026-11-28 for standard v4. T0 closed on 2026-11-14 and the project re-closed green at snapshot <code>7f0df874e7c26681ee36923b5c17e76a99254b24</code> on 2026-11-26. This is the Delivery narrative the standard asks for, not a new claim.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

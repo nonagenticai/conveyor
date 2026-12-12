@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of Ready — S12 UI Build-out (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="2" data-provenance-hash="c948d8864841cbbb64e9348a075bd95acd5edfff9a49ba4b4e2fc273fb470552" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>c948d8864841cbbb64e9348a075bd95acd5edfff9a49ba4b4e2fc273fb470552</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready</h1>
+<h2>Independent</h2>
+<p>A UI unit lands in <code>apps/web</code> and its spec; it needs no other unit's files. The real orderings are typed: the read model comes from the declaring slice and the cutover is S14's, neither of which this project's units edit.</p>
+<h2>Negotiable</h2>
+<p>The outcome is the plan's screen table and gate; the markup, component split and exact assertions are settled at delivery, not in this brief.</p>
+<h2>Valuable</h2>
+<p>A screen that shows its empty, error and happy state is what makes the UI's decisions auditable (<code>B1</code>), and the signed coverage check is what makes the delivery predictable (<code>B6</code>).</p>
+<h2>Estimable</h2>
+<p>The baseline is <code>main@ea03b188a</code>, the files are named (the screen modules, the 22 specs, the parity check) and every acceptance command is a path or a check.</p>
+<h2>Small</h2>
+<p>One unit is one issue, one branch and one PR; the gate's repair was one test-only unit (#965) that edited spec files only, and the closure is this pack's.</p>
+<h2>Testable</h2>
+<p>Every scenario names its spec and carries a <code>@verify</code> id; a screen with no empty or error state is a product finding raised on the unit, not worked around in the test.</p>
+<h2>Dependencies</h2>
+<table><thead><tr><th>Relation</th><th>Edge</th><th>Why</th></tr></thead><tbody>
+<tr><td>acceptance-blocked-by</td><td>#755</td><td>the factory run and the receipts wait on the tranche-10 authorisation</td></tr>
+<tr><td>blocks</td><td>#755</td><td>the tranche-10 exit reads S12's receipt and closure gate</td></tr>
+<tr><td>related</td><td>#965</td><td>the test-only unit that repaired the gate's state half at <code>9ef678e0f</code> (closed 2026-11-28); no ordering now</td></tr>
+<tr><td>related</td><td>#962, #975, #976</td><td>T5's code units; no ordering</td></tr>
+<tr><td>related</td><td>#951, #952, #954</td><td>the preparation pattern for tranches 7-9</td></tr>
+<tr><td>related</td><td>#852</td><td>the same replay record is promoted there</td></tr>
+<tr><td>needs</td><td>S01, S02, S04, S05-S11, S17, S18</td><td>every one is built</td></tr>
+</tbody></table>
+<h2>Notes</h2>
+<ul>
+<li>This document records no project-specific readiness rule beyond the six INVEST tests in <code>docs/plans/03-DELIVERY.md</code>.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI build-out · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

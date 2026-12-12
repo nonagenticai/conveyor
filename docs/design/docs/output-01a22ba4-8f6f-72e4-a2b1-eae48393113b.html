@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — T6 Development project (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="e03612bc1b44ea0d7262464ae7c8a840336f38dd896cba0dde51391a111f20fd" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>e03612bc1b44ea0d7262464ae7c8a840336f38dd896cba0dde51391a111f20fd</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — T6 Development project (retrospective, 2026-11-28)</h1>
+<h2>Personas</h2>
+<p>The implementer, who runs a lane and must not decide the gates that judge it; the reviewer, who reads the project row rather than a chat summary; the release manager, who proves a deployed digest; and the sponsoring group, which decides the close on the record.</p>
+<h2>Stories</h2>
+<ul>
+<li>As the implementer, I want every step of my delivery recorded on one row, so that the review reads the record and not my description of it.</li>
+<li>As the reviewer, I want a red CI run to refuse the merge, so that a green claim cannot overrule the instrument.</li>
+<li>As the release manager, I want a deploy without a tested rollback refused, so that every deploy I approve is reversible.</li>
+<li>As the sponsoring group, I want the gates decided by an approver distinct from the builder, so that the close is a governance act.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given a delivery in flight, when each step completes, then the project row carries lane, PR, CI, review, merge, deploy and live verify.</li>
+<li>Given a red CI run, when the merge gate is requested, then it refuses and the refusal is recorded.</li>
+<li>Given a deploy without a rollback, when it is attempted, then it is refused; given an exercised rollback, then both digests and the schema generation are recorded.</li>
+<li>Given an approval gate, when the implementer attempts to decide it, then the store refuses.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>cargo test -p conveyor-actions --test development_project</code> — the six named scenarios.</li>
+<li><code>python3 scripts/verify-project.py --project T6</code> — the receipt.</li>
+<li>The 2026-11-27 live rollback record — the behaviour against a later migration.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#80 — T6 — Development project</li>
+<li>#963 — programme: tranche 11 — S14, T6, T8 packs, readiness and the two closures</li>
+<li>#1333 — record: T19F — the 3 open rework packages as one project work package</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22ba4-8f6f-72e4-a2b1-eae48393113b.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of T6 — Development project; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Development project · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project dossier — S06 (Control plane — claims, runs, approvals, andon, comms and notifications) (retrospective, issue #1485) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-dossier" data-provenance-version="1" data-provenance-hash="6830991ca50fcd5a03391b6209ff05fc50be71cfb5038be64cee765383657235" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-dossier</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6830991ca50fcd5a03391b6209ff05fc50be71cfb5038be64cee765383657235</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project dossier — S06</h1>
+<p>Control plane — claims, runs, approvals, andon, comms and notifications. Status: closed; track: v1; tranche: 5; programme: <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>.</p>
+<h2>Why</h2>
+<ul>
+<li>Decision: S06 (Control plane — claims, runs, approvals, andon, comms and notifications) is closed. The recorded close reason: S06 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in <code>01a23cf9-8be4-75d1-a738-a3c29038b0ca</code>, <code>01a23f93-2fea-7f71-ad44-9d9bba6fe912</code>, <code>01a23cf9-3ffb-70dc-9a98-3386d161aacc</code>; Phase-G review(s): <code>01a23fc4-9a2f-7c64-b914-4ccc67a98247</code> (compliant), <code>01a2282e-403b-75ff-acbe-1a1a270bc583</code> (compliant).</li>
+<li>Alternative considered: viability verdict — rework</li>
+<li>Evidence: contract <code>01a23cf9-8be4-75d1-a738-a3c29038b0ca</code> — Statement of Architecture Work — S06 Control Plane (retrospective, 2026-11-27)</li>
+<li>Evidence: contract <code>01a23f93-2fea-7f71-ad44-9d9bba6fe912</code> — Statement of Intent — S06</li>
+<li>Evidence: contract <code>01a23cf9-3ffb-70dc-9a98-3386d161aacc</code> — Delivery contract — S06 Control Plane (retrospective, 2026-11-27)</li>
+<li>Evidence: compliance_review <code>01a23fc4-9a2f-7c64-b914-4ccc67a98247</code> —</li>
+<li>Evidence: compliance_review <code>01a2282e-403b-75ff-acbe-1a1a270bc583</code> —</li>
+<li>Evidence: document <code>01a1e687-0674-7371-902f-58c7376b113f</code> — Evidence — S06 Control plane — claims, runs, approvals, andon, comms and notifications</li>
+<li>Source: composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output</li>
+<li>Reopened: re-certify the record-only closure against the merged review (PR #1782) (ref <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>)</li>
+</ul>
+<h2>What was delivered</h2>
+<ul>
+<li>Contract <code>01a22829-f01e-780e-96bf-666cc9f07f12</code> (statement_of_architecture_work, superseded): Statement of Architecture Work — S06 Control Plane (retrospective, 2026-11-27)</li>
+<li>Contract <code>01a23cf9-8be4-75d1-a738-a3c29038b0ca</code> (statement_of_architecture_work, live): Statement of Architecture Work — S06 Control Plane (retrospective, 2026-11-27)</li>
+<li>Contract <code>01a23f93-2fea-7f71-ad44-9d9bba6fe912</code> (statement_of_intent, live): Statement of Intent — S06</li>
+<li>Contract <code>01a2282c-bc53-7053-b3cf-3ba75a7ad2e0</code> (delivery_contract, superseded): Delivery contract — S06 Control Plane (retrospective, 2026-11-27)</li>
+<li>Contract <code>01a23cf9-3ffb-70dc-9a98-3386d161aacc</code> (delivery_contract, live): Delivery contract — S06 Control Plane (retrospective, 2026-11-27)</li>
+<li>Document <code>01a1e687-0674-7371-902f-58c7376b113f</code> (evidence): Evidence — S06 Control plane — claims, runs, approvals, andon, comms and notifications published 2026-11-29T16:40:32.90918+00:00</li>
+<li>Document <code>01a2282a-1d3f-778a-b9a8-6458e84dc898</code> (architecture-artifact-instance): Stakeholder Map — S06 Control Plane (Phase A) published 2026-11-29T16:36:22.048696+00:00</li>
+<li>Document <code>01a2282a-5156-7230-8b9a-a4282ba3af6e</code> (architecture-artifact-instance): Driver/Goal/Objective Catalog — S06 Control Plane (Phase A) published 2026-11-29T16:36:35.086789+00:00</li>
+<li>Document <code>01a2282a-84bb-72e1-a650-c7c4497912e8</code> (architecture-artifact-instance): Requirements Catalog — S06 Control Plane (Phase A) published 2026-11-29T16:36:48.295958+00:00</li>
+<li>Document <code>01a2282a-b759-722e-a623-02bba423351a</code> (architecture-artifact-instance): Solution Concept Diagram — S06 Control Plane (Phase A) published 2026-11-29T16:37:01.172037+00:00</li>
+<li>Document <code>01a2282a-ea36-77de-b88c-ba123d915e02</code> (architecture-artifact-instance): Business Capability Map — S06 Control Plane (Phase B) published 2026-11-29T16:37:14.292274+00:00</li>
+<li>Document <code>01a2282b-1ca7-7539-87e9-493b9f920751</code> (architecture-artifact-instance): Data Entity/Data Component Catalog — S06 Control Plane (Phase C) published 2026-11-29T16:37:27.099987+00:00</li>
+<li>Document <code>01a2282b-4ff6-7674-a301-40d79ac086bb</code> (architecture-artifact-instance): Technology Standards Catalog — S06 Control Plane (Phase D) published 2026-11-29T16:37:40.160233+00:00</li>
+<li>Document <code>01a2282b-e27f-7397-880d-6e618058aca2</code> (architecture-artifact): Architecture Artefact Index — S06 (retrospective, 2026-11-27) published 2026-11-29T16:38:17.743422+00:00</li>
+<li>Document <code>01a2282c-02b2-7258-b7b6-174d4c5e9e40</code> (user-stories): User stories — S06 Control Plane (retrospective, 2026-11-27) published 2026-11-29T16:38:25.937614+00:00</li>
+<li>Document <code>01a2282c-22ca-77d0-8f85-0382f0be5df7</code> (acceptance-criteria): Acceptance criteria — S06 Control Plane (retrospective, 2026-11-27) published 2026-11-29T16:38:34.127795+00:00</li>
+<li>Document <code>01a2282c-4257-7052-984b-d445fc253f4c</code> (definition-of-ready): Definition of ready — S06 Control Plane (retrospective, 2026-11-27) published 2026-11-29T16:38:42.249265+00:00</li>
+<li>Document <code>01a2282c-6267-75ff-a2f8-67562e68ed07</code> (definition-of-done): Definition of done — S06 Control Plane (retrospective, 2026-11-27) published 2026-11-29T16:38:50.445235+00:00</li>
+<li>Document <code>01a2282d-c5a6-7740-b61f-19654c2cd9e0</code> (project-brief): Project Brief — S06 (retrospective, 2026-11-29) published 2026-11-29T16:40:21.485644+00:00</li>
+<li>Document <code>01a22831-6b7d-714a-bb6d-52a2f29dc742</code> (change-control): Change Control — Control plane — claims, runs, approvals, andon, comms and notifications published 2026-11-29T16:44:20.5148+00:00</li>
+<li>Document <code>01a22831-9170-773e-87ed-72fd3dbf498d</code> (compliance-review): Compliance Review — Control plane — claims, runs, approvals, andon, comms and notifications published 2026-11-29T16:44:30.404934+00:00</li>
+<li>Document <code>01a22831-b8a4-71f9-919e-58f79e96495c</code> (delivery-contract): Delivery Contract — Control plane — claims, runs, approvals, andon, comms and notifications published 2026-11-29T16:44:40.426364+00:00</li>
+<li>Document <code>01a22831-e008-7097-be19-56ce3f7f1e8f</code> (project-baseline): Project Baseline — Control plane — claims, runs, approvals, andon, comms and notifications published 2026-11-29T16:44:50.60144+00:00</li>
+<li>Document <code>01a22832-07de-75e7-a5b8-de30399fdf3c</code> (project-registers): Project Registers — Control plane — claims, runs, approvals, andon, comms and notifications published 2026-11-29T16:45:00.750258+00:00</li>
+<li>Document <code>01a22832-2f2d-7546-9ffc-3e3c34dbed9d</code> (project-wbs): Project Wbs — Control plane — claims, runs, approvals, andon, comms and notifications published 2026-11-29T16:45:10.556815+00:00</li>
+<li>Document <code>01a22832-54aa-734a-9c0a-1bb4086e4c87</code> (statement-of-architecture-work): Statement Of Architecture Work — Control plane — claims, runs, approvals, andon, comms and notifications published 2026-11-29T16:45:20.362971+00:00</li>
+<li>Document <code>01a232f3-2253-7158-ac85-00b8ab631007</code> (architecture-artifact-instance): S06 — Solution concept — rendered svg published 2026-12-03T07:21:58.154856+00:00</li>
+<li>Document <code>01a232f4-9d90-7557-b83a-9a356fa1deb2</code> (architecture-artifact-instance): S06 — Business capability map — rendered svg published 2026-12-03T07:22:09.664031+00:00</li>
+<li>Document <code>01a23f8b-c4aa-7346-b6a1-dece7799db3b</code> (inception-analysis): Inception Analysis — S06 published 2026-12-04T05:34:18.729162+00:00</li>
+<li>Document <code>01a23f8d-b975-74f6-a58e-b22693c74f11</code> (architecture-analysis): Architecture Analysis — S06 published 2026-12-04T05:36:27.396392+00:00</li>
+<li>Document <code>01a23f8f-ebb4-716f-be6d-abfb3317c203</code> (architecture-design): Architecture Design — S06 published 2026-12-04T05:38:50.820476+00:00</li>
+<li>Document <code>01a23fa4-e501-736a-9abd-e771fa1db7b1</code> (waiver): Waiver Position — S06 published 2026-12-04T06:01:45.504929+00:00</li>
+<li>Document <code>01a23fc4-e85f-70f1-8f11-9f6e3f1cfbd8</code> (closure-review): S06 — Closure review (record completed, 2026-12-04) published 2026-12-04T06:36:54.935577+00:00</li>
+<li>Work packages: 1 (<code>01a2282d-77ad-7071-83f8-c5015a5f0c60</code>)</li>
+<li>Architecture artefacts: 7 approved, 2 superseded (<code>01a2282a-6d04-75cb-b7bf-9b38a0800642</code>, <code>01a2282a-9f8c-7c3b-bac5-e07cbd62df9e</code>, <code>01a232f3-2df7-7548-8f41-053f1f072b17</code>, <code>01a2282a-d212-7a1a-8238-0e1abe9fb4dd</code>, <code>01a2282a-395f-78b6-b346-1a887d7eb9c7</code>, <code>01a2282b-0508-7aee-8311-777dc168407d</code>, <code>01a232f4-a983-770d-80d9-42924a33124b</code>, <code>01a2282b-3780-7e9d-8ad2-cb4a8654ac8a</code>, <code>01a2282b-6a3e-762c-8b3c-19fc0459456f</code>)</li>
+</ul>
+<h2>Outcome</h2>
+<ul>
+<li>Closure review <code>01a23fc4-e85f-70f1-8f11-9f6e3f1cfbd8</code>: S06 — Closure review (record completed, 2026-12-04)</li>
+<li>The project is closed — the re-certification of the record-only closure against merged PR #1782 (S06).</li>
+<li>Declared closure outputs: closure-review (present)</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Project row: <code>01a1d039-0d2a-7007-bcd8-29bb24f36b54</code></li>
+<li>Contracts: <code>01a22829-f01e-780e-96bf-666cc9f07f12</code>, <code>01a23cf9-8be4-75d1-a738-a3c29038b0ca</code>, <code>01a23f93-2fea-7f71-ad44-9d9bba6fe912</code>, <code>01a2282c-bc53-7053-b3cf-3ba75a7ad2e0</code>, <code>01a23cf9-3ffb-70dc-9a98-3386d161aacc</code></li>
+<li>Documents: <code>01a1e687-0674-7371-902f-58c7376b113f</code>, <code>01a2282a-1d3f-778a-b9a8-6458e84dc898</code>, <code>01a2282a-5156-7230-8b9a-a4282ba3af6e</code>, <code>01a2282a-84bb-72e1-a650-c7c4497912e8</code>, <code>01a2282a-b759-722e-a623-02bba423351a</code>, <code>01a2282a-ea36-77de-b88c-ba123d915e02</code>, <code>01a2282b-1ca7-7539-87e9-493b9f920751</code>, <code>01a2282b-4ff6-7674-a301-40d79ac086bb</code>, <code>01a2282b-e27f-7397-880d-6e618058aca2</code>, <code>01a2282c-02b2-7258-b7b6-174d4c5e9e40</code>, <code>01a2282c-22ca-77d0-8f85-0382f0be5df7</code>, <code>01a2282c-4257-7052-984b-d445fc253f4c</code></li>
+<li>Work packages: <code>01a2282d-77ad-7071-83f8-c5015a5f0c60</code></li>
+<li>Architecture artefacts: <code>01a2282a-6d04-75cb-b7bf-9b38a0800642</code>, <code>01a2282a-9f8c-7c3b-bac5-e07cbd62df9e</code>, <code>01a232f3-2df7-7548-8f41-053f1f072b17</code>, <code>01a2282a-d212-7a1a-8238-0e1abe9fb4dd</code>, <code>01a2282a-395f-78b6-b346-1a887d7eb9c7</code>, <code>01a2282b-0508-7aee-8311-777dc168407d</code>, <code>01a232f4-a983-770d-80d9-42924a33124b</code>, <code>01a2282b-3780-7e9d-8ad2-cb4a8654ac8a</code>, <code>01a2282b-6a3e-762c-8b3c-19fc0459456f</code></li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Control plane — claims, runs, approvals, andon, comms and notifications · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

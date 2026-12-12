@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PI plan — tranche 11 (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="pi-plan" data-provenance-version="1" data-provenance-hash="ae993d4f1079a63d98fe21b8239ceea075c7a8ee0d5422b23372ea08f5e27a80" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>pi-plan</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ae993d4f1079a63d98fe21b8239ceea075c7a8ee0d5422b23372ea08f5e27a80</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>PI plan — tranche 11 (retrospective, 2026-11-28)</h1>
+<h2>Objectives</h2>
+<ul>
+<li><strong>O1 — S14 is accepted on its surviving evidence and stays active.</strong> The cutover project's charter, seven A–D artefacts, scope baseline, delivery contract and Phase-G review are placed, and its receipt is green. Issue #29 remains open, so the project does not close and no closure is claimed.</li>
+<li><strong>O2 — T6 is re-closed through its closure gate.</strong> The development-project record is reworked to the v4 standard and closed with a compliant Phase-G review and a published retrospective closure review.</li>
+<li><strong>O3 — T8 is re-closed through its closure gate.</strong> The organisational-memory record is reworked to the v4 standard and closed with a compliant Phase-G review and a published retrospective closure review.</li>
+<li><strong>O4 — the tranche-11 SAFe gaps clear.</strong> The four cadence rows and this plan's metadata discharge <code>pi_cadence_missing:tranche-11</code> and <code>backlog_refinement_missing:tranche-11</code>, and the exit gate hands #755 three fresh receipts.</li>
+</ul>
+<h2>Plan</h2>
+<p>The three members are reworked by the retrospective factory against the same replay record, one pack each, in the order the tranche's refinement records. Readiness (four cadences, the two PI documents, the plan approval and the retro lesson) is written first because two tranche-scope P1 packages are due the moment the tranche is authorised, and every member's <code>pi_cadence</code>, <code>pi_plan</code>, <code>pi_objectives</code> and <code>lessons</code> checks read it.</p>
+<p>T6 and T8 are closed projects whose manifests pinned them <code>active</code>; this tranche re-pins each to the close its record already carries, and each pack supplies the closure content the factory refuses to close without. S14 is active and stays active: its only open unit is #29, the cutover plan rewrite, and <code>--keep-active</code> is the computed route.</p>
+<p>The execution order is WSJF order: T8, then S14, then T6. The factory's own roster is sorted by project key (S14, T6, T8) and is not rewritten to match: the two orders answer different questions, and the refinement is the re-estimate of record.</p>
+<h2>WSJF order</h2>
+<table><thead><tr><th>rank</th><th>member</th><th>business value</th><th>time criticality</th><th>risk reduction</th><th>job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>1</td><td>T8</td><td>8</td><td>5</td><td>7</td><td>5</td><td>4.00</td></tr>
+<tr><td>2</td><td>S14</td><td>8</td><td>7</td><td>9</td><td>8</td><td>3.00</td></tr>
+<tr><td>3</td><td>T6</td><td>9</td><td>6</td><td>8</td><td>8</td><td>2.875</td></tr>
+</tbody></table>
+<p>T8 ranks first because it is the smallest job and its capability — two independent evidence refs and a human review before a lesson becomes doctrine — is what every later lesson in the programme runs on. S14 ranks second because its cutover carries the largest risk reduction: a rollback that has not been rehearsed is the programme's largest single failure mode. T6 ranks third because it is the largest job and depends on T5 and T13, both already delivered.</p>
+<h2>Capacity and WIP</h2>
+<ul>
+<li>One live record writer: the replay record is shared with the tranche-10 (#964) and tranche-12 (#961) lanes, so the tranche-11 rows are written by one session at a time and only at <code>period='tranche-11'</code>.</li>
+<li>One factory invocation: <code>rework-batch.py</code> is serial and refuses a dirty lane; the tranche-11 journal (<code>docs/evidence/rework/batch/tranche-11.jsonl</code>) is its single lock.</li>
+<li>WIP limits: two open batches and one open card per writer. T8 is cleared first so its close is not competing with a second member's cards.</li>
+<li>Read agents: at most six, and no second full test suite on this box while a record write is in flight.</li>
+</ul>
+<h2>Evidence</h2>
+<p>The packs are preflighted by <code>scripts/rework-content-check.py</code> at one pinned snapshot, each with its refinement WSJF and its computed <code>--closes</code> (false for S14, true for T6 and T8). The receipts are rendered by <code>scripts/verify-project.py</code> and the exit by <code>scripts/check-tranche-exit.py</code>; the readiness gate records the snapshot path, its manifest sha256 and the three checker results. The register this work answers is <code>docs/evidence/rework-register.json</code>; the tranche's two tranche-scope packages and the members' missing v4 categories are enumerated in <code>docs/evidence/rework/tranche-11/readiness-gate.md</code>.</p>
+<h2>Dependencies</h2>
+<ul>
+<li><strong>#755</strong> — the tranche-10 review is the only writer of tranche 11's authorisation; the dry run and every receipt wait for it.</li>
+<li><strong>#964</strong> — tranche 10's preparation lane; the review chain's immediate predecessor.</li>
+<li><strong>#961</strong> — tranche 12's preparation lane, in flight in parallel; it shares the replay record and no tranche-11 file.</li>
+<li><strong>#852</strong> — the promotion. This lane writes the replay record only; nothing here reaches production.</li>
+</ul>
+<h2>Backlog refinement</h2>
+<p>The refinement re-estimates each member by its measured v4 gap rather than its open-package count, because the standard's <code>scope.through_tranche: 8</code> marks tranche-11 artefact packages <code>scheduled</code> and the package list reads almost empty (two tranche-scope packages, zero per member) while the register's <code>missing</code> list carries 16 categories for S14, 13 for T6 and 15 for T8. It reorders the seed's membership (S14, T6, T8) to T8, S14, T6 for the reasons in the WSJF order, and records the four integers of each member as the PI's re-estimate of record.</p>
+<p>The two tranche-scope packages <code>pi_cadence_missing:tranche-11</code> and <code>backlog_refinement_missing:tranche-11</code> are the refinement's own discharge: they clear when these rows and this record exist, and they are the reason the readiness step precedes every pack.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — S20 (retrospective, 2026-11-30) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="51bc5339674951f7d8441eb99a19757b73dc2b52a89263794e8e41a9cc5a0030" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26625-f909-7b5e-9739-ab4ecf833838" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>51bc5339674951f7d8441eb99a19757b73dc2b52a89263794e8e41a9cc5a0030</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26625-f909-7b5e-9739-ab4ecf833838</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — S20 Eval Hillclimb (retrospective, 2026-11-28)</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The outcome is the hillclimb loop the plan's §1 states: the eval-hillclimb and cost-hillclimb methods run as rounds over one eval, each round's change is kept or reverted on the held-out number, and the climb ends with the winner named, a per-round train/test table, a paired delta with S17's exact McNemar, two before/after transcript pairs and failures classified across the five buckets. Against the plan's §7 acceptance set, the tree at the 2026-11-28 snapshot carries the migration <code>0029_s20_eval_climb_report.sql</code>, the three modules and every suite that section names, and the record marks the project measured built. No claim is made that the §7 commands ran: they are <code>rbuild</code> invocations, and the owner retired <code>rbuild</code> on 2026-11-20.</p>
+<h2>Evidence</h2>
+<p>The evidence is the slice plan and its §5 build-time correction (the only new DDL is <code>eval_climb.narrative_md</code> in <code>0029</code>, since <code>eval_climb</code> itself shipped in S19's <code>0026</code>), the modules <code>crates/domain/src/eval/climb.rs</code>, <code>crates/store/src/eval/climb.rs</code> and <code>crates/actions/src/eval/climbs.rs</code>, and the suites <code>eval_climb_schema</code> (store), <code>eval_climb_rules</code> (domain) and <code>eval_climb_gate</code>, <code>eval_compare</code>, <code>eval_regrade</code>, <code>eval_stall</code>, <code>eval_cost_walk</code> and <code>eval_final</code> (actions), all present in the tree on 2026-11-28. The record at the pinned snapshot is the project row, closed and measured built; the manifest is <code>acceptance/programme/S20.toml</code>, which this pack does not read.</p>
+<h2>Open items</h2>
+<p>Three items stay open. <code>project_in_unauthorised_tranche:S20</code> is P0 and clears only on the sponsoring group's authorisation of tranche 9, not on anything this pack authors. The plan's §7 gate text still names <code>rbuild --gate</code>, retired by the owner on 2026-11-20; the replacement instrument is the repository's GitHub-hosted <code>preflight.yml</code> workflow for the compile and lint verdict, and this closure records the retirement rather than claiming either command ran for this slice. And the factory declares only <code>closure-review</code> in <code>meta.closure_outputs</code>, while <code>project-brief</code> and <code>evidence</code> are the project's <code>meta.expected_outputs</code>: this pack supplies all three, and the close remains conditioned on the sponsoring group's authorisation of tranche 9.</p>
+<h2>Decision</h2>
+<p>The project is re-closed through the gate once the sponsoring group authorises tranche 9 and the P0 <code>project_in_unauthorised_tranche:S20</code> clears: this pack supplies the closure review and the declared outputs, but it does not give that authorisation and does not assert the close ahead of it. The closure is taken by an approver other than the requester under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the closure review is recorded in this pack, and the tranche-9 review is the forum that accepts it. No waiver is claimed, no check in the manifest is weakened, and the packages the Phase-G findings name are resolved by the artefacts, registers, contract and outputs this pack supplies — except the P0 tranche authorisation, which remains the sponsoring group's decision.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval hillclimb · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

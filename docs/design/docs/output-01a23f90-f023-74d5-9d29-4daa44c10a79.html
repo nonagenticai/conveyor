@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — T2 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="86ff815e762f59c2864cd6214a2d12a70ec1213a86bc43f41641f3ebc98ce48d" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>86ff815e762f59c2864cd6214a2d12a70ec1213a86bc43f41641f3ebc98ce48d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Design — T2</h1>
+<h2>Context and boundary</h2>
+<p>T2 installs the decision ladder: <code>decision</code>/<code>decision_option</code>/<code>decision_policy</code>/<code>decision_policy_refinement</code>, <code>laya_inference_config</code>, the laya client, policy evaluation and the generation split. It follows T1 and precedes T3; T4 after T3, T5 after T2 and V1's S16–S20, T7 after T2/T4 and T13, T13 after T2, T16 after T2 and T13, and T18/T19/T20 all depend on it. The design boundary is the ladder as rows plus one client: options and questions are authored rows, every decision is recorded with its versions, and a generation result is a draft artefact that cannot transition a card. The gate is that a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya-config versions; and a generated draft cannot transition a card.</p>
+<h2>Aggregates, tables and actions</h2>
+<p>The slice creates <code>decision</code> (one L1 decision with probabilities, confidence, policy, latency and input hash), <code>decision_option</code> (authored, versioned option sets for choice/score questions), <code>decision_policy</code> (<code>fire_when</code>, <code>min_confidence</code>, <code>fail_policy ∈ closed|open</code>, <code>action ∈ handover|block|annotate</code>), <code>decision_policy_refinement</code> (tenant per-case threshold/rule override, fail action and optional laya config, versioned) and <code>laya_inference_config</code> (<code>model_ref</code>, <code>params</code>, <code>timeout_ms</code>, per tenant, optionally per case). The §10.4 action family is <code>ladder.record|evaluate|list|apply_draft</code> for the ladder's verbs, <code>decision_options.*</code>, <code>decision_policies.*</code>, <code>refinements.publish|list</code> and <code>laya_configs.*</code>; a human answer is <code>approvals.decide</code> and an escalation opens an approval, not a ladder action, and <code>decisions.*</code> is the ADR family and is deliberately not reused. The laya contract is <code>POST /v1/systemone</code> with <code>{model, state, questions}</code>, question types <code>noul|choice|score</code>, answers keyed by qid, probabilities where the type provides them, a 1500 ms default and 3 s hard budget. Options are rows, never free text from a prompt, and the conveyor owns every question and option set its jobs evaluate, including the internal agent's per-step gates.</p>
+<h2>Decisions</h2>
+<p>D30 fixes the four rungs — rule, laya, generation, human — and the hard rule that L2 has no path to a state transition: a generated output is stored as a draft artefact (<code>governed_asset</code>, <code>document</code> or a code patch), applying it is an action, and the action's gate is L1 or L3, enforced by the Rust type system. D51 fixes per-tenant, per-case configuration: a platform <code>decision_policy</code> defines the case, a tenant <code>decision_policy_refinement</code> overrides the threshold or rule, the fail action and optionally the laya inference config, and every decision records the policy, refinement and config versions it used. Below threshold is an outcome, not an error — escalate or refuse per policy — and <code>Unavailable</code> is <code>gate_unavailable</code> following the fail policy, never silently a pass. Safety gates fail closed; routing and quality gates fail open to a human or a note. Every decision is reproducible from its row: option set version, answer, probabilities, confidence, policy, latency and input hash.</p>
+<h2>Acceptance</h2>
+<p>The four gate properties are: a rule, a laya decision and a human decision over one case produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya-config versions; and a generated draft cannot transition a card. The risk register adds the negative test per surface for LLM decision creep (R4), so the split is checked rather than asserted, and a refinement is itself a versioned, gated policy change so tenant configuration cannot drift unrecorded. The decision is recomputable from the pinned versions, which is the property that lets one decision ledger explain all three rungs.</p>
+<h2>Architecture artefacts</h2>
+<p>The design record is the <code>decision_*</code> and <code>laya_inference_config</code> schema, the laya client contract and the ladder action family. The <code>decision_option</code> and <code>decision_policy</code> rows are the authored policy artefacts, and <code>decision_policy_refinement</code>/<code>laya_inference_config</code> are the tenant configuration artefacts; every <code>decision</code> row is the audit artefact that pins them. §12 names no separate diagram or typed <code>architecture_artifact</code> row for T2; the tables, the client contract and the gate's four checks are the design evidence.</p>
+<p>Sources: docs/SPEC_V2.md §12, §7, §10.2–§10.4, §14–§15.1</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision ladder · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

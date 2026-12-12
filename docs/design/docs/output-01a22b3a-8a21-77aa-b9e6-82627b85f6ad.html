@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S21 Message construction (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="d2d81625f586eb31533c534a3aeacfd2a2dff621b4b09c236d4d4a2f07eddae1" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d2d81625f586eb31533c534a3aeacfd2a2dff621b4b09c236d4d4a2f07eddae1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S21 Message construction (retrospective, Phase G)</h1>
+<h2>Current state</h2>
+<p>At the pinned snapshot the project carries five tables — <code>prompt</code>, <code>prompt_section</code>, <code>decision_option_set</code>, <code>decision_option_set_option</code> and <code>organisation_layer</code> — the recipe, handoff, ladder, option and organisation-layer action families, and the prompt, memory, knowledge and executor modules across eleven build steps. The plan's status is built, the nine linked issues are closed, and the record measures built; the production-derived readiness record carries the project closed, its manifest declares no closure checks and pins it active, and the factory's reopen step restores active before the rework. The upstream seams the plan reads — the procedure, capability, knowledge, audit and retrieval surfaces — exist at the same snapshot.</p>
+<h2>Options considered</h2>
+<p>Five choices were weighed. A fixed template against run-time selection: selection won, because a present but irrelevant section costs tokens and hides the fact that mattered. Storing the compiled text against storing only the pin and the SHA-256: hash-only won, so the prompt is not a second store to secure. A second retrieval path inside the compile transaction against one path called after the commit: the single path won. A caller-supplied laya verdict against an engine exchange the action verifies: verification won. And auto-applying an accepted draft against parking by default: park won, with the policy opting in.</p>
+<h2>Risks</h2>
+<p>The same three risks the inception records recur here at architecture level: a second prompt surface drifting from the one compiler; the live proof blocked on a licensed caller and a reachable router and laya bridge; and tenant-authored recipes changing trust order or budget. The design answers each structurally — one renderer, one retrieval implementation, one dispatch map, one apply helper — but a review must still check that a new surface uses them rather than merely citing them. No risk is closed by prose.</p>
+<h2>Dependency map</h2>
+<p>The slice plan's frontmatter declares seven upstream dependencies: S09 supplies retrieval and the strata packs the knowledge section queries; S11 the procedure and step rows the request renders; S13 the <code>agent.run</code> surface the executor extends; S15 the capability and knowledge tables; S16 the prompt audit that names the compiled text; and T2 and T13 the release and executor contract the runtime dispatches on. The project row records the same edges. The executor budget mechanism is outside every S21 step and arrives from another lane, and the live proof depends on the owner provisioning a licensed caller.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Message construction (the compiled prompt) · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

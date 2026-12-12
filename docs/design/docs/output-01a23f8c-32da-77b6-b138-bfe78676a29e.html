@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — SPEC-V2 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="2945fd65a484a0e4912762a8c16c3fe50329169bcda3a794ea2b61396fe8e1b7" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>2945fd65a484a0e4912762a8c16c3fe50329169bcda3a794ea2b61396fe8e1b7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception Analysis — SPEC-V2</h1>
+<h2>Current state</h2>
+<p>V1 built one Rust application to replace fr, RM, Planka and procedure_management; it is live at <code>conveyor.nonagentic.ai</code> (main <code>85487a04</code>, 3 pods, <code>/health</code> and <code>/health/ready</code> 200 on <code>:8930</code>, deploy record 2026-11-10). The V1 build record's last whole-tree checkpoint (2026-11-09) measured 83 tables and 243 actions, with S19–S21 lanes moving the served spec past 290 ops the same day, so those numbers are a floor. V1 answers how work is carried — projects, boards, cards, runs, approvals, procedures, capabilities, capability agents, knowledge and memory, the inference ledger, the SWE-bench harness, evals and the compiled-prompt pipeline — but not who the organisation is: there is no industry, no department, no job, no programme cadence, no PM/coach/kata role, no self-development project and no operations perspective. Three things had converged by 2026-11-11: <code>agent</code> is a user of the conveyor over MCP; the agent platform's organisational hierarchy is proven (KH D106–D115); and the conveyor already has the work and the proof. The field builds agent conversations, while real organisations run on positions, work products, gates, baselines and evidence — the gap this spec fills.</p>
+<h2>Reuse sources</h2>
+<p>V1's substrate is kept: typed actions, one schema, one binary, compiler-enforced crate boundaries and no flow generator. V1 decisions D1–D27 stand except where V2 explicitly amends them — D19 (the agent calls the conveyor's <code>/mcp</code>), D20 (capability/knowledge/memory extended by D28/D33/D36/D37), D21/D22 (amended by D46/D61: two live executor kinds behind one internal <code>Executor</code> contract, the external runtime deferred), D23 (the inference ledger, with the decision ledger beside it) and D24–D27 (benchmark, eval, hillclimb and compiled prompts as the instruments the rigour relies on) — and D14 is amended by D57 (the conveyor writes bytes directly to MinIO). The agent platform's KH concepts — industry → department(s) → job, immutable release, knowledge layers — are reused as ideas, not implementation, because the conveyor is self-contained (D33). The v4 kanban design supplies concepts to keep (the PM authority split, one coach card per interruption, the closed remedy set, the six Gets, the unique open kata signature) and mechanisms to delete (Planka state ownership, 280 generated flows, the flow generator, the open-ended coach rung, the Python substrate). Estate seams are reused rather than replaced: <code>strata_rag</code>/<code>strata_ingest</code> for retrieval and ingestion, <code>inference-router</code> for text, <code>laya</code> for System-1, MinIO for bytes, and <code>billing_service</code>/<code>licenses</code> for charging and entitlement.</p>
+<h2>Build vs reuse</h2>
+<p>V2 adds the organisation and the work hierarchy as executable rows and gates: the organisation spine (<code>industry</code>, <code>department</code>, <code>job_catalogue</code>, <code>job_release</code>, <code>job_binding</code>), the plan spine, the MSP programme layer, the TOGAF ADM capability, the decision ladder, the tool estate, tenant asset authoring, metering and meetings. The join is internal — <code>job_binding</code> references the conveyor's own catalogue, release, capability and procedure rows and pins the release hash; there is no imported manifest and no runtime dependency on the agent platform, which remains a conversation front end over MCP. Executable rigour means TOGAF ADM, SAFe cadence and PMP artefacts are aggregates, gates and evidence under a lean profile, not documents and not a certification claim. No V1 slice is re-opened; the model is built by the T slices, with T0–T3 plus T13 as the first three months and every later job a consumer of that spine.</p>
+<h2>Risks</h2>
+<ul>
+<li><strong>Over-abstraction (R1)</strong>: the v4 lesson is four <code>wf_*</code> types that served nothing. First check: P10 — no aggregate without a named procedure and a metric, and any table with zero use after one programme cycle is killed.</li>
+<li><strong>Meta-job recursion (R2)</strong>: coach cards about coach cards; 9 of 9 katas failed in the old record. First check: closed triage/remedy sets, per-signature uniqueness, a depth cap and evidence before a kata opens.</li>
+<li><strong>LLM decision creep (R4)</strong>: routing logic reappears in prompts. First check: the generation result type is not accepted by any transition function and each surface carries a negative test.</li>
+<li><strong>Governance theatre (R5)</strong>: gates that cannot fail. First check: every gate ships with a negative test and a never-refused gate is flagged.</li>
+<li><strong>Release drift (R8)</strong>: a live binding points at a superseded release. First check: an immutable release, a retired binding refusing <code>409 job_binding_stale</code>, and a run recording the release hash it used.</li>
+<li><strong>Standards cosplay (R10)</strong>: TOGAF/SAFe in name only. First check: a lean profile with named artefacts and gates, and the first architecture project as the test.</li>
+<li><strong>Authoring injection (R17)</strong>: an SOP, document or chat message carries instructions into a procedure or asset. First check: every source is untrusted input, every derived artefact is a draft behind a human gate, and no source can grant a tool or change a policy.</li>
+<li><strong>Meeting theatre (R20)</strong>: minutes do not match what was decided. First check: every agenda item resolves a typed object with evidence, the outcome set is closed, quorum and the decision rule are policy, and a minute line must match a recorded position.</li>
+</ul>
+<p>Sources: docs/SPEC_V2.md (introduction, §1, §2, §7, §10, §12, §14, §15.1, appendices B–C)</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SPEC V2 — the organisational operating model · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

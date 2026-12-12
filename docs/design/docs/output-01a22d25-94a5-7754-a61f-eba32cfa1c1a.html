@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PI plan — tranche 13 (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="pi-plan" data-provenance-version="1" data-provenance-hash="8c41e683334fc246c4af55f5074ff7d18d45029ced29008a4af92d4205f738c9" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>pi-plan</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8c41e683334fc246c4af55f5074ff7d18d45029ced29008a4af92d4205f738c9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>PI plan — tranche 13 (retrospective, 2026-11-28)</h1>
+<h2>Objectives</h2>
+<p>O1 (committed, business value 9): T12's v4 pack is consistent at the pinned snapshot with the refinement's WSJF integers, and the manifest gate text states the delivered acceptance. O2 (committed, 9): the closure review is published with its four open items named rather than resolved by assertion. O3 (committed, 8): the factory run, T12's receipt and the tranche-13 exit execute after #755 authorises the tranche. O4 (stretch, 6): the production snapshot and the replay copy are reconciled through #852.</p>
+<h2>Plan</h2>
+<p>One deliverable is materialised for this increment: T12's v4 record — the pack (charter, Statement of Architecture Work, seven A–D artefacts, ten documents including the closure review, five registers, delivery contract, WBS deliverable, Phase-G review and both declared output bodies), the four SAFe readiness rows, the manifest reconciliation and, after #755, the receipt and exit. The project is T12; its acceptance is the delivery contract in the pack.</p>
+<h2>WSJF order</h2>
+<p>T12 is the only candidate. The four typed inputs are business value 9, time criticality 5, risk reduction 8 and job size 8. The score is computed at read time, never stored. The order is therefore T12 alone, unchanged from the seed's single-member membership.</p>
+<h2>Capacity and WIP</h2>
+<p>One build lane, one live-record writer, and at most two open batches with one open card per writer. The capacity is sized for a closed member whose remaining work is the record, not construction.</p>
+<h2>Evidence</h2>
+<p>The readiness gate <code>docs/evidence/rework/tranche-13/readiness-gate.md</code>; the refinement record <code>docs/evidence/rework/tranche-13/refinement-wsjf.json</code>; the register <code>docs/evidence/rework-register.json</code>; the four cadence rows on the replay record; and the plan approval the <code>cadences.approve_plan</code> act records.</p>
+<h2>Dependencies</h2>
+<p>Every T slice (T0–T11, T13–T17) and P0 are delivered. The P6/P7 live halves wait on the deployment slice #8 (S14), not #18. The tranche-13 authorisation is the tranche-12 review's act (#755), and promotion is #852's. No open construction edge remains.</p>
+<h2>Backlog refinement</h2>
+<p>The refinement cadence re-scored the backlog before this plan and recorded the WSJF integers 9, 5, 8 and 8 with the seven-package re-estimate. It is the record this plan's order rests on; the refinement cadence id is linked from the PI cadence's meta.</p>
+<h2>Links</h2>
+<p>The PI cadence, the PI objectives and the tranche-13 row; issue #968 and #755; <code>docs/plans/inception/T12/02-architecture-design.md</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

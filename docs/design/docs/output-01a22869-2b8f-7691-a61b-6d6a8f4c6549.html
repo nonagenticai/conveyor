@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — S10 (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="ab4a3fc4c47953ef9ed809799d7fca28f90cb6bc51e319c816ceca534f42aa97" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ab4a3fc4c47953ef9ed809799d7fca28f90cb6bc51e319c816ceca534f42aa97</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — S10 Copilot / AG-UI (retrospective, 2026-11-27)</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The outcome is a copilot that operates the app through one action surface, turns a destructive call into a decidable approval, records a durable conversation and replays it without a second effect. Against the plan's section 7 properties, the local proof covers the scripted session, approval-gated execution, the second decision, reconnect replay, the scope-absent tool, the inference outage and the coverage gate. The chat UI rendering and the deployed copilot and router runs are S12 and S14 work and are recorded as deferred rather than met. The retrospective level is compliant for the record set because the pack supplies the lifecycle and the suites carry the local proof.</p>
+<h2>Evidence</h2>
+<p>The evidence is the fourteen <code>crates/api/tests/copilot_*.rs</code> suites, <code>crates/api/tests/agui_parity.rs</code>, <code>crates/actions/tests/copilot_coverage.rs</code>, the migration <code>migrations/0018_copilot.sql</code>, the pre-pack receipt <code>docs/evidence/rework/S10.json</code> generated on 2026-11-25, and the seventeen checks in <code>acceptance/programme/S10.toml</code>. The Phase-G review records the same set, names the pre-pack receipt as red on lifecycle checks, and names the deferred items explicitly.</p>
+<h2>Open items</h2>
+<p>The chat UI, the deployed copilot run and the production router proof are S12 and S14 work. The AG-UI adapter's live consumer remains an open question and is registered as S10-R4. The plan's stale deliverable paths and the agent-surface module header contradiction are carried as S10-I2 and S10-I3. The extra suites, including the S16 W7 identity tests, are recorded in S10-I4 and are not re-scoped to this project.</p>
+<h2>Decision</h2>
+<p>The project is closed. The closure is taken by an approver other than the requester under the standing delegation, the closure review is recorded in the same pack, and the tranche-6 review is the forum that accepts it. No waiver is claimed, and no check in the manifest is weakened to reach this decision.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Copilot / AG-UI — one action surface, proposals, conversations · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

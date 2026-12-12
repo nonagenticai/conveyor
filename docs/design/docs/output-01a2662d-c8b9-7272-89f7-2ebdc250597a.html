@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Compliance Review — S00 (Usage inventory → parity/parity.yaml) (retrospective, issue #1468) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="compliance-review" data-provenance-version="1" data-provenance-hash="002ca7cf95292ef79a2d2a18039c167068d3c348875398af6ee136fb1a00c4ba" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2662d-e2eb-7738-a731-7fed8c489394" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>compliance-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>002ca7cf95292ef79a2d2a18039c167068d3c348875398af6ee136fb1a00c4ba</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2662d-e2eb-7738-a731-7fed8c489394</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Compliance review — S00</h1>
+<h2>Relationship</h2>
+<p><code>compliant</code>. Review <code>01a22779-2c40-7d2b-a4ae-c860bb5e8472</code> (reviewed 2026-11-29T13:23:02.329695+00:00) records the Phase-G relationship of S00's delivery to its governing contract <code>01a22778-0093-7dad-90db-b62ca6f69c0c</code>.</p>
+<h2>Findings</h2>
+<p>This retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live Phase-G review 01a1ff3a-6a97-7c12-841c-1c4f803cffb6 is compliant against the delivery contract 01a1ff39-4ee0-7ecc-93cc-eeaf21fb9738, the contract is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545 rather than the requester 01a1e607-17d9-77d3-98d3-a43a87c4633d, and the scope baseline 01a1ff39-8d6e-7270-b2ba-9d235eb28b83 is approved. The project is closed and the rework note records the reconstituted lifecycle completed through the same gate, with the 38 acts in transcript.jsonl read back one write at a time by programme-record.py. The inventory itself is the signed contract: parity/parity.yaml carries 1,300 rows — 218 used, 295 rare, 543 unused and 244 dropped — sampled on 2026-11-07 and 2026-11-08, every used row carries a test:, e2e: or probe: acceptance string, every dropped row carries a decision: or replacement: reason, and the gate G1 to G7 plus check-jsonschema passed at sign-off. scripts/verify-project.py --project S00 --snapshot &lt;fresh&gt; is green with 11 checks and 0 failures at d7293f96, and the strict audit on the same snapshot carries no P0/P1 entry. Against that, one lim</p>
+<h2>Waivers</h2>
+<p>None recorded: the tenant's architecture waivers are empty for this project.</p>
+<h2>Decision</h2>
+<p><code>compliant</code>, recorded on the review row <code>01a22779-2c40-7d2b-a4ae-c860bb5e8472</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

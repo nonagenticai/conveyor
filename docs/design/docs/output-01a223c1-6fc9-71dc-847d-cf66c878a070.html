@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — Usage inventory → parity/parity.yaml (S00) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="3ab0aa32aaca32cae2c1860898c8c11c7e4d5c350d27cfe9f823f7750143eab5" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3ab0aa32aaca32cae2c1860898c8c11c7e4d5c350d27cfe9f823f7750143eab5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — Usage inventory → parity/parity.yaml (S00)</h1>
+<h2>Independent</h2>
+<p>S00 has <code>depends_on: []</code> and changes no table, action, event or module (plan frontmatter: <code>adds_tables</code>, <code>adds_actions</code>, <code>adds_events</code> and <code>adds_modules</code> are all empty). The measurement is read-only against four running systems; the only write is the new <code>parity/</code> tree. No other slice writes it; every slice reads it.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed — one signed inventory and zero-usage surface dropped, not ported. The method was settled at delivery: five evidence classes, precedence A &gt; B &gt; C &gt; D &gt; E, two 24 h Loki samples with a positive control per zero, and five open questions each carrying a stated default.</p>
+<h2>Valuable</h2>
+<p>S00 removes the named gap: without a measured inventory a rework ports surface on guesswork, and features can be built before the inventory that should have gated them. It maps to SPEC §11 R5 / D2 — zero-usage surface is dropped, not ported — and gives every slice its <code>parity_ids</code> and S14 its 100 % <code>used</code> gate. The seven tables built before S00 and then dropped by it are the measured cost of the gap.</p>
+<h2>Estimable</h2>
+<p>The plan names 15 steps of at most one day each, every source query and every pin: fr@4a579e91d355, rm@191086942ce5, kanban@aafb771cea4c, n8n 348 workflows / 332 active. The starting counts are measured (785 served fr operations, 314 RM decorators, 67 Planka openapi paths) and the acceptance is executable.</p>
+<h2>Small</h2>
+<p>One slice, one artifact set — <code>parity/parity.yaml</code>, <code>schema.json</code>, four surface manifests, the evidence files and <code>SUMMARY.md</code> — with no code tables, actions, events or modules. The measurement is read-only; the only follow-on change is the recorded drop migration.</p>
+<h2>Testable</h2>
+<p>Slice §7 is an executable gate over the artifact (G1–G7 plus the schema); every <code>used</code> row carries an acceptance string; the signed sha256 is enforced by <code>scripts/check-parity.py</code>; the project-level check is the S00 acceptance manifest.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>blocked-by: none — <code>depends_on: []</code>.</li>
+<li>blocks: every slice that consumes <code>parity_ids</code>; S14's 100 % <code>used</code> gate.</li>
+<li>related: SPEC §4, §8 S0, §9, §11 R5; the four source systems (fr, RM, Planka, n8n).</li>
+<li>external reads: master Postgres for row counts, Loki for traffic, the n8n database for workflows and executions — read-only, never through PgBouncer.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed for standard v4 on 2026-11-28 from the plan and the signed record; the project's closed state is the record's.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

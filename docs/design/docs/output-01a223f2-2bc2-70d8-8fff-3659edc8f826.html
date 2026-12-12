@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="3d42054810b1fe9a531e32368d12d630ddd6e4cb3cd1da79015b812d99de3023" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3d42054810b1fe9a531e32368d12d630ddd6e4cb3cd1da79015b812d99de3023</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>Documents, repositories, secrets, coding jobs, external declarations, workers, billing, reports and the strata ingest handoff. The data the design owns is catalogued in the Data Entity/Data Component Catalog: ArtifactRef, app_licence, document, document.purge, event row, inference_call and tool_call, object key, project_repository, repository, run.external_ref, secret, strata_ingest.token.</p>
+<h2>Options considered</h2>
+<p>The Driver/Goal/Objective Catalog records the options the slice settled: D1 Bytes live in MinIO behind one authorized stream; D2 Secrets are write-only and never revealed; D3 Every adjacent service is a declared action; D4 Documents.ingest is an internal action over the strata service; D5 Repositories are references; D6 Every report number is a live query; D7 Workers, billing and observability are read-only displays; D8 The served spec strips marked examples and asserts. The rejected alternative is consistently a second implementation — a second store, registry or write path — because the gate is read from the single record this slice already owns.</p>
+<h2>Risks</h2>
+<ul>
+<li>S09-R1: The seven gate properties a to g have no recorded run, so the built claim is unproven — The Phase-G review findings, the delivery contract compliance statement, the closure review's Outcome vs acceptance and the evidence Gap all record that at the 2026-11-24 snapshot no run of the plan section 7 properties exists: round-trip, cap, secret, workers, reports, externals and billing are each named with a test target, but no receipt is recorded. The project row is closed with meta.measured_status built, but built is a record claim, not a gate pass.</li>
+<li>S09-R2: The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven — The Solution Concept Diagram and the Business Capability Map record the deployed MinIO credentials and bucket policy as unproven, with scripts/prove-s3.sh proving only the S3 wire; strata_ingest is not reachable from a local gate, and documents.ingest is the one declared action of 27 that is not registered. The round-trip property may pass against an ephemeral bucket while the store the product will use stays unestablished.</li>
+<li>S09-R3: The strata_rag path contract is unresolved: /query versus /api/query — The Solution Concept Diagram's Links section and the Phase-G review findings both record that the strata_rag base-URL contract and the /query versus /api/query discrepancy remain a stated risk rather than a verified contract. Until the path is measured against a live target, any external action that reaches strata_rag rests on an unconfirmed interface.</li>
+</ul>
+<h2>Dependency map</h2>
+<p>S03, S04 → S09. S09 supplies: Sponsoring group; SRO; Programme architect (conveyor-e2e); Architecture Board; S03 delivery team. The typed dependency table is in the definition-of-ready document; the live <code>meta.depends_on</code> carries ['S03', 'S04'].</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Documents, repositories, secrets, workers UI, reports/metrics, billing display · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S13 Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="d55716a9b1764c2eaa99200fd074a31c159fbb99d6f5521a2e64ddcb104212ed" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>d55716a9b1764c2eaa99200fd074a31c159fbb99d6f5521a2e64ddcb104212ed</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S13 Process Engine, Judge, Map and Care-Bus (retrospective, 2026-11-28)</h1>
+<h2>Claim</h2>
+<p>S13 delivers the process executor: a process of agent, computed, gate and call steps with an SOP and an inspection; a judge that reruns a rejected output with the reason at most twice and then blocks, while an outage waits; a run tree with a root-only live index and depth at most 3; the care-bus with groups, a dead-letter stream and replay from Postgres; the 280-process default catalogue; and the 348-row dispositions ledger with no delta row.</p>
+<h2>Evidence</h2>
+<p>The test binaries the plan names: <code>process_step</code>, <code>project_start</code>, <code>computed_set</code>, <code>judge</code>, <code>process_tree</code>, <code>bus_delivery</code>, <code>n8n_migration</code>, <code>agent_run_resolved</code>, <code>call_step</code>, <code>process_catalogue</code>, <code>capability_readiness</code> and <code>upstream_tokens</code>. The generated files: <code>seed/processes/manifest.yaml</code> at 280 type processes and <code>parity/n8n-dispositions.tsv</code> at 348 rows, 333 distinct targets, 3 absorbed rows and 12 n8n-retire rows. The record: <code>docs/evidence/S13-ENGINE.md</code> and the project's 17-check manifest.</p>
+<h2>Verification</h2>
+<p>The commands are the §7 block, from <code>cargo test -p conveyor-actions --test process_step</code> through <code>cargo test -p conveyor-server --test upstream_tokens</code>, with the catalogue count and the ledger checks in the same block. <code>bus_delivery</code> runs in CI because the build host has no Docker and no reachable Redis, and it fails closed rather than skipping; <code>capability_readiness</code> carries one ignored test that needs the real strata; <code>judge</code> uses a stub laya, so the live call remains the gate. The record side is the manifest at the pinned snapshot.</p>
+<h2>Links</h2>
+<p><code>docs/plans/slices/S13-n8n-engine.md</code>, <code>acceptance/programme/S13.toml</code>, <code>docs/evidence/S13-ENGINE.md</code>, <code>seed/processes/manifest.yaml</code>, <code>parity/n8n-dispositions.tsv</code>, and the Phase A-D artefacts in this pack's index document. The record also carries the project's PI cadence, PI plan and objectives, and the tranche-8 rework package set.</p>
+<h2>Gap</h2>
+<p>Two gaps are named and not absorbed. <code>v1-s13-1</code>: <code>seed/processes/workflows/</code> is not shipped, so the call step's workflow limb has no catalogue path outside hand-created rows; the route is a minimal catalogue with a test or a withdrawn built claim, and the ledger entry resolves only with commit, test and evidence. The first live laya call has not been made, so the judge's request shape is fixed by the stub and the response margin is unproved live. The bus proof is CI-only locally. The map's live-status source and the tenant map node remain open questions with defaults.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

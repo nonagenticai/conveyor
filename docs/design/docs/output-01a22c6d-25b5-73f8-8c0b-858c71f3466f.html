@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Technology Standards Catalog — T15 Tool authoring and BYO (Phase D) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="bda82ffcceadc822946e1c59d7418f882c07d0ba3e3406118bf94c8baf293a7f" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bda82ffcceadc822946e1c59d7418f882c07d0ba3e3406118bf94c8baf293a7f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Technology Standards Catalog — T15 (Phase D)</h1>
+<h2>Metadata</h2>
+<p>Type catalog, version 1, owner the T15 project (#86), reviewer the Architecture Board at the 2026-11-28 retrospective, phase D, plateau HLD, related project T15 in tranche 12. The six standards are the storage, runtime, MCP client, OpenAPI parser, approval-policy and effect-rank rules the delivered route follows.</p>
+<h2>Entries</h2>
+<p>The catalog fixes the platform choices the authoring front door must not re-litigate: Postgres 18 with forced RLS, one Rust binary and no new port, rmcp as a client, openapiv3 with parse-or-refuse for 3.1, approval_policy as the only publication gate, and the built four-rank Effect. Each row names its check so a standard is read against a test or a registry, not a preference.</p>
+<h2>Links</h2>
+<p>The catalog is realized by the Data Entity/Data Component Catalog's seven rows and reuses the Solution Concept Diagram's E8 and E9 edges. Its effect-rank row is the standard the Requirements Catalog's R-T15-4 ceiling rule depends on.</p>
+<h2>Document</h2>
+<p>The source is <code>docs/plans/inception/T15/02-architecture-design.md</code> § Decisions D6/D6a and § Migration and rollout; the merged proof is PR #666. The no-new-port rule is SPEC_V2 §10.6.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

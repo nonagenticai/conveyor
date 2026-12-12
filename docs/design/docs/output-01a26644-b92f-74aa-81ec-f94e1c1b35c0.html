@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S21 S21 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="f7edffd0f5a8d48db517b0bd59997a338be7c6b741e3d0cb6e3d55c5114ece20" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26644-da29-71bc-8d14-7964bbd6527b" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f7edffd0f5a8d48db517b0bd59997a338be7c6b741e3d0cb6e3d55c5114ece20</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26644-da29-71bc-8d14-7964bbd6527b</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S21 Message Construction (retrospective, 2026-11-28)</h1>
+<h2>Claim</h2>
+<p>S21 delivers the compiled prompt as product rows: recipe authoring with draft and active versions; a selector over kinds, limits and the knowledge query; one compiler that renders every source in trust order, measures budgets and hashes the text without storing it; an <code>internal_agent</code> executor that dispatches on the release anatomy under a closed tool grant; an L1 laya gate that makes and verifies its own call; an L3 human gate that applies a draft and a resume worker that never calls the model; memory that carries prior steps and the handoff note; and a release that compiles its knowledge layers or refuses.</p>
+<h2>Evidence</h2>
+<p><code>acceptance/programme/S21.toml</code> is the manifest of record. The plan's build records name the measured suites — <code>prompt_compile</code> 7/7, store <code>prompt_catalogue</code> 5, <code>prompt_recipes</code> 7/7, domain <code>prompt_memory</code> 8, <code>prompt_knowledge</code> 4/4, store <code>memory</code> 4, <code>executor_runtime</code> 5/5, <code>internal_agent_runtime</code> 16 with two ignored live proofs, <code>draft_apply</code> 7, <code>card_binding</code>, <code>run_memory</code>, <code>card_handoff</code>, <code>decision_ladder</code> 7, <code>organisation</code> — with reversal proofs fired and reverted for each. The migrations are 0030, 0031, 0032, 0062, 0071 and 0074; the receipts are <code>docs/evidence/S21-PLAN.md</code>, <code>S21-WORKPACKAGE.md</code>, <code>S21-EXECUTOR.md</code>, <code>S21-APPLY.md</code>, <code>S21-RUN.md</code>, <code>S21-MEMORY.md</code>, <code>S21-REQUEST.md</code>, <code>S21-HANDOFF.md</code>, <code>S21-LAYA.md</code>, <code>S21-EXECUTION.md</code> and <code>T0-RELEASE-LAYERS.md</code>.</p>
+<h2>Verification</h2>
+<p>The manifest is read at the pinned snapshot through the programme record, and this Phase-G review reads the same receipt. The plan's rbuild lines are the historical gate: since the 2026-11-20 owner direction retired local compilation, the compile and lint verdict comes from the repository's GitHub-hosted preflight and the PR's CI, with <code>cargo-guard.py</code> on m4 only for interactive work. Every libtest filter is listed by exact name first, because a filter that selects zero tests exits zero and would read as a pass, and a piped command's exit status is the pipeline's, so the gate log is captured to a file.</p>
+<h2>Links</h2>
+<p>The source of truth is <code>docs/plans/slices/S21-message-construction.md</code>; the acceptance is <code>acceptance/programme/S21.toml</code>; the artefact set is indexed by the architecture-artifact document in this pack; the decisions are ADR 0009 (prompt selection and recipe authoring), ADR 0015, ADR 0018, ADR 0019 and ADR 0020. The open packages the pack answers are named in the Phase-G review's findings, including the PMP and TOGAF keys and the project-scoped output and WBS rows.</p>
+<h2>Gap</h2>
+<p>The project stays active and this pack does not close it. The live wire proof against the real inference-router and laya bridge is blocked on the estate's licensed caller, and the receipt records it blocked rather than passing a stub. <code>project_in_unauthorised_tranche:S21</code> needs the sponsoring group's or programme owner's tranche-9 decision, which no content pack can supply. The budget mechanism stays the #526 lane's, and no green product gate or deployed receipt is claimed here.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Message construction (the compiled prompt) · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

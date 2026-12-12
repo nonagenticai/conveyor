@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — UI spike — Leptos CSR vs Leptos SSR · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="2" data-provenance-hash="e27aec740a4c8c2a09943b1e0e8a399196433ac5baa520dd3603453d8035887f" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>e27aec740a4c8c2a09943b1e0e8a399196433ac5baa520dd3603453d8035887f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — UI spike — Leptos CSR vs Leptos SSR</h1>
+<h2>Independent</h2>
+<p>The spike is throwaway and file-disjoint from the workspace: <code>spikes/web</code> carries its own empty <code>[workspace]</code> table and is never a member, and <code>apps/web</code>, <code>crates/*</code> and the workspace root are untouched. S01 has no incoming dependency (<code>depends_on: []</code>); its consumers are downstream — S12 for the UI build and S2/D13 for the real Keycloak realm.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed: one recorded CSR-versus-SSR decision carrying the measured numbers, per SPEC §5.7 and the §8 S1 gate. The mechanics were the negotiable part and were settled by the plan: which two screens, the fixture's four routes, all-at-once as the decision configuration with virtualised as a sub-row, and auth as a pass or forcing condition rather than a latency race.</p>
+<h2>Valuable</h2>
+<p>It removes the named risk that S12 builds <code>apps/web</code> on the wrong stack or relitigates the choice per screen. It also prices the decision: the authenticated SSE shim, the 790 KiB raw / 291 kB gzip-9 bundle, the re-login on reload, and the server binary and CSRF surface that CSR avoids.</p>
+<h2>Estimable</h2>
+<p>The plan names every file, command and port, and every build step is at most one day (14 steps). The measurement is bounded: 8 metrics × 2 stacks, five runs for the decision-bearing rows, median with min–max, and one fixture reused per run.</p>
+<h2>Small</h2>
+<p>One slice, one decision, one fixture and two packages. There is no issue and no PR — the plan is the build record — and the deliverable shrinks to one ADR at the end because the spike is deleted.</p>
+<h2>Testable</h2>
+<p>The §7 gate is executable and all-must-be-true: 16 measured rows, <code>## Decision</code>, <code>## Consequences</code>, no <code>spikes</code> path, <code>apps/web</code> absent, and no listening port on 8791, 8801 or 8802. Every metric row names the command that produced it, so any number is re-derivable while the spike exists.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>blocked-by: none — <code>depends_on: []</code>.</li>
+<li>blocks: nothing formally; S12 consumes the ADR before building <code>apps/web</code>.</li>
+<li>related: SPEC §5.7 (the prior and the forcing conditions), SPEC §8 S1 (the gate), CONTRACT §11 (the ADR is the only durable artefact).</li>
+<li>consumed by: the S2/D13 Keycloak work, which inherits the fixture OP's flow shape and the SSE shim cost.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/slices/S01-ui-spike.md</code> §2, §3, §7.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>This document records no project-specific readiness rule beyond the six INVEST tests in <code>docs/plans/03-DELIVERY.md</code>.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI spike — Leptos CSR vs Leptos SSR · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

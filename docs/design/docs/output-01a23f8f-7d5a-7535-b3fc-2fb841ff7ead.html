@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — S01 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="20dba21c2b9b92169c5d366f62bfa182c3bb23c6bc8121f99fb52260d0294d53" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>20dba21c2b9b92169c5d366f62bfa182c3bb23c6bc8121f99fb52260d0294d53</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Design — S01</h1>
+<h2>Context and boundary</h2>
+<p>S01 is the UI-stack spike that decides whether S12 builds the UI as Leptos CSR/WASM or Leptos SSR, with the decision recorded as an ADR and the spike deleted. It starts from a docs-only <code>conveyor</code> measured 2026-11-07 — no <code>Cargo.toml</code>, <code>crates/</code>, <code>apps/</code> or git history — with no Rust UI precedent, only <code>aarch64-apple-darwin</code> installed, <code>cargo-leptos</code> and <code>trunk</code> absent, and ports 8791/8801/8802 free. The gate is SPEC §8 S1: the decision is recorded with the measured numbers. In scope are one axum fixture server, a 500-card/10-list board with drag and SSE, a chat screen with token streaming and a tool-call card, both stacks built twice, auth-code + PKCE against a local fixture OP, <code>spikes/web/RESULTS.md</code> and <code>docs/decisions/0001-ui-stack.md</code>; out of scope are real Keycloak, authz beyond one logged-in gate, styling fidelity below 1280 px, every other screen, i18n, adopting a DnD or virtual-list library, and any change to the workspace or <code>apps/web</code>.</p>
+<h2>Aggregates, tables and actions</h2>
+<p>The slice adds no table, action, event or module; its measured surface is a throwaway fixture and two spike packages. The fixture contract is deterministic and DB-free: <code>GET /api/boards/demo</code> returns ten lists and 500 cards with <code>{id, list_id, title, position, version}</code>; <code>GET /api/events?board=demo</code> is a <code>text/event-stream</code> emitting <code>event: card.moved</code> every 2 seconds and honouring <code>Last-Event-ID</code>; <code>GET /api/chat/history</code> returns 50 messages; <code>GET /api/chat/stream</code> emits 80 <code>token</code> events at 25 ms, then <code>tool_call</code>, then <code>done</code>; and <code>GET /health</code> returns <code>ok</code>. The three packages are <code>fixture</code>, <code>csr</code> and <code>ssr</code> under <code>spikes/web</code>, with an empty <code>[workspace]</code> table so the spike opts out of any future workspace root, and the CSR site is static on 8801 while SSR runs the built binary on 8802. The product's <code>apps/web</code> remains a dependency-free placeholder, which is part of the acceptance rather than an omission.</p>
+<h2>Decisions</h2>
+<p>S1-D1 makes the ADR the only durable artefact and deletes the spike; S1-D2 makes all-at-once 500-card rendering the decision configuration with virtualised rendering as the fallback; S1-D3 makes interaction TTI the decision number with Lighthouse <code>interactive</code> supplementary; S1-D4 treats auth as a pass/forcing-condition rather than a latency race; and S1-D5 puts Dioxus out of scope because SPEC §5.7 admits it only for the phase-2 flow editor. The prior is CSR because the app is authenticated with no SEO need, and SSR is chosen only if measured TTI exceeds 2 seconds or the auth flow forces cookie-based SSR; a tie, or a loss on both, is CSR. The ADR skeleton fixes Context, Options, Measured (8 rows × 2 stacks), Decision, Consequences and Revisit triggers, and the measured table is spliced from <code>RESULTS.md</code> before the spike is deleted.</p>
+<h2>Acceptance</h2>
+<p>The gate is executable and requires all of: 16 rows matching <code>^\| *[1-8] </code> in the ADR (8 metrics × 2 stacks), a <code>## Decision</code> section, <code>## Measured</code> or <code>## Consequences</code>, the spike gone, <code>apps/web</code> still absent, zero paths matching <code>*spikes*</code>, no <code>spikes</code> in <code>git status</code>, and ports 8791/8801/8802 free. The eight metrics are throttled interaction TTI under 4× CPU / Slow-4G (CSR fails above 2000 ms), gzip-9 bundle bytes, 500-card first render p50, drag frames (≥95% ≤16.7 ms and no task &gt;50 ms), SSE-to-DOM p95 ≤100 ms over 30 events, five-minute memory (&gt;300 MB or &gt;3× card nodes is a signal), cold release build (&gt;10 minutes is a loop warning), and auth flow shape including whether SSE needs a fetch-stream shim. Five runs per stack are taken on the same machine with the same fixture and fresh servers, and the median plus min/max is recorded; ambiguous numbers mean repeating the spike, not adjudicating. An SSR decision must quote a TTI above 2000 ms or the auth forcing condition and cite the <code>## Measured</code> row.</p>
+<h2>Architecture artefacts</h2>
+<p>The durable architecture artefact is <code>docs/decisions/0001-ui-stack.md</code>, whose <code>## Measured</code> table absorbs the 16-row <code>RESULTS.md</code> table before <code>spikes/web</code> is deleted; the spike is evidence, not a product artefact. The ADR records the options (CSR, SSR), the measured numbers and the command that produced each, the decision, its consequences and its revisit triggers. No typed <code>architecture_artifact</code> row, diagram or model is recorded by this plan; the ADR is the whole design record, and <code>apps/web</code> stays empty so S02 reserves the placeholder and S12 later builds the UI.</p>
+<p>Sources: docs/plans/slices/S01-ui-spike.md</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI spike — Leptos CSR vs Leptos SSR · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

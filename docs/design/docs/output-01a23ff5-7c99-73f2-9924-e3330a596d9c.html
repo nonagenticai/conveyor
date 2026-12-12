@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>B7 — cross-department sitting: agenda, position sheet and record template · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="c5a28d735f9f2d5d7ec37411b464380bab9b95a5282496254b2610696e759fae" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c5a28d735f9f2d5d7ec37411b464380bab9b95a5282496254b2610696e759fae</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>B7 — the cross-department sitting: agenda, position sheet and record template</h1>
+<h2>Claim</h2>
+<p>B7's post-transition measurement is one real cross-department sitting that records a position for
+every required department; this document is its agenda, its position sheet and the shape of the
+meeting record the post is measured from.</p>
+<h2>Evidence</h2>
+<ul>
+<li>The profile: B7 <code>01a20c80-c0c3-7788-9cc2-bb18a102a2f7</code> — target: every tranche-4 cross-department
+decision has a meeting record with a position per required department; quorum-miss and
+commitment slippage are reported at the review.</li>
+<li>The transition <code>01a22618-9415-7b47-9945-fec119a57b23</code>: baseline 0 qualifying meetings
+(2026-11-24T23:59:59Z, the T19 live-gate drill excluded), enacted 2026-11-25 by the T19F live gate
+(12/12 at <code>2329d06fa</code>), post-measurement not yet taken.</li>
+<li>The instrument reads <code>meeting</code>, <code>meeting_agenda_item</code>, <code>meeting_attendance</code>, <code>meeting_position</code>,
+<code>approval_decision</code> and <code>project_dependency</code>; a metric reads rows and writes nothing.</li>
+</ul>
+<h3>The agenda</h3>
+<ol>
+<li>The tranche-4 cross-department decisions still open on the programme register — one agenda item
+per decision, in register order.</li>
+<li>For each item: the decision asked, the departments it binds, and the commitment sought.</li>
+<li>Quorum check: every required department's seat present; a missing seat is a recorded
+quorum-miss, reported at the tranche review, never silently absorbed.</li>
+</ol>
+<h3>The position sheet (one row per required department)</h3>
+<table><thead><tr><th>Department (seat)</th><th>Position: support / oppose / abstain</th><th>Conditions or commitment</th><th>Named delegate</th></tr></thead><tbody>
+<tr><td><em>filled at the sitting</em></td><td></td><td></td><td></td></tr>
+</tbody></table>
+<p>The required departments are the ones each decision's dependency set names; the sheet is filled
+from <code>project_dependency</code> for the agenda items and completed at the sitting, never before.</p>
+<h3>The meeting record</h3>
+<ul>
+<li>One <code>meeting</code> row with its date and the programme;</li>
+<li>one <code>meeting_agenda_item</code> per decision;</li>
+<li>one <code>meeting_attendance</code> per seat;</li>
+<li>one <code>meeting_position</code> per required department per item — the row the post counts.</li>
+</ul>
+<h2>Verification</h2>
+<p>Hold the sitting; record the meeting, the agenda items, the attendance and one position per
+required department per item. Then take the post: <code>benefits.measure</code> with
+<code>kind: post</code>, <code>actual_value</code> = the number of qualifying meetings, and
+<code>benefits.transition_upsert</code> with <code>post_measured_at</code>; read both back with <code>benefits.get</code> and
+<code>benefits.transition_list</code>. Realisation follows only where the post meets the target.</p>
+<h2>Links</h2>
+<ul>
+<li>B7 profile: <code>01a20c80-c0c3-7788-9cc2-bb18a102a2f7</code>.</li>
+<li>Transition: <code>01a22618-9415-7b47-9945-fec119a57b23</code>.</li>
+<li>The T19F live gate: <code>docs/evidence/t19f/live-gate-check.txt</code> (12/12, <code>2329d06fa</code>).</li>
+<li>The transition evidence: <code>docs/evidence/benefits/u6-transition.md</code>.</li>
+</ul>
+<h2>Gap</h2>
+<p>The sitting has no date: the owner's 2026-12-04 decision is that progress determines it. Until it
+is held, the post stays unmeasured and B7 is not realised; the agenda and the sheet above are the
+preparation, not the evidence.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>CI, runners and platform · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — Plan spine (T1) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="b99401979d9d3dff8dbccb9da31d6294bd4c762c6caef042a6457617df2e62ad" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b99401979d9d3dff8dbccb9da31d6294bd4c762c6caef042a6457617df2e62ad</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — Plan spine (T1)</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The delivery project manager</strong> — owns the project's baseline, its WBS and its change requests.</li>
+<li><strong>The governance approver</strong> — decides gates; must be a person other than the requester.</li>
+<li><strong>The portfolio manager</strong> — reads the in-flight set and the WSJF order across programmes.</li>
+<li><strong>The programme manager</strong> — owns the dependency graph, the tranches and the programme-definition rows.</li>
+<li><strong>The BCM</strong> — owns the benefit profiles and the benefits map.</li>
+<li><strong>The tranche reviewer</strong> — decides continue, pause or stop at a tranche boundary.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As a delivery project manager, I want a frozen baseline and change requests that carry an impact block, so that scope, schedule and cost move only through a person's recorded decision.</li>
+<li>As a governance approver, I want the requester of a gate refused as its decider, so that dual control is real and not a convention.</li>
+<li>As a portfolio manager, I want the WSJF score computed from its four stored inputs, so that priority tracks the inputs and cannot be asserted.</li>
+<li>As a portfolio manager, I want the in-flight set computed from project status, so that the portfolio view lists exactly the active and paused work.</li>
+<li>As a programme manager, I want a dependency edge that would close a cycle refused, so that the graph stays a plan rather than contradictory prose.</li>
+<li>As the BCM, I want a benefit profile refused when its baseline, target, measurement method or owner is missing, so that every benefit has a measurement record.</li>
+<li>As the BCM, I want a benefits-map edge to name all five levels, so that each benefit traces from output to strategic objective.</li>
+<li>As a tranche reviewer, I want a review refused without baselines, benefit status and risk evidence, so that continue, pause or stop is decided on evidence.</li>
+<li>As a programme manager, I want tranche, cadence and stakeholder-profile rows, so that the MSP programme-definition set exists as rows rather than prose.</li>
+</ul>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">@verify=T1.1
+Scenario: a baseline reads its frozen snapshot after rows change
+  Given a project whose baseline is taken
+  When scope, schedule or cost rows change afterwards
+  Then the baseline still reads its frozen snapshot and existing runs keep their pins
+
+@verify=T1.2
+Scenario: a change request without an impact block is refused
+  Given a project with a baseline
+  When a change request is filed without a scope, schedule, cost or risk impact block
+  Then it is refused and no change row is written
+  And a change request that carries the impact block records the baseline it changes and the approver's rationale
+
+@verify=T1.3
+Scenario: the requester cannot decide their own gate
+  Given a gate whose requester is a user
+  When that user decides the gate
+  Then the decision is refused and the gate stays pending
+
+@verify=T1.4
+Scenario: WSJF recomputes when one of its inputs changes
+  Given a row carrying the four WSJF inputs
+  When one input changes
+  Then the score read back changes and no score was stored
+
+@verify=T1.5
+Scenario: the portfolio lists only the in-flight set
+  Given projects at active, paused, closed and archived
+  When the portfolio view is read
+  Then only the active and paused projects are listed
+
+@verify=T1.6
+Scenario: a two-node dependency cycle is refused
+  Given A blocks B
+  When B blocks A is created
+  Then it is refused and neither edge is created
+
+@verify=T1.7
+Scenario: a deep dependency cycle leaves no row
+  Given A blocks B, A blocks C, B blocks D and C blocks D
+  When D blocks A is created
+  Then it is refused and no partial dependency row exists
+
+@verify=T1.8
+Scenario: a benefit profile without its measurement record is refused
+  Given a benefit profile missing its baseline, target, measurement method or owner
+  When it is created
+  Then it is refused and no register row is written
+
+@verify=T1.9
+Scenario: a benefits-map edge names its five levels
+  Given a benefit and an edge to a strategic objective
+  When the edge is recorded
+  Then it names output, capability, operational outcome, benefit or disbenefit and strategic objective
+  And an edge missing a level is refused
+
+@verify=T1.10
+Scenario: a tranche review without evidence is refused
+  Given a tranche
+  When its review is requested with no baselines, benefit status or risk-register evidence
+  Then it is refused
+  And with the evidence the review records continue, pause or stop
+
+@verify=T1.11
+Scenario: cadence and stakeholder-profile rows read back
+  Given the programme-definition migrations
+  When tranche, cadence and stakeholder-profile rows are written
+  Then they read back as rows and no cadence materialisation is created
+</code></pre>
+<h2>Verify</h2>
+<ul>
+<li><code>@verify=T1.1</code> — <code>cargo test -p conveyor-actions --test plan_spine a_baseline_does_not_move_when_rows_change</code></li>
+<li><code>@verify=T1.2</code> — <code>cargo test -p conveyor-actions --test plan_spine a_change_request_without_impact_is_refused</code></li>
+<li><code>@verify=T1.3</code> — <code>cargo test -p conveyor-api --test approval_dual the_requester_cannot_decide_their_own_gate</code></li>
+<li><code>@verify=T1.4</code> — <code>cargo test -p conveyor-actions --test plan_spine wsjf_recomputes_when_an_input_changes</code></li>
+<li><code>@verify=T1.5</code> — <code>cargo test -p conveyor-actions --test plan_spine the_portfolio_lists_only_the_in_flight_set</code></li>
+<li><code>@verify=T1.6</code> — <code>cargo test -p conveyor-actions --test plan_spine a_two_node_dependency_cycle_is_refused</code></li>
+<li><code>@verify=T1.7</code> — <code>cargo test -p conveyor-actions --test plan_spine a_deep_dependency_cycle_leaves_no_row</code></li>
+<li><code>@verify=T1.8</code> — <code>cargo test -p conveyor-actions --test plan_spine a_benefit_without_baseline_target_method_or_owner_is_refused</code></li>
+<li><code>@verify=T1.9</code> — <code>cargo test -p conveyor-actions --test plan_spine a_benefit_map_edge_names_its_five_levels</code></li>
+<li><code>@verify=T1.10</code> — <code>cargo test -p conveyor-actions --test plan_spine a_tranche_review_without_evidence_is_refused</code></li>
+<li><code>@verify=T1.11</code> — <code>cargo test -p conveyor-actions --test plan_spine cadences_and_stakeholder_profiles_are_rows</code></li>
+</ul>
+<p>The tests are real Postgres 18 integration tests; the issue's DoD requires that none is skipped.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/SPEC_V2.md</code> §12 T1 row; §5.1, §5.3, §5.5, §8.2, §8.3 (MSP, D62), §10.3.</li>
+<li>Issue #72; branch <code>issue/72-plan-spine</code> merged at <code>e3d7c4e</code>; dependencies #34 (T0, closed 2026-11-14), #73 (T2), #81 (T9), #82 (T10), #88 (T12).</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed from the closed #72 record on 2026-11-28 for standard v4. The scenarios are the issue's ten acceptance criteria plus its smoke row; every one passed at <code>e3d7c4e</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Plan spine · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

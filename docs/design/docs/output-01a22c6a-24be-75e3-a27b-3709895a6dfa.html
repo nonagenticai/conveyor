@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PI plan — tranche 12 (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="pi-plan" data-provenance-version="1" data-provenance-hash="b378d65acb9958ba8faeccf6865462cf7363fa314c629d12ed6effbefceacd2c" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>pi-plan</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b378d65acb9958ba8faeccf6865462cf7363fa314c629d12ed6effbefceacd2c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>PI plan — tranche 12</h1>
+<h2>Objectives</h2>
+<ul>
+<li><strong>O1 — T15 is recorded through its closure.</strong> The already-delivered tool authoring and BYO capability (PR #666, merge <code>a2ef9194eb2c</code>) gains the charter, baselines, WBS, registers, delivery contract, Phase-G review and closure review its record lacks; the two non-authorisation packages clear and the manifest states the closed record.</li>
+<li><strong>O2 — T15's receipt is green on evidence.</strong> The factory applies the pack on a fresh snapshot and T15 verifies green; the only package it cannot clear — <code>project_in_unauthorised_tranche:T15</code> — clears when #1044 records the tranche-11 review.</li>
+<li><strong>O3 — the tranche exits on evidence.</strong> The T15 receipt is fresh at one snapshot sha and <code>check-tranche-exit</code> writes a ready exit, so the tranche-12 review reads a measured tranche.</li>
+</ul>
+<h2>Plan</h2>
+<p>One member, one pack. Readiness (four cadences, the PI documents, the plan approval and the retro lesson) is written first because the tranche-scope P1s <code>pi_cadence_missing:tranche-12</code> and <code>backlog_refinement_missing:tranche-12</code> are due the moment the tranche is authorised, and T15's <code>pi_cadence</code>, <code>pi_plan</code>, <code>pi_objectives</code> and <code>lessons</code> checks read it. The pack is preflighted offline at the pinned snapshot, then the factory runs after authorisation.</p>
+<h2>WSJF order</h2>
+<table><thead><tr><th>member</th><th>business value</th><th>time criticality</th><th>risk reduction</th><th>job size</th><th>WSJF</th></tr></thead><tbody>
+<tr><td>T15</td><td>8</td><td>5</td><td>8</td><td>8</td><td>2.63</td></tr>
+</tbody></table>
+<p>T15 is the only member. Its value is the programme's tool-authoring capability (B2); its time criticality is moderate because the capability is delivered and the debt is the record; its risk reduction is high because the effect ceiling and the BYO audit are the safety half of tooling; its job size is large because the authored set spans seven A–D artefacts, five registers, a contract, a Phase-G review and a closure.</p>
+<h2>Capacity and WIP</h2>
+<ul>
+<li>One live record writer: the production record is shared with the other tranche lanes, so the tranche-12 rows are written by one session at a time and only at <code>period='tranche-12'</code>.</li>
+<li>One factory invocation: <code>rework-batch.py</code> is serial and refuses a dirty lane; the tranche-12 journal (<code>docs/evidence/rework/batch/tranche-12.jsonl</code>) is its single lock.</li>
+<li>WIP limits: two open batches and one open card per writer.</li>
+<li>Read agents: at most four, and no second full test suite on this box while a record write is in flight.</li>
+</ul>
+<h2>Evidence</h2>
+<p>The pack is preflighted by <code>scripts/rework-content-check.py</code> at one pinned snapshot with the refinement WSJF and <code>closes=true</code>. The receipt is rendered by <code>scripts/verify-project.py</code> and the exit by <code>scripts/check-tranche-exit.py</code>; the readiness gate records the snapshot path, its sha and the checker result. The register this work answers is <code>docs/evidence/rework-register.json</code>, whose open packages at the baseline are 3 (1 P0 authorisation, 2 P1: contract_missing and mandatory_artefacts); the 2026-11-25 receipt's seven P2 standard packages are no longer open.</p>
+<h2>Dependencies</h2>
+<ul>
+<li><strong>#1044</strong> — the tranche-11 review is the only writer of tranche 12's authorisation; the dry run and every receipt wait for it.</li>
+<li><strong>T13, T6, P0</strong> — T15's declared <code>depends_on</code>, all closed; no open construction edge remains.</li>
+<li><strong>#852</strong> — the promotion lane has closed; the tranche factory runs on the production record, as #964 did.</li>
+<li><strong>#951/#952/#954</strong> — the prepared lanes whose readiness shape is reused; no file ordering.</li>
+</ul>
+<h2>Backlog refinement</h2>
+<p>The refinement re-estimates T15 by its open package count at the baseline: 3 (1 P0, 2 P1). The 2026-11-25 receipt's 10 included seven P2 standard packages that are no longer open; the pack still authors their subjects. It records the four integers as the PI's re-estimate of record, which the batch reads before the pack is preflighted. The two tranche-scope packages are the refinement's own discharge: they clear when these rows and this record exist.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

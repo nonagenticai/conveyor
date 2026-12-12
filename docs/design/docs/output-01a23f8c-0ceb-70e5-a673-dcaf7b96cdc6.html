@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — S17 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="3f8521d6a3341283f2d8ea17d56634636d4ac9f5b0b69d6552cfb92e38d9cf5c" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3f8521d6a3341283f2d8ea17d56634636d4ac9f5b0b69d6552cfb92e38d9cf5c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception Analysis — S17</h1>
+<h2>Current state</h2>
+<p>S04's registry, invocation/audit/idempotency and <code>job</code> runner exist, and S09's <code>document</code> plus object store is the log sink (<code>log_document_id</code>). The banked artefacts are committed in <code>conveyor-bench/results/2026-09-17-full/artefacts/</code>: drive and grade run directories, per-instance eval logs and <code>results.jsonl</code> for the conveyor, baseline and control arms. The 17 runs that carry both a <code>results.jsonl</code> and an <code>eval-logs.tgz</code> are frozen into <code>crates/actions/tests/fixtures/benchmark/2026-09-17/</code> — 557 rows, 555 graded plus 2 harness-level k8s timeouts. No Kubernetes client exists anywhere in the workspace, and the conveyor pod has no sandbox RBAC. The slice absorbs <code>conveyor-bench</code> so the conveyor becomes the whole measurement loop, with no Python in the build or the image.</p>
+<h2>Reuse sources</h2>
+<p><code>conveyor-bench/src/conveyor_bench/grader.py</code> (47–241): <code>runner_script</code>, <code>job_name</code>, <code>build_manifests</code> and <code>grade_log</code>'s ladder, carried verbatim including the 1 MiB ConfigMap cap, but <code>make_test_spec</code> moves to the Rust port at seed time. <code>baseline.py</code>: <code>SYS_DEFAULT</code>, the edit contract (<code>parse_reply</code>, <code>apply_reply</code>, the difflib writer) and the zero/multiple-anchor refusals, carried byte-for-byte, not as Python or <code>urllib</code>. <code>tasks.py</code> and <code>data/</code>: the dataset pin, image lock and subset ids — the identities and lock digests, never a Hugging Face download at run time. <code>scripts/report-arms.py</code> (46–190): the arm derivation, exact <code>mcnemar</code> and its refusal rule with the two test vectors. The banked <code>results.jsonl</code>, <code>eval-logs.tgz</code> and <code>summary.json</code> are the parity fixtures; <code>crates/actions/src/integrations/ingest.rs</code> supplies a transport with a typed failure ladder (fail-closed config, 502/422 mapping), not its URL/token shape.</p>
+<h2>Build vs reuse</h2>
+<p>Build the four benchmark tables, the hashed seed artifact and its seeder, the pure grader (verdict ladder plus the twelve repo parsers and exact McNemar), the k8s Job sandbox adapter, the <code>gold</code>, <code>empty</code> and <code>baseline</code> arms, the single run driver and reaper, the eight actions, two scopes and two events. The eval script is generated at seed time in Rust by the port of swebench 5.0.2's <code>make_test_spec</code> and pinned by a golden test; a new suite is a new hashed artifact, and Python never runs in the build, the image or the product. Do not build the <code>conveyor</code> arm (S18 owns it and S17 refuses it <code>409 arm_not_ready</code>), model hosting, a second service, the old harness CLI or any runtime Hugging Face call. The banked logs are the slice's oracle, not a dependency; the old repo is frozen after the port.</p>
+<h2>Risks</h2>
+<ul>
+<li><strong>The parser is the score</strong>: a regex that silently matches nothing turns a testbed fault into a model failure. First check: the parity test compares every instance, and an unparseable case is <code>infra_error</code>, never <code>unresolved</code>.</li>
+<li><strong>Job naming</strong>: <code>swb-&lt;run8&gt;-&lt;slug&gt;</code> can exceed 63 characters or collide on a re-run. First check: the harness's truncation is part of the port and a 409 on create is a reattach.</li>
+<li><strong>ConfigMap and patch caps</strong>: the three files share k8s's 1 MiB ConfigMap cap and the patch cap is 256 KiB in domain and CHECK. First check: refuse before create and never truncate a patch.</li>
+<li><strong>Answer leakage</strong>: <code>gold_patch</code>, <code>test_patch</code> and <code>FAIL_TO_PASS</code> are read only by the grader; a producer sees the problem statement and <code>oracle_files</code>. First check: no action returns them.</li>
+<li><strong>Control miss hidden</strong>: gold 50/50 and empty 0/50 gate the grader; a missed control is recorded <code>control_ok=false</code> and never shown as a score. First check: <code>benchmark_runs.compare</code> reports <code>comparable=false</code> against a differing oracle or prompt.</li>
+<li><strong>Flaky driver</strong>: a same-key re-enqueue is refused while the current job runs. First check: per-tick dedupe keys with <code>max_attempts=1</code>, and the reaper keys on <code>last_polled_at</code>, not case silence.</li>
+<li><strong>No FK across tenant tables</strong>: a foreign key's RI check bypasses RLS. First check: forward references are resolved in-tenant at write.</li>
+</ul>
+<p>Sources: docs/plans/slices/S17-benchmark-harness.md</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Native benchmark harness · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

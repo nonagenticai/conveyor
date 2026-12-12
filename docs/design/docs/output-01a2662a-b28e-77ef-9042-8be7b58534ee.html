@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement of Architecture Work — T12 One organisation loop (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="eed950faedc23800c385e1505899078d09631dd03380e2a2331c792196a3caa6" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2662a-cb6a-7538-94f7-2433f9c9330a" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>eed950faedc23800c385e1505899078d09631dd03380e2a2331c792196a3caa6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2662a-cb6a-7538-94f7-2433f9c9330a</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Statement of Architecture Work — T12 One organisation loop (retrospective, 2026-11-28)</h1>
+<h2>Assignment</h2>
+<p>The architecture work assigns T12 V2's acceptance: one tenant drives the registered actions through every loop stage in one server-harness file family and asserts the audit row, the budget refusal and the benefit attribution at each transition. This is the retrospective statement for a project the replay record carries as closed at version 12 with <code>meta.measured_status</code> built — a row whose <code>updated_at</code> 2026-11-27T03:02:59Z arrived with the record copy taken at 2026-11-28T17:04:57.486Z — read at the 2026-11-28 snapshot under the standing delegation.</p>
+<h2>Scope</h2>
+<p>In scope: <code>apps/server/tests/organisation_loop.rs</code> with its twelve scenarios and the fixture rows a refusal needs. Out of scope: any production table, action, module or migration; a loop aggregate; a second audit writer; a coach, kata or development implementation inside the test; and an HTTP client that bypasses the action registry. The harness reuses <code>organisation_gate.rs</code>'s fixture pattern and adds no second database harness.</p>
+<h2>Responsibilities</h2>
+<p>The programme architect authors this statement; the delivery team is accountable for the harness; the Architecture Board reviews the artefact set and the Phase-G level; the SRO accepts the closure at the tranche-13 review; the BCM is consulted on the operational-area attribution and the delta; and the tenant sponsor is accountable for the gate as a whole.</p>
+<h2>Acceptance criteria</h2>
+<p>The gate is <code>SPEC_V2</code> §12 T12 verbatim, mapped to P1–P12. The record carries the project as measured built and the harness merged as PR #670. The four open acceptance items — P7's live half unexercised, the rollback exercise not run, no conveyor-side budget refusal and no live benefit delta — are stated, not claimed as met. The compile verdict is the repository's GitHub-hosted preflight, not a retired <code>rbuild</code> command.</p>
+<h2>Contract</h2>
+<p>The contract is the delivery contract this pack carries: registry-driven actions only; one audit row per transition with tenant, actor kind and evidence ref; spend derived at call grain; the P6/P7 live halves visibly not-run with #8; and no new table, action family or migration.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>One organisation loop · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

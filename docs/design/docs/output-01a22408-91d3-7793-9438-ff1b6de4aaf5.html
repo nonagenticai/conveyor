@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — T19 Decision forums (meetings) (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="2" data-provenance-hash="71f83dd49d9ba41a295a3c2db8311e32636b7f7e3103c2a22fa7fbdfbb5ca58e" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>71f83dd49d9ba41a295a3c2db8311e32636b7f7e3103c2a22fa7fbdfbb5ca58e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — T19 Decision forums (meetings) (retrospective, 2026-11-28)</h1>
+<h2>Acceptance criteria</h2>
+<p>The 16 criteria in the acceptance-criteria document (AC1–AC16), each carried by its named gate check in <code>acceptance/programme/T19.toml</code>; the 17 <code>gate_checks</code> are the executable set, and <code>verify-project.py --project T19</code> exits 0 only when every one passes.</p>
+<h2>Evidence at completion</h2>
+<p>The receipt <code>docs/evidence/rework/T19.json</code> at the rehearsal snapshot; <code>acceptance/programme/T19.toml</code>; the live row read back after the factory run; and the audit at the same snapshot showing the 15 packages cleared. The live documents published by the run are the artefact set itself (four BDD, four TOGAF, the index and the closure review where the project closes).</p>
+<h2>Repo gate</h2>
+<p>The #854 lane's preflight is the compile and lint verdict; the PR's <code>ci</code> is the final gate when the whole tranche is green. Locally <code>git diff --check</code> is clean, the content checker exits 0 at the pinned snapshot, and <code>build-docs --check</code>, <code>check-docs.cjs</code>, <code>check-data.cjs</code> and <code>check-standards.cjs</code> are 0.</p>
+<h2>Merge and closure</h2>
+<p>One PR on <code>issue/854-tranche-4</code> closes #854 when all ten members, the two code findings and the review are green. T19 Decision forums (meetings)'s own state is <code>closed</code> per its instrument: it is re-closed through the close gate on the record this pack publishes.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#605 — T19-0: plan and programme artefacts for decision forums (meetings)</li>
+<li>#606 — T19: decision forums — meetings as the decision forum</li>
+<li>#650 — T19 close-out: the live gate, the closure review and the published programme record</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22408-91d3-7793-9438-ff1b6de4aaf5.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision forums (meetings) · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

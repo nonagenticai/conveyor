@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — S21 Message construction (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="e6cc826d780c9ce4356c064b11dfddfdbc879773983bff102a7cf1ce4f389ba9" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e6cc826d780c9ce4356c064b11dfddfdbc879773983bff102a7cf1ce4f389ba9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception Analysis — S21 Message construction (retrospective, Phase G)</h1>
+<h2>Current state</h2>
+<p>Before S21 the message was a fixed five-section template: the prompt catalogue held a recipe and the pure renderer compiled it, but the run selected no sources, memory never reached the prompt, a generated draft could be attached without a decision that named it, and a release never compiled its knowledge layers. The slice plan records the seam as real — exact-pin resolution, a pure renderer and a recorded hash — and the work as eleven build steps that turn the compile into a selection and budget step over many candidate sources. At the 2026-11-28 readiness snapshot the record measures the project built and all nine linked issues are closed; the production-derived record carries the project row closed inside tranche 9, the manifest pins active, and the factory's first act reopens it before the rework.</p>
+<h2>Reuse sources</h2>
+<p>The plan reuses S15's capability, capability_agent and capability_knowledge rows, S16's prompt audit, S13's <code>agent.run</code>, S11's procedure and step rows and S09's <code>retrieval.query</code> and <code>strata</code> packs, and inside this tree it reuses the prompt catalogue and pure renderer from the v1 seam, the T0 executor contract, the bound-tool projection and the existing approval, job and memory primitives rather than adding a parallel escalation or queue. Each reuse is a live row, action or module at the same snapshot, so the build extends a seam instead of forking one.</p>
+<h2>Build vs reuse</h2>
+<p>The build side is the selector with kinds, limits and a deterministic order; the recipe CRUD surface with one draft and one active version per key; card-scoped memory selection with its ids inside the hash; the <code>internal_agent</code> executor and its closed tool grant; the applying gate with its parked run and resume worker; the declared request source; the handoff's one transaction; and the L1 laya gate that makes and verifies its own call. Refused by the plan: a second prompt compiler, PDDL as storage, an external runtime, a second retrieval path, a second apply path and the executor budget mechanism, which another lane already owns.</p>
+<h2>Risks</h2>
+<p>Three risks are carried. A later unit could reconstruct a prompt in its own code and record a hash that covers a different text, which the one-compiler rule and the recorded <code>(prompt_ref, prompt_sha256)</code> pair are there to prevent. The live wire proof against the real inference-router and laya bridge is blocked on the estate's licensed caller, so the product's live evidence is absent while its suites are green. And tenant-authored recipes widen the authoring surface, with the compiler's trust sort and measured budget as the only invariants a tenant-authored version must still pass.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Message construction (the compiled prompt) · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

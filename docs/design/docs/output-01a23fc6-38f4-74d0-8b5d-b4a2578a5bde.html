@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>S17 — Closure review (record completed, 2026-12-04) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="22d413480d8b56b37928dcb922f501ba51cde9a93eecfd7a0ef02d46739090cb" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>22d413480d8b56b37928dcb922f501ba51cde9a93eecfd7a0ef02d46739090cb</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — S17 Native benchmark harness</h1>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance gate</th><th>Outcome</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>fmt and clippy</td><td>Met in the delivered head's CI</td><td>the workspace's fmt and clippy checks</td></tr>
+<tr><td>Served spec matches the lock</td><td>Met in the delivered head's CI</td><td><code>--print-openapi --check-lock</code> in <code>ci-public.yml</code></td></tr>
+<tr><td>Banked logs reproduce the banked verdicts</td><td>Met in the delivered head's CI</td><td><code>crates/actions/tests/benchmark_parity.rs</code> with the 2026-09-17 fixtures</td></tr>
+<tr><td>Golden eval scripts reproduce</td><td>Met in the delivered head's CI</td><td><code>crates/domain/tests/benchmark_specgen.rs</code></td></tr>
+<tr><td>Arm derivation and McNemar</td><td>Met in the delivered head's CI</td><td>the <code>conveyor-domain</code> benchmark tests</td></tr>
+<tr><td>Workspace suite</td><td>Met in the delivered head's CI</td><td>the workspace test suite</td></tr>
+<tr><td>Seed tool reproduces the committed artifact</td><td>Script checked in; recorded run receipt absent</td><td><code>tools/seed-benchmark/</code> and the plan's <code>cmp</code> line</td></tr>
+<tr><td>Four benchmark tables RLS-forced</td><td>Script checked in; recorded run receipt absent</td><td>the plan's <code>psql</code> probe on the compose database</td></tr>
+<tr><td>Two tenants cannot see each other's run</td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/benchmark_rls.rs</code></td></tr>
+<tr><td>The sandbox is fail-closed</td><td>Met in the delivered head's CI</td><td><code>apps/server/tests/benchmark_jobs.rs</code></td></tr>
+<tr><td>Live sandbox proof</td><td>No test artifact; live proof absent</td><td>the plan's named gap: <code>sandbox_live</code> is absent and no grading node exists</td></tr>
+</tbody></table>
+<p>The harness is present at the head: the four tables, the hashed seed artifact, the pure grader and
+its twelve parsers, the sandbox adapter, the three arms, the driver and reaper, and the eight
+actions. The live register carries no open rework package for S17.</p>
+<h2>Evidence</h2>
+<ul>
+<li><code>migrations/0025_s17_benchmark.sql</code>; <code>seed/benchmark/verified50-v1.json</code> and its image lock;
+<code>tools/seed-benchmark/</code>; <code>crates/domain/src/benchmark/*</code>; <code>crates/store/src/{seed_benchmark,benchmark}.rs</code>;
+<code>crates/actions/src/benchmark/*</code>; <code>apps/server/src/sandbox.rs</code> — present at the head.</li>
+<li><code>crates/actions/tests/fixtures/benchmark/2026-09-17/</code> — the frozen banked logs and results.</li>
+<li>The checked-in test targets above.</li>
+<li>Statement of Architecture Work and Delivery Contract — live, board-approved; Phase-G compliance
+reviews recorded; scope, schedule and cost baselines approved; zero waivers; zero open rework
+packages.</li>
+</ul>
+<h2>Open items</h2>
+<ol>
+<li>The seed tool's reproduction and byte-comparison gate has no recorded run receipt. The pinned
+parquet is not in the tree, so the reproduction cannot be re-run from the repository alone.</li>
+<li>The RLS <code>psql</code> probe is a development-database observation, not a CI test; it has no recorded
+run receipt. The property is also asserted in <code>benchmark_rls.rs</code>, which runs in CI.</li>
+<li>The live sandbox proof is absent, not merely unrecorded: no <code>sandbox_live</code> test and no grading
+node exist at this baseline. The plan records this as a named gap, and this review does not
+claim it.</li>
+</ol>
+<h2>Decision</h2>
+<p>Close the S17 rework project. The oracle, arm, grader, RLS and fail-closed sandbox proofs are
+checked in and run in CI, the architecture contracts and Phase-G review are live, and the rework
+register is zero. The seed-tool and RLS receipts and the absent live sandbox proof are recorded as
+open items for the release acceptance, not as passes.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-04.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Native benchmark harness · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

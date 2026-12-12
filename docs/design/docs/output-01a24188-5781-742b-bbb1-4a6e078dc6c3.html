@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Compliance Review — T11 (Metrics, metering and maturity) (retrospective, issue #1468) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="compliance-review" data-provenance-version="1" data-provenance-hash="95f569568e05401f383b896b70e784bc33ea91a6334d8b6c2fe1dff3d1a8b0ff" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>compliance-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>95f569568e05401f383b896b70e784bc33ea91a6334d8b6c2fe1dff3d1a8b0ff</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Compliance review — T11</h1>
+<h2>Relationship</h2>
+<p><code>compliant</code>. Review <code>01a23ac4-ee92-780e-b789-af636fcb214b</code> (reviewed 2026-12-03T07:18:34.063282+00:00) records the Phase-G relationship of T11's delivery to its governing contract <code>01a23ac4-ddac-7870-ab0b-5a06df506635</code>.</p>
+<h2>Findings</h2>
+<ol>
+<li>
+<p>Mandatory A–D artefacts: the 2026-11-21 conformance pass records T11 as missing all seven (stakeholder_map, driver_goal_objective, requirements_catalog, solution_concept, business_capability_map, data_entity_catalog, technology_standards). This rework produces and approves the set, so the P1 <code>mandatory_artefacts</code> finding is closed.</p>
+</li>
+<li>
+<p>Contracts: T11 closed with neither a statement_of_architecture_work nor a delivery_contract. This rework records and approves both; the delivery contract commits to acceptance/programme/T11.toml, so the P1 <code>contract_missing</code> finding is closed.</p>
+</li>
+<li>
+<p>Closure record: T11 closed without a published closure review, project brief or evidence page (the P0 <code>closed_without_closure_review</code> and P1 <code>unpublished_declared_output</code> findings). This rework publishes all three retrospectively.</p>
+</li>
+<li>
+<p>Delivery evidence: issue #84 merged 2026-11-19 (commit 183f5111, PR #404) and delivered migration 0059_metrics.sql, the domain rules, the store read models, the eight metrics actions and eight integration tests; the coverage row is <code>built</code> at 8/8 actions, 3/3 modules and 2/2 tables (commit f7062f35, PR #429). Issue #458 landed 2026-11-20 (commit 0a8a6e95, PR #499) and made</p>
+</li>
+</ol>
+<h2>Waivers</h2>
+<p>None recorded: the tenant's architecture waivers are empty for this project.</p>
+<h2>Decision</h2>
+<p><code>compliant</code>, recorded on the review row <code>01a23ac4-ee92-780e-b789-af636fcb214b</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Metrics, metering and maturity · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

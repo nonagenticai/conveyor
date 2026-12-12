@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement of Architecture Work — S14 Cutover (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="ebcf874b769890eb34d9dc9857f9b82d957b7b5eaf5c6d962b621d1ffa30c5cd" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ebcf874b769890eb34d9dc9857f9b82d957b7b5eaf5c6d962b621d1ffa30c5cd</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Statement of Architecture Work — S14 Cutover (retrospective, 2026-11-28)</h1>
+<h2>Assignment</h2>
+<p>The sponsoring group assigns S14 the cutover of the programme's conveyor capability: create the service in its own repository, deploy it, seed it, switch the agent's registration, prove it against the signed contract, decommission the legacy chain, and rehearse a rollback. The architect answers to the SRO and the Architecture Board.</p>
+<h2>Scope</h2>
+<p>In scope: the repository and its CI, the namespace, service, database roles and PgBouncer entry, the ingress host and its tunnel, the Keycloak realm and its two clients, the licence key, the seed, the rehearsals, the agent registration, the decommission and the runbook. Out of scope: any data migration, the agent's code, the licences and billing services, and the n8n flow layer retired at S13.</p>
+<h2>Responsibilities</h2>
+<p>The programme architect owns this statement, the seven artefacts and the Phase-G review. The release manager owns the deployed digest and the live probes. The platform engineer runs the migrate, seed and rollback rehearsals. The sponsoring group decides the go/no-go and the archived-repo rename; the SRO is accountable for the live service.</p>
+<h2>Acceptance criteria</h2>
+<p>The native harness passes, the parity map resolves every used id, <code>/health</code> answers 200, the andon pair behaves, and the legacy namespaces, services and hosts are absent. The rollback is accepted when the runbook is rehearsed and records both digests; the closure review is a separate decision and is not claimed while #29 is open.</p>
+<h2>Contract</h2>
+<p>This statement is the architecture contract the Phase-G review reads. It binds the project to the estate's service, database, ingress and identity standards, and it forbids the two shortcuts the analysis refused: a data migration and a re-pointed legacy host.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

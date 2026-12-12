@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S11 Processes, Steps and SOPs (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="aec87d03a6b78f711db9fee0046062a6d89f21a858b48b156b1357d59cb1f3fe" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>aec87d03a6b78f711db9fee0046062a6d89f21a858b48b156b1357d59cb1f3fe</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S11 Processes, Steps and SOPs (retrospective, 2026-11-29)</h1>
+<h2>Current state</h2>
+<p>In scope are migrations 0015 (procedure, procedure_step, run_step), 0016 (the draft index), 0017 (lock_version), 0021 (the run capability seam), 0022 (the kata_executor role) and 0035 (the rename to process/process_step, the SOP table and process_map); the process, procedure (SOP) and process_map actions; publish validation and the frozen revision; the resolver in crates/domain/src/template.rs; and the executor in crates/actions/src/process/step.rs dispatched as the process.step job. Out of scop…</p>
+<h2>Options considered</h2>
+<ol>
+<li>Record the delivered architecture as it stands and close the artefact gap through the standard's authored set (chosen; the retrospective's purpose).</li>
+<li>Rebuild the member to a fresh design (refused: the product is delivered and its tests are the evidence).</li>
+<li>Defer the artefact set to a later tranche (refused: the standard binds the close).</li>
+</ol>
+<h2>Risks</h2>
+<ul>
+<li>S11-R1 — The plan's §7 two-process gate is the live acceptance and is not executed by this pack</li>
+<li>S11-R2 — The procedure seed is zero by decision, so no default process or SOP exists</li>
+<li>S11-R3 — The executor-scoping seam is unresolved until S15</li>
+</ul>
+<h2>Dependency map</h2>
+<ul>
+<li>S11-D1 — S11 depends on S03, S04, S06 and S07</li>
+<li>S11-D2 — S11 blocks S12's read models and S13's sub-process engine</li>
+<li>S11-D3 — S15 fills the executor-scoping arm and S16 changes the built publish action</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Processes, steps and SOPs — executable documentation · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

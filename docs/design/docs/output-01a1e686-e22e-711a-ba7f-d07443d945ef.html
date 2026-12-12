@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S04 Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="b507d2fd69c56eafda4622c28a48cbf980ffc073b2d0b533c26b73afcb3af5f0" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>b507d2fd69c56eafda4622c28a48cbf980ffc073b2d0b533c26b73afcb3af5f0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S04 Action registry (retrospective, 2026-11-26)</h1>
+<h2>Claim</h2>
+<p>The slice's gate holds: twenty actions behave identically over HTTP and MCP; the manifest,
+resolved operation and MCP tool share one <code>spec_hash</code>; a duplicate or out-of-charset name fails
+closed before bind; a schema-invalid input returns RFC 9457 with populated <code>errors[]</code>; an
+idempotent replay yields one <code>action_invocation</code>; and the served lock catches drift while a
+breaking ingest is refused. An approved imported action resolves through the same surfaces,
+survives a restart, and a revoked approval answers typed unavailable.</p>
+<h2>Evidence</h2>
+<p><code>crates/actions/tests/parity_http_mcp.rs</code> compares <code>http.body</code> with <code>mcp.structuredContent</code> for
+all twenty actions. <code>crates/actions/tests/action_resolution.rs</code> proves the imported round trip
+over HTTP and MCP with path/query bindings and the tenant bearer, across a restart and after
+revocation. <code>docs/design/data/actions.json</code> is the served registry at 593 actions (569 internal,
+24 external) and <code>served-spec.lock.json</code> is the locked contract. The project record carries the
+approved scope baseline, the approved charter gate and the closure gate decided by a distinct
+approver.</p>
+<h2>Verification</h2>
+<p>The commands are the slice's own: <code>cargo test -p conveyor-actions</code>, the server's
+<code>--print-openapi --check-lock</code>, a duplicate-registration serve that exits 1, and the manifest
+<code>acceptance/programme/S04.toml</code> executed by <code>scripts/verify-project.py</code>. The rework receipt
+<code>docs/evidence/rework/S04.json</code> is the statement of the record before and after this pack.</p>
+<h2>Links</h2>
+<p>Plan <code>docs/plans/slices/S04-action-registry.md</code>; project <code>01a1d039-0d28-7eb6-a62a-f420e742595c</code>;
+issue #3 closed, runtime merge <code>6d215982d</code>; tranche-3 review.</p>
+<h2>Gap</h2>
+<p>The parity contract from S00 does not yet name this slice's actions (<code>parity_ids: PENDING-S0</code>). It is an S00 trace obligation, not a gap in the S04 gate, and it is carried as an
+open register item rather than edited from here.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

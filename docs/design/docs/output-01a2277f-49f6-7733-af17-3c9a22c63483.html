@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception analysis — S00 usage inventory (retrospective, 2026-11-26) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="6c73e0cb659f0f8c7f38b750a4952b87058d125be2b829a6328b685cade9c266" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6c73e0cb659f0f8c7f38b750a4952b87058d125be2b829a6328b685cade9c266</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception analysis — S00 usage inventory (retrospective, 2026-11-26)</h1>
+<h2>Current state</h2>
+<p>S00 is the measurement slice of the rebuild. At inception the programme held four source systems
+and no inventory of what they serve or what is actually called: fr served 785 operations across 616
+paths, RM declared 314 route decorators, Planka exposed 67 OpenAPI paths and n8n held 348 workflows
+(332 active). Usage evidence was uneven — n8n's <code>workflow_entity.nodes</code> is durable, Loki holds 24 h,
+<code>execution_entity</code> holds three days and 470 rows, Planka's database carries five test cards and fr's
+<code>approvals</code> table is empty while <code>conveyor_flow_runs</code> holds 693 rows. Porting the full surface would
+have rebuilt operations nothing calls; porting only the served specs would have dropped handlers that
+are called but absent from them.</p>
+<h2>Reuse sources</h2>
+<p>The inventory reuses, rather than recreates, every surface list: the fr <code>served-spec.lock.json</code> plus
+its live OpenAPI, RM's <code>src/routers</code> decorators and mount map, Planka's <code>docs/openapi.json</code>, and the
+n8n workflow nodes. Its evidence reuses the durable and sampled sources the plan ranks A &gt; B &gt; C &gt; D &gt;
+E and stores the class per row, so a later reader can see why each surface is <code>used</code> or <code>dropped</code>.</p>
+<h2>Build vs reuse</h2>
+<p>There was nothing to build: S00 adds no table, action, event or module. The decision was to <strong>reuse
+the measurement path and publish one signed contract</strong> — <code>parity/parity.yaml</code> with <code>parity/schema.json</code>,
+four per-app surface manifests, and the evidence files. Every later slice consumes the <code>parity_ids</code>
+from that list instead of keeping a private feature list, and S14 gates on 100 % of <code>used</code>.</p>
+<h2>Risks</h2>
+<ul>
+<li>The measurement window is short: the two Loki samples are 24 h apart and <code>execution_entity</code> holds
+three days, so a quarterly-only caller can read as unused. The plan mitigates this by requiring
+class A (durable call sites and active n8n nodes) to make <code>used</code> on its own, and by re-sampling
+every B-only <code>used</code> row before sign-off.</li>
+<li>The dated samples cannot be re-measured: the live sources have moved on. The record states the
+limit rather than hiding it (risk row, 2026-11-26).</li>
+<li>A <code>used</code> id that no later slice builds breaks S14's 100 % gate. The sign-off binds every <code>used</code>
+id to an acceptance string and every <code>dropped</code> id to a named decision or replacement.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

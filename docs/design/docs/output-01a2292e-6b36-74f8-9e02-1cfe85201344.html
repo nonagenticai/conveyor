@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — S06d Interaction Connector Standard (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="ec36097c54f74bdb50b0b21fed44adca08363c1797436e16dd9627a233ca4ad0" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>ec36097c54f74bdb50b0b21fed44adca08363c1797436e16dd9627a233ca4ad0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User Stories — S06d Interaction Connector Standard</h1>
+<h2>Personas</h2>
+<p>The standard serves four personas named in the slice plan's objective and its §2 table: the tenant admin, who binds a connector and owns the grant matrix; the connector builder, who adds a kind; the approval responder, who answers a gate from whichever channel they hold; and the platform operator, who runs the dispatch and close worker. The mcp kind adds the licence principal S06b supplies, so an agent can answer a gate as a machine binding without a new persona.</p>
+<h2>Stories</h2>
+<ul>
+<li>As a tenant admin, I want to bind a connector kind from the web UI with a typed config and named secrets, so that credentials are Postgres rows and no per-connector environment variable exists.</li>
+<li>As a connector builder, I want to add a kind as one ConnectorSpec with authenticate/parse/send, so that the next interaction app costs one registry entry rather than a subsystem.</li>
+<li>As an approval responder, I want a pending approval offered on every eligible channel, so that the first terminal response decides it.</li>
+<li>As a security owner, I want the machine floor and eval gates enforced by the action layer, so that no stored grant can widen them.</li>
+<li>As a platform operator, I want the losing deliveries expired and notified once, so that the decision has an auditable loss without a second state machine.</li>
+</ul>
+<h2>Scenarios</h2>
+<p>Given a tenant holds a binding whose config omits a required field, when channels.bind validates it against the kind's config_schema, then the bind is refused and no row is written. Given an inbound platform payload, when the adapter authenticates with the binding's sealed secret and parses it, then the shared command grammar maps it to approve, run, close, do or help and invoke runs with Authority::Channel. Given a pending approval with two eligible machine bindings and one web inbox, when interaction.dispatch fans it out, then each gets one delivery and the dispatch primary key prevents a second fan-out. Given the first terminal decision arrives, when interaction.close runs, then every live sibling becomes expired with last_error 'superseded: resolved via &lt;channel&gt;' and one closure notice is sent per dispatch. Given a tenant admin tries to grant a machine channel an eval sign-off, when channels.policy_set and invoke evaluate machine_forbidden, then the grant and the call are refused.</p>
+<h2>Verify</h2>
+<p>The stories are verified by <code>crates/api/tests/channel_inbound.rs</code> for the inbound route and grammar, <code>crates/api/tests/channel_policy.rs</code> for binding validation and the machine floor, <code>apps/server/tests/interaction_dispatch.rs</code> for multicast and the first-response close, and <code>crates/api/tests/externals_declared.rs</code> for the absence of per-connector environment configuration. The recorded verdict is the plan's §5 gate at <code>99ed39f</code> plus the five-failure fix, with the full workspace suite not repeated end-to-end afterwards.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>no unit is recorded for this project in the registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a2292e-6b36-74f8-9e02-1cfe85201344.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of S06d — Interaction connector standard — web, Telegram, MCP first; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Interaction connector standard — web, Telegram, MCP first · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>B09 — Content contract, taxonomy and site furniture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="1e7586124aa2e1d7b0c107449785a222d8e2d0cb10f0cbd0633772d189fa52de" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>1e7586124aa2e1d7b0c107449785a222d8e2d0cb10f0cbd0633772d189fa52de</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>B09 — Content contract, taxonomy and site furniture</h1>
+<p>Baseline: conveyor <code>main@d8bb574bb927b90678a7858af2de4b84db610d0c</code>, measured 2026-12-06.
+Owner of BLOG-SPEC v1 (homepage <code>docs/BLOG-SPEC.md</code>, 2026-12-06) sections §6, §7, §9, §10, §11,
+§12. Baseline path evidence was read from the homepage worktree
+<code>nonagentic_homepage/.worktrees/blog-visuals</code>; the homepage ref is pinned by B01.</p>
+<h2>Context</h2>
+<p>This area is the contract every article must satisfy before it can be researched well, reviewed,
+or published. It fixes the <code>&lt;!--build … --&gt;</code> manifest keys and their ranges, the closed label
+vocabulary, the generated furniture that surrounds an article, the social card, the URL shape and
+the styling/accessibility baseline. It exists so that a hundred articles are one body of work,
+and so that the site build can generate everything that is not an argument. It owns §6 (front
+matter), §7 (labels and generated furniture), §9 (role relevance), §10 (sharing), §11 (styling and
+accessibility) and §12 (naming and URLs).</p>
+<h2>Current state</h2>
+<p>The contract exists today only as Python in the homepage repo. <code>scripts/assemble.py:parse_manifest</code>
+reads <code>&lt;!--build\n…\n--&gt;\n</code> with a regex anchored at byte 0, splits each line on the first <code>:</code> and
+keeps loose <code>key: value</code> strings. <code>scripts/blog_check.py:parse_manifest</code> duplicates that parser
+byte-for-byte with the comment "Same contract as scripts/assemble.py". That duplication is the
+drift risk B09 removes.</p>
+<p><code>scripts/blog_check.py</code> is the enforcing checker. Its <code>SITE_KEYS</code>/<code>BLOG_KEYS</code>/<code>REQUIRED</code>/<code>KNOWN</code>
+sets (lines 44–62) define the manifest: unknown keys are errors, <code>research:</code> is conditional from
+<code>RESEARCH_SINCE = 2026-12-07</code>, and <code>robots</code> is in <code>REQUIRED</code> although BLOG-SPEC §6 does not list
+it. It checks <code>title</code> 10–60 chars and refuses <code>": "</code> (a colon-suffix); <code>desc</code> must be a full
+<code>&lt;meta name="description" content="…"&gt;</code> tag whose content is 110–160 chars; <code>claim</code> is ≤200 chars,
+exactly one sentence, and must appear verbatim in the visible body; <code>series</code>, <code>audience</code>, <code>topics</code>
+(2–5), <code>evidence</code>, role relevance and RQ stance are membership checks against
+<code>docs/blog/taxonomy.json</code>; role ids are the backticked-kebab first cells of the tables in
+<code>docs/blog/role-map.md</code> (<code>load_roles</code>); RQs come from <code>docs/blog/research-questions.md</code>; source ids
+from <code>docs/blog/sources.toml</code> and declared sources must equal cited <code>&lt;span class="cite"&gt;</code> sources;
+dates must be ISO and <code>updated &gt;= published</code>; <code>scripts:</code> entries are bare <code>.js</code> basenames;
+<code>share-text</code> is ≤200 chars and ≤2 hashtags; <code>og-slug</code> must equal <code>blog-&lt;slug&gt;</code> and
+<code>assets/og/blog-&lt;slug&gt;.png</code> must exist; the seven beats must be present in taxonomy order plus
+<code>questions</code>; the slug is kebab-case, ≤6 words, and must not be <code>&lt;slug&gt;.html</code> in <code>I18N_PAGES</code>
+(<code>load_i18n_basenames</code> reads it out of <code>scripts/build.py</code> by regex).</p>
+<p><code>docs/blog/taxonomy.json</code> is the single vocabulary: <code>beats.order</code>, 5 series, 3 audiences, 3
+evidence levels, 4 RQ stances, 3 role relevance values and 18 topics. Role ids and families live
+in <code>docs/blog/role-map.md</code>; the checker resolves ids but does not enumerate the families.</p>
+<p>The furniture is already build-generated, not authored. <code>scripts/build.py</code> imports <code>blog_index</code>
+and <code>feed</code>; <code>_article_furniture</code> inserts <code>blog_index.byline(fields, words)</code> after the hero <code>.lede</code>
+and <code>blog_index.related_section(rec, records)</code> after <code>questions</code>; <code>_inject_share</code> inserts
+<code>partials/share.html</code> with the canonical URL and <code>share-text</code> substituted at build time and
+hard-fails on an unsubstituted token; manifests carrying <code>generated:</code> are stubs filled from the
+article manifests by <code>blog_index.render</code> on every build. <code>scripts/assemble.py</code> documents that the
+SEO/JSON-LD block is re-injected by <code>seo_a11y_fix.transform</code>. <code>blog_check.py</code> asserts in a comment
+that "the build itself hard-fails on a declared og-slug with no card"; the hard-fail itself was not
+located in <code>scripts/build.py</code> during this read and is treated below as needing a fixture proof.</p>
+<h2>Target design</h2>
+<p><strong>One parser, one rule engine.</strong> conveyor gains a pure builtin <code>blog.manifest_parse</code> that is the
+only implementation of the manifest contract: article bytes → a typed <code>ArticleManifest</code>, plus
+<code>BodyFacts</code> (section ids and order, <code>questions</code> presence, visible word count, claim occurrence,
+citation spans, slug, stated OG path) and a list of rule findings with stable ids. It is pure: no
+clock, no filesystem, no environment; the pinned vocabulary and the <code>I18N_PAGES</code> basename set are
+inputs. <code>blog_check.py</code>'s duplicated parser is deleted when B06 ports the checker onto this tool.</p>
+<p><strong>Vocabulary pinned, never forked.</strong> Every article project records <code>content_ref</code>, the homepage
+commit pinned by B01, and a <code>Vocabulary</code> snapshot parsed from <code>taxonomy.json</code>, <code>role-map.md</code>,
+<code>research-questions.md</code>, <code>sources.toml</code>, <code>build.py:I18N_PAGES</code>, each with a sha256. conveyor reads
+those files at <code>content_ref</code>; it never writes them and never vendors a copy. The only writer is
+B07's publish PR. A vocabulary change is a homepage-repo migration (§16) and the same tool produces
+the affected-article list from the corpus.</p>
+<p><strong>Contract gate.</strong> A <code>blog-contract</code> gate runs the <code>blog-content-contract</code> procedure at two points:
+after the draft is attached and before B06's review, and in B07's publish preflight. It emits
+<code>contract-evidence.json</code> with the <code>content_ref</code>, vocabulary digests, each manifest-field verdict,
+the furniture-absence verdict, the OG-card probe, the slug/i18n collision result and the a11y
+class check. Mechanical findings carry rule ids; judgement about argument, tone, analogy honesty
+and whether a title is a teaser stays with B06's <code>blog-editor</code> (§13).</p>
+<p><strong>Manifest rules</strong> (the checker's enforced form; the plan adopts the checker where it is stricter
+than the prose spec and records the difference):</p>
+<table><thead><tr><th>Key</th><th>Rule</th></tr></thead><tbody>
+<tr><td><code>title</code></td><td>10–60 chars, carries the claim keyword, no <code>": "</code> colon-suffix</td></tr>
+<tr><td><code>desc</code></td><td>full <code>&lt;meta name="description" content="…"&gt;</code> tag, content 110–160 chars, states the claim</td></tr>
+<tr><td><code>claim</code></td><td>≤200 chars, exactly one sentence, verbatim in the visible body</td></tr>
+<tr><td><code>series</code></td><td>one of <code>origins, development, progress, lessons, research</code>; selects the word band</td></tr>
+<tr><td><code>audience</code></td><td>1–2 of <code>leader, consultant, technical</code>; first is primary</td></tr>
+<tr><td><code>roles</code></td><td><code>id:primary|secondary|context</code>, ids only from <code>role-map.md</code>, max 3 primary</td></tr>
+<tr><td><code>topics</code></td><td>2–5 ids from the 18 in <code>taxonomy.json</code></td></tr>
+<tr><td><code>rqs</code></td><td><code>RQ-n:supports|complicates|refutes|context</code>; id must exist in the register</td></tr>
+<tr><td><code>evidence</code></td><td><code>hypothesis | demonstrated | measured</code></td></tr>
+<tr><td><code>sources</code></td><td>ids from <code>sources.toml</code>; declared set == cited <code>&lt;span class="cite"&gt;</code> set</td></tr>
+<tr><td><code>published</code>, <code>updated</code></td><td><code>YYYY-MM-DD</code>, <code>updated &gt;= published</code></td></tr>
+<tr><td><code>research</code></td><td>from 2026-12-07: relative <code>research/*.toml</code> dossier, ledger green</td></tr>
+<tr><td><code>og-slug</code></td><td>exactly <code>blog-&lt;slug&gt;</code>; card present at <code>assets/og/&lt;og-slug&gt;.png</code></td></tr>
+<tr><td><code>share-text</code></td><td>≤200 chars, ≤2 hashtags, standalone; no "this article"</td></tr>
+<tr><td><code>scripts</code></td><td>comma-separated bare basenames ending <code>.js</code>, no <code>/</code></td></tr>
+<tr><td>site keys</td><td><code>robots</code>, <code>theme</code>, <code>fonts</code>, <code>stylesheets</code>, <code>nav</code>, <code>footer</code>, <code>brand-title</code>, <code>brand-sub</code>, <code>mode</code>; any other key is an error</td></tr>
+</tbody></table>
+<p><strong>Furniture is derived, never authored.</strong> Byline (published date, reading time, "Updated" only
+when <code>updated != published</code>), related block (shared topics &gt; same series &gt; recency; renders
+nothing with fewer than two articles), the listing's "The conveyor, in public" panel, JSON-LD and
+<code>/blog/feed.xml</code> are all generated by the site build from manifests. The manifest's dates are the
+only dates; no build timestamp, so the build stays byte-deterministic. Feed items link the
+canonical <code>/blog/&lt;slug&gt;</code>, not <code>.html</code>. A source that contains a byline, related block, listing
+panel, JSON-LD node or feed markup is refused by the contract gate.</p>
+<p><strong>Social card.</strong> 1200×630, title ≤60 chars over ≤3 lines, committed at
+<code>assets/og/blog-&lt;og-slug&gt;.png</code>. B07 renders cards offline (<code>make og-cards</code> / <code>scripts/og_cards.py</code>)
+and commits them; the build hard-fails on a declared <code>og-slug</code> with no card (BLOG-SPEC §10, §13
+item 11). The contract gate probes the PNG's IHDR for 1200×630 and the title metadata produced by
+the renderer.</p>
+<p><strong>Naming, styling, accessibility.</strong> <code>blog/&lt;kebab-slug&gt;.html</code>, served at <code>/blog/&lt;slug&gt;</code>; slug ≤6
+words, no date, no series prefix, never an <code>I18N_PAGES</code> basename. Articles reuse <code>.measure</code>,
+<code>.lede</code>, <code>.cite</code>, <code>.kn-table</code> + <code>&lt;caption&gt;</code>/<code>th scope</code>, <code>.fig</code> + <code>&lt;figcaption&gt;</code>, <code>.quote</code>,
+<code>.kn-notice</code> and the <code>main#main &gt; .hero &gt; .wrap.hero-inner</code> shell; no new framework and no
+per-article layout. WCAG AA contrast, no skipped heading level, alt text on every image, and
+page-scoped <code>&lt;style&gt;</code> only for a figure (extracted to <code>/styles/&lt;slug&gt;.css</code>).</p>
+<p><strong>Anti-patterns made mechanical where possible.</strong> An invented label is <code>vocab.unknown</code>; a
+colon-suffix title is <code>title.colon_suffix</code>; a share text containing a self-reference is
+<code>share.self_reference</code>; authored furniture is <code>furniture.authored</code>; a missing card is
+<code>og.missing</code>. "Teaser" as a judgement is not mechanised; B06 owns it.</p>
+<h2>Critical assessment</h2>
+<p>The checker is Python in another repository: <code>scripts/blog_check.py</code> is in the homepage repo, not
+in conveyor. B06 ports it; B09 must not create a second, divergent implementation in the meantime.
+The port has to preserve exact behaviour (the regex-anchored manifest, the markdown-table role
+extraction, the regex read of <code>I18N_PAGES</code> out of <code>build.py</code>) or the two gates will disagree in
+opposite directions. The ported engine and the Python <code>blog_check.py</code> must share one corpus of
+fixtures; <code>blog_check.py:187</code> warns that <code>fixture-*</code> files under <code>blog/</code> are served, so the shared
+fixtures live under <code>docs/blog/fixtures/</code> and are passed explicitly.</p>
+<p>The taxonomy, role map, RQ register and source registry are homepage data, not conveyor data. The
+only correct conveyor behaviour is: read them at <code>content_ref</code>, record the digests, never fork.
+Vendoring them would make a label change in one repo invisible in the other; writing them would
+put content decisions in the pipeline. §16 makes a vocabulary change a corpus-wide migration, so
+the tool must be able to list every affected article from the same parse it uses to enforce.</p>
+<p>The prose spec and the checker already disagree in places, and the spec is the authority
+(its preamble: "If the spec and the checker disagree, the checker is wrong and gets fixed"). Three
+gaps matter here: the spec says <code>title</code> ≤60 while the checker enforces 10–60; <code>robots</code> is required
+by the checker but absent from the §6 key list; <code>share-text</code> "must not say 'this article'" is a
+checklist item (§13 #8) with no mechanical rule in the checker. B09 adopts the stricter enforced
+behaviour now and records the spec fix, rather than silently picking a side.</p>
+<p>Two claims in the current state are not proven by inspection. <code>blog_check.py</code> comments that "the
+build itself hard-fails on a declared og-slug with no card"; <code>scripts/build.py</code>'s OG handling was
+not located, so the hard-fail might live in <code>blog_index.py</code> or be absent. And nothing today
+prevents a build timestamp leaking into JSON-LD or a later build step. Both need a fixture proof
+before the port is accepted, not a comment.</p>
+<p>Rejected: a conveyor-owned taxonomy; generating labels from prose; per-article furniture; OG
+cards rendered in CI (Chrome is not byte-deterministic and generation is a GPU call); a second
+checker in conveyor before B06 retires the Python one; enforcing "teaser" mechanically.</p>
+<h2>Tools and engine changes</h2>
+<ul>
+<li><code>blog.manifest_parse</code> — pure Rust builtin. Inputs: article HTML bytes, <code>Vocabulary</code> snapshot,
+<code>i18n_basenames</code>. Output: typed manifest fields (all keys, including optional site keys),
+<code>BodyFacts</code>, and findings with rule ids. Replaces <code>assemble.py:parse_manifest</code> +
+<code>blog_check.py:parse_manifest</code>.</li>
+<li><code>blog.vocabulary_load</code> — pure Rust builtin. Inputs: <code>taxonomy.json</code>, <code>role-map.md</code>,
+<code>research-questions.md</code>, <code>sources.toml</code>, <code>build.py</code> (for <code>I18N_PAGES</code>), each with its ref.
+Output: a <code>Vocabulary</code> with the exact id sets and a sha256 per file; refuses malformed data
+rather than falling back to an empty set.</li>
+<li><code>blog.contract_check</code> — pure Rust builtin. Consumes the two above plus the article's OG PNG
+bytes; owns the field, vocabulary, citation-parity, furniture-absence, slug/i18n, scripts,
+share-text and OG-dimension rules; emits <code>contract-evidence.json</code>.</li>
+<li><code>blog-contract</code> gate and <code>blog-content-contract</code> procedure on the article project, invoked
+before B06 review and inside B07's publish preflight; one round trip, no browser.</li>
+<li>B08 owns registration, the pinned-ref materialisation of homepage files, and the evidence
+storage these tools write into; B09 does not restate B08's platform changes.</li>
+</ul>
+<h2>Acceptance criteria</h2>
+<p>At the baseline none of the <code>blog.*</code> builtins exists. Each <code>Verify:</code> names the command the B09
+unit must make green; where it cites a current Python behaviour, that behaviour exists today in
+the homepage worktree.</p>
+<pre><code class="language-gherkin">Feature: The blog content contract, its taxonomy and its generated furniture
+
+  @verify=B09.1
+  Scenario: A manifest is parsed as loose key:value and unknown or missing keys are refused
+    Given an article whose file begins with a &lt;!--build block of `key: value` lines
+    When blog.manifest_parse parses it
+    Then it returns every key and value verbatim, the body after the block, and no findings
+    And a misspelled key or a missing required key returns a rule finding, not a silent pass
+  Verify: `conveyor builtin run blog.manifest_parse --fixture docs/blog/fixtures/contract/manifest-loose.html` equals `scripts/blog_check.py:parse_manifest` on every article in `blog/` at the pinned ref; `manifest-unknown-key.html` reports `manifest.unknown_key` and `manifest-missing-key.html` reports `manifest.missing_key`.
+
+  @verify=B09.2
+  Scenario: The field ranges and the claim are enforced exactly
+    Given a manifest with a 61-character title, a 109-character description, a two-sentence claim, or a 201-character share text
+    When blog.contract_check runs
+    Then each violation is one finding with its rule id, and a conforming fixture is clean
+    And the claim must appear verbatim in the visible body
+  Verify: `conveyor builtin run blog.contract_check --fixture docs/blog/fixtures/contract/fields-*.html` reports `title.range`, `desc.range`, `claim.sentences`, `claim.verbatim` and `share.length` on the named fixtures and no errors on `fields-clean.html`.
+
+  @verify=B09.3
+  Scenario: Labels come only from the pinned taxonomy and role map
+    Given the vocabulary snapshot loaded from content_ref
+    When an article names an invented topic, an unknown role id, four primary roles, or an unknown RQ stance
+    Then each is refused with a vocabulary rule id
+    And conveyor records the taxonomy and role-map digests and never writes either file
+  Verify: `conveyor builtin run blog.contract_check --fixture docs/blog/fixtures/contract/vocab-unknown.html` reports `vocab.unknown_topic`, `vocab.unknown_role`, `roles.too_many_primary`, `vocab.unknown_stance`; `contract-evidence.json` carries the sha256 of `docs/blog/taxonomy.json` and `docs/blog/role-map.md` at content_ref, and no vocabulary file exists under conveyor.
+
+  @verify=B09.4
+  Scenario: Furniture is build-generated from manifest dates, never authored
+    Given an article source containing a byline, a related block, or a JSON-LD node
+    When the contract gate runs
+    Then it refuses the authored furniture
+    And the build's byline uses published/updated only; two builds at different clock values are byte-identical
+  Verify: `conveyor builtin run blog.contract_check --fixture docs/blog/fixtures/contract/furniture-authored.html` reports `furniture.authored`; in the homepage checkout, `SOURCE_DATE_EPOCH=0 make build` and `SOURCE_DATE_EPOCH=1700000000 make build` produce identical `dist/`, and the rendered byline reads the manifest's `updated`, not a timestamp.
+
+  @verify=B09.5
+  Scenario: The social card is committed at the contract path and size
+    Given an article declaring `og-slug: blog-&lt;slug&gt;`
+    When the card at `assets/og/blog-&lt;slug&gt;.png` is absent, or is not 1200x630, or its title exceeds 60 characters over three lines
+    Then the contract gate fails
+    And a committed 1200x630 card passes
+  Verify: `conveyor builtin run blog.contract_check --fixture docs/blog/fixtures/contract/og-missing.html` reports `og.missing`; `og-1200x600.png` reports `og.dimensions`; the clean fixture reports no OG finding.
+
+  @verify=B09.6
+  Scenario: Naming, URL and accessibility rules hold
+    Given an article with a seven-word slug or a slug colliding with an I18N_PAGES basename
+    When the contract gate runs
+    Then both are refused
+    And a conforming article is served at `/blog/&lt;slug&gt;` with the required classes and WCAG AA
+  Verify: `conveyor builtin run blog.contract_check --fixture docs/blog/fixtures/contract/slug-long.html` reports `slug.words` and `slug-i18n.html` reports `slug.i18n_collision`; the clean fixture's canonical URL is `/blog/&lt;slug&gt;` and the homepage `make verify` reports no accessibility finding for the page.
+
+  @verify=B09.7
+  Scenario: A vocabulary change is a corpus-wide migration read at a pinned ref
+    Given a label renamed in taxonomy.json at a new content_ref
+    When the corpus is checked against the new snapshot
+    Then every article using the old label is named in the migration report
+    And no article passes until its manifest is migrated, and conveyor still holds no taxonomy copy
+  Verify: `conveyor builtin run blog.contract_check --vocabulary docs/blog/fixtures/taxonomy-renamed.json --corpus blog/` lists every affected slug with `vocab.unknown_topic`; `git ls-files | grep taxonomy.json` under conveyor returns nothing, and the evidence names the old and new content_ref.
+</code></pre>
+<p>Verify B09.1: crates/blog/tests/manifest.rs::manifest_parse_matches_blog_check_parse_manifest (to create)
+Verify B09.2: crates/blog/tests/contract.rs::field_ranges_and_claim_verbatim (to create)
+Verify B09.3: crates/blog/tests/vocabulary.rs::unknown_label_refused_and_digests_recorded (to create)
+Verify B09.4: crates/blog/tests/furniture.rs::authored_furniture_refused_and_build_deterministic (to create)
+Verify B09.5: crates/blog/tests/og_card.rs::og_missing_and_dimensions (to create)
+Verify B09.6: crates/blog/tests/slug.rs::slug_words_and_i18n_collision (to create)
+Verify B09.7: python3 -I scripts/ci/check-blog-plans.py --plan B09</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>scripts/blog_check.py:SITE_KEYS</code>/<code>BLOG_KEYS</code>/<code>REQUIRED</code>/<code>KNOWN</code> (lines 44–62) — the enforced
+manifest key sets, nullability and rule ids the ported engine must reproduce.</li>
+<li><code>scripts/blog_check.py:parse_manifest</code> — the checker's parser, duplicated byte-for-byte from
+<code>assemble.py</code> with the comment "Same contract as scripts/assemble.py"; its behaviour is the port
+target, and it is deleted when B06 moves the checker onto the new tool.</li>
+<li><code>scripts/assemble.py:parse_manifest</code> — the original parser: a regex anchored at byte 0 over the
+<code>&lt;!--build … --&gt;</code> block, splitting each line on the first <code>:</code> into loose <code>key: value</code> strings.</li>
+<li><code>docs/blog/taxonomy.json</code> — the single vocabulary today: <code>beats.order</code>, 5 series, 3 audiences,
+3 evidence levels, 4 RQ stances, 3 role relevance values and 18 topics.</li>
+<li><code>docs/blog/role-map.md</code> — role ids and families; <code>load_roles</code> reads the backticked-kebab first
+cells of its tables.</li>
+<li><code>docs/blog/research-questions.md</code> and <code>docs/blog/sources.toml</code> — the RQ register ids and source
+ids the manifest memberships and citation-parity rules are checked against.</li>
+<li><code>scripts/build.py:I18N_PAGES</code> — read by <code>load_i18n_basenames</code> via regex; the basename set the
+slug-collision rule refuses.</li>
+<li><code>scripts/blog_index.py:byline</code>/<code>related_section</code>/<code>render</code>, <code>scripts/build.py:_article_furniture</code>/
+<code>_inject_share</code> and <code>partials/share.html</code> — the already-generated byline, related block, stub
+fill and share partial that the contract keeps derived rather than authored.</li>
+</ul>
+<h2>Build vs reuse</h2>
+<table><thead><tr><th>Need</th><th>Decision</th><th>Why</th></tr></thead><tbody>
+<tr><td>Manifest parser</td><td>Port the existing behaviour into the pure <code>blog.manifest_parse</code> builtin; delete the Python duplicate</td><td>Two byte-identical parsers are the drift risk B09 exists to remove</td></tr>
+<tr><td>Vocabulary and taxonomy</td><td>Read the homepage files at <code>content_ref</code>, record their sha256, vendor nothing</td><td>Vendoring makes a label change in one repo invisible in the other; writing them puts content decisions in the pipeline</td></tr>
+<tr><td>Furniture (byline, related, listing panel, JSON-LD, feed)</td><td>Reuse the build's existing generation</td><td>It is already build-generated; authoring it is refused and determinism holds</td></tr>
+<tr><td>OG card rendering</td><td>Reuse B07's offline <code>make og-cards</code> / <code>scripts/og_cards.py</code></td><td>Chrome is not byte-deterministic and generation is a GPU call</td></tr>
+<tr><td>Rule engine and rule ids</td><td>Port <code>blog_check.py</code> once, sharing its rule ids and fixture corpus</td><td>The two gates must not disagree in opposite directions</td></tr>
+<tr><td>Styling and accessibility</td><td>Reuse <code>.measure</code>, <code>.lede</code>, <code>.cite</code>, <code>.kn-table</code>, <code>.fig</code>, the hero shell and page-scoped <code>&lt;style&gt;</code></td><td>No new framework and no per-article layout</td></tr>
+<tr><td>Fixtures</td><td>Reuse one shared corpus under <code>docs/blog/fixtures/</code>, passed explicitly</td><td><code>blog_check.py:187</code> warns <code>fixture-*</code> files under <code>blog/</code> are served</td></tr>
+</tbody></table>
+<h2>Risks</h2>
+<ul>
+<li><strong>A second, divergent checker before B06 retires the Python one.</strong> Effect: the two gates disagree
+in opposite directions. Mitigation: B09 creates no implementation until B06 ports the checker, and
+the port shares <code>docs/blog/fixtures/</code> with <code>blog_check.py</code>.</li>
+<li><strong>Port drift from the Python behaviour.</strong> Effect: a port that stops matching the regex-anchored
+manifest, the markdown-table role extraction or the regex read of <code>I18N_PAGES</code>. Mitigation: the
+port preserves exact behaviour and proves equality against <code>scripts/blog_check.py:parse_manifest</code>
+on every article at the pinned ref.</li>
+<li><strong>Claims asserted but not proven.</strong> Effect: the OG hard-fail is unlocated in <code>scripts/build.py</code>
+and a build timestamp could leak into JSON-LD. Mitigation: a fixture run through <code>make build</code> and
+two builds at different <code>SOURCE_DATE_EPOCH</code> values must prove both before the port is accepted.</li>
+<li><strong>Spec and checker already disagree.</strong> Effect: the title band (≤60 vs 10–60), <code>robots</code>, and the
+unmechanised "this article" share-text rule. Mitigation: adopt the stricter enforced behaviour now
+and record the spec amendment rather than silently picking a side.</li>
+<li><strong>A build-clock timestamp breaking determinism.</strong> Effect: non-byte-identical builds and drifting
+metadata. Mitigation: manifest dates are the only dates, and the contract refuses authored
+furniture.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li>None required to start: this area reads only the homepage's published contract files.</li>
+<li><code>consumed_by</code> B05 (manifest authoring), B06 (ports the checker and shares rule ids and fixtures),
+B07 (renders OG cards, runs the build and the feed).</li>
+<li><code>platform</code> B08 for builtin registration and pinned-ref materialisation.</li>
+<li><code>unit</code> #1711; rollup #1709.</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>Porting <code>scripts/blog_check.py</code> (B06) and the review checklist's judgement (§13, B06).</li>
+<li>Rendering OG cards and publishing (B07); retrieval and sitemap (§8, B07).</li>
+<li>Changing the taxonomy's content, series or topics (homepage repo, §16, B10).</li>
+<li>The listing/filter UI and translation.</li>
+</ul>
+<h2>Open questions</h2>
+<ul>
+<li>Which title rule is the contract: the spec's ≤60 or the checker's 10–60? This plan enforces
+10–60 until the spec is amended, and records the amendment as the decision.</li>
+<li>Where is the build's OG hard-fail implemented? The checker's comment asserts it; a fixture run
+through <code>make build</code> must prove it before the port claims it.</li>
+<li>Is <code>robots</code> a required blog key (checker) or an optional site key (§6)? The plan follows the
+checker.</li>
+<li>Does JSON-LD carry <code>dateModified</code> from the manifest <code>updated</code>, and is that asserted anywhere?
+No rule id exists yet.</li>
+<li>Pinned-ref granularity: one homepage commit for the whole programme or one per article (B01).</li>
+<li>Feed item count and truncation policy are not specified; <code>/blog/feed.xml</code> is required (§7,
+§13 #16) but the size contract is open.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>BLOG-PROGRAMME — the conveyor-native blog programme · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

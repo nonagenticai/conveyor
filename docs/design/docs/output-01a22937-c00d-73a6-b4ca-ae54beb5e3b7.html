@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — S13 Process Engine (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="a971c267cdf37734ab47ff58cab060554a970c6c585c8ec16a7b787d2e010e5c" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>a971c267cdf37734ab47ff58cab060554a970c6c585c8ec16a7b787d2e010e5c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance Criteria — S13 Process Engine (retrospective, 2026-11-28)</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>The process limb: a four-step process with a gate, a retry, a judged step and a coach child runs on the parent's card; the gate parks and resumes. @verify=S13-AC-1</li>
+<li>The judge: accept, reject with the reason, two rejects to BLOCKED and an outage wait. @verify=S13-AC-2</li>
+<li>The run tree: a second live root is refused; a child is allowed; depth four is refused; cancel cascades. @verify=S13-AC-3</li>
+<li>The bus: duplicate delivery yields one outcome; a killed consumer re-delivers; a poison message dead-letters. @verify=S13-AC-4</li>
+<li>The catalogue: the manifest is exactly 280 type processes and the import is 333 processes (280 card-type plus 53 named) with 403 SOPs and 3 maps. @verify=S13-AC-5</li>
+<li>The dispositions: 348 rows, every old node mapped, no delta row. @verify=S13-AC-6</li>
+<li>The Postgres-only limb: with Redis stopped the process tests still pass. @verify=S13-AC-7</li>
+</ul>
+<h2>Verify commands</h2>
+<p>The commands are the plan's §7 block: <code>cargo test -p conveyor-actions --test process_step</code>, <code>cargo test -p conveyor-api --test project_start</code>, <code>cargo test -p conveyor-api --test computed_set</code>, <code>cargo test -p conveyor-actions --test judge</code>, <code>cargo test -p conveyor-store process_tree</code>, <code>cargo test -p conveyor-actions --test bus_delivery</code>, <code>cargo test -p conveyor-actions --test n8n_migration</code>, <code>cargo test -p conveyor-actions --test agent_run_resolved</code>, <code>cargo test -p conveyor-actions --test call_step</code>, <code>cargo test -p conveyor-actions --test process_catalogue</code>, <code>cargo test -p conveyor-api --test capability_readiness</code>, <code>cargo test -p conveyor-server --test upstream_tokens</code>, the manifest count <code>yq -r '.processes | length' seed/processes/manifest.yaml</code> equal to 280, the absence of <code>delta:</code> in <code>parity/n8n-dispositions.tsv</code>, and its 348-line count.</p>
+<h2>Results</h2>
+<p>The plan records the process, judge, run-tree, catalogue, dispositions, trace and session-2 checks as green at 2026-11-10. The bus delivery test is CI-only in this environment because the build host has no Docker and no reachable Redis, and it fails closed rather than skipping. <code>capability_readiness</code> carries one ignored test that needs the real strata, and the judge's local proof uses a stub laya, so the first live call remains the gate for the external action's wire shape.</p>
+<h2>Status</h2>
+<p>The gate areas are recorded as passed except where a proof is CI-only, stub-backed or requires the live strata; those exceptions are named above. One build-order item remains open: <code>seed/processes/workflows/</code> is not shipped, carried as <code>v1-s13-1</code> with the route "ship a minimal catalogue or withdraw the built claim". The project is re-closed on the record set with that code finding explicitly open, and the ledger entry resolves only by a commit, test and evidence that this pack does not fabricate.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#7 — S13 — the stage editor and the retirement-gate cleanup (W4/W5 done)</li>
+<li>#136 — bus_delivery: the Redis-loss test wipes its siblings' streams (flaky checks)</li>
+<li>#179 — engine: err.card must not coach a coach — cap the recursion and skip closed projects</li>
+<li>#198 — engine: the laya judge request does not match the service contract (422)</li>
+<li>#620 — fix: completions.create accepts the null replay content an OpenAI client sends</li>
+<li>… and 2 more in the issue registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22937-c00d-73a6-b4ca-ae54beb5e3b7.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

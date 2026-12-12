@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — T5 (retrospective, 2026-11-30) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="6dac029fef04c6e7969ebfd4bbfb838b229504dd603bcbecf20636fc5746c6ba" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6dac029fef04c6e7969ebfd4bbfb838b229504dd603bcbecf20636fc5746c6ba</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — T5 Kata (retrospective, 2026-11-28)</h1>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance criterion</th><th>Evidence</th><th>Result</th></tr></thead><tbody>
+<tr><td>A1: a kata opens only with an instrument and a recorded prediction</td><td><code>kata_gets.rs::the_prediction_is_recorded_before_the_measurement</code>; <code>kata_open.rs::a_kata_without_an_instrument_is_not_opened</code></td><td>pass</td></tr>
+<tr><td>A2: a second open kata for the same signature is refused</td><td><code>kata_open.rs::a_second_kata_for_an_open_signature_is_refused</code></td><td>pass</td></tr>
+<tr><td>A3: the measurement runs on the held-out split</td><td><code>kata_measure.rs::a_procedure_change_is_measured_on_the_held_out_split</code></td><td>pass</td></tr>
+<tr><td>A4: a regression reverts and a flat result adopts nothing</td><td><code>kata_revert.rs::a_measured_regression_reverts_the_candidate</code>, <code>::a_flat_or_incomparable_result_adopts_nothing</code></td><td>pass</td></tr>
+<tr><td>A5: the kata cannot approve its own adoption</td><td><code>kata_adopt.rs::the_kata_cannot_approve_its_own_adoption</code></td><td>pass</td></tr>
+<tr><td>A6: a completed eval run pins the instrument it measured</td><td><code>eval_instrument_digest.rs::a_completed_run_pins_the_instrument_it_measured</code></td><td>pass — delivered at <code>8588c1edf</code> (PR #978)</td></tr>
+<tr><td>A7: a systemic kata opens under tenant kata</td><td><code>kata_tenant</code> (to create)</td><td>not met — #975</td></tr>
+<tr><td>A8: a schema drift opens a kata with a contract-test instrument</td><td><code>kata_contract_instrument</code> (to create)</td><td>not met — #976</td></tr>
+</tbody></table>
+<p>The five delivered rows are the SPEC_V2 §12 acceptance; A6-A8 are the register's rework findings, not part of the delivered gate: A6 landed at <code>8588c1edf</code> (#962, PR #978), and A7-A8 remain open with #975 and #976 as their carriers.</p>
+<h2>Evidence</h2>
+<p>The migrations 0066_kata.sql and 0067_kata_gate.sql; the <code>kata.*</code> action family and its store and domain modules; the five gate suites (kata_gets, kata_open, kata_measure, kata_revert, kata_adopt), plus kata_union and kata_benchmark; the merges 7e617673 (PR #636) and f8c82c68 (PR #654) in the closure review of 2026-11-25; and this pack's nine documents and seven artefacts at the pinned snapshot.</p>
+<h2>Open items</h2>
+<p>The two P1 packages <code>v1-p119-1:T5</code> and <code>v1-w1b-3:T5</code> are open and carried by #976 and #975, with test-shaped definitions of done; <code>v1-p93-1:T5</code> landed at <code>8588c1edf</code> (#962, PR #978). The receipt's rework check stays red until they land, and the receipt's closure gate is the factory's step 11; the tranche-10 exit waits on both, plus the authorisation (S12's #965 has landed).</p>
+<h2>Decision</h2>
+<p>Close the record on the delivered gate (A1-A5): the open findings are a tracked P1 residue rather than a re-opening. The receipt is green only once #975 and #976 land (the instrument digest landed at <code>8588c1edf</code>) and the factory's closure gate is decided by a distinct approver; the tranche authorisation remains the programme review's separate act, which this review does not claim.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

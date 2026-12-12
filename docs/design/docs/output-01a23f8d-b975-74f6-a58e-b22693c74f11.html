@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S06 · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="2d9fb085c93f612a6f38dd5b52beffca974a315194c8a9c49d56006d5374e654" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>2d9fb085c93f612a6f38dd5b52beffca974a315194c8a9c49d56006d5374e654</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S06</h1>
+<h2>Current state</h2>
+<p>At S06's start the platform had S03's <code>card</code> claim columns and <code>claim_fence</code>, <code>run</code>, <code>approval</code>, <code>approval_decision</code> and <code>andon_state</code>; S04's registry and invocation route; S05's <code>comment</code>, <code>cards.move</code> and <code>board:{id}</code> SSE; and S02's <code>job</code>, <code>schedule</code>, <code>event</code>, <code>audit_event</code> and SSE replay. The slice turns claims, runs, approvals, andon and notifications into one control plane: one conditional <code>UPDATE</code> per claim, one <code>job</code> row per period, and one <code>message</code> plus N <code>delivery</code> rows per notification, with 17 actions and the six §2.6 tables. The gate is a golden card-type × list path, dual-control approval and retry, with the worker-level proofs in the server package after the 2026-11-21 correction. Andon exposes <code>conveyor_andon_engaged{tenant_id}</code> and <code>conveyor_andon_engaged_at_seconds</code> from the worker's scrape path so a dead exporter alarms rather than falls silent.</p>
+<h2>Options considered</h2>
+<p>Claim stays on the card row with a monotonic <code>claim_fence</code> as the ABA witness, rather than a separate claim table, and a blocked claimant enqueues a deduped <code>card.claim</code> job rather than writing a waiter row. Run liveness is the driving job's <code>lease_until</code>, with no <code>run.heartbeat_at</code>, and a reaped run retries at <code>attempt+1</code>. Approval expiry runs at 60 s rather than 900 s, and first-response-counts closes the delivery set, not the gate, so a <code>required_decisions &gt; 1</code> approval stays pending after one response. Andon pauses the poller and refuses <code>runs.create</code> rather than scaling replicas; the three fr timers <code>analytics-rollup</code>, <code>signup-onboarding-tick</code> and <code>workflows-cache</code> are deleted, and the zero-use <code>audience</code>/<code>audience_member</code> tables leave <code>messages.send</code> with an explicit recipient list only.</p>
+<h2>Risks</h2>
+<p>Approval expiry must not deliver after close: decision and expiry race on <code>WHERE status='pending'</code> and the loser emits nothing, so status is re-read in transaction. A delivery row exists per recipient, not per message, or "delivered once" is only a convention. Andon state must be a row scraped by the worker, never a process holding the cord, and its gauge is exported with an <code>absent()</code> alarm so a dead exporter is an alarm. Handlers are idempotent on <code>(kind, dedupe_key)</code> with the partial index covering <code>pending</code>/<code>running</code>, so a dead job never blocks re-enqueue. The claim's expected version is the request's <code>If-Match</code> bound as <code>$5</code>, never a body field, and <code>cards.renew</code>/<code>cards.release</code> check the fence rather than the version because an unrelated update bumps the version.</p>
+<h2>Dependency map</h2>
+<p><code>depends_on: [S03, S04, S05]</code>, and S02 supplies the job, schedule, event, audit and SSE machinery underneath. Downstream, S06a's signed mcp channel depends on S06 — the gate proves the direction by driving <code>approvals.decide</code> with a seeded agent principal — while S07 owns <code>project_request.timeout</code>, S10 surfaces MCP tools, S12 renders the run queue, and S14 alarms on <code>conveyor_andon_engaged == 1</code> and <code>absent()</code>. The 17 actions emit 17 events into the existing event/SSE path, so the edge is S02/S03 → S06 → S06a/S10/S12/S14, with the <code>audience</code> UI left PENDING-S0.</p>
+<p>Sources: docs/plans/slices/S06-control-plane.md</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Control plane — claims, runs, approvals, andon, comms and notifications · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

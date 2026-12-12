@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — Programme definition (P0) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="5a5589ba2ed4e9aa419f4063f1b63ad13a2e361201dd078e800f062a93676497" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5a5589ba2ed4e9aa419f4063f1b63ad13a2e361201dd078e800f062a93676497</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — Programme definition (P0)</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The sponsoring group</strong> — owns the mandate and the business case; accepts the definition set.</li>
+<li><strong>The SRO / programme manager</strong> — runs the tranches, the plan and the end-of-tranche reviews.</li>
+<li><strong>The PMO lead</strong> — keeps the registers, the change control and the assurance calendar.</li>
+<li><strong>The programme architect</strong> — owns the blueprint, the ADM profile and the artefact standard.</li>
+<li><strong>The BCM</strong> — owns the benefit profiles, the benefits map and realization.</li>
+<li><strong>The delivery project leads</strong> — T1–T19 and S00–S21 consume the brief template and the inception standard.</li>
+<li><strong>The public reader</strong> — reads the published definition set on the design site.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the sponsoring group, I want the mandate, programme brief, blueprint and business case accepted, so that the programme has a contract before T1–T19 start.</li>
+<li>As the programme manager, I want the projects dossier and the tranche plan, so that the 50 projects have a sequence, entry/exit criteria and review dates.</li>
+<li>As the BCM, I want one benefit profile per benefit and a map to each strategic objective, so that realization is measurable.</li>
+<li>As a delivery lead, I want the project brief template and the per-project inception standard, so that my brief and my first two claims are defined.</li>
+<li>As the programme architect, I want the architecture capability baseline — principles, ADM profile, artefact standard, board charter, maturity and skills — so that architecture work is tailored and gated.</li>
+<li>As the public reader, I want the definition set published on the design site, so that the programme's claims are inspectable.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given the seed carried 47 projects and no definition project, when P0 landed, then P0 is a tranche-0 project and T1–T19 carry <code>blocked_by: [P0]</code>.</li>
+<li>Given the definition set, when each artefact is composed with its category, then it appears in the record with its own document and public page.</li>
+<li>Given a delivery project blocked by P0, when a run starts, then the start gate refuses until P0 is accepted.</li>
+<li>Given the live tenant, when <code>projects.create</code> is invoked for P0, then P0's board exists and the project reads back.</li>
+<li>Given the architecture pack, when the governance chain runs, then every artefact carries the standard's metadata and at least one link.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>cargo test -p conveyor-store seed_programme</code> — the seed is idempotent and carries P0.</li>
+<li><code>python3 scripts/build-coverage.py --check</code> — P0 is tranche 0 and T1–T19 are <code>blocked_by: [P0]</code>.</li>
+<li><code>python3 scripts/check-output-standard.py</code> — the P0 class carries its 21 categories.</li>
+<li><code>python3 scripts/audit-programme-conformance.py --self-test</code> — the conformance contract holds.</li>
+<li>The published definition set and the P0 pages in <code>docs/design/docs/standards/</code>.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/P0-programme-definition.md</code> §1, §3, §8.</li>
+<li>Units: #120 (project and gate), #121 (definition set), #122 (reuse map and architecture pack).</li>
+<li>Record: the P0 project row and its published outputs.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed from the programme record on 2026-11-28 for standard v4. The definition set was accepted in tranche 0; this document is the Delivery narrative the standard asks for, not a new claim.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

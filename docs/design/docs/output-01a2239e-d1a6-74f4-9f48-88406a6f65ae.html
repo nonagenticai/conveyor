@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — T14 Estate toolkits (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="e68bdbd2d6252418f7ed515f666fc9f7cdb6fa7634c23a34cceca0b79ef5d12c" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e68bdbd2d6252418f7ed515f666fc9f7cdb6fa7634c23a34cceca0b79ef5d12c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — T14 Estate toolkits (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>T14 owns no second architecture: it binds estate services to T13's tool platform through <code>toolkit</code>, <code>tool</code>, <code>tool_binding</code> and <code>tool_call</code> rows and the single broker path. The seven A–D artefacts in this pack (stakeholder map, driver/goal/objective catalog, requirements catalog, solution concept, business capability map, data entity catalog, technology standards catalog) record the design the live gate executed. The live closure measured four published toolkits and five published tools; the scientific toolkit is absent, and the four draft toolkits are intake, not delivery.</p>
+<h2>Options considered</h2>
+<p>(a) Direct per-service calls from jobs: rejected — it escapes the broker, leaves no <code>tool_call</code> row and gives each job a credential; the retirement loop would then have no ledger to read. (b) A second per-service registry: rejected — it duplicates T13's tool family and creates two places to change an effect class. (c) The T13 broker with one toolkit per service, a published status gated by a probe and a live call, and an effect and credential profile per binding: chosen — the live records show every published call through <code>tools.call</code> and the outage path refuses before the network. (d) A separate scientific-compute path: rejected — <code>scientific_processor</code> is a toolkit binding over host compute, not a second platform; its absence from the live catalogue is a delivery gap, not a design alternative.</p>
+<h2>Risks</h2>
+<p>The credential surface: sealed credential aliases (<code>licence.token</code>, <code>strata.token</code>) are held by the dispatcher, not the job; a leaked job credential would bypass the effect ceiling. The outage semantics: a probe failure must disable the binding before a call and an in-flight run must finish — the tests and the 32/33 receipts pin both. The catalogue drift: the seed toolkits and the live catalogue diverge (<code>retrieval</code> is published in the seed and draft live; the scientific toolkit is in neither live), so every standards document reads the live closure rather than the seed. The retirement dependency: the zero-use report is the input to #558's provenance gate; a missing report would strand unused toolkits.</p>
+<h2>Dependency map</h2>
+<p>T13 → T14: the tool family, the broker, the effect classes, the credential profiles and the schema-valid-input refusal. T14 → jobs and the retirement loop: governed calls and the zero-use report. P0 → T14: the standing delegation and the accepted exception. T15 is related (tool authoring and BYO) and not a blocker. The w2v absorption (<code>05-W2V-ABSORPTION.md</code>) is inherited, not rebuilt.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Estate toolkits · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

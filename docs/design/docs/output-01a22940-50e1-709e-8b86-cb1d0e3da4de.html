@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — S19 Eval Builder (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="39885fb7521a025281e538c78708021a6a88ff858368cacfff35e4b508e28b69" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>39885fb7521a025281e538c78708021a6a88ff858368cacfff35e4b508e28b69</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User Stories — S19 Eval Builder (retrospective, 2026-11-28)</h1>
+<h2>Personas</h2>
+<p>The eval author is a tenant member holding <code>evals:write</code>: they define the flow, write and import cases, choose metrics and graders, and re-freeze a version when the instrument changes. The sign-off approver is a tenant owner or admin holding <code>evals:approve</code>: they decide the input, grading, cost and harness gates and start a full run. The eval consumer is an agent principal on <code>/mcp</code>, which reads the instrument, cases and results but never a test-split result, a sign-off or an answer key. The auditor is a quality role that starts a construction audit and decides its findings.</p>
+<h2>Stories</h2>
+<p>As an eval author, I want an eval with a frozen version, cases, metrics and a seeded split, so that a change to the instrument is a new version rather than a silent edit. As a sign-off approver, I want the inputs and the grading to be literal pauses, so that I sign a digest rather than a claim. As an eval author, I want a pilot and then a baseline against the same version, so that my first look at the numbers cannot become the baseline by accident. As an eval consumer, I want a report I can recompute, so that a score arrives with a confidence interval, a noise floor and the count of excluded results.</p>
+<h2>Scenarios</h2>
+<p>Scenario 1, @verify=s19-signoff-gate: a run is refused until both the input and grading sign-offs are decided, and the refusal names the missing gate. Scenario 2, @verify=s19-stale-signoff: an edit after a decided sign-off voids it, and the next run is refused. Scenario 3, @verify=s19-second-pending: a second pending sign-off on the same gate is refused by the partial unique index. Scenario 4, @verify=s19-answer-key: the subject input carries no expected bytes and no case-list view or export returns them. Scenario 5, @verify=s19-heldout: an agent principal reads the instrument but never a test-split result. Scenario 6, @verify=s19-slot: a failed attempt writes eval_attempt_error and leaves the slot empty.</p>
+<h2>Verify</h2>
+<p>The verifying commands are the plan's §7 suite names: <code>eval_signoff_gate</code>, <code>eval_signoff_idx</code>, <code>eval_isolation</code>, <code>eval_heldout</code>, <code>eval_slot</code> and <code>eval_controls</code>, plus the registry suite's <code>no_eval_signoff_or_answer_key_action_is_machine_reachable</code>. The plan records them in its historical <code>rbuild</code> form, written before the 2026-11-20 owner direction retired local compilation; today the compile and lint verdict comes from the repository's GitHub-hosted preflight and the PR's CI, and every libtest filter is listed by exact name before it is run because a filter that selects zero tests exits zero.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#13 — S19 — one ledger-derived accounting model and the Tier-3 auditor</li>
+<li>#31 — S19: the Tier-3 per-case LLM auditor</li>
+<li>#952 — programme: tranche 8 — S06d, S13, S19 packs, readiness and S13's workflow catalogue</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22940-50e1-709e-8b86-cb1d0e3da4de.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of S19 — Eval builder; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval builder · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

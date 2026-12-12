@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S19 Eval builder · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="e0931ecdcc057a680c6733b9c3585fd95736a8bf62a6dcc8e04472b3a2720dfd" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26644-7a64-7d6e-90e9-41905364759c" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e0931ecdcc057a680c6733b9c3585fd95736a8bf62a6dcc8e04472b3a2720dfd</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26644-7a64-7d6e-90e9-41905364759c</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S19 Eval Builder (retrospective, 2026-11-28)</h1>
+<h2>Claim</h2>
+<p>S19 delivers the eval builder as an ordinary product surface: a versioned instrument with cases, metrics and graders; two literal sign-offs on the one approval primitive; a per-case driver that invokes through the action engine and never reconstructs a request; pilot and baseline runs with per-case transcripts; a report with a confidence interval, a noise floor and derived cost; and a construction audit. The answer key is structurally unreachable, the held-out half is enforced by the <code>evals:approve</code> scope, and cost is derived from the inference ledger with no eval cost column.</p>
+<h2>Evidence</h2>
+<p><code>acceptance/programme/S19.toml</code> is the manifest of record with fifteen checks. The plan's §7 names the proofs: <code>eval_schema</code> for the ten tables and migration 0026 in the ledger, <code>eval_signoff_idx</code> for the partial unique index, <code>eval_signoff_gate</code> for the two-gate refusal and the stale-digest void, <code>eval_isolation</code> for the absent <code>expected</code> field, <code>eval_heldout</code> for the access wall, <code>eval_slot</code> for the earned slot, <code>eval_constraints</code> for the invariants and the negative cost column, <code>eval_controls</code> for the oracle, null and judge negatives, the registry suite for the machine-reach refusal, and the OpenAPI lock check. The modules are <code>crates/domain/src/eval</code>, <code>crates/store/src/eval</code> and <code>crates/actions/src/eval</code>, with the read routes in <code>crates/api/src/eval.rs</code> and four worker arms.</p>
+<h2>Verification</h2>
+<p>The manifest is read at the pinned snapshot through the programme record, and the Phase-G review reads the same receipt. The plan's <code>rbuild</code> commands are the historical gate: since the 2026-11-20 owner direction retired local compilation, the compile and lint verdict comes from the repository's GitHub-hosted preflight and the PR's CI, with <code>cargo-guard.py</code> on m4 only for interactive work. Every libtest filter is listed by exact name first, because a filter that selects zero tests exits zero and would read as a pass; a piped command's exit status is the pipeline's, so the gate log is captured to a file.</p>
+<h2>Links</h2>
+<p>The source of truth is <code>docs/plans/slices/S19-eval-builder.md</code>; the acceptance is <code>acceptance/programme/S19.toml</code>; the artefact set is indexed by the architecture-artifact document in this pack; the four delivery-standard documents sit beside it. The open packages the pack answers are named in the Phase-G review's findings, including the PMP and TOGAF keys and the tranche-8 cards for declared outputs and the WBS.</p>
+<h2>Gap</h2>
+<p>The project stays active and this pack does not close it. S16's <code>inference_call</code> is planned and not built, so cost derivation follows the plan's open question 1 and has no ledger source at the snapshot. The six screens 15–20 are S12's and are not built here; the hillclimb and cost search are S20's; and <code>project_in_unauthorised_tranche:S19</code> needs the programme owner's tranche decision, which no content pack can supply. No green product gate and no deployed receipt are claimed.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval builder · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

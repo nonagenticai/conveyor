@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — Usage inventory → parity/parity.yaml (S00) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="060341fa9d1fda9d0738427b41acdd89824dd1436137966407851bff973fc8ac" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>060341fa9d1fda9d0738427b41acdd89824dd1436137966407851bff973fc8ac</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — Usage inventory → parity/parity.yaml (S00)</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme owner</strong> — signs <code>parity/parity.yaml</code>; the signature is the gate that every <code>used</code> id will be built and every <code>dropped</code> id will not.</li>
+<li><strong>Every delivery slice</strong> — consumes <code>parity_ids</code> from the one inventory instead of deciding its own scope.</li>
+<li><strong>S14 acceptance</strong> — gates on 100 % of <code>used</code> ids.</li>
+<li><strong>S13 flow re-authoring</strong> — consumes the n8n tuples and the named flows.</li>
+<li><strong>The inventory session (S0)</strong> — measures the four systems read-only and writes the contract artifact.</li>
+<li><strong>The platform office</strong> — keeps the schema, the signed SUMMARY and the project record.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the programme owner, I want one signed inventory of the fr, RM, Planka and n8n surface, so that zero-usage surface is dropped rather than ported (SPEC §8 S0; D2/R5).</li>
+<li>As a slice lead, I want stable <code>parity_ids</code>, so that my slice builds only what is used and cites the id it satisfies.</li>
+<li>As S14, I want every <code>used</code> row to carry an acceptance string, so that 100 % of used surface is tested.</li>
+<li>As S13, I want the distinct <code>(package, resource, operation)</code> tuples and the named flows, so that the flow re-authoring covers exactly the live n8n surface.</li>
+<li>As the inventory session, I want five evidence classes with a fixed precedence A &gt; B &gt; C &gt; D &gt; E, so that <code>used</code> is defensible where logs are thin.</li>
+<li>As the platform office, I want a closed schema and an executable gate, so that the inventory is checked, not trusted.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given the four sources (fr 785 served operations, RM 314 decorators, Planka 67 openapi paths, n8n 348 workflows / 332 active), when steps 1–6 run, then every surface is normalised to <code>METHOD /path</code>, <code>&lt;package&gt;.&lt;resource&gt;.&lt;operation&gt;</code> or a flow name and given one <code>P-NNNN</code> id.</li>
+<li>Given an active caller (class A), when a row is classified, then it is <code>used</code> and a Loki zero never downgrades it.</li>
+<li>Given a B-only row, when it has fewer than 5 hits in either 24 h sample, then it is not <code>used</code>.</li>
+<li>Given a decision-dropped surface, when an active caller hits it, then the run stops as a contradiction instead of choosing silently.</li>
+<li>Given a <code>dropped</code> row, when the gate reads it, then its <code>evidence</code> starts with <code>decision:</code> or <code>replacement:</code>.</li>
+<li>Given the signed inventory, when the drop list was executed, then migration 0011 removed the 7 already-built zero-usage tables and their 24 actions (registry 177 → 153).</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li>Slice §7, G1–G7: ids unique, id shape exact, <code>used</code> acceptance valid, every surface exactly once, dimensions equal, two samples, dropped reason present.</li>
+<li><code>check-jsonschema --schemafile parity/schema.json parity/parity.yaml</code> — the closed 9-key schema validates.</li>
+<li><code>yq 'length' parity/parity.yaml</code> — 1300.</li>
+<li><code>python3 scripts/check-parity.py</code> — the public file matches the signed sha256.</li>
+<li><code>parity/SUMMARY.md</code> — <code>signed_off</code>, the hash, counts per area × status and the gate output.</li>
+<li><code>docs/evidence/rework/S00.json</code> — verdict green at snapshot 7f0df874.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/slices/S00-usage-inventory.md</code> §1–§11.</li>
+<li>Artifact: <code>parity/parity.yaml</code>, <code>parity/schema.json</code>, <code>parity/SUMMARY.md</code>.</li>
+<li>Record: seed project S00; <code>docs/evidence/rework/S00.json</code>; <code>acceptance/programme/S00.toml</code>.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed from the plan and the signed SUMMARY on 2026-11-28 for standard v4; the inventory was signed 2026-11-08 and the project re-closed green on 2026-11-26. This is the Delivery narrative the standard asks for, not a new claim.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

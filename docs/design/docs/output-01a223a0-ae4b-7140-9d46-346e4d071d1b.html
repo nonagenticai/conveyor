@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — T14 (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="59dd84b475ee688862ecc490c51f8de72b0710241d4faa52ef8cf43d2a51a88b" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>59dd84b475ee688862ecc490c51f8de72b0710241d4faa52ef8cf43d2a51a88b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — T14 Estate toolkits (retrospective, 2026-11-28)</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The gate is the SPEC_V2 §12 T14 row. At the 2026-11-27 live closure: (a) each published toolkit has a probe and one live call — pass (four published toolkits, five published tools, 28 <code>tool_call</code> rows); (b) <code>scientific_processor</code> scaled up for its probe and call and scaled back — not evidenced (the live catalogue has no <code>scientific_processor</code> row; #560 delivered the scientific toolkit as a draft); (c) a zero-use report exists — pass; (d) a backend outage unbinds new runs and in-flight runs finish — pass (the 32/33 receipts and the in-flight test). The outcome is the live record closed at version 13 with clause (b) as open item 1.</p>
+<h2>Evidence</h2>
+<p>The published closure review <code>01a21ca3-bfd4-739f-828d-4972d2b801ea</code> (2026-11-27) and its clause table; the checked-in receipts under <code>docs/evidence/t14/live/2026-11-26/</code> (publication, probes, calls, zero-use, scale and outage); <code>crates/actions/tests/t14_live_receipts.rs</code>, <code>estate_toolkits.rs</code> and <code>tool_platform.rs</code>; <code>acceptance/programme/T14.toml</code>; and the live toolkit catalogue read on the restored record (four published, four draft).</p>
+<h2>Open items</h2>
+<ol>
+<li><code>scientific_processor</code> probe and one live call. Owner: the T14/T15 estate lane. Next step: publish the scientific toolkit, run its probe and one live call, scale it up and back, and record the result. 2. The four draft toolkits (<code>worker_management</code>, <code>billing</code>, <code>artifacts</code>, <code>retrieval</code>) remain drafts by design and are outside the published gate. 3. The 2026-11-26 receipts record the executed run's six-toolkit catalogue; the live closure re-measured four published toolkits, and the difference is the replay/live divergence this record now carries.</li>
+</ol>
+<h2>Decision</h2>
+<p>Close. The project is closed in the live record at version 13; the published estate meets clauses (a), (c) and (d) on the evidence above, and clause (b) is carried as open item 1 with its owner and next step — recorded, not waived. This retrospective re-close repeats the finding rather than weakening it.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Estate toolkits · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

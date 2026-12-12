@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — T15 (retrospective, 2026-11-30) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="78bbc51de1b6c0045942f5caf47927492a992880314d00a405e56b035382275f" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2662a-48ab-71cb-af50-5d8a6561ea38" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>78bbc51de1b6c0045942f5caf47927492a992880314d00a405e56b035382275f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2662a-48ab-71cb-af50-5d8a6561ea38</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — T15 Tool authoring and BYO (retrospective, 2026-11-28)</h1>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance criterion</th><th>Evidence</th><th>Result</th></tr></thead><tbody>
+<tr><td>A tool generated from a spec is published and called by a job</td><td><code>tool_authoring.rs::a_tool_generated_from_a_spec_is_published_and_called</code>, <code>::a_scaffolded_service_registers_its_own_openapi</code></td><td>pass</td></tr>
+<tr><td>Publication approval defaults to a human and is tenant-configurable</td><td><code>tool_authoring.rs::publication_waits_for_a_human_by_default</code>, <code>::a_tenant_policy_changes_the_publication_gate_without_a_code_change</code></td><td>pass</td></tr>
+<tr><td>A BYO MCP server is bound, narrowed and audited</td><td><code>byo_tools.rs::only_the_bound_subset_is_callable_and_each_call_is_audited</code>, <code>::a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped</code></td><td>pass</td></tr>
+<tr><td>A tenant cannot exceed its effect ceiling</td><td><code>tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling</code>, <code>::publication_refuses_an_unbounded_draft_and_defaults_the_class_to_read</code>, <code>::a_destructive_tool_needs_a_named_approver</code></td><td>pass</td></tr>
+<tr><td>The delivery is on main and gated</td><td>issue #86 closed by PR #666, merge <code>a2ef9194eb2c</code>; <code>actions:tools</code> exists in <code>docs/evidence/v2-coverage.md</code></td><td>pass</td></tr>
+</tbody></table>
+<h2>Evidence</h2>
+<p>The published inception set is the brief <code>01a1e008-4866-73b3-aff3-4b81913d1e23</code>, the analysis <code>01a1ee5f-51f8-7613-8d20-35d470d53ecc</code> and the design <code>01a1ee5f-5b42-70c5-9c35-86f977d14e85</code>. The delivery merge is PR #666 at <code>a2ef9194eb2c</code>, and the merged tool_authoring and byo_tools scenarios are the acceptance evidence. The record row is closed with measured status built.</p>
+<h2>Open items</h2>
+<p>The V1 <code>/tools</code> surface is the legacy surface and is not evidence for T15. A promotion returns <code>requested</code> and does not stamp a platform version, which is a design refusal. Caller-supplied URLs are refused and an archived-kag binding is not claimed. The design's dedicated 3.1 fixture (<code>crates/actions/tests/openapi31.rs</code>) was not created: the parse half is exercised by the 3.1 samples in <code>tool_authoring.rs</code>, the typed-refusal half is unproven, and risk T15-R1 remains open in the register. Tranche 12's authorisation is not claimed here; it is the #1044 programme chain's act, and the P0 package remains until that decision is recorded.</p>
+<h2>Decision</h2>
+<p>Close. Acceptance is met on the evidence above; the listed items are design refusals or other units' scope, and no tranche authorisation is manufactured. The closure is recorded through the phase-G gate under the standing delegation, and the receipt on acceptance/programme/T15.toml is the executable proof.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

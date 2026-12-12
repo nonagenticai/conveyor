@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — Programme definition (P0) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="1d2b5aa1cd5d8aa64e06752e7f7e869fed15ff53cf0b935dfb6c3750e0b1d68f" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>1d2b5aa1cd5d8aa64e06752e7f7e869fed15ff53cf0b935dfb6c3750e0b1d68f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — Programme definition (P0)</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Verify</th></tr></thead><tbody>
+<tr><td>P0 is a tranche-0 project and T1–T19 are <code>blocked_by: [P0]</code></td><td><code>cargo test -p conveyor-store seed_programme</code>; <code>python3 scripts/build-coverage.py --check</code></td></tr>
+<tr><td>The definition set is published with the P0 class's 21 categories</td><td><code>python3 scripts/check-output-standard.py</code>; the P0 pages in the pack</td></tr>
+<tr><td>A delivery project blocked by P0 cannot start</td><td>the #120 gate scenario</td></tr>
+<tr><td>P0's board exists on the live tenant</td><td>the #120 live read-back</td></tr>
+<tr><td>The plan §8 rows (50 projects, benefit profiles, tranche criteria, briefs, architecture baseline, artefact metadata, Validation page)</td><td>the pack and governance-chain checks on #121 and #122</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<p>#120, #121 and #122 are closed. P0 is <code>measured_status: built</code> and <code>status: closed</code>; the definition documents and the architecture pack are in the record. The live board read-back and the public-page checks are recorded on the issues.</p>
+<h2>Repo gate</h2>
+<p>The units' gates: the seed test, <code>build-coverage.py --check</code>, <code>check-output-standard.py</code>, the pack checks and <code>build-docs.py --check</code>. The plan §8 acceptance is green. The historical #120 DoD names <code>rbuild</code>; that route is retired — the compile/lint verdict is the repository's preflight and its PR CI.</p>
+<h2>Merge and closure</h2>
+<p>Each unit closed by its PR; P0 closed at tranche 0; the branches deleted. The tranche review is the sponsoring group's separate act.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan §8; #120, #121, #122; the P0 project row.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

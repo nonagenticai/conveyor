@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>GEMBA-WALK — Benefits diagram · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="benefits-diagram" data-provenance-version="1" data-provenance-hash="4f154d41e13385009058f6a7f013793f6df4773e2c5bdb3ef03783e04649e89f" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>benefits-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>4f154d41e13385009058f6a7f013793f6df4773e2c5bdb3ef03783e04649e89f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>GEMBA-WALK — Benefits diagram</h1>
+<h2>Goals and outcomes</h2>
+<p>The programme goals are G1 — every operator task is reachable in the walk through the existing
+contract — and G2 — the contract's UI-independence is proven by a second client, not asserted. The
+operational outcome is O-WALK-1: the primary UI can change without a backend change, and governance
+tasks complete in the walk with the same gates and refusals as <code>apps/web</code>. The outcome is measured
+by a seat completing the five named decision tasks (find the item, read its evidence, record the
+decision) in the walk in the same or less time than in the operator UI, with the same refusals.</p>
+<h2>Measures</h2>
+<p>The measures are the scripted-task completion time for the five decision flows, the count of
+actions reachable and schema-rendered in the census, the count of destinations with a green spec,
+and the first-contentful paint and interaction latency per destination. The baseline is <code>unmeasured</code>
+until the same scripted tasks are timed in <code>apps/web</code>; it is reported as unmeasured, never as zero.
+The target is fixed at the first measured cycle; the P6 gate requires no regression, and the owner's
+primacy decision weighs the delta. The census instrument reads the committed record, not a live
+manifest.</p>
+<h2>Benefits and sub-benefits</h2>
+<p>The benefit is B-WALK-1: faster, contract-faithful governance tasks in the operator surface, owned
+by the BCM and realised by the programme architect and delivery sessions. Its sub-benefits are
+earlier visibility of a contract break (the second client fails first), a reversible primacy path
+(the walk can be promoted or retired without a backend change), and a measured accessibility and
+performance floor for any future client. The disbenefit is D-WALK-1: two clients to maintain, which
+the one-contract rule and the trace-parity tests bound. The benefit is enabling and carries no
+direct financial value; it also carries no token-spend KPI (owner decision 2026-11-25).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>The Gemba Walk — a separate game-style client · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

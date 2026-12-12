@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T20 — Architecture artifact (the typed TOGAF set) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact" data-provenance-version="3" data-provenance-hash="763e2a72a74220a782a600f443a7653b0ce341800d85ad09aec9a5da4e136aa8" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact</dd></div><div><dt>Version</dt><dd>3</dd></div><div><dt>SHA-256</dt><dd>763e2a72a74220a782a600f443a7653b0ce341800d85ad09aec9a5da4e136aa8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture artefact — T20 org charts and the chain of command</h1>
+<p>The typed TOGAF artefact set for T20: seven artefacts, their links, the published
+document and the Statement of Architecture Work they sit under.</p>
+<h2>Metadata</h2>
+<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Project</td><td>T20 — Org charts, the chain of command and RACI</td></tr>
+<tr><td>Artefact type</td><td>architecture-artifact (TOGAF, §8.1)</td></tr>
+<tr><td>Version</td><td>1</td></tr>
+<tr><td>Owner</td><td>programme-architect</td></tr>
+<tr><td>Reviewer</td><td>Conveyor Architecture Board</td></tr>
+<tr><td>Review date</td><td>2026-12-07</td></tr>
+<tr><td>Phase / plateau</td><td>A–F / PSA + HLD</td></tr>
+<tr><td>Authority</td><td>standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 (published decision output under P0)</td></tr>
+</tbody></table>
+<h2>Entries</h2>
+<table><thead><tr><th>Artefact</th><th>Type</th><th>Phase / plateau</th><th>Entries</th><th>Status</th></tr></thead><tbody>
+<tr><td>T20 — Technology standards (01a25034-f203-76fa-bdaf-31380cda2858)</td><td>technology_standards</td><td>d/hld</td><td>6</td><td>approved</td></tr>
+<tr><td>T20 — Data entity catalog (01a25034-e2d0-7740-9f2e-85a75831a7a5)</td><td>data_entity_catalog</td><td>c/hld</td><td>9</td><td>approved</td></tr>
+<tr><td>T20 — Business capability map (01a25034-d3c5-7b7d-bd0e-b6331fd116b7)</td><td>business_capability_map</td><td>b/hld</td><td>7</td><td>approved</td></tr>
+<tr><td>T20 — Solution concept (01a25031-ca55-7cf3-b474-c57522374436)</td><td>solution_concept</td><td>a/psa</td><td>13</td><td>approved</td></tr>
+<tr><td>T20 — Requirements catalog (01a25031-a276-7687-b3a0-c0ca52f1de96)</td><td>requirements_catalog</td><td>a/psa</td><td>17</td><td>approved</td></tr>
+<tr><td>T20 — Drivers, goals and objectives (01a25031-4050-7675-8617-fde9cf974863)</td><td>driver_goal_objective</td><td>a/psa</td><td>12</td><td>approved</td></tr>
+<tr><td>T20 — Stakeholder map (01a25031-00d1-7a2b-8ad4-4703fd7156c5)</td><td>stakeholder_map</td><td>a/psa</td><td>9</td><td>approved</td></tr>
+</tbody></table>
+<p>Every entry is a row in <code>architecture_artifact_entry</code>; the seven types are the standard's phase A–D mandatory set for a project at phase G.</p>
+<h2>Links</h2>
+<table><thead><tr><th>From</th><th>Kind</th><th>To</th></tr></thead><tbody>
+<tr><td>T20 — Drivers, goals and objectives</td><td>derivation</td><td>T20 — Requirements catalog</td></tr>
+<tr><td>T20 — Requirements catalog</td><td>derivation</td><td>T20 — Solution concept</td></tr>
+<tr><td>T20 — Solution concept</td><td>realization</td><td>T20 — Data entity catalog</td></tr>
+<tr><td>T20 — Solution concept</td><td>realization</td><td>T20 — Business capability map</td></tr>
+<tr><td>T20 — Stakeholder map</td><td>dependency</td><td>T20 — Business capability map</td></tr>
+<tr><td>T20 — Business capability map</td><td>realization</td><td>T20 — Technology standards</td></tr>
+<tr><td>T20 — Data entity catalog</td><td>realization</td><td>T20 — Technology standards</td></tr>
+</tbody></table>
+<p>The edges follow the design's Artefact links section: the objectives derive the
+requirements, the requirements derive the solution concept, the concept realizes the
+data entities and the capability map, the stakeholder map depends on the capability map,
+and both the capability map and the data entities are realized on the technology standards.</p>
+<h2>Document</h2>
+<p>This output is the published <code>architecture-artifact</code> document for T20. The artefact set sits under the Statement of Architecture Work <code>Statement of Architecture Work — T20 org charts and the chain of command (2026-12-07)</code> (01a25037-4b8c-7bbf-894f-a9a2f92bd3e3), approved by the Architecture Board under the standing delegation; the board decision is <code>01a25037-58f9-7000-9aab-3c25967bc344</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

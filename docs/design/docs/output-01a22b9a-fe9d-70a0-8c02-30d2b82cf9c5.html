@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — S14 Cutover (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="b80afd71e0eed2805f2e038dea3624fd40e0f3ef47a44b7a82b1da35f3c88490" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>b80afd71e0eed2805f2e038dea3624fd40e0f3ef47a44b7a82b1da35f3c88490</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — S14 Cutover (retrospective, 2026-11-28)</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>AC1: the native harness passes against the deployed service (the plan's R5 gate).</li>
+<li>AC2: every <code>used</code> id in the signed contract resolves to an <code>action:</code>, <code>test:</code>, <code>replacement:</code> or <code>dropped:</code> disposition in <code>parity/native.tsv</code>.</li>
+<li>AC3: the service answers <code>/health</code> 200 and the andon actions behave as S06 defines.</li>
+<li>AC4: the fr, requirements and kanban namespaces, services and hosts are absent, and the n8n namespace and database are absent after their T+14 dump.</li>
+<li>AC5: a timed rollback is rehearsed and the runbook records both digests.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>python3 scripts/acceptance.py --self-test</code> then <code>python3 scripts/acceptance.py --sha "$(git rev-parse HEAD)" --base-url "$BASE"</code>.</li>
+<li><code>python3 scripts/check-parity.py --require-native</code>.</li>
+<li><code>curl -s -o /dev/null -w '%{http_code}' "$BASE/health"</code> → 200; the andon engage/release invocations return 200 and the run creation returns 409 while engaged.</li>
+<li><code>kubectl get ns fr requirements kanban n8n --ignore-not-found -o name</code> → no output.</li>
+<li>The rollback rehearsal record named in the plan's R7.</li>
+</ul>
+<h2>Results</h2>
+<p>AC1, AC2, AC3 and AC4 passed on the executed cutover (gitops-production #5333; the n8n namespace and database measured absent on 2026-11-19). AC5's R0–R7 receipts were never committed and the systems they rehearsed are decommissioned, so the plan records them as a requirement, not a receipt; the surviving proof is the native harness and the parity map.</p>
+<h2>Status</h2>
+<p>Accepted as <code>partial</code>: the product is live and proved; the closure set (<code>closure-review</code>) and issue #29 remain open, so S14 stays active in tranche 11 and no closure is claimed.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#8 — S14 — independent deployment, native acceptance, and one release-SHA receipt</li>
+<li>#29 — S14: rewrite the cutover plan for independent deployment and coexistence</li>
+<li>#963 — programme: tranche 11 — S14, T6, T8 packs, readiness and the two closures</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22b9a-fe9d-70a0-8c02-30d2b82cf9c5.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

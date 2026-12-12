@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — T5 Kata (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="1e7c24ad1bba4c149095790159e34574cfe7f43cd9bced4c1244e5fc09d754b0" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>1e7c24ad1bba4c149095790159e34574cfe7f43cd9bced4c1244e5fc09d754b0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture and analysis pack</h1>
+<h2>Current state</h2>
+<p>The kata capability exists: migrations 0066 and 0067 create the kata, candidate, measurement and gate rows; the <code>kata.*</code> action family is registered and served; the test suites kata_open, kata_measure, kata_revert, kata_adopt, kata_gets, kata_union and kata_benchmark exercise the loop. The instrument is reused from S19: eval_version pins a drawn split and eval_run carries a variant and a change patch. The approvals surface is the shared row and policy.</p>
+<h2>Options considered</h2>
+<p>The alternative to a kata aggregate was a benchmark-only improvement path, which cannot express a held-out adoption decision for an eval instrument; a second metric store was refused because the instrument is S16–S20's. Storing the instrument digest on the run row was chosen over minting a version on every edit because the run must identify what it measured even after the instrument moves.</p>
+<h2>Risks</h2>
+<p>The inherited risk is that a measurement names an instrument that has since changed: R6's digest closes it. A systemic kata running inside the coached tenant is a cross-tenant risk: R7 closes it. A schema drift with no instrument is a silent patch risk: R8 closes it. Each risk has a test as its check, not a waiver.</p>
+<h2>Dependency map</h2>
+<p>T5 depends on P0 (the programme and its tranches), T2 (the decision ladder), S16 (the inference ledger and prompt audit), S17 (the benchmark harness), S18 (the kata improvement loop), S19 (the eval builder) and S20 (the eval hillclimb). The edges are <code>needs</code> edges in the project row; none is open construction except S19's remaining lane.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

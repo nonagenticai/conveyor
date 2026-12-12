@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture and analysis pack — current state, options, risks · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="4" data-provenance-hash="eee5662bd2d8f1bf5792a5c68792f485ae99d561233260ed5cb4eedc0f0ec1bb" data-provenance-status="active" data-provenance-owner="unrecorded" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>4</dd></div><div><dt>SHA-256</dt><dd>eee5662bd2d8f1bf5792a5c68792f485ae99d561233260ed5cb4eedc0f0ec1bb</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>unrecorded</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture and analysis pack — P0 (retrospective, 2026-11-26)</h1>
+<h2>Current state</h2>
+<p>The current-state analysis rests on the P0 baseline: V1 is far implemented with 25 measured-built slices and two partial (S14, S21), the T0 organisation spine is merged (#65, migration 0040), and the programme seed holds 47 projects with none for programme definition. <code>docs/SPEC_V2.md</code> is the design record and <code>docs/SPEC.md</code> the V1 build record. The pack published on 2026-11-18 at 08:18:20 (<code>01a1e007-09ee-73da-8733-28e0a343b509</code>) is the current-state, options and risk view between them.</p>
+<h2>Options considered</h2>
+<p>The pack weighed defining the programme from the existing seed against inventing a parallel list, and adopted the seed update in plan §3 item 7. It weighed a document library against a row-backed programme model, and adopted SPEC_V2 §8.3's rows and gates. It also treated the SAFe cadence and the MSP definition track as complements rather than alternatives, which is the split SPEC_V2 §8.2 and §8.3 record.</p>
+<h2>Risks</h2>
+<p>The risk view P0 leaves is one of dependencies: the typed architecture rows belong to T9 (#81), T1–T19 depend on P0's acceptance, and every benefit depends on operational change after delivery. The plan's acceptance conditions — passing <code>check-coverage</code>, an idempotent seed regen and a <code>build-docs</code> index of the plan — are the checks that would show the definition pack is coherent. This retrospective does not claim they were re-run on 2026-11-26.</p>
+<h2>Dependency map</h2>
+<p>The map follows the SPEC_V2 §8.5 trace chain: stakeholder or driver to goal, to principle, requirement or decision record, to architecture artefact, to architecture contract, to project charter, to WBS deliverable and work package, then card, run, step, evidence, acceptance and closure. At programme level, P0 blocks T1–T19, tranche 1 depends on tranche 0's continue decision, and each benefit depends on the capability and operational area named in its profile.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

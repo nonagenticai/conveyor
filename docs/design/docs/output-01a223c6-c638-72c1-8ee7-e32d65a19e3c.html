@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — Decision ladder (T2) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="5ee267acab9d31165e6b776e13a2ec531203e41db0c6a754d5a2729f840f0515" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5ee267acab9d31165e6b776e13a2ec531203e41db0c6a754d5a2729f840f0515</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — Decision ladder (T2)</h1>
+<h2>Independent</h2>
+<p>T2 consumes T0's five decision-family tables (<code>migrations/0040_organisation.sql:216-360</code>) and T1's merged base; it creates its own migration, its own <code>crates/actions/src/ladder/</code> module, its own <code>crates/domain/src/ladder.rs</code> and its own test file, so it shares no file with a concurrent delivery. The four parts are file-disjoint and sequenced inside the one issue: schema, recording and evaluation, version pins, generation split.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed — the four claims of the seed's <code>meta.gate</code>. The action namespace was open at readiness: the ADR family already owned <code>decisions.*</code>, so the split (<code>ladder.*</code>, <code>decision_policies.*</code>, <code>refinements.*</code>, <code>laya_configs.*</code>) was recorded as open question 2 with a default and adopted at delivery, amending §10.4.</p>
+<h2>Valuable</h2>
+<p>T2 removes the named gap: the three decision shapes were separate tables (<code>audit_event</code>, <code>run_step.judge</code>, <code>approval_decision</code>) and no store module inserted a <code>decision</code>. It satisfies the seed gate and unblocks T3, T5, T7, T13, T16 and T12.</p>
+<h2>Estimable</h2>
+<p>Baseline <code>main@87639c0</code>, measured 2026-11-17. The issue's current-state table names each part's evidence, including four ABSENT findings — zero-file <code>git grep</code> counts for the refinement, the version pins and the generation types. Every file to create is named: the ladder migration (planned 0045, delivered 0046), <code>crates/actions/src/ladder/</code>, <code>crates/domain/src/ladder.rs</code>, <code>crates/actions/tests/decision_ladder.rs</code>.</p>
+<h2>Small</h2>
+<p>One issue #73, one branch <code>issue/73-decision-ladder</code>, one PR. Five criteria across four parts; the out-of-scope list holds the consumers (T3, T4, T5), the prompt compiler, budget and metering.</p>
+<h2>Testable</h2>
+<p>Every criterion carries a named test or doctest with a per-criterion command. The integration tests run against a real Postgres fixture (<code>support::Pg</code>, <code>support::Running</code>, <code>support::Seeded</code>) and a laya stub; the type-level proof is a <code>compile_fail</code> doctest.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>blocked-by: #72 (T1) — merged <code>e3d7c4e</code>, closed 2026-11-17; the seed's <code>depends_on</code> also names P0.</li>
+<li>blocks: #74 (T3), #77 (T5), #78 (T7), #76 (T13), #85 (T16), #88 (T12).</li>
+<li>related: #46, whose ADR queue is superseded by #243 (merged <code>59e2e04</code>).</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed for standard v4 on 2026-11-28; the project's closed state and the issue's measured table are the record's.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision ladder · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Compliance Review — Processes, steps and SOPs — executable documentation · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="compliance-review" data-provenance-version="1" data-provenance-hash="021b48c2216c7f4988d37b523d6353db20fe3645af1752d4150c8a7034e7d802" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>compliance-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>021b48c2216c7f4988d37b523d6353db20fe3645af1752d4150c8a7034e7d802</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Compliance Review — Processes, steps and SOPs — executable documentation</h1>
+<h2>Relationship</h2>
+<p>Exactly one of irrelevant, consistent, compliant, conformant, fully conformant or non-conformant.</p>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "contract_id": "01a2286d-5ec4-760d-8820-487fef3e84af",
+      "created_at": "2026-11-29T17:50:59.274216+00:00",
+      "evidence": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/S11.toml",
+        "receipt": "docs/evidence/rework/S11.json",
+        "resolver_suite": "crates/domain/src/template.rs",
+        "sha": "980975503e399146d3a3b608d6f51592cc332189",
+        "start_suite": "crates/actions/tests/process_start.rs",
+        "suite": "crates/actions/tests/process_step.rs"
+      },
+      "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The 2026-11-09 build was measured and re-read at the 2026-11-27 snapshot: the process and SOP tables exist with their partial unique indexes; publish validates the manifest, the gate catalogue, the SOP and the template rules in one transaction and freezes a revision; process_runs.start materialises a run and one queued run_step per step; the executor claims, resolves, validates, invokes and records each attempt with a replay rule; and the gate, retry, continue and cancel paths are each asserted by a named test. No contemporaneous lifecycle review or contract exists, and that absence is carried as the project's open record item S11-I1 rather than as non-conformance, because the pack supplies the set. The default seed is zero by George's 2026-11-09 decision, the plan's \u00a77 two-process gate was not executed here, and the S15 executor-scoping arm is unresolved; all three are recorded as open.",
+      "id": "01a2286e-7cdb-7433-abe9-3fe15cc9f120",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+      "reviewed_at": "2026-11-29T17:50:59.274216+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-29T17:50:59.274216+00:00",
+      "version": 1
+    }
+  ],
+  "source": "architecture.json#/compliance_reviews"
+}
+</code></pre>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "contract_id": "01a2286d-5ec4-760d-8820-487fef3e84af",
+      "created_at": "2026-11-29T17:50:59.274216+00:00",
+      "evidence": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/S11.toml",
+        "receipt": "docs/evidence/rework/S11.json",
+        "resolver_suite": "crates/domain/src/template.rs",
+        "sha": "980975503e399146d3a3b608d6f51592cc332189",
+        "start_suite": "crates/actions/tests/process_start.rs",
+        "suite": "crates/actions/tests/process_step.rs"
+      },
+      "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The 2026-11-09 build was measured and re-read at the 2026-11-27 snapshot: the process and SOP tables exist with their partial unique indexes; publish validates the manifest, the gate catalogue, the SOP and the template rules in one transaction and freezes a revision; process_runs.start materialises a run and one queued run_step per step; the executor claims, resolves, validates, invokes and records each attempt with a replay rule; and the gate, retry, continue and cancel paths are each asserted by a named test. No contemporaneous lifecycle review or contract exists, and that absence is carried as the project's open record item S11-I1 rather than as non-conformance, because the pack supplies the set. The default seed is zero by George's 2026-11-09 decision, the plan's \u00a77 two-process gate was not executed here, and the S15 executor-scoping arm is unresolved; all three are recorded as open.",
+      "id": "01a2286e-7cdb-7433-abe9-3fe15cc9f120",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+      "reviewed_at": "2026-11-29T17:50:59.274216+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-29T17:50:59.274216+00:00",
+      "version": 1
+    }
+  ],
+  "source": "architecture.json#/compliance_reviews"
+}
+</code></pre>
+<h2>Findings</h2>
+<p>The evidence for each finding, against the contract.</p>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "contract_id": "01a2286d-5ec4-760d-8820-487fef3e84af",
+      "created_at": "2026-11-29T17:50:59.274216+00:00",
+      "evidence": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/S11.toml",
+        "receipt": "docs/evidence/rework/S11.json",
+        "resolver_suite": "crates/domain/src/template.rs",
+        "sha": "980975503e399146d3a3b608d6f51592cc332189",
+        "start_suite": "crates/actions/tests/process_start.rs",
+        "suite": "crates/actions/tests/process_step.rs"
+      },
+      "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The 2026-11-09 build was measured and re-read at the 2026-11-27 snapshot: the process and SOP tables exist with their partial unique indexes; publish validates the manifest, the gate catalogue, the SOP and the template rules in one transaction and freezes a revision; process_runs.start materialises a run and one queued run_step per step; the executor claims, resolves, validates, invokes and records each attempt with a replay rule; and the gate, retry, continue and cancel paths are each asserted by a named test. No contemporaneous lifecycle review or contract exists, and that absence is carried as the project's open record item S11-I1 rather than as non-conformance, because the pack supplies the set. The default seed is zero by George's 2026-11-09 decision, the plan's \u00a77 two-process gate was not executed here, and the S15 executor-scoping arm is unresolved; all three are recorded as open.",
+      "id": "01a2286e-7cdb-7433-abe9-3fe15cc9f120",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+      "reviewed_at": "2026-11-29T17:50:59.274216+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-29T17:50:59.274216+00:00",
+      "version": 1
+    }
+  ],
+  "source": "architecture.json#/compliance_reviews"
+}
+</code></pre>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "contract_id": "01a2286d-5ec4-760d-8820-487fef3e84af",
+      "created_at": "2026-11-29T17:50:59.274216+00:00",
+      "evidence": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/S11.toml",
+        "receipt": "docs/evidence/rework/S11.json",
+        "resolver_suite": "crates/domain/src/template.rs",
+        "sha": "980975503e399146d3a3b608d6f51592cc332189",
+        "start_suite": "crates/actions/tests/process_start.rs",
+        "suite": "crates/actions/tests/process_step.rs"
+      },
+      "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The 2026-11-09 build was measured and re-read at the 2026-11-27 snapshot: the process and SOP tables exist with their partial unique indexes; publish validates the manifest, the gate catalogue, the SOP and the template rules in one transaction and freezes a revision; process_runs.start materialises a run and one queued run_step per step; the executor claims, resolves, validates, invokes and records each attempt with a replay rule; and the gate, retry, continue and cancel paths are each asserted by a named test. No contemporaneous lifecycle review or contract exists, and that absence is carried as the project's open record item S11-I1 rather than as non-conformance, because the pack supplies the set. The default seed is zero by George's 2026-11-09 decision, the plan's \u00a77 two-process gate was not executed here, and the S15 executor-scoping arm is unresolved; all three are recorded as open.",
+      "id": "01a2286e-7cdb-7433-abe9-3fe15cc9f120",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+      "reviewed_at": "2026-11-29T17:50:59.274216+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-29T17:50:59.274216+00:00",
+      "version": 1
+    }
+  ],
+  "source": "architecture.json#/compliance_reviews"
+}
+</code></pre>
+<h2>Waivers</h2>
+<p>Each accepted deviation with its owner, reason, cost, risk and reassessment date.</p>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "kind": "waiver_status",
+      "title": "None recorded \u2014 0 waivers for this project",
+      "waivers": 0
+    }
+  ],
+  "source": "computed:waiver_status"
+}
+</code></pre>
+<h2>Decision</h2>
+<p>The outcome and the conditions that attach to it.</p>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "conditions": "none recorded",
+      "decision": "compliant",
+      "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The 2026-11-09 build was measured and re-read at the 2026-11-27 snapshot: the process and SOP tables exist with their partial unique indexes; publish validates the manifest, the gate catalogue, the SOP and the template rules in one transaction and freezes a revision; process_runs.start materialises a run and one queued run_step per step; the executor claims, resolves, validates, invokes and records each attempt with a replay rule; and the gate, retry, continue and cancel paths are each asserted by a named test. No contemporaneous lifecycle review or contract exists, and that absence is carried as the project's open record item S11-I1 rather than as non-conformance, because the pack supplies the set. The default seed is zero by George's 2026-11-09 decision, the plan's \u00a77 two-process gate was not executed here, and the S15 executor-scoping arm is unresolved; all three are recorded as open.",
+      "id": "01a2286e-7cdb-7433-abe9-3fe15cc9f120",
+      "kind": "governing_review",
+      "level": "compliant",
+      "phase_h_outcome": null,
+      "reviewed_at": "2026-11-29T17:50:59.274216+00:00",
+      "reviewed_by_name": "conveyor-approver",
+      "title": "governing review 01a2286e-7cdb-7433-abe9-3fe15cc9f120: compliant governs; phase-H outcome not recorded (a phase-G decision is its level)"
+    }
+  ],
+  "source": "computed:governing_review"
+}
+</code></pre>
+<pre><code class="language-json">{
+  "category": "compliance-review",
+  "count": 1,
+  "rows": [
+    {
+      "contract_id": "01a2286d-5ec4-760d-8820-487fef3e84af",
+      "created_at": "2026-11-29T17:50:59.274216+00:00",
+      "evidence": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/S11.toml",
+        "receipt": "docs/evidence/rework/S11.json",
+        "resolver_suite": "crates/domain/src/template.rs",
+        "sha": "980975503e399146d3a3b608d6f51592cc332189",
+        "start_suite": "crates/actions/tests/process_start.rs",
+        "suite": "crates/actions/tests/process_step.rs"
+      },
+      "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The 2026-11-09 build was measured and re-read at the 2026-11-27 snapshot: the process and SOP tables exist with their partial unique indexes; publish validates the manifest, the gate catalogue, the SOP and the template rules in one transaction and freezes a revision; process_runs.start materialises a run and one queued run_step per step; the executor claims, resolves, validates, invokes and records each attempt with a replay rule; and the gate, retry, continue and cancel paths are each asserted by a named test. No contemporaneous lifecycle review or contract exists, and that absence is carried as the project's open record item S11-I1 rather than as non-conformance, because the pack supplies the set. The default seed is zero by George's 2026-11-09 decision, the plan's \u00a77 two-process gate was not executed here, and the S15 executor-scoping arm is unresolved; all three are recorded as open.",
+      "id": "01a2286e-7cdb-7433-abe9-3fe15cc9f120",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+      "reviewed_at": "2026-11-29T17:50:59.274216+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-29T17:50:59.274216+00:00",
+      "version": 1
+    }
+  ],
+  "source": "architecture.json#/compliance_reviews"
+}
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Processes, steps and SOPs — executable documentation · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

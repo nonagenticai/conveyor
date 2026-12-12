@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — SPEC V2 — the organisational operating model · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="73e47911fc91aac21f468d3154dfc91836d94f6fa0a3b907091cd9399b4be32f" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>73e47911fc91aac21f468d3154dfc91836d94f6fa0a3b907091cd9399b4be32f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — SPEC V2 — the organisational operating model</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The sponsoring group / owner</strong> — adopts the V2 model and its decision register; the arbiter for the D-decisions (D56–D60 at landing).</li>
+<li><strong>The programme manager / PMO lead</strong> — sequences the T-slices, runs the tranches, and owns the plan spine (T1).</li>
+<li><strong>The solution architect / programme architect</strong> — uses the ownership matrix (§10.1), the seams (§10.2) and the ADM capability (T9) to keep one record per fact.</li>
+<li><strong>The delivery project lead</strong> — takes one T-slice from §12 as its contract, proves it locally with compose, real Postgres and integration tests before CI, and reports against its gate.</li>
+<li><strong>The tenant operator</strong> — drives every V2 destination in <code>apps/web</code>, reading live rows and writing only through the action registry (§10.4).</li>
+<li><strong>The public reader</strong> — reads the design pack at <code>/design/</code>, the programme's public site and reviewed reference.</li>
+<li><strong>The meta-job roles — PM, kanban coach, kata, operations</strong> — run on the same catalogue, card, run and approval primitives (P6).</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the sponsoring group, I want the V2 organisational model as one reviewed document, so that jobs, cards, approvals and runs are defined before any slice builds them.</li>
+<li>As the programme manager, I want the T-slice set with a gate per slice and typed dependencies, so that T0–T3 plus T13 are sequenced for the first three months and T12 is the loop's acceptance.</li>
+<li>As the architect, I want the four units and the ownership matrix, so that no concept is stored twice and a contract test can enforce each seam.</li>
+<li>As a delivery lead, I want each slice's gate written as observable behaviour — a refused self-approval, a stale binding's <code>409 job_binding_stale</code>, a benefit profile refused without baseline, target, method and owner — so that "done" is measurable, not opinion.</li>
+<li>As the tenant operator, I want every write to be an <code>ActionSpec</code> (one declaration → HTTP + MCP + OpenAPI + generated client), so that the app and the agent front end share one registry.</li>
+<li>As the sponsoring group, I want a meeting defined as a decision forum over the four units — never a fifth record — so that decisions stay in one store.</li>
+<li>As the public reader, I want the hard invariants P1–P11 published with an enforcement per principle, so that the programme's claims are inspectable.</li>
+<li>As the sponsoring group, I want decisions D56–D60 and open questions Q17–Q20 recorded with owners, so that the review's outcome is durable.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given the document was authored at blob <code>c5567f8</code> on <code>lane/spec-v2</code>, when the PR's file list is read, then it changes exactly one file, <code>docs/SPEC_V2.md</code>, adding 1,538 lines and deleting none.</li>
+<li>Given merged main, when the section list is counted, then the document has 18 top-level sections — §1–§15 plus Appendices A–C.</li>
+<li>Given §15.1, when read, then D56–D60 are present with their rulings; given §15.2, when read, then open questions 17–20 are present and owned.</li>
+<li>Given §12, when a slice is read, then it names its gate and its place in the dependency chain (T0 → T1 → T2 → T3; T13 after T2; T12 after all).</li>
+<li>Given a slice that is called done, when the record is read, then it was proved locally before CI, and CI ran when the slice integrated and when the repo merged.</li>
+<li>Given the design pack at <code>/design/</code>, when a page is read, then it is evidence of intent only: the implementation is the app's route, and no production screen renders a fixture (D64).</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>git show origin/main:docs/SPEC_V2.md | grep -c '^## '</code> → 18 top-level sections.</li>
+<li><code>git show origin/main:docs/SPEC_V2.md | grep -cE 'D5[6-9]|D60'</code> ≥ 5.</li>
+<li><code>git show origin/main:docs/SPEC_V2.md | sed -n '/^## 15\./,/^## Appendix A/p' | grep -cE '\b(17|18|19|20)\b'</code> ≥ 4.</li>
+<li>The reviewed blob <code>c5567f8</code> measured 1,538 lines and 18 sections (issue #24, measured 2026-11-11).</li>
+<li>The landing PR's file list recorded on #24: one file, <code>+1538 -0</code>, docs-only.</li>
+<li>The review record on v1 PR #36 (archived): a deep adversarial audit returned NO with four findings, all fixed; a fresh validator returned PASS; 39 tables, 451 rows, zero pipe-count mismatches.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/SPEC_V2.md</code> — §2 (thesis), §3 (invariants P1–P11), §10.1–§10.5 (ownership, seams, actions, UI), §12 (slices), §15 (decisions and open questions).</li>
+<li>Issue: #24; branch <code>issue/24-spec-v2-landing</code> (HEAD <code>c3b363b4</code>); the seed row <code>SPEC-V2</code>, tranche 0.</li>
+<li>Design pack: <code>docs/design/</code> — the public programme site at <code>/design/</code> and the reviewed reference.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed from the project record on 2026-11-28 for standard v4. The reviewed landing was docs-only; later units revise the live plan (D67, D68), and those revisions are their record, not #24's acceptance.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SPEC V2 — the organisational operating model · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

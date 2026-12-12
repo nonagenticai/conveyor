@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — S06c MCP Tasks (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="c5fb49d1baa8cb7ed1ad31f9c7cd92e978c8265141830a902b1e9a2af37371a5" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>c5fb49d1baa8cb7ed1ad31f9c7cd92e978c8265141830a902b1e9a2af37371a5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — S06c MCP Tasks (retrospective, Phase G)</h1>
+<h2>Personas</h2>
+<p>An MCP client author who declares the <code>io.modelcontextprotocol/tasks</code> extension and expects a long-running project to behave as a protocol task rather than as a bespoke polling endpoint; and a conveyor operator who reads the run record to explain what a client observed. Both consume the same rows the run state machine already writes.</p>
+<h2>Stories</h2>
+<ul>
+<li>As an MCP client author, I want <code>projects.execute</code> to return <code>resultType: "task"</code> with the run id as the task id, so that I can poll <code>tasks/get</code> without a second endpoint or a second store.</li>
+<li>As a client that must answer an input request, I want <code>tasks/update</code> to carry my answer into <code>approvals.decide</code>, so that the run continues through the gate it was already waiting on.</li>
+<li>As an operator, I want a terminal run to expose one canonical result with <code>isError</code> on failure, so that the wire never reports <code>failed</code> because of a check-order artefact.</li>
+</ul>
+<h2>Scenarios</h2>
+<p>S1 start → poll → answer → terminal result over <code>/mcp</code>; S2 an ownership failure returns one code regardless of which check caught it; S3 the surface is exactly one task-capable action and adds no table. The gate is the round trip, not a unit of the transport.</p>
+<h2>Verify</h2>
+<p><code>python3 scripts/rework-content-check.py --project S06c --content docs/evidence/rework/tranche-7/rework-content-S06c.json --snapshot /tmp/snap-7/data --wsjf 8,6,6,8 --closes true</code>, then the factory run and the receipt assertion in <code>docs/evidence/rework/S06c.json</code>; the product check reads the compiled registry for the single task-capable action <code>projects.execute</code>.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>no unit is recorded for this project in the registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a2290b-cecb-73e0-a326-c84334bb0c1e.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of S06c — MCP tasks — a long-running project asks for input; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>MCP tasks — a long-running project asks for input · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

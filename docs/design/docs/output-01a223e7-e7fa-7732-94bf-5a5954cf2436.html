@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — S05 Board (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="bf1d5fb0c821d48a0668d23bc394a42f4671a791cdd667f939ba7c958b388469" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bf1d5fb0c821d48a0668d23bc394a42f4671a791cdd667f939ba7c958b388469</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception Analysis — S05 Board (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>The live row at the 2026-11-28 snapshot: <code>closed</code> at version 7, track <code>v1</code>, ADM phase <code>G</code>, plateau <code>delivery</code>, tranche 4. Board delivery, the comment and membership stores, custom fields, webhooks, SSE, matrix moves, the export CLI and cursor projections. The v4 audit derives 13 open packages: closed_without_closure_review, std-delivery-acceptance-criteria-s05, std-delivery-definition-of-done-s05, std-delivery-definition-of-ready-s05, std-delivery-user-stories-s05, std-pmp-change-control-s05, std-pmp-project-baseline-s05, std-pmp-project-registers-s05, std-pmp-project-wbs-s05, std-togaf-architecture-artifact-s05, std-togaf-compliance-review-s05, std-togaf-delivery-contract-s05, std-togaf-phase-g-s05-g.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>kanban/docs/openapi.json</code> 2.0.0-rc.4 (67 paths): Card, List, Board, Label, Comment, Task*, CustomField*, BoardMembership and Webhook field shapes.</li>
+<li>The live <code>kanban</code> schema inventory (33 tables): columns, FKs and indexes; never row data as evidence.</li>
+<li><code>30-rm-planka-mcp-n8n.md</code> §2: the identity correction and the <code>{event,data,prevData,user}</code> envelope; event names and comma-separated <code>events</code>.</li>
+<li><code>20-fr.md</code> cards, kanban, decompositions and projects: the board surface and the comment/member consolidation.</li>
+<li><code>40-live-state.md</code>: 4 boards, 12 lists, 5 cards, 3 webhooks and 0 tasks; the live DB is a test-data warning, not evidence.</li>
+<li>S03 (the nine-base tables and <code>may_move</code>), S04 (ActionSpec derive, registry and served spec) and S02 (event, job, audit_event and SSE replay).</li>
+</ul>
+<h2>Build vs reuse</h2>
+<p>Out of scope: attachments and card-level memberships (never a table, route or action), claims, assignee and stopwatch writes (S06), webhook delivery rows as actions (they are jobs), and the UI (S12). S05 must not create a second comment store, a second membership model or a second write path; the plan's traps fix the refusals. The Phase-G review records the level <code>compliant</code> for the contract this pack requests; its finding names the historical record set as the gap the rework closes rather than claiming a gate pass.</p>
+<h2>Risks</h2>
+<ul>
+<li>S05-R1: The six gate properties have no recorded run, so the built claim is unproven — The Phase-G review, the delivery contract and the evidence Gap all record that at the 2026-11-24 snapshot no review records a run of the six plan section 7 properties: replay fidelity, one winner, 1k load, webhook shape, SSE and no second store. The project row is closed with meta.measured_status built, but built is a record claim, not a gate pass, and acceptance/programme/S05.toml has 17 checks whose closed-on-red state is the reason this rework exists. Until the properties run at a rework head, the re-close rests on the record set and the accepted P0 exception that carries the out-of-sequence close.</li>
+<li>S05-R2: The plan frontmatter says planned while the project meta says built — The project brief's Plan section and the evidence Gap both record that the slice plan frontmatter still reads status: planned and the project meta echoes meta.plan_status: planned although meta.measured_status is built. The Phase-G review judges the record set and does not reconcile the two, so a reader can take an unaccepted plan for an accepted one; the re-close rests on the acceptance record, not on the plan.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

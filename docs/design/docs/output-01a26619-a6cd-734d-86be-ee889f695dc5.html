@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — T16 (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="15159758f71c552f00a914cad91f3a8d794fcf8ed05313f42a92bd1a9edba918" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26619-c089-7840-b3b0-4047ad21cafa" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>15159758f71c552f00a914cad91f3a8d794fcf8ed05313f42a92bd1a9edba918</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26619-c089-7840-b3b0-4047ad21cafa</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>T16 — Closure review (v4 retrospective, 2026-11-28)</h1>
+<h2>Outcome vs acceptance</h2>
+<p>T16 — "SOP, RDF/OWL and process-document ingestion" (project <code>01a1d039-0d38-76fb-9394-b75934d16fcd</code>, tranche 4, ADM phase G, plateau capability; issues #85 and #448) is live with status closed. The accepted scope is the six WBS deliverables: SOP intake as a governed asset; RDF/OWL/Turtle as a strata knowledge pack referenced by <code>knowledge_pack_ref</code> with no runtime RDF store (decision D53); BPMN/Visio/draw.io converted to PDDL drafts; the source-review and human-publication gates; re-ingest versioning; and bound PDDL execution, where an unreviewed source never binds.</p>
+<p>The 2026-11-23 closure review <code>01a21a17-6427-71c1-af30-f74e08021058</code> recorded the SPEC_V2 §12 T16 gate as met by executed tests at lane head <code>46fc49e2</code> — "25 tests, 25 passed, 0 skipped" — and cited a published acceptance evidence that the live record of 2026-11-28 does not carry, so the command and the clause-to-test map are restated in this pack. It also claimed a live delivery contract with its Board decision and a compliant Phase-G review under delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>. The live-truth correction below is about that second class of claim.</p>
+<p>The 2026-11-28 CODE work at commit <code>05450e279</code> is real and lands the gate's code: <code>procedures.review_source</code> resolves its decider from the tenant <code>approval_policy</code> row or a published P0-owned <code>category='decision'</code> delegation (SPEC_V2 §5.4/§5.6) and records the resolution on the asset's <code>meta.review</code>; <code>procedures.ingest_batch</code> takes 1..=200 sources with a savepoint per item, returns per-item results and never publishes. <code>crates/actions/tests/sop_ingestion.rs</code> passes 20/20, and findings <code>v1-p56-1</code> and <code>v1-p56-2</code> are resolved.</p>
+<h2>Evidence</h2>
+<ul>
+<li>The 2026-11-23 review's acceptance evidence is absent from the live record; the clause-to-test map it carried is restated in this review and in the acceptance criteria.</li>
+<li>Commit <code>05450e279</code> (2026-11-28): <code>procedures.review_source</code> and <code>procedures.ingest_batch</code>; <code>crates/actions/tests/sop_ingestion.rs</code> 20/20.</li>
+<li>The ledger: findings <code>v1-p56-1</code> and <code>v1-p56-2</code> resolved by that work.</li>
+<li>Lesson <code>01a22211-c87c-797e-868c-0830442f078b</code>; PI cadence <code>01a202a1-dbb9-7e49-b64a-cf97c3fab095</code> with refinement <code>01a202a2-2705-7392-a2d1-03ca2b3a174e</code>.</li>
+<li>The live record read on 2026-11-28: no live delivery contract and no Phase-G review exist for T16.</li>
+</ul>
+<h2>Open items</h2>
+<ol>
+<li>Delivery contract. The live 2026-11-28 record carries no live delivery contract for T16. This retrospective raises the contract request; the approval is the Board's, not this session's.</li>
+<li>Phase-G review. No Phase-G review was live for T16 on 2026-11-28. This retrospective records the Phase-G review under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</li>
+<li>Superseded claim. The 2026-11-23 review's statement that a delivery contract was live with its Board decision and that a compliant Phase-G review existed under delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> is named as superseded. It is not repeated and not edited in place; it stands as history.</li>
+</ol>
+<h2>Decision</h2>
+<p>Re-close. On the accepted scope, the 2026-11-28 code at <code>05450e279</code> and the evidence above, T16 is re-closed so that the record and the evidence agree: the delivery contract is requested, the Phase-G review is recorded under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>, and the earlier review's claim of a live contract and a compliant Phase-G review is named as superseded rather than repeated. The correction tightens the record; it does not weaken the finding.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — Programme definition (P0) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="13d0e1306ea56dc502e636787e70e7304d2ecb45ba4d7dc4aba14d3f60d5de8a" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>13d0e1306ea56dc502e636787e70e7304d2ecb45ba4d7dc4aba14d3f60d5de8a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — Programme definition (P0)</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>P0 exists as a tranche-0 project and T1–T19 are <code>blocked_by: [P0]</code>.</li>
+<li>The definition set is published on P0 with the P0 class's 21 categories.</li>
+<li>A delivery project blocked by P0 cannot start before acceptance.</li>
+<li>P0's board exists on the live tenant and reads back.</li>
+<li>The programme plan lists 50 projects with tranches and dependencies.</li>
+<li>Every benefit has a profile with baseline, target, method and owner, and at least one map path to a strategic objective.</li>
+<li>Every tranche has entry and exit criteria and a review date.</li>
+<li>Every delivery brief carries reuse sources and the two inception units.</li>
+<li>The architecture capability baseline is published on P0.</li>
+<li>Every architecture artefact carries the standard's metadata and at least one link.</li>
+<li>The Validation page shows P0 at tranche 0 and T1–T19 <code>blocked_by: [P0]</code>.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>cargo test -p conveyor-store seed_programme</code></li>
+<li><code>python3 scripts/build-coverage.py --check</code></li>
+<li><code>python3 scripts/check-output-standard.py</code></li>
+<li><code>python3 scripts/audit-programme-conformance.py --self-test</code></li>
+<li>The live board read-back recorded on #120.</li>
+<li>The public-page checks recorded on #121 and #122.</li>
+</ul>
+<h2>Results</h2>
+<p>Met at the P0 baseline and re-checked by the tranche-0 retrospective rework. #120, #121 and #122 are closed; P0 is <code>measured_status: built</code> and <code>status: closed</code>; the definition documents and the architecture pack are in the record. The live board and page checks recorded on the issues passed. The one act the plan leaves to the sponsoring group — the first-tranche authorisation (<code>tranche-review</code>) — is recorded by the programme, not by P0.</p>
+<h2>Status</h2>
+<p>met — the three units closed and the definition set published; the tranche review remains the sponsoring group's act.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan §8; #120, #121, #122; the P0 project row.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

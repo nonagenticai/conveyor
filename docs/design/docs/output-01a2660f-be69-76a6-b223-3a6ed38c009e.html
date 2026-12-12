@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T19 — Decision forums: evidence · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="7ccaa0bb4cec00a5108dfccb78eb7976388333afb4b1eb774d355a150000b251" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2660f-da68-79e5-b108-ce87412e1c5e" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>7ccaa0bb4cec00a5108dfccb78eb7976388333afb4b1eb774d355a150000b251</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2660f-da68-79e5-b108-ce87412e1c5e</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — T19 Decision forums (meetings) (retrospective, 2026-11-24)</h1>
+<h2>Claim</h2>
+<p>T19 is the decision-forums slice of the conveyor — meetings as cards plus typed records over the existing approval primitive — and its governance record is reconstructed here: seven approved Phase A–D artefacts, a Statement of Architecture Work, a delivery contract, one WBS deliverable and a Phase-G review, with the <code>project-brief</code> and <code>evidence</code> outputs. The pack claims the record's state at the 2026-11-24 snapshot; it does not claim a rework-time acceptance run; it records the retrospective re-close dated 2026-11-24.</p>
+<h2>Evidence</h2>
+<ul>
+<li><strong>Project row:</strong> 01a20c80-b9b8-7214-abc6-f2c4f75a1fc1, key T19, "Decision forums (meetings)", status closed; meta adm_phase G, plateau capability, track v2, tranche 4, measured_status built, depends_on T1/T2/T3/P0, plan docs/SPEC_V2.md#12 (draft), expected_outputs project-brief and evidence, issues 605 and 606.</li>
+<li><strong>Issues:</strong> #605 "T19-0: plan and programme artefacts for decision forums (meetings)" and #606 "T19: decision forums — meetings as the decision forum", both CLOSED at the snapshot.</li>
+<li><strong>Artefacts:</strong> seven approved — stakeholder_map 01a20cdd-e71f-7d06-8ca5-701ff6b7d69e, driver_goal_objective 01a20cde-0f97-7f74-afd8-7cd74e0990e3, requirements_catalog 01a20cde-371c-7d85-ae2d-780453958bef, solution_concept 01a20cde-5f86-7720-9a16-36a964ef255d, business_capability_map 01a20cde-86d7-7257-a45e-b4731ab423a4, data_entity_catalog 01a20cde-adbf-7626-9b2b-58faf7164755, technology_standards 01a20cde-d6bd-7cfe-88ad-42a1e6db30a7.</li>
+<li><strong>Contracts and reviews:</strong> SoAW 01a20ce0-5183-776c-84bd-327f2301b19b (approval 01a20ce0-644d-7340-a696-1af10fa8c61e) and delivery contract 01a20cea-91bb-77f4-a880-044c90bb5f0e (approval 01a20cea-a68f-7e08-8d0c-399759ef16e0), both live; reviews 01a20ceb-5316-7ea3-95df-001bd0b15560 and 01a20ceb-66b2-75a4-ac9f-6ceae8ab187d, both conformant, decided by conveyor-approver on 2026-11-24.</li>
+<li><strong>Tranche:</strong> tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce authorised at 2026-11-24T17:04:34Z by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb.</li>
+<li><strong>Outputs:</strong> project-brief 01a20ca7-d162-7674-a022-cf2dff7b6cbd, inception-analysis 01a20ca7-e839-776b-a940-398db85449a8, architecture-design 01a20ca7-fee3-7296-82dd-142d538fcc35, evidence 01a20ca8-1595-71e2-9398-21bbd70ed089, closure-review 01a20ca8-2a1f-75bb-8dd2-fdde95e78a09, architecture-artifact 01a20ce4-73e4-7009-9ec7-eb2265e9e84e.</li>
+</ul>
+<h2>Verification</h2>
+<p>An independent reader can repeat the record check with <code>python3 scripts/rework-content-check.py --project T19 --content docs/evidence/rework/tranche-4/rework-content-T19.json --snapshot /tmp/conv526-w1-snap/data --wsjf 10,8,10,13 --closes false</code>, which validates the pack's shape, the seven-artefact set, the authored-prose gate, the WSJF inputs and every cited id against the snapshot. The row-level facts can be re-read with the programme record queries for project 01a20c80-b9b8-7214-abc6-f2c4f75a1fc1, its contracts and artefact rows, and <code>gh issue view 605</code> and <code>gh issue view 606</code>. The acceptance instrument is <code>acceptance/programme/T19.toml</code>; running it is the future verifier's job, not this pack's.</p>
+<h2>Links</h2>
+<p>SPEC_V2 §6.8 and the T19 row at §12; the slice plan <code>docs/plans/T19-decision-forums.md</code>; the acceptance gate <code>acceptance/programme/T19.toml</code>; the SoAW contract 01a20ce0-5183-776c-84bd-327f2301b19b and the delivery contract 01a20cea-91bb-77f4-a880-044c90bb5f0e; the project-brief output 01a20ca7-d162-7674-a022-cf2dff7b6cbd and the evidence output 01a20ca8-1595-71e2-9398-21bbd70ed089.</p>
+<h2>Gap</h2>
+<p>The snapshot holds no rework-time execution of <code>acceptance/programme/T19.toml</code>, the eight meetings suites or <code>meetings.spec.ts</code>, and no record of the live owner-seat gate; the closure claim rests on the project row, the CLOSED issues and the conformant contract reviews, not on measured output captured here. The pack records the retrospective re-close dated 2026-11-24 because the row reads <code>status: closed</code> and both captured issues are CLOSED. Until the acceptance instrument is run at a rework head, no verdict above consistent is evidenced.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision forums (meetings) · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

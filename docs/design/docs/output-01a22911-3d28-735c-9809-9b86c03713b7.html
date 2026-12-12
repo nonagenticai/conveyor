@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — S15 Capability, Knowledge and Memory (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="faa0019b1eeeb7a3b4fea96cc9462e7ee1974b2e9fed3c75f1b56366d25b14a5" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>faa0019b1eeeb7a3b4fea96cc9462e7ee1974b2e9fed3c75f1b56366d25b14a5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — S15 Capability, Knowledge and Memory (retrospective, Phase G)</h1>
+<h2>Personas</h2>
+<p>A capability author who declares what a capability can do, which executor runs it and which pinned knowledge it may read; and an operator who needs a run to refuse before its first step when the capability is not ready, rather than degrade silently mid-run. Both read the capability row and the run record the conveyor already owns.</p>
+<h2>Stories</h2>
+<ul>
+<li>As a capability author, I want a capability to exist as a persisted aggregate with an executor spec and a versioned knowledge binding, so that a card's run resolves one capability rather than reconstructing intent from prompt text.</li>
+<li>As an operator, I want readiness checked before the first step with <code>409 capability_not_ready</code>, so that an unready capability fails visibly instead of producing an ungrounded answer.</li>
+<li>As a run, I want cited passages to come from a pinned <code>strata</code> pack and memory to be recalled by <code>source_id</code>, so that retrieval and memory are the same binding rather than two routes.</li>
+</ul>
+<h2>Scenarios</h2>
+<p>S1 a run resolves capability, executor and binding; S2 readiness refuses before the first step; S3 a cited passage comes from the pinned pack; S4 memory is written, consolidated and recalled by <code>source_id</code>; S5 a degraded source mid-run reports <code>knowledge_degraded</code>. Steps 1–4 are delivered; step 5's actions and two gate properties remain open and are recorded as open, not as met.</p>
+<h2>Verify</h2>
+<p><code>python3 scripts/rework-content-check.py --project S15 --content docs/evidence/rework/tranche-7/rework-content-S15.json --snapshot /tmp/snap-7/data --wsjf 10,8,7,13 --closes false</code>, then the factory run with <code>--keep-active</code> and the receipt assertion; the review level is <code>consistent</code> because the open step-5 work is named rather than rounded up.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#9 — S15 — live strata proof and native memory provenance</li>
+<li>#969 — S15: prove the memory write'''s transaction boundary and amend the gate</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22911-3d28-735c-9809-9b86c03713b7.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of S15 — Capability, knowledge and memory; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Capability, knowledge and memory · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

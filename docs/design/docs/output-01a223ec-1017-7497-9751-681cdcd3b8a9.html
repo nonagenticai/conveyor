@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="2" data-provenance-hash="dea2ff91e720a5a6866534a6d719fcd9e2284f6a66fff19dd7c61baf69d993d2" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>dea2ff91e720a5a6866534a6d719fcd9e2284f6a66fff19dd7c61baf69d993d2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)</h1>
+<h2>Independent</h2>
+<p>The slice's dependencies are S03, S04; no other unit's files are touched. The 2026-11-28 rework changes only S07's content pack, <code>acceptance/programme/S07.toml</code> and S07's record rows on the #854 lane.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed by the gate in <code>acceptance/programme/S07.toml</code> and <code>docs/plans/slices/S07-requirements-search.md</code>; the pack's prose and the sequence of record acts were settled at delivery and are recorded rather than renegotiated here.</p>
+<h2>Valuable</h2>
+<p>The rework removes the 13 live v4 packages that name S07 Requirements, catalogues, revisions, quality scoring, search: closed_without_closure_review, std-delivery-acceptance-criteria-s07, std-delivery-definition-of-done-s07, std-delivery-definition-of-ready-s07, std-delivery-user-stories-s07, std-pmp-change-control-s07, std-pmp-project-baseline-s07, std-pmp-project-registers-s07, std-pmp-project-wbs-s07, std-togaf-architecture-artifact-s07, std-togaf-compliance-review-s07, std-togaf-delivery-contract-s07, std-togaf-phase-g-s07-g. It makes the slice's claim auditable: every clause in the gate is carried by a named gate check, and the close or active state is decided by the instrument rather than by a status field.</p>
+<h2>Estimable</h2>
+<p>The baseline is <code>main@e9628d61a</code>; the acceptance instrument is <code>acceptance/programme/S07.toml</code>; the work is the 13 packages the live audit derives. The WSJF inputs are business value 10, time criticality 8, risk reduction 10, job size 8, recorded in the tranche-4 refinement cadence.</p>
+<h2>Small</h2>
+<p>One project, one content pack, one slice of the #854 lane. The other tranche-4 members, the two code findings and the tranche review remain outside this slice.</p>
+<h2>Testable</h2>
+<p>Every criterion in the acceptance-criteria document carries a verify: the 17 checks of <code>verify-project.py --project S07</code>, the content checker, and the live snapshot. None is a prose assertion.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>blocked-by: S03 — <code>governed_asset</code>, <code>revision</code>, <code>catalogue_entry</code>, <code>trace_link</code>, the fixed catalogue kind vocabulary and <code>card.tsv</code>.</li>
+<li>blocked-by: S04 — the ActionSpec derive, the registry and the OpenAPI/MCP projection every one of the 32 actions ships through.</li>
+<li>blocked-by: S02 — <code>migrate</code> (the binary that re-applies runtime grants), <code>event</code> and <code>job</code>.</li>
+<li>blocks: S08 — requirement-to-<code>model_element</code> trace links and the outline drop decision; S12's requirements editor, revision diff and ranked search.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>This document records no project-specific readiness rule beyond the six INVEST tests in <code>docs/plans/03-DELIVERY.md</code>.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Requirements, catalogues, revisions, quality scoring, search · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

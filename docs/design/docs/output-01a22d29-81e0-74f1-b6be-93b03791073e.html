@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — T12 One organisation loop (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="2" data-provenance-hash="37b6e0dbfb199a3bbf8ee58da43fc4c08927a1b7223cfe9b3779ba99afd3eee1" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>37b6e0dbfb199a3bbf8ee58da43fc4c08927a1b7223cfe9b3779ba99afd3eee1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — T12 One organisation loop (retrospective, 2026-11-28)</h1>
+<h2>Independent</h2>
+<p>The unit is one pack and one readiness set confined to <code>docs/evidence/rework/tranche-13/**</code>, <code>docs/evidence/record/inputs/tr13/**</code> and the <code>acceptance/programme/T12.toml</code> gate text. It is file-disjoint from the other tranche lanes, and its only ordering is the typed acceptance dependency on #755.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed: the readiness rows, the pack's acceptance by the offline checker at a pinned snapshot, the manifest's gate text and the closure review. The pack's prose, the WSJF integers and the closure review's wording are settled at delivery against the snapshot.</p>
+<h2>Valuable</h2>
+<p>The unit clears six of T12's seven open packages, publishes the declared closure output and removes the manifest's false 'NOT built' claim, handing #755 a tranche whose only remaining step is authorisation. The benefit is enabling: T12 is V2's acceptance harness, and B1 is realised through it rather than by it.</p>
+<h2>Estimable</h2>
+<p>The baseline is <code>main@e9628d61a</code>; every cited path resolves there; the replay record, the ten record acts and every acceptance command are named. The tranche-9 lane measured the same shape at ten acts and one pack, so the estimate is a measured one.</p>
+<h2>Small</h2>
+<p>One issue, one branch <code>issue/968-tranche-13</code>, one PR opened at execution. One member, one pack, one readiness set and one manifest edit.</p>
+<h2>Testable</h2>
+<p>Every scenario carries a <code>@verify</code> id and an exact command; the readiness assertion reads the fresh snapshot's cadences, WSJF, PI outputs and retro lesson; the checker reads the pack against the snapshot; the dry run names the single authorisation refusal.</p>
+<h2>Dependencies</h2>
+<p><code>acceptance-blocked-by #755</code> only, sourced from the tranche-13 entry criterion in <code>seed/programme-definition.json</code>. There is no <code>blocked-by</code> edge, so the issue is not <code>status:blocked</code>; the other tranche lanes are related, not ordered.</p>
+<h2>Notes</h2>
+<ul>
+<li>This document records no project-specific readiness rule beyond the six INVEST tests in <code>docs/plans/03-DELIVERY.md</code>.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>One organisation loop · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

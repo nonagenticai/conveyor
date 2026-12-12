@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Requirements Catalog — S15 Capability, Knowledge and Memory (Phase A) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="42a33251f3cf4ed465a174a5aacca0f74c73becb31bd12147147580dd7fd382d" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>42a33251f3cf4ed465a174a5aacca0f74c73becb31bd12147147580dd7fd382d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Requirements Catalog — S15 Capability, Knowledge and Memory (Phase A)</h1>
+<h2>Metadata</h2>
+<p>Type catalog; phase A; plateau psa; version 1; status draft; owner the programme architect (conveyor-e2e); reviewer the Architecture Board; review date 2026-11-28; project S15; tranche 7; retrospective under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. This artefact is authored by the retrospective rework and does not attest contemporaneous intent.</p>
+<h2>Entries</h2>
+<p>Five requirements. R1 a capability is a persisted aggregate with an executor spec and a versioned knowledge binding. R2 readiness is reported before the run starts and refuses with <code>409 capability_not_ready</code>. R3 a cited passage is retrieved from a pinned <code>strata</code> pack. R4 work-package memory is written and consolidated into <code>strata_rag</code>. R5 memory is recalled by <code>source_id</code>. A degraded knowledge source mid-run is <code>knowledge_degraded</code>, not the same refusal as R2.</p>
+<h2>Links</h2>
+<p>Derives from the Driver/Goal/Objective Catalog; realized by the Solution Concept Diagram; sourced from <code>docs/plans/slices/S15-capability-knowledge-memory.md</code> §7, which names the counted test target behind each requirement. The distinction between the two refusals is a requirement rather than an error-code detail: a pre-run refusal and a mid-run degradation have different remedies.</p>
+<h2>Document</h2>
+<p>Each requirement names the target that proves it. The two refusals matter because collapsing them would tell a caller to fix a capability that is already fine and merely lost its retrieval mid-run. <code>knowledge.query</code> and <code>memory.recall</code> live in the actions crate, never in the API crate, so the requirement is a placement rule as well as a behaviour one.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Capability, knowledge and memory · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
