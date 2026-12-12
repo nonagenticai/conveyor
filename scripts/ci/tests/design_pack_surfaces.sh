@@ -13,7 +13,7 @@
 # the pre-fix design-pack.sh and is reaped by the fixed one.)
 set -uo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
-cd "$ROOT"
+cd "$ROOT" || exit 1
 pass=0; fail=0
 chk() {
   if [ "$2" = "$3" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL [$1] want='$3' got='$2'"; fi
@@ -59,8 +59,7 @@ run_pool() { # $1=pidfile  $2..=commands; prints the launcher's exit code
 alive_after() { # $1=pidfile; prints yes | no | missing
   local pid; pid="$(cat "$1" 2>/dev/null || true)"
   [ -n "$pid" ] || { printf 'missing\n'; return; }
-  local i
-  for i in $(seq 1 25); do
+  for _ in $(seq 1 25); do
     if kill -0 "$pid" 2>/dev/null; then sleep 0.2; else printf 'no\n'; return; fi
   done
   printf 'yes\n'
