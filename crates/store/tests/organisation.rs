@@ -827,25 +827,253 @@ async fn the_safe_roles_are_seeded_as_draft_jobs() {
     }
 }
 
+/// SPEC_V2 §4.6 / D60 — AHTAPol and w2v each receive their own departments and jobs as typed
+/// catalogue rows on the same spine as `nonagentic`, the counts are measured per tenant, and a
+/// second run creates nothing. The jobs are drafts: no anatomy, grant, limit, release or binding
+/// is invented for a tenant whose procedures are authored with its implementation.
+///
+/// @verify=ORG-P1.1 the AHTAPol departments resolve in its industry with their ordinals and one primary
+/// @verify=ORG-P1.2 the AHTAPol jobs resolve as draft typed rows with one primary placement
+/// @verify=ORG-P2.1 the w2v departments resolve in its industry with their ordinals and one primary
+/// @verify=ORG-P2.2 the w2v jobs resolve as draft typed rows with one primary placement
+/// @verify=ORG-P3.1 the measured counts hold per tenant and a second run creates nothing
+/// @verify=ORG-P3.2 no tenant receives another tenant's departments, jobs or industry rows
 #[tokio::test]
-async fn ahtapol_receives_only_its_industry() {
+async fn ahtapol_and_w2v_seed_their_departments_and_jobs() {
     let db = support::TestDb::fresh().await;
-    let _ = support::seed_tenant(&db.super_pool, "AHTAPol").await;
-    let counts = seed_organisation(&db.super_pool, Some("AHTAPol"))
+    let ahtapol = support::seed_tenant(&db.super_pool, "AHTAPol").await;
+    let w2v = support::seed_tenant(&db.super_pool, "w2v").await;
+
+    let first = seed_organisation(&db.super_pool, Some("AHTAPol"))
         .await
         .expect("seed AHTAPol");
-    let counts = counts
-        .first()
-        .map(|(_, counts)| *counts)
-        .expect("one tenant");
-    assert_eq!(counts.created, 1, "its own industry only");
-    let industries: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM industry WHERE key = 'health-technology-assessment'",
-    )
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("count industries");
-    assert_eq!(industries, 1);
+    assert_eq!(first.len(), 1, "one tenant targeted");
+    assert_eq!(first[0].0, "AHTAPol");
+    assert_eq!(
+        first[0].1.created, 14,
+        "1 industry + 4 departments + 9 jobs"
+    );
+    assert_eq!(
+        first[0].1.releases_published, 0,
+        "the AHTAPol jobs are drafts and compile no release"
+    );
+
+    let first = seed_organisation(&db.super_pool, Some("w2v"))
+        .await
+        .expect("seed w2v");
+    assert_eq!(first.len(), 1, "one tenant targeted");
+    assert_eq!(first[0].0, "w2v");
+    assert_eq!(
+        first[0].1.created, 16,
+        "1 industry + 5 departments + 10 jobs"
+    );
+    assert_eq!(
+        first[0].1.releases_published, 0,
+        "the w2v jobs are drafts and compile no release"
+    );
+
+    // P1.1 / P2.1: each department resolves in its own industry, in order, one primary each.
+    let industries = [
+        (
+            "AHTAPol",
+            ahtapol.tenant,
+            "health-technology-assessment",
+            4,
+            vec![
+                ("evidence", 1, true),
+                ("health economics", 2, false),
+                ("assessment", 3, false),
+                ("guidelines", 4, false),
+            ],
+        ),
+        (
+            "w2v",
+            w2v.tenant,
+            "media",
+            5,
+            vec![
+                ("production", 1, true),
+                ("editorial", 2, false),
+                ("distribution", 3, false),
+                ("verification", 4, false),
+                ("operations", 5, false),
+            ],
+        ),
+    ];
+    for (slug, tenant, industry_key, department_count, departments) in industries {
+        let industry: Uuid =
+            sqlx::query_scalar("SELECT id FROM industry WHERE tenant_id = $1 AND key = $2")
+                .bind(tenant)
+                .bind(industry_key)
+                .fetch_one(&db.super_pool)
+                .await
+                .unwrap_or_else(|error| panic!("{slug} industry: {error}"));
+        for (name, ordinal, primary) in departments {
+            let (industry_id, stored_ordinal, stored_primary): (Option<Uuid>, Option<i32>, bool) =
+                sqlx::query_as(
+                    "SELECT industry_id, ordinal, is_primary
+                       FROM department WHERE tenant_id = $1 AND name = $2",
+                )
+                .bind(tenant)
+                .bind(name)
+                .fetch_one(&db.super_pool)
+                .await
+                .unwrap_or_else(|error| panic!("{slug} department {name}: {error}"));
+            assert_eq!(
+                industry_id,
+                Some(industry),
+                "{slug} department {name} sits in {industry_key}"
+            );
+            assert_eq!(stored_ordinal, Some(ordinal), "{slug} {name} ordinal");
+            assert_eq!(stored_primary, primary, "{slug} {name} primary flag");
+        }
+        let departments_total: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM department WHERE tenant_id = $1")
+                .bind(tenant)
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("count departments");
+        assert_eq!(
+            departments_total, department_count,
+            "{slug} holds exactly its own departments"
+        );
+        let foreign_industry: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM department d
+               JOIN industry i ON i.id = d.industry_id AND i.tenant_id = d.tenant_id
+              WHERE d.tenant_id = $1 AND i.key <> $2",
+        )
+        .bind(tenant)
+        .bind(industry_key)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count foreign industries");
+        assert_eq!(
+            foreign_industry, 0,
+            "{slug} departments stay in its industry"
+        );
+    }
+
+    // P1.2 / P2.2 / P3.2: every job resolves as a draft, placed primary in its own department,
+    // with no compiled release; the tenant holds exactly its own jobs.
+    let job_sets = [
+        (
+            "AHTAPol",
+            ahtapol.tenant,
+            "health-technology-assessment",
+            vec![
+                ("information_specialist", "evidence"),
+                ("screening_reviewer", "evidence"),
+                ("systematic_reviewer", "evidence"),
+                ("health_economist", "health economics"),
+                ("biostatistician", "health economics"),
+                ("hta_analyst", "assessment"),
+                ("report_author", "assessment"),
+                ("guideline_methodologist", "guidelines"),
+                ("terminology_curator", "guidelines"),
+            ],
+        ),
+        (
+            "w2v",
+            w2v.tenant,
+            "media",
+            vec![
+                ("media_producer", "production"),
+                ("scriptwriter", "production"),
+                ("narrator", "production"),
+                ("video_editor", "production"),
+                ("content_editor", "editorial"),
+                ("transcript_editor", "editorial"),
+                ("upload_manager", "distribution"),
+                ("reviewer", "verification"),
+                ("app_reviewer", "verification"),
+                ("service_operator", "operations"),
+            ],
+        ),
+    ];
+    for (slug, tenant, industry_key, jobs) in job_sets {
+        let industry: Uuid =
+            sqlx::query_scalar("SELECT id FROM industry WHERE tenant_id = $1 AND key = $2")
+                .bind(tenant)
+                .bind(industry_key)
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("job industry");
+        for (key, department) in &jobs {
+            let (status, job_industry): (String, Uuid) = sqlx::query_as(
+                "SELECT status, industry_id FROM job_catalogue
+                  WHERE tenant_id = $1 AND job_key = $2",
+            )
+            .bind(tenant)
+            .bind(key)
+            .fetch_one(&db.super_pool)
+            .await
+            .unwrap_or_else(|error| panic!("{slug} job {key}: {error}"));
+            assert_eq!(status, "draft", "{slug} job {key} is a catalogue draft");
+            assert_eq!(
+                job_industry, industry,
+                "{slug} job {key} sits in {industry_key}"
+            );
+            let job_id: Uuid = sqlx::query_scalar(
+                "SELECT id FROM job_catalogue WHERE tenant_id = $1 AND job_key = $2",
+            )
+            .bind(tenant)
+            .bind(key)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("job id");
+            let (placed_in, ordinal, primary): (String, i32, bool) = sqlx::query_as(
+                "SELECT d.name, jd.ordinal, jd.is_primary
+                   FROM job_department jd
+                   JOIN department d ON d.id = jd.department_id AND d.tenant_id = jd.tenant_id
+                  WHERE jd.tenant_id = $1 AND jd.job_id = $2",
+            )
+            .bind(tenant)
+            .bind(job_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .unwrap_or_else(|error| panic!("{slug} job {key} placement: {error}"));
+            assert_eq!(placed_in, *department, "{slug} job {key} placement");
+            assert_eq!(ordinal, 1);
+            assert!(primary, "{slug} job {key} has one primary placement");
+            let releases: i64 = sqlx::query_scalar(
+                "SELECT count(*) FROM job_release WHERE tenant_id = $1 AND job_id = $2",
+            )
+            .bind(tenant)
+            .bind(job_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count job releases");
+            assert_eq!(
+                releases, 0,
+                "{slug} job {key} compiles no release while draft"
+            );
+        }
+        let jobs_total: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM job_catalogue WHERE tenant_id = $1")
+                .bind(tenant)
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("count jobs");
+        assert_eq!(
+            jobs_total,
+            jobs.len() as i64,
+            "{slug} holds exactly its own jobs"
+        );
+    }
+
+    // P3.1: a second run creates nothing and skips every row it already owns.
+    let second = seed_organisation(&db.super_pool, Some("AHTAPol"))
+        .await
+        .expect("second AHTAPol seed");
+    assert_eq!(second[0].1.created, 0, "a second run creates nothing");
+    assert_eq!(second[0].1.skipped, 14);
+    assert_eq!(second[0].1.releases_published, 0);
+    let second = seed_organisation(&db.super_pool, Some("w2v"))
+        .await
+        .expect("second w2v seed");
+    assert_eq!(second[0].1.created, 0, "a second run creates nothing");
+    assert_eq!(second[0].1.skipped, 16);
+    assert_eq!(second[0].1.releases_published, 0);
 }
 
 // ── S21 step 11 (issue #697): the release compiles the knowledge layers (SPEC_V2 §4.1) ─────

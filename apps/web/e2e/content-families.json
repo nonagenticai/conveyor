@@ -1,0 +1,207 @@
+{
+  "schema": "content-families/v1",
+  "source": "crates/actions registry — storyboards.*, annotations.* and review.* (bound by docs/design/data/actions.json, 2026-12-11); dispositions follow docs/plans/08-W2V-GAP-REGISTER.md §2 gaps 5-7 and apps/web/e2e/studio-families.json",
+  "notes": [
+    "Read by crates/actions/tests/content_family_reachability.rs. Every registered action in the three families appears exactly once, with exactly one disposition.",
+    "screen — a live screen/form: `route` is the absolute route it serves and `source` is the screen file that exercises the action. The sweep requires the source file to exist.",
+    "planned — a planned state that names the action: `owner` is the owning issue (#N), unowned unit (U#) or main, and `state` names the action it will exercise. Used where the action is registered but no live screen exercises it on this branch.",
+    "Adding, renaming or retiring one of these actions updates this file in the same PR; the sweep fails in both directions otherwise."
+  ],
+  "actions": [
+    {
+      "action": "storyboards.create",
+      "family": "storyboards",
+      "screen": {
+        "route": "/storyboards",
+        "source": "apps/web/src/screens/storyboard_review.rs"
+      }
+    },
+    {
+      "action": "storyboards.list",
+      "family": "storyboards",
+      "screen": {
+        "route": "/storyboards",
+        "source": "apps/web/src/screens/storyboard_review.rs"
+      }
+    },
+    {
+      "action": "storyboards.get",
+      "family": "storyboards",
+      "screen": {
+        "route": "/storyboards/:id",
+        "source": "apps/web/src/screens/storyboard_review.rs"
+      }
+    },
+    {
+      "action": "storyboards.update",
+      "family": "storyboards",
+      "screen": {
+        "route": "/storyboards/:id",
+        "source": "apps/web/src/screens/storyboard_review.rs"
+      }
+    },
+    {
+      "action": "storyboards.reorder",
+      "family": "storyboards",
+      "screen": {
+        "route": "/storyboards/:id",
+        "source": "apps/web/src/screens/storyboard_review.rs"
+      }
+    },
+    {
+      "action": "storyboards.approve",
+      "family": "storyboards",
+      "screen": {
+        "route": "/storyboards/:id",
+        "source": "apps/web/src/screens/storyboard_review.rs"
+      }
+    },
+    {
+      "action": "storyboards.restore",
+      "family": "storyboards",
+      "screen": {
+        "route": "/storyboards/:id",
+        "source": "apps/web/src/screens/storyboard_review.rs"
+      }
+    },
+    {
+      "action": "storyboards.fork",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2064",
+        "state": "the storyboard screen's branch controls (#2064 P7) call storyboards.fork to fork a board from a sibling"
+      }
+    },
+    {
+      "action": "storyboards.branches",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2064",
+        "state": "the storyboard screen's branch list (#2064 P7) calls storyboards.branches to read the board's branches"
+      }
+    },
+    {
+      "action": "storyboards.diff",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2064",
+        "state": "the storyboard screen's branch comparison (#2064 P7) calls storyboards.diff for the three-way diff"
+      }
+    },
+    {
+      "action": "storyboards.merge",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2064",
+        "state": "the storyboard screen's merge control (#2064 P7) calls storyboards.merge to merge a sibling back to root"
+      }
+    },
+    {
+      "action": "storyboards.export",
+      "family": "storyboards",
+      "planned": {
+        "owner": "#2188",
+        "state": "a storyboard screen's export control calls storyboards.export to render a board as CSV, EDL, FCPXML or PDF; #2188 delivered only the internal action and defers the control"
+      },
+      "note": "internal read registered by #2188; no live screen exercises it on this branch — #2188 Out of scope defers the studio export control"
+    },
+    {
+      "action": "annotations.create",
+      "family": "annotations",
+      "planned": {
+        "owner": "#1822",
+        "state": "the timecoded-annotation panel (planned on /studio/video, #1823) calls annotations.create on a run stage"
+      }
+    },
+    {
+      "action": "annotations.list",
+      "family": "annotations",
+      "planned": {
+        "owner": "#1822",
+        "state": "the timecoded-annotation panel (planned on /studio/video, #1823) calls annotations.list for the run stage"
+      }
+    },
+    {
+      "action": "annotations.update",
+      "family": "annotations",
+      "planned": {
+        "owner": "#1822",
+        "state": "the timecoded-annotation panel (planned on /studio/video, #1823) calls annotations.update to edit an annotation"
+      }
+    },
+    {
+      "action": "annotations.apply",
+      "family": "annotations",
+      "planned": {
+        "owner": "#1822",
+        "state": "the timecoded-annotation panel (planned on /studio/video, #1823) calls annotations.apply to move an annotation open to applied"
+      }
+    },
+    {
+      "action": "annotations.dismiss",
+      "family": "annotations",
+      "planned": {
+        "owner": "#1822",
+        "state": "the timecoded-annotation panel (planned on /studio/video, #1823) calls annotations.dismiss to move an annotation open to dismissed"
+      }
+    },
+    {
+      "action": "review.artifacts",
+      "family": "review",
+      "screen": {
+        "route": "/review",
+        "source": "apps/web/src/screens/review.rs"
+      }
+    },
+    {
+      "action": "review.request",
+      "family": "review",
+      "planned": {
+        "owner": "#1821",
+        "state": "the review inbox's request control (#1821) calls review.request for a needs-review item"
+      }
+    },
+    {
+      "action": "review.inbox",
+      "family": "review",
+      "screen": {
+        "route": "/studio",
+        "source": "apps/web/src/screens/studio/reviews.rs"
+      }
+    },
+    {
+      "action": "review.dismiss",
+      "family": "review",
+      "screen": {
+        "route": "/studio",
+        "source": "apps/web/src/screens/studio/reviews.rs"
+      }
+    },
+    {
+      "action": "review.remind",
+      "family": "review",
+      "planned": {
+        "owner": "#1821",
+        "state": "the review inbox's 24 h reminder (#1821) calls review.remind on an outstanding request"
+      }
+    },
+    {
+      "action": "review.reject",
+      "family": "review",
+      "planned": {
+        "owner": "#1821",
+        "state": "the review inbox's decision controls (#1821) call review.reject on a requested review"
+      },
+      "note": "registered outside crates/actions/src/review.rs; no live screen exercises it on this branch, so the review-inbox unit owns the planned state"
+    },
+    {
+      "action": "review.waive",
+      "family": "review",
+      "planned": {
+        "owner": "#1821",
+        "state": "the review inbox's decision controls (#1821) call review.waive on a requested review"
+      },
+      "note": "registered outside crates/actions/src/review.rs; no live screen exercises it on this branch, so the review-inbox unit owns the planned state"
+    }
+  ]
+}

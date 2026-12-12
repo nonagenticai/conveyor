@@ -395,6 +395,12 @@ jobs:
           python3 scripts/ci/check-release-fetch.py
           bash scripts/ci/tests/release_fetch_retry.sh
 
+      # #2302: the image pull is the network edge; a transient Docker Hub 504 must not red the
+      # shard before a test runs. The fixture matrix pins the retry, the bounded give-up with the
+      # final error propagated, and the workflow's pull-before-run wiring.
+      - name: docker image pull retry fixtures
+        run: bash scripts/ci/tests/docker_pull_retry.sh
+
       # #1201: the publish-service-images classifier. Its empty rendering is the exact string
       # the main-push job guard matches, so a format change must fail here, not on main.
       - name: service-image classifier (self-test)
@@ -868,6 +874,11 @@ jobs:
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
         run: |
           set -euo pipefail
+          # The pull is the network edge: a transient Docker Hub token failure (504/500) reds
+          # the whole shard before a test runs (main run 48864673091, 2026-12-11). Pull both
+          # public images through the bounded retry helper first; `docker run` then uses the
+          # local image, whose default pull policy is `missing`.
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           # ⛔ Both storage choices here are load-bearing, and they are different resources.
           #
           # --shm-size: Docker's default /dev/shm is 64 MB and Postgres parallel workers allocate
@@ -1052,6 +1063,9 @@ jobs:
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
         run: |
           set -euo pipefail
+          # Same pull boundary as `checks-shard`: retry a transient Docker Hub token failure
+          # before any container starts, then run from the local image.
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           # Same storage choices as `checks-shard`, and for the same measured reasons: 1 GB of
           # /dev/shm (Postgres parallel workers allocate there) and no tmpfs for the data
           # directory (1225 tests each get a fresh migrated database on the runner's disk).
@@ -1779,9 +1793,19 @@ jobs:
     # 48572140768: five of seven service images were cancelled ~1 s after creation and never
     # built; only two ran, strictly serialised with a 10 s hand-off; and the run's `cancelled`
     # conclusion is the aggregation of those never-started jobs. `cancel-in-progress: false`
-    # protects the running job, never a pending one. The row key is what makes it per service.
+    # protects the running job, never a pending one.
+    #
+    # ⛔ THE ROW KEY MUST BE UNIQUE PER ROW, not per package (measured 2026-12-11, run 48864673091):
+    # `matrix.package` is `conveyor-research` for THREE rows (research, research-media,
+    # research-discovery) and `conveyor-media` for the two executors. `conveyor-research-media` was
+    # cancelled while pending only because its sibling held the group, and the run aggregated to
+    # `cancelled` while `checks-shard (1)` `(2)` `(3)` were failing — a red main read as cancelled.
+    # `matrix.image` is one per row by construction (the classifier's ROWS declares a distinct image
+    # for every binary), so it is the row key; `github.sha` stays, because without it a later push
+    # shares a group with the earlier one (#2086). The guard
+    # `scripts/ci/tests/publish_matrix_concurrency.sh` refuses a key that renders two rows equal.
     concurrency:
-      group: publish-${{ github.ref }}-${{ github.sha }}-${{ matrix.package }}
+      group: publish-${{ github.ref }}-${{ github.sha }}-${{ matrix.image }}
       cancel-in-progress: false
     # One cold Rust build per matrix entry; the server `image` job above allows 60.
     timeout-minutes: 45
