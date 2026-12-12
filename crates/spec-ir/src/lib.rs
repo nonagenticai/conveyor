@@ -129,8 +129,10 @@ pub const EVIDENCE_COMMAND: &str = "bash proof/scripts/check.sh";
 pub struct ManifestEntry {
     /// The scenario's `@verify=<id>`.
     pub verify: String,
-    /// The generated Lean declaration name (`PROOF-ORDER` → `ProofOrder`).
-    pub theorem: String,
+    /// The name of the hand-written theorem that proves `statement`, when the vocabulary names
+    /// one. `null` says the proof is not named; it never falls back to the generated `Prop`
+    /// (`ProofOrder`), which is a proposition, not a proof.
+    pub theorem: Option<String>,
     /// The Lean `Prop` expression the declaration is defined as.
     pub statement: String,
     /// The declaration the statement is stated over.
@@ -493,12 +495,10 @@ pub fn emit_manifest(ir: &Ir, lean_bytes: &[u8], extracted: &Path) -> Result<Vec
     let mut scenarios = Vec::new();
     for scenario in ir.scenarios.iter().filter(|scenario| scenario.formal) {
         let obligation = formal_obligation(ir, scenario)?;
-        let definition = theorem_name(&scenario.verify)
-            .map_err(|candidate| invalid_identifier(ir, &scenario.verify, &candidate))?;
         let theorem = match obligation.theorem.as_deref() {
-            Some(name) if is_lean_identifier(name) => name.to_string(),
+            Some(name) if is_lean_identifier(name) => Some(name.to_string()),
             Some(name) => return Err(invalid_identifier(ir, &scenario.verify, name)),
-            None => definition,
+            None => None,
         };
         let grade = if obligation.link.backend == "extracted" {
             "extracted"
