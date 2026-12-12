@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 LEDGER = ROOT / "docs" / "evidence" / "claims.json"
@@ -495,7 +496,10 @@ class Intake(unittest.TestCase):
             "docs/evidence/claim-probes/20261212T063740Z-claims-intake-reads.json",
         )
         self.assertEqual(document["manifest"]["actions_served"], 868)
-        self.assertTrue(document["deployment"]["image"].startswith("ghcr.io/"))
+        # The deployed image is an OCI reference whose authority is its registry:
+        # parse it and compare the host exactly, never as a substring (#2353).
+        image = document["deployment"]["image"]
+        self.assertEqual(urllib.parse.urlsplit("//" + image).hostname, "ghcr.io", image)
         self.assertEqual(document["deployment"]["revision"], "816")
 
 
