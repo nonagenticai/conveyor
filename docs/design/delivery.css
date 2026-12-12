@@ -1112,3 +1112,89 @@ a.kanban-open:hover {
     flex-basis: 100%;
   }
 }
+
+/* #2372: the record's coverage — the families the site indexes against the pages it serves. */
+.record-coverage {
+  display: grid;
+  gap: 10px;
+}
+.record-empty {
+  border-left: 4px solid var(--orange);
+  padding: 10px 12px;
+  background: var(--sunk);
+  border-radius: 0 8px 8px 0;
+}
+.record-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+}
+.record-head span {
+  color: var(--faint);
+  font-size: 11px;
+  font-family: var(--mono);
+}
+.record-matrix td small {
+  display: block;
+  color: var(--faint);
+  font-size: 10px;
+}
+.record-dead,
+.record-dead-row td {
+  color: var(--red);
+}
+.record-dead-links summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 11px;
+}
+.record-dead-links ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.record-orphans,
+.record-dupes {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.record-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.record-total {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  color: var(--muted);
+  text-decoration: none;
+  background: var(--panel);
+}
+.record-total strong {
+  color: var(--ink);
+}
+.record-drift {
+  border-left: 3px solid var(--line);
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--sunk);
+}
+.record-drift.bad {
+  border-left-color: var(--red);
+  color: var(--ink);
+}
+@media (max-width: 640px) {
+  .record-matrix {
+    font-size: 11px;
+  }
+  .record-head {
+    display: grid;
+  }
+}

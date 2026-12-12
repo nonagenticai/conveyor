@@ -7,6 +7,11 @@
 #                        deterministic and carries no email.
 # @verify=DELIVTRUTH.6 the served assessment and page are live (deployment-gated by the
 #                        post-merge publish).
+# @verify=RECSTATE.1 an index row with no page is counted and sampled, never hidden.
+# @verify=RECSTATE.2 an absent index is NOT MEASURED with its reason, and the record output
+#                        is deterministic.
+# @verify=RECSTATE.7 the served output index names no page absent from the served manifest
+#                        (deployment-gated by the post-merge publish).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -108,6 +113,144 @@ PY
 
 python3 -I "$tool" --self-test
 
+# #2372: the record's coverage is measured from the materialised pack. The fixture pack carries
+# three indexes with one missing page each, so the dead count and its sample are exact.
+recordpack="$tmp/recordpack"
+mkdir -p "$recordpack/data" "$recordpack/docs/standards"
+cat > "$recordpack/data/manifest.json" <<'JSON'
+{"schema":"design-snapshot/v1","generated_at":"2026-12-11T21:03:38Z","files":[]}
+JSON
+cat > "$recordpack/data/standards.json" <<'JSON'
+{"artefacts":[
+ {"id":"std-a","status":"evidenced","subject":{"project_key":"p1"},"document":{"path":"docs/standards/a.html"}},
+ {"id":"std-b","status":"absent","subject":{"project_key":"p1"},"document":{"path":"docs/standards/b.html"}}
+]}
+JSON
+printf '<html><body>alpha</body></html>\n' > "$recordpack/docs/standards/a.html"
+cat > "$recordpack/docs/outputs.js" <<'JS'
+window.CONVEYOR_OUTPUTS = {
+  "generated_at": "2026-12-12T06:48:00Z",
+  "outputs": [
+    {"path": "docs/output-1.html", "title": "Waiver — S12"},
+    {"path": "docs/output-2.html", "title": "Waiver — S12"},
+    {"path": "docs/output-3.html", "title": "Statement — T5"}
+  ]
+};
+JS
+printf '<html><body>alpha</body></html>\n' > "$recordpack/docs/output-1.html"
+printf '<html><body>beta</body></html>\n' > "$recordpack/docs/output-3.html"
+cat > "$recordpack/docs/documents.js" <<'JS'
+window.CONVEYOR_DOCUMENTS = {
+  "schema": "design-docs/v1",
+  "documents": [{"path": "docs/README.html", "title": "readme", "section": "Root"}]
+};
+JS
+printf '<html><body>readme</body></html>\n' > "$recordpack/docs/README.html"
+cat > "$recordpack/data/architecture.json" <<'JSON'
+{"artifacts":[{"id":"a1"},{"id":"a2"}]}
+JSON
+
+python3 -I "$tool" --pack "$recordpack" --no-github --out "$tmp/record-a.json"
+python3 -I "$tool" --pack "$recordpack" --no-github --out "$tmp/record-b.json"
+if ! cmp -s "$tmp/record-a.json" "$tmp/record-b.json"; then
+  echo "FAIL: RECSTATE.2 two record runs over the same pack are not byte-identical" >&2
+  exit 1
+fi
+echo "ok   RECSTATE.2 two record runs are byte-identical"
+python3 -I - "$tmp/record-a.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+record = data.get("record") or {}
+failures = []
+
+
+def check(condition, label):
+    if condition:
+        print(f"ok   {label}")
+    else:
+        failures.append(label)
+        print(f"FAIL {label}")
+
+
+families = {family["id"]: family for family in record.get("families") or []}
+check(record.get("schema") == "design-record/v1", "the record section carries its schema")
+check(
+    families.get("standards", {}).get("record") == 2
+    and families.get("standards", {}).get("pages") == 1
+    and families.get("standards", {}).get("dead") == 1,
+    "RECSTATE.1 the standards family counts record 2, pages 1 and dead 1",
+)
+check(
+    families.get("outputs", {}).get("record") == 3
+    and families.get("outputs", {}).get("pages") == 2
+    and families.get("outputs", {}).get("dead") == 1,
+    "RECSTATE.1 the outputs family counts record 3, pages 2 and dead 1",
+)
+check(
+    record.get("dead_links", {}).get("count") == 2,
+    "RECSTATE.1 both dead rows are counted across the families",
+)
+check(
+    any("docs/output-2.html" == path for path in record.get("dead_links", {}).get("sample") or []),
+    "RECSTATE.1 the dead sample names the missing output page",
+)
+check(
+    families.get("documents", {}).get("state") == "measured"
+    and families.get("documents", {}).get("dead") == 0,
+    "RECSTATE.1 a reachable tracked document is not reported dead",
+)
+totals = {total["id"]: total for total in record.get("totals") or []}
+check(totals.get("architecture", {}).get("count") == 2, "a record-only total is measured from its data file")
+flag_ids = {flag["id"] for flag in data.get("flags") or []}
+check("record_dead_links" in flag_ids, "RECSTATE.1 the drift is a named flag")
+if failures:
+    print(f"\ndesign_pack_assessment: FAILED ({len(failures)})")
+    raise SystemExit(1)
+print("ok   RECSTATE.1 the record section counts every dead row and samples it")
+PY
+
+emptyrecord="$tmp/emptyrecord"
+mkdir -p "$emptyrecord/data"
+cat > "$emptyrecord/data/standards.json" <<'JSON'
+{"artefacts":[{"id":"std-a","status":"evidenced","document":{"path":"docs/standards/a.html"}}]}
+JSON
+python3 -I "$tool" --pack "$emptyrecord" --no-github --out "$tmp/record-empty.json"
+python3 -I - "$tmp/record-empty.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+record = data.get("record") or {}
+families = {family["id"]: family for family in record.get("families") or []}
+failures = []
+
+
+def check(condition, label):
+    if condition:
+        print(f"ok   {label}")
+    else:
+        failures.append(label)
+        print(f"FAIL {label}")
+
+
+documents = families.get("documents", {})
+check(
+    documents.get("state") == "not_measured" and "documents.js" in (documents.get("reason") or ""),
+    "RECSTATE.2 an absent documents index is NOT MEASURED with its reason",
+)
+outputs = families.get("outputs", {})
+check(
+    outputs.get("state") == "not_measured" and outputs.get("record") is None,
+    "RECSTATE.2 an absent outputs index carries no invented zero",
+)
+if failures:
+    print(f"\ndesign_pack_assessment: FAILED ({len(failures)})")
+    raise SystemExit(1)
+print("ok   RECSTATE.2 absent indexes are NOT MEASURED with their reasons")
+PY
+
 if grep -Eq '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "$tmp/a.json"; then
   echo "FAIL: the assessment carries an email address" >&2
   exit 1
@@ -132,10 +275,55 @@ assert isinstance(data.get("tiers"), dict) and data["tiers"], "the served assess
 assert isinstance(data.get("plan"), dict), "the served assessment carries no plan block"
 with urllib.request.urlopen(base + "/design/studio.html", timeout=20) as response:
     assert response.status == 200, response.status
-print("ok   the served assessment and studio page are live")
+
+
+def served_assignment(path, marker):
+    with urllib.request.urlopen(base + path, timeout=60) as response:
+        text = response.read().decode("utf-8")
+    at = text.find(marker)
+    assert at >= 0, f"{path} carries no {marker} assignment"
+    equals = text.find("=", at)
+    body = text[equals + 1 :].strip()
+    end = body.rfind(";")
+    if end >= 0:
+        body = body[:end]
+    return json.loads(body)
+
+
+def norm(value):
+    text = str(value or "").replace("\\", "/")
+    changed = True
+    while changed:
+        changed = False
+        for prefix in ("../", "./"):
+            if text.startswith(prefix):
+                text = text[len(prefix) :]
+                changed = True
+    return text
+
+
+outputs = served_assignment("/design/docs/outputs.js", "window.CONVEYOR_OUTPUTS")
+with urllib.request.urlopen(base + "/design/data/manifest.json", timeout=60) as response:
+    manifest = json.load(response)
+pages = {
+    norm(file if isinstance(file, str) else (file or {}).get("path"))
+    for file in manifest.get("files") or []
+}
+rows = [
+    norm(entry.get("path"))
+    for entry in outputs.get("outputs") or []
+    if (entry or {}).get("path")
+]
+dead = [path for path in rows if path not in pages]
+print(
+    f"ok   RECSTATE.7 the served outputs index has {len(rows)} row(s), "
+    f"{len(dead)} without a page the manifest lists"
+)
+assert not dead, f"indexed outputs with no published page: {dead[:5]}"
+print("ok   the served assessment, studio page and output page set are live")
 PY
 else
-  echo "deployment-gated: @verify=DELIVTRUTH.6 — CONVEYOR_LIVE_BASE is unset; run after the publish"
+  echo "deployment-gated: @verify=DELIVTRUTH.6 @verify=RECSTATE.7 — CONVEYOR_LIVE_BASE is unset; run after the publish"
 fi
 
 echo "design_pack_assessment: OK"
