@@ -3026,9 +3026,12 @@ async fn handle_batch(
             Disposition::Dead { reason } => dead.push((entry, envelope, reason)),
         }
     }
-    // Evidence first, the batch's one XACK second.
+    // Evidence first, the batch's one XACK second. The write is idempotent on
+    // `(stream, entry)`: if a later write fails and the batch is redelivered, the dead letters
+    // already written are skipped instead of duplicated.
     for (entry, envelope, reason) in &dead {
-        bus.dead_letter(envelope, reason).await?;
+        bus.dead_letter_once(stream, entry, envelope, reason)
+            .await?;
         ack.push(entry.clone());
     }
     bus.ack_many(stream, GROUP_PROCESS, &ack).await?;
@@ -3053,7 +3056,7 @@ async fn discard_undecodable(
             reason = %entry.reason,
             "an undecodable bus entry is dead-lettered with its raw payload"
         );
-        bus.dead_letter_raw(
+        bus.dead_letter_raw_once(
             stream,
             &entry.entry_id,
             entry.raw.as_deref().unwrap_or_default(),

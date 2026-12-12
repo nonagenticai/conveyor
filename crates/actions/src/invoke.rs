@@ -2789,6 +2789,9 @@ async fn invoke_external(
     // `licences`-sourced alias is ever re-mint eligible; a fallback to another secret must not
     // lend its provenance to the alias.
     let mut alias_source: Option<String> = None;
+    // Whether the requested alias is the candidate that actually supplied the bearer. A refusal
+    // of a fallback credential must not be counted against the alias the caller asked for.
+    let mut alias_supplied = false;
     for name in candidates {
         let mut tx = store::begin_scoped(pool, ctx.tenant)
             .await
@@ -2798,7 +2801,8 @@ async fn invoke_external(
         match opened {
             Ok(bytes) => {
                 if let Some((token, source)) = bearer_and_source_from_secret(bytes) {
-                    if Some(name) == request.credential_alias.as_deref() {
+                    alias_supplied = Some(name) == request.credential_alias.as_deref();
+                    if alias_supplied {
                         alias_source = source;
                     }
                     bearer = Some(token);
@@ -3136,9 +3140,12 @@ async fn invoke_external(
             "the upstream refused the engine's credential"
         );
         // Only a 401/403 refusal of a binding-supplied alias is counted (conveyor#2359 P8): the
-        // second refusal inside the window quarantines the alias. The envelope's provenance is
-        // recorded with it; only a `licences`-sourced alias becomes re-mint eligible.
+        // second refusal inside the window quarantines the alias. A refusal of a FALLBACK bearer
+        // (the alias was absent, so `<service>.token` or the declared secret supplied it) says
+        // nothing about the alias and must not quarantine it. The envelope's provenance is
+        // recorded with the refusal; only a `licences`-sourced alias becomes re-mint eligible.
         if matches!(status.as_u16(), 401 | 403)
+            && alias_supplied
             && let Some(alias) = request.credential_alias.as_deref()
         {
             match store::credential_health::record_refusal(

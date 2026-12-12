@@ -351,6 +351,52 @@ async fn quarantine_backs_off_and_expires() {
     running.shutdown().await;
 }
 
+/// The requested alias is absent, so the fallback `<service>.token` supplies the bearer. A 401 of
+/// that fallback says nothing about the alias the caller asked for: only the credential that
+/// actually reached the wire can be quarantined (validator finding on P8).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_fallback_bearer_refusal_does_not_quarantine_the_requested_alias() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = Stub::start().await;
+    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+
+    let run_id = seed_run(&pg, seeded.tenant).await;
+    seed_credentialed_tool(&pg, seeded.tenant, run_id, "svc.binding").await;
+    // The binding's alias is deliberately NOT sealed; the tenant's fallback secret is.
+    seal(&pg, seeded.tenant, "coding.token", "fallback-token").await;
+
+    let running = support::Running::start(&pg).await;
+    let call = call_document(run_id);
+    for _ in 0..2 {
+        let (status, body) = running
+            .invoke("tools.call", "dev:alice", call.clone(), None, None, None)
+            .await;
+        assert_eq!(status, 403, "the fallback bearer is refused: {body}");
+    }
+    assert_eq!(
+        stub.hits(),
+        2,
+        "both calls reached the destination with the fallback bearer"
+    );
+
+    // No health row: the refusal was counted against the fallback, not the requested alias.
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM tool_credential_health
+          WHERE tenant_id = $1 AND credential_alias = 'svc.binding'",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the credential health rows");
+    assert_eq!(
+        rows, 0,
+        "the alias did not supply the credential, so it is not quarantined"
+    );
+
+    running.shutdown().await;
+}
+
 // @verify=ROTATE.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn success_clears_refusals() {
