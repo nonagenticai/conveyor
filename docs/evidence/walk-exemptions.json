@@ -1071,6 +1071,20 @@
    "reason": "server-side: §10.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
    "signer": "conveyor#2318 delivery author",
    "expires": "2027-03-11"
+  },
+  {
+   "surface": "run.gate",
+   "disposition": "exempt",
+   "reason": "agent/run machinery exercised by tests: run.gate is covered by the run-step gate suite and has no operator-console surface",
+   "signer": "conveyor#2359 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "tools.progress",
+   "disposition": "exempt",
+   "reason": "agent/run machinery exercised by tests: tools.progress progress reporting is covered by the tool-progress suite and has no operator-console surface",
+   "signer": "conveyor#2359 delivery author",
+   "expires": "2027-03-12"
   }
  ]
 }

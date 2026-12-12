@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "fe2b963f2e2c3b342f998cabdb793bc0bb4f5a5c62d37f3186f9c3fe81dbfa19",
+    "GET /api/actions": "31c68ee6d62f0c92acbcd6ccff25f5d5fd127d5ea1aaaead67a0fb86dca9fa41",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -747,6 +747,7 @@
     "POST /api/actions/roles.policy_get/invocations": "db14ad0b597b2a79baba03c1cbf175e8569a91ac87aedea382609c935e712355",
     "POST /api/actions/roles.policy_reset/invocations": "ef02e27e9bdf82bd045b81741e40cc5290b97c36a9bf9e1894097942aa9d687a",
     "POST /api/actions/roles.policy_set/invocations": "6ea89c127e6c0a4adc42d73e493e24e291b417eb213e0cfc519f6598a921abf1",
+    "POST /api/actions/run.gate/invocations": "bad043d82689ec6014e4602fc8045d4f4d275b9eb6dc2143c7b7c75a0513048a",
     "POST /api/actions/runbooks.list/invocations": "f695d8715352de74c31097ad283be99f2fa02e26000b34437dd873e3fcc39438",
     "POST /api/actions/runbooks.mark/invocations": "88c815da565d8554002c16d09717a21a8e5ec2337e0409b730ba0ef0ca2258e7",
     "POST /api/actions/runs.cancel/invocations": "10f7021ccb88b8b9c6e8bbb1215420b9bddeaa019585c9f24939592e8a95bd1b",
@@ -837,6 +838,7 @@
     "POST /api/actions/tools.get/invocations": "402ae0d94f873d538eca63357a2ad46fefa121513bbc63429bc56dbe4a5da682",
     "POST /api/actions/tools.list/invocations": "0831e17db1938d4739810c7071b0d723b48ea8315d36d83a5e645d28d1af9c54",
     "POST /api/actions/tools.probe/invocations": "e831a20b263e16d0b00bb89e466b3984525f2db804606599f34bd0805a30df37",
+    "POST /api/actions/tools.progress/invocations": "0d9f055850949970142b23a218a79022e18002af513d69ec049db3186aa7a0a8",
     "POST /api/actions/tools.publish/invocations": "f242545f391416d3b282b26b8888a9c32763be08a0806abd27ebc27f16811071",
     "POST /api/actions/tools.resume/invocations": "e3f987b57bf5f85b3ca24ebb4d08bf1e001157457dd0faae24e6617ec62b8d47",
     "POST /api/actions/tools.retire/invocations": "44d830db5344cf0499094d41a7314bf6ef8dfb29feb51cd81dd704ea2f974ece",

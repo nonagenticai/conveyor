@@ -747,6 +747,9 @@ mod tests {
                 // conveyor#2359 P5: a tool declares a timeout class resolved into the existing
                 // `timeout_secs` column at publish (0174_tool_timeout_class.sql).
                 (174, "tool timeout class".to_owned()),
+                // conveyor#2359 P7: a tool's declared scope echo is verified before redaction
+                // (0175_tool_scope_echo.sql).
+                (175, "tool scope echo".to_owned()),
                 // conveyor#2359 P8: a repeatedly refused credential alias is quarantined
                 // (0176_tool_credential_health.sql).
                 (176, "tool credential health".to_owned()),
