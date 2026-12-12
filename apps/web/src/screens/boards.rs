@@ -493,6 +493,7 @@ pub fn BoardScreen() -> impl IntoView {
         })
     });
 
+    let drag: RwSignal<Option<(String, i64)>> = RwSignal::new(None);
     let subscription = RwSignal::new(None::<sse::Subscription>);
     Effect::new(move |_| {
         let Some(id) = board_id() else { return };
@@ -512,7 +513,13 @@ pub fn BoardScreen() -> impl IntoView {
                         || frame.event.starts_with("card.")
                         || frame.event.starts_with("list.") =>
                 {
-                    target.refetch();
+                    // A refetch mid-gesture rebuilds the lanes from the new body and tears down
+                    // the dragged node; Chromium then aborts the native drag and the drop sends
+                    // nothing (measured 2026-12-12 under suite load). The gesture's own end
+                    // refetches, so the deferred body is not lost.
+                    if drag.get_untracked().is_none() {
+                        target.refetch();
+                    }
                 }
                 _ => {}
             },
@@ -529,7 +536,6 @@ pub fn BoardScreen() -> impl IntoView {
         });
     });
 
-    let drag: RwSignal<Option<(String, i64)>> = RwSignal::new(None);
     let retry = Callback::new(move |_| data.refetch());
 
     // Paging state lives above the render the resource drives: an appended page survives a
@@ -549,7 +555,14 @@ pub fn BoardScreen() -> impl IntoView {
     let new_label_name = RwSignal::new(String::new());
     let new_label_color = RwSignal::new("accent".to_owned());
     Effect::new(move |_| {
-        if let Some(Ok(body)) = data.get() {
+        // A refetch that lands mid-gesture must not replace the card nodes: Chromium aborts the
+        // native drag when its source is torn down, and the drop then has no dragged card
+        // (measured 2026-12-12 under suite load; the suite's own drag spec lost the move).
+        // Reading `drag` here defers the latest body until the gesture ends.
+        let dragging = drag.get().is_some();
+        if let Some(Ok(body)) = data.get()
+            && !dragging
+        {
             cards.set(body.cards);
             cards_cursor.set(body.cards_cursor);
         }
@@ -561,6 +574,19 @@ pub fn BoardScreen() -> impl IntoView {
         new_lane_kind.set("active".to_owned());
         new_label_name.set(String::new());
         new_label_color.set("accent".to_owned());
+    });
+
+    // The rendered body is deferred while a gesture is in flight. A refetch that started before
+    // the drag (the connection's own `resync`) or one that slipped through must not rebuild the
+    // lanes: Chromium aborts the native drag when its source node is replaced (measured
+    // 2026-12-12). The latest body applies when `drag` returns to `None`.
+    let shown = RwSignal::new(None::<Result<BoardData, ApiError>>);
+    Effect::new(move |_| {
+        if drag.get().is_none()
+            && let Some(next) = data.get()
+        {
+            shown.set(Some(next));
+        }
     });
 
     let shared = BoardShared {
@@ -582,7 +608,7 @@ pub fn BoardScreen() -> impl IntoView {
     };
 
     view! {
-        {move || match data.get() {
+        {move || match shown.get() {
             None => view! { <p class="muted">"Loading the board…"</p> }.into_any(),
             Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
             Some(Ok(board_data)) => view! {
@@ -1027,6 +1053,15 @@ fn CardTile(
         let id = id.clone();
         move |_| drag.set(Some((id.clone(), version)))
     };
+    // A drag that ends outside a lane (or is cancelled by the browser) clears the signal and
+    // delivers the body the gesture deferred; a stale drag would otherwise move a card the
+    // operator is no longer holding on the next drop.
+    let drag_end = move |_| {
+        if drag.get_untracked().is_some() {
+            drag.set(None);
+            resource.refetch();
+        }
+    };
     let keyboard = {
         let id = id.clone();
         let current_list = current_list.clone();
@@ -1071,6 +1106,7 @@ fn CardTile(
             draggable="true"
             tabindex="0"
             on:dragstart=drag_start
+            on:dragend=drag_end
             on:click=open
             on:keydown=keyboard
         >
