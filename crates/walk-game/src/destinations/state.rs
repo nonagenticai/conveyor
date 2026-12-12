@@ -1054,9 +1054,7 @@ fn action_open_spec(spec: ActionSpec) {
     }
     // The base prefill resolves against the reads already fetched, exactly as a read input does.
     let resolved = with(|state| {
-        let Some(open) = state.open.as_ref() else {
-            return None;
-        };
+        let open = state.open.as_ref()?;
         let borrowed: Vec<Option<&Value>> = state
             .reads
             .iter()
