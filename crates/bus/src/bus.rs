@@ -12,6 +12,27 @@ use crate::{DEAD_STREAM, Envelope, Mirror};
 /// The `XPENDING` page size [`Bus::deliveries_for`] scans with.
 const PENDING_PAGE: usize = 1000;
 
+/// How many ranged `XPENDING` pages one [`Bus::deliveries_for`] call may walk.
+///
+/// The batch is small by construction (one read/claim), so one page finds it. The cap matters when
+/// a claimed batch is scattered across the PEL: past it the remainder is resolved per id, which is
+/// bounded by the batch size and never by the PEL's size.
+const PENDING_PAGES_MAX: usize = 2;
+
+/// The Redis prefix of the short-lived dead-letter idempotency marker.
+///
+/// The marker is keyed `(source_stream, entry_id)` and lives [`DEAD_MARKER_TTL_SECS`] seconds, so
+/// the memory a redelivery window costs is one small key per dead-lettered entry per TTL — bounded
+/// by the poison rate, never by the stream length.
+const DEAD_MARKER_PREFIX: &str = "bus:dead:seen:";
+
+/// How long a dead-letter marker guards against a second write of the same source entry.
+///
+/// It must outlast the worker's retry delay and autoclaim cadence; five minutes covers both. An
+/// expired marker can let a very late redelivery write a duplicate (at-least-once, never loss);
+/// that is the only residual cost of the guard.
+const DEAD_MARKER_TTL_SECS: u64 = 300;
+
 /// A care-bus failure.
 ///
 /// The Redis variant is deliberately thin: the caller keeps the envelope and the stream id, so its
@@ -277,13 +298,18 @@ impl Bus {
         }))
     }
 
-    /// The delivery counts of several pending entries in as few round trips as possible: one
-    /// paginated `XPENDING <stream> <group> - + 1000`, then a per-id [`deliveries`](Self::deliveries)
-    /// only for the ids the scan did not reach or did not find.
+    /// The delivery counts of several pending entries in as few round trips as possible: an
+    /// `XPENDING` page starting at the *smallest wanted id*, then a per-id
+    /// [`deliveries`](Self::deliveries) only for the ids the scan did not find.
     ///
     /// `XPENDING` stays the authority — there is no separate counter key, so a lost page costs a
-    /// query, never a wrong answer. A page is 1 000 entries because that is the reply size that
-    /// keeps the batch read to one command for any realistic PEL while still bounding the reply.
+    /// query, never a wrong answer. The scan deliberately does **not** start at `-`: the wanted ids
+    /// are the batch just read, so they are the newest pending entries, and starting at the oldest
+    /// pending id would walk the whole older PEL before reaching them. Starting at the smallest
+    /// wanted id makes the call count a function of the batch, never of the PEL. At most
+    /// [`PENDING_PAGES_MAX`] ranged pages are walked; anything still missing is a claimed batch's
+    /// gap (or an id that is not pending), resolved per id — again bounded by the batch size.
+    ///
     /// An id that is not pending (never delivered, or acked) resolves to `0`, which is what the
     /// per-id form would answer.
     pub async fn deliveries_for(
@@ -292,20 +318,46 @@ impl Bus {
         group: &str,
         ids: &[String],
     ) -> Result<BTreeMap<String, u64>, BusError> {
+        Ok(self
+            .deliveries_for_counted(stream, group, ids, PENDING_PAGE)
+            .await?
+            .0)
+    }
+
+    /// [`deliveries_for`](Self::deliveries_for), returning the number of `XPENDING` commands the
+    /// answer cost as its second element.
+    ///
+    /// The page size is a parameter so a test can shrink it without building a thousand-entry PEL;
+    /// production always passes [`PENDING_PAGE`]. Exposed because the bounded call count is part of
+    /// P2's promise and has to be asserted against a real Redis, not inferred.
+    #[doc(hidden)]
+    pub async fn deliveries_for_counted(
+        &self,
+        stream: &str,
+        group: &str,
+        ids: &[String],
+        page: usize,
+    ) -> Result<(BTreeMap<String, u64>, usize), BusError> {
         let wanted: BTreeSet<&str> = ids.iter().map(String::as_str).collect();
         let mut found: BTreeMap<String, u64> = BTreeMap::new();
         if wanted.is_empty() {
-            return Ok(found);
+            return Ok((found, 0));
         }
+        let page = page.max(1);
+        // The batch ids are the entries just read. Stream ids sort as strings within one
+        // millisecond, so the lexicographic smallest wanted id is a safe place to begin the range;
+        // a numerically smaller one excluded by that ordering is caught by the per-id fallback.
+        let mut cursor = wanted.iter().next().copied().unwrap_or("-").to_owned();
+        let mut calls = 0usize;
         let mut conn = self.conn.clone();
-        let mut start = "-".to_owned();
         loop {
+            calls += 1;
             let pending: StreamPendingCountReply = redis::cmd("XPENDING")
                 .arg(stream)
                 .arg(group)
-                .arg(&start)
+                .arg(&cursor)
                 .arg("+")
-                .arg(PENDING_PAGE)
+                .arg(page)
                 .query_async(&mut conn)
                 .await?;
             let page_len = pending.ids.len();
@@ -319,27 +371,28 @@ impl Bus {
                 }
                 last = Some(entry.id);
             }
-            // A short page is the end of the PEL; all the wanted entries are found; or the last id
-            // is unusable and the next page would repeat this one — every case stops the scan.
-            if page_len < PENDING_PAGE || found.len() == wanted.len() {
+            // A short page is the end of the PEL; all the wanted entries are found; the page cap
+            // is reached; or the last id is unusable and the next page would repeat this one.
+            if page_len < page || found.len() == wanted.len() || calls >= PENDING_PAGES_MAX {
                 break;
             }
             let Some(next) = last.map(|id| next_after(&id)) else {
                 break;
             };
-            if next == start {
+            if next == cursor {
                 break;
             }
-            start = next;
+            cursor = next;
         }
-        // A miss is a miss from this scan, not from Redis: ask per id so a PEL beyond the scanned
-        // range still answers truthfully.
+        // A miss is a miss from this scan, not from Redis: ask per id so a gap in the PEL still
+        // answers truthfully. The count is bounded by `ids`, not by how many entries are pending.
         for id in ids {
             if !found.contains_key(id) {
+                calls += 1;
                 found.insert(id.clone(), self.deliveries(stream, group, id).await?);
             }
         }
-        Ok(found)
+        Ok((found, calls))
     }
 
     /// `XACK <stream> <group> <id>…` in ONE command; returns how many entries left the PEL.
@@ -426,6 +479,72 @@ impl Bus {
         Ok(id)
     }
 
+    /// [`dead_letter`](Self::dead_letter) guarded by a short-lived `(source_stream, entry_id)`
+    /// marker, so a redelivery after a partly-written batch does not write the same dead letter
+    /// twice. `Ok(None)` means the guard found the entry already dead-lettered.
+    ///
+    /// The sequence is `GET marker` → `XADD` → `SET marker EX`. Checking **before** the write is
+    /// what makes the earlier dead letters of an aborted batch idempotent; the ack still follows
+    /// the committed write, so evidence is never traded for a clean PEL. A marker that fails to
+    /// stick costs a duplicate on a later redelivery (at-least-once), never the evidence. The
+    /// marker expires after [`DEAD_MARKER_TTL_SECS`], bounding retention to one key per
+    /// dead-lettered entry per window.
+    pub async fn dead_letter_once(
+        &self,
+        source_stream: &str,
+        entry_id: &str,
+        envelope: &Envelope,
+        reason: &str,
+    ) -> Result<Option<String>, BusError> {
+        let marker = dead_marker(source_stream, entry_id);
+        let mut conn = self.conn.clone();
+        let seen: Option<String> = redis::cmd("GET")
+            .arg(&marker)
+            .query_async(&mut conn)
+            .await?;
+        if seen.is_some() {
+            return Ok(None);
+        }
+        let id = self.dead_letter(envelope, reason).await?;
+        let _: redis::RedisResult<String> = redis::cmd("SET")
+            .arg(&marker)
+            .arg(&id)
+            .arg("EX")
+            .arg(DEAD_MARKER_TTL_SECS)
+            .query_async(&mut conn)
+            .await;
+        Ok(Some(id))
+    }
+
+    /// [`dead_letter_raw`](Self::dead_letter_raw) guarded by the same marker, for the poison path
+    /// whose write also precedes an ack.
+    pub async fn dead_letter_raw_once(
+        &self,
+        stream: &str,
+        entry_id: &str,
+        raw: &str,
+        reason: &str,
+    ) -> Result<Option<String>, BusError> {
+        let marker = dead_marker(stream, entry_id);
+        let mut conn = self.conn.clone();
+        let seen: Option<String> = redis::cmd("GET")
+            .arg(&marker)
+            .query_async(&mut conn)
+            .await?;
+        if seen.is_some() {
+            return Ok(None);
+        }
+        let id = self.dead_letter_raw(stream, entry_id, raw, reason).await?;
+        let _: redis::RedisResult<String> = redis::cmd("SET")
+            .arg(&marker)
+            .arg(&id)
+            .arg("EX")
+            .arg(DEAD_MARKER_TTL_SECS)
+            .query_async(&mut conn)
+            .await;
+        Ok(Some(id))
+    }
+
     /// One stream entry's raw fields (`XRANGE <stream> <id> <id>`); empty when the id is not on
     /// the stream.
     ///
@@ -460,6 +579,11 @@ impl Bus {
             })
             .unwrap_or_default())
     }
+}
+
+/// The idempotency marker key of one source entry's dead letter.
+fn dead_marker(source_stream: &str, entry_id: &str) -> String {
+    format!("{DEAD_MARKER_PREFIX}{source_stream}:{entry_id}")
 }
 
 /// The smallest stream id strictly after `id` (`ms-seq` → `ms-(seq+1)`), for `XPENDING` paging.

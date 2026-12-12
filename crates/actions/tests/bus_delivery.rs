@@ -986,3 +986,135 @@ async fn the_ceiling_still_dead_letters_in_a_batch() {
         );
     }
 }
+
+/// (10) — the delivery-count scan starts at the smallest wanted id, so its cost is a function of
+/// the batch, never of the PEL. An older PEL several pages long is not walked to reach the newest
+/// batch: validator finding on P2's constant-round-trip claim.
+#[tokio::test]
+async fn delivery_counts_cost_the_batch_not_the_pel() {
+    let (bus, tenant, stream) = fixture().await;
+    // An older PEL longer than the page this test scans with.
+    let mut older = Vec::new();
+    for _ in 0..40 {
+        older.push(
+            bus.publish(&stream, &envelope(tenant, None), None)
+                .await
+                .expect("XADD"),
+        );
+    }
+    let old = bus
+        .read_group(&stream, GROUP_PROCESS, "process-old", 40, None)
+        .await
+        .expect("XREADGROUP");
+    assert_eq!(old.entries.len(), 40, "the older PEL is forty entries");
+
+    // The wanted batch is newer still, so a scan from `-` would page the whole older PEL first.
+    for _ in 0..5 {
+        bus.publish(&stream, &envelope(tenant, None), None)
+            .await
+            .expect("XADD");
+    }
+    let batch = bus
+        .read_group(&stream, GROUP_PROCESS, "process-new", 5, None)
+        .await
+        .expect("XREADGROUP");
+    let ids: Vec<String> = batch
+        .entries
+        .iter()
+        .map(|(entry, _)| entry.clone())
+        .collect();
+    assert_eq!(ids.len(), 5);
+
+    // Page size 8: the PEL (45) spans six pages, but one page from the smallest wanted id reaches
+    // the whole batch. The bound is on `XPENDING` commands, not on the PEL's length.
+    let (counts, calls) = bus
+        .deliveries_for_counted(&stream, GROUP_PROCESS, &ids, 8)
+        .await
+        .expect("XPENDING pages");
+    assert!(
+        calls <= 2,
+        "the scan is bounded by the batch, not the PEL: {calls} XPENDING calls"
+    );
+    assert_eq!(counts.len(), ids.len(), "every wanted entry is answered");
+    for id in &ids {
+        assert_eq!(
+            counts.get(id).copied(),
+            Some(1),
+            "entry {id} is pending once"
+        );
+    }
+}
+
+/// (11) — a redelivered dead letter is written once: an aborted batch's earlier writes carry a
+/// short-lived `(source_stream, entry_id)` marker, so the retry skips them. Covers both the
+/// envelope path (`handle_batch`'s `Disposition::Dead`) and the poison path.
+#[tokio::test]
+async fn a_redelivered_dead_letter_is_written_once() {
+    let (bus, tenant, stream) = fixture().await;
+
+    let reason = format!("duplicate-guard-{}", Uuid::now_v7());
+    let env = envelope(tenant, None);
+    let first = bus
+        .dead_letter_once(&stream, "9000-0", &env, &reason)
+        .await
+        .expect("first dead-letter write");
+    assert!(first.is_some(), "the first write lands");
+    let again = bus
+        .dead_letter_once(&stream, "9000-0", &env, &reason)
+        .await
+        .expect("redelivered dead-letter write");
+    assert!(again.is_none(), "the redelivery is skipped by the marker");
+    assert_eq!(
+        dead_letters_with("reason", &reason).await,
+        1,
+        "exactly one dead letter for the entry"
+    );
+
+    // The poison path: the raw write also precedes its ack, so it carries the same guard.
+    publish_raw(&stream, "not-json").await;
+    let batch = bus
+        .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
+        .await
+        .expect("XREADGROUP");
+    let poison = &batch.poison[0];
+    let raw = poison.raw.as_deref().unwrap_or_default();
+    let first = bus
+        .dead_letter_raw_once(&stream, &poison.entry_id, raw, &poison.reason)
+        .await
+        .expect("first poison dead-letter write");
+    assert!(first.is_some(), "the first poison write lands");
+    let again = bus
+        .dead_letter_raw_once(&stream, &poison.entry_id, raw, &poison.reason)
+        .await
+        .expect("redelivered poison dead-letter write");
+    assert!(again.is_none(), "the redelivered poison is skipped");
+    assert_eq!(
+        dead_letters_with("entry_id", &poison.entry_id).await,
+        1,
+        "exactly one dead letter for the poison entry"
+    );
+}
+
+/// Count the `bus:dead` entries whose `field` equals `value` (unique per test, so siblings writing
+/// the shared stream do not pollute the count).
+async fn dead_letters_with(field: &str, value: &str) -> usize {
+    let client = redis::Client::open(support::redis::url().await).expect("a Redis client");
+    let mut conn = client
+        .get_multiplexed_async_connection()
+        .await
+        .expect("a Redis connection");
+    let reply: redis::streams::StreamRangeReply = redis::cmd("XRANGE")
+        .arg(DEAD_STREAM)
+        .arg("-")
+        .arg("+")
+        .arg("COUNT")
+        .arg(10_000)
+        .query_async(&mut conn)
+        .await
+        .expect("XRANGE bus:dead");
+    reply
+        .ids
+        .iter()
+        .filter(|entry| entry.get::<String>(field).is_some_and(|seen| seen == value))
+        .count()
+}
