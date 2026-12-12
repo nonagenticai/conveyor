@@ -1,0 +1,51 @@
+# conveyor §9 — the k6 smoke profile, on demand against a named target URL.
+#
+# Dispatch-only by design: it sends real traffic to a real host, so it never runs on a pull
+# request and never on a schedule, and only ever issues the read-only GETs in load/smoke.js.
+# The profile's volume bounds (3 VUs, 6 s) live in the script, where the safety test reads them
+# (load/tests/smoke_contract.sh). A new workflow_dispatch file is executable from the default
+# branch after merge; until then the same command is run locally: bash load/run.sh <base-url>.
+name: load
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Target base URL (read-only smoke; default: the deployed public route)"
+        type: string
+        required: true
+        default: https://conveyor.nonagentic.ai
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The input arrives as an environment variable, never interpolated into a shell script.
+      BASE_URL: ${{ inputs.base_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # The same pinned-tarball, checksum-verified install the lint job uses for actionlint;
+      # no third-party setup action is added for one binary.
+      - name: install k6 (pinned release tarball, checksum verified)
+        env:
+          K6_VERSION: v2.4.0
+          K6_SHA256: 5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          url="https://github.com/grafana/k6/releases/download/${K6_VERSION}/k6-${K6_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 60 "$url" -o "$tmp/k6.tar.gz"
+          echo "${K6_SHA256}  $tmp/k6.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/k6.tar.gz" -C "$tmp" --strip-components=1 "k6-${K6_VERSION}-linux-amd64/k6"
+          sudo install -m 0755 "$tmp/k6" /usr/local/bin/k6
+          k6 version
+
+      - name: smoke (read-only GETs; the thresholds are the gate)
+        run: bash load/run.sh "$BASE_URL"

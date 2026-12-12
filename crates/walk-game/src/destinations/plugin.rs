@@ -105,6 +105,7 @@ fn route_sync(
     active: Res<ActiveFloor>,
     mut floor: ResMut<PendingFloor>,
     mut selection: ResMut<Selection>,
+    mut last_status: Local<Option<&'static str>>,
 ) {
     let station_path = station.0.take();
     let from_station = station_path.is_some();
@@ -161,6 +162,19 @@ fn route_sync(
         state::open(&path);
     } else if state::is_open() && runtime::manifest_len() != state::manifest_len() {
         state::manifest_changed();
+    }
+    // A read withheld while the session was unknown (`state::load_reads` returns early in
+    // `Booting`) is loaded again on the first frame after the boot settles — live or demo.
+    let status = runtime::status().as_str();
+    if *last_status != Some(status) {
+        let booted = *last_status == Some("booting");
+        *last_status = Some(status);
+        if booted
+            && state::is_open()
+            && let Some(path) = state::open_path()
+        {
+            state::open(&path);
+        }
     }
 }
 

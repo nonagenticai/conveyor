@@ -65,6 +65,9 @@ test("@verify=D3.2 the detail, revisions and publish window operate", async ({
   await update.getByRole("button", { name: "Invoke" }).click();
   await update.getByRole("button", { name: "Close" }).click();
   await expect(page.getByTestId("documents-revisions")).toContainText("updated");
+  // Wait for the detail to re-render at the new version, so the publish/request sheet below
+  // binds the If-Match the server now holds (the sheet carries the version at click time).
+  await expect(page.getByTestId("documents-detail")).toContainText(`${title} revised`);
 
   // #2083/#2174: publication is a decision, not a click. With no approving gate the sheet shows
   // the server's refusal verbatim and the row stays out of the public window.

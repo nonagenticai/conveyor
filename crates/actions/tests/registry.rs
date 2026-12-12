@@ -1224,6 +1224,7 @@ fn the_registry_is_exactly_the_declared_set() {
     );
 }
 
+// @verify=ANA.P1.2
 #[test]
 fn the_analysis_family_is_the_nine_declared_verbs() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");

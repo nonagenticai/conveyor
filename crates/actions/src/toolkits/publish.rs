@@ -20,6 +20,11 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{Effect, FieldError};
 use crate::views::EmptyIn;
 
+/// The published tool version's timeout bound, in seconds. It equals the broker's own 1,200 s
+/// (`tools.call` / `tools.resume`) and the `tool.timeout_secs` CHECK: a row above either could
+/// never be reached, because the narrower caller would give up first.
+pub const TOOL_TIMEOUT_SECS_CAP: i32 = 1_200;
+
 /// One toolkit's outcome.
 #[derive(Clone, Debug, Serialize, schemars::JsonSchema)]
 pub struct PublishedToolkit {
@@ -250,9 +255,13 @@ async fn insert_version(
             Some(verification) => json!({ "verification": verification }),
             None => json!({}),
         };
+        // The row's bound is the broker's own (`tools.call`, `tools.resume`: 1..=1,200 s). It has
+        // to hold the action's budget or the tool version gives up before the destination does:
+        // `media.generate_image` declares 1,200 s because a default-step render outlives 300 s on
+        // the shared image host (conveyor#2312, `migrations/0169_tool_timeout_bound.sql`).
         let timeout_secs = i32::try_from(spec.timeout_ms.div_ceil(1000))
-            .unwrap_or(300)
-            .clamp(1, 300);
+            .unwrap_or(i32::MAX)
+            .clamp(1, TOOL_TIMEOUT_SECS_CAP);
         // The declared verification path travels with the tool version (§11.3); a read tool's
         // absent declaration is stored as `{}`, never as JSON null.
         let verify = serde_json::to_value(tool.verify.as_ref())

@@ -11,6 +11,8 @@
 resolver = "3"
 members = [
     "crates/*",
+    # The dependency-free proof leaf, stated explicitly for the Rust→Lean extractor (#2311).
+    "crates/proof-core",
     "apps/*",
 ]
 # The Gemba Walk is a plain-ESM static sub-site (apps/walk, SPEC §6.1), not a Cargo app; a

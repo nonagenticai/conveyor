@@ -31,12 +31,28 @@ fn day_dir() -> PathBuf {
 /// Every dated gate run, newest first. A new measurement is filed under its own date; an older
 /// directory is never rewritten, so the per-toolkit clause is satisfied by the run that measured
 /// that toolkit (webscraper 2026-12-06, the first six 2026-11-26).
+///
+/// A run is either a catalogue probe (`01-probe.json`) or one toolkit's recorded call
+/// (`14-call-<key>.json`): an internal toolkit's serve-route receipt (#2312) is filed under its
+/// own date and has no catalogue probe beside it.
 fn dated_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = std::fs::read_dir(live_dir())
         .unwrap_or_else(|error| panic!("{} is not readable: {error}", live_dir().display()))
         .filter_map(|entry| entry.ok())
         .map(|entry| entry.path())
-        .filter(|path| path.is_dir() && path.join("01-probe.json").exists())
+        .filter(|path| {
+            path.is_dir()
+                && (path.join("01-probe.json").exists()
+                    || std::fs::read_dir(path).is_ok_and(|entries| {
+                        entries.filter_map(|entry| entry.ok()).any(|entry| {
+                            entry.file_name().to_string_lossy().starts_with("14-call-")
+                                && entry
+                                    .path()
+                                    .extension()
+                                    .is_some_and(|extension| extension == "json")
+                        })
+                    }))
+        })
         .collect();
     dirs.sort();
     dirs.reverse();
@@ -73,8 +89,9 @@ fn every_published_toolkit_carries_a_live_probe_and_one_live_call() {
             continue;
         }
         // T7 (#958): an internal toolkit has no HTTP destination. Its tools are the engine's own
-        // cluster actions, dispatched by the broker; "live" for it is the engine itself, not a
-        // service to probe or a call to record against a destination.
+        // cluster actions, dispatched by the broker; "live" for it is the served action route
+        // itself, required by `every_internal_published_toolkit_carries_a_serve_route_receipt`
+        // below (#2312) — never skipped by the gate.
         if manifest.destination.as_deref() == Some("internal") {
             continue;
         }
@@ -302,5 +319,181 @@ fn the_discovery_toolkit_is_published_with_its_dated_receipts() {
         discovery.status.as_str(),
         "published",
         "the discovery manifest is not published"
+    );
+}
+
+/// #2312 P1.1 — an internal toolkit is proved by the serve route's own answer, never skipped.
+///
+/// T7 (#958) gave an internal toolkit no HTTP destination: the engine dispatches its tools, so
+/// "live" for it is the served action route itself. Its receipt is the `tools.call` response
+/// envelope (`request_id`, `duration_ms`, `output`) checked in beside the external toolkits'
+/// receipts, with the request that produced it. A published internal toolkit without one fails
+/// here — the clause is not vacuous.
+///
+/// @verify=t14-ops-serve-receipt-required
+#[test]
+fn every_internal_published_toolkit_carries_a_serve_route_receipt() {
+    let days = dated_dirs();
+    assert!(
+        !days.is_empty(),
+        "no dated gate run under {}: a serve-route receipt is required",
+        live_dir().display()
+    );
+    let mut internal = 0;
+    for manifest in manifests().expect("the embedded toolkit manifests parse") {
+        if manifest.status != "published" {
+            continue;
+        }
+        if manifest.destination.as_deref() != Some("internal") {
+            continue;
+        }
+        internal += 1;
+        let proved = days.iter().any(|day| {
+            let Some(receipt) =
+                read_json_if_present(&day.join(format!("14-call-{}.json", manifest.key)))
+            else {
+                return false;
+            };
+            let Some(object) = receipt.as_object() else {
+                panic!(
+                    "{}/14-call-{}.json is not a JSON object: {receipt}",
+                    day.display(),
+                    manifest.key
+                );
+            };
+            if object.is_empty() {
+                return false;
+            }
+            let serve_route = receipt.get("route").and_then(serde_json::Value::as_str)
+                == Some("serve")
+                && receipt.get("action").and_then(serde_json::Value::as_str) == Some("tools.call");
+            let envelope = receipt
+                .get("request_id")
+                .and_then(serde_json::Value::as_str)
+                .is_some_and(|id| !id.is_empty())
+                && receipt
+                    .get("duration_ms")
+                    .and_then(serde_json::Value::as_u64)
+                    .is_some()
+                && receipt
+                    .get("output")
+                    .and_then(serde_json::Value::as_object)
+                    .is_some_and(|output| !output.is_empty());
+            let request =
+                read_json_if_present(&day.join(format!("14-call-{}-input.json", manifest.key)))
+                    .is_some_and(|input| {
+                        let tool = input
+                            .pointer("/input/tool")
+                            .and_then(serde_json::Value::as_str);
+                        let run = input
+                            .pointer("/input/run_id")
+                            .and_then(serde_json::Value::as_str)
+                            .is_some_and(|id| !id.is_empty());
+                        run && manifest
+                            .tools
+                            .iter()
+                            .any(|candidate| tool == Some(candidate.action.as_str()))
+                    });
+            serve_route && envelope && request
+        });
+        assert!(
+            proved,
+            "published internal toolkit {:?} has no serve-route receipt (14-call-{}.json and \
+             -input.json) in any dated gate run under {}",
+            manifest.key,
+            manifest.key,
+            live_dir().display()
+        );
+    }
+    assert!(
+        internal > 0,
+        "the manifests declare no published internal toolkit; the clause would be vacuous"
+    );
+}
+
+/// #2312 P1.2 — the recorded `ops` receipt is the serve route's own `ops.pods` answer.
+///
+/// The receipt is not a hand-written claim: it carries the engine's `request_id` and
+/// `duration_ms`, and its output is the pods answer the served `tools.call` returned for the
+/// request checked in beside it.
+///
+/// @verify=t14-ops-receipt-is-engine-answer
+#[test]
+fn the_recorded_ops_receipt_is_the_serve_routes_own_answer() {
+    let days = dated_dirs();
+    let receipt = days
+        .iter()
+        .find_map(|day| read_json_if_present(&day.join("14-call-ops.json")))
+        .expect("the recorded ops serve-route receipt exists");
+    assert_eq!(
+        receipt.get("route").and_then(serde_json::Value::as_str),
+        Some("serve"),
+        "the ops receipt is not a serve-route receipt: {receipt}"
+    );
+    assert_eq!(
+        receipt.get("action").and_then(serde_json::Value::as_str),
+        Some("tools.call"),
+        "the ops receipt was not produced through the broker: {receipt}"
+    );
+    assert!(
+        receipt
+            .get("request_id")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the ops receipt carries no engine request id: {receipt}"
+    );
+    assert!(
+        receipt
+            .get("duration_ms")
+            .and_then(serde_json::Value::as_u64)
+            .is_some(),
+        "the ops receipt carries no engine duration: {receipt}"
+    );
+    assert_eq!(
+        receipt
+            .pointer("/output/namespace")
+            .and_then(serde_json::Value::as_str),
+        Some("conveyor"),
+        "the ops receipt did not answer the bound namespace: {receipt}"
+    );
+    assert_eq!(
+        receipt
+            .pointer("/output/resource")
+            .and_then(serde_json::Value::as_str),
+        Some("pods"),
+        "the ops receipt is not the pods answer: {receipt}"
+    );
+    assert!(
+        receipt
+            .pointer("/output/count")
+            .and_then(serde_json::Value::as_u64)
+            .is_some(),
+        "the ops receipt carries no pods count: {receipt}"
+    );
+
+    let input = days
+        .iter()
+        .find_map(|day| read_json_if_present(&day.join("14-call-ops-input.json")))
+        .expect("the recorded ops request exists");
+    assert_eq!(
+        input
+            .pointer("/input/tool")
+            .and_then(serde_json::Value::as_str),
+        Some("ops.pods"),
+        "the recorded request did not call ops.pods: {input}"
+    );
+    assert_eq!(
+        input
+            .pointer("/input/input/label_selector")
+            .and_then(serde_json::Value::as_str),
+        Some("app=conveyor"),
+        "the recorded request lost its input: {input}"
+    );
+    assert!(
+        input
+            .pointer("/input/run_id")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the recorded request names no run: {input}"
     );
 }
