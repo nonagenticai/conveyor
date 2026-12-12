@@ -712,7 +712,8 @@ pub async fn insert_tool(
         "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, output_schema, effect,
                            idempotency, timeout_secs, timeout_class, redact, meta, handler_action,
                            verify, scope_echo, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'published')
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                 NULLIF($14, 'null'::jsonb), 'published')
          RETURNING id",
     )
     .bind(tenant.as_uuid())
