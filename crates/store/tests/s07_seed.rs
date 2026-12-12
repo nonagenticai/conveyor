@@ -36,11 +36,12 @@ async fn the_catalogue_seed_imports_every_exported_row_and_is_idempotent() {
     // v1-p57-1 (#958) adds `procedure_intake`, the card an SOP intake opens: 80 -> 81.
     // #1329 adds the `bpmn_gateway` gate a converted BPMN gateway names: 46 -> 47.
     // B01 (#1713) adds the `blog_programme` and `blog_article` project types: 47 -> 49, and
-    // the `blog_article` card type: 81 -> 82.
-    // #2052 adds the CRM vocabulary: the `crm_company`, `crm_contact` and `crm_lead` card
-    // types (82 -> 85) and the `crm` project type (49 -> 50).
-    assert_eq!(export.entries.len(), 50, "the export's catalogue entries");
-    assert_eq!(export.card_types.len(), 85, "the export's card types");
+    // the `blog_article` card type: 81 -> 82. #1749 (M5V) adds the `video_project` card type:
+    // 82 -> 83. #2052 adds the CRM vocabulary: the `crm_company`, `crm_contact` and `crm_lead`
+    // card types (83 -> 86) and the `crm` project type (49 -> 50).
+    // #2105 adds the 17 content project types: the 16 blueprint codes plus `showcase` (50 -> 67).
+    assert_eq!(export.entries.len(), 67, "the export's catalogue entries");
+    assert_eq!(export.card_types.len(), 86, "the export's card types");
     // #1612 adds `improvement` and `operations`, the two capability codes the live role
     // definitions name: 18 -> 20.
     assert_eq!(
@@ -316,4 +317,60 @@ async fn an_unknown_tenant_slug_is_an_error_that_names_it() {
         message.contains("dev-z"),
         "the error names the slug that failed: {message}"
     );
+}
+
+/// @verify=dev-seed-kata-1 — a plain dev seed gives the kata tenant the shipped benchmark suite,
+/// the instrument its end-to-end proof opens a kata against (conveyor#1981; measured #2342).
+#[tokio::test]
+async fn the_dev_seed_gives_the_kata_tenant_its_benchmark_suite() {
+    let db = support::TestDb::fresh().await;
+    conveyor_store::seed::dev(&db.owner)
+        .await
+        .expect("seed the dev tenants");
+
+    let suites: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM benchmark_suite bs
+           JOIN tenant t ON t.id = bs.tenant_id
+          WHERE t.slug = 'kata' AND bs.slug = 'verified50-v1'",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the kata tenant's seeded suite");
+    assert_eq!(
+        suites, 1,
+        "the kata tenant carries the seeded benchmark suite"
+    );
+}
+
+/// @verify=dev-seed-kata-2 — the empty tenant stays empty, and a second dev seed creates no new
+/// suite row (the seed's idempotence the local harness relies on).
+#[tokio::test]
+async fn the_dev_seed_leaves_dev_b_empty_and_is_idempotent() {
+    let db = support::TestDb::fresh().await;
+    conveyor_store::seed::dev(&db.owner)
+        .await
+        .expect("seed the dev tenants");
+    conveyor_store::seed::dev(&db.owner)
+        .await
+        .expect("a second dev seed is a no-op");
+
+    let dev_b: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM benchmark_suite bs
+           JOIN tenant t ON t.id = bs.tenant_id
+          WHERE t.slug = 'dev-b'",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count dev-b's suites");
+    assert_eq!(dev_b, 0, "the empty tenant carries no benchmark suite");
+
+    let kata: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM benchmark_suite bs
+           JOIN tenant t ON t.id = bs.tenant_id
+          WHERE t.slug = 'kata' AND bs.slug = 'verified50-v1'",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the kata tenant's suites");
+    assert_eq!(kata, 1, "the second run creates no duplicate suite");
 }

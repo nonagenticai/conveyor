@@ -311,6 +311,36 @@ jobs:
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 
+      # The closure record's own controls are source, so CI runs them: the carrier ledger and
+      # the frozen reopen-debt list (#2088), T13's unit ledger (TOOL.6), the duplicate-group claim
+      # record (T9) and the T9 live-proof judges with their committed receipts (T9).
+      - name: closure-review carrier and reopen-debt gate
+        run: bash scripts/ci/tests/closure_reviews.sh
+
+      - name: T13 open-item ledger
+        run: python3 -I scripts/ci/tests/t13_open_items.py --check
+
+      - name: duplicate-group claim record
+        run: bash scripts/ci/tests/duplicate_group_claim.sh
+
+      - name: T9 live-proof judges and receipts
+        run: bash scripts/ci/tests/ops_live_proof.sh
+
+      - name: package B design-review evidence
+        run: bash scripts/ci/tests/package_b_review.sh
+
+      - name: T16 delivery-contract record (LIFE.16)
+        run: bash scripts/ci/tests/governance_chain_t16.sh
+
+      - name: estate toolkit live receipt and probe (TOOL.18)
+        run: bash scripts/ci/tests/estate_toolkit_probe.sh
+
+      - name: toolkit census divergence (TOOL.20)
+        run: bash scripts/ci/tests/toolkit_census.sh
+
+      - name: coach workspace suites (COACH.21)
+        run: bash scripts/ci/tests/test_coach_workspace.sh
+
       - name: BDD-gap census fixtures
         run: bash scripts/ci/tests/classify_bdd_gaps.sh
 
@@ -448,7 +478,11 @@ jobs:
         id: served_spec_lock
         run: bash scripts/ci/served-spec-lock.sh --binary target/debug/conveyor --check
       - name: upload the regenerated lock for a lane that cannot compile locally
-        if: steps.served_spec_lock.outcome == 'failure'
+        # A condition with no status-check function is implicitly `&& success()`, so the
+        # previous `steps.served_spec_lock.outcome == 'failure'` never fired on the failing job
+        # and no artifact was ever produced. `failure()` makes the upload run exactly when the
+        # lock step reds the job.
+        if: failure() && steps.served_spec_lock.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: served-spec-lock
@@ -714,12 +748,33 @@ jobs:
           commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack dry-run: from ${GITHUB_SHA}")
           echo "design-pack: publish would commit ${commit} (tree $(git rev-parse "${commit}^{tree}")); nothing pushed"
       - name: the pack's surfaces
+        # #2344's process-group trap reaps a leaked child, but cannot fire while the worker is
+        # blocked: on run 48936495079 this step never returned (28m35s, completed_at null, no
+        # failure) until the job cap. Healthy runs are 1.9-4.3 min, so 15 min is ~3x headroom;
+        # the inner `timeout` fails visibly at 13 min and this cap is the backstop above it.
+        timeout-minutes: 15
         env:
           # The data step built the pack in this workspace; a second build would only re-render.
           DESIGN_PACK_PREBUILT: "1"
           # #1675: same report-all mode as the data step.
           DESIGN_PACK_REPORT_ALL: "1"
-        run: bash scripts/ci/design-pack.sh --surfaces
+          # #2378: Playwright creates its browser profile under os.tmpdir(), so pointing TMPDIR at
+          # the job's own RUNNER_TEMP scopes the final teardown's browser match to THIS job.
+          TMPDIR: ${{ runner.temp }}
+        run: timeout --signal=TERM --kill-after=60 780 bash scripts/ci/design-pack.sh --surfaces
+      # The job's LAST step (#2378). #2344's worker-group reaper cannot reach Playwright's browser:
+      # `detached: true` puts chromium in its own session (setsid), and a checker killed by the
+      # 300 s deadline never runs `browser.close()`. The survivor holds the runner in "Complete
+      # job" until the cap (measured 2026-12-12: run 48963029646, exactly 35m00s on a head that
+      # carries #2344, then `checks-shard` skipped and `checks` red). The sweep kills only this
+      # job's `check-*.cjs` nodes and this job's browser profiles under RUNNER_TEMP; it exits 0
+      # with no match, so it can never red an otherwise green job.
+      - name: kill a surviving surface checker and its detached browser
+        if: always()
+        timeout-minutes: 2
+        env:
+          DESIGN_PACK_BROWSER_ROOT: ${{ runner.temp }}
+        run: bash scripts/ci/design-pack-teardown.sh
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
   # settings in the legacy `ci.yml` at the time of the public flip: fmt, clippy -D warnings, nextest
@@ -1855,6 +1910,17 @@ jobs:
           else
             docker run --rm "$IMG" --version
             docker run --rm "$IMG" --check-lock
+          fi
+          # #2348: the browser executor shells out to ffmpeg to encode captured frames, and the
+          # binary has no version flag, so prove the tool it drives is on PATH in the image that
+          # ships: `ffmpeg -version` exits 0 and prints a parseable version (a missing tool makes
+          # `docker run` exit 127 here, and the match fails on any non-version output).
+          if [ "$TOOLS" = "chromium" ]; then
+            version="$(docker run --rm --entrypoint ffmpeg "$IMG" -version 2>&1)"
+            case "$version" in
+              "ffmpeg version "[0-9]*.[0-9]*) ;;
+              *) echo "ffmpeg -version is not a parseable version: $version" >&2; exit 1 ;;
+            esac
           fi
 
       # Same tag shape as the server image: `sha-*` is the immutable rollback record, `main-*`

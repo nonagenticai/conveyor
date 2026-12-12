@@ -4275,6 +4275,145 @@ async fn benefits_transition_upsert(
     Ok(HandlerOutput::ok(benefit_transition_out(&record)).with_etag(etag_of(record.version)))
 }
 
+// ── the §10.4 named benefit verbs (#2331) ───────────────────────────────────────────────
+//
+// §10.4's benefits row names `benefits.baseline|transition|measure|close`. The family's
+// implementation is `benefits.measure` (the baseline leg), `benefits.transition_upsert` (the
+// realization record) and the profile's status writer; these three actions carry the spec's
+// names over those one store paths — one measurement record, one realization record, one
+// terminal transition.
+
+/// `benefits.baseline` — the baseline leg of `benefits.measure`: one baseline reading with its
+/// evidence, written through the one measurement insert and merged into the profile by
+/// `record_measured_baseline_tx`. A baseline without evidence stays refused.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitBaselineIn {
+    /// The benefit measured.
+    pub benefit_id: Uuid,
+    /// The tranche the reading is attributed to, if any.
+    pub tranche_id: Option<Uuid>,
+    /// The target this reading is compared with.
+    pub target_value: Option<f64>,
+    /// The value actually observed.
+    pub actual_value: Option<f64>,
+    /// The unit of the values.
+    pub unit: Option<String>,
+    /// How the reading was taken.
+    pub method: Option<String>,
+    /// When the reading was taken.
+    pub measured_at: DateTime<Utc>,
+    /// The evidence behind the reading; a baseline without it is refused.
+    pub evidence: Option<Value>,
+}
+
+#[crate::action(
+    name = "benefits.baseline",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_baseline(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitBaselineIn,
+) -> Result<HandlerOutput<BenefitMeasurementOut>, ActionError> {
+    benefits_measure(
+        tx,
+        ctx,
+        BenefitMeasureIn {
+            benefit_id: input.benefit_id,
+            tranche_id: input.tranche_id,
+            kind: "baseline".to_owned(),
+            target_value: input.target_value,
+            actual_value: input.actual_value,
+            unit: input.unit,
+            method: input.method,
+            measured_at: input.measured_at,
+            evidence: input.evidence,
+        },
+    )
+    .await
+}
+
+/// `benefits.transition` — §10.4's name over `benefits.transition_upsert`'s realization record:
+/// the same store validator, the same If-Match discipline, the same typed refusals.
+#[crate::action(
+    name = "benefits.transition",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_transition(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitTransitionUpsertIn,
+) -> Result<HandlerOutput<BenefitTransitionOut>, ActionError> {
+    benefits_transition_upsert(tx, ctx, input).await
+}
+
+/// `benefits.close` — the benefit's terminal success state.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitCloseIn {
+    /// The profile.
+    pub id: Uuid,
+}
+
+/// Close a benefit profile (#2331): the end of measurement after the realization is proved.
+///
+/// An open transition is refused (close is never a cut across an in-flight change — the same
+/// guard `benefits.retire` applies), a retired profile is refused (retirement is its own
+/// terminal path), and a repeated close returns the same closed profile rather than a second
+/// write. The If-Match is the profile's version, exactly the family's write discipline.
+#[crate::action(
+    name = "benefits.close",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_close(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitCloseIn,
+) -> Result<HandlerOutput<BenefitOut>, ActionError> {
+    let current = store::spine::get_benefit_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such benefit profile"))?;
+    if current.status == "closed" {
+        return Ok(HandlerOutput::ok(benefit_out(&current)).with_etag(etag_of(current.version)));
+    }
+    let expected = require_precondition_with(
+        &ctx,
+        ctx.action,
+        serde_json::json!({ "version": current.version }),
+    )?;
+    let record = store::spine::close_benefit_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.id,
+        i64::try_from(expected.get()).unwrap_or(i64::MAX),
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    emit_spine_event(&mut *tx, &ctx, "benefit_profile", record.id, "closed").await?;
+    Ok(HandlerOutput::ok(benefit_out(&record)).with_etag(etag_of(record.version)))
+}
+
 /// `benefits.retire`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BenefitRetireIn {

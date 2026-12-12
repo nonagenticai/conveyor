@@ -93,12 +93,21 @@ fn known_runner_kind(kind: &str) -> bool {
 /// the whole boundary: a producer cannot emit a key this function does not read, and a payload
 /// that does not deserialize is refused `Permanent` before a Kubernetes object exists. The previous
 /// three independent `payload.get` arms could only ever notice an absent key, not a malformed one.
+///
+/// `payload.result` is the job row's result channel, written by the report route when an attempt
+/// succeeds (the capability's own document, which `studio.render_finalize` reads). It is not part
+/// of the producer's envelope, so it is stripped before the strict parse — otherwise a job that is
+/// ever re-dispatched after a report would be refused as a malformed envelope.
 fn instruction_for(
     job: &store::jobs::Job,
     base_url: &str,
     now: DateTime<Utc>,
 ) -> Result<Instruction, JobFailure> {
-    let envelope: JobEnvelope = serde_json::from_value(job.payload.clone()).map_err(|error| {
+    let mut payload = job.payload.clone();
+    if let Some(object) = payload.as_object_mut() {
+        object.remove("result");
+    }
+    let envelope: JobEnvelope = serde_json::from_value(payload).map_err(|error| {
         JobFailure::permanent(format!("the job envelope is not runner/v1: {error}"))
     })?;
     let limits = envelope.limits.unwrap_or_else(default_limits);

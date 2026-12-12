@@ -219,6 +219,24 @@ Each card is a starting point, not a substitute for the brief's Gherkin.
 - **Benefits:** review-to-redesign turnaround and evidenced recommendations; baseline from M1.
 - **Owner decision:** the document standard and the boundary that no deployment is in scope.
 
+### M5V — Video editing studio (tranche 15)
+
+- **First unit:** #1749, `M5V: the video editing studio and the multi-track NLE` — the definition
+  unit; multi-session slices are commits on `issue/1749-*`, one PR.
+- **Sources:** `M0/briefs/M5V-video-editing-studio.md`, `M5V/video-editor-design.md`,
+  `M0/decisions/D11-video-editing-studio.md`, the M5T service registry and the D7/D8 amendments.
+- **Skills in order:** `solution-architect`, `programme-architect` (contract/Phase-G),
+  `bdd-delivery`, `project-manager`, `issue-create`, `rust-build`, `delivery-unit`.
+- **Registration:** `G` / `delivery`; `merqi-proposed` until closure, then `merqi-built`; the seed
+  row registers now with issue #1749.
+- **Benefits:** enabling — no direct benefit; M1 measures the candidate baselines.
+- **Authorisation:** D11 authorises the M5V definition/design unit; video generation stays
+  tenant-resolved through the M5T registry, never a local service.
+- **Owner decision:** the NLE scope and the human-accepts-AI boundary; every render runs on the
+  existing media executor.
+- **Verifier:** `validator-deep` → `aa-pr-auditor`; Phase-G compliance is prepared, the Board/owner
+  signs.
+
 ### M6 — Native CRM cards and the confirmed autonomy-governance gap (tranche 15)
 
 - **First units:** the inception that decides whether a confirmed gap justifies the project.

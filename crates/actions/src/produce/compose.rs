@@ -46,6 +46,9 @@ pub(crate) struct Ask<'a> {
     pub user: &'a str,
     /// The model or schema id to route to; the router applies its own policy when absent.
     pub model: Option<&'a str>,
+    /// The caller's output-token cap, when it declared one (`studio.propose`'s
+    /// `budget_tokens`). Absent leaves the router's own cap.
+    pub max_tokens: Option<u32>,
     pub timeout_ms: u32,
 }
 
@@ -81,7 +84,7 @@ pub(crate) async fn ask(
             }
         };
 
-    let body = serde_json::json!({
+    let mut body = serde_json::json!({
         "model": ask.model,
         "messages": [
             {"role": "system", "content": ask.system},
@@ -90,6 +93,9 @@ pub(crate) async fn ask(
         "temperature": TEMPERATURE,
         "response_format": {"type": "json_object"}
     });
+    if let Some(max_tokens) = ask.max_tokens {
+        body["max_tokens"] = serde_json::json!(max_tokens);
+    }
 
     // The exemption from the no-reqwest rule is this transport owning its own timeout and error
     // mapping, exactly as `youtube.rs` does.

@@ -12,6 +12,8 @@ work is carried only when it resolves to exactly one of:
 The carrier ledger is `docs/evidence/closure-open-items.json`; it is generated from the published
 outputs (`--seed-out`) and then checked against them (`--check`).  A ledger row whose item text no
 longer matches the published review fails, so an edit to a review cannot silently drop its carrier.
+A review re-staged under a new output id is still carried: a page with no ledger row of its own is
+matched by its normalised item texts, in order, to the seeded row that carries the same items.
 
     python3 scripts/closure-open-items.py --check
     python3 scripts/closure-open-items.py --check --seed docs/evidence/closure-open-items.json
@@ -230,22 +232,45 @@ def check(seed_path: str, outputs_dir: str | None, explicit_seed: bool) -> int:
     published = {review["review"]: review for review in reviews}
     with_items = {key: value for key, value in published.items() if value["items"]}
 
+    def ledger_texts(row: dict) -> list[str] | None:
+        """The row's normalised item texts, in order, or None when it has no items list."""
+        seeded = row.get("items")
+        if not isinstance(seeded, list):
+            return None
+        return [
+            normalise(entry.get("text", "")) if isinstance(entry, dict) else ""
+            for entry in seeded
+        ]
+
+    # A review re-staged under a new page id keeps its items but gains no ledger row: the carrier
+    # is the item text itself.  A seeded row's texts, in order, carry a page with equal texts, and
+    # a seeded row is satisfied when its texts are published on another page with items.
+    texts_to_row: dict[tuple[str, ...], str] = {}
+    for review, row in rows.items():
+        texts = ledger_texts(row)
+        if texts is not None:
+            texts_to_row.setdefault(tuple(texts), review)
+    published_texts = {
+        tuple(published_row["items"]) for published_row in with_items.values()
+    }
+
     # The tracked tree carries docs/design/docs' source half but not the built output-*.html
     # pages; no output is a named SKIP, never a ledger full of stale rows.
     if reviews:
         for review, published_row in with_items.items():
             row = rows.get(review)
             if row is None:
+                if tuple(published_row["items"]) in texts_to_row:
+                    continue
                 errors.append(
                     f"FAIL: {review} :: has {len(published_row['items'])} open items "
                     "but no carrier ledger row"
                 )
                 continue
-            seeded = row.get("items")
-            if not isinstance(seeded, list):
+            texts = ledger_texts(row)
+            if texts is None:
                 errors.append(f"FAIL: {review} :: ledger row has no items list")
                 continue
-            texts = [normalise(entry.get("text", "")) for entry in seeded]
             if len(texts) != len(published_row["items"]):
                 errors.append(
                     f"FAIL: {review} :: ledger has {len(texts)} items, "
@@ -260,6 +285,9 @@ def check(seed_path: str, outputs_dir: str | None, explicit_seed: bool) -> int:
                         f"review: ledger {text!r} vs review {normalise(item)!r}"
                     )
         for review in sorted(set(rows) - set(with_items)):
+            texts = ledger_texts(rows[review])
+            if texts is not None and tuple(texts) in published_texts:
+                continue  # carried by a page re-staged under another review id
             if review in published:
                 errors.append(
                     f"FAIL: {review} :: ledger row exists but the review has no open items"

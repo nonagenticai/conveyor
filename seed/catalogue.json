@@ -1989,6 +1989,38 @@
       }
     },
     {
+      "code": "video_project",
+      "label": "Video project",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "timeline_document_id",
+          "render_document_id",
+          "manifest_document_id"
+        ],
+        "acceptance": [],
+        "human_task": false,
+        "studio": {
+          "default_track_preset": "standard",
+          "project": {
+            "schema": "studio.project/1",
+            "fps": [
+              30000,
+              1001
+            ],
+            "width": 1920,
+            "height": 1080,
+            "sample_rate": 48000,
+            "loudness_lufs": -14.0,
+            "true_peak_db": -1.0,
+            "default_transition": "fade",
+            "segment_max_ticks": 2700000
+          }
+        }
+      }
+    },
+    {
       "code": "crm_company",
       "label": "CRM company",
       "definition": {
@@ -5333,6 +5365,331 @@
         }
       },
       "sort": 0,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "action_reel",
+      "label": "A montage",
+      "meta": {
+        "description": "A montage",
+        "phases": [
+          "brief",
+          "source_ingest",
+          "asset_search",
+          "render"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 10,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "app_review",
+      "label": "An application assessment",
+      "meta": {
+        "description": "An application assessment",
+        "phases": [
+          "capture",
+          "inspect",
+          "analyse",
+          "report"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 11,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "audiobook",
+      "label": "A narrated long-form reading",
+      "meta": {
+        "description": "A narrated long-form reading",
+        "phases": [
+          "script",
+          "narration",
+          "compile"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 12,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "audit_video",
+      "label": "A video quality audit",
+      "meta": {
+        "description": "A video quality audit",
+        "phases": [
+          "extract_frames",
+          "ocr",
+          "vision_verification",
+          "report",
+          "store"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 13,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "course",
+      "label": "A multi-lesson course",
+      "meta": {
+        "description": "A multi-lesson course",
+        "phases": [
+          "outline",
+          "per_lesson_compilation",
+          "stitch",
+          "thumbnail"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 14,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "cro_audit",
+      "label": "A conversion audit",
+      "meta": {
+        "description": "A conversion audit",
+        "phases": [
+          "crawl",
+          "analyse",
+          "slides",
+          "report"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 15,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "demo_video",
+      "label": "A product demonstration",
+      "meta": {
+        "description": "A product demonstration",
+        "phases": [
+          "brief",
+          "screen_capture",
+          "narration",
+          "slides",
+          "render",
+          "publish"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 16,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "generic",
+      "label": "Any short media piece",
+      "meta": {
+        "description": "Any short media piece",
+        "phases": [
+          "brief",
+          "source_ingest",
+          "script",
+          "storyboard",
+          "asset_search",
+          "site_capture",
+          "stills",
+          "generated_video",
+          "motion_graphics",
+          "narration",
+          "render"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 17,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "growth_bundle",
+      "label": "A combined growth pack",
+      "meta": {
+        "description": "A combined growth pack",
+        "phases": [
+          "crawl",
+          "analyse",
+          "score",
+          "report"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 18,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "lesson",
+      "label": "One narrated lesson",
+      "meta": {
+        "description": "One narrated lesson",
+        "phases": [
+          "script",
+          "slides",
+          "stills",
+          "narration",
+          "animate",
+          "record",
+          "compile"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 19,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "marketing_scorecard",
+      "label": "A scored campaign read",
+      "meta": {
+        "description": "A scored campaign read",
+        "phases": [
+          "gather",
+          "score",
+          "report"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 20,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "promo",
+      "label": "A promotional clip",
+      "meta": {
+        "description": "A promotional clip",
+        "phases": [
+          "brief",
+          "script",
+          "source_ingest",
+          "asset_search",
+          "slides",
+          "render"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 21,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "seo_audit",
+      "label": "A search audit",
+      "meta": {
+        "description": "A search audit",
+        "phases": [
+          "crawl",
+          "analyse",
+          "slides",
+          "report"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 22,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "web_design",
+      "label": "A redesigned site",
+      "meta": {
+        "description": "A redesigned site",
+        "phases": [
+          "capture",
+          "redesign",
+          "screenshot",
+          "animate",
+          "deliver"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 23,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "web_design_v2",
+      "label": "The redesign, second generation",
+      "meta": {
+        "description": "The redesign, second generation",
+        "phases": [
+          "capture",
+          "redesign",
+          "screenshot",
+          "animate",
+          "deliver"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 24,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "website_review",
+      "label": "A site assessment",
+      "meta": {
+        "description": "A site assessment",
+        "phases": [
+          "capture",
+          "analyse",
+          "slide_plan",
+          "slides",
+          "report",
+          "store"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 25,
+      "is_active": true
+    },
+    {
+      "kind": "project_type",
+      "code": "showcase",
+      "label": "Showcase",
+      "meta": {
+        "description": "A showcase demo that refactors onto the demo_video blueprint (authored lines/package as brief parameters)",
+        "phases": [
+          "brief",
+          "screen_capture",
+          "narration",
+          "slides",
+          "render",
+          "publish"
+        ],
+        "card_types": [],
+        "matrix": {}
+      },
+      "sort": 26,
       "is_active": true
     }
   ],

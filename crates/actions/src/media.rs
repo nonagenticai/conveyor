@@ -120,17 +120,38 @@ pub const OTP_WAIT_MAX_MS: u64 = 600_000;
 const SESSION_SECRET_SCOPE: &str = "job";
 /// A native Gherkin feature executed against one page.
 pub const RUN_GHERKIN: &str = "media.run_gherkin";
+/// A timeline-derived render plan executed as segments, joined and mastered (M5V W5).
+pub const RENDER_TIMELINE: &str = "media.render_timeline";
+/// One segment of a render plan, so a one-clip edit re-renders only the changed segment.
+pub const RENDER_SEGMENT: &str = "media.render_segment";
+/// The caption track exported as an SRT or WebVTT sidecar.
+pub const EXPORT_CAPTIONS: &str = "media.export_captions";
+/// The per-source editing proxy (M5V W6, video-editor-design §6.3/§7.6).
+///
+/// It is an executor kind, deliberately **not** a public `media.*` action: its input is produced
+/// by `studio.media_import`, and the studio's own authorization already ran before the row
+/// exists. `media.capabilities` lists it so the probe cannot disagree with the runner.
+pub const PROXY: &str = "media.proxy";
+/// Peak data for audio scrubbing (M5V W6, video-editor-design §6.3/§7.6).
+pub const WAVEFORM: &str = "media.waveform";
+
+/// The executor kinds that have no public action of their own.
+///
+/// §6.3 is explicit: `media.proxy` and `media.waveform` are job kinds the studio's actions
+/// enqueue, not actions a caller invokes. They are still this build's capabilities, so the probe
+/// lists them and [`declared_outputs`] names their artefact; the registry does not carry them.
+pub const EXECUTOR_ONLY_KINDS: [&str; 2] = [PROXY, WAVEFORM];
 /// The fixed report `media.run_gherkin` writes. A failed scenario fails the job; the runner
 /// uploads the report even then (it is the failure's durable detail), so the artefact alone is not
 /// the verdict — a succeeded attempt carrying it means every selected scenario passed.
 pub const GHERKIN_REPORT: &str = "report.json";
 
-/// Every executor kind the media group publishes, in the order the group's evidence names them.
+/// Every kind this module publishes, in the order the group's evidence names them.
 ///
 /// `media.mux_video` lives in [`crate::media_mux`] because it was delivered alongside a
 /// concurrent edit of this file (#1802 P4); it is still one of this group's job kinds, so the
 /// probe's test names it here.
-pub const KINDS: [&str; 12] = [
+pub const KINDS: [&str; 15] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -142,6 +163,9 @@ pub const KINDS: [&str; 12] = [
     PRODUCE_VIDEO,
     RECORD_BROWSER,
     RUN_GHERKIN,
+    RENDER_TIMELINE,
+    RENDER_SEGMENT,
+    EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
 ];
 
@@ -180,7 +204,7 @@ pub const DIRECT_KINDS: [&str; 5] = [
 ];
 
 /// The kinds that produce an artefact. The other four only measure.
-pub const WRITE_KINDS: [&str; 8] = [
+pub const WRITE_KINDS: [&str; 11] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -188,6 +212,9 @@ pub const WRITE_KINDS: [&str; 8] = [
     PRODUCE_VIDEO,
     RECORD_BROWSER,
     RUN_GHERKIN,
+    RENDER_TIMELINE,
+    RENDER_SEGMENT,
+    EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
 ];
 
@@ -419,6 +446,50 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             name: crate::verify::VERIFY_REPORT.to_owned(),
             content_type: "application/json",
         }],
+        // timeline/mod.rs: the final render is `settings.name` (default `render.mp4`). The
+        // executor ALSO writes one `segment-<index>.mp4` per plan segment into `out_dir`, but the
+        // segment list lives in the plan document, not in these closed params;
+        // [`plan_segment_outputs`] appends those declarations at enqueue time (§6.2/§6.6).
+        RENDER_TIMELINE => vec![Declared {
+            name: params
+                .get("settings")
+                .and_then(|settings| settings.get("name"))
+                .and_then(Value::as_str)
+                .unwrap_or("render.mp4")
+                .to_owned(),
+            content_type: "video/mp4",
+        }],
+        // timeline/segment.rs: `segment-<index>.mp4`, derived from the segment the job carries.
+        RENDER_SEGMENT => vec![Declared {
+            name: format!(
+                "segment-{}.mp4",
+                params
+                    .get("segment")
+                    .and_then(|segment| segment.get("index"))
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0)
+            ),
+            content_type: "video/mp4",
+        }],
+        // timeline/mod.rs: `captions.<format>`.
+        EXPORT_CAPTIONS => vec![Declared {
+            name: format!("captions.{}", text("format").unwrap_or("srt")),
+            content_type: if text("format") == Some("vtt") {
+                "text/vtt"
+            } else {
+                "application/x-subrip"
+            },
+        }],
+        // ffmpeg/proxy.rs: one cached `proxy.mp4` per source.
+        PROXY => vec![Declared {
+            name: "proxy.mp4".to_owned(),
+            content_type: "video/mp4",
+        }],
+        // ffmpeg/waveform.rs: one cached `waveform.json` per source.
+        WAVEFORM => vec![Declared {
+            name: "waveform.json".to_owned(),
+            content_type: "application/json",
+        }],
         // ⛔ NOT DECLARED, with the reason, because a silent `[]` is how an artefact goes missing:
         //
         // `media.thumbnail` and `media.concat_audio` write under `{namespace}/` (thumbnail.rs:88,
@@ -428,6 +499,67 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
         // Flattening the first two is a follow-up unit; see the deviation table in #185.
         _ => Vec::new(),
     }
+}
+
+/// Whether `name` is one of the per-segment artefact names a `media.render_timeline` job writes
+/// (`segment-<index>.mp4`, from `apps/media/src/timeline/segment.rs::segment_name`).
+///
+/// The final render and the segment artefacts share one `out_dir`, so a final output named like a
+/// segment would overwrite that segment before the runner reads it. Both output-name validators
+/// refuse the reserved shape.
+pub(crate) fn is_segment_artefact_name(name: &str) -> bool {
+    name.strip_prefix("segment-")
+        .and_then(|rest| rest.strip_suffix(".mp4"))
+        .is_some_and(|index| {
+            !index.is_empty() && index.chars().all(|character| character.is_ascii_digit())
+        })
+}
+
+/// The per-segment artefacts a `media.render_timeline` job writes, read from the plan document.
+///
+/// The executor writes `segment-<index>.mp4` into `out_dir` for every plan segment (a rendered
+/// one directly, a cache hit by copying its `cached-<key>.mp4` input), and the runner stores only
+/// what the instruction declares. The indices are not in the params — the executor's
+/// `RenderTimelineParams` denies unknown fields and §6.3 closes that set — so the action reads
+/// the plan document it already requires as the reserved `plan` input and declares one artefact
+/// per segment. The plan's `index` is what the executor names the file with, so the names match
+/// byte for byte; a segment list the action cannot read is refused here rather than surfacing as
+/// the executor's `output_missing` after the whole render.
+async fn plan_segment_outputs(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    kind: &str,
+    params: &Value,
+) -> Result<Vec<Declared>, ActionError> {
+    if kind != RENDER_TIMELINE {
+        return Ok(Vec::new());
+    }
+    let plan_id = params
+        .pointer("/plan/document_id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| invalid("plan.document_id", "must name the plan document"))?;
+    let plan_id: Uuid = plan_id
+        .parse()
+        .map_err(|_| invalid("plan.document_id", "must be a UUID"))?;
+    let loaded = crate::documents::actions::fetch_bytes(&mut *tx, tenant, plan_id, kind).await?;
+    let plan: Value = serde_json::from_slice(&loaded.bytes)
+        .map_err(|_| invalid("plan", "the plan document is not JSON"))?;
+    let segments = plan
+        .get("segments")
+        .and_then(Value::as_array)
+        .ok_or_else(|| invalid("plan", "the plan document carries no segments"))?;
+    let mut declared = Vec::with_capacity(segments.len());
+    for segment in segments {
+        let index = segment
+            .get("index")
+            .and_then(Value::as_u64)
+            .ok_or_else(|| invalid("plan", "a plan segment carries no integer index"))?;
+        declared.push(Declared {
+            name: format!("segment-{index}.mp4"),
+            content_type: "video/mp4",
+        });
+    }
+    Ok(declared)
 }
 
 /// Enqueue one job of `kind` and return its id, or the id of the live job this call joined.
@@ -445,8 +577,10 @@ pub(crate) async fn enqueue_job(
     params: Value,
     documents: Option<std::collections::BTreeMap<String, Uuid>>,
 ) -> Result<MediaJobOut, ActionError> {
-    let inputs = declared_inputs(tx, ctx.tenant, documents).await?;
-    let outputs: Vec<Output> = declared_outputs(kind, &params)
+    let inputs = declared_inputs(&mut *tx, ctx.tenant, documents).await?;
+    let mut declared = declared_outputs(kind, &params);
+    declared.extend(plan_segment_outputs(&mut *tx, ctx.tenant, kind, &params).await?);
+    let outputs: Vec<Output> = declared
         .into_iter()
         .map(|declared| Output {
             name: declared.name,
@@ -514,7 +648,8 @@ pub struct MediaJobOut {
 pub struct MediaCapabilityView {
     /// The kind, e.g. `media.render_html`.
     pub kind: String,
-    /// `read` or `write`, as the action declares it.
+    /// `read`, `write` or `spend`: the action's declared effect, or `write` for an
+    /// executor-only kind (§6.3) that has no public action.
     pub effect: String,
 }
 
@@ -525,7 +660,10 @@ pub struct MediaCapabilitiesOut {
     pub kinds: Vec<MediaCapabilityView>,
 }
 
-/// The probe document, read from this process's own registry.
+/// The probe document, read from this process's own registry plus the executor-only kinds.
+///
+/// An executor-only kind has no `ActionSpec`, so its effect is the effect of running a job that
+/// writes bytes: `write`. Listing it here is §6.3's "the probe cannot disagree".
 pub fn capabilities() -> MediaCapabilitiesOut {
     let mut kinds: Vec<MediaCapabilityView> = crate::registry::registry()
         .iter()
@@ -534,6 +672,10 @@ pub fn capabilities() -> MediaCapabilitiesOut {
             kind: spec.name.to_string(),
             effect: spec.effect.as_str().to_owned(),
         })
+        .chain(EXECUTOR_ONLY_KINDS.iter().map(|kind| MediaCapabilityView {
+            kind: (*kind).to_owned(),
+            effect: "write".to_owned(),
+        }))
         .collect();
     kinds.sort_by(|left, right| left.kind.cmp(&right.kind));
     MediaCapabilitiesOut { kinds }
@@ -789,7 +931,7 @@ impl CompileVideoIn {
         }
         for (field, value) in [("width", self.width), ("height", self.height)] {
             if let Some(value) = value
-                && (value == 0 || value % 2 != 0)
+                && (value == 0 || !value.is_multiple_of(2))
             {
                 return Err(invalid(field, "must be a positive even integer"));
             }
@@ -1479,6 +1621,308 @@ impl RunGherkinIn {
     }
 }
 
+// ── media.render_timeline / media.render_segment / media.export_captions (M5V W5) ──────
+
+/// `final` (authoritative, mastered) or `preview` (proxy quality, unmastered).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum TimelineQuality {
+    Final,
+    Preview,
+}
+
+/// The project and encoder settings a timeline render request names. The plan document's own
+/// settings govern the pixels and the cache keys; this object contributes the output `name`
+/// (without it the executor writes `render.mp4`), and its other fields are validated when sent.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TimelineSettingsIn {
+    /// Frame width; a positive even integer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// Frame height; a positive even integer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    /// Frames per second.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fps: Option<u32>,
+    /// Audio sample rate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample_rate: Option<u32>,
+    /// The final render's output name; the executor's default is `render.mp4`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+impl TimelineSettingsIn {
+    fn validate(&self) -> Result<(), ActionError> {
+        for (field, value) in [
+            ("settings.width", self.width),
+            ("settings.height", self.height),
+        ] {
+            if let Some(value) = value
+                && (value == 0 || !value.is_multiple_of(2))
+            {
+                return Err(invalid(field, "must be a positive even integer"));
+            }
+        }
+        if let Some(fps) = self.fps
+            && !(1..=240).contains(&fps)
+        {
+            return Err(invalid("settings.fps", "must be in [1, 240]"));
+        }
+        if let Some(rate) = self.sample_rate
+            && !(8_000..=192_000).contains(&rate)
+        {
+            return Err(invalid("settings.sample_rate", "must be in [8000, 192000]"));
+        }
+        if let Some(name) = &self.name {
+            require_file_name("settings.name", name)?;
+        }
+        Ok(())
+    }
+}
+
+/// The render plan document reference: the plan's stored id and the exact bytes it was built from.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PlanRefIn {
+    /// The plan document's id. The job must also carry it as the reserved input `plan`.
+    pub document_id: Uuid,
+    /// The SHA-256 of the plan document's bytes; the executor refuses a mismatched input.
+    pub sha256: String,
+}
+
+/// A tick range on the timeline (90 000 ticks per second).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TickRangeIn {
+    pub start_ticks: u64,
+    pub end_ticks: u64,
+}
+
+fn require_sha256(field: &str, value: &str) -> Result<(), ActionError> {
+    if value.len() != 64 || !value.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err(invalid(field, "must be a 64-character SHA-256 hex string"));
+    }
+    Ok(())
+}
+
+/// `media.render_timeline` input — the plan document plus the render-quality knobs.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderTimelineIn {
+    /// Stored documents this job's work directory must contain, keyed by the name the params
+    /// reference. The plan document MUST be carried under the reserved name `plan`; the plan's
+    /// own sources and cached segment artefacts are carried under the names its EDLs use
+    /// (`cached-<key>.mp4` for a cache hit). Read by the action, resolved to hashes and sent to
+    /// the executor as `runner/v1` inputs — never echoed back into `params`.
+    #[serde(default, skip_serializing)]
+    pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The render plan this job executes.
+    pub plan: PlanRefIn,
+    /// A partial render: only segments intersecting this range are rendered from sources; every
+    /// other segment must be a cache hit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub range: Option<TickRangeIn>,
+    /// Project and encoder settings; the plan's settings are the authority on a conflict.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<TimelineSettingsIn>,
+    /// `final` (default) or `preview`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality: Option<TimelineQuality>,
+}
+
+impl RenderTimelineIn {
+    fn params(self) -> Result<Value, ActionError> {
+        require_sha256("plan.sha256", &self.plan.sha256)?;
+        if let Some(range) = &self.range
+            && range.end_ticks <= range.start_ticks
+        {
+            return Err(invalid("range", "end_ticks must exceed start_ticks"));
+        }
+        if let Some(settings) = &self.settings {
+            settings.validate()?;
+            // The executor writes the final render beside one `segment-<index>.mp4` per plan
+            // segment; a final render named like a segment would overwrite it.
+            if let Some(name) = &settings.name
+                && is_segment_artefact_name(name)
+            {
+                return Err(invalid(
+                    "settings.name",
+                    "must not name a per-segment artefact (segment-<index>.mp4); the executor \
+                     writes one segment artefact per plan segment",
+                ));
+            }
+        }
+        // The plan is an input the runner fetches; a job without it fails at the executor with
+        // no plan. Refuse at the action boundary instead, naming the exact input name.
+        let carries_plan = self
+            .documents
+            .as_ref()
+            .and_then(|documents| documents.get("plan"))
+            .map(|id| *id == self.plan.document_id)
+            .unwrap_or(false);
+        if !carries_plan {
+            return Err(invalid(
+                "documents",
+                "must carry the plan document under the reserved input name \"plan\", \
+                 with the id plan.document_id names",
+            ));
+        }
+        serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
+/// The segment one `media.render_segment` job renders: the plan's own segment shape.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderSegmentSpecIn {
+    /// Position in the plan; also the concat order and the artefact name.
+    pub index: u32,
+    /// Timeline start tick.
+    pub start_ticks: u64,
+    /// Timeline end tick.
+    pub end_ticks: u64,
+    /// The segment's cache key (SHA-256 hex).
+    pub key: String,
+    /// The work-dir input name of a cached artefact for this key, when one is offered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cached_input: Option<String>,
+    /// The segment's EDL (tracks and caption cues); the executor validates it.
+    pub edl: Value,
+}
+
+/// `media.render_segment` input — one segment's EDL, rendered on its own.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderSegmentIn {
+    /// Stored documents this job's work directory must contain, keyed by the source names the
+    /// segment's EDL references.
+    #[serde(default, skip_serializing)]
+    pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The segment to render.
+    pub segment: RenderSegmentSpecIn,
+    /// Project and encoder settings; defaults when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<TimelineSettingsIn>,
+    /// `final` (default) or `preview`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality: Option<TimelineQuality>,
+}
+
+impl RenderSegmentIn {
+    fn params(self) -> Result<Value, ActionError> {
+        if self.segment.end_ticks <= self.segment.start_ticks {
+            return Err(invalid(
+                "segment.end_ticks",
+                "must exceed segment.start_ticks",
+            ));
+        }
+        if self.segment.index > 1999 {
+            return Err(invalid("segment.index", "must be at most 1999"));
+        }
+        require_sha256("segment.key", &self.segment.key)?;
+        if !self.segment.edl.is_object() {
+            return Err(invalid("segment.edl", "must be an object"));
+        }
+        if let Some(settings) = &self.settings {
+            settings.validate()?;
+        }
+        serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
+/// The sidecar format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum CaptionFormat {
+    Srt,
+    Vtt,
+}
+
+/// One word's timing inside a caption cue.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CaptionWordIn {
+    pub text: String,
+    pub start_ticks: u64,
+    pub end_ticks: u64,
+}
+
+/// One caption cue (optionally word-timed), on the timeline's tick clock.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CaptionCueIn {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    pub start_ticks: u64,
+    pub end_ticks: u64,
+    pub text: String,
+    #[serde(default)]
+    pub words: Vec<CaptionWordIn>,
+}
+
+/// `media.export_captions` — the caption track as an SRT or WebVTT sidecar.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExportCaptionsIn {
+    /// Stored documents this job's work directory must contain. When `document_id` names the
+    /// caption document, it MUST be carried under the reserved input name `captions`.
+    #[serde(default, skip_serializing)]
+    pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The cues to export, when they are supplied inline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cues: Option<Vec<CaptionCueIn>>,
+    /// The caption document to export, when the cues live in a stored document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
+    /// `srt` or `vtt`.
+    pub format: CaptionFormat,
+}
+
+impl ExportCaptionsIn {
+    fn params(self) -> Result<Value, ActionError> {
+        match (&self.cues, &self.document_id) {
+            (Some(cues), None) => {
+                if cues.is_empty() {
+                    return Err(invalid("cues", "must contain at least one cue"));
+                }
+                for (index, cue) in cues.iter().enumerate() {
+                    if cue.end_ticks <= cue.start_ticks {
+                        return Err(invalid(
+                            &format!("cues.{index}.end_ticks"),
+                            "must exceed start_ticks",
+                        ));
+                    }
+                    if cue.text.trim().is_empty() {
+                        return Err(invalid(&format!("cues.{index}.text"), "must not be blank"));
+                    }
+                }
+            }
+            (None, Some(document_id)) => {
+                let carried = self
+                    .documents
+                    .as_ref()
+                    .and_then(|documents| documents.get("captions"))
+                    .map(|id| id == document_id)
+                    .unwrap_or(false);
+                if !carried {
+                    return Err(invalid(
+                        "documents",
+                        "must carry the caption document under the reserved input name \
+                         \"captions\" when document_id is used",
+                    ));
+                }
+            }
+            _ => {
+                return Err(invalid("cues", "pass exactly one of cues or document_id"));
+            }
+        }
+        serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
 // ── actions ──────────────────────────────────────────────────────────────────────────────
 
 /// The probe the broker calls before binding: every media kind and its effect class.
@@ -1617,6 +2061,31 @@ async fn media_compile_video(
     }
     let documents = documents.filter(|documents| !documents.is_empty());
     enqueue_job(tx, &ctx, COMPILE_VIDEO, params, documents).await
+}
+
+/// `produce.render` — §10.4's name for the render primitive (#2331): the shot list compiled into
+/// one encoded video, over `media.compile_video`'s enqueue path.
+///
+/// The M5T tool-estate spec (§3, owner 2026-12-07) names the compile kind as the render
+/// primitive; the payload, the shot validation and the dedupe are the enqueue's. This action
+/// adds §10.4's name, never a second renderer or scheduler.
+#[crate::action(
+    name = "produce.render",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn produce_render(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CompileVideoIn,
+) -> Result<MediaJobOut, ActionError> {
+    media_compile_video(tx, ctx, input).await
 }
 
 /// Extract poster candidates from a video.
@@ -1859,6 +2328,69 @@ async fn media_run_gherkin(
     enqueue_job(tx, &ctx, RUN_GHERKIN, input.params()?, documents).await
 }
 
+/// Render a timeline-derived render plan: segments, concat and the audio master (M5V W5).
+#[crate::action(
+    name = "media.render_timeline",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_render_timeline(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RenderTimelineIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, &ctx, RENDER_TIMELINE, input.params()?, documents).await
+}
+
+/// Render one segment of a render plan; a one-clip edit re-renders only the changed segment.
+#[crate::action(
+    name = "media.render_segment",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_render_segment(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RenderSegmentIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, &ctx, RENDER_SEGMENT, input.params()?, documents).await
+}
+
+/// Export the caption track as an SRT or WebVTT sidecar.
+#[crate::action(
+    name = "media.export_captions",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_export_captions(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ExportCaptionsIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, &ctx, EXPORT_CAPTIONS, input.params()?, documents).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2098,7 +2630,7 @@ mod tests {
         let probe = capabilities();
         assert_eq!(
             probe.kinds.len(),
-            KINDS.len() + DIRECT_KINDS.len() + STORED_KINDS.len(),
+            KINDS.len() + DIRECT_KINDS.len() + EXECUTOR_ONLY_KINDS.len() + STORED_KINDS.len(),
             "{:?}",
             probe.kinds
         );
@@ -2107,6 +2639,7 @@ mod tests {
         let mut expected: Vec<&str> = KINDS
             .iter()
             .chain(DIRECT_KINDS.iter())
+            .chain(EXECUTOR_ONLY_KINDS.iter())
             .chain(STORED_KINDS.iter())
             .copied()
             .collect();
@@ -2114,11 +2647,13 @@ mod tests {
         assert_eq!(kinds, expected);
         for view in &probe.kinds {
             // A directly served capability owns its own effect: `media.generate_image` spends the
-            // tenant's money rather than enqueueing an executor job, and `media.generate_deck`
-            // writes a stored document without spending.
+            // tenant's money rather than enqueueing an executor job. An executor-only kind writes
+            // bytes and has no action of its own, and `media.generate_deck` writes a stored
+            // document without spending.
             let expected = if DIRECT_KINDS.contains(&view.kind.as_str()) {
                 "spend"
             } else if WRITE_KINDS.contains(&view.kind.as_str())
+                || EXECUTOR_ONLY_KINDS.contains(&view.kind.as_str())
                 || STORED_KINDS.contains(&view.kind.as_str())
             {
                 "write"
@@ -2131,6 +2666,22 @@ mod tests {
             !kinds.contains(&CAPABILITIES),
             "the probe must not list itself as a capability"
         );
+    }
+
+    /// §6.3: the proxy and waveform kinds are executor rows, not public actions. A caller that
+    /// wants one invokes the studio action that owns the authorization and version check.
+    #[test]
+    fn the_executor_only_kinds_have_no_public_action() {
+        for kind in EXECUTOR_ONLY_KINDS {
+            assert!(
+                crate::registry::registry().get(kind).is_none(),
+                "{kind} must stay an executor kind, not a public action"
+            );
+            assert!(
+                !KINDS.contains(&kind),
+                "{kind} is listed as a probe capability, not as a dispatched action"
+            );
+        }
     }
 
     #[test]
@@ -2229,21 +2780,43 @@ mod declared {
     /// This table is the decision, so a new kind cannot arrive without someone choosing a side:
     /// `declared_outputs` returns an empty set for anything unlisted, and an artefact that is
     /// written but not declared is silently discarded by the executor.
-    const ONE_ARTEFACT: [&str; 5] = [
+    ///
+    /// M5V W5 added the three timeline kinds below; each declares the one file §6.3 names, so
+    /// this table had to grow with them. W6 adds the proxy and waveform kinds, whose executors
+    /// write one file each.
+    const ONE_ARTEFACT: [&str; 10] = [
         RENDER_HTML,
         COMPILE_VIDEO,
         PRODUCE_VIDEO,
         RECORD_BROWSER,
         RUN_GHERKIN,
+        RENDER_TIMELINE,
+        RENDER_SEGMENT,
+        EXPORT_CAPTIONS,
+        PROXY,
+        WAVEFORM,
     ];
 
     #[test]
     fn every_kind_is_accounted_for() {
-        for kind in KINDS {
+        for kind in KINDS.iter().chain(EXECUTOR_ONLY_KINDS.iter()) {
             let outputs = declared_outputs(kind, &json!({}));
-            let expected = usize::from(ONE_ARTEFACT.contains(&kind));
+            let expected = usize::from(ONE_ARTEFACT.contains(kind));
             assert_eq!(outputs.len(), expected, "{kind} declares {outputs:?}");
         }
+    }
+
+    #[test]
+    fn the_proxy_and_waveform_name_the_files_their_executors_write() {
+        let proxy = declared_outputs(PROXY, &json!({}));
+        assert_eq!(proxy.len(), 1);
+        assert_eq!(proxy[0].name, "proxy.mp4");
+        assert_eq!(proxy[0].content_type, "video/mp4");
+
+        let waveform = declared_outputs(WAVEFORM, &json!({}));
+        assert_eq!(waveform.len(), 1);
+        assert_eq!(waveform[0].name, "waveform.json");
+        assert_eq!(waveform[0].content_type, "application/json");
     }
 
     #[test]

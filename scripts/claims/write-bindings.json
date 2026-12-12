@@ -761,9 +761,25 @@
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
     },
+    "jobs.create": {
+      "class": "write",
+      "target": "crates/actions/tests/named_verbs.rs::jobs_create_creates_the_catalogue_position"
+    },
+    "jobs.release": {
+      "class": "write",
+      "target": "crates/actions/tests/named_verbs.rs::jobs_release_publishes_an_immutable_release"
+    },
+    "jobs.retire": {
+      "class": "write",
+      "target": "crates/actions/tests/named_verbs.rs::jobs_retire_retires_the_position"
+    },
     "jobs.retry": {
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
+    },
+    "jobs.update": {
+      "class": "write",
+      "target": "crates/actions/tests/named_verbs.rs::jobs_update_edits_under_the_version_and_requests_activation"
     },
     "kata.adopt": {
       "class": "write",
@@ -1264,6 +1280,10 @@
     "produce.walkthrough": {
       "class": "spend",
       "target": "crates/actions/tests/walkthrough_chain.rs::composes_recording_to_video"
+    },
+    "programme_config.set": {
+      "class": "write",
+      "target": "crates/actions/tests/named_verbs.rs::programme_config_set_writes_under_the_precondition"
     },
     "programme_lessons.propose": {
       "class": "write",
@@ -1835,9 +1855,17 @@
       "class": "write",
       "reason": "executor-driven internal action; the action surface returns 409 by contract"
     },
+    "architecture.artifacts_delete": {
+      "class": "destructive",
+      "reason": "the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_duplicate_is_deleted_and_the_superseded_row_retained is not in a recorded ci-public run; re-probe after the next deploy"
+    },
     "architecture.iterations_focus_clear": {
       "class": "write",
       "reason": "parity sample asserts a refusal; no successful execution exists"
+    },
+    "architecture.types_create": {
+      "class": "write",
+      "reason": "the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_type_can_be_created is not in a recorded ci-public run; re-probe after the next deploy"
     },
     "benchmark_runs.cancel": {
       "class": "write",
