@@ -1,0 +1,34 @@
+{
+  "@verify": "TOOL.19",
+  "tag": "@verify=TOOL.19",
+  "unit": "conveyor#2092",
+  "verify": "crates/actions/tests/estate_toolkit_drafts.rs::the_four_drafts_are_recorded_as_unpublished_by_design",
+  "recorded_at": "2026-12-10",
+  "decided_by": "nonagenticai/conveyor#2092 P4.2 (unit scope)",
+  "drafts": [
+    {
+      "toolkit": "worker_management",
+      "decision": "draft_by_design",
+      "reason": "#450 removed the worker_management manifest: its actions are internal now, and a toolkit binds External handlers only.",
+      "source": "crates/actions/tests/estate_toolkits.rs (the #450 note)"
+    },
+    {
+      "toolkit": "billing",
+      "decision": "draft_by_design",
+      "reason": "#450 removed the billing manifest: its actions are internal now, and a toolkit binds External handlers only.",
+      "source": "crates/actions/tests/estate_toolkits.rs (the #450 note)"
+    },
+    {
+      "toolkit": "artifacts",
+      "decision": "draft_by_design",
+      "reason": "#450 removed the artifacts manifest: its actions are internal now, and a toolkit binds External handlers only.",
+      "source": "crates/actions/tests/estate_toolkits.rs (the #450 note)"
+    },
+    {
+      "toolkit": "retrieval",
+      "decision": "draft_by_design",
+      "reason": "#2092 P4.2 keeps retrieval a draft pending the 2026-12-15 closure review, outside the published gate.",
+      "source": "nonagenticai/conveyor#2092 P4.2"
+    }
+  ]
+}

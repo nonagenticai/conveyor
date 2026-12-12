@@ -22,7 +22,7 @@
 set -euo pipefail
 
 dir=docs/evidence/standards-authoring/closure-review
-expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
+expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F T4"
 # Reopen debt: closed under the old rule, not a closure under the 2026-12-11 ruling. This list is
 # an explicit literal ON PURPOSE: it must be decoupled from `expected`, or a review newly added to
 # `expected` would also be classified as debt and its open items would never red the gate.

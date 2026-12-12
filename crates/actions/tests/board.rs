@@ -65,6 +65,203 @@ async fn lane_by_kind(running: &support::Running, board_id: &str, kind: &str) ->
     panic!("no {kind} lane on {board_id}");
 }
 
+/// @verify=COACH.7 — a coach card is the coach's own record of an interruption, created only by
+/// `coach.interrupt`; the public `cards.create` refuses it with a typed error and writes no row
+/// (T4, v1-p6-6).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cards_create_refuses_orphan_coach_card() {
+    let (pg, running, seeded) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "Coach orphan test", "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = id_of(&output(&view)["boards"][0], "id");
+    let (active, _) = lane_by_kind(&running, &board_id, "active").await;
+
+    // A fresh project is born with its start card (S13 §5.8), so the refusal is measured
+    // against the count before the call, not against zero.
+    let before: i64 = sqlx::query_scalar("SELECT count(*) FROM card WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count cards before");
+
+    let (status, refused) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": board_id,
+                "list_id": active,
+                "name": "orphan coach",
+                "card_type_code": "coach",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "a public coach card is refused: {refused}");
+    assert_eq!(refused["type"], "coach_card_internal", "{refused}");
+
+    let cards: i64 = sqlx::query_scalar("SELECT count(*) FROM card WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count cards");
+    assert_eq!(
+        cards, before,
+        "a refused create writes no card row beyond the project's start card"
+    );
+}
+
+/// @verify=COACH.8 — flow/WIP counts delivery cards, not coach cards (D-T4-3), so a coach card
+/// never consumes WIP capacity. The read is `boards.get`'s per-lane `card_count`; the coach card
+/// is inserted by the store path because `cards.create` refuses it (COACH.7).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn flow_wip_excludes_coach_cards() {
+    let (pg, running, seeded) = fixture().await;
+
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "WIP coach test", "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = id_of(&output(&view)["boards"][0], "id");
+    let (active, _) = lane_by_kind(&running, &board_id, "active").await;
+
+    // One delivery card, through the action.
+    let (status, _headers, card) = running
+        .invoke_full(
+            "cards.create",
+            "dev:alice",
+            json!({"board_id": board_id, "list_id": active, "name": "Delivery", "card_type_code": "feature"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+
+    // The coach card type exists in the tenant; the card itself is inserted by the store path
+    // `coach.interrupt` uses, since the public `cards.create` refuses it.
+    let export = conveyor_store::seed::catalogue_export().expect("the catalogue export");
+    let coach: Vec<_> = export
+        .card_types
+        .into_iter()
+        .filter(|card_type| card_type.code == "coach")
+        .collect();
+    assert_eq!(
+        coach.len(),
+        1,
+        "the catalogue seed carries the coach card type"
+    );
+    let mut type_tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::catalogue::import_card_types_tx(&mut type_tx, seeded.tenant, &coach)
+        .await
+        .expect("import the coach card type");
+    type_tx.commit().await.expect("commit the card type");
+
+    let active_uuid = Uuid::parse_str(&active).expect("lane uuid");
+    let coach_type_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM card_type WHERE tenant_id = $1 AND code = 'coach'")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the coach card type id");
+    let mut card_tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::card::insert_card_tx(
+        &mut card_tx,
+        seeded.tenant,
+        &conveyor_store::card::NewCard::new(
+            active_uuid,
+            coach_type_id,
+            "coach record",
+            rust_decimal::Decimal::from(2048),
+        ),
+    )
+    .await
+    .expect("insert the coach card");
+    card_tx.commit().await.expect("commit the coach card");
+
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let active_row = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .expect("the active lane");
+    assert_eq!(
+        active_row["card_count"], 1,
+        "only the delivery card counts; the coach card is excluded: {board}"
+    );
+
+    // The coach card really is on the lane, so the exclusion is why it is not counted.
+    let live: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM card WHERE tenant_id = $1 AND list_id = $2 AND archived_at IS NULL",
+    )
+    .bind(seeded.tenant_id)
+    .bind(active_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count live cards");
+    assert_eq!(
+        live, 2,
+        "the lane holds the delivery card and the coach card"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_twelve_board_actions_work_over_http() {
     let (pg, running, seeded) = fixture().await;

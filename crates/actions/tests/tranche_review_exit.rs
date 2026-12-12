@@ -167,3 +167,48 @@ async fn an_unmet_exit_set_blocks_the_review() {
     assert_eq!(status, 200, "{reviewed}");
     assert_eq!(output(&reviewed)["state"], "closed");
 }
+
+/// @verify=LIFE.4 — PMP §8.4: the closure reads and names every baseline, not only the scope
+/// baseline. A project holding a scope baseline but not a schedule baseline is refused on the
+/// schedule; once the schedule is approved it is refused on the cost; with all three it closes.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pmp_closure_reads_every_baseline() {
+    let (pg, running, seeded) = fixture().await;
+    let project = support::close::closable_project(&pg, &running, &seeded).await;
+    let project_id: Uuid = project.parse().expect("the project uuid");
+
+    // Only the scope baseline survives: the close names the schedule baseline it needs.
+    for kind in ["schedule", "cost"] {
+        sqlx::query(
+            "DELETE FROM project_baseline
+              WHERE tenant_id = $1 AND project_id = $2 AND kind = $3",
+        )
+        .bind(seeded.tenant_id)
+        .bind(project_id)
+        .bind(kind)
+        .execute(&pg.super_pool)
+        .await
+        .expect("remove the baseline");
+    }
+    let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "closure_schedule_baseline_missing",
+        "the scope baseline alone is not the plan: {refused}"
+    );
+
+    // The schedule baseline approved: the close now names the cost baseline.
+    support::close::baseline_kind(&running, &project, "schedule", false).await;
+    let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "closure_cost_baseline_missing",
+        "the close reads the cost baseline too: {refused}"
+    );
+
+    // Every baseline approved: the closure reads all three and closes.
+    support::close::baseline_kind(&running, &project, "cost", false).await;
+    let (status, body) = support::close::close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
+}

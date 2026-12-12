@@ -181,10 +181,12 @@ use serde_json::{Value, json};
 /// (`capture`, `start`, `report`), and #1979 (R09) adds seven internal blog actions
 /// (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|review_plan|
 /// review_converge`). #2188 adds the internal `storyboards.export` read; #2122 adds the
-/// internal `review.artifacts` read; #2318 adds the six §10.4 named verbs
-/// (`jobs.create|update|release|retire`, `programme_config.get|set`). The merged head:
-/// **878 actions, 841 internal + 37 external**.
-const EXPECTED: [&str; 878] = [
+/// internal `review.artifacts` read; #2089 adds the internal `architecture.types_create` and
+/// `architecture.artifacts_delete`; #2318 adds the six §10.4 named verbs
+/// (`jobs.create|update|release|retire`, `programme_config.get|set`); #2331 adds the nine §10.4
+/// production/benefits/capabilities verbs. The merged head:
+/// **889 actions, 851 internal + 38 external**.
+const EXPECTED: [&str; 889] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -218,6 +220,7 @@ const EXPECTED: [&str; 878] = [
     "approvals.request",
     "architecture.artifacts_approve",
     "architecture.artifacts_create",
+    "architecture.artifacts_delete",
     "architecture.artifacts_entries",
     "architecture.artifacts_get",
     "architecture.artifacts_link",
@@ -255,6 +258,7 @@ const EXPECTED: [&str; 878] = [
     "architecture.reviews_waive",
     "architecture.skills_assess",
     "architecture.skills_list",
+    "architecture.types_create",
     "architecture.waivers_list",
     "artifacts.list",
     "audit.list",
@@ -284,6 +288,8 @@ const EXPECTED: [&str; 878] = [
     "benchmark_sandbox.run_tests",
     "benchmark_suites.list",
     "benefits.accountable_seat",
+    "benefits.baseline",
+    "benefits.close",
     "benefits.create",
     "benefits.delete",
     "benefits.dependency_add",
@@ -295,6 +301,7 @@ const EXPECTED: [&str; 878] = [
     "benefits.measure",
     "benefits.measurement_list",
     "benefits.retire",
+    "benefits.transition",
     "benefits.transition_list",
     "benefits.transition_upsert",
     "benefits.unlink",
@@ -349,8 +356,10 @@ const EXPECTED: [&str; 878] = [
     "cadences.materialise",
     "cadences.update",
     "capabilities.bind_knowledge",
+    "capabilities.design",
     "capabilities.get",
     "capabilities.list",
+    "capabilities.publish",
     "capability_agents.create",
     "capability_agents.get",
     "capability_agents.list",
@@ -783,11 +792,15 @@ const EXPECTED: [&str; 878] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.asset",
     "produce.blueprints",
     "produce.brief",
+    "produce.deck",
     "produce.deliver",
+    "produce.publish_youtube",
     "produce.qc",
     "produce.redesign",
+    "produce.render",
     "produce.run",
     "produce.script",
     "produce.speech",
@@ -1069,6 +1082,7 @@ const EXPECTED: [&str; 878] = [
 // self-test proves the action map grounds every served action.
 // @verify=endpoint-registry-mirror
 // @verify=DECKMOTION.8
+// @verify=FAB.P4.2
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -1216,9 +1230,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // tool_authoring.publish gate to the internal tools.publish. Main's later lanes reach 823
     // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
     // #1979 (R09) adds seven internal blog actions; #2188 adds the internal `storyboards.export`
-    // read and #2122 the internal `review.artifacts` read; #2318 adds the six §10.4 named verbs:
-    // 841 internal + 37 external = 878.
-    assert_eq!((internal, external), (841, 37));
+    // read, #2122 the internal `review.artifacts` read; #2089 adds the internal
+    // architecture.types_create and architecture.artifacts_delete; #2318 adds the six §10.4
+    // named verbs; #2331 adds the nine §10.4 production/benefits/capabilities verbs. The merged
+    // head: 851 internal + 38 external = 889.
+    assert_eq!((internal, external), (851, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

@@ -258,7 +258,7 @@ and the totals.
 | `model` | a hand-written Lean definition | plane 1 | `lake build` over the model |
 
 `link_grade` on a certificate (`proof.link_grade`,
-`migrations/0170_proof_link_grade.sql`) is a **separate axis**: `extracted`,
+`migrations/0173_proof_link_grade.sql`) is a **separate axis**: `extracted`,
 `traced` or `assumed` (`model` grades as `assumed`). An `assumed` policy
 changes nothing; a stricter `proof_policy.required_link_grade` refuses weaker
 evidence with `422 gate_evidence_proof_link_grade`. It is distinct from the

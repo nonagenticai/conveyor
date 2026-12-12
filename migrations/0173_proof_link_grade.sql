@@ -1,4 +1,6 @@
--- 0170_proof_link_grade.sql — how a certificate's statement links to what it is about (#2335).
+-- 0173_proof_link_grade.sql — how a certificate's statement links to what it is about (#2335).
+--
+-- Renumbered from 0170 at the 2026-12-12 merge: main took 0170-0172 for #2090/#2092.
 --
 -- A Lean certificate records that a theorem was proven about a model; it has not recorded how
 -- strongly that model is tied to the code the delivery is about. A hand-written model is
