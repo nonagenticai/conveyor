@@ -75,6 +75,9 @@ python3 scripts/ci/check-release-fetch.py --self-test
 python3 scripts/ci/check-release-fetch.py
 bash scripts/ci/tests/release_fetch_retry.sh
 
+# A workflow that runs on a merge to main must queue, never cancel (run 48971497084).
+bash scripts/ci/tests/workflow_cancel_guard.sh
+
 # The skill contract (#2017): the predicate the diff gate uses, and that a skill/agent change
 # cannot pass the gate without `check-skills.py --check`.
 echo "==> skill contract (predicate + gate wiring)"
