@@ -132,6 +132,7 @@
         "verify": "PROOF-ORDER",
         "statement": "∀ (s : Step) (sl : Slice Step), Step.requires s = Result.ok sl → ∀ p : Step, p ∈ sl.val → stepIndex p < stepIndex s\n",
         "prologue": "/-- The delivery order as an index: `Branch` = 0 … `RollbackExercise` = 7.\n    This is the statement, not a model of `Step.requires`. -/\ndef stepIndex : Step → Nat\n  | Step.Branch => 0\n  | Step.PullRequest => 1\n  | Step.Ci => 2\n  | Step.Merge => 3\n  | Step.RollbackPlan => 4\n  | Step.Deploy => 5\n  | Step.LiveVerify => 6\n  | Step.RollbackExercise => 7\n",
+        "theorem": "proof_order",
         "link": {
           "backend": "extracted",
           "name": "Step.requires",

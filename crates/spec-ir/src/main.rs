@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use conveyor_spec_ir::{build, check_committed, write};
+use conveyor_spec_ir::{build, check_committed, check_generated, write, write_generated};
 
 #[derive(Parser)]
 #[command(
@@ -43,6 +43,24 @@ enum Command {
         #[arg(long, default_value = "proof/vocabulary.toml")]
         vocabulary: PathBuf,
     },
+    /// Generate the Lean statements and their manifest, or check the committed files.
+    EmitLean {
+        /// Directory of committed .feature files.
+        #[arg(long, default_value = "proof/features")]
+        features: PathBuf,
+        /// The generated Lean file to write or check.
+        #[arg(long, default_value = "proof/generated/Spec.lean")]
+        out: PathBuf,
+        /// The generated manifest to write or check.
+        #[arg(long, default_value = "proof/generated/manifest.json")]
+        manifest: PathBuf,
+        /// The per-repo vocabulary that types each step and binds each scenario.
+        #[arg(long, default_value = "proof/vocabulary.toml")]
+        vocabulary: PathBuf,
+        /// Rebuild in memory and fail when a committed file differs; write nothing.
+        #[arg(long)]
+        check: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -58,6 +76,13 @@ fn main() -> ExitCode {
             features,
             vocabulary,
         } => report_command(&features, &vocabulary),
+        Command::EmitLean {
+            features,
+            out,
+            manifest,
+            vocabulary,
+            check,
+        } => emit_lean_command(&features, &out, &manifest, &vocabulary, check),
     }
 }
 
@@ -105,6 +130,59 @@ fn build_command(features: &Path, out: &Path, vocabulary: &Path, check: bool) ->
         Err(_) => {
             eprintln!("{} differs from a fresh build", out.display());
             ExitCode::from(1)
+        }
+    }
+}
+
+fn emit_lean_command(
+    features: &Path,
+    out: &Path,
+    manifest: &Path,
+    vocabulary: &Path,
+    check: bool,
+) -> ExitCode {
+    let root = match std::env::current_dir() {
+        Ok(root) => root,
+        Err(error) => {
+            eprintln!("spec-ir: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let ir = match build(features, &root, vocabulary) {
+        Ok(ir) => ir,
+        Err(error) => {
+            eprintln!("spec-ir: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let extracted = Path::new("proof/extracted/ProofCore.lean");
+
+    if check {
+        return match check_generated(&ir, out, manifest, extracted) {
+            Ok(()) => {
+                println!(
+                    "{} and {} are up to date",
+                    out.display(),
+                    manifest.display()
+                );
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("spec-ir: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
+
+    match write_generated(&ir, out, manifest, extracted) {
+        Ok(()) => {
+            println!("wrote {}", out.display());
+            println!("wrote {}", manifest.display());
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("spec-ir: {error}");
+            ExitCode::FAILURE
         }
     }
 }

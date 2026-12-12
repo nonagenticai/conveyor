@@ -82,6 +82,8 @@ struct RawObligation {
     #[serde(default)]
     prologue: Option<String>,
     #[serde(default)]
+    theorem: Option<String>,
+    #[serde(default)]
     link: Option<RawLink>,
 }
 
@@ -216,6 +218,12 @@ pub fn load(path: &Path, known_verifies: &BTreeSet<String>) -> Result<Vocabulary
             verify: verify.to_string(),
             statement: entry.statement.clone(),
             prologue: entry.prologue.clone(),
+            theorem: entry
+                .theorem
+                .as_deref()
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .map(str::to_string),
             link: Link {
                 backend: backend.to_string(),
                 name: name.to_string(),
