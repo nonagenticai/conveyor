@@ -758,7 +758,23 @@ jobs:
           DESIGN_PACK_PREBUILT: "1"
           # #1675: same report-all mode as the data step.
           DESIGN_PACK_REPORT_ALL: "1"
+          # #2378: Playwright creates its browser profile under os.tmpdir(), so pointing TMPDIR at
+          # the job's own RUNNER_TEMP scopes the final teardown's browser match to THIS job.
+          TMPDIR: ${{ runner.temp }}
         run: timeout --signal=TERM --kill-after=60 780 bash scripts/ci/design-pack.sh --surfaces
+      # The job's LAST step (#2378). #2344's worker-group reaper cannot reach Playwright's browser:
+      # `detached: true` puts chromium in its own session (setsid), and a checker killed by the
+      # 300 s deadline never runs `browser.close()`. The survivor holds the runner in "Complete
+      # job" until the cap (measured 2026-12-12: run 48963029646, exactly 35m00s on a head that
+      # carries #2344, then `checks-shard` skipped and `checks` red). The sweep kills only this
+      # job's `check-*.cjs` nodes and this job's browser profiles under RUNNER_TEMP; it exits 0
+      # with no match, so it can never red an otherwise green job.
+      - name: kill a surviving surface checker and its detached browser
+        if: always()
+        timeout-minutes: 2
+        env:
+          DESIGN_PACK_BROWSER_ROOT: ${{ runner.temp }}
+        run: bash scripts/ci/design-pack-teardown.sh
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
   # settings in the legacy `ci.yml` at the time of the public flip: fmt, clippy -D warnings, nextest
