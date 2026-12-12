@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement Of Intent — CI, runners and platform · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-intent" data-provenance-version="1" data-provenance-hash="79b7a29f8907b2835f47f3503075a717424c4c7832ec8ce772b21237e21e7352" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26900-bc6a-7366-aeb6-30fbfd1ed920" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>statement-of-intent</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>79b7a29f8907b2835f47f3503075a717424c4c7832ec8ce772b21237e21e7352</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26900-bc6a-7366-aeb6-30fbfd1ed920</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Statement Of Intent — CI, runners and platform</h1>
+<h2>Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:41:31.575652+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "The plan audits the Rust development process and proposes four ordered improvements: trustworthy feedback and no unnecessary heavy runs, effective caches and predictable resource use, cheaper integration-test build and database setup, and a simpler merge path after the full suite is reliable. It is the PLATFORM project's working plan for CI, runners and platform, not a claim that the improvements are deployed.",
+        "Measures of effectiveness": "`docs/plans/development-process-speed.md` \u00a7Acceptance targets are the acceptance measures: commit hooks warm p95 under 5 s with no full Rust build or Docker startup; documentation-only PR feedback within 2 minutes; heavy-runner queue p95 under 2 minutes; warm full Rust validation initially under 15 minutes; every full run reports phase durations and cache effectiveness, and runner loss has an external termination record. Correctness must be unchanged: intended test coverage, doctests, tenant isolation, privilege checks, migration coverage and deployment gating.",
+        "Ownership": "The plan names split owners: shared CI changes in `gitops-production`, caller rules and developer commands in `conveyor`, and repository process/settings plus the shared deployment workflow for the merge path. Each of the four sections names its owner on the same line as the work."
+      },
+      "created_at": "2026-12-04T05:41:26.892944+00:00",
+      "enacting_actions": [],
+      "id": "01a23f92-5f6f-789a-96d0-8404d3f7a57c",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 PLATFORM",
+      "updated_at": "2026-12-04T05:41:31.575652+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<h2>Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:41:31.575652+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "The plan audits the Rust development process and proposes four ordered improvements: trustworthy feedback and no unnecessary heavy runs, effective caches and predictable resource use, cheaper integration-test build and database setup, and a simpler merge path after the full suite is reliable. It is the PLATFORM project's working plan for CI, runners and platform, not a claim that the improvements are deployed.",
+        "Measures of effectiveness": "`docs/plans/development-process-speed.md` \u00a7Acceptance targets are the acceptance measures: commit hooks warm p95 under 5 s with no full Rust build or Docker startup; documentation-only PR feedback within 2 minutes; heavy-runner queue p95 under 2 minutes; warm full Rust validation initially under 15 minutes; every full run reports phase durations and cache effectiveness, and runner loss has an external termination record. Correctness must be unchanged: intended test coverage, doctests, tenant isolation, privilege checks, migration coverage and deployment gating.",
+        "Ownership": "The plan names split owners: shared CI changes in `gitops-production`, caller rules and developer commands in `conveyor`, and repository process/settings plus the shared deployment workflow for the merge path. Each of the four sections names its owner on the same line as the work."
+      },
+      "created_at": "2026-12-04T05:41:26.892944+00:00",
+      "enacting_actions": [],
+      "id": "01a23f92-5f6f-789a-96d0-8404d3f7a57c",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 PLATFORM",
+      "updated_at": "2026-12-04T05:41:31.575652+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<h2>Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:41:31.575652+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "The plan audits the Rust development process and proposes four ordered improvements: trustworthy feedback and no unnecessary heavy runs, effective caches and predictable resource use, cheaper integration-test build and database setup, and a simpler merge path after the full suite is reliable. It is the PLATFORM project's working plan for CI, runners and platform, not a claim that the improvements are deployed.",
+        "Measures of effectiveness": "`docs/plans/development-process-speed.md` \u00a7Acceptance targets are the acceptance measures: commit hooks warm p95 under 5 s with no full Rust build or Docker startup; documentation-only PR feedback within 2 minutes; heavy-runner queue p95 under 2 minutes; warm full Rust validation initially under 15 minutes; every full run reports phase durations and cache effectiveness, and runner loss has an external termination record. Correctness must be unchanged: intended test coverage, doctests, tenant isolation, privilege checks, migration coverage and deployment gating.",
+        "Ownership": "The plan names split owners: shared CI changes in `gitops-production`, caller rules and developer commands in `conveyor`, and repository process/settings plus the shared deployment workflow for the merge path. Each of the four sections names its owner on the same line as the work."
+      },
+      "created_at": "2026-12-04T05:41:26.892944+00:00",
+      "enacting_actions": [],
+      "id": "01a23f92-5f6f-789a-96d0-8404d3f7a57c",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 PLATFORM",
+      "updated_at": "2026-12-04T05:41:31.575652+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>CI, runners and platform · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

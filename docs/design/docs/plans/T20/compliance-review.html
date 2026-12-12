@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Org charts, the chain of command and RACI: Phase-G compliance review · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--org-charts-the-chain-of-command-and-raci-phase-g-compliance-review">T20 — Org charts, the chain of command and RACI: Phase-G compliance review</h1>
+<blockquote>
+<p>Draft version 1, authored 2026-12-07. <strong>No review verdict exists yet.</strong> This file is the frame of the record that will be conducted at T20's closure: it fixes the subject, the evidence set, the method, the level-determination rule and the roles. The live review row and its single level are recorded by the future session that runs <code>architecture.reviews_record</code>, on the Board's decision, by an actor distinct from the contract's requester and from this author. Nothing in this document claims a level, a waiver, an approval or an approver.</p>
+</blockquote>
+<h2 id="1-subject">1. Subject</h2>
+<p>The subject of the Phase-G compliance review is the <strong>live T20 delivery contract</strong> (register T20-A7, <code>docs/plans/T20/delivery-contract.md</code>): the <code>architecture_contract</code> row with <code>kind=delivery_contract</code>, ADM phase <code>f</code>, requested via <code>architecture.contracts_request</code>, decided by the Architecture Board via <code>architecture.board_decide</code> and approved by a distinct approver via <code>architecture.contracts_approve</code>. The live contract id, the Board decision id and the approval id are <strong>to record</strong> — the markdown asserts none of them.</p>
+<ul>
+<li><strong>Not the subject:</strong> the T20 Statement of Architecture Work (T20-A6). A SoAW has no compliance subject; a review of a SoAW cannot exist (programme-architect rulebook, refusals). The SoAW is reviewed as part of the artefact set in §3, never as the object of the level.</li>
+<li><strong>Live project:</strong> <code>development_projects</code> row <code>01a249bc-6380-7de8-bf09-8367397aa880</code> — T20, <code>active</code>, programme stage <code>capability</code>, ADM phase G.</li>
+<li><strong>Artefact profile:</strong> the full mandatory set per owner decision 2026-11-25 — no minimal contract-plus-Phase-G profile. A phase missing a mandatory artefact is a refusal, not a finding.</li>
+<li><strong>Precondition:</strong> the review cannot start until the delivery contract is live and approved. A draft contract is not a subject; the gate stays closed until the record exists.</li>
+</ul>
+<h2 id="2-evidence-to-assemble">2. Evidence to assemble</h2>
+<p>The evidence set is the <strong>18 register rows</strong> of <code>docs/plans/T20/artifact-register.md</code> (T20-A0–A17) with their live artefact ids, plus the per-clause measurements from the delivery contract §2.3. For each row the delivery session records:</p>
+<ul>
+<li>the live artefact id (a <code>documents.publish</code> output id, an <code>architecture_artifact</code> id, or an <code>architecture_contract</code> id), read back — never inferred from the file existing;</li>
+<li>the published document where the artefact is document-backed, and the entries/links where it is a typed artefact (T20-A5);</li>
+<li>the contract-§2.1 clause and unit §2.2 rows each piece of evidence supports, from <code>docs/plans/T20/evidence.md</code> (T20-A1) and the units' DoD;</li>
+<li>the Board decision and approval ids for T20-A6 and T20-A7;</li>
+<li>the live status of each row: a row that is approved is read from the live record, never marked published because the markdown exists.</li>
+</ul>
+<p>The register's delivery notes apply unchanged: T20-A3 (architecture-analysis) has no separate document unless the live category is read on its own, in which case the delivery session splits it and records the determination; T20-A5 is the live T9 artefact set with its links, and the <code>docs/architecture/t20/</code> manifest stays deferred until <code>scripts/model-artefacts.py --inventory</code> names T20.</p>
+<h2 id="3-evidence-table--skeleton">3. Evidence table — skeleton</h2>
+<p>One row per register artefact. The register's 17 expected outputs are T20-A0–A16; the declared closure output is T20-A17 (register order). Every live field is <strong>to record</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Live id</th>
+<th>Phase / plateau</th>
+<th>Status</th>
+<th>Evidence ref</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20-A0 Project brief</td>
+<td>to record</td>
+<td>Preliminary / definition</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A1 Evidence</td>
+<td>to record</td>
+<td>G / capability</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A2 Inception analysis</td>
+<td>to record</td>
+<td>Preliminary / definition</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A3 Architecture analysis (PSA)</td>
+<td>to record</td>
+<td>A / PSA</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A4 Architecture design (PSA + HLD)</td>
+<td>to record</td>
+<td>A–F / PSA + HLD</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A5 Typed architecture artefacts (T9 rows + links)</td>
+<td>to record</td>
+<td>A–D / PSA + HLD</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A6 Statement of Architecture Work</td>
+<td>to record</td>
+<td>A / PSA</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A7 Delivery contract</td>
+<td>to record</td>
+<td>F / HLD</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A8 Phase-G compliance review (this record)</td>
+<td>to record</td>
+<td>G / capability</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A9 Project WBS</td>
+<td>to record</td>
+<td>Preliminary / definition</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A10 Project baseline</td>
+<td>to record</td>
+<td>Preliminary / definition</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A11 Project registers</td>
+<td>to record</td>
+<td>Preliminary / definition</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A12 Change control</td>
+<td>to record</td>
+<td>Preliminary / definition</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A13 User stories</td>
+<td>to record</td>
+<td>G / capability</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A14 Acceptance criteria</td>
+<td>to record</td>
+<td>G / capability</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A15 Definition of Ready</td>
+<td>to record</td>
+<td>G / capability</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A16 Definition of Done</td>
+<td>to record</td>
+<td>G / capability</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>T20-A17 Closure review (closure output)</td>
+<td>to record</td>
+<td>G / capability</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+</tbody>
+</table>
+<p>A missing owner, reviewer, review date or document is refused at the review; an approved artefact is superseded, never edited in place.</p>
+<h2 id="4-review-method">4. Review method</h2>
+<p>The method is the programme-architect rulebook (<code>.claude/skills/programme-architect/SKILL.md</code>) and T9 §4.3–§4.5; the delivery contract's §4 restates it for T20.</p>
+<ol type="1">
+<li><strong>Subject check.</strong> Read the live contract back with <code>architecture.contracts_get</code>; confirm <code>kind=delivery_contract</code>, the approved body, the Board decision (<code>architecture.board_get</code>) and an approver distinct from the requester. A draft, absent, superseded or SoAW-only subject stops the review.</li>
+<li><strong>Set completeness.</strong> Walk the §3 table against the full mandatory set (owner 2026-11-25). A missing mandatory artefact is a refusal to review, not a low level.</li>
+<li><strong>Measurement.</strong> Check each §2.1 clause and each unit §2.2 commitment of the live contract against its cited evidence — the unit's merged PR, the per-scenario DoD rows, the migration read-backs, the HTTP refusals, the Playwright results, the live reads T20 requires. A clause without reproducible evidence is a finding, and the finding is named in the review.</li>
+<li><strong>Distinct approver.</strong> The review act and its approval are performed by roles other than the contract's requester and this document's author; the reviewer never approves their own review.</li>
+<li><strong>Record.</strong> The verdict is recorded once, live, by <code>architecture.reviews_record</code>, with exactly one level, its findings and its evidence refs. The record is the live <code>architecture_compliance_review</code> row; this markdown is its frame, not its substitute.</li>
+</ol>
+<h2 id="5-level-determination">5. Level determination</h2>
+<p>Exactly one level, from the closed set: <code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code>, <code>non_conformant</code>. A second level on the same review is refused — a re-review is a new row against a live contract, never a revision of the first.</p>
+<ul>
+<li>The level is the one the assembled evidence supports against the live contract's clauses; it is never read from the existence of documents, and never chosen before the evidence is in.</li>
+<li>A clause with a named finding lowers the level, and the finding is recorded with its evidence ref; the review names what prevented a higher level.</li>
+<li>A deviation is handled by exactly one of three dispositions: <strong>reject</strong> (the deviation stands as a finding and the level reflects it), <strong>mitigate</strong> (a finding with an owner and a follow-up), or <strong>accept through <code>architecture_waiver</code></strong>. A waiver names the accepting asset owner, the reason, the additional cost and risk, and the reassessment date; without an owner and a date there is no waiver. No waiver is proposed, accepted or implied by this document.</li>
+<li>The requester never approves the contract and the author never records the level on the owner's behalf: the session prepares the evidence and the recommendation; the Board and a distinct approver decide.</li>
+</ul>
+<h2 id="6-what-this-document-does-not-decide">6. What this document does not decide</h2>
+<ul>
+<li><strong>No verdict.</strong> No level is determined here; every verdict field is to record. The live <code>architecture.reviews_record</code> act, approved by a distinct actor, belongs to a future session.</li>
+<li><strong>No waiver.</strong> None is requested, none is accepted, and no owner or reassessment date is named.</li>
+<li><strong>No approval.</strong> No Board decision, approval, signature or approver identity is claimed; the sign-off block below is roles and status only.</li>
+</ul>
+<h2 id="7-sign-off">7. Sign-off</h2>
+<p>Roles only; every decision is <strong>to record</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Act</th>
+<th>Decision</th>
+<th>Date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>programme-architect (preparer)</td>
+<td>assembles the §3 evidence set and the recommendation; never signs</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>Architecture Board (reviewer)</td>
+<td>reviews the artefact set and the contract's evidence; determines the single level</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>distinct approver (not the requester, not the author)</td>
+<td>performs/approves the live <code>architecture.reviews_record</code> act</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+<tr>
+<td>programme-manager (closure owner)</td>
+<td>receives the recorded verdict for the closure review (T20-A17)</td>
+<td>to record</td>
+<td>to record</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-links">8. Links</h2>
+<ul>
+<li>Register: <code>docs/plans/T20/artifact-register.md</code> (T20-A8; evidence set T20-A0–A17)</li>
+<li>Subject: <code>docs/plans/T20/delivery-contract.md</code> (T20-A7) — live contract, Board decision and approval to record</li>
+<li>Evidence: <code>docs/plans/T20/evidence.md</code> (T20-A1, authored; results to record); the units' DoD in <code>docs/plans/T20/bdd-pack.md</code> (T20-A13–A16, authored; DoD results to record)</li>
+<li>Statement of Architecture Work: <code>docs/plans/T20/statement-of-architecture-work.md</code> (T20-A6, reviewed in the set; not the subject)</li>
+<li>Rulebook: <code>.claude/skills/programme-architect/SKILL.md</code>; T9 <code>docs/plans/T9-architecture-capability.md</code> §4.3–§4.5; #395</li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §4.7, §12 T20, §15.1 D70–D76</li>
+<li>Owner direction: issue #1070 (2026-11-30); full mandatory artefact set (2026-11-25)</li>
+<li>Closure review: <code>docs/plans/T20/closure-review.md</code> (T20-A17, authored; verdict to record)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/compliance-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — S06b (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="b1af5ef3c2888a6dcd5e93ebc7f15ff786887a001739edcea284189f7bf82a33" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b1af5ef3c2888a6dcd5e93ebc7f15ff786887a001739edcea284189f7bf82a33</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — S06b Agent Direct Interface (retrospective, 2026-11-27)</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The outcome is an agent operating the conveyor over <code>/mcp</code> with an attributable decision. Against the plan's §7 properties, the local proof covers the tool key, the machine-auth isolation, the JWT-shape rule, attribution, escalation and the end-to-end task; the importer check and the deployed run are S14's and are recorded as deferred rather than met. The retrospective level is compliant for the record set because the pack supplies the lifecycle and the receipt is green on every check the manifest can run.</p>
+<h2>Evidence</h2>
+<p>The evidence is <code>crates/api/tests/mcp_agent.rs</code> and <code>crates/actions/tests/mcp_meta.rs</code>, the S06B-RECEIPT in <code>docs/evidence/S06b-agent-task.md</code>, the receipt <code>docs/evidence/rework/S06b.json</code> at the pinned snapshot, and the seventeen checks in <code>acceptance/programme/S06b.toml</code>. The Phase-G review records the same set and names the deferred items explicitly.</p>
+<h2>Open items</h2>
+<p>The deployed agent-app task and the agent's importer check are S14's gate. The licences service's availability risk and the token-hash cache's blast radius stay registered as S06b-R2. The S06a retirement receipt depends on this receipt being green, and it is produced after this one on the same snapshot, so the ordering is recorded and not circular.</p>
+<h2>Decision</h2>
+<p>The project is closed. The closure is taken by an approver other than the requester under the standing delegation, the closure review is recorded in the same pack, and the tranche-6 review is the forum that accepts it. No waiver is claimed, and no check in the manifest is weakened to reach this decision.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Agent direct interface — the conveyor&#39;s own MCP surface · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

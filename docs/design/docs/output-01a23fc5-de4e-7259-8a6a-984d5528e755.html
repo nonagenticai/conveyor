@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>S15 — Closure review (record completed, 2026-12-04) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="47aeffab0bb3ed8cd1f808b6834a1617e638e97ef69083960b1966c3d94389a9" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>47aeffab0bb3ed8cd1f808b6834a1617e638e97ef69083960b1966c3d94389a9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — S15 Capability, knowledge and memory</h1>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance gate</th><th>Outcome</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>(a) Domain knowledge hit carries <code>pack</code> and <code>layer</code></td><td>Script checked in; recorded run receipt absent</td><td><code>crates/actions/tests/strata_live_action.rs</code> (ignored without a reachable strata)</td></tr>
+<tr><td>(b) Pinned version does not change the pinned hits</td><td>No dedicated test target; recorded run receipt absent</td><td>the plan's pinned-version property; the live action proof covers only the bound hit</td></tr>
+<tr><td>(c) Unreachable required pack fails <code>knowledge_degraded</code></td><td>Script checked in; recorded run receipt absent</td><td>the runtime degraded case has no dedicated target at this head; the readiness refusal is in <code>capability_readiness.rs</code></td></tr>
+<tr><td>(d) Hot memory, two writers and two transactions</td><td>Met in the delivered head's CI</td><td><code>crates/actions/tests/process_step.rs</code> memory tests; <code>crates/store/src/run.rs:record_run_memory</code></td></tr>
+<tr><td>(e) Cold memory digest by <code>source_ids</code></td><td>Met in the delivered head's CI</td><td><code>apps/server/tests/memory_consolidate.rs</code></td></tr>
+<tr><td>(f) Dedupe: two cards, two documents</td><td>No dedicated test target; recorded run receipt absent</td><td>the plan's dedupe property</td></tr>
+<tr><td>(g) Consolidation replay is idempotent</td><td>Met in the delivered head's CI</td><td><code>apps/server/tests/memory_consolidate.rs</code></td></tr>
+<tr><td>(h) Run binding and <code>allowed_actions</code> refusal</td><td>Met in the delivered head's CI</td><td><code>crates/actions/tests/run_capability.rs</code></td></tr>
+<tr><td>(i) No second vector store</td><td>Script checked in; recorded run receipt absent</td><td>the plan's gate grep</td></tr>
+<tr><td>(j) Readiness blocks before the run</td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/capability_readiness.rs</code></td></tr>
+<tr><td>(k) Caps and prompt validated at write</td><td>Met in the delivered head's CI</td><td><code>crates/actions/tests/capability.rs</code></td></tr>
+<tr><td>(l) The executor config is the only source</td><td>Met in the delivered head's CI</td><td><code>crates/actions/tests/agent_run_resolved.rs</code></td></tr>
+</tbody></table>
+<p>The aggregate is present at the head: the five tables, the four forward-reference columns, the ten
+actions, the two events, the consolidation job and the one <code>strata_rag</code> client. The live register
+carries no open rework package for S15.</p>
+<h2>Evidence</h2>
+<ul>
+<li><code>migrations/0020_capability.sql</code>, <code>migrations/0027_run_capability_fks.sql</code>,
+<code>seed/capability.json</code>, <code>crates/domain/src/{capability,memory}.rs</code>,
+<code>crates/store/src/{capability,memory}.rs</code>, <code>crates/store/src/jobs/memory_consolidate.rs</code>,
+<code>crates/actions/src/capability/*</code> and <code>crates/api/src/knowledge/*</code> — present at the head.</li>
+<li>The checked-in test targets above; the live strata targets are <code>#[ignore]</code>d by default.</li>
+<li>Statement of Architecture Work and Delivery Contract — live, board-approved; Phase-G compliance
+reviews recorded; scope, schedule and cost baselines approved; zero waivers; zero open rework
+packages.</li>
+</ul>
+<h2>Open items</h2>
+<ol>
+<li>The live strata proof for (a) is a checked-in ignored test with no recorded run receipt. The
+plan's (b) pinned-version and (f) dedupe properties have no dedicated test target at this head:
+the live action proof covers the bound hit, not a version move or two identical cards. These are
+recorded as unproved, not as passes. The plan's 2026-11-28 build record cites the merge of
+<code>strata_live_action.rs</code> (#949) as property (a) proved; that is a merge record, not a recorded
+run.</li>
+<li>The runtime <code>knowledge_degraded</code> case for (c) has no dedicated test target at this head; the
+CI-resident proof covers the readiness refusal, not an unreachable pack after start.</li>
+<li>The (i) no-second-vector-store gate line is a grep, not a CI test, and its literal form now
+matches prose in comments and tests. The property holds — no vector extension, column or index
+exists in <code>crates/</code> or <code>migrations/</code> — but the plan's check needs narrowing before it is a
+standing gate.</li>
+</ol>
+<h2>Decision</h2>
+<p>Close the S15 rework project. The CI-resident tests prove the memory, binding, readiness, caps and
+executor-config properties; the architecture contracts and Phase-G review are live; the rework
+register is zero. The live strata receipts and the stale no-vector-store grep are recorded as open
+items, not fabricated as passes.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-04.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Capability, knowledge and memory · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

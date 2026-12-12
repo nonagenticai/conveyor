@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — S06b Agent Direct Interface (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="0ea72a78bb5ed570202f3c956461c6cdd3f89b09d2671044cb2f7632ab314a52" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>0ea72a78bb5ed570202f3c956461c6cdd3f89b09d2671044cb2f7632ab314a52</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — S06b Agent Direct Interface (retrospective, Phase G)</h1>
+<h2>Scenarios</h2>
+<p>The member's executable acceptance is <code>acceptance/programme/S06b.toml</code>: 17 checks over the project row, baseline, charter, closure output, contract, Phase-G review, closure gate, waivers, PI cadence and plan, WSJF, demo credit, lesson, product findings, artefact standard and rework resolution. Its product gate: The gate is one real agent task over <code>/mcp</code>: create a project, read its progress, open and answer an approval, close the project, with <code>decided_by_kind='agent'</code> recorded, no <code>nonagenticai_mcp_server</code> component in the path, and no <code>X-MCP-Binding</code> header. The local proof is <code>crates/api/tests/mcp_agent.rs::one_licence_principal_task_creates_reads_decides_and_closes</code>; the deployed agent-app run is S14's gate and is recorded as deferred.</p>
+<h2>Verify commands</h2>
+<p>Each check is a named snapshot check or a command in the manifest; the verifier runs them against the tranche snapshot and writes one row per check into <code>docs/evidence/rework/S06b.json</code>. The acceptance ids are: S06b-project; S06b-baseline; S06b-charter; S06b-closure-outputs; S06b-contract; S06b-review; S06b-closure-gate; S06b-waivers; S06b-pi-cadence; S06b-pi-plan; S06b-pi-objectives; S06b-wsjf; S06b-demo-credits; S06b-lessons; S06b-product; S06b-artefact-standard; S06b-rework.</p>
+<h2>Results</h2>
+<p>The receipt <code>docs/evidence/rework/S06b.json</code> records each check's result at the snapshot sha; a check that fails keeps the receipt red and the tranche exit refuses the review. The factory's acts and transcript are under <code>docs/evidence/rework/S06b/</code>.</p>
+<h2>Status</h2>
+<p>Green only when every check in the manifest passes at the same snapshot the tranche exit reads; the tranche review consumes that exit, not this document.</p>
+<p>The status is the receipt's verdict at the tranche snapshot; the tranche review records <code>continue</code> only on a green exit.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>no unit is recorded for this project in the registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22894-4df8-74ae-bc35-6c190aaa1f2e.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Agent direct interface — the conveyor&#39;s own MCP surface · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

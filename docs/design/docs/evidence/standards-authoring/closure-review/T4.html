@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure Review — T4 Agent/coach layer · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/closure-review/T4.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-review--t4-agentcoach-layer">Closure Review — T4 Agent/coach layer</h1>
+<h2 id="design-deviations">Design deviations</h2>
+<p>The T4 design named four shapes the delivered build does not carry. The T4 closure review records each with its source; this note carries them so the register, not a silent pass, holds the record (design review GAP-2091-13, refined — ADR 0030).</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Deviation</th>
+<th>Design named</th>
+<th>Delivered</th>
+<th>Source</th>
+<th>Disposition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>migration name</td>
+<td><code>0052_t4_coach.sql</code></td>
+<td><code>0057_coach.sql</code></td>
+<td>T4 closure review (<code>output-01a1f2c9-e132-74b7-8922-596631411063</code>)</td>
+<td>Recorded decision — the migration number follows the shipped migration set, and the file is <code>migrations/0057_coach.sql</code>.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>column</td>
+<td><code>state</code> / <code>closed_at</code></td>
+<td><code>status</code></td>
+<td>T4 closure review (<code>output-01a21a10-c8d5-726c-b33a-66601b709369</code>)</td>
+<td>Recorded decision — the interruption lifecycle is a <code>status</code> text column; <code>closed_at</code> is not used.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>card type</td>
+<td><code>coach_interruption</code></td>
+<td><code>coach</code></td>
+<td>T4 closure review (<code>output-01a1f2c9-e132-74b7-8922-596631411063</code>)</td>
+<td>Resolved by code — the catalogue's card type is <code>coach</code>; one type carries the coach card.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>placement</td>
+<td>the design's table/module placement</td>
+<td><code>0057_coach.sql</code>; <code>crates/store/src/coach.rs</code>, <code>crates/actions/src/coach.rs</code></td>
+<td>T4 closure review (<code>output-01a21a10-c8d5-726c-b33a-66601b709369</code>)</td>
+<td>Recorded decision — the coach tables and their store/action modules ship in the coach migration and coach modules.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-items">Open items</h2>
+<p>None.</p>
+<h2 id="decision">Decision</h2>
+<p>The four T4 design deviations are closed: three by a recorded decision and one by a matching code change. The register carries each with its source, and no item is left as a silent pass. Design review GAP-2091-13; disposition refined — ADR 0030.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-10.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/closure-review/T4.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

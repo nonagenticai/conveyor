@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — T18 The real V2 UI (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="a66afa97fcc5f05beb5bcc72b982893a71b63690e964320b4f724fa2be6af6cf" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>a66afa97fcc5f05beb5bcc72b982893a71b63690e964320b4f724fa2be6af6cf</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — T18 The real V2 UI (retrospective, 2026-11-28)</h1>
+<h2>Personas</h2>
+<p>The slice's Stakeholder Map names: Sponsoring group — tranche-4 authorisation, the red acceptance record and the decision to keep T18 active (engagement: decide); SRO — accountable for the V2 UI capability and the tranche outcome (engagement: accountable); Programme architect (conveyor-e2e) — owns the slice, the route table and the Phase A–D set (engagement: responsible); Architecture Board — approves the Phase A–D set and the delivery contract (engagement: approve); Tenant operator — signs in and drives every destination; the user the coverage instrument measures (engagement: consult). The live row is <code>active</code> at version 1; the instrument each story is proved through is <code>acceptance/programme/T18.toml</code>.</p>
+<h2>Stories</h2>
+<ul>
+<li>As the Sponsoring group, I want measure the application, never the pack, removing the driver: the design mock is credited as the real UI.</li>
+<li>As the SRO, I want every §10.5 destination is a route in the one application, removing the driver: no V2 route exists in apps/web at main@490ad555.</li>
+<li>As the Programme architect (conveyor-e2e), I want the UI never reaches around the action registry, removing the driver: backend families belong to other slices and may be absent.</li>
+<li>As the Architecture Board, I want sequence the delivery units rather than parallelise them, removing the driver: app.rs and screens/mod.rs are single-writer files.</li>
+<li>As the Tenant operator, I want honest gates, each asserted in a spec, removing the driver: signed-out and forbidden deep links are distinct states.</li>
+<li>As the Owning slices T4, T5, T7, T9, T10, T11, T13, T16 and T17, I want drive the T12 organisation loop from the UI, removing the driver: the app produces no acceptance evidence for the programme.</li>
+</ul>
+<h2>Scenarios</h2>
+<p>S1 R1 T18-1 (issue #562) — acceptance: the gate check.
+S2 R2 T18-1 to T18-5 — acceptance: the gate check.
+S3 R3 the owning slices and T18 — acceptance: the gate check.
+S4 R4 each delivery unit — acceptance: the gate check.
+S5 R5 scripts/build-v2-coverage.py — acceptance: the gate check.
+S6 R6 every screen module — acceptance: the gate check.
+S7 R7 the destination screen — acceptance: the gate check.
+S8 R8 T18-1 with T1 and T10 — acceptance: the gate check.
+S9 R9 T18-5 (issue #566) with T12 — acceptance: the gate check.
+S10 R10 the T18 lane — acceptance: the gate check.
+The plan of record is <code>docs/SPEC_V2.md#12</code>; the gate sentence is: a signed-in tenant drives portfolio → programme → project → work package, organisation → release → binding, procedures intake → publish, tools call → ledger, improve → kata → adoption, operations incident → postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports exists only from a real route and a present spec; no production screen renders a fixture</p>
+<h2>Verify</h2>
+<p><code>python3 scripts/verify-project.py --project T18 --snapshot &lt;snap&gt;/data</code> runs the 15 gate checks; <code>docs/evidence/rework/T18.json</code> is the receipt it writes. The pack's facts are checked offline by <code>scripts/rework-content-check.py --project T18</code>; the live record is the snapshot the receipt cites.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#559 — T18: the real V2 UI — the normative spec, the plan and the programme artefacts</li>
+<li>#562 — T18-1: the shell, the route registry and the delivery view</li>
+<li>#563 — T18-2: Organisation, Jobs, Agents, Decisions, Project types, Plan and Validation</li>
+<li>#564 — T18-3: Procedures, Capabilities, Authoring, Execution and Run history</li>
+<li>#565 — T18-4: Tools, Metering, Operations and Improve</li>
+<li>… and 4 more in the issue registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22404-3e65-7131-9106-6b38f616d532.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of T18 — The real V2 UI; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>The real V2 UI · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

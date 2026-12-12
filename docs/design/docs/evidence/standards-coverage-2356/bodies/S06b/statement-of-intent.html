@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Agent direct interface — the conveyor's own MCP surface · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-coverage-2356/bodies/S06b/statement-of-intent.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--agent-direct-interface--the-conveyors-own-mcp-surface">Statement Of Intent — Agent direct interface — the conveyor's own MCP surface</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:33.4455+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06b makes the conveyor&#39;s own `/mcp` surface consumable by the `agent` app: the tool key, machine authentication, principal attribution and an `approvals.request` action, with no `nonagenticai_mcp_server` in the path. One real agent task must create a project, read its progress, answer an approval and close it.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06b-agent-direct-interface.md` \u00a77: every MCP tool carries `_meta.operation` equal to its action name; a licence for tenant A cannot act for tenant B (403/unknown-sender, zero mutations); a JWT-shaped token that fails verification is never retried as a licence; a decision records `decided_by_kind=&#39;agent&#39;` and `via`; `approvals.request` opens a standalone approval with NULL `run_id`; the end-to-end task evidence `docs/evidence/S06b-agent-task.md` contains the run id, project id and one decision and shows no `X-MCP-Binding` header or `mcp.mcp.svc` host. Targets: `mcp_meta`, `approval_dual`, `mcp_agent`, `--check-lock`.&quot;,
+        &quot;Ownership&quot;: &quot;S06b is the owning programme project and supersedes `S06a`; the agent is a licence principal resolved to `app_user(kind=&#39;agent&#39;)`, and the conveyor&#39;s `/mcp` is the one agent interface. The tool set is the scoped `AGENT_TOOLS` allowlist, and the machine floor still refuses eval sign-off, held-out reads and administrative actions.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:28.998249+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-5209-760c-a9a7-04b4af3a465e&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06b&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:33.4455+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:33.4455+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06b makes the conveyor&#39;s own `/mcp` surface consumable by the `agent` app: the tool key, machine authentication, principal attribution and an `approvals.request` action, with no `nonagenticai_mcp_server` in the path. One real agent task must create a project, read its progress, answer an approval and close it.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06b-agent-direct-interface.md` \u00a77: every MCP tool carries `_meta.operation` equal to its action name; a licence for tenant A cannot act for tenant B (403/unknown-sender, zero mutations); a JWT-shaped token that fails verification is never retried as a licence; a decision records `decided_by_kind=&#39;agent&#39;` and `via`; `approvals.request` opens a standalone approval with NULL `run_id`; the end-to-end task evidence `docs/evidence/S06b-agent-task.md` contains the run id, project id and one decision and shows no `X-MCP-Binding` header or `mcp.mcp.svc` host. Targets: `mcp_meta`, `approval_dual`, `mcp_agent`, `--check-lock`.&quot;,
+        &quot;Ownership&quot;: &quot;S06b is the owning programme project and supersedes `S06a`; the agent is a licence principal resolved to `app_user(kind=&#39;agent&#39;)`, and the conveyor&#39;s `/mcp` is the one agent interface. The tool set is the scoped `AGENT_TOOLS` allowlist, and the machine floor still refuses eval sign-off, held-out reads and administrative actions.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:28.998249+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-5209-760c-a9a7-04b4af3a465e&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06b&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:33.4455+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:33.4455+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06b makes the conveyor&#39;s own `/mcp` surface consumable by the `agent` app: the tool key, machine authentication, principal attribution and an `approvals.request` action, with no `nonagenticai_mcp_server` in the path. One real agent task must create a project, read its progress, answer an approval and close it.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06b-agent-direct-interface.md` \u00a77: every MCP tool carries `_meta.operation` equal to its action name; a licence for tenant A cannot act for tenant B (403/unknown-sender, zero mutations); a JWT-shaped token that fails verification is never retried as a licence; a decision records `decided_by_kind=&#39;agent&#39;` and `via`; `approvals.request` opens a standalone approval with NULL `run_id`; the end-to-end task evidence `docs/evidence/S06b-agent-task.md` contains the run id, project id and one decision and shows no `X-MCP-Binding` header or `mcp.mcp.svc` host. Targets: `mcp_meta`, `approval_dual`, `mcp_agent`, `--check-lock`.&quot;,
+        &quot;Ownership&quot;: &quot;S06b is the owning programme project and supersedes `S06a`; the agent is a licence principal resolved to `app_user(kind=&#39;agent&#39;)`, and the conveyor&#39;s `/mcp` is the one agent interface. The tool set is the scoped `AGENT_TOOLS` allowlist, and the machine floor still refuses eval sign-off, held-out reads and administrative actions.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:28.998249+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-5209-760c-a9a7-04b4af3a465e&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2a-7ea9-b809-929452f221fd&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06b&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:33.4455+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-coverage-2356/bodies/S06b/statement-of-intent.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

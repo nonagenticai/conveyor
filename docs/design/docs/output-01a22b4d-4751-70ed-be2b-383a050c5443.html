@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>GEMBA-WALK — User stories · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="86bf09cb9801e64f0ad1b2c69687cc66a3304f38309bde7ed82cd62d33d07923" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>86bf09cb9801e64f0ad1b2c69687cc66a3304f38309bde7ed82cd62d33d07923</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>GEMBA-WALK — User stories</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The owner / sponsoring group</strong> decides primacy and needs evidence, not a mock.</li>
+<li><strong>The product owner seat</strong> runs the board and the delivery tasks and needs every card, run and approval reachable in one place.</li>
+<li><strong>The programme office seat</strong> runs the tranche, benefits, ADM and registers and needs the programme's records legible and writable.</li>
+<li><strong>The tenant owner seat</strong> governs approvals, members and settings and needs destructive actions to refuse without approval.</li>
+<li><strong>The reviewer seat</strong> reads evidence and decisions and needs no write affordance.</li>
+<li><strong>The Architecture Board</strong> reviews the set and records one compliance level.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the owner, I want a second client that reads and writes through the same contract, so that I can decide primacy on measured parity rather than on a mock.</li>
+<li>As a product owner, I want the board, cards, runs and approvals in the walk, so that my delivery tasks do not need a second tool.</li>
+<li>As the programme office, I want the programme, tranche, benefits and ADM records reachable, so that governance work stays in one record.</li>
+<li>As a tenant owner, I want destructive actions to show the server's refusal, so that a missing approval cannot silently mutate state.</li>
+<li>As a reviewer, I want read-only evidence and decisions, so that I can review without write affordances.</li>
+<li>As the Architecture Board, I want a compliance review against the live delivery contract, so that the closure records one level.</li>
+</ul>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">Feature: the walk completes operator tasks through the existing contract
+
+  Scenario: a portfolio read
+    Given a signed-in member on the game host
+    When the member opens the Portfolio room
+    Then the programmes render from the read route, and no fixture is fetched
+
+  Scenario: a board write
+    Given a product owner with the board write grant
+    When the member moves a card
+    Then the invocation carries If-Match and Idempotency-Key, and the read-back precedes the toast
+
+  Scenario: a destructive refusal
+    Given a tenant owner without the required approval
+    When the member archives a card
+    Then the server's refusal is shown verbatim, and no optimistic mutation is applied
+
+  Scenario: a real sign-in
+    Given the conveyor-e2e principal
+    When the member signs in through conveyor-game on the game host
+    Then /api/me answers 200 and the Portfolio read renders
+</code></pre>
+<h2>Verify</h2>
+<ul>
+<li>The portfolio read: <code>cd apps/walk &amp;&amp; npx playwright test e2e/portfolio/portfolio.spec.ts</code></li>
+<li>The board write: <code>cd apps/walk &amp;&amp; npx playwright test e2e/v1/board.spec.ts</code></li>
+<li>The destructive refusal: the board and card specs' refusal cases, run by <code>npx playwright test</code></li>
+<li>The real sign-in: <code>BASE_URL=https://game.nonagentic.ai E2E_USER=conveyor-e2e E2E_PASS=&lt;secret&gt; npm run test:deployed</code></li>
+<li>The whole acceptance: <code>python3 scripts/build-walk-coverage.py --check --require-verified --gate=P6 --report apps/walk/test-results/walk-report.json</code></li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#792 — GEMBA-WALK inception — register the programme project and publish the MSP/TOGAF/SAFe set</li>
+<li>#806 — architecture: the Gemba Walk's bevy_ecs world layer — ADR 0022, the ECS design and its publication</li>
+<li>#813 — G0 — Gemba Walk foundation: census/instrument, renderer spike, bevy_ecs world, Portfolio end-to-end</li>
+<li>#814 — S1 — Gemba Walk: Portfolio &amp; plan + Organisation read/write parity</li>
+<li>#815 — S2 — Gemba Walk: Procedures &amp; authoring + Govern &amp; design read/write parity</li>
+<li>… and 52 more in the issue registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22b4d-4751-70ed-be2b-383a050c5443.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of GEMBA-WALK — The Gemba Walk — a separate game-style client; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>The Gemba Walk — a separate game-style client · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5T — content tool estate: tool-estate spec · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5T/tool-estate-spec.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5t--content-tool-estate-tool-estate-spec">M5T — content tool estate: tool-estate spec</h1>
+<p>Status: design. Every count, route and file path below was measured on the M5T lane base (2026-12-06). Where a count can move as slices land, the registry test — not this table — is the final authority. This document contains no private hostname, repository slug or credential; it names service keys, environment variables and the public <code>https://api.nonagentic.ai/&lt;service&gt;</code> routes only.</p>
+<h2 id="1-authority-and-usage">1. Authority and usage</h2>
+<p><strong>D2 stands.</strong> Every content job is a conveyor project or work package. The tools are registered <strong>actions</strong>; the sixteen blueprints are <strong>data</strong> (an ordered phase list whose phases name registered actions); procedures, knowledge, project types and deliverable templates are <strong>database rows</strong>. A stage definition, blueprint binding or flow that lives in application code is a defect. No orchestrator service, scheduler or Studio surface is a target.</p>
+<p><strong>D10 (owner direction, 2026-12-06) governs this increment.</strong> The tool code is implemented and migrated into the conveyor workspace now, as a full SAFe delivery project with the same artefact set the other programme projects use.</p>
+<ul>
+<li>D10 supersedes D6's "no implementation before the design gate" <strong>for M5T only</strong>. D6's design-first discipline still applies to M5T itself: this spec, its typed artefact and the fresh-agent validation precede the build slices, and the owner's implementation decision opens P5–P9.</li>
+<li>D6 and D8 still gate <strong>M5A, M5B and M5C</strong>: they remain dossier candidates, register only when their first unit opens, and start no build unit before the M2 live contract and the owner's implementation decision.</li>
+<li>D7's "video/render out of v1" is amended <strong>for M5T in part</strong>: <code>video_gen</code> is registrable and <code>media.generate_video</code> is delivered as a named submit/poll transport, because a real tenant supplies its own external video endpoint. <code>produce.render</code> remains a gated capability and its live leg is never claimed. The amendment is recorded as an M5T ADR against D7, not as a silent widening.</li>
+</ul>
+<p><strong>2026-12-07 owner decision.</strong> S9 reuses the existing <code>webscraper.scrape_bulk</code> and <code>media_discovery.search</code> for the asset phases rather than declaring <code>produce.source_ingest</code> and <code>produce.asset_search</code>; <code>produce.qc</code> and <code>produce.deliver</code> are built in S9; <code>produce.render</code> is deferred to the M5V video-editing-studio project (#1749, decision D11). CR-M5T-004 records the change.</p>
+<p><strong>Capability-level migration, not a line port.</strong> The legacy production layer implements the same stage primitives per blueprint: <code>narrate</code> ×9, <code>compile</code> ×8, <code>slides</code> ×7, <code>script</code> ×7, <code>record</code> ×7, <code>scan</code> ×3, <code>critique</code> ×2, <code>stitch</code> ×2, <code>thumbnail</code> ×1 — <strong>46 stage files are 9 distinct operations</strong>. M5T delivers one action per primitive and keeps the blueprint's real content where it belongs: in its ordering and parameters. Porting 46 files as 46 modules would reproduce the sprawl inside one repository and is out of scope.</p>
+<p>Usage rule: a caller reaches a tool through the action registry (<code>/api/actions</code>), a blueprint run is a project/work package, and a long-running media job is an executor job behind an internal action. Nothing in that chain is hardcoded per blueprint.</p>
+<p>Design constraints carried by every slice:</p>
+<ol type="1">
+<li>One action = one destination. <code>produce.asset</code> splits; it is never one action with two services.</li>
+<li>Secrets are write-only: never returned, logged, outboxed or placed in an event payload.</li>
+<li>Outbound HTTP lives only in an allowlisted transport; every other action file stays <code>reqwest::</code>-free and <code>scripts/check-egress.py</code> is the gate.</li>
+<li>ADR 0007 holds: model servers stay remote HTTP hosts; the conveyor owns the client and compose code, not the model runtime.</li>
+</ol>
+<h2 id="2-service-vocabulary-and-resolution">2. Service vocabulary and resolution</h2>
+<p>Service keys align with the toolkit <code>service</code> field and with the <code>CONVEYOR_EXTERNAL_&lt;SERVICE&gt;_URL</code> lookup (the key is uppercased; underscores, never hyphens).</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it is</th>
+<th>Registrable v1</th>
+<th>Platform hint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inference</code></td>
+<td>OpenAI-compatible chat/completions</td>
+<td>yes</td>
+<td>deployment default; a tenant may register any compatible <code>/v1</code> base, <code>/vllm/v1</code> being a compatible example</td>
+</tr>
+<tr>
+<td><code>tts</code></td>
+<td>speech synthesis</td>
+<td>yes</td>
+<td><code>https://api.nonagentic.ai/tts/</code></td>
+</tr>
+<tr>
+<td><code>asr</code></td>
+<td>transcription</td>
+<td>yes</td>
+<td><code>https://api.nonagentic.ai/asr/</code></td>
+</tr>
+<tr>
+<td><code>image_gen</code></td>
+<td>image generation</td>
+<td>yes</td>
+<td><code>https://api.nonagentic.ai/image-gen/</code></td>
+</tr>
+<tr>
+<td><code>video_gen</code></td>
+<td>video generation</td>
+<td>yes</td>
+<td>none — the tenant registers an external provider endpoint; the closed settings carry its dialect (Kling, Runway, Veo, Sora, Seedance) and model (CR-M5T-009)</td>
+</tr>
+<tr>
+<td><code>vlm</code></td>
+<td>vision/language model</td>
+<td>yes</td>
+<td>none verified — the gateway catch-all 401 and <code>/vlm/health</code> 404 were measured; the tenant row is the only destination (CR-M5T-009)</td>
+</tr>
+<tr>
+<td><code>ocr</code></td>
+<td>OCR</td>
+<td>yes</td>
+<td>none verified — <code>/ocr/health</code> 404 was measured; the tenant row is the only destination (CR-M5T-009)</td>
+</tr>
+<tr>
+<td><code>laya</code></td>
+<td>agent/workflow service</td>
+<td>yes</td>
+<td><code>https://api.nonagentic.ai/laya/</code></td>
+</tr>
+<tr>
+<td><code>webscraper</code></td>
+<td>URL capture, crawl, screenshots</td>
+<td>no (deployment-only)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>media_discovery</code></td>
+<td>stock/asset search</td>
+<td>no</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>lean4</code></td>
+<td>proof checker</td>
+<td>no</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>scientific</code></td>
+<td>scientific HTTP client</td>
+<td>no</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>coding</code></td>
+<td>coding jobs</td>
+<td>no</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>strata_rag</code></td>
+<td>retrieval</td>
+<td>no</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ops</code></td>
+<td>internal operator surface</td>
+<td>not a destination</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>The legacy alias <code>llm</code> normalises to <code>inference</code> at every boundary (store, action input, web). The registrable set is <strong>eight</strong> services: <code>inference</code>, <code>tts</code>, <code>asr</code>, <code>image_gen</code>, <code>video_gen</code>, <code>vlm</code>, <code>ocr</code>, <code>laya</code> (CR-M5T-009 adds <code>vlm</code> and <code>ocr</code>).</p>
+<p><strong>Destination resolution</strong>, highest precedence first:</p>
+<ol type="1">
+<li>the tenant's row in <code>tenant_service_endpoint</code>;</li>
+<li><code>CONVEYOR_EXTERNAL_&lt;SERVICE&gt;_URL</code> in the deployment environment;</li>
+<li><strong><code>unconfigured</code></strong> — a visible, typed refusal. There is never a guessable default host.</li>
+</ol>
+<p><code>source</code> reports which leg won: <code>tenant</code>, <code>env</code>, <code>platform</code> (a verified platform hint applied as default) or <code>unconfigured</code>. Only verified hints are advertised: <code>image_gen</code>, <code>tts</code>, <code>asr</code> and <code>laya</code> today; <code>video_gen</code> advertises none.</p>
+<p><strong>Credential resolution</strong>, highest precedence first:</p>
+<ol type="1">
+<li>the run's <code>credential_alias</code> (the existing run-scoped secret mechanism);</li>
+<li>the tenant's sealed <code>&lt;service&gt;.token</code>;</li>
+<li>the action's declared <code>auth</code> secret (e.g. the licence-token envelope);</li>
+<li>none, when the action declares the credential optional.</li>
+</ol>
+<p>The licence JSON envelope <code>{token, expires_at, source}</code> keeps working: the engine unwraps it and forwards only the token as the bearer. Secrets are write-only end to end — the API returns <code>credential_present: true|false</code> and never the value; the outbox event carries the service and the source, never the credential. The destination URL is ordinary configuration and may be shown.</p>
+<h2 id="3-tool-catalogue">3. Tool catalogue</h2>
+<p>One row per action. "Kind" is the declared action kind; "effect" is the intended effect class (declared exactly at implementation). Timeouts are the measured declarations where one exists; new actions inherit the bound of the leg they call.</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Kind</th>
+<th>Effect</th>
+<th>Service / path</th>
+<th>Timeout</th>
+<th>Blueprint phases</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>produce.script</code></td>
+<td>internal transport</td>
+<td>spend</td>
+<td><code>inference</code> <code>/api/chat/completions</code></td>
+<td>120 s (own transport; inference actions declare 60 s)</td>
+<td>script (7)</td>
+<td>exists — credential fix</td>
+</tr>
+<tr>
+<td><code>produce.speech</code></td>
+<td>external</td>
+<td>spend</td>
+<td><code>tts</code> <code>/api/tts/synthesize</code></td>
+<td>1,200 s</td>
+<td>narration (9)</td>
+<td>exists</td>
+</tr>
+<tr>
+<td><code>media.transcribe</code></td>
+<td>external</td>
+<td>spend</td>
+<td><code>asr</code> <code>/v1/audio/transcriptions</code> (direct)</td>
+<td>600 s</td>
+<td>captions</td>
+<td>exists</td>
+</tr>
+<tr>
+<td><code>media.generate_image</code></td>
+<td>external</td>
+<td>spend</td>
+<td><code>image_gen</code> <code>/v1/images/generations</code></td>
+<td>1,200 s</td>
+<td>assets, stills</td>
+<td>exists</td>
+</tr>
+<tr>
+<td><code>produce.brief</code></td>
+<td>internal transport</td>
+<td>spend</td>
+<td><code>inference</code>, one leg</td>
+<td>inference bound</td>
+<td>brief (<code>action_reel</code>, <code>demo_video</code>, <code>generic</code>, <code>promo</code>)</td>
+<td>exists (S8)</td>
+</tr>
+<tr>
+<td><code>produce.storyboard</code></td>
+<td>internal transport</td>
+<td>spend</td>
+<td><code>inference</code>, one leg</td>
+<td>inference bound</td>
+<td>storyboard (<code>generic</code>)</td>
+<td>exists (S8)</td>
+</tr>
+<tr>
+<td><code>produce.still</code></td>
+<td>internal</td>
+<td>write</td>
+<td>enqueues <code>media.render_html</code></td>
+<td>enqueue</td>
+<td>stills, slides, thumbnails</td>
+<td>exists (S8)</td>
+</tr>
+<tr>
+<td><code>webscraper.scrape_bulk</code> (was <code>produce.source_ingest</code>)</td>
+<td>external</td>
+<td>read</td>
+<td><code>webscraper</code></td>
+<td>300 s</td>
+<td>source ingest, scan/crawl (<code>generic</code>)</td>
+<td>reuse — owner decision 2026-12-07</td>
+</tr>
+<tr>
+<td><code>media_discovery.search</code> (was <code>produce.asset_search</code>)</td>
+<td>external</td>
+<td>read</td>
+<td><code>media_discovery</code></td>
+<td>60 s</td>
+<td>assets, asset search (<code>action_reel</code>, <code>promo</code>, <code>generic</code>)</td>
+<td>reuse — owner decision 2026-12-07</td>
+</tr>
+<tr>
+<td><code>produce.qc</code></td>
+<td>pure internal</td>
+<td>read</td>
+<td>media evidence (probe/analysis rows)</td>
+<td>30 s</td>
+<td>QC, <code>audit_video</code></td>
+<td>new (S9)</td>
+</tr>
+<tr>
+<td><code>produce.render</code></td>
+<td>internal</td>
+<td>write</td>
+<td>enqueues <code>media.compile_video</code> / <code>media.produce_video</code></td>
+<td>enqueue</td>
+<td>render, generated video</td>
+<td>deferred to M5V (#1749, D11)</td>
+</tr>
+<tr>
+<td><code>produce.deliver</code></td>
+<td>pure internal</td>
+<td>write</td>
+<td>documents + manifest; <code>youtube.*</code> stays separate</td>
+<td>30 s</td>
+<td>deliver (<code>web_design</code>, <code>web_design_v2</code>)</td>
+<td>new (S9)</td>
+</tr>
+<tr>
+<td><code>produce.redesign</code></td>
+<td>internal transport</td>
+<td>spend</td>
+<td><code>inference</code>, one leg; mockups separate</td>
+<td>inference bound</td>
+<td>redesign (<code>web_design</code>, <code>web_design_v2</code>)</td>
+<td>exists (S11)</td>
+</tr>
+<tr>
+<td><code>media.generate_video</code></td>
+<td>internal named transport</td>
+<td>spend</td>
+<td><code>video_gen</code> submit → poll → result</td>
+<td>submit + bounded poll</td>
+<td>generated video</td>
+<td>exists (S10); live leg blocked</td>
+</tr>
+<tr>
+<td><code>analyse.inspect</code></td>
+<td>external</td>
+<td>read</td>
+<td><code>webscraper</code> (+ a <code>media.run_gherkin</code> phase)</td>
+<td>service bound</td>
+<td>inspect, capture (<code>app_review</code>)</td>
+<td>exists (S11)</td>
+</tr>
+<tr>
+<td><code>analyse.assess</code></td>
+<td>pure internal</td>
+<td>read</td>
+<td><code>crates/analysis</code> rubrics</td>
+<td>—</td>
+<td>analyse, report (website family)</td>
+<td>exists (S11)</td>
+</tr>
+<tr>
+<td><code>analyse.extract_frames</code></td>
+<td>internal</td>
+<td>write</td>
+<td>enqueues <code>media.thumbnail</code> (ffmpeg)</td>
+<td>enqueue</td>
+<td>extract frames (<code>audit_video</code>)</td>
+<td>exists (S11)</td>
+</tr>
+</tbody>
+</table>
+<p>Reuse rules:</p>
+<ul>
+<li>Existing <code>media.*</code> (twelve executor kinds plus <code>media.transcribe</code> and <code>media.generate_image</code>), <code>analyse.*</code> (six, including <code>analyse.site</code>/<code>analyse.video</code>), <code>decks.render</code>, the eight <code>youtube.*</code> actions and <code>webscraper.*</code> are reused, not re-declared.</li>
+<li><code>produce.asset</code> is retired as a name: ingest phases bind to the existing <code>webscraper.scrape_bulk</code>, search phases to the existing <code>media_discovery.search</code>; no new action is declared for either (owner decision 2026-12-07).</li>
+<li><code>produce.publish_youtube</code> maps to <code>youtube.*</code>; it is not a new action.</li>
+<li>The model-backed compose actions (<code>brief</code>, <code>storyboard</code>, <code>redesign</code>) share <strong>one</strong> internal transport; <code>produce.script</code> is its first caller. The video transport is the <strong>one</strong> new named transport, because the engine's External handler is a single POST with no poll.</li>
+<li>Every action slice carries the full mirror set in the same commit: declaration + <code>inventory::submit!</code>, OpenAPI, MCP, manifest, <code>served-spec.lock.json</code>, <code>docs/design/data/actions.json</code>, registry count/name tests, HTTP/MCP parity, the egress allowlist when applicable, and the toolkit/provenance seed where the action is a published tool.</li>
+</ul>
+<h2 id="4-native-implementation-map">4. Native implementation map</h2>
+<p><strong>Layout A — no new crate.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>External declarations (tts/asr)</td>
+<td><code>crates/actions/src/integrations/audio.rs</code></td>
+</tr>
+<tr>
+<td>External declaration (image)</td>
+<td><code>crates/actions/src/integrations/imagegen.rs</code></td>
+</tr>
+<tr>
+<td>External declaration (inference)</td>
+<td><code>crates/actions/src/integrations/inference.rs</code></td>
+</tr>
+<tr>
+<td>Video submit/poll transport</td>
+<td><code>crates/actions/src/integrations/video.rs</code> (new)</td>
+</tr>
+<tr>
+<td>Content family actions</td>
+<td><code>crates/actions/src/produce/</code> (family modules over the existing <code>produce.rs</code> pattern)</td>
+</tr>
+<tr>
+<td>Analysis actions</td>
+<td>the existing analysis family modules</td>
+</tr>
+<tr>
+<td>Pure compose logic</td>
+<td><code>crates/produce</code> as pure modules (the <code>script.rs</code> pattern): prompt assembly, answer parsing, shot/brief/storyboard shaping — no IO, no network</td>
+</tr>
+<tr>
+<td>Executor</td>
+<td><code>apps/media</code> unchanged: new producer actions enqueue existing executor kinds</td>
+</tr>
+</tbody>
+</table>
+<p>Dependencies: existing <code>reqwest</code>/<code>serde</code> only. No vendor SDK, no Python service, no external repository, no second scheduler. Model servers are remote HTTP hosts (ADR 0007); the conveyor owns the client, the credential handling and the compose logic.</p>
+<p>The egress rule: <code>crates/api/tests/externals_declared.rs</code> and <code>scripts/check-egress.py</code> gate the allowlist. <code>video.rs</code> is the one new file that owns HTTP (submit, poll, result fetch, bounded timeout); it joins the allowlist with an explicit exemption and a check-egress proof in the same commit. Every other new file is a declaration and must stay <code>reqwest::</code>-free.</p>
+<h2 id="5-per-tenant-service-endpoint-registry">5. Per-tenant service endpoint registry</h2>
+<p><strong>Schema.</strong> Migrations <strong>0157 (expand)</strong> and <strong>0158 (contract)</strong> follow the merged head 0155.</p>
+<pre><code>tenant_service_endpoint(
+  tenant_id       uuid        not null references tenant(id),
+  service         text        not null,
+  destination_url text        not null,
+  updated_by      uuid        null,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now(),
+  primary key (tenant_id, service)
+)</code></pre>
+<ul>
+<li>CHECK <code>service</code> in the vocabulary of §2 (normalised: <code>llm</code> never stored).</li>
+<li>CHECK <code>destination_url</code> is an <code>https://</code> URL. Internal placement is expressed by the deployment environment, never by a tenant row.</li>
+<li>RLS enabled <strong>and forced</strong>, policy <code>tenant_isolation</code> on <code>app.current_tenant</code>, matching the estate's other tenant tables.</li>
+<li>0157 creates the table, <strong>copies</strong> the existing inference-endpoint rows (service <code>inference</code>), and creates a compatibility view over the retired single-purpose table so a rolling deploy (two replicas plus the migrate init container) never reads an empty destination.</li>
+<li>0158 drops the compatibility view and the retired table. <strong>No dual-write</strong> and no second secret store at any point; the <code>set</code> action is the only writer.</li>
+</ul>
+<p><strong>Store</strong> — <code>crates/store/src/tenant_service_endpoint.rs</code>: <code>destination(tenant, service)</code>, <code>list(tenant)</code>, <code>set_destination(...)</code>, <code>delete_destination(...)</code>. <code>None</code> from the store means "fall through to the environment, then <code>unconfigured</code>"; the store never invents a host.</p>
+<p><strong>Actions</strong> — <code>service_endpoint.get | set | list | delete</code> in <code>crates/actions/src/service_endpoint/</code>, scopes <code>tenants:read</code> (get, list) and <code>tenants:write</code> (set, delete):</p>
+<ul>
+<li><code>set</code> validates the key against the registrable set and the URL against the CHECK, seals a supplied credential as <code>&lt;service&gt;.token</code> through the existing secrets path (licence envelope preserved), appends an outbox event <strong>without</strong> the credential, and returns <code>{service, source, credential_present}</code>.</li>
+<li><code>get</code> returns <code>service</code>, <code>source</code>, <code>resolved_url</code> (tenant/env only), <code>credential_present</code> and <code>platform_default_url</code> only where a hint is verified.</li>
+<li><code>list</code> returns one row per registrable service with the <code>get</code> fields.</li>
+<li><code>delete</code> removes the row (reset to env/platform) and removes the sealed <code>&lt;service&gt;.token</code> through the existing deletion path; it returns the new source.</li>
+</ul>
+<p><strong>Engine.</strong> Generalise <code>invoke::tenant_service_url</code> from inference-only to the whole vocabulary, apply the credential order of §2, and <strong>fix <code>produce.script</code></strong>, which today sends no credential: it must resolve <code>inference.token</code> (or the run alias) like every other inference caller. A mock-transport test proves precedence: tenant row beats env, env beats unconfigured, alias beats tenant token, tenant token beats action secret.</p>
+<p><strong>Web.</strong> <code>/settings/services</code> replaces the inference-only settings page: one row per registrable service, an editable URL, a <strong>write-only</strong> credential input with a <code>credential_present</code> badge, a reset-to-default control, and the server-supplied platform hint. Its e2e follows the existing inference-usage pattern. No credential is ever rendered back.</p>
+<p><strong>Tests.</strong> Store unit tests plus an RLS test; migration ledger and lock check; action validation (reject non-registrable keys, non-https URLs, unknown fields); engine precedence (mock transport); web e2e; the <code>unresolved</code>/blueprint manifest stays green throughout.</p>
+<h2 id="6-blueprint-reconciliation">6. Blueprint reconciliation</h2>
+<p>The sixteen blueprints already run as data; the manifest type is in <code>crates/produce</code>. The transitional ledger <code>crates/produce/blueprints/unresolved.json</code> names twenty phases with no registered action. Each row is resolved as follows (twelve blueprints carry all twenty rows; the remaining four already resolve and are kept green by the manifest test):</p>
+<table>
+<thead>
+<tr>
+<th>Blueprint</th>
+<th>Phase</th>
+<th>Unresolved action</th>
+<th>Resolved to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>action_reel</code></td>
+<td>brief</td>
+<td><code>produce.brief</code></td>
+<td><code>produce.brief</code></td>
+</tr>
+<tr>
+<td><code>action_reel</code></td>
+<td><code>assets</code></td>
+<td><code>produce.asset</code></td>
+<td>split into <code>source_ingest</code> (<code>webscraper.scrape_bulk</code>) then <code>asset_search</code> (<code>media_discovery.search</code>)</td>
+</tr>
+<tr>
+<td><code>app_review</code></td>
+<td>inspect</td>
+<td><code>analyse.inspect</code></td>
+<td><code>analyse.inspect</code></td>
+</tr>
+<tr>
+<td><code>app_review</code></td>
+<td>analyse</td>
+<td><code>analyse.assess</code></td>
+<td><code>analyse.assess</code></td>
+</tr>
+<tr>
+<td><code>audit_video</code></td>
+<td>extract_frames</td>
+<td><code>analyse.extract_frames</code></td>
+<td><code>analyse.extract_frames</code></td>
+</tr>
+<tr>
+<td><code>cro_audit</code></td>
+<td>analyse</td>
+<td><code>analyse.assess</code></td>
+<td><code>analyse.assess</code></td>
+</tr>
+<tr>
+<td><code>demo_video</code></td>
+<td>brief</td>
+<td><code>produce.brief</code></td>
+<td><code>produce.brief</code></td>
+</tr>
+<tr>
+<td><code>generic</code></td>
+<td>brief</td>
+<td><code>produce.brief</code></td>
+<td><code>produce.brief</code></td>
+</tr>
+<tr>
+<td><code>generic</code></td>
+<td>source_ingest</td>
+<td><code>produce.asset</code></td>
+<td><code>webscraper.scrape_bulk</code></td>
+</tr>
+<tr>
+<td><code>generic</code></td>
+<td>storyboard</td>
+<td><code>produce.storyboard</code></td>
+<td><code>produce.storyboard</code></td>
+</tr>
+<tr>
+<td><code>generic</code></td>
+<td>asset_search</td>
+<td><code>produce.asset</code></td>
+<td><code>media_discovery.search</code></td>
+</tr>
+<tr>
+<td><code>growth_bundle</code></td>
+<td>analyse</td>
+<td><code>analyse.assess</code></td>
+<td><code>analyse.assess</code></td>
+</tr>
+<tr>
+<td><code>promo</code></td>
+<td>brief</td>
+<td><code>produce.brief</code></td>
+<td><code>produce.brief</code></td>
+</tr>
+<tr>
+<td><code>promo</code></td>
+<td><code>assets</code></td>
+<td><code>produce.asset</code></td>
+<td>split into <code>source_ingest</code> (<code>webscraper.scrape_bulk</code>) then <code>asset_search</code> (<code>media_discovery.search</code>)</td>
+</tr>
+<tr>
+<td><code>seo_audit</code></td>
+<td>analyse</td>
+<td><code>analyse.assess</code></td>
+<td><code>analyse.assess</code></td>
+</tr>
+<tr>
+<td><code>web_design</code></td>
+<td>redesign</td>
+<td><code>produce.redesign</code></td>
+<td><code>produce.redesign</code></td>
+</tr>
+<tr>
+<td><code>web_design</code></td>
+<td>deliver</td>
+<td><code>produce.deliver</code></td>
+<td><code>produce.deliver</code> (S9)</td>
+</tr>
+<tr>
+<td><code>web_design_v2</code></td>
+<td>redesign</td>
+<td><code>produce.redesign</code></td>
+<td><code>produce.redesign</code></td>
+</tr>
+<tr>
+<td><code>web_design_v2</code></td>
+<td>deliver</td>
+<td><code>produce.deliver</code></td>
+<td><code>produce.deliver</code> (S9)</td>
+</tr>
+<tr>
+<td><code>website_review</code></td>
+<td>analyse</td>
+<td><code>analyse.assess</code></td>
+<td><code>analyse.assess</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>produce.render</code> is bound by no blueprint phase in v1: the render phases name the existing <code>media.compile_video</code> / <code>media.produce_video</code> kinds, and the render primitive is deferred to M5V (#1749, D11).</p>
+<p>Rules:</p>
+<ul>
+<li>The website family (<code>website_review</code>, <code>web_design</code>, <code>web_design_v2</code>, <code>cro_audit</code>, <code>seo_audit</code>, <code>app_review</code>) resolves to <code>analyse.site</code>/<code>analyse.inspect</code>/<code>analyse.assess</code> plus <code>produce.redesign</code>/<code>produce.deliver</code>; it produces documents only, never a live site change.</li>
+<li>Render and generated-video phases resolve through <code>produce.render</code> and the <code>media.*</code> video kinds; <code>produce.publish_youtube</code> resolves to <code>youtube.*</code>.</li>
+<li>At P8 <code>unresolved.json</code> is <strong>empty</strong>. If a row genuinely cannot be delivered in v1 it moves to an explicit out-of-v1 list with a reason and an owner decision — it is never silently dropped. The expected outcome is the empty file, asserted by the manifest test and the registry count.</li>
+</ul>
+<h2 id="7-platform-and-licence">7. Platform and licence</h2>
+<p>The licences service is the only mint; the app key <code>conveyor</code> already exists. The public <code>/image-gen/</code> route is exposed and bound to <code>conveyor</code>; <code>/tts/</code> and <code>/asr/</code> are <strong>not</strong> exposed (metrics denies only) and their authorization tuples still bind them to other apps. The platform prerequisite is therefore:</p>
+<ol type="1">
+<li><strong>Authorization tuples</strong> — widen <code>/tts/</code> and <code>/asr/</code> to include <code>conveyor</code>, keeping the incumbent apps primary. Update the unit tests and the end-to-end parametrisation in the same change; the <code>/metrics</code> denies stay.</li>
+<li><strong>Ingress forward rules</strong> — add, after the <code>/image-gen/</code> block, <code>/tts/</code> → the tts service's internal listener (port 9202) and <code>/asr/</code> → the asr listener (9201), both with <code>rewrite.uri: /</code>. The metrics denies stay first. No DNS or tunnel edit: the host is already VirtualService-routed.</li>
+<li><strong>Route registry</strong> — append <code>/tts/</code> and <code>/asr/</code> rows. The file's omission of <code>/image-gen/</code> contradicts its own header and is corrected in the same change.</li>
+<li><strong>ASR dialect</strong> — the gateway rewrites <code>/api/asr/transcribe</code> to <code>/api/transcribe</code>; direct routing serves <code>/asr/api/transcribe</code>. The verified path is recorded here and asserted by the live proof; the action declares the direct path.</li>
+</ol>
+<p><strong>Conveyor-tenant mint chain</strong> (licences routes; idempotent): create or resolve the licence with <code>POST /licenses/user/{tenant-id}</code> and <code>X-Tenant-Id: conveyor</code>, body <code>{app_id, plan_id}</code>; resolve ids with <code>GET /licenses?app_id=&amp;plan_id=</code>; mint with <code>POST /licenses/{license_id}/tokens?token_type=api&amp;expires_days=365</code>. The raw token is returned once, sealed immediately as <code>&lt;service&gt;.token</code> (and <code>licence.token</code> for the licence-gated media hosts), and never printed. The app's licence seed must exist in the licences service before minting; a missing seed is recorded blocked, never worked around.</p>
+<p>Verification: <code>GET https://api.nonagentic.ai/tts/health</code> → 200 and <code>/asr/health</code> → 200; a POST with the conveyor-tenant token → 200.</p>
+<p>Risks and mitigations:</p>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every conveyor licence gains speech compute</td>
+<td>short-expiry, metered token; revocation is per licence</td>
+</tr>
+<tr>
+<td>Path-bound metering bills speech as conveyor</td>
+<td>accept for v1 and record it; per-service metering is a follow-on decision</td>
+</tr>
+<tr>
+<td>ext_authz revocation lag</td>
+<td>short expiry; the host's licence gate is the second check</td>
+</tr>
+<tr>
+<td>~100 s edge first-byte cap on long synthesis</td>
+<td>keep synthesis on the direct internal path or chunk; the edge exposes health and short calls only</td>
+</tr>
+<tr>
+<td>Tuple widening weakens an existing app's isolation</td>
+<td>keep incumbents primary, add <code>conveyor</code> only, and keep the metrics denies</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-video">8. Video</h2>
+<p><strong>Measured, 2026-12-06: there is no local video service anywhere in the model estate.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Host role</th>
+<th>What actually runs</th>
+<th>Classification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the image host</td>
+<td>the image model server, OpenAI-images dialect, no auth</td>
+<td><code>image_gen</code></td>
+</tr>
+<tr>
+<td>the speech/transcription host</td>
+<td>tts, asr and a text endpoint; a prepared image plist is image, not video</td>
+<td><code>tts</code>, <code>asr</code></td>
+</tr>
+<tr>
+<td>the LLM host</td>
+<td>LLM serving only</td>
+<td><code>inference</code></td>
+</tr>
+</tbody>
+</table>
+<p>No Flux/WAN/LTX/ComfyUI/video process, plist, listener or route exists. The provider mappings in <code>crates/analysis/src/providers/</code> describe Kling/Runway/Veo/Seedance/Sora submission and status shapes but hold no credentials and no transport.</p>
+<p>Design:</p>
+<ul>
+<li><code>video_gen</code> is <strong>tenant-registrable</strong> (URL + token). Real tenants use an <strong>external provider</strong>; the tenant's endpoint is the destination and the transport attaches the tenant's key.</li>
+<li><code>media.generate_video</code> is the one new <strong>named transport</strong>: submit (POST) → poll (GET) → result fetch, with an idempotency key covering the whole job and a bounded poll budget. It is not an <code>External</code> action because that handler is a single POST with no poll.</li>
+<li>The v1 wire contract is the generic submit/poll/result shape. Provider-specific dialects (Kling/Runway/Veo/Seedance/Sora) are mapping-table rows over that contract, not new transports; selecting a dialect for a live tenant is a follow-on decision, not a v1 claim.</li>
+<li>Development: no local video service is built. The contract test runs against a <strong>local stub</strong> implementing submit/poll/result and asserts the poll loop, the tenant key attachment, the artefact storage and the timeout path.</li>
+<li>The <strong>live leg is recorded blocked</strong> until the owner designates an external provider or deploys a video service. The stub is a contract test, never a live proof. No fake pass.</li>
+</ul>
+<h2 id="9-work-package-order-and-sessions">9. Work-package order and sessions</h2>
+<p>Serial, because every action slice moves the same registry, count and lock files.</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Deliverable</th>
+<th>Exit check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>D10, D7/D8 amendments, M5T ADR register</td>
+<td>decision files; ADR verifier</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>brief/inception, architecture analysis, this spec, typed artefact + render, SoAW</td>
+<td>artefact map; model-artefacts check</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>delivery-contract request, Phase-G review, WBS, baseline, registers, change control</td>
+<td>live + docs gates; Board/owner signs</td>
+</tr>
+<tr>
+<td>P4</td>
+<td>M5T registered: seed row, live project row, dossier/playbook/index, design pack</td>
+<td>greps + live row + coverage</td>
+</tr>
+<tr>
+<td>P5</td>
+<td>platform exposure + conveyor-tenant licences</td>
+<td>public health 200; token POST 200</td>
+</tr>
+<tr>
+<td>P6</td>
+<td>registry substrate: migrations 0157/0158, store, vocabulary, <code>service_endpoint.*</code></td>
+<td>store/action/RLS tests; ledger</td>
+</tr>
+<tr>
+<td>P7</td>
+<td>production core (<code>brief</code>, <code>storyboard</code>, <code>still</code>, shared compose transport), then QC and delivery; the asset phases reuse the existing scraper and media actions</td>
+<td>action counts; phases; QC test</td>
+</tr>
+<tr>
+<td>P8</td>
+<td>video, analysis actions, website family, blueprint closure</td>
+<td>contract test; <code>unresolved</code> empty</td>
+</tr>
+<tr>
+<td>P9</td>
+<td>live proof, gates, one PR</td>
+<td>verification table; PR <code>Closes</code> the unit</td>
+</tr>
+</tbody>
+</table>
+<p>Session sequence (slices are commits on the M5T lane; the PR opens once, at the end):</p>
+<p>S0 contract + charter → S1 D10/ADR → S2 brief/inception → S3 this design + artefact + SoAW → S4 governance + publication → S5 platform + licences → S6 registry substrate → S7 registry engine + web → S8 production core → S9 QC/delivery and the asset-phase reuse → S10 video → S11 analysis/website → S12 closure (<code>unresolved</code> empty, manifest, served-spec lock, mirrors) → S13 live proof → S14 full gate + one PR.</p>
+<p>Each action slice includes its mirrors in the same commit. Preflight on the lane is the compile loop; the PR's CI and its merge are the only full runs; at most one fix run after a red. The catalogue in §3 is the delta; the registry test carries the exact final count.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5T/tool-estate-spec.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

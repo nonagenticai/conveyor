@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — T7 Operations (retrospective, 2026-11-27) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="2" data-provenance-hash="4b7d9d84321586f45864c56c6084c7eff2b0078aaa6b7416d5b2e2e405da8693" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>4b7d9d84321586f45864c56c6084c7eff2b0078aaa6b7416d5b2e2e405da8693</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception analysis</h1>
+<h2>Current state</h2>
+<p>At inception the operations family was planned as the incident loop and the gated write verbs; the build record shows the action family, the read set and the console, and the acceptance suite was executed on 2026-11-24. The contemporaneous lifecycle set did not exist at the snapshot, so this retrospective authors it and records that rather than claiming contemporaneous intent.</p>
+<h2>Reuse sources</h2>
+<p>S06's approval primitive and incident card meta, S05's cards and comments, the action registry, the Kubernetes API through the worker's token and the fixed-verb host agent. Reuse is the reason T7 ships no second ops service and no separate incident store: the incident is a card with meta, and the approval is S06's.</p>
+<h2>Build vs reuse</h2>
+<p>Build the five incident actions, the four gated write verbs, the read family and the console; reuse S06's approvals and cards, the registry and the cluster's own API. The host agent is the one new fixed-verb transport, and its destination is configuration.</p>
+<h2>Risks</h2>
+<p>The destructive gate is the first risk: a write without an approval naming it must be refused, never degraded. The second is the broker direction the v1-p102-2 finding records: the reads currently reach the cluster directly, and the tenant-bound toolkit path is the gap. The third is the live proof's absence: the deploy-bound script is not executed on this box, and the gate is the executed suite as the acceptance record states.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Operations · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

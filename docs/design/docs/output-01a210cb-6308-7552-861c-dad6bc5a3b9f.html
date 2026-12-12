@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — T19F Forum bindings · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="4" data-provenance-hash="ff2951f4ed28e8e4bc46efa529bcc57bd41a8391ea84d3c45fe7d0ea9fa2ddd0" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>4</dd></div><div><dt>SHA-256</dt><dd>ff2951f4ed28e8e4bc46efa529bcc57bd41a8391ea84d3c45fe7d0ea9fa2ddd0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — T19F Decision-Forum Governance (retrospective, 2026-11-27)</h1>
+<h2>Claim</h2>
+<p>T19F binds the programme's decision forums to the governance record: policy changes are versioned and pinned, board sittings record per-seat decisions with <code>via='meeting'</code>, cadence slots materialise exactly one meeting, and the direct board path is unchanged.</p>
+<h2>Evidence</h2>
+<p><code>docs/evidence/t19f/live-gate-check.txt</code> records 13/13 PASS at 2026-11-27T00:10Z: the live project row is T19F; the v1-pinned meeting still resolves version 1; the forum type carries v1 and v2 with v2 active; the sitting's approval is approved and carries one decision row with <code>via.surface='meeting'</code> naming the chair seat; the materialised meeting names the cadence's forum type and slot and is non-cancelled. <code>docs/evidence/t19f/live-gate.json</code> carries the ids. The construction suites <code>meetings_authoring.rs</code> and <code>meetings_binding.rs</code> prove the same invariants on a clean database.</p>
+<h2>Verification</h2>
+<p>The commands are <code>python3 scripts/t19f-live-gate-check.py --check</code> (the live gate), <code>cargo test -p conveyor-api --test meetings_authoring meetings_binding</code> and <code>node docs/design/scripts/check-v2.cjs</code> (the surface checks). The receipt for this pack is <code>docs/evidence/rework/T19F.json</code>, green on <code>acceptance/programme/T19F.toml</code> at the pinned snapshot.</p>
+<h2>Links</h2>
+<p>The plan is <code>docs/plans/T19F-meeting-bindings.md</code>; the MSP/TOGAF/SAFe documents are <code>docs/plans/T19F/{msp-profile,architecture-design,safe-epic,artifact-register}.md</code>; the migration is <code>migrations/0073_meeting_bindings.sql</code>; the actions are in <code>crates/actions/src/{meetings,architecture,spine/mod}.rs</code>; the live gate is <code>scripts/t19f-live-gate-check.py</code>.</p>
+<h2>Gap</h2>
+<p>The live gate's approval lookup does not page, so with 592 newer approvals it missed the sitting's row on 2026-11-27; the row is present and approved, and the instrument is fixed under T19F-R1 before the receipt is cited. The project remains active because the plan defers closure to the tranche-6 review; no closure is claimed here.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision-forum governance (follow-on) · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

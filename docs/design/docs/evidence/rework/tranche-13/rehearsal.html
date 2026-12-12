@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche-13 execution rehearsal — private copy, 2026-11-28 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/rehearsal.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-13-execution-rehearsal--private-copy-2026-11-28">Tranche-13 execution rehearsal — private copy, 2026-11-28</h1>
+<p><strong>Not the execution.</strong> This rehearsal ran on a private copy of the record, never on the shared replay or production. It exists to prove the post-#755 path and to name what still stands in it.</p>
+<h2 id="setup">Setup</h2>
+<ul>
+<li><code>t13_rehearsal</code>: a <code>pg_dump</code>/<code>pg_restore</code> copy of the replay (<code>conveyor-restore</code>, 128 MB, 85 projects) taken 2026-11-28 after the record's replacement; no other session writes to it.</li>
+<li>Fixture on the copy only: a <code>programme_tranche_review</code> for tranche 12 with <code>decision='continue'</code> (<code>01a223c0-d842-78c7-a484-9cc5cd0dfc9d</code>), tranche 12 set <code>closed</code>, and tranche 13 <code>authorised</code> with <code>authorisation_review_id</code> pointing at that review — the link the close gate requires.</li>
+<li>Scratch worktree <code>/tmp/t13-reh</code> at <code>8229f8cfd</code>; record binary <code>/tmp/conv968-bin/conveyor</code>; snapshot <code>/tmp/snap-13-exec</code>.</li>
+</ul>
+<h2 id="results">Results</h2>
+<ol type="1">
+<li><strong>Dry run, authorised copy:</strong> exit 0, <code>T12 DRY</code> — the authorisation gate is the only refusal (the same command on the shared record exits 1 with the planned-tranche message).</li>
+<li><strong>Factory run</strong> (<code>--publish</code>): the pack applied — charter, seven A–D artefacts, nine documents, five registers, delivery contract, WBS deliverable, closure and closure review — and T12 closed through the gate with a distinct approver.</li>
+<li><strong>Receipt:</strong> <code>verdict: red</code>, 17 checks, <strong>14 PASS / 3 FAIL</strong> (full receipt beside this file):
+<ul>
+<li>14 PASS: <code>T12-project</code> (closed), baseline, charter, contract, review (consistent, citing the delegation), waivers, PI cadence, PI plan, PI objectives, WSJF, demo credits, lessons, artefact standard, rework.</li>
+<li>3 FAIL, one cause: <code>T12-product</code> reports <strong>17 open P0 <code>project_in_unauthorised_tranche</code> packages</strong>; the derived <code>gate</code> check and <code>closed-on-red</code> follow from it.</li>
+</ul></li>
+<li><strong>Exit gate:</strong> <code>check-tranche-exit.py --tranche 13</code> exits 1, <code>ready: false</code>, <code>T12: red</code> — the negative control behaves.</li>
+</ol>
+<h2 id="the-cause-and-what-it-means">The cause, and what it means</h2>
+<p><code>governance/conformance.json</code> declares the <code>project_in_unauthorised_tranche</code> rule with <code>scope: "tranche"</code>, <code>severity: "P0"</code> and <strong><code>owner_project: "T12"</code></strong> (longstanding, since #504). The derived register therefore assigns every closed project's unauthorised-tranche package to T12, and <code>check_product_findings</code> counts them against T12. The 17 belong to S06b, S06c, S06d, S08, S10, S11, S12, S13, S16, S17, S20, S21, T17, T5, T6, T7 and T8 — every closed project in tranches 5–11, which the fixture left <code>planned</code>.</p>
+<p><strong>The 17 are an artifact of the fixture, not a standing #755 debt.</strong> The fixture closed tranche 12 and authorised tranche 13 without the earlier exits — a state the real record cannot reach. The real sequence is the typed chain <code>#854 → #958 → #959 → #755</code>: #854 exits tranche 4 and authorises tranche 5; #958 exits tranche 5 and authorises tranche 6; #959 exits tranche 6 and authorises tranche 7; #755 then reviews tranches 7–12 in order. By the time the tranche-12 review — the one that authorises tranche 13 — runs, tranches 5–11 are already closed, so their packages have cleared along the way.</p>
+<p>Consequence, measured: <strong>authorising tranche 13 alone does not make T12 green, and the chain cannot be skipped.</strong> The rehearsal thus moves the blocker from "unknown" to "the review chain": the pack, the close and 14 of the 17 checks are already proved on a copy.</p>
+<h2 id="hygiene">Hygiene</h2>
+<p>The private database is dropped after this record; the receipt and exit JSON beside this file are its outputs. No shared record, no seed, no manifest and no journal was touched by the rehearsal.</p>
+<h2 id="the-rehearsals-limit--and-the-step-0-proof-2026-11-29">The rehearsal's limit — and the step-0 proof (2026-11-29)</h2>
+<p>This copy already carried the ten readiness acts, so this rehearsal never proved the step that creates them. Production carries zero tranche-13 rows; <code>execution-readiness.md</code> proves the production-shaped path (step 0 exits 0, four cadences, <code>T12 DRY</code>, factory closes T12, receipt 14/17 and exit <code>ready:false</code> as the structural control) on a disposable dump of the primary. Execution begins with that step.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-13/rehearsal.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

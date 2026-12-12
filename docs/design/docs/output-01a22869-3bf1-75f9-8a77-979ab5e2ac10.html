@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — S10 (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="bb4c020242864f68e116566b6dabb75580f143ec97917cfdf775a70add87cb2c" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bb4c020242864f68e116566b6dabb75580f143ec97917cfdf775a70add87cb2c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — S10 Copilot / AG-UI (retrospective, 2026-11-27)</h1>
+<h2>Outcome</h2>
+<p>A person or an agent operates the app through one action surface: the tool list is the projection of the registry the caller's scopes admit, a destructive tool call becomes an approval a person can decide, and the conversation is recorded as two tables plus an event stream. The outcome is true in the tree at the route and test-database boundary and is exercised by the copilot suites; a deployed chat UI and a production router run are not claimed.</p>
+<h2>Boundary</h2>
+<p>S10 owns the conversation tables, the turn runner, the agent-surface projection, proposals as copilot approvals, the execution claim and sweep, SSE replay, the external completion action and the AG-UI serializer. It does not own the <code>/mcp</code> transport or scope filtering (S04), the approval state machine (S06), the agent's principal and tool contract (S06b), inference-router (D14), or the chat UI rendering (S12, contract section 11).</p>
+<h2>Reuse sources</h2>
+<p>The plan's source table names what S10 reads from S04, S06 and the fr AG-UI surface. The build reuses the <code>ActionSpec</code> registry and <code>invoke</code>, the <code>approval</code> and <code>approval_decision</code> rows, <code>insert_approval_tx</code>, the outbox event and SSE replay, and the S16 prompt-audit identity for the copilot system message. Nothing from fr's 34 action modules or <code>HeuristicIntentResolver</code> is carried.</p>
+<h2>Inception units</h2>
+<p>The plan's build order is the inception sequence: preflight, the parity check, the copilot migration, the domain and store functions, the agent surface, the actions route, the external completion, the turn runner, the proposal path, execution and sweep, SSE and the reaper, the coverage test, the AG-UI adapter, and the gate. The tree shows the sequence landed; the extra suites record the defects found after it, including the destructive-target regression and the crash replay case.</p>
+<h2>Dependencies</h2>
+<p>S02 supplies the event and audit substrate; S03 the approval storage and tenant row-level security; S04 the registry, the <code>/mcp</code> transport and the invocation path; S06 the approval state machine and decision route. S12 renders the declared screens and S14 carries the deployed cutover proof. S06b's agent principal is the machine consumer of the same projection, recorded as a seam because the project row's depends_on list does not include it.</p>
+<h2>Acceptance</h2>
+<p>The plan's section 7 property table is the acceptance: the scripted session, approval-gated execution, a second decision, reconnect replay, the scope-absent tool, the inference outage and the coverage gate. The local proofs are the fourteen copilot suites and <code>agui_parity.rs</code>; the project manifest <code>acceptance/programme/S10.toml</code> carries the seventeen record checks. The content is accepted when the pack is consistent at the pinned snapshot and the suite assertions stand; the factory's manifest re-run is the close gate.</p>
+<h2>Capabilities</h2>
+<p>A scoped tool surface, a durable conversation, a proposal and approval gate, exactly-once execution, fail-closed model access, and a coverage gate that fails by name. Each is delivered by a named module in the Phase C catalog and proven by a named suite; the proposal path additionally seals a secret-bearing input and records the target the invocation boundary will compare.</p>
+<h2>Plan</h2>
+<p>The plan is <code>docs/plans/slices/S10-copilot-ag-ui.md</code>. Its build order is complete in the tree, with the migration renumbered to <code>0018_copilot.sql</code> and the extra suites added after the plan. This brief is the retrospective reading of it; the chat UI, the deployed copilot run and the live AG-UI consumer question stay S12 and S14 work, and the tranche-6 review is the project's closure forum.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Copilot / AG-UI — one action surface, proposals, conversations · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

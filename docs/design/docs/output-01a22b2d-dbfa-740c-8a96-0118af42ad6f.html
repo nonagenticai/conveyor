@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — S20 Eval hillclimb (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="f1dadbc8250b526a38cb1ff84f14fb44de17427e25b8a1f017e0a6e54b7430fb" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>f1dadbc8250b526a38cb1ff84f14fb44de17427e25b8a1f017e0a6e54b7430fb</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — S20 Eval hillclimb (retrospective, Phase G)</h1>
+<h2>Personas</h2>
+<p>An eval owner sets the goal, the stopping condition and the plan sign-off; an analyzer principal, an agent over /mcp or a person, proposes one change per round; and a reviewer reads a winner with its held-out evidence attached. All three act through the same actions, and none of them — not the analyzer and not the reviewer — may set the climb's budget or move its split.</p>
+<h2>Stories</h2>
+<p>As an eval owner, I want a signed plan carrying the goal, the will/won't-change table and the stopping condition, so that no round begins before the method's terms are fixed. As an analyzer, I want one round action that takes change_md, an optional patch and a falsifiable prediction, so that each change is one attributable hypothesis. As a reviewer, I want the climb to end with a per-round train/test table and a paired significance test, so that the winner is named by evidence rather than by memory.</p>
+<h2>Scenarios</h2>
+<p>Given a climb whose plan is signed, when the first round is submitted, then it is queued as an eval_run row and no second job kind is created. Given two consecutive flat test deltas, when another content round is proposed, then it is refused until a five-bucket categorisation is supplied. Given a grader fix, when the regrade action runs, then a new run is written under the eval's current version and the comparison is re-run, never compared against the old scale.</p>
+<h2>Verify</h2>
+<p>The gate suite proves the plan sign-off and the immovable split; the stall suite proves a fourth content round is refused; the regrade suite proves the new run is written and never in place; the compare suite proves a refusal across versions, graders or splits; the domain rules suite proves the keep or revert table; the cost suite proves no round runs without registered gates; and the final suite proves the report names the winner.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#14 — S20 — the climb cost/quality narrative and the cost-goal controls</li>
+<li>#954 — programme: tranche 9 — S18, S20, S21 packs, readiness and S20's closure review</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22b2d-dbfa-740c-8a96-0118af42ad6f.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of S20 — Eval hillclimb; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval hillclimb · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

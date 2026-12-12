@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Decision-forum governance (follow-on) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-coverage-2356/bodies/T19F/statement-of-intent.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--decision-forum-governance-follow-on">Statement Of Intent — Decision-forum governance (follow-on)</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:45:54.607089+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;T19F closes two seams T19 left open: a `meeting_type` policy could only be created implicitly and never changed, and the T9 board and T10 cadence were bound to a forum only by convention. It adds the versioned policy authoring route through T17, an explicit meeting-type binding on `governance_body` and `programme_cadence`, a board-sitting entry that uses T19&#39;s own outcome arithmetic, and an idempotent cadence materialisation.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/T19F-meeting-bindings.md` \u00a75: the P1\u2013P3 Verify commands must pass \u2014 `meetings_authoring` (`policy_publish_versions_meeting_type`, `policy_publish_requires_review`, `a_reused_asset_key_is_refused`, `type_list_and_get_read_versions`); `meetings_binding` (`board_sitting_uses_close_item`, `a_body_without_a_type_refuses_a_sitting`, `a_quorum_miss_defers_inquorate`, `the_direct_board_decide_path_still_works`, `cadence_materialise_is_idempotent`, `a_cadence_without_a_type_is_refused`, `the_cadence_item_resolves`). P4 requires `node docs/design/scripts/check-v2.cjs` and `npx playwright test apps/web/e2e/meetings.spec.ts`; P5 requires `python3 scripts/governance-chain.py --project T19F --check`, `python3 scripts/t19f-live-gate-check.py --check` and `CONFORMANCE_STRICT=1 docs/design/scripts/publish-data.sh`, with the migration ledger at 68 and the strict publish green.&quot;,
+        &quot;Ownership&quot;: &quot;T19F is the owning V2 delivery project (plan #682, implementation #683, proof #684); a policy change is a new immutable `meeting_type` version through the tenant&#39;s authoring route with human review, the board&#39;s standing type is explicit, and the direct `architecture.board_decide` path is unchanged.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:45:50.360269+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f96-6499-7e59-ab04-b215131dedb8&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 T19F&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:45:54.607089+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:45:54.607089+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;T19F closes two seams T19 left open: a `meeting_type` policy could only be created implicitly and never changed, and the T9 board and T10 cadence were bound to a forum only by convention. It adds the versioned policy authoring route through T17, an explicit meeting-type binding on `governance_body` and `programme_cadence`, a board-sitting entry that uses T19&#39;s own outcome arithmetic, and an idempotent cadence materialisation.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/T19F-meeting-bindings.md` \u00a75: the P1\u2013P3 Verify commands must pass \u2014 `meetings_authoring` (`policy_publish_versions_meeting_type`, `policy_publish_requires_review`, `a_reused_asset_key_is_refused`, `type_list_and_get_read_versions`); `meetings_binding` (`board_sitting_uses_close_item`, `a_body_without_a_type_refuses_a_sitting`, `a_quorum_miss_defers_inquorate`, `the_direct_board_decide_path_still_works`, `cadence_materialise_is_idempotent`, `a_cadence_without_a_type_is_refused`, `the_cadence_item_resolves`). P4 requires `node docs/design/scripts/check-v2.cjs` and `npx playwright test apps/web/e2e/meetings.spec.ts`; P5 requires `python3 scripts/governance-chain.py --project T19F --check`, `python3 scripts/t19f-live-gate-check.py --check` and `CONFORMANCE_STRICT=1 docs/design/scripts/publish-data.sh`, with the migration ledger at 68 and the strict publish green.&quot;,
+        &quot;Ownership&quot;: &quot;T19F is the owning V2 delivery project (plan #682, implementation #683, proof #684); a policy change is a new immutable `meeting_type` version through the tenant&#39;s authoring route with human review, the board&#39;s standing type is explicit, and the direct `architecture.board_decide` path is unchanged.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:45:50.360269+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f96-6499-7e59-ab04-b215131dedb8&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 T19F&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:45:54.607089+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:45:54.607089+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;T19F closes two seams T19 left open: a `meeting_type` policy could only be created implicitly and never changed, and the T9 board and T10 cadence were bound to a forum only by convention. It adds the versioned policy authoring route through T17, an explicit meeting-type binding on `governance_body` and `programme_cadence`, a board-sitting entry that uses T19&#39;s own outcome arithmetic, and an idempotent cadence materialisation.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/T19F-meeting-bindings.md` \u00a75: the P1\u2013P3 Verify commands must pass \u2014 `meetings_authoring` (`policy_publish_versions_meeting_type`, `policy_publish_requires_review`, `a_reused_asset_key_is_refused`, `type_list_and_get_read_versions`); `meetings_binding` (`board_sitting_uses_close_item`, `a_body_without_a_type_refuses_a_sitting`, `a_quorum_miss_defers_inquorate`, `the_direct_board_decide_path_still_works`, `cadence_materialise_is_idempotent`, `a_cadence_without_a_type_is_refused`, `the_cadence_item_resolves`). P4 requires `node docs/design/scripts/check-v2.cjs` and `npx playwright test apps/web/e2e/meetings.spec.ts`; P5 requires `python3 scripts/governance-chain.py --project T19F --check`, `python3 scripts/t19f-live-gate-check.py --check` and `CONFORMANCE_STRICT=1 docs/design/scripts/publish-data.sh`, with the migration ledger at 68 and the strict publish green.&quot;,
+        &quot;Ownership&quot;: &quot;T19F is the owning V2 delivery project (plan #682, implementation #683, proof #684); a policy change is a new immutable `meeting_type` version through the tenant&#39;s authoring route with human review, the board&#39;s standing type is explicit, and the direct `architecture.board_decide` path is unchanged.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:45:50.360269+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f96-6499-7e59-ab04-b215131dedb8&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 T19F&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:45:54.607089+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-coverage-2356/bodies/T19F/statement-of-intent.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

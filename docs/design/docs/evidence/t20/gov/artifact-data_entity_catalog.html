@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Data entity catalog · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/gov/artifact-data_entity_catalog.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--data-entity-catalog">T20 — Data entity catalog</h1>
+<p>Action <code>architecture.artifacts_create</code> for project T20, type <code>data_entity_catalog</code> (c/hld, catalog). Entries from docs/plans/T20/architecture-design.md; the act is delegated by the published standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3.</p>
+<pre><code>== write: architecture.artifacts_create ==
+{
+  &quot;artifact_kind&quot;: &quot;catalog&quot;,
+  &quot;artifact_type_id&quot;: &quot;01a1f2c1-1470-71d6-a5a8-2e7d0d615178&quot;,
+  &quot;artifact_version&quot;: 1,
+  &quot;author_id&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;change_initiative&quot;: &quot;&quot;,
+  &quot;contract_id&quot;: null,
+  &quot;document_id&quot;: null,
+  &quot;entries&quot;: [
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;axis_a&quot;: &quot;position&quot;,
+      &quot;axis_b&quot;: &quot;tenant, chain, scope_kind, five typed scope FKs, job_id?, parent_position_id?, holder_user_id?, binding_id?, status, version&quot;,
+      &quot;id&quot;: &quot;01a25034-e30f-7c65-ac74-6d97fbba7e81&quot;,
+      &quot;position&quot;: 0,
+      &quot;value&quot;: {
+        &quot;relationships&quot;: &quot;1\u2192* position_authority, position_delegation; self-parent CHECK; unique (tenant, chain, scope, five FKs, job_id, parent) NULLS NOT DISTINCT; RLS FORCE&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;axis_a&quot;: &quot;position_authority&quot;,
+      &quot;axis_b&quot;: &quot;position, action, decision_class, allowed, max_effect&quot;,
+      &quot;id&quot;: &quot;01a25034-e32e-7a0e-8558-1fa4bb16dcff&quot;,
+      &quot;position&quot;: 1,
+      &quot;value&quot;: {
+        &quot;relationships&quot;: &quot;PK (position_id, action, decision_class); allowed=false withholds&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;axis_a&quot;: &quot;position_delegation&quot;,
+      &quot;axis_b&quot;: &quot;position, from/to user, authority_class, starts_at, ends_at, revoked_at&quot;,
+      &quot;id&quot;: &quot;01a25034-e34d-74c3-b36d-48ff9aee14b5&quot;,
+      &quot;position&quot;: 2,
+      &quot;value&quot;: {
+        &quot;relationships&quot;: &quot;CHECK ends_at &gt; starts_at; live index WHERE revoked_at IS NULL; lapses, never swept&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;axis_a&quot;: &quot;raci_assignment&quot;,
+      &quot;axis_b&quot;: &quot;tenant, subject_kind \u2208 capability|department|programme|project|work_package, subject_id, letter \u2208 R|A|C|I, position_id, version&quot;,
+      &quot;id&quot;: &quot;01a25034-e36c-7346-a946-b85b8264819f&quot;,
+      &quot;position&quot;: 3,
+      &quot;value&quot;: {
+        &quot;relationships&quot;: &quot;partial unique uq_raci_accountable WHERE letter=&#39;A&#39;; unique uq_raci_cell; RLS FORCE&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;axis_a&quot;: &quot;collaboration_request&quot;,
+      &quot;axis_b&quot;: &quot;kind \u2208 consultation|review|handoff|co_assignment, from/to seat, subject kind/id, verdict, card_id&quot;,
+      &quot;id&quot;: &quot;01a25034-e38c-73aa-8733-cdf351f47993&quot;,
+      &quot;position&quot;: 4,
+      &quot;value&quot;: {
+        &quot;relationships&quot;: &quot;a handoff names its card (CHECK); one verdict per request&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;axis_a&quot;: &quot;message_thread&quot;,
+      &quot;axis_b&quot;: &quot;subject card|approval + id, position_id, status, resolution_kind \u2208 card|approval, resolution_id, resolved_by_position_id&quot;,
+      &quot;id&quot;: &quot;01a25034-e3ba-7a32-a08f-0218a3f0acae&quot;,
+      &quot;position&quot;: 5,
+      &quot;value&quot;: {
+        &quot;relationships&quot;: &quot;the subject and resolution CHECKs; a decision store cannot occupy a thread&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;axis_a&quot;: &quot;message (extended)&quot;,
+      &quot;axis_b&quot;: &quot;nullable from_position_id, to_position_id, thread_id, intent \u2208 inform|ask|answer|notify&quot;,
+      &quot;id&quot;: &quot;01a25034-e3d9-7c76-9666-180e74f4745f&quot;,
+      &quot;position&quot;: 6,
+      &quot;value&quot;: {
+        &quot;relationships&quot;: &quot;thread_id is the sole message\u2192thread membership; free refs stay in meta; delivery rows unchanged&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;axis_a&quot;: &quot;chain_of_command (view)&quot;,
+      &quot;axis_b&quot;: &quot;(position_id, ancestor_id, depth) \u2014 the one ancestry read&quot;,
+      &quot;id&quot;: &quot;01a25034-e3f8-72a2-8583-d9bdaba4a2b1&quot;,
+      &quot;position&quot;: 7,
+      &quot;value&quot;: {
+        &quot;relationships&quot;: &quot;security_invoker = true; the tenant predicate sits inside the recursion&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;axis_a&quot;: &quot;position_queue | working_set | team_queue (computed reads)&quot;,
+      &quot;axis_b&quot;: &quot;ordered card rows over card, board, list, lease, run and chain descendants&quot;,
+      &quot;id&quot;: &quot;01a25034-e418-7651-a150-48c509eeef1f&quot;,
+      &quot;position&quot;: 8,
+      &quot;value&quot;: {
+        &quot;relationships&quot;: &quot;pure joins; never stored; orderings and exclusions per the design&#39;s C5&quot;
+      },
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+  &quot;meta&quot;: {},
+  &quot;phase_code&quot;: &quot;c&quot;,
+  &quot;plateau&quot;: &quot;hld&quot;,
+  &quot;project_id&quot;: &quot;01a249bc-6380-7de8-bf09-8367397aa880&quot;,
+  &quot;purpose&quot;: &quot;The seven table-shaped stores, the ancestry view and the computed queue reads.&quot;,
+  &quot;reviewed_at&quot;: null,
+  &quot;reviewer_id&quot;: null,
+  &quot;scope&quot;: &quot;\u00a7C1 of the T20 architecture design; migrations 0119, 0121 and 0122.&quot;,
+  &quot;stakeholders&quot;: [],
+  &quot;status&quot;: &quot;draft&quot;,
+  &quot;superseded_by_id&quot;: null,
+  &quot;supersedes_id&quot;: null,
+  &quot;title&quot;: &quot;T20 \u2014 Data entity catalog&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.artifacts_get ==
+{
+  &quot;artifact_kind&quot;: &quot;catalog&quot;,
+  &quot;artifact_type_id&quot;: &quot;01a1f2c1-1470-71d6-a5a8-2e7d0d615178&quot;,
+  &quot;artifact_version&quot;: 1,
+  &quot;author_id&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;change_initiative&quot;: &quot;&quot;,
+  &quot;contract_id&quot;: null,
+  &quot;document_id&quot;: null,
+  &quot;id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+  &quot;meta&quot;: {},
+  &quot;phase_code&quot;: &quot;c&quot;,
+  &quot;plateau&quot;: &quot;hld&quot;,
+  &quot;project_id&quot;: &quot;01a249bc-6380-7de8-bf09-8367397aa880&quot;,
+  &quot;purpose&quot;: &quot;The seven table-shaped stores, the ancestry view and the computed queue reads.&quot;,
+  &quot;reviewed_at&quot;: null,
+  &quot;reviewer_id&quot;: null,
+  &quot;scope&quot;: &quot;\u00a7C1 of the T20 architecture design; migrations 0119, 0121 and 0122.&quot;,
+  &quot;stakeholders&quot;: [],
+  &quot;status&quot;: &quot;draft&quot;,
+  &quot;superseded_by_id&quot;: null,
+  &quot;supersedes_id&quot;: null,
+  &quot;title&quot;: &quot;T20 \u2014 Data entity catalog&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/gov/artifact-data_entity_catalog.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

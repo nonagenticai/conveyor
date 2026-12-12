@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Registers — Eval hillclimb · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-registers" data-provenance-version="1" data-provenance-hash="6798ccf9942619f018c9fe98f2f779d3ca3f869a538140b4e6655e116ce7d6a2" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-registers</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6798ccf9942619f018c9fe98f2f779d3ca3f869a538140b4e6655e116ce7d6a2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Registers — Eval hillclimb</h1>
+<h2>Risks</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "project-registers",
+  "count": 4,
+  "rows": [
+    {
+      "baseline_ref": null,
+      "body": "Hand-picking the worst cases for train guarantees regression to the mean and a flat test set. S19 draws the split and locks it with a digest; a climb that could redraw it would have no held-out signal at all. The plan's \u00a78 trap 1 is the statement of this risk, and the gate suite's a_climb_cannot_redraw_the_split is the check.",
+      "code": "S20-R1",
+      "created_at": "2026-11-30T06:40:19.600378+00:00",
+      "id": "01a22b2e-d75a-7335-87f6-6f14d5d26d83",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S20-eval-hillclimb.md#8"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect (conveyor-e2e)"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": "Attempt a redraw in the gate suite before any change to the climb's read path; a climb that can move the split is a defect of the action, never a convenience.",
+      "review_at": "2026-12-12",
+      "severity": "medium",
+      "status": "open",
+      "title": "A split redrawn by score destroys the held-out signal",
+      "updated_at": "2026-11-30T06:40:19.600378+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The wall is data access, not an instruction: a round whose proposal cites a test transcript is void. If the transcript ids the analyzer was handed are not recorded, a round can quietly read the held-out set and the climb reports a number it trained on. The plan's \u00a78 trap 2 names this and requires the ids to be recorded.",
+      "code": "S20-R2",
+      "created_at": "2026-11-30T06:40:23.256568+00:00",
+      "id": "01a22b2e-e61a-7991-bb79-1d97620ac686",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S20-eval-hillclimb.md#8"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect (conveyor-e2e)"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": "Record the handed transcript ids on every round and refuse a round whose proposal cites one that belongs to the test side; read the record after any round whose gain is surprising.",
+      "review_at": "2026-12-12",
+      "severity": "medium",
+      "status": "open",
+      "title": "The analyzer reads test transcripts and the round overfits the number it reports",
+      "updated_at": "2026-11-30T06:40:23.256568+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "If the best case for a change sits inside the measured noise floor, the keep or revert decision is decided by chance and a full pass is spent learning nothing. The plan's \u00a78 trap 3 requires delta to be set from the measured floor and a proposed change predicting a smaller gain to be refused with the number.",
+      "code": "S20-R3",
+      "created_at": "2026-11-30T06:40:26.918617+00:00",
+      "id": "01a22b2e-f3fd-7a77-82bc-3511fb611740",
+      "impact": 3,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S20-eval-hillclimb.md#8"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect (conveyor-e2e)"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": "Read the climb's delta against S19's noise floor before round 1 and refuse a round whose prediction is inside the band; treat a kept round inside the band as a measurement defect.",
+      "review_at": "2026-12-12",
+      "severity": "medium",
+      "status": "open",
+      "title": "A change smaller than the noise floor makes keep or revert a coin flip",
+      "updated_at": "2026-11-30T06:40:26.918617+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "Spend is deliberately not a column on eval_climb: it is a sum over the climb's eval_case_result.usage at read time, because a maintained counter is the one thing that can drift from the rows it counts. A future refactor that adds a spend column would reintroduce that drift, and the schema suite's no_climb_spend_column is the guard.",
+      "code": "S20-R4",
+      "created_at": "2026-11-30T06:40:30.572496+00:00",
+      "id": "01a22b2f-0323-7352-afb9-565a738ea474",
+      "impact": 2,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S20-eval-hillclimb.md#8"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect (conveyor-e2e)"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": "Read the schema suite before any change to the climb's read model; a spend column is refused as a defect of the table, not accepted as a convenience.",
+      "review_at": "2026-12-12",
+      "severity": "low",
+      "status": "open",
+      "title": "A maintained spend counter would drift from the rows it counts",
+      "updated_at": "2026-11-30T06:40:30.572496+00:00",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/register_items"
+}
+</code></pre>
+<h2>Issues</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "project-registers",
+  "count": 3,
+  "rows": [
+    {
+      "baseline_ref": null,
+      "body": "At the 2026-11-28 snapshot the project row records status closed and measured built while meta.closure_outputs is empty and no closure review exists for S20. The audit carries this as closed_without_closure_review:S20 and closure_outputs_undeclared:S20. The migration, the modules and the suites exist; the closure record did not until this pack.",
+      "code": "S20-I1",
+      "created_at": "2026-11-30T06:40:34.744224+00:00",
+      "id": "01a22b2f-1287-7b0e-b6be-62cafeeb355f",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": "This pack supplies the closure review and the project-brief and evidence outputs the close gate declares; the factory declares the closure outputs and the project is re-closed through the gate with a receipt.",
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The row is closed with no closure review and an empty closure-outputs declaration",
+      "updated_at": "2026-11-30T06:40:34.744224+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The slice plan's \u00a77 is written as a sequence of rbuild invocations ending in rbuild --gate, and its own banner records that rbuild was retired on 2026-11-20 (CONTRACT \u00a716). The compile and lint verdict's route is now the repository's GitHub-hosted preflight workflow, with cargo-guard on m4 for interactive work. No record in this pack claims a retired command ran for this slice.",
+      "code": "S20-I2",
+      "created_at": "2026-11-30T06:40:39.594348+00:00",
+      "id": "01a22b2f-257b-75ab-b48b-03ee5bafdcf1",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": "Read the plan's \u00a77 as history; when the slice is re-verified, run the named suites and the preflight workflow and record the exit codes against this issue rather than re-enacting the retired command.",
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The plan's \u00a77 gate text still names rbuild --gate, retired by the owner on 2026-11-20",
+      "updated_at": "2026-11-30T06:40:39.594348+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan's \u00a76 step 1 still says 0027_s20_eval_climb.sql and ledger version 27, while the \u00a75 deliverable records the build-time correction: eval_climb shipped in S19's 0026, so S20's only new DDL is eval_climb.narrative_md in 0029. The tree carries migrations/0029_s20_eval_climb_report.sql on 2026-11-28. The drift is a citation defect in the plan, not a missing migration.",
+      "code": "S20-I3",
+      "created_at": "2026-11-30T06:40:43.55533+00:00",
+      "id": "01a22b2f-34f7-74a1-be7c-2f4c2ec909b4",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": "Read 0029 as the delivered migration and treat \u00a76 step 1's number as pre-build text; correct the plan's step 1 when the lane next touches it.",
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The plan's \u00a76 step 1 cites migration 0027 while its \u00a75 records the build-time correction to 0029",
+      "updated_at": "2026-11-30T06:40:43.55533+00:00",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/register_items"
+}
+</code></pre>
+<h2>Assumptions</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "project-registers",
+  "count": 3,
+  "rows": [
+    {
+      "baseline_ref": null,
+      "body": "The delivery contract judges acceptance against the record at the pinned rework snapshot, and the content checker refuses any id that appears nowhere in it. Every judgement in this pack is read from that snapshot, so if it is incomplete or stale for S20 the pack's facts and the re-close move with it.",
+      "code": "S20-A1",
+      "created_at": "2026-11-30T06:40:47.679844+00:00",
+      "id": "01a22b2f-4510-7c82-885b-c902b814a950",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "held",
+      "title": "The 2026-11-28 rework snapshot is the authoritative record for S20",
+      "updated_at": "2026-11-30T06:40:47.679844+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The record marks S20 closed and measured built, and on 2026-11-28 the tree carries the migration 0029, the three modules and every suite the plan's \u00a77 names. The assumption is that the tree has not drifted since the measurement; if it has, the pack's acceptance claims move with the drift rather than being re-asserted.",
+      "code": "S20-A2",
+      "created_at": "2026-11-30T06:40:51.394093+00:00",
+      "id": "01a22b2f-538d-709b-8533-32150e47a8f3",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "held",
+      "title": "The record's measured built is the build state the tree still carries",
+      "updated_at": "2026-11-30T06:40:51.394093+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "Since the owner retired rbuild on 2026-11-20, the compile and lint answer comes from the repository's preflight.yml workflow and never from a local compiling gate. The assumption is that the workflow remains the sanctioned route at the pinned revision; if it changes, the evidence document's verification step changes with it.",
+      "code": "S20-A3",
+      "created_at": "2026-11-30T06:40:55.218104+00:00",
+      "id": "01a22b2f-6286-7d6d-af5c-ec7bfb433e45",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "held",
+      "title": "The GitHub-hosted preflight, not a local command, is the compile and lint verdict",
+      "updated_at": "2026-11-30T06:40:55.218104+00:00",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/register_items"
+}
+</code></pre>
+<h2>Dependencies</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "project-registers",
+  "count": 3,
+  "rows": [
+    {
+      "baseline_ref": null,
+      "body": "The project row records a needs edge to S19. S19 supplies eval, eval_version, eval_case and eval_metric, the case runner, the four grader kinds, eval_runs with variant, round, change_md, change_patch, summary and narrative_md, the report with mean, CI, noise floor and cost, and the split with its digest drawn once. The surface is consumed as recorded; S20 adds no second runner.",
+      "code": "S20-D1",
+      "created_at": "2026-11-30T06:40:59.245733+00:00",
+      "id": "01a22b2f-723c-7e4e-b36a-25bb7491e5d6",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "met",
+      "title": "S20 depends on S19's eval surface and its fixed split",
+      "updated_at": "2026-11-30T06:40:59.245733+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The comparison reuses crates/domain/src/benchmark/mcnemar.rs from S17: one implementation of the exact test in the estate, because a second would be a silent divergence in a published number. The dependency is a code seam inside the workspace, and the compare suite exercises it through eval_climbs.compare.",
+      "code": "S20-D2",
+      "created_at": "2026-11-30T06:41:02.872755+00:00",
+      "id": "01a22b2f-8063-7ee5-af88-cca30e391eb9",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "met",
+      "title": "S20 calls S17's exact McNemar rather than porting it",
+      "updated_at": "2026-11-30T06:41:02.872755+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "Screen 21 Eval hillclimb is declared in this slice for S12, together with the actions it reads and the two events. The dependency runs outward: S12 renders the screen and S20 ships no UI, so the screen's state is declared here and built there. Until S12 lands the screen, the climb is reached through the actions and the events only.",
+      "code": "S20-D3",
+      "created_at": "2026-11-30T06:41:06.939992+00:00",
+      "id": "01a22b2f-904a-7301-b5e6-9e78203c2f27",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "S12 consumes screen 21's declared read model; the UI is out of S20",
+      "updated_at": "2026-11-30T06:41:06.939992+00:00",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/register_items"
+}
+</code></pre>
+<h2>Benefits</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "project-registers",
+  "count": 4,
+  "rows": [
+    {
+      "baseline_ref": null,
+      "body": "Each round is kept or reverted on the test side, the climb carries a per-round table with train and test side by side, the delta comes from S17's exact McNemar, and the report adds two before/after transcript pairs. The benefit is that a winner is named with its evidence attached, rather than by whoever remembers the best run.",
+      "code": "S20-B1",
+      "created_at": "2026-11-30T06:41:11.064108+00:00",
+      "id": "01a22b2f-a067-7449-b2d2-ce762e314e03",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "A hillclimb ends on a held-out verdict, not on a claim",
+      "updated_at": "2026-11-30T06:41:11.064108+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "After two consecutive flat test deltas the next round must carry a buckets payload \u2014 artifact_gap, grader_disagreement, harness, structural or variance \u2014 and a fourth content round against the same wall is refused. The benefit is that a stall produces a diagnosis instead of another pass over the same failure.",
+      "code": "S20-B2",
+      "created_at": "2026-11-30T06:41:15.008048+00:00",
+      "id": "01a22b2f-afe4-7b0a-8da8-cf2552cbcf2e",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Failures are classified by cause before more content is ground",
+      "updated_at": "2026-11-30T06:41:15.008048+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "goal.target='cost_usd' with a quality hold turns the same round protocol and comparison toward price, and the guide's search order is stored as state on eval_climb.goal so a resumed session does not restart at the top. The benefit is that cost work inherits the eval work's discipline rather than growing a parallel process.",
+      "code": "S20-B3",
+      "created_at": "2026-11-30T06:41:18.983974+00:00",
+      "id": "01a22b2f-bf59-7d19-926f-90a755b5dc79",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Cost search reuses the same rounds and comparison, with its gates registered first",
+      "updated_at": "2026-11-30T06:41:18.983974+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "S20 calls S17's exact two-sided McNemar rather than porting a second copy. The benefit is structural: every paired comparison in the estate speaks through one function, so a fix to the test or its refusal rule reaches every caller instead of one of two implementations drifting quietly.",
+      "code": "S20-B4",
+      "created_at": "2026-11-30T06:41:22.869327+00:00",
+      "id": "01a22b2f-ce7f-7ba3-824c-f66d42876088",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "One McNemar implementation, so a published number cannot diverge",
+      "updated_at": "2026-11-30T06:41:22.869327+00:00",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/register_items"
+}
+</code></pre>
+<h2>Changes</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "project-registers",
+  "count": 1,
+  "rows": [
+    {
+      "baseline_ref": "01a22b2f-df80-715d-b913-f8736d10eec0",
+      "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
+      "code": "CH-S20-387769",
+      "created_at": "2026-11-30T06:42:58.711268+00:00",
+      "id": "01a22b31-45a7-7652-a4c2-ae47ef387769",
+      "impact": null,
+      "kind": "change",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "impact": {
+          "scope": "the retrospective rework's record acts"
+        }
+      },
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "approved",
+      "title": "The retrospective rework of S20",
+      "updated_at": "2026-11-30T06:43:08.362227+00:00",
+      "version": 2
+    }
+  ],
+  "source": "msp.json#/register_items"
+}
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval hillclimb · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

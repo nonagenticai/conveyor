@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="2" data-provenance-hash="52d6475d00952566d7287f7d5d1c0e85e3c81863f68b13396810af0346bd111b" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>52d6475d00952566d7287f7d5d1c0e85e3c81863f68b13396810af0346bd111b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)</h1>
+<h2>Acceptance criteria</h2>
+<p>The eight criteria in the acceptance-criteria document (AC1–AC8), each with its named verify: the real SOP as a <code>governed_asset</code> of kind <code>sop_source</code> with its draft judge and draft process; the OWL file as a strata knowledge pack bound by <code>knowledge_pack_ref</code> and no runtime RDF store; BPMN, Visio and draw.io converted into PDDL procedure drafts; the human publication gate that the drafting job cannot pass; re-ingest versioning with the published row keeping its source and pack; the bound job running the PDDL steps with an unreviewed source never binding; the review decider resolved from <code>approval_policy</code> or a published P0-owned <code>category='decision'</code> delegation onto <code>meta.review</code>; and the batch of 1..=200 sources landing unpublished drafts with <code>published: 0</code>.</p>
+<h2>Evidence at completion</h2>
+<p>The closure review <code>01a21a17-6427-71c1-af30-f74e08021058</code> (2026-11-23) at lane head <code>46fc49e2</code>, with its nine named gate tests and "25 tests, 25 passed, 0 skipped"; <code>crates/actions/tests/sop_ingestion.rs</code>, suite 20/20 at lane commit <code>05450e279</code> (2026-11-28), which resolves findings v1-p56-1 and v1-p56-2; T16's six accepted WBS deliverables; and the rework's contract request and Phase-G review recorded under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</p>
+<p>LIVE-TRUTH CORRECTION — the 2026-11-23 closure says the delivery contract is live with its Board decision and a compliant Phase-G review; the live record of 2026-11-28 carries no live delivery contract and no Phase-G review for T16. The completion evidence for this rework is therefore the contract request, the recorded Phase-G review and the re-close, not the closure's sentence; the project is re-closed so that the record and the evidence agree.</p>
+<h2>Repo gate</h2>
+<p>The #854 tranche-4 lane's preflight is the compile and lint verdict, and the tranche PR's <code>ci</code> is the final gate when the whole tranche is green. Locally, <code>git diff --check</code> is clean, the content checker exits 0 against these four documents at the pinned snapshot, and <code>python3 scripts/verify-project.py --project T16</code> reports the project's record checks. No test is skipped and no scenario is waived.</p>
+<h2>Merge and closure</h2>
+<p>One PR on the #854 tranche-4 lane carries T16's documents and record acts alongside the other nine members and is what closes #854. T16's own closure is the 2026-11-23 live closure review, kept rather than superseded; the 2026-11-28 retrospective rework re-closes the project under the delegation with the contract and Phase-G review in the record, and the tranche-4 retrospective lesson <code>01a22211-c87c-797e-868c-0830442f078b</code> carries what this unit taught.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#85 — T16 — SOP, RDF/OWL and process-document ingestion</li>
+<li>#448 — T16 — the Procedures destination live over the intake and its gates</li>
+<li>#1101 — skills: ArchiMate, UML and BPMN modelling artefacts</li>
+<li>#1103 — architecture: seed the Phase B UML use-case and BPMN process-flow types</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22400-3f07-778e-a965-8a71403bb70b.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

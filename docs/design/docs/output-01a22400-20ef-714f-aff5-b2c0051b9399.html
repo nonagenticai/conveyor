@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="4b99568db6f745092221d1e1b5c894ed68556cbc7ddfca79c4545512d451243c" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>4b99568db6f745092221d1e1b5c894ed68556cbc7ddfca79c4545512d451243c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)</h1>
+<h2>Scenarios</h2>
+<p>AC1 Given a real SOP, when <code>procedures.ingest_sop</code> runs, then a draft SOP judge and a draft executable process exist and the source is stored as a <code>governed_asset</code> of kind <code>sop_source</code>. AC2 Given an OWL file, when it is ingested, then it becomes a strata knowledge pack bound by <code>knowledge_pack_ref</code>, and no runtime RDF store is created. AC3 Given a BPMN, Visio or draw.io document, when imported, then it becomes a PDDL procedure draft. AC4 Given a draft, when publication is attempted, then the drafting job's own attempt is refused and a human approval publishes it. AC5 Given a published procedure, when its source is re-ingested, then a new draft version exists and the published row still carries its original source and pack. AC6 Given a published procedure, when a job binds and runs, then the PDDL steps execute; given an unreviewed source, the bind is refused. AC7 Given a source review, when it resolves, then the decider comes from the tenant <code>approval_policy</code> row or a published P0-owned <code>category='decision'</code> delegation, and is recorded on the source's <code>meta.review</code>. AC8 Given a batch of 1..=200 sources, when <code>procedures.ingest_batch</code> runs, then each item is on its own savepoint, results are per item, drafts are unpublished and the response carries <code>published: 0</code>.</p>
+<h2>Verify commands</h2>
+<ul>
+<li><code>cargo test -p conveyor-actions --test sop_ingestion</code> — the 20-test file at <code>crates/actions/tests/sop_ingestion.rs</code>.</li>
+<li>The gate tests named in the closure review: <code>a_pdf_sop_becomes_a_pddl_procedure_draft</code>, <code>an_owl_file_becomes_a_knowledge_pack</code>, <code>a_bpmn_diagram_becomes_a_procedure_draft</code>, <code>a_human_approval_publishes_the_procedure</code>, <code>the_drafting_job_cannot_publish_its_own_procedure</code>, <code>a_reingest_creates_a_new_draft_version</code>, <code>the_published_procedure_keeps_its_source_and_pack</code>, <code>a_bound_job_runs_the_pddl_steps</code>, <code>an_unreviewed_source_cannot_bind</code>.</li>
+<li><code>python3 scripts/verify-project.py --project T16</code> for the project's record checks.</li>
+<li><code>documents.get 01a21a17-6427-71c1-af30-f74e08021058</code> — the published closure review.</li>
+</ul>
+<h2>Results</h2>
+<p>AC1–AC6 PASS — the closure review of 2026-11-23 maps each clause to its named test at lane head <code>46fc49e2</code>, with "25 tests, 25 passed, 0 skipped": a real SOP, an OWL file and a BPMN diagram each ingest end to end; the draft is published behind a human gate while the drafting job cannot publish its own; a re-ingest creates the next draft version while the published row keeps its source and pack; a bound job runs the PDDL steps and an unreviewed source never binds. AC7–AC8 PASS — lane commit <code>05450e279</code> (2026-11-28): <code>procedures.review_source</code> resolves its decider from the tenant <code>approval_policy</code> row or a published P0-owned <code>category='decision'</code> delegation per SPEC §5.4/§5.6 and records it on <code>meta.review</code>; <code>procedures.ingest_batch</code> accepts 1..=200 sources, each on its own savepoint, and lands unpublished drafts with per-item results and <code>published: 0</code>; suite 20/20. Findings v1-p56-1 and v1-p56-2 are resolved by that work.</p>
+<p>LIVE-TRUTH CORRECTION — the 2026-11-23 closure says the delivery contract is live with its Board decision and a compliant Phase-G review. The live record of 2026-11-28 carries no live delivery contract and no Phase-G review for T16. The 2026-11-28 retrospective rework requests the contract and records the Phase-G review under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>, then re-closes the project so that the record and the evidence agree.</p>
+<h2>Status</h2>
+<p>Closed; re-closed by the 2026-11-28 retrospective. T16 (<code>01a1d039-0d38-76fb-9394-b75934d16fcd</code>, programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, tranche 4, ADM phase G, plateau capability, track v2) is closed against the SPEC_V2 §12 gate in repository <code>nonagenticai/conveyor</code>; issues #85 and #448 are its delivery. The rework keeps the 2026-11-23 verdict, adds the AC7/AC8 code results, and closes the one record gap: the contract request, the Phase-G review under <code>01a1ff1f</code> and the re-close are this rework's acts.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#85 — T16 — SOP, RDF/OWL and process-document ingestion</li>
+<li>#448 — T16 — the Procedures destination live over the intake and its gates</li>
+<li>#1101 — skills: ArchiMate, UML and BPMN modelling artefacts</li>
+<li>#1103 — architecture: seed the Phase B UML use-case and BPMN process-flow types</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22400-20ef-714f-aff5-b2c0051b9399.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

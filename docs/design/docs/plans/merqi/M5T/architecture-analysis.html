@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5T — architecture analysis · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5T/architecture-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5t--architecture-analysis">M5T — architecture analysis</h1>
+<p>Status: analysis. Every measurement below was taken in the lane worktree on the M5T base (<code>origin/main@d8bb574bb</code>, 2026-12-06) plus the claim commit <code>0870b1ef2</code>. Repository facts cite <code>path:symbol</code>; facts outside the repository name the capability, never a private host. The design this analysis supports is <code>tool-estate-spec.md</code>; the decision record is <code>adr-register.md</code>.</p>
+<h2 id="current-state">Current state</h2>
+<p>M5T addresses one gap: the conveyor registers content tools as actions, but the estate has no per-tenant destination or credential for any service except inference, and the sixteen blueprints still name twenty phases that no registered action satisfies. The table is the measured current state; each row is a seam the design must move.</p>
+<table>
+<thead>
+<tr>
+<th>Seam</th>
+<th>Measurement at the baseline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Action registry</td>
+<td>714 actions = 684 internal + 30 external (<code>crates/actions/tests/registry.rs:165-166,1018</code>); the count is frozen by tests and moves with every new action</td>
+</tr>
+<tr>
+<td>Content actions that exist</td>
+<td><code>produce.script</code> (internal transport, sends no credential today), <code>produce.speech</code> (external tts, 1,200 s), <code>media.transcribe</code> (external asr, 600 s), <code>media.generate_image</code> (external image_gen, 1,200 s), twelve <code>media.*</code> executor actions, six <code>analyse.*</code>, <code>decks.render</code>, eight <code>youtube.*</code> (<code>crates/actions/src/produce.rs</code>, <code>crates/actions/src/integrations/audio.rs</code>, <code>crates/actions/src/integrations/imagegen.rs</code>, <code>crates/actions/src/media.rs</code>, <code>crates/actions/src/analysis/</code>, <code>crates/actions/src/deck.rs</code>, <code>crates/actions/src/youtube.rs</code>)</td>
+</tr>
+<tr>
+<td>Blueprints</td>
+<td>sixteen blueprints as data (<code>crates/produce/src/manifest.rs</code>, <code>crates/produce/blueprints/</code>) with 20 unresolved phase rows (<code>crates/produce/blueprints/unresolved.json</code>) naming <code>produce.brief</code>, <code>produce.asset</code>, <code>produce.storyboard</code>, <code>produce.redesign</code>, <code>produce.deliver</code>, <code>analyse.inspect</code>, <code>analyse.assess</code> and <code>analyse.extract_frames</code></td>
+</tr>
+<tr>
+<td>Per-tenant endpoint</td>
+<td>inference only: <code>migrations/0043_tenant_inference_endpoint.sql</code>, <code>crates/store/src/tenant_inference.rs</code>, <code>crates/actions/src/inference/endpoint.rs</code>, <code>invoke::tenant_service_url</code>; no other service has a tenant row, and the credential order is not generalised</td>
+</tr>
+<tr>
+<td>Toolkit binding</td>
+<td><code>seed/toolkits/*.json</code> and <code>crates/actions/src/toolkits/</code> bind service keys (speech→tts, transcription→asr, image_gen, webscraper, media_discovery, lean4, retrieval→strata_rag, coding, scientific); no per-tenant URL field exists</td>
+</tr>
+<tr>
+<td>Transports</td>
+<td>twelve allowlisted transport files (<code>crates/api/tests/externals_declared.rs</code>); <code>scripts/check-egress.py</code> refuses <code>reqwest::</code> anywhere else</td>
+</tr>
+<tr>
+<td>Credential gap</td>
+<td><code>produce.script</code> reaches the inference service without a credential; the tenant token and the action secret are not yet ordered for any service</td>
+</tr>
+<tr>
+<td>Migrations</td>
+<td>baseline head 0143 (141 files); the S14 renumber (CR-M5T-006) brings main to 0155 and M5T's migrations to 0156/0157 (154 files)</td>
+</tr>
+<tr>
+<td>Video</td>
+<td>provider submission/status mappings exist (Kling/Runway/Veo/Seedance/Sora; WAN local with no HTTP) in <code>crates/analysis/src/providers/mod.rs:14-55,83-127</code>, with no credential and no transport; measured 2026-12-06: no video process, listener or route exists on any serving host</td>
+</tr>
+<tr>
+<td>Public platform routes</td>
+<td><code>/image-gen/</code> is exposed and bound to the <code>conveyor</code> app; <code>/tts/</code> and <code>/asr/</code> have no forward rule and their licence tuples bind other apps; there is no video route</td>
+</tr>
+<tr>
+<td>Settings surface</td>
+<td>the web settings page covers the inference endpoint only</td>
+</tr>
+<tr>
+<td>Programme registration</td>
+<td>M5T is tranche 15, parent #1290, unit #1725; the frozen programme counts 54/55/53 move to 55/56/54 when the seed row lands</td>
+</tr>
+</tbody>
+</table>
+<p>The reusability finding measured in the legacy production layer: 46 stage files implement 9 distinct operations (<code>narrate</code> ×9, <code>compile</code> ×8, <code>slides</code> ×7, <code>script</code> ×7, <code>record</code> ×7, <code>scan</code> ×3, <code>critique</code> ×2, <code>stitch</code> ×2, <code>thumbnail</code> ×1). The design therefore reuses the action substrate and the executor, adds one action per primitive, and keeps blueprint content in the blueprint data (<code>docs/plans/05-W2V-ABSORPTION.md</code> §3; <code>tool-estate-spec.md</code> §1).</p>
+<p>The reuse decisions that follow:</p>
+<table>
+<thead>
+<tr>
+<th>Candidate</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>action substrate, registry and the mirror set</td>
+<td>reuse unchanged; every new action carries its mirrors in one commit</td>
+</tr>
+<tr>
+<td>sixteen blueprints and the manifest</td>
+<td>reuse; reconcile the 20 unresolved rows</td>
+</tr>
+<tr>
+<td>twelve <code>media.*</code> executor actions</td>
+<td>reuse; new producer actions enqueue existing executor kinds</td>
+</tr>
+<tr>
+<td><code>produce.script</code>, <code>produce.speech</code>, <code>media.transcribe</code>, <code>media.generate_image</code></td>
+<td>reuse; fix only <code>produce.script</code>'s credential</td>
+</tr>
+<tr>
+<td>analysis library and six <code>analyse.*</code></td>
+<td>reuse; add <code>analyse.inspect</code>, <code>analyse.assess</code>, <code>analyse.extract_frames</code></td>
+</tr>
+<tr>
+<td><code>decks.render</code> and eight <code>youtube.*</code></td>
+<td>reuse unchanged</td>
+</tr>
+<tr>
+<td>inference-only tenant endpoint</td>
+<td>generalise to <code>(tenant, service)</code> with a rolling expand/contract</td>
+</tr>
+<tr>
+<td>inference-only settings page</td>
+<td>replace with <code>/settings/services</code></td>
+</tr>
+<tr>
+<td>video</td>
+<td>build one named submit/poll transport; no local service</td>
+</tr>
+<tr>
+<td>new crate, vendor SDK, Python service, external repository</td>
+<td>refused (Layout A; ADR 0007)</td>
+</tr>
+<tr>
+<td>second secret store, dual-write</td>
+<td>refused</td>
+</tr>
+</tbody>
+</table>
+<h2 id="options-considered">Options considered</h2>
+<h3 id="crate-layout">Crate layout</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Shape</th>
+<th>Cost</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A — no new crate (recommended)</strong></td>
+<td>external declarations in <code>crates/actions/src/integrations/</code> (<code>video.rs</code> the one new named transport); compose logic as pure modules in <code>crates/produce</code> (the <code>script.rs</code> pattern); executor unchanged</td>
+<td>one new transport file; existing reqwest/serde only</td>
+<td><strong>chosen</strong> — smallest diff, reuses the allowlist and the registry, ADR 0007 holds</td>
+</tr>
+<tr>
+<td>B — a new <code>crates/content-tools</code> crate</td>
+<td>splits the action families into a new crate with its own dependency set</td>
+<td>a second home for actions, a new dependency surface, the registry and mirror set touched twice</td>
+<td>rejected — forks the surface the design is supposed to reuse</td>
+</tr>
+<tr>
+<td>C — an external Python service</td>
+<td>a separate service owning compose and provider calls</td>
+<td>new runtime, deploy, auth and secret store; a second scheduler</td>
+<td>rejected — violates D2, ADR 0007 and the one-service boundary</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tenant-endpoint-registry">Tenant endpoint registry</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Shape</th>
+<th>Cost</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A — generic <code>tenant_service_endpoint</code> with expand/contract (recommended)</strong></td>
+<td>one row per <code>(tenant, service)</code>; migrations 0157 expand (copy inference rows, compatibility view) and 0157 contract; one sealed-token path reused</td>
+<td>two migrations; a rolling window with a compatibility view</td>
+<td><strong>chosen</strong> — generalises the proven inference precedent without a second store</td>
+</tr>
+<tr>
+<td>B — add a URL field to each toolkit</td>
+<td>destination stored with the toolkit binding</td>
+<td>a write on a data file that is not tenant-scoped; credentials have no home</td>
+<td>rejected — wrong ownership boundary and no RLS story</td>
+</tr>
+<tr>
+<td>C — one table per service</td>
+<td><code>tenant_tts_endpoint</code>, <code>tenant_asr_endpoint</code>, and so on</td>
+<td>five tables, five stores, five policies, count drift</td>
+<td>rejected — the generic table is the same shape with one policy</td>
+</tr>
+</tbody>
+</table>
+<h3 id="credential-storage">Credential storage</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Shape</th>
+<th>Cost</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A — the existing sealed <code>&lt;service&gt;.token</code> path (recommended)</strong></td>
+<td>tenant token sealed through the existing secrets machinery; the licence JSON envelope is unwrapped by the engine</td>
+<td>no new store; the write-only discipline already exists</td>
+<td><strong>chosen</strong> — one owner for secrets, the deletion path reused</td>
+</tr>
+<tr>
+<td>B — a second secret table or column</td>
+<td>credential stored beside the endpoint row</td>
+<td>a second store, a second deletion path, a second leak surface</td>
+<td>rejected</td>
+</tr>
+</tbody>
+</table>
+<h3 id="video">Video</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Shape</th>
+<th>Cost</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A — one named submit/poll transport, tenant-supplied endpoint, local stub test (recommended)</strong></td>
+<td><code>media.generate_video</code> in <code>crates/actions/src/integrations/video.rs</code>; submit → poll → result; tenant URL plus sealed token; live leg blocked</td>
+<td>one transport; a stub; no serving cost</td>
+<td><strong>chosen</strong> — the only option that is honest about the measured estate</td>
+</tr>
+<tr>
+<td>B — reuse the External handler</td>
+<td>a single POST to the provider</td>
+<td>cannot poll; a submit-only call cannot return an artefact</td>
+<td>rejected by the measured provider shapes</td>
+</tr>
+<tr>
+<td>C — deploy a local video service</td>
+<td>stand up a video model server</td>
+<td>GPU capacity that does not exist; a new service and route</td>
+<td>rejected — measured: no video service anywhere; D7's exclusion stands except for the tenant endpoint</td>
+</tr>
+</tbody>
+</table>
+<h2 id="risks">Risks</h2>
+<p>The architecture-shaping risks and their revealing checks; <code>registers.md</code> carries owners, appetite and review points.</p>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>What breaks</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the <code>/tts/</code> and <code>/asr/</code> tuple widening grants speech compute to every <code>conveyor</code> licence</td>
+<td>licence isolation weakens</td>
+<td>short-expiry metered token; incumbents stay primary; the metrics denies stay first</td>
+</tr>
+<tr>
+<td>path-bound metering bills speech and transcription as conveyor</td>
+<td>cost attribution is wrong</td>
+<td>recorded as a v1 accepted deviation; per-service metering is a follow-on decision</td>
+</tr>
+<tr>
+<td>ext_authz revocation is slow</td>
+<td>a revoked licence still reaches the model</td>
+<td>short expiry; the host's licence gate is the second check</td>
+</tr>
+<tr>
+<td>the edge's ~100 s first-byte cap</td>
+<td>long synthesis or transcription fails at the edge while working locally</td>
+<td>the direct internal path for long calls; the edge exposes health and short calls; the verified path is in the spec</td>
+</tr>
+<tr>
+<td>rolling migration 0157/0158</td>
+<td>a dual-write or an early drop breaks the rollout window</td>
+<td>compatibility view for the window only; migration ledger and <code>--check-lock</code></td>
+</tr>
+<tr>
+<td>mirror drift on a new action</td>
+<td>OpenAPI/MCP/manifest/lock/design-data red late</td>
+<td>all mirrors in the same commit; registry count/name, parity and served-spec lock tests</td>
+</tr>
+<tr>
+<td>the video stub is read as a live capability</td>
+<td>a contract test is reported as an end-to-end proof</td>
+<td>the test names the stub; the live leg is recorded blocked in the contract and the compliance review</td>
+</tr>
+<tr>
+<td>secret leakage</td>
+<td>a token in a response, log or event</td>
+<td><code>get</code> returns <code>credential_present</code> only; the outbox event carries no credential; a test asserts the value never appears</td>
+</tr>
+<tr>
+<td>one action, two destinations</td>
+<td>metering and credential choice become ambiguous</td>
+<td>one catalogue row = one destination; <code>produce.asset</code> splits</td>
+</tr>
+<tr>
+<td>a blueprint gap is hidden as complete</td>
+<td>a silent omit reads as v1 parity</td>
+<td><code>unresolved.json</code> empty, or every remaining row explicit out-of-v1 with an owner decision</td>
+</tr>
+<tr>
+<td>M2 is short-circuited</td>
+<td>M5A–M5C flows get built on M5T before the contract</td>
+<td>M5T's acceptance names tools and credentials only; M5A–M5C remain gated by M2 (D8)</td>
+</tr>
+<tr>
+<td>private references reach a public repository</td>
+<td>the no-private-refs gate reds</td>
+<td><code>scripts/ci/no-private-refs.sh</code>; service keys, environment variables and verified public routes only</td>
+</tr>
+</tbody>
+</table>
+<h2 id="dependency-map">Dependency map</h2>
+<p>The parts are serial because every action slice moves the same registry, count and lock files. The external dependencies sit beside the sequence and are never absorbed into the conveyor diff.</p>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Depends on</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 decisions and ADR register</td>
+<td>S0 claim and contract</td>
+<td>the unit and the decision record come first</td>
+</tr>
+<tr>
+<td>P2 design set</td>
+<td>P1</td>
+<td>the design cites the governing decisions</td>
+</tr>
+<tr>
+<td>P3 governance and contract request</td>
+<td>P2</td>
+<td>the delivery contract commits to the design</td>
+</tr>
+<tr>
+<td>P4 registration</td>
+<td>P3</td>
+<td>the project registers against the approved baseline</td>
+</tr>
+<tr>
+<td>P5 platform exposure and licences</td>
+<td>the external platform change</td>
+<td>the routes and the mint must exist before a live proof</td>
+</tr>
+<tr>
+<td>P6 registry substrate</td>
+<td>P5; migrations head 0149</td>
+<td>the tenant row and the token need a destination to resolve to</td>
+</tr>
+<tr>
+<td>P7 production core and delivery tools</td>
+<td>P6</td>
+<td>every action resolves a destination and a credential through the registry</td>
+</tr>
+<tr>
+<td>P8 video, analysis and blueprint closure</td>
+<td>P7</td>
+<td>the video transport and the analysis actions complete the catalogue</td>
+</tr>
+<tr>
+<td>P9 live proof, gates, PR</td>
+<td>P5–P8</td>
+<td>the proof table is the accumulation of every part</td>
+</tr>
+</tbody>
+</table>
+<p>External dependencies: the platform prerequisite (licence tuples plus ingress forward rules and the route registry, in two estate repositories or owner-applied); the conveyor-tenant licence mint; the Board/owner signature on the delivery contract; and M2, which gates M5A–M5C but not M5T. The design gate cannot open until the delivery contract is live (#395).</p>
+<h2 id="decisions">Decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Decision</th>
+<th>Effect on this analysis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D2 (M0)</td>
+<td>every content job is a conveyor project; tools are actions; blueprints are data; procedures and knowledge are rows</td>
+<td>the design adds actions, never an orchestrator</td>
+</tr>
+<tr>
+<td>D10 (owner, 2026-12-06)</td>
+<td>build the tool estate now as a full SAFe project; video and website in v1; per-tenant service credentials</td>
+<td>authorises the implementation and this project; supersedes D6 in part for M5T only</td>
+</tr>
+<tr>
+<td>D6 (M0)</td>
+<td>design-first; no implementation before M2</td>
+<td>stands for M5A–M5C; superseded for M5T by D10</td>
+</tr>
+<tr>
+<td>D7 (M0)</td>
+<td>video/render out of v1</td>
+<td>amended in part: <code>video_gen</code> is registrable and <code>media.generate_video</code> is a named transport; the render live leg stays gated</td>
+</tr>
+<tr>
+<td>D8 (M0)</td>
+<td>three content projects</td>
+<td>M5A–M5C consume M5T and remain gated by M2</td>
+</tr>
+<tr>
+<td>D9 (M0)</td>
+<td>budget</td>
+<td>no token-spend KPI; the session/CI budget is the cost baseline</td>
+</tr>
+<tr>
+<td>ADR 0007</td>
+<td>model servers stay remote HTTP hosts; conveyor owns the client and compose code</td>
+<td>Layout A; no model runtime in this repository</td>
+</tr>
+<tr>
+<td>M5T-ADR-001/002/003</td>
+<td>Layout A; platform URLs and conveyor-tenant licences; video via external providers</td>
+<td>recorded in <code>adr-register.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="artefacts">Artefacts</h2>
+<ul>
+<li>Brief: <code>../M0/briefs/M5T-content-tool-estate.md</code></li>
+<li>Inception analysis: <a href="inception-analysis.html">inception-analysis.md</a></li>
+<li>Architecture design: <a href="tool-estate-spec.html">tool-estate-spec.md</a></li>
+<li>ADR register: <a href="adr-register.html">adr-register.md</a></li>
+<li>Typed artefacts: <code>docs/architecture/m5t/manifest.json</code>, <code>docs/architecture/m5t/models/m5t-component-estate.uml.json</code>, <code>docs/architecture/m5t/models/m5t-tenant-endpoint-resolution.uml.json</code>, <code>docs/architecture/m5t/artefacts/application_communication.json</code>, <code>docs/architecture/m5t/artefacts/process_application_realization.json</code></li>
+<li>Statement of architecture work: <a href="statement-of-architecture-work.html">statement-of-architecture-work.md</a></li>
+<li>Delivery contract request: <a href="delivery-contract.html">delivery-contract.md</a></li>
+<li>Compliance review: <a href="compliance-review.html">compliance-review.md</a></li>
+<li>WBS, baseline, registers and change control: <a href="wbs.html">wbs.md</a>, <a href="baseline.html">baseline.md</a>, <a href="registers.html">registers.md</a>, <a href="change-control.html">change-control.md</a></li>
+<li>Unit: #1725; programme parent #1290</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5T/architecture-analysis.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

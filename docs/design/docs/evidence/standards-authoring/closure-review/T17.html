@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure Review — T17 Tenant asset authoring · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/closure-review/T17.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-review--t17-tenant-asset-authoring">Closure Review — T17 Tenant asset authoring</h1>
+<h2 id="outcome-vs-acceptance">Outcome vs acceptance</h2>
+<table>
+<thead>
+<tr>
+<th>Acceptance gate</th>
+<th>Outcome</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A short brief plus documents drafts a catalogue of departments and jobs</td>
+<td>Met in the delivered head's CI</td>
+<td><code>crates/actions/tests/authoring.rs::a_chat_brief_drafts_the_org_and_job_catalogue</code></td>
+</tr>
+<tr>
+<td>Documents yield linked procedure and policy drafts; an unpublished dependency is refused</td>
+<td>Met in the delivered head's CI</td>
+<td><code>authoring.rs::documents_yield_linked_procedure_and_policy_drafts</code>; <code>::a_draft_that_references_an_unpublished_asset_is_refused</code></td>
+</tr>
+<tr>
+<td>A reviewed catalogue publishes with its decisions</td>
+<td>Met in the delivered head's CI</td>
+<td><code>authoring.rs::a_reviewed_catalogue_publishes_with_its_decisions</code>; <code>authoring_standard.rs</code>; <code>apps/web/e2e/authoring.spec.ts</code> (web.yml)</td>
+</tr>
+<tr>
+<td>No asset publishes itself</td>
+<td>Met in the delivered head's CI</td>
+<td><code>asset_review.rs::the_authoring_job_cannot_publish_its_own_asset</code>; <code>::a_non_human_decision_cannot_complete_an_asset_gate</code></td>
+</tr>
+<tr>
+<td>No asset widens a tool grant</td>
+<td>Met in the delivered head's CI</td>
+<td><code>asset_review.rs::an_asset_never_widens_a_tool_grant</code></td>
+</tr>
+</tbody>
+</table>
+<p>The authoring path is present at the head: the intake and asset tables, the authoring store and actions, the dependency refusal, the review gate and the real-app destination. The live register carries no open rework package for T17.</p>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li><code>migrations/0064_authoring.sql</code> — <code>authoring_intake</code> and <code>authoring_asset</code>, with the one published row per <code>(tenant, kind, key)</code> index and the review-approval foreign key.</li>
+<li><code>crates/store/src/authoring.rs</code>; <code>crates/actions/src/authoring/*</code>; the action family <code>authoring.intake|draft|review|publish|assets</code>.</li>
+<li><code>crates/actions/tests/{authoring,authoring_standard,asset_review}.rs</code> and <code>apps/web/e2e/authoring.spec.ts</code>.</li>
+<li><code>docs/plans/T17/evidence.md</code> records the merges <code>c29c7f52d939</code> (PR #632), <code>38334552e9b8</code> (PR #659) and <code>ca392a97d7d8</code> (PR #687); <code>docs/evidence/v2-coverage.md</code> records <code>actions:authoring</code> as <code>exists</code>.</li>
+<li>Statement of Architecture Work and Delivery Contract — live, board-approved; Phase-G compliance reviews recorded; scope, schedule and cost baselines approved; zero waivers; zero open rework packages.</li>
+</ul>
+<h2 id="open-items">Open items</h2>
+<ol type="1">
+<li>The programme row's plan target is <code>SPEC_V2 §12</code>, whose T17 row is a gate sentence, not a plan gate section with an executable command. The closure review collects the five clauses and their tests; there is no single plan command to re-run.</li>
+<li>The dependency order is refused at the draft attempt, not at publish. This review does not claim a publish-time check.</li>
+<li>The intake brief's pre-#655 read gap is corrected by #655/PR #687; this review cites the corrected record.</li>
+<li>The tranche-5 authorisation is not claimed here; it is the #526 programme chain's act.</li>
+</ol>
+<h2 id="decision">Decision</h2>
+<p>Close the T17 rework project. The five gate clauses are checked in and run in CI, the architecture contracts and Phase-G review are live, and the rework register is zero. The prose-only plan gate, the draft-time dependency refusal and the tranche authorisation are recorded as open items, not fabricated as passes.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-04.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/closure-review/T17.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

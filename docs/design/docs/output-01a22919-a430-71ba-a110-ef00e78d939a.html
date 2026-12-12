@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — S16 (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="52fdf88c33a7c8aa5a63de2e4838baef5fe520192ec6cd2475fb39963f208564" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>52fdf88c33a7c8aa5a63de2e4838baef5fe520192ec6cd2475fb39963f208564</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — S16 Inference Ledger and Prompt Audit (retrospective, 2026-11-28)</h1>
+<h2>Outcome</h2>
+<p>Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, and a prompt audit sits on the publish path — so what a run cost and whether it was cached is a query rather than a guess.</p>
+<h2>Boundary</h2>
+<p>S16 owns the three ledger tables, the engine capture seam and the audit procedure. It does not own a screen (S12 builds both), the inference router or the billing service (their usage is read, not replaced), a tenant-authored prompt store, AI-driven prompt repair, kata tables or a cadence configuration table.</p>
+<h2>Reuse sources</h2>
+<p>The engine seam <code>invoke_external</code> in <code>crates/actions/src/invoke.rs</code>, the action declaration pattern in <code>crates/actions/src/spec.rs</code>, the copilot system prompt in <code>crates/api/src/copilot/turns.rs</code>, the router's <code>Usage</code> schema, and the existing join targets <code>procedure</code>, <code>procedure_step</code>, <code>run_step</code> and <code>conversation_turn</code>.</p>
+<h2>Inception units</h2>
+<p>Four: the Phase A set (stakeholders, drivers, requirements, concept), the Phase B capability map, the Phase C data entities and the Phase D standards. Each is one authored artefact in this pack and one reviewable unit for the Board.</p>
+<h2>Dependencies</h2>
+<p>S02 and S03 supply the schema and the card model; S04 the registry and transport; S10 the conversation turn; S11 the procedure and step tables. S13 declares <code>captures_usage</code> when it lands, S12 builds the screens and S17 carries the two prune schedule rows.</p>
+<h2>Acceptance</h2>
+<p><code>acceptance/programme/S16.toml</code> at the pinned snapshot. The gate is the ledger plus the audit; the field-for-field capture check and the determinism check are the two that cannot be satisfied by a stub, and the first of them is currently proved on a stub only.</p>
+<h2>Capabilities</h2>
+<p>Three: inference capture (a call becomes a row), prompt audit (a prompt becomes findings) and cost attribution (rows become an answer). Only the third is a read; the first two are writes on paths that already exist.</p>
+<h2>Plan</h2>
+<p>The work is complete and the record is being supplied retrospectively. The operative order was schema, seam, audit, report; the remaining work is the live-router rehearsal, which is a proof rather than a build, and the two prune schedules, which are S17's.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Inference ledger and prompt audit · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

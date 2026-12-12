@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Registers — Interaction connector standard — web, Telegram, MCP first · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-8/S06d-bodies/S06d/project-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-registers--interaction-connector-standard--web-telegram-mcp-first">Project Registers — Interaction connector standard — web, Telegram, MCP first</h1>
+<h2 id="risks">Risks</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The close action&#39;s status guard is the arbiter and the sweep is only the notification half. A worker stop between the guard and the sweep leaves the losing deliveries live until the next sweep, and the closure notice for that dispatch can be lost. The plan&#39;s trap 4 says a delivered sibling stays delivered and only live rows expire.&quot;,
+      &quot;code&quot;: &quot;S06d-R1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:37.580188+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-553c-7fbc-a1fb-d907aa78c5b3&quot;,
+      &quot;impact&quot;: 2,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S06d-connector-standard.md#6&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the operations lead (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;low&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: &quot;Read the dispatch and delivery rows after a close in the interaction suite; if a live row survives a sweep, record the incident and repair the sweep, never weaken the status guard.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;low&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The close sweep&#39;s notification half can lose a closure notice&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:37.580188+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Webhook senders retry non-2xx, so a business refusal must be a 200 ack and only a server-side failure may ask for a retry. A new connector that answers a refused command with a retryable status causes the sender to repeat it, and the dispatch primary key does not protect the inbound command path itself.&quot;,
+      &quot;code&quot;: &quot;S06d-R2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:39.542778+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-5ceb-7b03-9e9a-713f8df5ea93&quot;,
+      &quot;impact&quot;: 3,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S06d-connector-standard.md#6&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: &quot;State the refusal status in the connector contract and assert it in the inbound suite before a new kind is bound; treat a retried business refusal as a defect of the adapter, not of the sender.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;A webhook sender can replay a command when a business refusal is read as a server failure&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:39.542778+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The migration follows the 0028 pattern: it lifts FORCE row-level security on membership for the connector service-identity backfill and restores it before the migration ends. A failure inside that window would leave membership without forced row-level security, which is a tenancy exposure rather than a build problem.&quot;,
+      &quot;code&quot;: &quot;S06d-R3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:41.598599+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-64ec-75b0-93c2-5379d5e46701&quot;,
+      &quot;impact&quot;: 4,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/slices/S06d-connector-standard.md#6&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the operations lead (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;low&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: &quot;Keep the backfill inside one transaction and assert the restored FORCE flag in the migration&#39;s own verification; an operator re-reads `relrowsecurity`/`relforcerowsecurity` after any migration failure on membership.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Migration 0038 lifts FORCE RLS on membership for the service-identity backfill&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:41.598599+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="issues">Issues</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 4,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Closed in an unauthorised tranche before the tranche review; accepted by the delegate as a retrospective exception under the standing delegation. The project is reworked in its batch and re-closed through the gates.&quot;,
+      &quot;code&quot;: &quot;U3-EXC-S06d&quot;,
+      &quot;created_at&quot;: &quot;2026-11-21T01:18:09.959635+00:00&quot;,
+      &quot;id&quot;: &quot;01a1fbae-a8fd-7e16-bc53-596d036f3a54&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;P0&quot;,
+      &quot;status&quot;: &quot;accepted&quot;,
+      &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S06d)&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-21T01:18:09.959635+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;At the 2026-11-28 snapshot the project row records status closed and measured_status built while meta.closure_outputs is empty, and no closure review exists for S06d. The audit carries this as closed_without_closure_review:S06d. The capability and its suites exist; the closure record did not until this pack.&quot;,
+      &quot;code&quot;: &quot;S06d-I1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:43.621343+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-6cdd-7dc1-94ad-00e5d0e1ee32&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: &quot;This pack supplies the closure review and the project-brief and evidence outputs the close gate declares; the factory declares the closure outputs and the project is re-closed through the gate with a receipt.&quot;,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The project row is closed with no closure review and an empty closure-outputs declaration&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:43.621343+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The open audit packages name change control, the project baseline, the project registers, the WBS, the architecture-artefact set, the compliance review, the delivery contract and the Phase-G review as absent or partial, and the closure review is missing. The build was gated; the lifecycle set around it was not authored at delivery time.&quot;,
+      &quot;code&quot;: &quot;S06d-I2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:45.571392+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-7473-7b49-965a-3c5b90f66cdc&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: &quot;This pack authors the charter, the seven-artefact Phase A\u2013D set, the five register kinds, the WBS deliverable, the delivery contract, the Phase-G review, the project brief, the evidence output and the closure review; the factory publishes them and the receipt is read against the manifest.&quot;,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Nine mandatory records were never published for S06d&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:45.571392+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The slice plan&#39;s \u00a75 records that the first full workspace run found exactly five failures, that each affected binary was re-run green after the fix, and that the full suite was not repeated end-to-end afterwards. A regression outside the affected binaries is therefore not excluded by the recorded gate, and no later record in this pack claims otherwise.&quot;,
+      &quot;code&quot;: &quot;S06d-I3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:47.67923+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-7cb5-7453-bf05-65441e0b2646&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: &quot;Run the full workspace suite on the pull request that lands this pack and record the result against this issue; close it only on a clean whole-workspace run at the pinned revision.&quot;,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;low&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The full workspace suite was not repeated end-to-end after the five-failure fix&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:47.67923+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="assumptions">Assumptions</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The delivery contract judges acceptance against the record at the pinned rework snapshot, and the content checker refuses any id that appears nowhere in it. Every judgement in this pack is read from that snapshot, so if it is incomplete or stale for S06d the pack&#39;s facts and the re-close move with it.&quot;,
+      &quot;code&quot;: &quot;S06d-A1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:49.632671+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-844a-7910-afc4-55a61ce085a4&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;held&quot;,
+      &quot;title&quot;: &quot;The 2026-11-28 rework snapshot is the authoritative record for S06d&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:49.632671+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The plan records clippy, fmt, the served lock and the affected binaries green at that revision, and the snapshot records measured_status built. The assumption is that the tree at the snapshot still carries that state; if the tree has drifted since the gate, the pack&#39;s acceptance claims move with the drift rather than being re-asserted.&quot;,
+      &quot;code&quot;: &quot;S06d-A2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:51.580763+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-8bef-7065-84f7-e9af8fc4ee06&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;held&quot;,
+      &quot;title&quot;: &quot;The gate result at 99ed39f plus the five-failure fix is the build state the tree still carries&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:51.580763+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;machine_forbidden is computed from an action&#39;s declared scopes and resource, and both channels.policy_set and invoke enforce it. The assumption is that the computation is read at invocation time and has not been relaxed; if a stored grant could widen the floor, the standard&#39;s central security claim would fail.&quot;,
+      &quot;code&quot;: &quot;S06d-A3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:53.580678+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-93b5-72ba-af71-f80ce26d80b4&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;held&quot;,
+      &quot;title&quot;: &quot;The tenant-admin grant matrix cannot widen the computed machine floor&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:53.580678+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="dependencies">Dependencies</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 2,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The project row records needs edges to all six. S02 supplies the workspace, tenancy, auth, jobs and SSE skeleton, S04 the action registry and the invoke authority, S05 the project and card actions the grammar can reach, S06 the approval machine and events, S06b the licence machine principal that makes mcp a connector identity, and S06c the MCP task extension. At the 2026-11-28 snapshot S02, S04, S06b and S06c are closed; S05 and S06 remain active rows while measured built.&quot;,
+      &quot;code&quot;: &quot;S06d-D1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:55.612211+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-9ba8-7565-bedd-93e631119e7e&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;met&quot;,
+      &quot;title&quot;: &quot;S06d depends on S02, S04, S05, S06, S06b and S06c&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:55.612211+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Web, Telegram and MCP are the first three instances, and the standard exists so the next connector is one registry entry rather than a new subsystem. The project row records no outbound block on a named project, so this is carried as a dependency of the standard&#39;s consumers: a later connector that does not bind through the kinds registry and the shared grammar would reopen the cost S06d removed.&quot;,
+      &quot;code&quot;: &quot;S06d-D2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:57.336791+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-a264-7476-9681-57fd5cc1c08c&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The standard is a prerequisite for every later interaction connector&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:57.336791+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="benefits">Benefits</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;A ConnectorSpec per kind plus one binding row means the platform payload parser is the only per-kind code; the command grammar, identity, grants, retries and delivery state are core. The benefit is a structural reduction in the cost of adding an interaction app, declared in the charter and carried by the connectors module and the binding action rather than by a measured saving.&quot;,
+      &quot;code&quot;: &quot;S06d-B1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:21:59.475713+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-aac1-77c1-b79f-c215e5d90698&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The next connector is one registry entry instead of a new subsystem&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:21:59.475713+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The dispatcher offers a pending approval to every eligible machine binding and human web inbox, and the first terminal decision expires the live siblings with a superseded last_error while sending one closure notice per dispatch. The benefit is a single decision with an auditable loss, and it is achieved without a second state machine.&quot;,
+      &quot;code&quot;: &quot;S06d-B2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:22:01.364626+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-b221-706e-b848-413d9b04f071&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;One approval resolves once across every channel, with the loss recorded&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:22:01.364626+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The machine floor is computed from declared scopes and resource and enforced at both policy_set and invoke, so no stored grant can widen it; the shared decision writer refuses a non-human or non-evals:approve decision on an eval approval, and the dispatcher never offers such a gate to a machine channel. The benefit is that the two boundaries hold without an operator remembering them.&quot;,
+      &quot;code&quot;: &quot;S06d-B3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:22:03.153169+00:00&quot;,
+      &quot;id&quot;: &quot;01a2292f-b918-7a3c-9c73-f1ee3a70fea7&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The machine floor and human-only eval gates are enforced structurally&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:22:03.153169+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="changes">Changes</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: &quot;01a2292f-c023-7ff3-93b3-6a2e6b2d0f9d&quot;,
+      &quot;body&quot;: &quot;The retrospective MSP/TOGAF/SAFe rework changed this project&#39;s record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.&quot;,
+      &quot;code&quot;: &quot;CH-S06d-6bf72a&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:23:16.413407+00:00&quot;,
+      &quot;id&quot;: &quot;01a22930-d75b-77fd-92b6-3ff33a6bf72a&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;change&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {
+        &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+        &quot;impact&quot;: {
+          &quot;scope&quot;: &quot;the retrospective rework&#39;s record acts&quot;
+        }
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;title&quot;: &quot;The retrospective rework of S06d&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:23:21.103134+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-8/S06d-bodies/S06d/project-registers.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

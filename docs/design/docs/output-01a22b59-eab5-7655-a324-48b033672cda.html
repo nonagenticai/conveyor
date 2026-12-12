@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — S12 UI Build-out (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="28707ab3c9697b93b372662caa6cd3fc3195166bd53d519a6db4be62b8f74e80" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>28707ab3c9697b93b372662caa6cd3fc3195166bd53d519a6db4be62b8f74e80</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture design</h1>
+<h2>Context and boundary</h2>
+<p>S12 owns the web app: the shell, the screen modules and the Playwright suite. It owns no table, action or event; every write is an action invocation and every read is a declared projection. The workflow editor is S13's, not a twelfth row, and the V2 destinations are T18's; this design covers the 22 declared S12 rows.</p>
+<h2>Aggregates, tables and actions</h2>
+<p>S12 adds no aggregate, table, action or event — a deliberate empty set recorded in the plan's decisions. The app consumes the registry: boards, cards, approvals, requirements, processes, evals, benchmarks and inference views are served by the slices that own them. The only state the app holds is view state, and the SSE subscription is a reader of the same projections.</p>
+<h2>Decisions</h2>
+<p>One app, one tenant population, cutover by host. No screen calls the database. No screen renders a fixture in production. The copilot screen is declared by S10 and recorded as a CONTRACT-CHANGE REQUEST rather than self-approved. The suite runs the real binary; the dev cookie is dev-only and the deployed run uses the OIDC helper.</p>
+<h2>Acceptance</h2>
+<p>A1–A5 of the acceptance document. All five are met at <code>9ef678e0f</code>; A2, the gate, is repaired by #965, and this pack carries the closure and its review.</p>
+<h2>Architecture artefacts</h2>
+<p>The seven A–D artefacts: the stakeholder map, the driver and requirements catalogs, the solution concept, the capability map, the data catalog and the technology standards catalog. The data catalog is the record of what the app renders; the requirements catalog carries the gate and its measurement.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI build-out · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

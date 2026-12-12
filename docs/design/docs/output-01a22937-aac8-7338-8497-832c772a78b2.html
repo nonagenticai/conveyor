@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — S13 Process Engine (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="5711125af8e1461ab370abf7ef1cdd409eb6aeb09ba5bda22e12e92aa5db11c2" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>5711125af8e1461ab370abf7ef1cdd409eb6aeb09ba5bda22e12e92aa5db11c2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User Stories — S13 Process Engine (retrospective, 2026-11-28)</h1>
+<h2>Personas</h2>
+<p>The tenant process author designs or overrides a process and its SOPs; D29 makes that a row, not a code constant. The platform engineer operates the worker, the catalogue loader and the care-bus. The coach receives a card whose judged output exhausted its reject budget. The SRO is accountable for the tranche outcome, and the Architecture Board approves the artefact set. The programme office reads the dispositions ledger to reconcile the 348 old flows.</p>
+<h2>Stories</h2>
+<ul>
+<li>As a tenant process author, I want to publish a versioned process of agent, computed, gate and call steps, each with its SOP, so that a card's work has a reviewed definition of ready and done. @verify=S13-process-author</li>
+<li>As a platform engineer, I want one executor that dispatches on the step's kind and is idempotent on (run_id, position, attempt), so that a retry cannot duplicate a side effect. @verify=S13-step-executor</li>
+<li>As the coach, I want a rejected step to rerun with the judge's reason at most twice and then block to me, so that a bad output escalates instead of looping. @verify=S13-judge-ladder</li>
+<li>As a workflow owner, I want a call step to resolve its target process-first and workflow-second, so that the retained tool sequences stay executable without becoming a second process engine. @verify=S13-call-step</li>
+<li>As the programme office, I want every old n8n node mapped to a process, an absorbed handler or a retirement row with no delta, so that the 348 flows are dispositioned rather than silently dropped. @verify=S13-dispositions</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given a published process with a gate step, when the step executes, then the approval opens and the run parks until a decision resumes it. @verify=S13-gate-resume</li>
+<li>Given a step whose judge rejects the output, when the reject budget is not exhausted, then the same position reruns with the reason; when the budget is exhausted, then the run fails and the card goes BLOCKED to the coach. @verify=S13-reject-ladder</li>
+<li>Given a laya outage during judging, when the step is re-enqueued, then the outage parks the step and is never counted as a reject. @verify=S13-outage-wait</li>
+<li>Given a live root run on a card, when a coach child starts, then the child is accepted at depth one while a second live root is refused. @verify=S13-run-tree</li>
+<li>Given Redis is flushed mid-run, when the relay replays the unpublished event rows, then the run state is reproduced with one outcome per step. @verify=S13-bus-replay</li>
+<li>Given the seed catalogue, when the loader applies it twice on a fresh database, then 280 type processes and 350 SOPs publish idempotently. @verify=S13-catalogue</li>
+</ul>
+<h2>Verify</h2>
+<p>Each story's scenario is carried by the gate commands in <code>docs/plans/slices/S13-n8n-engine.md</code> §7: <code>process_step</code>, <code>project_start</code>, <code>computed_set</code>, <code>judge</code>, <code>process_tree</code>, <code>bus_delivery</code>, <code>n8n_migration</code>, <code>agent_run_resolved</code>, <code>call_step</code>, <code>process_catalogue</code> and <code>upstream_tokens</code>, plus the 280-entry manifest and the 348-line ledger. The project's 17-check manifest <code>acceptance/programme/S13.toml</code> is the record-side verification. A scenario whose proof is CI-only or stub-backed says so in the acceptance-criteria document rather than being counted as locally green.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#7 — S13 — the stage editor and the retirement-gate cleanup (W4/W5 done)</li>
+<li>#136 — bus_delivery: the Redis-loss test wipes its siblings' streams (flaky checks)</li>
+<li>#179 — engine: err.card must not coach a coach — cap the recursion and skip closed projects</li>
+<li>#198 — engine: the laya judge request does not match the service contract (422)</li>
+<li>#620 — fix: completions.create accepts the null replay content an OpenAI client sends</li>
+<li>… and 2 more in the issue registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22937-aac8-7338-8497-832c772a78b2.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of S13 — Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

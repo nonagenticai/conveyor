@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>B09 / B04 blog fixtures · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/blog/fixtures/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="b09--b04-blog-fixtures">B09 / B04 blog fixtures</h1>
+<p>The differential corpus for <code>crates/blog</code> (issue #1721). It is <strong>test data only</strong>: no runtime code reads these files. The pipeline reads the homepage vocabulary at the pinned <code>content_ref</code> (B01) and never a copy here.</p>
+<h2 id="layout">Layout</h2>
+<ul>
+<li><code>contract/</code> — one article per rule, plus the conforming <code>fields-clean.html</code>. Each violation fixture is a full, otherwise-clean article so the check yields exactly the rule under test. The <code>og-*.png</code> files are real IHDR-only PNGs used by the <code>og.dimensions</code> and clean-card cases.</li>
+<li><code>corpus/</code> — the two articles the migration test runs against <code>taxonomy-renamed.json</code>.</li>
+<li><code>dossier/</code> — B04's typed-dossier corpus: <code>*.toml</code> dossiers, one violation each, plus the clean dossier and the artefacts-only case. <code>cite-*.toml</code> pairs with a <code>.html</code> article (a <code>&lt;span class="cite"&gt;(source, ch. N, pp. X–Y)&lt;/span&gt;</code> citation) and a <code>.declared</code> sidecar (the manifest <code>sources:</code> ids) for the coverage verdict. <code>cite-loose</code> (a proper citation outside a span), <code>cite-unmarked</code> (an in-span <code>p.</code> citation, which the pinned checker does not count) and <code>cite-uncovered</code> (an unregistered source) exercise the pinned blog_check.py rule at <code>:291</code>/<code>:301</code>.</li>
+<li><code>homepage/</code> — <strong>verbatim</strong> copies of the homepage contract files at the pin: <code>taxonomy-pinned.json</code> (from <code>docs/blog/taxonomy.json</code>), <code>role-map.md</code>, <code>research-questions.md</code>, <code>sources.toml</code>, and the full <code>build.py</code>. They are not a conveyor vocabulary and are never read at runtime. <code>PINNED.sha256</code> records each file's sha256 at homepage commit <code>e181075b3bc3b1cce6c9fdb9193610d8a51f4afd</code>; the <code>pinned_homepage_fixtures_match_the_content_ref</code> test recomputes them, so any drift fails. The canonical names (<code>taxonomy.json</code>, <code>role-map.md</code>, …) exist only here as fixtures, never on the production path <code>docs/blog/&lt;file&gt;</code> (asserted by <code>production_holds_no_vocabulary_copy</code>).</li>
+<li><code>taxonomy-renamed.json</code> — derived from <code>taxonomy-pinned.json</code> by renaming <code>throughput</code> to <code>flow-throughput</code>; the migration check must name every article still using the old id with <code>vocab.unknown_topic</code>.</li>
+<li><code>differential/blog_check_oracle.py</code> — <code>scripts/blog_check.py:parse_manifest</code>, copied verbatim from the pin. It is the differential oracle, not a second checker; B06 deletes it with the Python parser it witnesses.</li>
+<li><code>differential/dossier_oracle.py</code> — <code>scripts/research.py:check_dossier</code> plus the <code>blog_check.py</code> declared==cited rule, copied from the same pin with the registry parameterised. The B04.7 test compares its <code>ok</code> to <code>conveyor_blog::validate</code>'s on every <code>dossier/</code> fixture; a divergent rule is a Rust defect.</li>
+</ul>
+<h2 id="rule-ids-exercised">Rule ids exercised</h2>
+<p><code>manifest.missing_block</code>, <code>manifest.unknown_key</code>, <code>manifest.missing_key</code>, <code>title.range</code>, <code>desc.range</code>, <code>claim.sentences</code>, <code>claim.verbatim</code>, <code>share.length</code>, <code>vocab.unknown_topic</code>, <code>vocab.unknown_role</code>, <code>vocab.unknown_stance</code>, <code>roles.too_many_primary</code>, <code>furniture.authored</code>, <code>og.missing</code>, <code>og.dimensions</code>, <code>slug.words</code>, <code>slug.i18n_collision</code>, <code>a11y.classes</code>, <code>a11y.heading_order</code>, <code>a11y.img_alt</code>, <code>a11y.table_header</code>, <code>a11y.figure_caption</code>, <code>a11y.contrast</code>.</p>
+<h2 id="regeneration">Regeneration</h2>
+<p>The fixtures were generated once and committed; they are the contract, so edit them deliberately. Each article's visible word count sits inside the <code>development</code> band (600–1000) so no fixture fails on <code>words.range</code> by accident.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/blog/fixtures/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

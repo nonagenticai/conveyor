@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — S12 (retrospective, 2026-11-30) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="6c65fcb743b48873e23aa220f1e571a1016a60654bfc74e2330b9ca68c9a263f" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6c65fcb743b48873e23aa220f1e571a1016a60654bfc74e2330b9ca68c9a263f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project brief</h1>
+<h2>Outcome</h2>
+<p>One web app over the conveyor's served actions: 22 declared screens with honest states, a single action client and a suite that runs the real binary. The outcome is true of the shipped app, and the gate's state half is met at <code>9ef678e0f</code> by #965's repair.</p>
+<h2>Boundary</h2>
+<p>In scope: the shell, the 22 screens, the action client, the SSE subscriptions and the suite. Out of scope: the workflow editor (S13), the V2 destinations (T18), the cutover (S14) and the read models (their declaring slices). The app owns no table, action or event.</p>
+<h2>Reuse sources</h2>
+<p>The served action registry, the read models of S05–S20, the approval primitive, the signed parity contract and the OIDC helper. Each is named in the requirements and data catalogs; the app reuses them rather than forking a read or write path.</p>
+<h2>Inception units</h2>
+<p>The S12 slice plan with its screen table and gate. No separate inception directory exists for S12, so the project brief and inception analysis are authored from the plan's sections and the record, and this output is the brief the close gate reads.</p>
+<h2>Dependencies</h2>
+<p>S12 needs S01, S02, S04, S05–S11, S17 and S18; every one is built. The cutover is S14's and reuses the suite. No dependency is open construction, and the gate work depends on no other unit.</p>
+<h2>Acceptance</h2>
+<p>The plan's gate: every spec asserts empty, error and happy, and the coverage table has no orphan. Both halves are met — the coverage half by the signed parity contract, the state half at <code>9ef678e0f</code> — and the closure review is authored in this pack.</p>
+<h2>Capabilities</h2>
+<p>The web app capability covers boards and work, authoring, operations and measurement, with one app and one cutover. No other capability may fork the screen set or the action client.</p>
+<h2>Plan</h2>
+<p><code>docs/plans/slices/S12-ui-buildout.md</code> with its 22-row screen table, its build order and its gate. The tranche plan places S12 in tranche 10 with T5; the authorisation is the tranche review's act.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI build-out · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

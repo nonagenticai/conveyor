@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S12 UI Build-out (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="83feb530bd904d49dca0ab05334becfa61d665aa242dda8b470fd7e15ff35f84" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>83feb530bd904d49dca0ab05334becfa61d665aa242dda8b470fd7e15ff35f84</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture and analysis pack</h1>
+<h2>Current state</h2>
+<p>The app exists as 46 screen modules under <code>apps/web/src/screens</code>, served by the conveyor binary as wasm; 52 Playwright specs exist at <code>9ef678e0f</code>, 22 of them for the plan's screen rows. The action client in <code>apps/web/src/api.rs</code> resolves the served registry and posts invocations; SSE channels update the views. The parity contract is signed and its native map present, and the suite runs the real binary.</p>
+<h2>Options considered</h2>
+<p>The alternative to a Leptos app over the action registry was a server-rendered admin, refused because the same actions must be callable from the web, the agent front end and MCP, and a second rendering stack would fork the write path. A mocked-API test harness was refused because a green run would then mean nothing; the real binary with a seeded database is the standard.</p>
+<h2>Risks</h2>
+<p>The measured risk was a screen that loses a state and still passes its suite: the audit found three specs asserting only the happy path and eight missing one state. #965's repair at <code>9ef678e0f</code> removed the measured gap; the suite itself is now the check, and a screen that loses a state fails it. The other risks are a screen reading the database directly, closed by the action client being the only write path, and a fixture-backed production screen, refused by the harness and the parity check.</p>
+<h2>Dependency map</h2>
+<p>S12 needs S01 (the shell and actions), S02 (auth), S04 (the action contract), S05–S11 (the read models and screens it renders), S17 and S18 (the benchmark and improvement views). The cutover is S14's, which reuses the same suite. No edge is open construction.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI build-out · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — UI spike — Leptos CSR vs Leptos SSR · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="41202336f334eaf3f1ebb69599e0e9fbee0e0cf075922fb1b867b978ed1b220b" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>41202336f334eaf3f1ebb69599e0e9fbee0e0cf075922fb1b867b978ed1b220b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — UI spike — Leptos CSR vs Leptos SSR</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The spec owner</strong> — SPEC §5.7 sets Leptos CSR as the prior and admits SSR only on a measured TTI above 2 s or an auth forcing condition, so the choice must rest on numbers.</li>
+<li><strong>The S12 UI builder</strong> — builds <code>apps/web</code> and consumes the ADR's stack, bundle size, SSE client shape and performance targets.</li>
+<li><strong>The S2 skeleton implementers</strong> — own the workspace, tenancy and auth; S2/D13 replaces the fixture OP with the real Keycloak <code>conveyor</code> realm.</li>
+<li><strong>The delivery coordinator</strong> — closes tranche 0 and needs one recorded decision with the numbers that produced it.</li>
+<li><strong>The future maintainer</strong> — reads the Measured table and the revisit triggers when a later Leptos release or a new screen questions the choice.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the spec owner, I want the CSR prior tested by measurement on both hard screens, so that SPEC §5.7 is confirmed or overridden with evidence rather than opinion.</li>
+<li>As the S12 builder, I want one recorded stack decision, so that <code>apps/web</code> is not relitigated screen by screen.</li>
+<li>As the S12 builder, I want the measured TTI, bundle, first-render, drag and cold-build numbers, so that the size budget and performance targets are set from evidence.</li>
+<li>As the S2 implementers, I want the auth flow proven per stack, so that the real Keycloak integration starts from a known flow shape and a known cost.</li>
+<li>As the delivery coordinator, I want the spike deleted and the ADR kept, so that tranche 0 closes with one durable artefact and no dead code.</li>
+<li>As a future maintainer, I want explicit revisit triggers, so that the decision is reopened on evidence instead of drifting.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given SPEC §5.7's rule, when both stacks were measured on the board, then interaction TTI at 4× CPU / Slow 4G was CSR 5426 ms (5408–5628) vs SSR 5736 ms (5705–5758), n=5, non-overlapping — SSR did not beat CSR on TTI.</li>
+<li>Given the same rule, when CSR auth-code + PKCE was exercised, then 3/3 login → board → logout cycles passed with the token in memory and a gated deep link — auth did not force cookies, so SSR lost on both required counts and CSR was chosen.</li>
+<li>Given the two stacks share one component tree, when the SSR board was loaded, then exactly one board fetch per page load was counted in 5/5 runs — the hydration double-fetch trap did not reproduce on Leptos 0.9.0-rc1.</li>
+<li>Given 500 cards in 10 lists, when first render was measured all-at-once, then SSR reached 1444 ms (945 ms virtualised) vs CSR 4726 ms (4726 ms) — SSR's paint win did not survive to interactivity.</li>
+<li>Given the §7 drag threshold of at least 95 % of frames at or under 16.7 ms, when the 2 s drag ran, then neither stack met it (CSR 80.0 %, SSR 76.5 %, 0 long tasks over 50 ms on both) — symmetric, so not a stack signal.</li>
+<li>Given the finished spike, when the ADR absorbed <code>RESULTS.md</code>, then the spike was deleted and <code>apps/web</code> was still absent.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>test -f docs/decisions/0001-ui-stack.md</code> and <code>grep -q '^## Decision' docs/decisions/0001-ui-stack.md</code> — the ADR exists with its decision.</li>
+<li><code>grep -cE '^\| *[1-8] ' docs/decisions/0001-ui-stack.md</code> — prints 16, the 8 metrics × 2 stacks.</li>
+<li><code>grep -qE '^## (Measured|Consequences)' docs/decisions/0001-ui-stack.md</code> — both sections present.</li>
+<li><code>find . -path '*spikes*'</code> — prints nothing.</li>
+<li><code>lsof -nP -iTCP:8791 -iTCP:8801 -iTCP:8802 -sTCP:LISTEN</code> — prints nothing.</li>
+<li><code>cargo test -p conveyor-store seed_programme</code> — S01 is a tranche-0 project, <code>status: closed</code>, <code>measured_status: built</code>, <code>issues: []</code>.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/slices/S01-ui-spike.md</code> §1, §5, §7.</li>
+<li>Decision: <code>docs/decisions/0001-ui-stack.md</code> — Accepted 2026-11-08.</li>
+<li>Consumers: S12 (<code>apps/web</code>), S2/D13 (the real Keycloak realm).</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed for standard v4 on 2026-11-28 from the plan, the ADR and the register. S01 carries no issue and no PR; the plan is its build record.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI spike — Leptos CSR vs Leptos SSR · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

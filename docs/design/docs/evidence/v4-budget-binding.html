@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The budget binding — owner decision (2026-12-10, conveyor#2094 REL.8) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v4-budget-binding.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-budget-binding--owner-decision-2026-12-10-conveyor2094-rel8">The budget binding — owner decision (2026-12-10, conveyor#2094 REL.8)</h1>
+<p>REL.8's budget arm must be <em>decided</em>, not asserted. This records the decision; the destructive and rollback arms of REL.8 are exercised live and recorded separately (<code>docs/evidence/rel8-rollback-drill.json</code>, produced by <code>scripts/ci/tests/rollback_drill.sh</code>).</p>
+<h2 id="the-decision">The decision</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+<th>Authority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Binding scope</td>
+<td><strong>tenant-default</strong> — a tenant carries one budget; every programme and job under it inherits it unless overridden</td>
+<td>owner 2026-12-10 (via #2094)</td>
+</tr>
+<tr>
+<td>Override 1</td>
+<td><strong>programme</strong> — a <code>programme</code> row may raise or lower the tenant default for its subtree</td>
+<td>owner 2026-12-10</td>
+</tr>
+<tr>
+<td>Override 2</td>
+<td><strong>job</strong> — a single job (card/run) may set its own ceiling, the narrowest scope</td>
+<td>owner 2026-12-10</td>
+</tr>
+<tr>
+<td>Default value</td>
+<td><strong>no spend target</strong> — the default is <em>deferred</em>, not zero (a zero default would refuse every run)</td>
+<td>owner 2026-11-26: "no spend target until the conveyor is whole"</td>
+</tr>
+<tr>
+<td>Precedence</td>
+<td>job &gt; programme &gt; tenant default</td>
+<td>this document</td>
+</tr>
+</tbody>
+</table>
+<h2 id="why-a-decision-not-a-number">Why a decision, not a number</h2>
+<p>A budget binding has to name its scope and its defaults before any drill can exercise it: a tenant-default with programme and job overrides is a three-level precedence, and "deferred" is a real default value (no ceiling) distinct from "zero" (refuse everything). The numeric consumer of this binding — metering and the spend rollup — is T12's; REL.8 records the binding shape and its defaults so the drill can prove the precedence resolves at each level.</p>
+<h2 id="residual">Residual</h2>
+<p>The numeric ceilings, when the owner sets them, replace "no spend target" at the tenant default. The rollback drill (<code>scripts/ci/tests/rollback_drill.sh</code>) asserts this decision exists and then requires the live drill receipt; until the drill runs, the script exits <code>3</code> (NEEDS-LIVE).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/v4-budget-binding.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

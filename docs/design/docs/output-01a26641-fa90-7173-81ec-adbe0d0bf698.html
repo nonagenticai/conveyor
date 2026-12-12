@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S06c MCP tasks — a long-running project asks for input · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="3a1a643ed16826814a42a7f3429cd266d0243c06e05de4b24ef620e4974527bc" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26642-14d2-7fde-9130-c3ed2259024e" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3a1a643ed16826814a42a7f3429cd266d0243c06e05de4b24ef620e4974527bc</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26642-14d2-7fde-9130-c3ed2259024e</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S06c MCP Tasks (retrospective, 2026-11-28)</h1>
+<h2>Claim</h2>
+<p>S06c delivers durable MCP tasks over the conveyor's own <code>/mcp</code>: one task-capable action, a project-scoped <code>inputRequests</code> listing, an answer written through <code>approvals.decide</code> and a terminal result that carries failure as <code>isError</code> rather than a <code>failed</code> state.</p>
+<h2>Evidence</h2>
+<p>The contract suite <code>crates/actions/tests/mcp_tasks_contract.rs</code> including <code>only_projects_execute_is_task_capable</code>; the API suites <code>mcp_tasks</code> and <code>approval_dual</code>; the parity suite <code>parity_http_mcp</code>; migration <code>0023_s06c_mcp_tasks.sql</code>; and the receipt <code>docs/evidence/rework/S06c.json</code> read at the 2026-11-28 snapshot.</p>
+<h2>Verification</h2>
+<p><code>python3 scripts/verify-project.py --project S06c --snapshot &lt;pinned&gt;/data</code> reproduces the receipt, and <code>cargo test -p conveyor-actions --test mcp_tasks_contract</code> reproduces the registry and round-trip checks. The filter <code>mcp_tasks</code> on the actions crate matches zero tests and is not used as a gate.</p>
+<h2>Links</h2>
+<p><code>docs/plans/slices/S06c-mcp-tasks.md</code>, <code>acceptance/programme/S06c.toml</code>, the Phase A–D artefacts in this pack's index document, and the tranche-7 exit record.</p>
+<h2>Gap</h2>
+<p>Push delivery and a progress percentage are absent by the slice plan's boundary, not by omission; a client that requires either is out of scope. The agent's own task support against external MCP servers is a separate plan, so no claim is made that a task round trip works from the agent application.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>MCP tasks — a long-running project asks for input · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

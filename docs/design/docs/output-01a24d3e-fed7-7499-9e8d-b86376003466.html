@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>B04 — The dossier and the evidence data model · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="a1c546e5015b506b44203d92e987a50f21fbeab78436f30e2711290ee2c01789" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a1c546e5015b506b44203d92e987a50f21fbeab78436f30e2711290ee2c01789</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>B04 — The dossier and the evidence data model</h1>
+<h2>Context</h2>
+<p>Owns BLOG-SPEC §4 (citation discipline), §5 (evidence discipline), and §13 rows 5 and 15 — every
+conveyor claim has a dated artefact, and from 2026-12-07 the manifest names its dossier and every
+citation is covered by one of its claims — together with §15 workflow steps 2–4 (research into a
+dossier, then draft against it). This area defines what a dossier is, how evidence enters and
+leaves it, and how a downstream step receives only the evidence it needs.</p>
+<h2>Current state</h2>
+<p>Verified in this worktree at <code>issue-1711</code>, read-only:</p>
+<ul>
+<li><code>crates/blog</code> does not exist (<code>ls crates</code> lists actions, analysis, api, … workflow, zipstore; no
+blog member). No <code>blog_*</code> table and no dossier action exists anywhere under <code>crates/</code>.</li>
+<li>The dossier today is a file in the homepage repo: <code>docs/blog/research/&lt;slug&gt;.toml</code>, validated by
+<code>scripts/research.py</code> (<code>check_dossier</code>). <code>scripts/blog_check.py</code> imports it
+(<code>blog_check.py:340-345</code>) and runs it when the manifest carries <code>research:</code>.</li>
+<li><code>scripts/blog_check.py</code> already enforces the article half: source ids against
+<code>docs/blog/sources.toml</code> (<code>:285-311</code>), declared == cited, a citation only inside
+<code>&lt;span class="cite"&gt;</code>, and dossier presence from <code>RESEARCH_SINCE = 2026-12-07</code> (<code>:52-54</code>,
+<code>:322-351</code>).</li>
+<li>Documents: text outputs are capped at <code>MAX_OUTPUT_BYTES = 1 MiB</code>
+(<code>crates/actions/src/documents/mod.rs:42</code>); uploads at <code>MAX_UPLOAD_BYTES = 10 MiB</code> (<code>:35</code>); the
+twelve-entry <code>ALLOWED_CONTENT_TYPES</code> (<code>:53</code>) includes <code>application/json</code>, <code>text/markdown</code>,
+<code>text/plain</code> and <code>application/pdf</code>, and does not include <code>text/html</code>.</li>
+<li>Prompt budgets are characters and refuse rather than truncate: <code>crates/actions/src/prompt/mod.rs:74-75</code>
+("Refused, never truncated"), with the error code <code>prompt_over_budget</code> at <code>:124</code>.</li>
+<li>There is no typed evidence model, no token counting and no chunker in conveyor today.</li>
+</ul>
+<h2>Target design</h2>
+<h3>Dossier TOML shape</h3>
+<p>The pilot record, and in corpus mode the import/export interchange:</p>
+<pre><code class="language-toml"># docs/blog/research/&lt;slug&gt;.toml
+[meta]
+slug   = "the-goal-is-throughput"
+title  = "The goal is throughput, not local efficiency"
+series = "origins"
+rqs    = ["RQ-1:supports", "RQ-3:context"]   # §6 RQ-n:stance form
+
+[[source]]
+id = "goldratt-goal-30th"                     # must exist in docs/blog/sources.toml
+
+[[source.claim]]
+text     = "Goldratt argues the goal of a plant is throughput, not local efficiency."
+chapters = ["ch. 12", "ch. 16"]               # required, every source claim
+pages    = "pp. 128–131"                      # required, the cited span
+quote    = "an hour lost at the bottleneck is an hour lost for the entire system"
+page     = 130                                # required when quote is present; &lt;= 15 words
+
+[[artefact]]
+claim = "Every dossier claim is stored in blog_claim"   # conveyor claim; merge assigns its id
+kind  = "migration"                           # repo_path | pull_request | migration | metric | deployment
+ref   = "crates/store/migrations/..._blog_claim.sql"
+date  = "2026-12-06"                          # required, ISO date
+
+[[open_question]]
+text = "The edition of the 30th-anniversary printing is not yet confirmed."
+</code></pre>
+<p>Rules the model enforces: a <code>[[source]]</code> needs an <code>id</code> that resolves in <code>sources.toml</code>; a
+<code>[[source.claim]]</code> needs <code>chapters</code> and <code>pages</code>; a <code>quote</code> is at most 15 consecutive words and
+requires <code>page</code>; an <code>[[artefact]]</code> needs <code>claim</code>, <code>ref</code> and <code>date</code>, and its <code>kind</code> is one of the
+five §5 claim types; <code>[meta].rqs</code> uses <code>RQ-n:stance</code>. Stable claim ids are assigned by
+<code>blog.dossier_merge</code> and never hand-edited; in the pilot <code>[[artefact]].claim</code> carries the claim
+text and merge assigns its id, in corpus mode it carries the assigned <code>stable_id</code>.</p>
+<h3>Five typed tables (corpus mode)</h3>
+<pre><code>blog_claim
+  id            uuid        primary key default gen_random_uuid()
+  tenant_id     uuid        not null
+  dossier_slug  text        not null
+  stable_id     text        not null     -- c07, deterministic content id
+  ordinal       integer     not null
+  claim_text    text        not null
+  source_id     text                     -- null = a conveyor claim
+  chapters      text[]                   -- required when source_id is not null
+  pages         text                     -- required when source_id is not null
+  quote         text
+  quote_page    integer                  -- required when quote is not null
+  created_at    timestamptz not null default now()
+  unique (tenant_id, dossier_slug, stable_id)
+
+blog_artefact
+  id            uuid        primary key default gen_random_uuid()
+  tenant_id     uuid        not null
+  claim_id      uuid        not null references blog_claim(id) on delete cascade
+  kind          text        not null     -- repo_path | pull_request | migration | metric | deployment
+  ref           text        not null
+  observed_date date        not null
+  note          text
+  created_at    timestamptz not null default now()
+  unique (claim_id, kind, ref)
+
+blog_open_question
+  id            uuid        primary key default gen_random_uuid()
+  tenant_id     uuid        not null
+  dossier_slug  text        not null
+  stable_id     text        not null
+  question_text text        not null
+  status        text        not null default 'open'   -- open | resolved | waived
+  created_at    timestamptz not null default now()
+  unique (tenant_id, dossier_slug, stable_id)
+
+blog_article_evidence
+  id            uuid        primary key default gen_random_uuid()
+  tenant_id     uuid        not null
+  article_slug  text        not null
+  claim_id      uuid        not null references blog_claim(id)
+  beat          text        not null     -- claim | classical | transfer | mechanism | evidence | frontier | action | questions
+  created_at    timestamptz not null default now()
+  unique (tenant_id, article_slug, claim_id, beat)
+
+blog_review
+  id                uuid        primary key default gen_random_uuid()
+  tenant_id         uuid        not null
+  article_slug      text        not null
+  checklist_version text        not null
+  dossier_sha256    text        not null     -- the exact dossier bytes reviewed
+  reviewer          text        not null
+  verdict           text        not null     -- pass | fail | waived
+  findings          jsonb       not null default '[]'::jsonb   -- per §13 row: check, verdict, evidence
+  created_at        timestamptz not null default now()
+  unique (tenant_id, article_slug, checklist_version, dossier_sha256)
+</code></pre>
+<p>One service, one database, one user: these tables live in conveyor's own database under conveyor's
+own role; no other service reads them.</p>
+<h3>The four actions</h3>
+<p>All four are pure functions in a new <code>conveyor-blog</code> crate at <code>crates/blog</code> — no I/O, no clock, no
+network, no randomness. <code>crates/actions</code> wires them to documents and rows and registers them as
+builtin actions.</p>
+<p><strong><code>blog.dossier_merge</code></strong> — in <code>{documents: [document_id | {inline_toml}], dedupe_key?}</code>; out
+<code>{document_id, sha256, conflicts: [{stable_id, field, values}], stats: {sources, claims, artefacts, open_questions, dropped}}</code>. Dedupe key: <code>(source_id, normalized chapters, pages, whitespace-collapsed case-folded quote)</code>. The first occurrence in document order wins; a second row with the same key but
+a different <code>text</code> or <code>pages</code> becomes a conflict entry, never a silent choice. <code>stable_id</code> is
+<code>c</code> + 12 hex of SHA-256 over <code>(dossier_slug, source_id, chapters, pages, normalized quote/text)</code>.
+Re-running on the same inputs is byte-identical.</p>
+<p><strong><code>blog.dossier_validate</code></strong> — in <code>{dossier: document_id | inline, article?: {citations, declared_sources}, sources_registry?: document_id}</code>; out <code>{ok, errors[], warnings[], coverage: {cited_then_claimed, claimed_not_cited, citation_not_in_claims}}</code>. Checks: every source id resolves; every source claim
+has chapter(s) and pages; a quote is &lt;= 15 consecutive words and has its page; every artefact
+resolves to a claim and has <code>ref</code> + <code>date</code>; every citation is covered by a claim and declared ==
+cited. Returns a verdict, never mutates.</p>
+<p><strong><code>blog.dossier_slice</code></strong> — in <code>{dossier: document_id, claim_ids: string[], beat?}</code>; out
+<code>{document_id, sha256, claim_ids, claims, artefacts, open_questions}</code>. Returns only the named
+claims, their artefacts, and open questions when <code>beat = "frontier"</code> (or when named explicitly).
+It refuses <code>slice_covers_whole_dossier</code> when the resolved set equals every claim in the dossier,
+and guarantees its <code>document_id</code> and <code>sha256</code> differ from the dossier's. This is the load-bearing
+context tool: the slice is always a document, never an inline copy of the dossier.</p>
+<p><strong><code>blog.dossier_export</code></strong> — in <code>{rows: typed claim/artefact/open-question rows for (tenant_id, article_slug | dossier_slug)}</code>; out <code>{document_id, sha256, toml, bytes}</code>. Emits the exact TOML the
+site repository expects at <code>docs/blog/research/&lt;slug&gt;.toml</code>, canonical key order, LF line endings,
+trailing newline. Round trip: <code>export(rows)</code> → <code>merge</code> yields the same stable ids and the same
+SHA-256.</p>
+<h3>Documents-first pilot → corpus</h3>
+<ul>
+<li><strong>Pilot (first articles):</strong> dossier and slice are documents. <code>blog.dossier_merge</code> returns a
+document; the TOML file is the record for one article; the five tables do not exist. Content
+types stay inside the allowlist — <code>application/json</code> for slice/verdict payloads, <code>text/plain</code>
+for the TOML — so no <code>text/html</code> and no 1 MiB exception is needed.</li>
+<li><strong>Corpus:</strong> the five tables become the live ledger. <code>blog.dossier_merge</code> writes rows,
+<code>blog.dossier_slice</code> queries rows, <code>blog.dossier_export</code> renders TOML for the repo, and importing
+an existing TOML goes through <code>merge</code>. The TOML is demoted to import/export interchange, not the
+live ledger.</li>
+<li>Both modes share the pure crate and the same ids, so a pilot dossier imports id-for-id.</li>
+</ul>
+<h3>Context splitting</h3>
+<ul>
+<li>Every producing step (research, merge, slice, draft-evidence, review) writes its full output as
+a document and returns only <code>{document_id, sha256}</code>.</li>
+<li><code>run_step.output</code> carries ids and verdicts only — no evidence prose, no TOML body. A downstream
+step gets evidence by calling <code>blog.dossier_slice</code> with the claim ids its beat needs.</li>
+<li>A draft step names its beats and claim ids; it never receives the whole dossier. The prompt
+compiler is the backstop: an over-budget prompt is refused with <code>prompt_over_budget</code>, never
+truncated (<code>crates/actions/src/prompt/mod.rs:74-75</code>, <code>:124</code>), so a step that would stuff the
+dossier fails loudly and must slice.</li>
+<li>Budgets are characters today, not tokens. Slicing is by claim id and serialized size; this plan
+makes no token-accounting claim.</li>
+</ul>
+<h2>Critical assessment</h2>
+<ul>
+<li><strong>The model does not exist.</strong> No <code>crates/blog</code>, no blog schema, no typed evidence model. The only
+dossier validator is Python in the homepage repo (<code>scripts/research.py</code>, imported by
+<code>scripts/blog_check.py</code>). Conveyor cannot today produce or validate a dossier; this plan builds
+the capability and does not describe one that exists.</li>
+<li><strong>No token counting or chunking.</strong> Prompt budgets are characters (<code>prompt/mod.rs</code>), and nothing
+in the estate counts tokens or chunks text. The slice is claim-id-based; a selected claim set
+can still exceed the char budget and the refusal is the only protection. A token-budgeted slicer
+is a named gap, not a claim.</li>
+<li><strong>Documents are constrained.</strong> <code>MAX_OUTPUT_BYTES = 1 MiB</code> (<code>documents/mod.rs:42</code>),
+<code>MAX_UPLOAD_BYTES = 10 MiB</code> (<code>:35</code>), twelve allowed content types (<code>:53</code>). <code>text/html</code> is not
+allowed, so an article body or HTML fragment cannot be stored as a document today. B04 stores
+TOML/JSON/plain text only; widening the allowlist or the ceiling is B08's.</li>
+<li><strong><code>blog_check.py</code> is the authority.</strong> Conveyor must not fork it. The Rust validator covers only
+the dossier/citation subset and must agree with it on shared fixtures; a divergent rule is a Rust
+defect, not a spec change.</li>
+<li><strong>The live dossier's exact key spelling is not verified here.</strong> <code>pages</code> vs <code>page</code> and <code>chapters</code>
+vs <code>chapter</code> must be confirmed against <code>docs/blog/research/the-goal-is-throughput.toml</code> and
+<code>scripts/research.py:check_dossier</code> before export freezes; this session did not read that file.</li>
+<li><strong>Corpus mode is designed, not migrated.</strong> No migration is written by this plan; the pilot ships
+documents-only.</li>
+</ul>
+<h2>Tools and engine changes</h2>
+<ul>
+<li>New workspace member <code>crates/blog</code> (<code>conveyor-blog</code>): <code>model.rs</code> (dossier types), <code>merge.rs</code>,
+<code>validate.rs</code>, <code>slice.rs</code>, <code>export.rs</code>; all pure.</li>
+<li>Four builtin actions registered through <code>crates/actions</code>: <code>blog.dossier_merge</code>,
+<code>blog.dossier_validate</code>, <code>blog.dossier_slice</code>, <code>blog.dossier_export</code>.</li>
+<li>Read-only golden fixtures shared with the homepage repo (<code>docs/blog/fixtures/</code>), copied into
+<code>crates/blog/tests/fixtures/</code> with expected verdicts.</li>
+<li>No platform change is owned here: document content types and size, and any prompt-budget change,
+are B08. The migration for the five tables lands with corpus mode and is B04's.</li>
+</ul>
+<h2>Acceptance criteria</h2>
+<p>User story: As the evidence curator for the blog, I want one canonical dossier model with merge,
+validate, slice and export, so that every article's citations resolve to claims and every producing
+step receives only the evidence it needs.</p>
+<pre><code class="language-gherkin">Feature: The blog dossier and evidence model
+  Every article's evidence is a dossier: merged, validated, sliced to the consuming
+  step, and exportable as the TOML the site repository expects.
+
+  @verify=B04.1
+  Scenario: Merge dedupes evidence and assigns stable ids
+    Given two evidence documents claiming the same source chapter and page with the same quote
+    When blog.dossier_merge runs on both
+    Then the merged dossier holds one claim for that key and records the dropped duplicate in stats
+    And every claim carries a deterministic stable id
+    And merging the same inputs again produces a byte-identical dossier with the same sha256
+
+  @verify=B04.2
+  Scenario: Merge surfaces a conflict instead of silently choosing
+    Given two evidence documents claiming the same key with different claim text
+    When blog.dossier_merge runs
+    Then the result lists the key in conflicts with both values
+    And no claim is dropped from the dossier without appearing in conflicts
+
+  @verify=B04.3
+  Scenario: Validate refuses a claim without chapter, page, bounded quote and dated artefact
+    Given a dossier with a source claim missing its chapter, a sixteen-word quote, and an artefact with no date
+    When blog.dossier_validate runs
+    Then it returns ok=false with one error per violation
+    And it does not write the ledger
+
+  @verify=B04.4
+  Scenario: Validate proves citation coverage
+    Given an article that lists a source it never cites and cites a source the dossier does not claim
+    When blog.dossier_validate runs with the article's citations
+    Then it reports declared-not-cited and citation-not-in-claims
+    And a fully covered article returns ok=true
+
+  @verify=B04.5
+  Scenario: Slice returns the minimal evidence and never the whole dossier
+    Given a dossier with twelve claims
+    When blog.dossier_slice is called with claim_ids ["c07"]
+    Then the slice contains c07 and its artefacts and no other claim
+    And its document_id and sha256 differ from the dossier's
+    And a request whose claim_ids cover every claim is refused with slice_covers_whole_dossier
+
+  @verify=B04.6
+  Scenario: A producing step returns ids and verdicts, and an over-budget prompt is refused
+    Given a research step whose dossier exceeds the prompt char budget
+    When the step runs
+    Then the step result carries only document_id and sha256 plus its verdicts
+    And the prompt compiler refuses with prompt_over_budget rather than truncating
+    And the step succeeds only after it calls blog.dossier_slice
+
+  @verify=B04.7
+  Scenario: Export round-trips and agrees with the site checker
+    Given typed claim, artefact and open-question rows for one article
+    When blog.dossier_export renders TOML and blog.dossier_merge re-imports it
+    Then the stable ids and sha256 are unchanged
+    And on the shared fixtures blog.dossier_validate reaches the same verdict as scripts/blog_check.py --check
+</code></pre>
+<p>Verify: B04.1 — <code>cargo nextest run -p conveyor-blog --test merge verify_merge_dedupes_and_is_idempotent</code> (verdict from <code>preflight.yml</code>).
+Verify: B04.2 — <code>cargo nextest run -p conveyor-blog --test merge verify_conflict_is_surfaced</code>.
+Verify: B04.3 — <code>cargo nextest run -p conveyor-blog --test validate verify_refuses_unresolvable_citation</code>.
+Verify: B04.4 — <code>cargo nextest run -p conveyor-blog --test validate verify_citation_coverage</code>.
+Verify: B04.5 — <code>cargo nextest run -p conveyor-blog --test slice verify_slice_is_minimal_and_refuses_whole_dossier</code>.
+Verify: B04.6 — <code>cargo nextest run -p conveyor-blog --test context verify_step_returns_ids_and_prompt_refuses_over_budget</code>.
+Verify: B04.7 — <code>cargo nextest run -p conveyor-blog --test differential</code> with <code>python3 scripts/blog_check.py --check</code> on the same <code>docs/blog/fixtures/</code>; the test asserts the two verdicts agree.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>nonagentic_homepage/scripts/research.py:check_dossier</code> — the dossier rules (chapters, pages,
+quote page, artefact ref and date) the Rust validator must agree with.</li>
+<li><code>scripts/blog_check.py:285-311</code> — source-id resolution against <code>docs/blog/sources.toml</code> and
+declared == cited.</li>
+<li><code>scripts/blog_check.py:52-54</code>, <code>:322-351</code> — <code>RESEARCH_SINCE = 2026-12-07</code> and the dossier-presence
+rule.</li>
+<li><code>scripts/blog_check.py:340-345</code> — imports <code>check_dossier</code> when the manifest carries <code>research:</code>.</li>
+<li><code>docs/blog/sources.toml</code> — the registry every <code>[[source]].id</code> resolves against.</li>
+<li><code>docs/blog/research/&lt;slug&gt;.toml</code> — the TOML interchange <code>blog.dossier_export</code> must emit.</li>
+<li><code>crates/actions/src/documents/mod.rs:42</code> <code>MAX_OUTPUT_BYTES</code>, <code>:35</code> <code>MAX_UPLOAD_BYTES</code>, <code>:53</code>
+<code>ALLOWED_CONTENT_TYPES</code> — the document envelope slices and verdicts live in.</li>
+<li><code>crates/actions/src/prompt/mod.rs:74-75</code> "Refused, never truncated", <code>:124</code> <code>prompt_over_budget</code> —
+the backstop that refuses an over-budget step instead of truncating.</li>
+</ul>
+<h2>Build vs reuse</h2>
+<table><thead><tr><th>Need</th><th>Decision</th><th>Why</th></tr></thead><tbody>
+<tr><td>Dossier TOML shape</td><td>Reuse as interchange</td><td><code>blog_check.py</code> is the authority at the site repo and the TOML is what it expects</td></tr>
+<tr><td>Dossier validation</td><td>Build a Rust subset, differential against <code>blog_check.py</code></td><td>Conveyor must not fork the checker; a divergent rule is a Rust defect</td></tr>
+<tr><td>Merge, slice, export</td><td>Build in a new pure <code>crates/blog</code> crate</td><td>No typed evidence model, merge, slice or export exists in conveyor</td></tr>
+<tr><td>Evidence documents</td><td>Reuse the documents store</td><td><code>application/json</code>, <code>text/plain</code> and <code>text/markdown</code> are already allowed</td></tr>
+<tr><td>Context budget</td><td>Reuse the refusal path</td><td>Budgets are characters today; refusal is the only protection and no token counting exists</td></tr>
+<tr><td>Five ledger tables</td><td>Build only at corpus mode</td><td>The pilot ships documents-only and this plan writes no migration</td></tr>
+<tr><td>Ledger storage</td><td>Build in conveyor's own database and role</td><td>One service, one database, one user; no other service reads them</td></tr>
+</tbody></table>
+<h2>Risks</h2>
+<ul>
+<li><strong>Unverified key spelling (<code>pages</code> vs <code>page</code>, <code>chapters</code> vs <code>chapter</code>)</strong> — effect: export freezes
+the wrong shape; mitigation: confirm against <code>docs/blog/research/the-goal-is-throughput.toml</code> and
+<code>check_dossier</code> before export freezes.</li>
+<li><strong>Document ceilings (1 MiB output, <code>text/html</code> not allowed)</strong> — effect: article HTML cannot be
+stored; mitigation: store TOML/JSON/plain text only, widening is B08.</li>
+<li><strong>No token counting or chunking</strong> — effect: a claim-id slice can still exceed the char budget;
+mitigation: the <code>prompt_over_budget</code> refusal, and a token-budgeted slicer is a named gap.</li>
+<li><strong>Validator drift from <code>blog_check.py</code></strong> — effect: conveyor and site disagree on a dossier;
+mitigation: shared <code>docs/blog/fixtures/</code> and a differential test that fails on a divergent rule.</li>
+<li><strong>Stable-id normalization open</strong> — effect: a paraphrase edit changes an id, or two claims on one
+page collide; mitigation: deterministic SHA-256 over the key, recorded as an open question.</li>
+<li><strong>Corpus mode is designed, not migrated</strong> — effect: a pilot may be mistaken for the live ledger;
+mitigation: the pilot is documents-only and the migration lands with corpus mode.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li><strong>B01</strong> — the workflow and step contract must carry <code>{document_id, sha256}</code> and verdicts in
+<code>run_step.output</code>; B04 defines the payload, B01 wires the step.</li>
+<li><strong>B08</strong> — document content types (no <code>text/html</code> today), the 1 MiB output / 10 MiB upload
+ceilings, and any prompt-budget change.</li>
+<li><strong>B09</strong> — <code>docs/blog/sources.toml</code>, the taxonomy, and the manifest <code>research:</code> field B04 validates
+against.</li>
+<li><strong>B03</strong> — research acquisition produces the evidence documents that <code>blog.dossier_merge</code>
+consumes; B03 depends on B04 for the shape.</li>
+<li><strong>B05 / B06 / B10</strong> — authoring consumes slices, review runs validate and writes <code>blog_review</code>,
+governance reads coverage and review metrics.</li>
+<li><strong>External, read-only</strong> — homepage <code>docs/blog/research/*.toml</code>, <code>scripts/research.py</code>,
+<code>scripts/blog_check.py</code>, <code>docs/blog/sources.toml</code>.</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>Acquiring books, media or web evidence (B03).</li>
+<li>Authoring article HTML, beats or figures (B05, B09).</li>
+<li>Running <code>scripts/blog_check.py</code> inside conveyor or duplicating its front-matter rules.</li>
+<li>Token counting, chunking and a token-budgeted slicer.</li>
+<li>Widening <code>text/html</code> or the 1 MiB output cap (B08).</li>
+<li>Cross-tenant evidence reuse and publication (B07).</li>
+</ul>
+<h2>Open questions</h2>
+<ol>
+<li>Exact live dossier key spelling: confirm <code>pages</code> vs <code>page</code> and <code>chapters</code> vs <code>chapter</code> against
+<code>docs/blog/research/the-goal-is-throughput.toml</code> and <code>scripts/research.py:check_dossier</code> before
+export freezes. This plan's shape is the target, not a verified parse of that file.</li>
+<li>Corpus trigger: how many pilot articles before the five tables replace documents, and does
+<code>blog_review</code> need one row per checklist item for metrics or is the per-run <code>findings</code> jsonb
+enough?</li>
+<li>Stable-id normalization: is claim text part of the id when a quote already identifies the claim?
+Including it makes a paraphrase edit a new id; excluding it can collide two claims on one page.</li>
+<li>Does <code>blog.dossier_slice</code> ever need to split one claim whose serialized size alone exceeds the
+prompt budget? If so, chunking becomes a B08 dependency rather than a slice rule.</li>
+<li>Authoring sequence for <code>[[artefact]].claim</code>: merge assigns ids, but a pilot author writes the
+artefact row first. Confirm <code>[[artefact]].claim</code> may carry claim text that merge converts to a
+stable id, or require a two-pass write.</li>
+</ol>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>BLOG-PROGRAMME — the conveyor-native blog programme · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

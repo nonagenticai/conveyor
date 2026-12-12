@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>R04 — Phase-1 defects · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/R04-defects.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="r04--phase-1-defects">R04 — Phase-1 defects</h1>
+<p>Unit: #1941. Programme rollup: #1940. Baseline: <code>main@6a5199d1b4fea99af0d1515156b5977184a55908</code>, measured 2026-12-09. Depends on B05 and B07.</p>
+<h2 id="context">Context</h2>
+<p>R04 closes two defects that the phase-1 plans left in the authoring and card stages, and that block the phase-2 seam from being trusted end to end. First, the three divergent writers must not start until every beat slice id is resolved. Second, the OG card's fourth-line refusal under the 60-character cap is either exercised by a test or is dead code to delete. Both are defects in code that already exists, not new capability.</p>
+<h2 id="current-state">Current state</h2>
+<ul>
+<li><strong>Beat slice ids.</strong> <code>crates/workflow/src/blog.rs:174-196</code> carries the beat-to-slice map (<code>beat_slices</code>); <code>:207</code> is the "a core beat has no slice row" presence check. The check is key-presence only, so an unresolved slice id can still reach a writer once the three writer nodes start.</li>
+<li><strong>OG fourth line.</strong> <code>crates/actions/src/blog/og.rs:35</code> sets <code>TITLE_MAX_CHARS = 60</code>; <code>:123-132</code> refuses a title that would wrap to a fourth line (<code>title_too_many_lines</code>); <code>:12</code> states the action refuses a title over 60 characters or one needing a fourth line. Under the 60-character cap the fourth-line branch may be unreachable, and no test exercises it today.</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<ol type="1">
+<li><strong>Resolve slice ids before the writers.</strong> The framings node resolves every beat slice id (the four core beats at minimum) before any writer node starts. An unresolved id blocks the run with a typed code; no writer starts on an unresolved id. The map's presence check is backed by a resolution step, not left to the writer.</li>
+<li><strong>The OG fourth line is tested or deleted.</strong> Add a test in <code>crates/actions/tests/blog_og_render.rs</code> that either exercises <code>title_too_many_lines</code> (if a title within the 60-character cap can require a fourth line) or, if the 60-character cap makes the branch unreachable, delete the branch as dead code. The 60-character cap keeps its own test either way.</li>
+</ol>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li>A slice-id presence check is not resolution: a map can name an id that no dossier row satisfies. R04 makes "resolved" a precondition of the first writer, so the failure is typed and early rather than an empty prompt at writer A.</li>
+<li>Deleting unexercised code is preferable to keeping an untested branch, but only if the branch is genuinely unreachable under the cap; the test decides between test and delete, and the plan does not presuppose which.</li>
+<li>Both fixes are behind existing behaviour; neither changes the authoring shape or the card layout.</li>
+<li>The 60-character cap is a card constraint; R04 must not raise it to make the fourth line reachable.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Kind</th>
+<th>Input → output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>slice-id resolution</td>
+<td>change in <code>crates/workflow/src/blog.rs:174-207</code> (to create)</td>
+<td>resolve all beat slice ids before writer A, or a typed block</td>
+</tr>
+<tr>
+<td>OG fourth-line test or delete</td>
+<td>change in <code>crates/actions/src/blog/og.rs:123-132</code> + <code>crates/actions/tests/blog_og_render.rs</code> (to create/change)</td>
+<td>a tested refusal or dead-code removal</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/blog_slice_ids.rs</code></td>
+<td>test (to create)</td>
+<td>the two slice-id scenarios</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: Slice ids resolve before writers and the OG fourth-line branch is decided
+
+  @verify=R04.1
+  Scenario: Every beat slice id is resolved before the writers start
+    Given a dossier whose beat-to-slice map names an id with no resolving slice row
+    When the authoring workflow reaches the writer nodes
+    Then the run blocks with a typed unresolved-slice code before writer A starts
+    And no writer, judge or synthesiser run is created
+    Verify: crates/actions/tests/blog_slice_ids.rs::unresolved_slice_blocks_writers asserts the typed block and zero writer runs.
+
+  @verify=R04.2
+  Scenario: A resolved slice id reaches each writer
+    Given a dossier whose beat slice ids all resolve
+    When the writer nodes start
+    Then each writer receives the resolved slice id for its beat
+    Verify: crates/actions/tests/blog_slice_ids.rs::resolved_slice_reaches_writer asserts each writer prompt carries its resolved id.
+
+  @verify=R04.3
+  Scenario: The OG fourth-line refusal is tested or deleted
+    Given a title that would wrap to a fourth line under the 60-character cap
+    When blog.og_render runs
+    Then either the refusal fires with title_too_many_lines and a test asserts it
+    Or the branch is deleted as unreachable and no caller can reach it
+    Verify: crates/actions/tests/blog_og_render.rs::fourth_line_refused_or_removed asserts the tested refusal or asserts the branch is absent.
+
+  @verify=R04.4
+  Scenario: The 60-character title cap is still enforced
+    Given a title longer than 60 characters
+    When blog.og_render runs
+    Then it is refused with the title-cap code
+    Verify: crates/actions/tests/blog_og_render.rs::title_cap_enforced asserts the title-cap refusal.</code></pre>
+<p>Verify R04.1: <code>crates/actions/tests/blog_slice_ids.rs::unresolved_slice_blocks_writers</code> (to create) Verify R04.2: <code>crates/actions/tests/blog_slice_ids.rs::resolved_slice_reaches_writer</code> (to create) Verify R04.3: <code>crates/actions/tests/blog_og_render.rs::fourth_line_refused_or_removed</code> (to create) Verify R04.4: <code>crates/actions/tests/blog_og_render.rs::title_cap_enforced</code> (to create)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Type</th>
+<th>What R04 needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B05</td>
+<td>hard</td>
+<td>the framings node and the writer nodes whose ordering it fixes</td>
+</tr>
+<tr>
+<td>B07</td>
+<td>hard</td>
+<td><code>blog.og_render</code> and the 60-character card cap it must not raise</td>
+</tr>
+<tr>
+<td>#1941</td>
+<td>unit</td>
+<td>this plan is a slice of the phase-2 delivery unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>New authoring capability or a different writer count (B05, B08).</li>
+<li>Changing the OG card layout or raising the title cap (B07).</li>
+<li>The renderer, figures and ingestion (R01–R03).</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>Reachability.</strong> Can a title within 60 characters ever wrap to a fourth line at the card's line width, or is the branch dead? The answer decides test versus delete.</li>
+<li><strong>Resolution source.</strong> Does slice-id resolution live in the framings tool or in a separate check node?</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/R04-defects.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

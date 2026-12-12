@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The router's upstream engines: ds4.c and vLLM · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/runbooks/inference-router-upstream-engines.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-routers-upstream-engines-ds4c-and-vllm">The router's upstream engines: ds4.c and vLLM</h1>
+<p>The local <code>local-llm</code> provider has two interchangeable engines behind the same alias and port. The switch is operator state on gpu-1; the router config and the upstream envelope do not change.</p>
+<h2 id="the-invariant">The invariant</h2>
+<p>The router's <code>/chat/completions</code> upstream body carries <strong>no explicit JSON null</strong>:</p>
+<ul>
+<li><code>temperature</code> is always present (it has a default);</li>
+<li><code>max_tokens</code> is omitted when the caller set no cap;</li>
+<li>a message's <code>reasoning_content</code>, <code>tool_call_id</code> and <code>tool_calls</code> are omitted when unset;</li>
+<li><code>tool_choice</code>, <code>stop</code> and the sampling extensions are already conditional.</li>
+</ul>
+<p>ds4.c rejects an explicit null with <code>400 invalid JSON request</code>; vLLM treats absent and null the same. Omission is the one spelling both engines accept. It is enforced in <code>apps/inference-router/src/provider/openai.rs:chat_payload</code> and <code>normalise_messages</code>, and locked by <code>an_absent_budget_is_omitted_not_null</code> and <code>unset_message_fields_are_omitted_not_null</code>.</p>
+<h2 id="engines">Engines</h2>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>Model</th>
+<th>Reasoning control</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ds4.c</td>
+<td>DeepSeek V4.1 Flash (<code>deepseek-v4.1-flash</code>)</td>
+<td>advertises a top-level <code>reasoning_effort</code></td>
+<td>rejects explicit nulls; <code>/health</code> is 404 — use <code>/v1/models</code> as the liveness check</td>
+</tr>
+<tr>
+<td>vLLM</td>
+<td>Inkling-2-Mini</td>
+<td><code>chat_template_kwargs.reasoning_effort</code>; <code>enable_thinking</code> is ignored</td>
+<td>expects <code>content: ""</code> on a tool-call replay</td>
+</tr>
+</tbody>
+</table>
+<p>Both answer to <code>local-llm</code> on the same local port; the router names only <code>local-llm</code>.</p>
+<h2 id="switching">Switching</h2>
+<p>The only supported switch is the gpu-1 host's <code>switch-engine.sh</code>, shipped by the private estate gitops host-config:</p>
+<pre class="bash"><code>switch-engine.sh ds4    # build/download first if the pack or the engine is absent
+switch-engine.sh vllm   # the rollback; the pack and binaries stay on disk</code></pre>
+<p>The service description and the private host README name the engine, never the pack. After a switch, <code>/v1/models</code> must list <code>local-llm</code> (or the native id) and one router completion must return 200.</p>
+<h2 id="the-catalog-profile-inkling-era-values">The catalog profile (Inkling-era values)</h2>
+<p>The private provider catalog's <code>gpu-1-local</code> entry is shared by both engines. Current values:</p>
+<pre class="yaml"><code>model: local-llm
+force_chat_template_kwargs: true
+reasoning_dialect: reasoning_effort   # false -&gt; &quot;none&quot;, true -&gt; &quot;high&quot;
+min_completion_tokens: 4096           # raise-only floor; Inkling spends ~130 reasoning tokens</code></pre>
+<p>The endpoint is the private in-cluster service and is not repeated in this public repository. Keep this block as the rollback profile: if a DS4-specific tweak changes any value, restore it before switching back to vLLM/Inkling.</p>
+<p>What must not be deleted while DS4 is live:</p>
+<ul>
+<li>the <code>content: null -&gt; ""</code> rewrite (vLLM templates);</li>
+<li><code>chat_template_kwargs</code> forwarding and the <code>reasoning_effort</code> dialect (Inkling reads it; <code>enable_thinking</code> is dropped);</li>
+<li>the <code>min_completion_tokens</code> floor (applied only when the caller set a cap — an absent cap is omitted now);</li>
+<li>the stream reader accepting both <code>reasoning_content</code> and vLLM's <code>reasoning</code>.</li>
+</ul>
+<p>Under DS4 the forced <code>chat_template_kwargs</code> are tolerated but their effect is unmeasured; do not assume <code>reasoning_effort: none</code> bounds DS4's reasoning.</p>
+<h2 id="probe-matrix-2026-12-03-ds4c">Probe matrix (2026-12-03, ds4.c)</h2>
+<p>All bodies post to the local <code>/v1/chat/completions</code> with <code>model: local-llm</code>, <code>max_tokens: 32</code> and <code>temperature: 0</code>. The baseline also carries <code>chat_template_kwargs: {"reasoning_effort":"none"}</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>baseline, no nulls</td>
+<td>200</td>
+</tr>
+<tr>
+<td>assistant message with <code>reasoning_content: "x"</code></td>
+<td>200</td>
+</tr>
+<tr>
+<td>assistant <code>tool_calls</code> + tool <code>tool_call_id</code> + <code>tools</code></td>
+<td>200</td>
+</tr>
+<tr>
+<td>baseline + <code>max_tokens: null</code> and the three null message fields</td>
+<td>400 <code>invalid JSON request</code></td>
+</tr>
+<tr>
+<td><code>stream: true</code>, with and without <code>stream_options</code></td>
+<td>200 (SSE)</td>
+</tr>
+<tr>
+<td>a null value inside <code>chat_template_kwargs</code></td>
+<td>200</td>
+</tr>
+</tbody>
+</table>
+<p>Re-run the control and the baseline after any engine or router change; a 400 on the baseline is the null regression, not a bad prompt.</p>
+<h2 id="rollback-checklist">Rollback checklist</h2>
+<ol type="1">
+<li><code>switch-engine.sh vllm</code>.</li>
+<li><code>/v1/models</code> lists <code>local-llm</code>.</li>
+<li>One router completion returns 200.</li>
+<li>No conveyor change is expected: the null omission is engine-neutral, and the Inkling-specific code above is still in place.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/runbooks/inference-router-upstream-engines.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

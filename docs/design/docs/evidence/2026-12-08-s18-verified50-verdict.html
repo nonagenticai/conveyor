@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S18 live improvement verdict — the 2026-12-08 verified50 tools run · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-12-08-s18-verified50-verdict.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s18-live-improvement-verdict--the-2026-12-08-verified50-tools-run">S18 live improvement verdict — the 2026-12-08 verified50 tools run</h1>
+<p>Issue #1687 (#12's reopened acceptance: "a fresh live improvement run at a deployed revision carrying #638, with a decisive verdict, recorded as evidence"). <strong>Status: decisive — <code>keep</code></strong> (p = 0.0020, 10 candidate-only vs 0 baseline-only).</p>
+<p>The machine receipt this record accompanies is <code>docs/evidence/s18-live-verified50-2026-12-08.json</code>; <code>apps/server/tests/s18_live_receipt.rs</code> binds <code>@verify=S18LIVE-P1.1</code> and <code>@verify=S18LIVE-P2.1</code> to it, so the values below and the receipt must agree.</p>
+<h2 id="the-suite-and-the-baseline">The suite and the baseline</h2>
+<ul>
+<li>Suite <code>verified50-v1</code> (<code>01a1d039-0d04-7568-98ab-457e1d84fab0</code>), 50 SWE-bench-Verified instances.</li>
+<li>Baseline run <code>01a23348-2362-7934-98c8-2f6effe96480</code>, the committed direct arm: label <code>baseline-verified50-2026-12-01+failing-test</code>, counts <code>resolved 10, unresolved 1, apply_failed 21, withheld 18</code>.</li>
+</ul>
+<h2 id="the-candidate-run">The candidate run</h2>
+<p><code>benchmark_runs.get</code> (<code>RunView</code>), a = the candidate, b = the baseline:</p>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run id</td>
+<td><code>01a253f0-1212-753b-93f2-4a0f48e6a19f</code></td>
+</tr>
+<tr>
+<td>label</td>
+<td><code>conveyor-verified50-tools-2026-12-08+failing-test</code></td>
+</tr>
+<tr>
+<td>status</td>
+<td><code>succeeded</code></td>
+</tr>
+<tr>
+<td>n_cases</td>
+<td>50</td>
+</tr>
+<tr>
+<td>counts</td>
+<td><code>resolved 15, unresolved 1, withheld 34</code></td>
+</tr>
+<tr>
+<td>improvement_verdict</td>
+<td><code>keep</code></td>
+</tr>
+<tr>
+<td>improvement_note</td>
+<td>p = 0.0020 with a positive delta (10 candidate-only vs 0)</td>
+</tr>
+</tbody>
+</table>
+<p>The run's options pin the instrument: arm <code>conveyor</code>, agent snapshot v6 (<code>local-llm</code>, prompt <code>agent@1</code>, the three <code>benchmark_sandbox.*</code> tools, <code>max_iterations: 20</code>, <code>timeout_secs: 1200</code>), <code>concurrency: 6</code>, <code>with_failing_test: true</code>, <code>baseline_run_id</code> = the committed baseline.</p>
+<h2 id="the-deployed-revision">The deployed revision</h2>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>deployed <code>CONVEYOR_GIT_SHA</code></td>
+<td><code>0e1f1d4c4f4d7020f0a5751dd729c36af34aee95</code> (read live from the serving pod after the mid-run roll — the revision the graded cases ran on)</td>
+</tr>
+<tr>
+<td>deployed at (UTC)</td>
+<td>the run SPANNED a worker roll: the pre-04:47Z image was the one promoted from the merge chain carrying #1803 (its cases exercised the repaired transport — the ledger records 186 <code>read_file</code> ok, 35 <code>edit_file</code> ok, 76 <code>run_tests</code> ok, zero errors, which no pre-repair image could produce); the pod restarted at 04:47Z applying migrations and from then ran <code>0e1f1d4c</code></td>
+</tr>
+<tr>
+<td>start / finish (UTC)</td>
+<td>2026-12-08T04:36:11Z / 2026-12-08T05:41:48Z</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-counts">The counts</h2>
+<table>
+<thead>
+<tr>
+<th>verdict cell</th>
+<th>count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>resolved</td>
+<td>15</td>
+</tr>
+<tr>
+<td>unresolved</td>
+<td>1</td>
+</tr>
+<tr>
+<td>apply_failed</td>
+<td>0</td>
+</tr>
+<tr>
+<td>eval_timeout</td>
+<td>0</td>
+</tr>
+<tr>
+<td>infra_error</td>
+<td>0</td>
+</tr>
+<tr>
+<td>no_attempt</td>
+<td>34</td>
+</tr>
+<tr>
+<td>withheld (no_attempt + infra_error)</td>
+<td>34</td>
+</tr>
+<tr>
+<td>graded</td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p>The withheld split, from the producer notes and the worker log: mostly <code>agent.turn_limit</code> (the agent used its 20 of 20 turns without a usable patch — the sandbox tools were healthy in those cases: run-wide the ledger records 186 <code>read_file</code> ok, 35 <code>edit_file</code> ok, 76 <code>run_tests</code> ok and zero errors); one case's session pod did not start within 300 s (concurrency-6 capacity); four notes were lost when the worker pod restarted mid-run (migrations at 04:47Z). Per-case tool attribution is not recorded in the ledger (<code>trace_id</code> is run-scoped); per-case transcripts exist as <code>document</code> rows titled <code>benchmark log &lt;instance_id&gt;</code>.</p>
+<h2 id="the-comparison-benchmark_runscompare">The comparison (<code>benchmark_runs.compare</code>)</h2>
+<p>a = the candidate run, b = the baseline <code>01a23348</code>:</p>
+<table>
+<thead>
+<tr>
+<th><code>CompareView</code> field</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>comparable</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td>reason (when not comparable)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>both</td>
+<td>3</td>
+</tr>
+<tr>
+<td>neither</td>
+<td>1</td>
+</tr>
+<tr>
+<td>a_only</td>
+<td>10</td>
+</tr>
+<tr>
+<td>b_only</td>
+<td>0</td>
+</tr>
+<tr>
+<td>discordant</td>
+<td>10</td>
+</tr>
+<tr>
+<td>p_value</td>
+<td>0.001953125</td>
+</tr>
+<tr>
+<td>missing_in_one</td>
+<td>20</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-verdict">The verdict</h2>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>improvement_verdict (<code>keep</code> / <code>revert</code> / <code>inconclusive</code>)</td>
+<td><code>keep</code></td>
+</tr>
+<tr>
+<td>improvement_note</td>
+<td>p = 0.0020 with a positive delta (10 candidate-only vs 0)</td>
+</tr>
+<tr>
+<td>deciding p_value (&lt; 0.05 required)</td>
+<td>0.001953125</td>
+</tr>
+</tbody>
+</table>
+<p>The decisive pairing is CONTRACT §19's both-graded one (a_only 10, b_only 0). A sensitivity view over the full 50-case pairing (counting a <code>no_attempt</code> as not resolved on both sides) yields 12 candidate resolutions vs 7 baseline resolutions, sign-test p ≈ 0.36 — the same direction, not significant. The recorded verdict uses the contract's method; <code>missing_in_one: 20</code> is reported beside it so the direction is not hidden.</p>
+<h2 id="per-instance-verdicts">Per-instance verdicts</h2>
+<p>Candidate = <code>produce_status/verdict</code>; baseline likewise. <code>no_attempt/pending</code> is the withheld cell.</p>
+<table>
+<thead>
+<tr>
+<th>instance</th>
+<th>candidate verdict</th>
+<th>baseline verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>astropy__astropy-13033</td>
+<td>ok/resolved</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>astropy__astropy-14539</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>django__django-10880</td>
+<td>no_attempt/pending</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>django__django-11149</td>
+<td>no_attempt/pending</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>django__django-11163</td>
+<td>ok/resolved</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>django__django-11451</td>
+<td>ok/resolved</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>django__django-11490</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>django__django-11848</td>
+<td>ok/unresolved</td>
+<td>ok/unresolved</td>
+</tr>
+<tr>
+<td>django__django-11880</td>
+<td>ok/resolved</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>django__django-13112</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>django__django-13158</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>django__django-13401</td>
+<td>no_attempt/pending</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>django__django-13512</td>
+<td>ok/resolved</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>django__django-14500</td>
+<td>ok/resolved</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>django__django-14672</td>
+<td>ok/resolved</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>django__django-15104</td>
+<td>ok/resolved</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>django__django-15278</td>
+<td>ok/resolved</td>
+<td>ok/resolved</td>
+</tr>
+<tr>
+<td>django__django-16082</td>
+<td>ok/resolved</td>
+<td>ok/resolved</td>
+</tr>
+<tr>
+<td>django__django-16256</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>django__django-16333</td>
+<td>ok/resolved</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>django__django-16493</td>
+<td>ok/resolved</td>
+<td>ok/resolved</td>
+</tr>
+<tr>
+<td>django__django-16527</td>
+<td>ok/resolved</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>django__django-16950</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>django__django-17029</td>
+<td>ok/resolved</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>matplotlib__matplotlib-23412</td>
+<td>no_attempt/pending</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>matplotlib__matplotlib-23476</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>matplotlib__matplotlib-24627</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>mwaskom__seaborn-3069</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>pallets__flask-5014</td>
+<td>no_attempt/pending</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>psf__requests-6028</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>pydata__xarray-3095</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>pydata__xarray-6461</td>
+<td>no_attempt/pending</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>pylint-dev__pylint-7277</td>
+<td>no_attempt/pending</td>
+<td>ok/resolved</td>
+</tr>
+<tr>
+<td>pytest-dev__pytest-5787</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>pytest-dev__pytest-7982</td>
+<td>no_attempt/pending</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>scikit-learn__scikit-learn-10844</td>
+<td>no_attempt/pending</td>
+<td>ok/resolved</td>
+</tr>
+<tr>
+<td>scikit-learn__scikit-learn-25232</td>
+<td>ok/resolved</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>scikit-learn__scikit-learn-25747</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>sphinx-doc__sphinx-10449</td>
+<td>no_attempt/pending</td>
+<td>ok/resolved</td>
+</tr>
+<tr>
+<td>sphinx-doc__sphinx-7985</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>sphinx-doc__sphinx-8475</td>
+<td>no_attempt/pending</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>sphinx-doc__sphinx-9258</td>
+<td>no_attempt/pending</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>sympy__sympy-12096</td>
+<td>no_attempt/pending</td>
+<td>ok/resolved</td>
+</tr>
+<tr>
+<td>sympy__sympy-13480</td>
+<td>no_attempt/pending</td>
+<td>ok/resolved</td>
+</tr>
+<tr>
+<td>sympy__sympy-21847</td>
+<td>no_attempt/pending</td>
+<td>ok/resolved</td>
+</tr>
+<tr>
+<td>sympy__sympy-22456</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>sympy__sympy-23413</td>
+<td>no_attempt/pending</td>
+<td>no_attempt/pending</td>
+</tr>
+<tr>
+<td>sympy__sympy-23950</td>
+<td>no_attempt/pending</td>
+<td>ok/apply_failed</td>
+</tr>
+<tr>
+<td>sympy__sympy-24213</td>
+<td>no_attempt/pending</td>
+<td>ok/resolved</td>
+</tr>
+<tr>
+<td>sympy__sympy-24443</td>
+<td>no_attempt/pending</td>
+<td>ok/apply_failed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="state-at-record-time">State at record time</h2>
+<ul>
+<li>#1803 (the exec transport: the RBAC <code>get</code> verb, the v5 stream marker, the argv edit) is MERGED (<code>032b07815</code>) and closed; its gitops half is merged (Role verbs <code>["create","get"]</code>); the one-case probe <code>01a253ed-7099</code> resolved with the three tools recorded <code>ok</code>.</li>
+<li>#12's reopened acceptance is met by this record: a fresh live improvement run at a deployed revision carrying the pipeline, with a decisive verdict.</li>
+<li>Follow-ups this run raised, not this unit: <code>agent.turn_limit</code> is the dominant withheld mode — the next lever is the agent's iteration/tool-call budget or its convergence prompt; one session-pod start timeout at concurrency 6 (capacity); producer notes are pod-log-only (observability); <code>edit_file</code> requests over the runtime's ~128 KiB argv limit fail opaquely (a size cap is owed).</li>
+<li>#1521 (the proof-of-delivery certificate) unblocks once #12 closes on this evidence.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/2026-12-08-s18-verified50-verdict.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

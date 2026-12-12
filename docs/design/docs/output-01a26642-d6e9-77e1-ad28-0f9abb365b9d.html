@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S10 Copilot / AG-UI — one action surface, proposals, conversations · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="23ff6c546391c671ff71f320f7f50cbd80d75905aea1fbef1bebab5bc17808cc" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26642-f127-7850-9de1-bcd1ddddc6cf" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>23ff6c546391c671ff71f320f7f50cbd80d75905aea1fbef1bebab5bc17808cc</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26642-f127-7850-9de1-bcd1ddddc6cf</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S10 Copilot / AG-UI (retrospective, 2026-11-27)</h1>
+<h2>Claim</h2>
+<p>S10 delivers the copilot's one action surface. A scripted session opens a conversation and runs a read tool; a must-decide tool call becomes one pending <code>approval(kind='copilot.action')</code> with zero invocations; an authorised decision executes the action once and the second decision changes nothing; a reconnect replays the turn once; a low-scope principal sees the same omitted tools on <code>/api/copilot/actions</code> and <code>/mcp</code>; an unavailable router fails the turn with zero tool invocations; and every mutating operation resolves to an action or the declared <code>copilot.chat</code> exemption.</p>
+<h2>Evidence</h2>
+<p><code>crates/api/tests/copilot_session.rs</code> runs the read-tool session. <code>copilot_surface.rs</code> asserts the two surfaces are the same set, that a low-scope principal omits the tool, and that the known omitted name is <code>403 action-forbidden</code> on HTTP and an <code>isError</code> tool result on <code>/mcp</code>. <code>copilot_proposal.rs</code> asserts one pending approval with no invocation and the per-turn unique index. <code>copilot_approve.rs</code> asserts one invocation after approval and no second effect. <code>copilot_destructive.rs</code> asserts the recorded target, the rejected proposal and the foreign-approval refusal. <code>copilot_crash_replay.rs</code>, <code>copilot_replay.rs</code> and <code>copilot_reap.rs</code> cover replay and interruption. <code>copilot_turn.rs</code>, <code>copilot_retry.rs</code>, <code>copilot_rounds.rs</code>, <code>copilot_truncated.rs</code> and <code>copilot_bad_args.rs</code> cover the fail-closed model boundary. <code>copilot_identity.rs</code> is the S16 W7 recipe identity and ledger proof. <code>agui_parity.rs</code> pins the eight golden frames. <code>crates/actions/tests/copilot_coverage.rs</code> is the coverage gate, including the secret-redaction projection test.</p>
+<h2>Verification</h2>
+<p>The plan's gate commands are <code>cargo test -p conveyor-api --test copilot_session --test copilot_surface --test copilot_replay --test copilot_turn</code>, <code>cargo test -p conveyor-api --test copilot_proposal --test copilot_approve --test copilot_reap --test agui_parity</code>, and <code>cargo test -p conveyor-actions --test copilot_coverage</code>, followed by clippy on the workspace. This retrospective pack does not claim a fresh local compile or test run; the repository's preflight and the PR's CI are the compile-and-run gate, and the content checker verifies the pack against the pinned snapshot. The pre-pack receipt is <code>docs/evidence/rework/S10.json</code> and is red on lifecycle checks; the pack supplies the missing set.</p>
+<h2>Links</h2>
+<p>The plan is <code>docs/plans/slices/S10-copilot-ag-ui.md</code>; the migration is <code>migrations/0018_copilot.sql</code>; the modules are <code>crates/actions/src/agent_surface.rs</code>, <code>crates/api/src/copilot/turns.rs</code>, <code>crates/api/src/copilot/proposal.rs</code>, <code>crates/api/src/copilot/agui.rs</code>, <code>crates/store/src/copilot.rs</code> and <code>crates/actions/src/integrations/inference.rs</code>. The record's manifest is <code>acceptance/programme/S10.toml</code>; its PI cadence, PI plan and PI objectives checks are the programme-level records it reads, and the tranche-6 review is the closure forum.</p>
+<h2>Gap</h2>
+<p>No deployed copilot, chat UI or production router run is claimed; those are S12 and S14 work. The AG-UI adapter's live consumer is not proven by the golden-frame suite and stays an open risk. The plan's <code>0011_copilot.sql</code> and <code>crates/store/src/jobs/kind/copilot.rs</code> paths do not exist in the tree; the built migration is 0018 and the sweeps live in <code>crates/store/src/schedule.rs</code>. The identity suites are S16 W7 work carried under the copilot prefix and are not re-scoped to S10. No other gap is claimed closed.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Copilot / AG-UI — one action surface, proposals, conversations · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

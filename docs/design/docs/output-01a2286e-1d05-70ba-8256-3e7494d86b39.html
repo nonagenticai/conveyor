@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — S11 (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="99d78134dc5e5c984d95bdbf895024c68726b6a79a5b42bfe1ce0942689d293c" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>99d78134dc5e5c984d95bdbf895024c68726b6a79a5b42bfe1ce0942689d293c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — S11 Processes, Steps and SOPs (retrospective, 2026-11-27)</h1>
+<h2>Outcome</h2>
+<p>A published process drives one card: ordered steps, each a registry action with a resolved input template and an optional approval gate, execute as a run with one immutable run_step per attempt, and a published SOP supplies the criteria the step is judged against. The outcome is true in the tree today on the loopback harness and is exercised by the suites named under Acceptance; the plan's §7 two-process rehearsal is the live gate and is deferred.</p>
+<h2>Boundary</h2>
+<p>S11 owns the process, process_step, procedure (SOP), process_map and run_step tables; the process, SOP and map actions; publish validation; one template resolver; the process.step job and its executor. It does not own matrix legality (S03), approval transport (S06), sub-processes, the run tree, engine and editor (S13), screens (S12) or PDL (never). The default 280-flow seed is deferred by the owner's 2026-11-09 decision and is not carried as delivered.</p>
+<h2>Reuse sources</h2>
+<p>The plan's source table names what S11 reads: S03's run, approval, card_type, catalogue_entry and revision rows with run::transition; S04's registry, GET /api/actions and JSON-Schema validation; S06's runs.*, approvals.decide|list, job runner and SSE run:{id}; and S07's migrate --seed for the card_type and gate catalogue. The resolver reuses the action schema validation rather than a second input grammar, and the executor reuses the action engine's invocation and idempotency path.</p>
+<h2>Inception units</h2>
+<p>The plan's build order is the inception sequence: migration 0015 and the run_step shape; the domain types and publish checks; the template resolver with its case table; the store create, fork, materialise, claim and record; the six SOP actions and problem+json codes; publish with the manifest, gate and revision freeze; start with card checks and materialisation; the executor and process.step job; gate, retry, continue and cancel; the served lock; the seed decision; and the gate rehearsal. Each step has a named test binary in the plan.</p>
+<h2>Dependencies</h2>
+<p>S03 supplies run, approval, card_type, catalogue_entry and revision plus run::transition; S04 the registry and schema validation; S06 runs, approvals, the job runner and SSE; S07 the seed that writes card types and the gate catalogue the publish check reads. S11 in turn blocks S12's declared read models and S13's sub-processes and run tree. S15 fills the executor-scoping arm and S16 adds the prompt-audit member to procedures.publish. The project row records the first four edges, and all four upstream members are green at the same snapshot.</p>
+<h2>Acceptance</h2>
+<p>The plan's §7 block is the acceptance: create and publish an SOP, create a three-step process with a gated second step, start it on a card, observe waiting_approval, decide as a second admin, and finish with three succeeded run_step rows with non-empty input and output and one approval. The negatives are an unresolved variable (422 with a problem+json type, not an empty string), an unknown action refused at publish, and a retry that leaves two rows at the failed position. The local proof is crates/actions/tests/procedures.rs, process_start.rs, process_step.rs and process_cancel.rs plus the domain unit tests; the §7 live block is recorded as not executed.</p>
+<h2>Capabilities</h2>
+<p>Process and SOP authoring with version families; an executable ordered step sequence; a checked SOP carrying definition of ready, definition of done, acceptance criteria, inspection and outputs; approval-gated execution over the S06 state machine; and an append-only run trace. Each capability is delivered by a named module in the Phase C catalog and asserted by a named suite; none depends on a second gate machine or a second run state machine.</p>
+<h2>Plan</h2>
+<p>The plan is docs/plans/slices/S11-procedures.md, amended 2026-11-09 for the process/step/SOP split. Its build order is complete in the tree through step 12 except the seed, which the owner deferred. This brief is the retrospective reading of that plan at the 2026-11-27 snapshot, and the tranche-6 review is the project's closure forum.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Processes, steps and SOPs — executable documentation · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

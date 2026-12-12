@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — S01 (retrospective, 2026-11-21) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="ef6d29de02fef6e944922fef8071e839b8345754e7cf8074b53b6985af137f7b" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26648-8d83-7678-a174-9d7a348c9b30" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ef6d29de02fef6e944922fef8071e839b8345754e7cf8074b53b6985af137f7b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26648-8d83-7678-a174-9d7a348c9b30</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure review — S01 UI spike</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate is "the decision record states what is observable and marks the rest not
+recoverable." The ADR records CSR as the decision with the measured TTI, first render, bundle, drag,
+auth and cold-build numbers, and names the values that were never measured.</p>
+<h2>Evidence</h2>
+<p>ADR 0001 (<code>docs/decisions/0001-ui-stack.md</code>), the acceptance manifest, and the slice plan. The
+observable numbers are the ADR's measured table; the spike workspace (<code>spikes/web</code>) was deleted after
+the ADR, so the raw runs are gone.</p>
+<h2>Open items</h2>
+<p>Metrics 5–7 are <strong>not recoverable</strong>: metric 5 was captured once for CSR and never for SSR; metric 6 was
+skipped by the time-box; metric 7's SSR set is two runs, stated not averaged. Re-running the spike
+would be a new project and is not claimed here.</p>
+<h2>Decision</h2>
+<p>Close the project. The original closure row (2026-11-17) remains; this review supersedes it and is
+dated 2026-11-21.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI spike — Leptos CSR vs Leptos SSR · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

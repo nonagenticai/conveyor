@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure Review — T19F Decision-forum governance (follow-on) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/closure-review/T19F.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-review--t19f-decision-forum-governance-follow-on">Closure Review — T19F Decision-forum governance (follow-on)</h1>
+<h2 id="outcome-vs-acceptance">Outcome vs acceptance</h2>
+<table>
+<thead>
+<tr>
+<th>Acceptance gate</th>
+<th>Outcome</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1: the policy authoring route</td>
+<td>Met in the delivered head's CI</td>
+<td><code>crates/api/tests/meetings_authoring.rs</code> (four scenarios)</td>
+</tr>
+<tr>
+<td>P2: the board-sitting binding</td>
+<td>Met in the delivered head's CI</td>
+<td><code>crates/api/tests/meetings_binding.rs</code> (four scenarios)</td>
+</tr>
+<tr>
+<td>P3: the cadence materialisation</td>
+<td>Met in the delivered head's CI</td>
+<td><code>crates/api/tests/meetings_binding.rs</code> (three scenarios)</td>
+</tr>
+<tr>
+<td>P4: the mock panels</td>
+<td>Met in the delivered head's CI</td>
+<td><code>node docs/design/scripts/check-v2.cjs</code> in the design-pack job</td>
+</tr>
+<tr>
+<td>P4: the real Meetings destination</td>
+<td>Met in the delivered head's CI</td>
+<td><code>apps/web/e2e/meetings.spec.ts</code> in <code>web.yml</code></td>
+</tr>
+<tr>
+<td>P5: the live project row, board and B7 link</td>
+<td>Script checked in; recorded run receipt present</td>
+<td><code>docs/evidence/t19f/refresh-readback.md</code> and <code>project-brief-output.md</code></td>
+</tr>
+<tr>
+<td>P5: the seven approved artefacts and live contracts</td>
+<td>Script checked in; recorded run receipt present</td>
+<td><code>scripts/governance-chain.py --project T19F --check</code>; the evidence under <code>docs/evidence/t19f/gov/</code></td>
+</tr>
+<tr>
+<td>P5: the live gate</td>
+<td>Script checked in; recorded run receipt present</td>
+<td><code>scripts/t19f-live-gate-check.py --check</code>; <code>docs/evidence/t19f/live-gate-check.txt</code> (13 of 13 assertions pass)</td>
+</tr>
+<tr>
+<td>P5: the strict publish</td>
+<td>Script checked in; recorded run receipt present, red on programme-wide debt</td>
+<td><code>docs/evidence/t19f/publish-final.log</code> and <code>publish-report-only.log</code>; the P0/P1s are pre-existing and belong to the follow-on conformance unit</td>
+</tr>
+</tbody>
+</table>
+<p>The two seams are closed at the head: the policy authoring route publishes new immutable versions, the board sitting uses T19's outcome arithmetic with per-seat <code>via='meeting'</code> rows, the cadence materialises once, and the direct board path is unchanged. The live register carries no open rework package for T19F.</p>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li><code>migrations/0073_meeting_bindings.sql</code> — <code>authoring_asset.published_meeting_type_id</code> and its partial unique index; <code>governance_body.meeting_type_key</code>; <code>programme_cadence.meeting_type_key</code>.</li>
+<li><code>crates/api/tests/meetings_authoring.rs</code> and <code>crates/api/tests/meetings_binding.rs</code>; the <code>authoring.publish</code> hook; <code>meetings.type_list|type_get</code>; <code>architecture.board_sit_open|board_sit_decide</code>; <code>cadences.materialise</code>.</li>
+<li><code>apps/web/e2e/meetings.spec.ts</code>; the mock Meetings page checked by <code>check-v2.cjs</code>.</li>
+<li><code>docs/evidence/t19f/live-gate-check.txt</code> — 13 of 13 assertions pass: the v1-pinned meeting still resolves v1, the forum type carries v1 and v2, the sitting approval is approved, one per-seat decision row carries <code>via.surface='meeting'</code>, and the materialised meeting names the cadence's type and slot.</li>
+<li><code>docs/evidence/t19f/gov/</code> — the seven artefact approvals, the two live contracts and the two Phase-G compliance reviews; the live register carries seven contracts and four reviews.</li>
+<li>Statement of Architecture Work and Delivery Contract — live, board-approved; scope, schedule and cost baselines approved; zero waivers; zero open rework packages.</li>
+</ul>
+<h2 id="open-items">Open items</h2>
+<ol type="1">
+<li>The strict conformance publish is red on pre-existing programme-wide debt (T5, T6, T8, T15 and T17 P0s plus the S18/S21/SPEC-V2 ledger rows) and on T19F's declared active-in-planned-tranche P1. The first publish was report-only with the exact findings; the strict remediation and the strict publish are the follow-on conformance unit. This review does not claim them.</li>
+<li>T19F's programme closure and B7's incremental realisation belong to the tranche-6 review. The plan keeps the project <code>active</code> until that review records the closure; this closure review closes the rework project, not the programme row.</li>
+<li>The tranche 2→4 authorisation chain is the #526 unit's act; T19F adds no ledger entry of its own.</li>
+</ol>
+<h2 id="decision">Decision</h2>
+<p>Close the T19F rework project. Every P1–P4 scenario is a checked-in test that runs in CI; the P5 live gate has a recorded 13-of-13 receipt; the artefacts, contracts and Phase-G reviews are live; and the rework register is zero. The strict publish, the tranche-6 closure and the benefit realisation are recorded as open items owned by those units, not fabricated as passes. The T19F programme row remains <code>active</code> until the tranche-6 review, exactly as the plan's closure note declares.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-04.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/closure-review/T19F.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

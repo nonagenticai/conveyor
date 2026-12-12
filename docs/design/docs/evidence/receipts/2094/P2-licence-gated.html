@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>P2 receipt — the licence-gated proofs and the S21 gate · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/receipts/2094/P2-licence-gated.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="p2-receipt--the-licence-gated-proofs-and-the-s21-gate">P2 receipt — the licence-gated proofs and the S21 gate</h1>
+<p>Unit: conveyor#2094 · measured 2026-12-10. The two live legs and the S21 residual are recorded here; a leg that cannot run names its refusal and the exact command.</p>
+<h2 id="p21--the-two-licence-gated-legs">P2.1 — the two licence-gated legs</h2>
+<p>The 2026-11-22 attempt is recorded in <code>docs/evidence/S21-RUN.md</code>: the router is reachable, but a throwaway tenant has no sealed <code>inference.token</code>/<code>laya.token</code>, and minting one is a production licensing act. The owner-approved chain is #2084.</p>
+<!-- leg: model-leg -->
+
+<h3 id="model-leg--a-real-provider-response-under-a-sealed-token">model leg — a real provider response under a sealed token</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: a fresh scratch tenant minted through the owner-approved chain (#2084) carrying a sealed <code>inference.token</code>; the model leg's ignored test reads it from the environment.</li>
+<li>Command: the model leg's <code>#[ignore]</code>d test from its doc comment, run with the sealed token in the environment, at the deployed revision; it records the request, the provider response and the token tenant.</li>
+<li>Refusal recorded: "the router is reachable, but a throwaway tenant has no sealed <code>inference.token</code>/<code>laya.token</code>, and minting one is a production licensing act" (<code>docs/evidence/S21-RUN.md</code>). The claim row <code>REL.3</code> is owned by the claims lane (#2071); the re-probe follows when that row exists.</li>
+</ul>
+<!-- leg: router-laya-leg -->
+
+<h3 id="router-plus-laya-leg--the-full-router-and-laya-bridge">router-plus-laya leg — the full router and laya bridge</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: the same scratch tenant's sealed <code>laya.token</code> plus the router token; the laya bridge must be reachable from the tenant.</li>
+<li>Command: the router-plus-laya ignored test from its doc comment, run with both sealed tokens in the environment, recording the request, the provider response and the token tenant.</li>
+<li>Refusal recorded: the 2026-11-22 attempt was blocked on a caller licence; the throwaway tenant had no sealed token (<code>docs/evidence/S21-RUN.md</code>). Same <code>REL.3</code> claim-row ownership: #2071.</li>
+</ul>
+<h2 id="p22--the-s21-verdict-and-the-v1-p66-1-marker">P2.2 — the S21 verdict and the v1-p66-1 marker</h2>
+<ul>
+<li><strong>S21 <code>## Gate</code></strong>: this unit adds the section to <code>docs/plans/slices/S21-message-construction.md</code>. One named command reproduces the slice's offline verdict: <code>bash scripts/ci/tests/licence_gated_proofs.sh</code>. The live verdict remains the two recorded runs above.</li>
+<li><strong>v1-p66-1's delivery-card marker</strong>: the lane-refusal clause ("moving a delivery card into a work lane without a binding is refused 422") names a marker test that <strong>exists in the tree</strong>: <code>crates/actions/tests/card_handoff.rs::moving_an_unbound_delivery_card_into_active_is_refused</code>. It landed in <code>fa0ba44ac</code> (2026-11-28), an ancestor of both <code>origin/main</code> and the deployed revision, and the row's <code>resolved_by.test</code> names it. No edit to the live findings ledger is made by this unit; the existing named test is the marker the clause requires.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/receipts/2094/P2-licence-gated.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

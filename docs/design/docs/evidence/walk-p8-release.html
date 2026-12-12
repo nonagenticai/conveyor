@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The game UI release receipt — #1283 (the unit's PR head) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-p8-release.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-game-ui-release-receipt--1283-the-units-pr-head">The game UI release receipt — #1283 (the unit's PR head)</h1>
+<p>Written for P7 (<code>bevy/verify</code>, F-UI9) at the unit's final PR head. It records what the merge would put on <code>main</code>, what was verified, and what remains a person's signature — it does not sign for anyone.</p>
+<h2 id="identity">Identity</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source</td>
+<td><code>issue/1283-bevy-game</code> — the game branch head; parts <code>bevy/world</code>, <code>bevy/simulation</code>, <code>bevy/building</code>, <code>bevy/ui</code>, <code>bevy/platform</code>, <code>bevy/destinations</code>, <code>bevy/verify</code></td>
+</tr>
+<tr>
+<td>Artifact measured (F-UI0 / P7.2)</td>
+<td><code>web/pkg/walk_game_bg.wasm</code>, the local build of the final PR head (after the P6.1 fix): sha256 <code>ea943aa6bf16e81ebdf51b04a451b7db608c8198cac1e17fb596f922a505a6dd</code>, 53,456,630 B raw, 11,081,911 B gzip -9; glue <code>walk_game.js</code> sha256 <code>9daedf93cce7f0f5b1454b6ce45de681f9735a44a1cd9f2f8ecd05959af8bd2c</code>, 106,377 B (15,368 B gzip -9). The pre-fix P7 head <code>34096a841</code> was <code>9d1969dc…e8d921</code>, 53,453,362 B raw / 11,080,998 B gzip</td>
+</tr>
+<tr>
+<td>The canonical artifact</td>
+<td>the game branch's <code>bevy</code> workflow builds and uploads it on every push (<code>bevy.yml</code>, wasm-bindgen 0.2.130 pinned by sha256); the PR's full CI is the verdict</td>
+</tr>
+<tr>
+<td>Deployed state</td>
+<td><strong>not deployed by this PR.</strong> The game host's serving rule is unchanged by this unit (the static tree is the same <code>web/</code> the host already serves); post-merge deploy verification is the release-manager's step, not this receipt's claim</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-is-released">What is released</h2>
+<ul>
+<li><strong>The game UI</strong>: <code>crates/walk-game</code> — the nine-floor world (scene, camera, picking, per-floor load), the building content, the token-driven UI (panels, tabs, lists, tables, schema forms, text input, scroll, modals, confirmations, refusals, toasts, HUD, palette, floor directory, UI lab), the platform bridge (PKCE/dev session in memory, manifest, describe, invoke, SSE, history), and the 59 destination screens with the action console.</li>
+<li><strong>Unchanged</strong>: <code>apps/web</code> (the Leptos operator UI, the accessible product path) and the server contract. The JS walk client (<code>apps/walk</code>) remains the porting source and the comparison; it is retired at parity, which is the owner's decision (ADR 0027 decision 1), not this unit's.</li>
+</ul>
+<h2 id="what-was-verified">What was verified</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native</td>
+<td><code>cargo test -p walk-game -p walk-world --locked</code> — 68 + 19 tests, including the simulation's 17 §14 tests and the wasm JSON round-trip (native/wasm parity)</td>
+</tr>
+<tr>
+<td>Wasm</td>
+<td><code>cargo clippy -p walk-game --locked --target wasm32-unknown-unknown -- -D warnings</code>; <code>cargo fmt --all -- --check</code></td>
+</tr>
+<tr>
+<td>The instrument</td>
+<td><code>python3 scripts/build-walk-coverage.py --check --game</code> — 59 screens = 59 census routes, every named action a census action, floors, honest notes, the action console; proven to bite. Since this fix it runs in <code>bevy.yml</code> (game-side changes) and <code>walk.yml</code>'s census job (census-side changes)</td>
+</tr>
+<tr>
+<td>The browser suite</td>
+<td><code>npx playwright test</code> — 15 tests: P3.1–P3.2, P4.1–P4.2, P5.1–P5.3, P6.1–P6.3, P7.1 ×3 (empty / error / happy+write-surface for every literal route), and the two world specs</td>
+</tr>
+<tr>
+<td>The refusal and write path</td>
+<td>P6.3: <code>feedback.create</code> round-trips with the tenant header; <code>runs.cancel</code> refuses an empty approval id before any request, then shows the server's problem verbatim and carries the manifest's idempotency key</td>
+</tr>
+<tr>
+<td>Budgets (P7.2)</td>
+<td><code>docs/evidence/walk-ui0.md</code>, the P7 re-measure section: bytes, requests, frames, long tasks, heap after the soak and 20 floor changes, against ADR 0026's runtime rows and CR-WALK-004's proposed transfer rows</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-merge-head-repair-2026-12-03">The merge-head repair (2026-12-03)</h2>
+<ul>
+<li><strong>The census moved under the catalog.</strong> The merge of <code>origin/main</code> (<code>5bc72bfe9</code>) brought the census from 56 to 59 routes (#1323 added <code>/organisation/chart</code>, <code>/organisation/positions/:id</code> and <code>/organisation/raci</code>). The game's registry and screen catalog were still 56: P6.1's acceptance command exited 1 at the merge head while every CI check was green, because no workflow ran <code>--check --game</code>. The three T20 screens (ported from <code>apps/walk/src/destinations/{org-chart,seat,raci}.js</code>) close the gap; the same command now runs in <code>bevy.yml</code> on game changes and in <code>walk.yml</code>'s census job on census changes.</li>
+<li><strong>The served-spec lock was stale on main.</strong> Main's #1330 changed the <code>tranches.review</code> and <code>tranches.review_list</code> operations after #1359 regenerated the lock, so main's required <code>image</code> smoke failed and blocked every merge. The lock is regenerated with this tree's own binary: the diff is exactly those two operations and <code>--print-openapi --check-lock</code> exits 0.</li>
+<li><strong>A published advisory.</strong> RUSTSEC-2026-0628 (calamine 0.38.0: crafted <code>.xls/.xlsb/.ods</code> files panic or allocate unboundedly; high) fails the required <code>checks</code> context on every branch. The workspace pin moves to 0.39.0, the advisory's fix version; <code>conveyor-sheets</code> compiles with its 5 tests green and its dependents check clean.</li>
+</ul>
+<h2 id="signatures-this-receipt-does-not-carry">Signatures this receipt does not carry</h2>
+<ul>
+<li><strong>ADR 0027 — Accepted.</strong> Proposed today, with the owner's 2026-12-02 direction recorded. The status change is the owner's.</li>
+<li><strong>CR-WALK-004 — the two transfer rows re-baselined.</strong> Proposed; the record shows why the pre-registered pair cannot both hold for any artifact.</li>
+<li><strong>The JS client retirement at parity.</strong> The owner's decision under ADR 0027 decision 1; the parity comparison (the JS suite on the same server) is the evidence, not this unit's merge.</li>
+<li><strong>The game UI's accessibility statement.</strong> The Leptos app is the accessible product path (ADR 0027 decision 2); the game's own a11y is recorded as a limitation/roadmap, not a claim.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-p8-release.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

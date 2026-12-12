@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The F-UI0 record — the nine-floor Bevy world · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-ui0.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-f-ui0-record--the-nine-floor-bevy-world">The F-UI0 record — the nine-floor Bevy world</h1>
+<p>Measured 2026-12-02 for #1283 (part P1, <code>bevy/world</code>) on the reference M4 Pro against the artifact of bevy run <a href="https://github.com/nonagenticai/conveyor/actions/runs/46933265186">46933265186</a> (<code>bevy/world@b227efb7f</code>), in headed Chrome (<code>channel: chrome</code>) under the machine-wide browser lease: <strong>ANGLE Metal Renderer: Apple M4 Pro, WebGL2, no WebGPU</strong>. Each run was a fresh browser and context with the HTTP cache disabled (<code>Network.setCacheDisabled</code>); the host pre-compressed the wasm and glue, as a real host serves them.</p>
+<p>The subject is the reference scene: floor O1 of the nine-floor building (16 rooms), the third-person world, and the room work sheet; the heap row exercises 20 floor changes (ten PageDown/PageUp pairs, ending on O1).</p>
+<h2 id="artifact">Artifact</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm (raw)</td>
+<td>49,942,430 B</td>
+</tr>
+<tr>
+<td>glue <code>walk_game.js</code></td>
+<td>103,242 B</td>
+</tr>
+<tr>
+<td>wasm gzip (CI <code>gzip -9</code>)</td>
+<td>10,462,848 B</td>
+</tr>
+<tr>
+<td>transfer measured (gzip wasm + glue)</td>
+<td>10,438,752 B</td>
+</tr>
+</tbody>
+</table>
+<p>The prune that produced it, measured in this order: the LLVM <strong>name section</strong> was 50,523,518 B of the 100,465,953 B artifact — <code>scripts/ci/strip-wasm.py</code> removes it after <code>wasm-bindgen</code> (idempotent; no index changes). The camera now sets <code>Tonemapping::None</code>, so <code>tonemapping_luts</code> with its ktx2/zstd backends leave the build; <code>bevy_state</code>, <code>bevy_scene</code>, <code>bevy_camera_controller</code> and <code>png</code> were probe-set features the part never used. The artifact went <strong>14.52 MB → 10.46 MB gzip</strong>.</p>
+<h2 id="protocol">Protocol</h2>
+<p><code>crates/walk-game/e2e/fui0.mjs</code>, one run per browser-lease session so the lease never lapses mid-measurement:</p>
+<pre class="bash"><code>FUI0_RUNS=1 FUI0_OUT=/tmp/fui0-head.json node fui0.mjs     # × 5
+FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-head.json node fui0.mjs</code></pre>
+<ul>
+<li>five cold runs; median with min–max</li>
+<li>4× CPU throttling (<code>Emulation.setCPUThrottlingRate</code>) and Slow 4G (1.6 Mbps down / 750 kbps up / 150 ms RTT) for the load metrics only</li>
+<li>steady frames measured unthrottled for 10 s after the load, against the vsync basis the ADR names</li>
+<li>heap read through <code>performance.memory.usedJSHeapSize</code> with <code>--enable-precise-memory-info</code> after a five-minute soak and after 20 floor changes</li>
+<li>the runs were clean: 0 console errors each, adapter logged each</li>
+</ul>
+<h2 id="results">Results</h2>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>cold load → first interactive (ms)</th>
+<th>bytes gzip</th>
+<th>requests</th>
+<th>p50 (ms)</th>
+<th>p95 (ms)</th>
+<th>long tasks</th>
+<th>soak heap (MB)</th>
+<th>soak ratio</th>
+<th>20-change heap (MB)</th>
+<th>20-change ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>51 755.1</td>
+<td>10 438 752</td>
+<td>2</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>12.13</td>
+<td>1.187</td>
+<td>11.91</td>
+<td>1.166</td>
+</tr>
+<tr>
+<td>2</td>
+<td>51 671.2</td>
+<td>10 438 752</td>
+<td>2</td>
+<td>16.7</td>
+<td>16.8</td>
+<td>0</td>
+<td>12.16</td>
+<td>1.190</td>
+<td>11.95</td>
+<td>1.170</td>
+</tr>
+<tr>
+<td>3</td>
+<td>51 820.9</td>
+<td>10 438 752</td>
+<td>2</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>12.07</td>
+<td>1.181</td>
+<td>11.86</td>
+<td>1.161</td>
+</tr>
+<tr>
+<td>4</td>
+<td>51 611.9</td>
+<td>10 438 752</td>
+<td>2</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>12.13</td>
+<td>1.187</td>
+<td>11.93</td>
+<td>1.167</td>
+</tr>
+<tr>
+<td>5</td>
+<td>51 699.2</td>
+<td>10 438 752</td>
+<td>2</td>
+<td>16.7</td>
+<td>16.8</td>
+<td>0</td>
+<td>12.16</td>
+<td>1.190</td>
+<td>11.94</td>
+<td>1.169</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Median (min–max)</th>
+<th>Pre-registered ceiling (ADR 0026)</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm + glue bytes, gzip</td>
+<td>10 438 752 B</td>
+<td>≤ 6 291 456 B (6.0 MB)</td>
+<td><strong>MISS</strong> (1.66×)</td>
+</tr>
+<tr>
+<td>request count</td>
+<td>2 (2–2)</td>
+<td>≤ 6</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>cold load → first interactive</td>
+<td>51 699.2 ms (51 611.9–51 820.9)</td>
+<td>≤ 4 000 ms</td>
+<td><strong>MISS</strong> (12.9×)</td>
+</tr>
+<tr>
+<td>steady frame p50</td>
+<td>16.7 ms (16.7–16.7)</td>
+<td>≤ 16.9 ms</td>
+<td>PASS (vsync-capped)</td>
+</tr>
+<tr>
+<td>steady frame p95</td>
+<td>16.7 ms (16.7–16.8)</td>
+<td>≤ 33 ms</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>long tasks after the first frames</td>
+<td>0 (0–0)</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 5 minutes</td>
+<td>1.187× first-load (1.181–1.190)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 20 floor changes</td>
+<td>1.167× first-load (1.161–1.170)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>browser requirement</td>
+<td>WebGL2 (ANGLE Metal); no WebGPU</td>
+<td>record</td>
+<td>recorded</td>
+</tr>
+<tr>
+<td>CI release build + bindgen</td>
+<td>cold 4 min 12 s; warm 65 s (native 37–48 s)</td>
+<td>≤ 40 min cold; ≤ 10 min cached</td>
+<td>PASS</td>
+</tr>
+</tbody>
+</table>
+<p>An earlier five-run set on byte-identical wasm (the artifact of run 46927895265, before the docs-only commits) measured within noise of this one: cold load 51 666.8 ms median, soak 1.184×, 20 floor changes 1.165×. The two independent sets agree; this table is the record.</p>
+<h2 id="the-gono-go">The Go/No-Go</h2>
+<p><strong>Two gate rows miss, so under ADR 0026's pre-registered rule the verdict is No-Go: the JS client stays and the Bevy build stops.</strong> The engine itself did not miss: every runtime row passes — frames are vsync-capped at 16.7 ms, long tasks are zero, the heap is 1.19×/1.17× after five minutes and 20 floor changes (the per-floor load/unload frees; no measurable leak), and the artifact is two requests.</p>
+<p>Both misses are transfer size, and the two ceilings cannot both hold for any non-trivial wasm: at Slow 4G (1.6 Mbps ≈ 200 KB/s) the 6.0 MB byte ceiling alone implies a <strong>≥ 30 s</strong> cold load, 7.5× the 4 000 ms row (even read at a 4 Mbps "Slow 4G", 6 MB is 12 s — still 3× the row); a build that meets 4 000 ms would have to be ≈ 0.8 MB. The measured 10.44 MB gives the measured 51.7 s. The ADR's basis text ("the wasm is a lazy asset, never in the sign-in path") and its 4 s row were written independently of its byte ceiling.</p>
+<p>Consequently, this record does not decide the programme: it decides the pre-registered rule. Either the rule stands (No-Go; the JS client stays) or change control re-baselines the two transfer gates to a wasm reality — e.g. bytes ≤ 12 MB and cold load ≤ 60 s on Slow 4G, with the wasm lazy and outside the sign-in path — in which case this exact build passes every row as measured. Both the measured numbers and the inconsistency are recorded here so that decision is made with them, not around them.</p>
+<h2 id="p7-re-measure--the-finished-game-2026-12-03">P7 re-measure — the finished game (2026-12-03)</h2>
+<p>Measured for P7.2 (#1283, <code>bevy/verify</code>) on the same reference M4 Pro, same venue and protocol as above (headed Chrome, ANGLE Metal, five cold runs with the HTTP cache disabled, 4× CPU throttling and Slow 4G for the load, five-minute soak, 20 floor changes), against the game-branch head <code>34096a841</code> — the world, the building, the UI, the platform bridge and the destination screens all merged. Artifact: <code>walk_game_bg.wasm</code> sha256 <code>9d1969dc04c484c3ee3f66c576e8e4f46cbf71c59b259031184409410ae8d921</code>, 53,453,362 B raw, 11,080,998 B gzip -9; glue <code>walk_game.js</code> 15,655 B over the wire (106,377 B).</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>load → first interactive (ms)</th>
+<th>wasm + glue transfer (B)</th>
+<th>requests</th>
+<th>p50 (ms)</th>
+<th>p95 (ms)</th>
+<th>long tasks</th>
+<th>soak ratio</th>
+<th>20-change ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>55093.8</td>
+<td>11096953</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.192</td>
+<td>1.173</td>
+</tr>
+<tr>
+<td>2</td>
+<td>54954.6</td>
+<td>11096953</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.191</td>
+<td>1.174</td>
+</tr>
+<tr>
+<td>3</td>
+<td>54992.1</td>
+<td>11096953</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.190</td>
+<td>1.171</td>
+</tr>
+<tr>
+<td>4</td>
+<td>55113.5</td>
+<td>11096953</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.191</td>
+<td>1.174</td>
+</tr>
+<tr>
+<td>5</td>
+<td>55267.5</td>
+<td>11096953</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.8</td>
+<td>0</td>
+<td>1.187</td>
+<td>1.168</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Median (min–max)</th>
+<th>Ceiling</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm + glue bytes, gzip</td>
+<td>11096953 B</td>
+<td>≤ 12 582 912 B — CR-WALK-004 (proposed)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>request count</td>
+<td>3</td>
+<td>≤ 6</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>host shell load (DOMContentLoaded, wasm not in the critical path)</td>
+<td>457.7 ms</td>
+<td>≤ 4 000 ms — CR-WALK-004's shell row</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>game ready after the lazy wasm fetch</td>
+<td>55093.8 (54954.6-55267.5) ms</td>
+<td>≤ 60 000 ms at Slow 4G — CR-WALK-004</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>steady frame p50 / p95</td>
+<td>16.7 (16.7-16.7) / 16.7 (16.7-16.8) ms</td>
+<td>≤ 16.9 / 33 ms</td>
+<td>PASS (vsync-capped)</td>
+</tr>
+<tr>
+<td>long tasks after the first frames</td>
+<td>0</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 5 minutes</td>
+<td>1.191× (1.187–1.192)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 20 floor changes</td>
+<td>1.173× (1.168–1.174)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>console errors</td>
+<td>0 each</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+</tbody>
+</table>
+<p>Under ADR 0026's <strong>unamended</strong> rows the two transfer gates still miss by the same arithmetic the CR records (bytes 11096953 B &gt; 6 291 456 B; the 4 000 ms row is transfer-bound at any realistic size — measured 55094 ms at 11.10 MB). The runtime rows pass as they did at F-UI0, on a larger artifact: the UI, platform and destinations parts added 0.64 MB gzip and cost ~3.4 s of Slow-4G transfer, and no runtime row moved. The request count is 3 (the platform bridge is its own module since P5), still well inside the row.</p>
+<h2 id="the-fix-re-measure--the-final-artifact-2026-12-03">The fix re-measure — the final artifact (2026-12-03)</h2>
+<p>The merge of <code>origin/main</code> brought #1323's census movement (56 → 59 routes); three screens were added, the catalog and its Rust pins followed, and the artifact was rebuilt. This is the pre-registered five-run protocol re-run on that final artifact at the same venue (<code>walk_game_bg.wasm</code> sha256 <code>ea943aa6bf16e81ebdf51b04a451b7db608c8198cac1e17fb596f922a505a6dd</code>, 53,456,630 B raw, 11,081,911 B gzip -9; glue 15,655 B and <code>platform.js</code> 8,494 B over the wire).</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>load → first interactive (ms)</th>
+<th>transfer, gzip (B)</th>
+<th>requests</th>
+<th>p50 (ms)</th>
+<th>p95 (ms)</th>
+<th>long tasks</th>
+<th>soak ratio</th>
+<th>20-change ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>55042.4</td>
+<td>11106342</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.166</td>
+<td>1.149</td>
+</tr>
+<tr>
+<td>2</td>
+<td>55177.2</td>
+<td>11106342</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.8</td>
+<td>0</td>
+<td>1.167</td>
+<td>1.150</td>
+</tr>
+<tr>
+<td>3</td>
+<td>55010.2</td>
+<td>11106342</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.156</td>
+<td>1.138</td>
+</tr>
+<tr>
+<td>4</td>
+<td>55005.3</td>
+<td>11106342</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.166</td>
+<td>1.149</td>
+</tr>
+<tr>
+<td>5</td>
+<td>55049.7</td>
+<td>11106342</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.155</td>
+<td>1.139</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Median (min–max)</th>
+<th>Ceiling</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm + glue + platform.js bytes, gzip</td>
+<td>11106342 B</td>
+<td>≤ 12 582 912 B — CR-WALK-004 (proposed)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>request count</td>
+<td>3 (3–3)</td>
+<td>≤ 6</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>host shell load (DOMContentLoaded, wasm not in the critical path)</td>
+<td>457.0 ms (456.0–459.3)</td>
+<td>≤ 4 000 ms — CR-WALK-004's shell row</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>game ready after the lazy wasm fetch</td>
+<td>55042.4 (55005.3–55177.2) ms</td>
+<td>≤ 60 000 ms at Slow 4G — CR-WALK-004</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>steady frame p50 / p95</td>
+<td>16.7 (16.7–16.7) / 16.7 (16.7–16.8) ms</td>
+<td>≤ 16.9 / 33 ms</td>
+<td>PASS (vsync-capped)</td>
+</tr>
+<tr>
+<td>long tasks after the first frames</td>
+<td>0 (0–0)</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 5 minutes</td>
+<td>1.166× (1.155–1.167)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 20 floor changes</td>
+<td>1.149× (1.137–1.150)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>console errors</td>
+<td>0 each</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+</tbody>
+</table>
+<p>The three added screens move the measured artifact by 3,268 B raw / 913 B gzip -9 and the measured rows are unchanged within noise: the transfer is 11.11 MB (0.9% of the 12.58 MB row's headroom used by the fix), the load is 55.0 s against 55.1 s before, and the heap rows are slightly lower than the P7 set (1.166/1.149 against 1.191/1.173) — run-to-run heap noise. Under ADR 0026's <strong>unamended</strong> rows the two transfer gates still miss by the same arithmetic the CR records; under CR-WALK-004's proposed rows every row passes.</p>
+<p>Harness note: this batch runs ~28 minutes (five five-minute soaks) and <code>browser-lease.py run</code> acquires a single 900 s lease with no renewal, so the lease expired mid-batch. The transfer bytes are byte-identical across the five runs, every frame row is 16.7 ms and the heap rows are inside the P7 set's spread, so no concurrent load is visible in the record; the lease tool's <code>run</code> wrapper not renewing is a harness limitation recorded here, not a measurement claim.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-ui0.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

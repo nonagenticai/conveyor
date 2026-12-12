@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — S05 Board (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="36ec47e7e2454274f30721c95c0e0bb2dd8a4a6312b1424f21a3507bc35c7da6" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>36ec47e7e2454274f30721c95c0e0bb2dd8a4a6312b1424f21a3507bc35c7da6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Design — S05 Board (retrospective, 2026-11-28)</h1>
+<h2>Context and boundary</h2>
+<p>The board slice of the plan: the nine tables (board_membership, label, card_label, comment, task_list, task, custom_field, custom_field_value, webhook_subscription), the 39 actions, the read projections and cursors, the SSE topics <code>board:{id}</code> and the resolved <code>card:{id}</code>, the webhook emitter and its <code>webhook.deliver</code> job, and the key-referenced <code>board-export/v1</code> CLI. Out of scope: attachments and card-level memberships, claims/assignee/stopwatch writes (S06), webhook delivery rows as actions, and the UI (S12).</p>
+<h2>Aggregates, tables and actions</h2>
+<p>The Data Entity/Data Component Catalog names the stores: board-export/v1, board_membership, card_label, comment, custom_field, custom_field_value, event emitter, label, may_move, task, task_list, webhook.deliver, webhook_subscription. The actions and read projections are the ones the Requirements Catalog scores (R1 Property (a) replay fidelity, R2 Property (b) one winner, R3 Property (c) 1k load, R4 Property (d) webhook shape, R5 Property (e) SSE, R6 Property (f) no second store), and every write is an action rather than a bespoke route.</p>
+<h2>Decisions</h2>
+<ul>
+<li>D1 One foreign-key read: project_type.meta.matrix through may_move</li>
+<li>D2 One comment table and one board_membership row</li>
+<li>D3 The group is carried in two columns, never joined</li>
+<li>D4 Emit from the event row through a job</li>
+<li>D5 Every write is an action</li>
+<li>D6 Numeric midpoints, append max+1024, board advisory lock</li>
+<li>D7 Internal register names owned by S05</li>
+<li>D8 A defined key-referenced export and generated fixtures</li>
+</ul>
+<h2>Acceptance</h2>
+<p>Replay a board export, win a two-client race and survive the 1k-card load — zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 ≤ 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store. The instrument is <code>acceptance/programme/S05.toml</code>; the expected state is <code>active</code>.</p>
+<h2>Architecture artefacts</h2>
+<p>Stakeholder Map — S05 Board (Phase A); Driver/Goal/Objective Catalog — S05 Board (Phase A); Requirements Catalog — S05 Board (Phase A); Solution Concept Diagram — S05 Board (Phase A); Business Capability Map — S05 Board (Phase B); Data Entity/Data Component Catalog — S05 Board (Phase C); Technology Standards Catalog — S05 Board (Phase D)</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

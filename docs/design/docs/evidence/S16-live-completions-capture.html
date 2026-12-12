@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S16 — the live rehearsal: one real completions.create capture with its cache class · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/S16-live-completions-capture.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s16--the-live-rehearsal-one-real-completionscreate-capture-with-its-cache-class">S16 — the live rehearsal: one real <code>completions.create</code> capture with its cache class</h1>
+<p><strong>Date:</strong> 2026-12-11T21:50Z · <strong>Unit:</strong> conveyor#2317 · <strong>Branch:</strong> <code>issue/2317-s16-live-capture</code> <strong>Test:</strong> <code>crates/actions/tests/inference_live.rs::one_real_call_through_the_router_writes_one_ledger_row_with_a_served_model</code>, run with <code>--ignored --nocapture</code> and a real per-tenant licence token.</p>
+<h2 id="why-this-exists">Why this exists</h2>
+<p><code>docs/evidence/v1-conformance-findings.json</code> finding <code>v1-s16-1</code> kept the live half of S16's gate a <strong>named gap</strong>: the ignored rehearsal existed but had never run, because it needs a real inference-router licence token that no checked-in file may carry. <code>docs/SPEC.md</code> §9 requires the ledger to be "proved against a real call, not a fixture", and <code>docs/evidence/D23-EVAL-CALLER.md</code> and <code>docs/evidence/IMPROVE-01.md:58</code> record stub hits only. This file is the record of that one real call.</p>
+<h2 id="the-call">The call</h2>
+<ul>
+<li><strong>Router:</strong> the deployed inference router's public endpoint, <code>https://api.nonagentic.ai/inference-router</code> (the action's declared path is <code>/api/chat/completions</code>, so the invocation posted to <code>https://api.nonagentic.ai/inference-router/api/chat/completions</code>).</li>
+<li><strong>Request:</strong> model <code>local-llm</code> (the router's reserved platform model), one user message <code>say ok</code>, invoked through the action engine with a process-step usage context (<code>prompt_ref = process:s16-live</code>, <code>prompt_version = 1:1</code>).</li>
+<li><strong>Licence:</strong> a 60-minute bundle token minted for app <code>inference-router</code> on a scratch licensing tenant — <code>s16live-20261211</code>, external ref <code>conveyor:s16live-20261211</code>, plan <code>standard</code>. The raw token lived only in a 0600 file for the run; it is not in this file, the commit, the PR or any message. The licence was revoked immediately after the run (see Cleanup).</li>
+<li><strong>Result:</strong> HTTP 200 with a non-empty assistant message, and <strong>exactly one</strong> <code>inference_call</code> row for the test tenant: <code>outcome = ok</code>, <code>model = local-llm</code>, <code>served_model = local-llm</code>, <code>caller_kind = process_step</code>, one join key (the run id).</li>
+</ul>
+<h2 id="the-receipt-verbatim-credential-free">The receipt (verbatim, credential-free)</h2>
+<pre class="text"><code>S16LIVE-RECEIPT {&quot;cache_creation_input_tokens&quot;:0,&quot;cache_read_input_tokens&quot;:0,&quot;cache_status&quot;:&quot;miss&quot;,&quot;caller_kind&quot;:&quot;process_step&quot;,&quot;completion_tokens&quot;:2,&quot;created_at&quot;:&quot;2026-12-11T21:50:33.788695+00:00&quot;,&quot;latency_ms&quot;:1366,&quot;model&quot;:&quot;local-llm&quot;,&quot;outcome&quot;:&quot;ok&quot;,&quot;prompt_ref&quot;:&quot;process:s16-live&quot;,&quot;prompt_tokens&quot;:25,&quot;router_response_usage&quot;:{&quot;cache_creation_input_tokens&quot;:0,&quot;cache_read_input_tokens&quot;:0,&quot;completion_tokens&quot;:2,&quot;prompt_tokens&quot;:25,&quot;total_tokens&quot;:27,&quot;usage_extra&quot;:null},&quot;served_model&quot;:&quot;local-llm&quot;,&quot;tenant&quot;:&quot;01a26716-1d68-7ea6-b9c1-e292dbcc5ab4&quot;,&quot;total_tokens&quot;:27}</code></pre>
+<p>The test asserts the stored row against the router's own response, field for field: the five counters (<code>prompt_tokens 25</code>, <code>completion_tokens 2</code>, <code>total_tokens 27</code>, <code>cache_creation_input_tokens 0</code>, <code>cache_read_input_tokens 0</code>) and the derived cache class. The committed receipt is itself guarded: <code>crates/actions/tests/inference_capture.rs</code> parses this line and refuses a class its counters deny.</p>
+<h2 id="the-cache-class">The cache class</h2>
+<p>The router's <code>usage</code> object carried <code>cache_creation_input_tokens = 0</code> and <code>cache_read_input_tokens = 0</code>. By D23's rule (<code>CacheStatus::of</code>, <code>crates/domain/src/inference.rs</code>): read &gt; 0 is <code>hit</code>; read = 0 and creation &gt; 0 is <code>write</code>; both zero is <code>miss</code>; no usage is <code>unknown</code>. Neither counter moved, so the class is <strong><code>miss</code></strong> — and the database's <code>inference_call_cache_status</code> CHECK refuses any other class for these counters.</p>
+<p>Why not <code>hit</code>/<code>write</code>: the action's input schema exposes no provider cache-breakpoint control, and <code>local-llm</code> is the estate's own weights, which have no provider prompt cache. The router reported zeros; a zero-counter response is a miss by definition.</p>
+<h2 id="cleanup-mandatory-executed">Cleanup (mandatory, executed)</h2>
+<table>
+<thead>
+<tr>
+<th>step</th>
+<th>call</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Revoke</td>
+<td>tenant-owner <code>POST /license/revoke</code> for licence <code>18f9e564-75e7-406b-ba37-915f9af37e26</code> with <code>X-Tenant-Id</code></td>
+<td><code>{"revoked":true,"message":"License and all tokens revoked successfully",…}</code></td>
+</tr>
+<tr>
+<td>Archive</td>
+<td><code>PATCH /tenants/s16live-20261211/archive {"archived":true}</code></td>
+<td><code>archived_at = 2026-12-11T21:50:41Z</code></td>
+</tr>
+<tr>
+<td>Erase</td>
+<td><code>POST /internal/tenants/01a26712-2193-72b5-b3e9-815bd652b3c1/erase</code> with the dry run's <code>plan_hash</code> as the erasure role</td>
+<td><code>{"already_erased":false,"erased":{"licences":1,"tokens":1,"subjects":1,"bundles":1,"grants":0,"dependency_grants":0,"byo_modes":0}}</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Retention rule:</strong> none. The scratch licensing tenant, its licence, its token rows and its bundle rows are destroyed. No conveyor tenant was installed for this run — the rehearsal's Postgres is ephemeral and dropped by its own guard — so no conveyor-side schedule or row persists.</p>
+<h2 id="what-this-does-not-do">What this does not do</h2>
+<ul>
+<li>It does not exercise a provider prompt-cache <code>write</code> or <code>hit</code>: there is no cache breakpoint in the action's input, and <code>local-llm</code> has no provider prompt cache. The class recorded is the router's own answer for this call, not a probe of someone else's.</li>
+<li>It does not run on the deployed conveyor service (no <code>admin install</code> / sealed secret); the unit's scope is the shipped rehearsal against the deployed router on a fresh database.</li>
+<li>It does not edit the embedded audited ledger <code>docs/evidence/v1-conformance-findings.json</code>; the register row's live-gap sentence is superseded by this file, and re-resolving the ledger is a separate record change.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/S16-live-completions-capture.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

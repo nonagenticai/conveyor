@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture design — S00 usage inventory (retrospective, 2026-11-26) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="e07368a973d0bab40ba0ff55bef736b31ba4860a3746dd0ebd59832d1f760095" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e07368a973d0bab40ba0ff55bef736b31ba4860a3746dd0ebd59832d1f760095</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture design — S00 usage inventory (retrospective, 2026-11-26)</h1>
+<h2>Context and boundary</h2>
+<p>S00 sits at the boundary between the legacy estate and the rebuild. Inside: every fr served
+operation plus handlers absent from the served spec, all RM routes, all Planka OpenAPI paths, the
+distinct <code>(package, resource, operation)</code> tuples of active n8n workflows, four named flows, and the
+row counts that evidence them. Outside: coding-*, artifacts, worker_management, inference-router,
+licenses and billing_service (D12/D14); n8n flows as features (S13 re-authors them);
+procedure_management's 54 endpoints (one SUMMARY line, D10); UI screens (S12); performance; data
+migration (D7).</p>
+<h2>Aggregates, tables and actions</h2>
+<p>The slice adds no table, action or event to the product. Its design is a record shape:</p>
+<ul>
+<li><code>parity/parity.yaml</code> — one row per surface, nine required keys and no others: <code>id</code>, <code>app</code>, <code>area</code>,
+<code>surface</code>, <code>source</code>, <code>evidence</code>, <code>evidence_class</code>, <code>acceptance</code>, <code>status</code>.</li>
+<li><code>parity/schema.json</code> — the JSON Schema that fixes those keys.</li>
+<li><code>parity/surfaces/{fr,rm,planka,n8n}.txt</code> and <code>parity/inventory.tsv</code> — the normalised surface lists.</li>
+<li><code>parity/evidence/*</code> — two Loki samples 24 h apart, the execution census, the row counts and
+<code>matched.tsv</code>.</li>
+<li><code>parity/SUMMARY.md</code> — counts per area × status, the gate output and the sign block.</li>
+</ul>
+<h2>Decisions</h2>
+<ul>
+<li><strong>D2/R5</strong> — zero-usage surface is dropped, not ported; the drop is a recorded decision, not a
+silent omission.</li>
+<li><strong>Evidence classes A &gt; B &gt; C &gt; D &gt; E</strong> — the highest class wins and is stored per row; A alone
+makes <code>used</code>, B needs repetition, C/D/E never do.</li>
+<li><strong>One list for the programme</strong> — later slices cite <code>parity_ids</code>; no private feature lists.</li>
+<li><strong>D7</strong> — no data migration; the inventory records, it does not move rows.</li>
+</ul>
+<h2>Acceptance</h2>
+<p>The executable gate G1–G7 plus the schema check: unique ids; id shape <code>P-[0-9]{4}</code>; every <code>used</code> row
+carries a <code>test:</code>, <code>e2e:</code> or <code>probe:</code> acceptance; every surface appears exactly once; the manifests
+reconcile to the row count; two B-class samples exist when any B <code>used</code> remains; every <code>dropped</code> row
+starts with <code>decision:</code> or <code>replacement:</code>; <code>check-jsonschema</code> passes. The signed hash of
+<code>parity/parity.yaml</code> is recorded in <code>SUMMARY.md</code> and the reviewer signs that every <code>used</code> id will be
+built and every <code>dropped</code> id will not.</p>
+<h2>Architecture artefacts</h2>
+<p>The seven mandatory Phase A–D artefacts (stakeholder map, driver/goal/objective, requirements
+catalog, solution concept, business capability map, data entity catalog, technology standards) carry
+the analysis this design rests on, each an approved row with a published body, and this document is
+their index at design level.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

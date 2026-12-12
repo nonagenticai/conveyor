@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Driver/Goal/Objective Catalog — S06c MCP Tasks (Phase A) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="608ec1fba83203c486a1695e438be8d48f12d92010b8c31fc2aaa167f65a1ee6" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>608ec1fba83203c486a1695e438be8d48f12d92010b8c31fc2aaa167f65a1ee6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Driver/Goal/Objective Catalog — S06c MCP Tasks (Phase A)</h1>
+<h2>Metadata</h2>
+<p>Type catalog; phase A; plateau psa; version 1; status draft; owner the programme architect (conveyor-e2e); reviewer the Architecture Board; review date 2026-11-28; project S06c; tranche 7; retrospective under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. This artefact is authored by the retrospective rework and does not attest contemporaneous intent.</p>
+<h2>Entries</h2>
+<p>Three drivers. A long-running project must survive a client that disconnects — a call that blocks for a day is not a task, it is a stuck socket. A project waiting on a human must be answerable without a second channel — the approval already exists and polling it is enough. And the estate must not grow a second store — the run table already holds the lifecycle, so a task table would duplicate a fact.</p>
+<h2>Links</h2>
+<p>Derives from <code>docs/plans/slices/S06c-mcp-tasks.md</code> §1 and §9; feeds the Requirements Catalog, which turns each driver into a checkable requirement; depends on the Stakeholder Map for ownership. The third driver is the one that constrains the other two: it rules out the obvious design, which is a tasks table with its own state machine.</p>
+<h2>Document</h2>
+<p>The catalogue records why the task protocol was adopted rather than a bespoke polling endpoint, and why the reuse constraint is architectural rather than stylistic. A reader who treats the missing table as an omission will propose adding one; the catalogue is the place that explains why that proposal would duplicate the run lifecycle.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>MCP tasks — a long-running project asks for input · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

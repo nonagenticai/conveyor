@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#1876 closure campaign — S18 closes after #12 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/record/closure-1876/acts.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="1876-closure-campaign--s18-closes-after-12">#1876 closure campaign — S18 closes after #12</h1>
+<p>S18 was closed through the live record chain. Each act is one <code>scripts/programme-record.py</code> call with its read-back (or one HTTP <code>approvals.decide</code> for a human decision); the input JSON is under <code>inputs/S18/</code>; <code>transcript.jsonl</code> carries each act, its input path and its verified output.</p>
+<h2 id="result">Result</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Live after</th>
+<th>Version</th>
+<th>Closure asset</th>
+<th>Closure gate</th>
+<th>Destructive gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S18</td>
+<td>closed</td>
+<td>14</td>
+<td><code>01a2572c-5df2-7b8b-8bd0-56b701ba221a</code></td>
+<td><code>01a2572c-5f02-7445-8bdc-9613dea57b78</code> (human)</td>
+<td><code>01a2572d-22eb-70dc-bb9c-7b636e5cb135</code> (human)</td>
+</tr>
+</tbody>
+</table>
+<p>Both gates were approved by the designated human approver <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), distinct from the requester (<code>fr-test</code>, <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>), through the HTTP route with <code>X-Active-Tenant: nonagentic</code>, so each decision records <code>decided_by_kind = human</code>. The admin CLI's own decide of the destructive gate is refused with 409 <code>the requester cannot decide their own gate</code>; the refusal is recorded in <code>inputs/S18/20261208T194153-approvals_decide_close.json</code>.</p>
+<p>The closure review was authored to the output standard's template and published as <code>documents.compose</code> <code>01a2572b-f8fe-7633-af2b-4472b72f8033</code> (category <code>closure-review</code>, published 2026-12-08T19:40:29Z); its body is committed at <code>docs/evidence/standards-authoring/closure-review/S18.md</code>.</p>
+<h2 id="preconditions-measured-before-the-close">Preconditions measured before the close</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>S18</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>status / version</td>
+<td>active, v13, <code>viability = rework</code></td>
+</tr>
+<tr>
+<td>baselines</td>
+<td>scope <code>01a22b25-9deb…</code>, schedule <code>01a22b25-ae78…</code>, cost <code>01a22b25-d1d1…</code> — approved</td>
+</tr>
+<tr>
+<td>registers</td>
+<td>risk, issue, assumption and dependency (project-registers published)</td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>accepted deliverable <code>01a22b25-9cdd-76c8-897b-4c7ea4bb209e</code></td>
+</tr>
+<tr>
+<td>charter gate</td>
+<td>approved <code>01a22b20-3348-7d70-bbb3-0ea73c27ff95</code></td>
+</tr>
+<tr>
+<td>Phase-G</td>
+<td><code>consistent</code> review <code>01a2420e-4ca8-7a90-be7e-9334dc2096ab</code> on live contract <code>01a23d03-271b-7424-9b7e-27c87ae9e65b</code></td>
+</tr>
+<tr>
+<td>closure review</td>
+<td>published <code>01a2572b-f8fe-7633-af2b-4472b72f8033</code></td>
+</tr>
+<tr>
+<td>tranche</td>
+<td>9, closed</td>
+</tr>
+<tr>
+<td>P0</td>
+<td>none (the ledger's <code>v1-s18-1</code> is resolved by <code>fa0ba44ac</code>)</td>
+</tr>
+<tr>
+<td>rework</td>
+<td>0 open packages</td>
+</tr>
+</tbody>
+</table>
+<h2 id="live-verification">Live verification</h2>
+<ul>
+<li>In-pod served route at 2026-12-08T19:43Z: <code>.projects[]|select(.key=="S18")</code> → <code>closed</code>, v14.</li>
+<li>Public route at 2026-12-08T19:44Z: <code>GET /design/data/programme.json</code> → 200 in 44.7 s, the same row <code>closed</code> v14. The read is slow because of the live readiness defect (#1918/PR #1919 owns the fix); the public /health answered 200 earlier in the same window.</li>
+</ul>
+<h2 id="recorded-facts-not-repaired">Recorded facts, not repaired</h2>
+<ul>
+<li>The programme seed (<code>seed/programme.json</code>) still reads <code>active</code> for S18. Flipping it before a live pack publish raises a P1 <code>seed_live_drift</code>; the reconciliation is a live snapshot publish (<code>docs/design/scripts/publish-data.sh</code>), then the seed row. Recorded as the follow-up, not claimed here (the #1875 precedent).</li>
+<li>The plan frontmatter still reads <code>status: planned</code>; the measured record and the live row are authoritative (the S18 plan's own open item).</li>
+<li>The closure review records the verdict's 34 <code>no_attempt</code> withheld cases and the earlier Phase-G review's four answered packages as open items; nothing is waived.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/record/closure-1876/acts.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

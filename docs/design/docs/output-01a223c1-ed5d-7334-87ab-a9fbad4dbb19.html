@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — UI spike — Leptos CSR vs Leptos SSR · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="6251bce89553c57faa2e37e849e56c15801580dbd9b0af2cc956f4ab35d2afb4" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6251bce89553c57faa2e37e849e56c15801580dbd9b0af2cc956f4ab35d2afb4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — UI spike — Leptos CSR vs Leptos SSR</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>The decision is CSR, and it cites the measured numbers: interaction TTI CSR 5426 ms vs SSR 5736 ms, with auth passing on both stacks and no forcing condition.</li>
+<li>Both hard screens were built twice — board and chat, CSR and SSR — from one shared component tree against one fixture.</li>
+<li>The fixture is deterministic and DB-free: 500 cards in 10 lists, <code>card.moved</code> SSE every 2 s with monotonic <code>id:</code>, a 50-message history, 80 tokens then <code>tool_call</code> then <code>done</code>, and <code>/health</code> returning <code>ok</code>.</li>
+<li>The decision-bearing metrics carry n=5 per stack — TTI, bundle, 500-card first render, drag frames — and auth carries 3/3 per stack.</li>
+<li>The hydration double-fetch question is answered with a count: exactly 1 board fetch per page load, 5/5 runs, including with the client fallback disabled.</li>
+<li>The drag threshold outcome is recorded without softening: at least 95 % of frames at or under 16.7 ms was not met by CSR (80.0 %) or SSR (76.5 %), with 0 long tasks over 50 ms on both.</li>
+<li>The unmeasured rows are declared: metric 5 SSR and metric 6 on both stacks were skipped inside the coordinator time-box; metric 5 CSR is a single run, p50 1.0 ms and p95 1.8 ms over 30 events.</li>
+<li>The ADR carries 16 measured rows (8 metrics × 2 stacks), <code>## Decision</code>, <code>## Consequences</code> and revisit triggers.</li>
+<li>The spike is deleted with no trace, and <code>apps/web</code> was left unpopulated for S12.</li>
+<li>No spike port (8791, 8801, 8802) is left listening.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>grep -cE '^\| *[1-8] ' docs/decisions/0001-ui-stack.md</code> → 16.</li>
+<li><code>grep -q '^## Decision' docs/decisions/0001-ui-stack.md</code> and <code>grep -qE '^## (Measured|Consequences)' docs/decisions/0001-ui-stack.md</code> → both true.</li>
+<li><code>find . -path '*spikes*' | wc -l</code> → 0.</li>
+<li><code>lsof -nP -iTCP:8791 -iTCP:8801 -iTCP:8802 -sTCP:LISTEN</code> → empty.</li>
+<li>With the fixture up: <code>curl -s http://[redacted-ip]:8791/api/boards/demo</code> → 500 cards; <code>curl -sN 'http://[redacted-ip]:8791/api/events?board=demo'</code> → <code>id:</code> 2 s apart; <code>curl -s http://[redacted-ip]:8791/health</code> → <code>ok</code>. These were recorded before deletion.</li>
+<li><code>npx -y lighthouse@12 http://[redacted-ip]:8801/ --only-categories=performance --throttling-method=simulate --throttling.cpuSlowdownMultiplier=4 --throttling.requestLatencyMs=150 --throttling.downloadThroughputKbps=1638.4 --throttling.uploadThroughputKbps=675 --output=json --output-path=/tmp/s1-csr-lh-1.json --chrome-flags='--headless=new'</code> — run 1 of 5; runs 2–5 write <code>/tmp/s1-csr-lh-2.json</code> to <code>-5.json</code>, and the same command targets <code>:8802</code> for SSR.</li>
+<li><code>cargo test -p conveyor-store seed_programme</code> — the register row.</li>
+</ul>
+<h2>Results</h2>
+<p>Met on a gate that carried a decision. CSR was chosen: SSR lost on interaction TTI (5736 vs 5426 ms, non-overlapping ranges, about 5.7 % slower) and did not force cookie-based auth (both stacks passed 3/3), and the rule makes a loss on both a CSR decision. SSR's first-paint win was real — 1444 ms vs 4726 ms for 500 cards — but did not survive to interactivity, and the known hydration double-fetch trap did not reproduce (1 fetch per page load, 5/5). Bundle: CSR 290723 bytes gzip-9 (809797 raw) vs SSR 301017 (844826). Cold build: CSR 44.41 s (35.58–54.71) vs SSR 56.54 s and 79.95 s (n=2). Drag: both missed the 95 % frame target (80.0 % / 76.5 %), with 0 long tasks over 50 ms. Unmeasured and declared in the ADR: metric 5 SSR, metric 6 on both stacks; metric 5 CSR is n=1.</p>
+<h2>Status</h2>
+<p>met — the ADR is Accepted (2026-11-08), the gate's 16 rows and required sections are present, the spike is deleted and S01 reads closed and built. The two unmeasured rows and the missed drag threshold are recorded in the ADR, not waived; neither changes the stack decision.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan §7 (gate), §8 (traps), §9 (decisions closed here); ADR <code>docs/decisions/0001-ui-stack.md</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI spike — Leptos CSR vs Leptos SSR · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — S08 Governance, Modelling, Render and Export (retrospective, 2026-11-27) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="bd5853684c44c00fa99a40d3b374f873e17a33d5ca46af02693ced5c9140d7c6" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bd5853684c44c00fa99a40d3b374f873e17a33d5ca46af02693ced5c9140d7c6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception analysis</h1>
+<h2>Current state</h2>
+<p>At inception the governance and modelling surface was planned, not built: the plan carried Part A and Part B as one slice with 68 actions and the render/XMI routes. The build record later shows the slice built, and the project row closed; the contemporaneous lifecycle set (charter, contract, A-D artefacts, Phase-G review and closure) did not exist at the snapshot, which is why this retrospective authors it and records that fact rather than claiming contemporaneous intent.</p>
+<h2>Reuse sources</h2>
+<p>S03's spine (programme, governed_asset, catalogue_entry, revision, trace_link and the claim/event primitives), S07's outline and outline_node, and the fr patterns the plan's reuse section names. Reuse is the reason S08 ships four new tables rather than a parallel register store: a second register would fork the programme's own record.</p>
+<h2>Build vs reuse</h2>
+<p>Build the governance and modelling actions, the renderer and the XMI exchange; reuse S03's register spine, S07's outlines and the action registry for every call. The two byte routes are the only new transport, and they are reads over the model tables.</p>
+<h2>Risks</h2>
+<p>The fixture-bound gate is the first risk: the golden files are the acceptance, so the renderer must be changed with them. The second is the size of the surface: 68 actions over ten tables, with two migrations' worth of shape, and a retrospective record cannot re-prove the contemporaneous design. The third is XMI fidelity: the exchange's incompleteness report is the only honest statement of what it drops.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Governance, modelling, render and export · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

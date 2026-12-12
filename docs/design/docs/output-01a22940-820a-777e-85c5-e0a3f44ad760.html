@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of Done — S19 Eval Builder (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="2" data-provenance-hash="60cfb81917f57b94da7b5edaba7947984591a60adc8e8149113759f8f8785e07" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>60cfb81917f57b94da7b5edaba7947984591a60adc8e8149113759f8f8785e07</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of Done — S19 Eval Builder (retrospective, 2026-11-28)</h1>
+<h2>Acceptance criteria</h2>
+<p>The twelve scenarios of the acceptance-criteria document are the done condition: the ten tables under forced RLS with 0026 in the ledger; the second pending sign-off refused by the partial unique index; no run without both sign-offs and an edit voiding a stale one; the answer key absent from the subject input; the held-out wall enforced by access; a failed attempt unable to occupy its slot; cost derived with a negative column count; the oracle and null controls plus the judge's three negatives; the variant, grade and label invariants; no machine-reachable sign-off or answer-key action; the served surface matching the lock; and fmt, clippy and the suite green.</p>
+<h2>Evidence at completion</h2>
+<p>Each criterion carries an artefact, not a promise: the ledger query for 0026, the index's own refusal test, the sign-off gate suite, <code>subject_input_carries_no_expected_bytes</code>, <code>an_agent_reads_the_instrument_but_never_the_held_out_half</code>, the slot suite, the negative cost-column count, the controls suite, the constraints suite, the registry test <code>no_eval_signoff_or_answer_key_action_is_machine_reachable</code>, the <code>--print-openapi --check-lock</code> result and the gate log. The evidence is attached to the delivery PR and re-read at the manifest's receipt; a step GitHub does not carry is the release manager's, and it is never invented.</p>
+<h2>Repo gate</h2>
+<p>The repository's local gate is deliberately sub-second: the hooks run <code>cargo fmt --all -- --check</code>, <code>cargo metadata --locked</code> and actionlint on changed workflows. A compiling <code>cargo</code> command is denied on local hardware by the owner direction of 2026-11-20, so the compile and lint verdict comes from the GitHub-hosted <code>preflight.yml</code>, and the PR's CI is the final gate. One bounded check, never a watch loop; the plan's <code>rbuild</code> lines are the historical record of how the slice was gated before that direction.</p>
+<h2>Merge and closure</h2>
+<p>One issue, one branch and exactly one PR per unit, opened non-draft only when the local gate is green and the PR body carries <code>Closes #&lt;n&gt;</code>; slices are commits on that branch and never a second PR. The merge queue is the last CI run, and a merge is not shipped until the deployed state is probed. S19's own closure is not this pack's decision: the project stays active and its closure would need the product gate green, the manifest receipt and an approver other than the author, which is why this pack carries no closure keys.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#13 — S19 — one ledger-derived accounting model and the Tier-3 auditor</li>
+<li>#31 — S19: the Tier-3 per-case LLM auditor</li>
+<li>#952 — programme: tranche 8 — S06d, S13, S19 packs, readiness and S13's workflow catalogue</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22940-820a-777e-85c5-e0a3f44ad760.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval builder · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

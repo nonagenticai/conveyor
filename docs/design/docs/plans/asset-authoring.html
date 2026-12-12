@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Asset authoring — the lane register and the unit template · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/scripts/templates/asset-authoring-register.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="asset-authoring--the-lane-register-and-the-unit-template">Asset authoring — the lane register and the unit template</h1>
+<p><strong>The lane.</strong> Every live project that carries an approved diagram row gets one unit that turns its diagrams from prose rows with empty metadata into model-backed artefacts: a profile-legal model, a published revision, a deterministic render attached to the row, typed entries, links and a distinct approver's signature. UML is used where the subject is software structure or behaviour; BPMN where it is a real business process. The source of record is <code>docs/architecture/&lt;project-key&gt;/</code>; the live rows are the record; a re-run is a no-op.</p>
+<p><strong>One unit per project.</strong> The register below is generated from the record pack by <code>python3 scripts/model-artefacts.py --inventory</code> (re-run it after a publish; the table follows the live rows). Order: the pilot T19F first (all three notations on an active project), then the game project GEMBA-WALK, then the active projects, then the closed ones in programme order. A unit files its GitHub issue when it starts (the queue already carries other work); the register is the split, not a claim.</p>
+<p><strong>Per unit, the acceptance is the same.</strong></p>
+<ul>
+<li>The canonical source passes <code>python3 scripts/model-artefacts.py --check --project &lt;KEY&gt;</code> offline (profile kinds, endpoint rules, a viewpoint or a legal UML family, unique authoring keys).</li>
+<li>Each artefact's row carries <code>document_id</code>, <code>meta.viewpoint</code>, <code>meta.building_block</code>, <code>meta.model_id</code>, <code>meta.view_id</code>, <code>meta.graph_hash</code>, <code>meta.render_sha256</code>, non-empty entries and its links. The validation hash, the publish <code>content_hash</code> and the render <code>graph_hash</code> are the same value; <code>render.content_sha256</code> is <code>meta.render_sha256</code>.</li>
+<li>A render is byte-backed and published: <code>documents.create</code> stores the bytes, then <code>documents.request_publish</code> → <code>documents.publish</code> makes the render a public output. The design pack lists it and serves its bytes at <code>attachment-&lt;id&gt;</code> (PNG/JPEG embedded, SVG/PDF downloads); the artefact's metadata and entries remain the public record alongside the image.</li>
+<li>An approved row is never edited: <code>architecture.artifacts_supersede</code> writes the next draft, which is updated, re-rendered, re-linked and approved by the tenant's <code>conveyor-approver</code> seat under its published standing delegation — never the author.</li>
+<li>A BPMN unit additionally ingests the process, validates it, reviews the source, publishes the procedure behind the human <code>procedures.publish</code> gate, and bridges to <code>process_flow</code> with a step table and <code>meta.renderer = "none"</code> (no BPMN-to-image renderer exists).</li>
+<li>The transport is the operator path in <code>scripts/programme-record.py</code> (the pod's <code>conveyor admin action invoke</code>); the machine channel does not grant the model or procedure family, and <code>documents.create</code> needs the pod's object storage. The render's <code>documents.request_publish</code>/<code>documents.publish</code> travel on the same operator path.</li>
+</ul>
+<p><strong>The unit template.</strong> One user story — <em>As a conveyor delivery architect, I want <project>'s diagram rows recorded as validated, rendered, model-backed artefacts, so that the architecture record is a real model-and-render instead of prose with empty metadata</em> — with a part per notation and a scenario per piece of evidence: the offline check, the idempotent second apply (<code>writes: 0</code>), the hash chain (<code>models.validate</code> → <code>models.publish</code> → <code>models.render</code>), the entries/links, the supersede of the prior prose row, and — where a process exists — the reviewed procedure and its step table. The DoD is one row per scenario, each naming the live read-back and the command that re-runs it.</p>
+<p><strong>The lifecycle a unit drives</strong> (<code>architecture.profile_get</code> first, never a hardcoded type id): <code>models.create</code> (or reuse), <code>model_elements.create</code>, <code>model_relationships.create</code>, <code>model_views.create</code>, <code>view_objects.create</code>, <code>view_connections.create</code>, <code>models.validate</code>, <code>models.publish</code>, <code>models.render</code>, <code>documents.create</code>, <code>architecture.artifacts_create</code> (or <code>architecture.artifacts_supersede</code> then <code>architecture.artifacts_update</code>), <code>architecture.artifacts_link</code>, <code>architecture.artifacts_approve</code>.</p>
+<h2 id="the-register">The register</h2>
+<!-- register:generated -->
+
+<p>Generated from the record pack at 2026-12-12T06:48:40.506471+00:00 by <code>scripts/model-artefacts.py --coverage --report</code>. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.</p>
+<p><strong>Approved diagrams: 148 typed in place (+0 project-less) — 148 backed in the pack, 148 satisfied (backed or authored+evidenced), 0 outstanding; 0 legacy null-type.</strong> Projects: 58 (0 with work outstanding); 54 authored, 54 evidenced; 54 with a recorded determination (0 missing).</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Project</th>
+<th>Status</th>
+<th>Project id</th>
+<th>Approved diagram keys</th>
+<th>Authored</th>
+<th>Evidenced</th>
+<th>Backed (pack)</th>
+<th>Determination</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>T19F — Decision-forum governance (follow-on)</td>
+<td>closed</td>
+<td><code>01a210ba-b6cb-76cc-82a3-a2b45cfb498f</code></td>
+<td>business_capability_map, business_use_case, process_flow, solution_concept</td>
+<td>4/4</td>
+<td>yes</td>
+<td>4/4</td>
+<td>uml: required (business_use_case); bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>GEMBA-WALK — The Gemba Walk — a separate game-style client</td>
+<td>closed</td>
+<td><code>01a21af4-f064-79b3-b302-7d9d81f9d072</code></td>
+<td>business_capability_map, principle_derivation, principle_realization, solution_concept</td>
+<td>4/4</td>
+<td>yes</td>
+<td>4/4</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>3</td>
+<td>CODING-DRILL — coding-drill</td>
+<td>active</td>
+<td><code>01a266e5-f94a-7efa-ac45-bea03042b9b0</code></td>
+<td>— (none)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>missing</td>
+</tr>
+<tr>
+<td>4</td>
+<td>M0 — Programme registration — merqi consolidation increment</td>
+<td>active</td>
+<td><code>01a249bc-6ac5-7a1d-afc3-1dca46207ebf</code></td>
+<td>— (none)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>missing</td>
+</tr>
+<tr>
+<td>5</td>
+<td>S04 — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</td>
+<td>active</td>
+<td><code>01a1d039-0d28-7eb6-a62a-f420e742595c</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>6</td>
+<td>T20 — Org charts, the chain of command and RACI</td>
+<td>active</td>
+<td><code>01a249bc-6380-7de8-bf09-8367397aa880</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>7</td>
+<td>T3 — PM job</td>
+<td>active</td>
+<td><code>01a1d039-0d33-7915-8833-75f4dc31cc07</code></td>
+<td>business_capability_map, process_flow, solution_concept</td>
+<td>3/3</td>
+<td>yes</td>
+<td>3/3</td>
+<td>uml: not required; bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>8</td>
+<td>WEBSITE-PROSPECTS — Website prospects</td>
+<td>active</td>
+<td><code>01a260ea-fd7a-7009-ae83-c715ac36d787</code></td>
+<td>— (none)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>missing</td>
+</tr>
+<tr>
+<td>9</td>
+<td>BLOG-PROGRAMME — BLOG-PROGRAMME — the conveyor-native blog programme</td>
+<td>draft</td>
+<td><code>01a24d28-ff17-713e-9270-5e00b83ee86a</code></td>
+<td>application_communication, application_use_case, benefits_diagram, business_capability_map, business_use_case, logical_data, process_application_realization, process_flow, project_context_diagram, solution_concept</td>
+<td>12/10</td>
+<td>yes</td>
+<td>10/10</td>
+<td>uml: required (business_use_case, application_use_case, class_diagram, sequence_diagram); bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>DESIGN-PUBLISH — Publish the SPEC_V2 studio design pack, live</td>
+<td>closed</td>
+<td><code>01a1d039-0d39-7414-b43c-450de170ffe1</code></td>
+<td>benefits_diagram, business_capability_map, project_context_diagram, solution_concept</td>
+<td>4/4</td>
+<td>yes</td>
+<td>4/4</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>11</td>
+<td>M2 — Full capability design — content workspace and fabric orchestration</td>
+<td>paused</td>
+<td><code>01a260f9-567f-7bf9-a803-d62df315f434</code></td>
+<td>solution_concept</td>
+<td>1/1</td>
+<td>yes</td>
+<td>1/1</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>12</td>
+<td>P0 — Programme definition — vision, blueprint, plan and project briefs</td>
+<td>closed</td>
+<td><code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code></td>
+<td>benefits_diagram, business_capability_map, principle_derivation, principle_realization, project_context_diagram, solution_concept</td>
+<td>6/6</td>
+<td>yes</td>
+<td>6/6</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>13</td>
+<td>PLATFORM — CI, runners and platform</td>
+<td>closed</td>
+<td><code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code></td>
+<td>benefits_diagram, business_capability_map, project_context_diagram, solution_concept</td>
+<td>4/4</td>
+<td>yes</td>
+<td>4/4</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>14</td>
+<td>S00 — Usage inventory → parity/parity.yaml</td>
+<td>closed</td>
+<td><code>01a1d039-0d26-7573-9b0c-e0f60af92003</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>15</td>
+<td>S01 — UI spike — Leptos CSR vs Leptos SSR</td>
+<td>closed</td>
+<td><code>01a1d039-0d27-724c-9bae-af96b2d926b1</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>16</td>
+<td>S02 — Skeleton — workspace, tenancy, auth, jobs, SSE</td>
+<td>closed</td>
+<td><code>01a1d039-0d27-7b45-abb5-bf851a4c3d4a</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>17</td>
+<td>S03 — Domain and schema — aggregates, state machines, baseline domain migration</td>
+<td>closed</td>
+<td><code>01a1d039-0d28-743b-86c7-0d0698ed69c1</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>18</td>
+<td>S05 — Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE</td>
+<td>closed</td>
+<td><code>01a1d039-0d29-796d-967b-1e819a4dd40a</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>19</td>
+<td>S06 — Control plane — claims, runs, approvals, andon, comms and notifications</td>
+<td>closed</td>
+<td><code>01a1d039-0d2a-7007-bcd8-29bb24f36b54</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>20</td>
+<td>S06a — mcp_server signed channel — both directions</td>
+<td>archived</td>
+<td><code>01a1d039-0d2a-779c-8d89-3bc79003b513</code></td>
+<td>— (none)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>missing</td>
+</tr>
+<tr>
+<td>21</td>
+<td>S06b — Agent direct interface — the conveyor's own MCP surface</td>
+<td>closed</td>
+<td><code>01a1d039-0d2a-7ea9-b809-929452f221fd</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>22</td>
+<td>S06c — MCP tasks — a long-running project asks for input</td>
+<td>closed</td>
+<td><code>01a1d039-0d2b-7542-9574-e961ffd1b597</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>23</td>
+<td>S06d — Interaction connector standard — web, Telegram, MCP first</td>
+<td>closed</td>
+<td><code>01a1d039-0d2b-7b80-93fe-c1daf60c5c1f</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>24</td>
+<td>S07 — Requirements, catalogues, revisions, quality scoring, search</td>
+<td>closed</td>
+<td><code>01a1d039-0d2c-7322-b2f9-4dd041153894</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>25</td>
+<td>S08 — Governance, modelling, render and export</td>
+<td>closed</td>
+<td><code>01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>26</td>
+<td>S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display</td>
+<td>closed</td>
+<td><code>01a1d039-0d2d-71f1-a403-c9abe52c1888</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>27</td>
+<td>S10 — Copilot / AG-UI — one action surface, proposals, conversations</td>
+<td>closed</td>
+<td><code>01a1d039-0d2d-787e-853e-fef542ec8815</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>28</td>
+<td>S11 — Processes, steps and SOPs — executable documentation</td>
+<td>closed</td>
+<td><code>01a1d039-0d2d-7ec6-aef0-4096ea66e7a4</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>29</td>
+<td>S12 — UI build-out</td>
+<td>closed</td>
+<td><code>01a1d039-0d2e-7585-8cb4-ab197d2e6dab</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>30</td>
+<td>S13 — Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored</td>
+<td>closed</td>
+<td><code>01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e</code></td>
+<td>business_capability_map, process_flow, solution_concept</td>
+<td>3/3</td>
+<td>yes</td>
+<td>3/3</td>
+<td>uml: not required; bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>31</td>
+<td>S14 — Cutover — deploy, seed, rehearse, decommission fr / RM / Planka</td>
+<td>closed</td>
+<td><code>01a1d039-0d2f-75f2-a1fb-aa95893aa206</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>32</td>
+<td>S15 — Capability, knowledge and memory</td>
+<td>closed</td>
+<td><code>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>33</td>
+<td>S16 — Inference ledger and prompt audit</td>
+<td>closed</td>
+<td><code>01a1d039-0d30-72a1-9bba-29fadf6170cf</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>34</td>
+<td>S17 — Native benchmark harness</td>
+<td>closed</td>
+<td><code>01a1d039-0d30-794f-bd53-c72986b18e60</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>35</td>
+<td>S18 — Kata continuous improvement</td>
+<td>closed</td>
+<td><code>01a1d039-0d30-7f95-9d93-30eaabfec6da</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>36</td>
+<td>S19 — Eval builder</td>
+<td>closed</td>
+<td><code>01a1d039-0d31-77b6-80e2-1c7205d63f99</code></td>
+<td>business_capability_map, process_flow, solution_concept</td>
+<td>3/3</td>
+<td>yes</td>
+<td>3/3</td>
+<td>uml: not required; bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>37</td>
+<td>S20 — Eval hillclimb</td>
+<td>closed</td>
+<td><code>01a1d039-0d31-7d0f-ab1f-16240952e223</code></td>
+<td>business_capability_map, process_flow, solution_concept</td>
+<td>3/3</td>
+<td>yes</td>
+<td>3/3</td>
+<td>uml: not required; bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>38</td>
+<td>S21 — Message construction (the compiled prompt)</td>
+<td>closed</td>
+<td><code>01a1d039-0d32-71f6-bad4-81493c102060</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>39</td>
+<td>SPEC-V2 — SPEC V2 — the organisational operating model</td>
+<td>closed</td>
+<td><code>01a1d039-0d39-7f3b-bd04-211f7dfe1e50</code></td>
+<td>benefits_diagram, business_capability_map, business_use_case, process_flow, project_context_diagram, solution_concept</td>
+<td>6/6</td>
+<td>yes</td>
+<td>6/6</td>
+<td>uml: required (business_use_case); bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>40</td>
+<td>T0 — Model and contracts</td>
+<td>closed</td>
+<td><code>01a1d039-0d32-7734-98da-fb7f1e2386c7</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>41</td>
+<td>T1 — Plan spine</td>
+<td>closed</td>
+<td><code>01a1d039-0d32-7c81-8365-371217d16ef7</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>42</td>
+<td>T10 — SAFe cadence and MSP tranches</td>
+<td>closed</td>
+<td><code>01a1d039-0d36-70c1-a5e8-f50956c5e3f9</code></td>
+<td>business_capability_map, process_flow, solution_concept</td>
+<td>3/3</td>
+<td>yes</td>
+<td>3/3</td>
+<td>uml: not required; bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>43</td>
+<td>T11 — Metrics, metering and maturity</td>
+<td>closed</td>
+<td><code>01a1d039-0d36-782b-8b18-ff07a64dedbe</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>44</td>
+<td>T12 — One organisation loop</td>
+<td>closed</td>
+<td><code>01a1d039-0d36-7de8-891c-4d3dcf110cf5</code></td>
+<td>business_capability_map, process_flow, solution_concept</td>
+<td>3/3</td>
+<td>yes</td>
+<td>3/3</td>
+<td>uml: not required; bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>45</td>
+<td>T13 — Tool platform</td>
+<td>closed</td>
+<td><code>01a1d039-0d37-730f-8f8a-2f50e5a0933d</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>46</td>
+<td>T14 — Estate toolkits</td>
+<td>closed</td>
+<td><code>01a1d039-0d37-7896-adfb-fa7bd2279dfd</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>47</td>
+<td>T15 — Tool authoring and BYO</td>
+<td>closed</td>
+<td><code>01a1d039-0d37-7f20-9959-979c31daeb5e</code></td>
+<td>business_capability_map, process_flow, solution_concept</td>
+<td>3/3</td>
+<td>yes</td>
+<td>3/3</td>
+<td>uml: not required; bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>48</td>
+<td>T16 — SOP, RDF/OWL and process-document ingestion</td>
+<td>closed</td>
+<td><code>01a1d039-0d38-76fb-9394-b75934d16fcd</code></td>
+<td>business_capability_map, process_flow, solution_concept</td>
+<td>3/3</td>
+<td>yes</td>
+<td>3/3</td>
+<td>uml: not required; bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>49</td>
+<td>T17 — Tenant asset authoring</td>
+<td>closed</td>
+<td><code>01a1d039-0d38-7db1-b685-d76bd4cebf47</code></td>
+<td>business_capability_map, process_flow, solution_concept</td>
+<td>3/3</td>
+<td>yes</td>
+<td>3/3</td>
+<td>uml: not required; bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>50</td>
+<td>T18 — The real V2 UI</td>
+<td>closed</td>
+<td><code>01a20c80-b734-748a-b299-879ea19be681</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>51</td>
+<td>T19 — Decision forums (meetings)</td>
+<td>closed</td>
+<td><code>01a20c80-b9b8-7214-abc6-f2c4f75a1fc1</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>52</td>
+<td>T2 — Decision ladder</td>
+<td>closed</td>
+<td><code>01a1d039-0d33-7282-b7b0-6dde32c38ab1</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>53</td>
+<td>T4 — Kanban coach</td>
+<td>closed</td>
+<td><code>01a1d039-0d33-7e7e-890e-b437b0c78db9</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>54</td>
+<td>T5 — Kata</td>
+<td>closed</td>
+<td><code>01a1d039-0d34-73db-975e-5d178d729cef</code></td>
+<td>business_capability_map, process_flow, solution_concept</td>
+<td>3/3</td>
+<td>yes</td>
+<td>3/3</td>
+<td>uml: not required; bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>55</td>
+<td>T6 — Development project</td>
+<td>closed</td>
+<td><code>01a1d039-0d34-7973-8989-0b83246fc888</code></td>
+<td>business_capability_map, process_flow, solution_concept</td>
+<td>3/3</td>
+<td>yes</td>
+<td>3/3</td>
+<td>uml: not required; bpmn: required (process_flow)</td>
+</tr>
+<tr>
+<td>56</td>
+<td>T7 — Operations</td>
+<td>closed</td>
+<td><code>01a1d039-0d34-7f89-a0be-f3de3c9f540e</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>57</td>
+<td>T8 — Organisational memory</td>
+<td>closed</td>
+<td><code>01a1d039-0d35-76bb-a22e-be49e3e95d16</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+<tr>
+<td>58</td>
+<td>T9 — TOGAF ADM capability</td>
+<td>closed</td>
+<td><code>01a1d039-0d35-7bd1-945d-cea12c5dfd6d</code></td>
+<td>business_capability_map, solution_concept</td>
+<td>2/2</td>
+<td>yes</td>
+<td>2/2</td>
+<td>uml: not required; bpmn: not required</td>
+</tr>
+</tbody>
+</table>
+<h3 id="anomalies--named-never-silently-skipped">Anomalies — named, never silently skipped</h3>
+<p><strong>Null-type approved diagrams (0)</strong> — no standard type, so no model can bind them; the typed duplicate on the same project carries the modelling obligation. Disposition: named to <code>programme-architect</code> (Unit 1).</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Title</th>
+<th>Project</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p><strong>Project-less approved diagrams (0)</strong> — the harness is project-scoped, so these cannot be applied; named to <code>programme-architect</code> (Unit 1).</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Title</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p><strong>Projects with no approved diagrams (4):</strong> CODING-DRILL (active); M0 (active); WEBSITE-PROSPECTS (active); S06a (archived).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/asset-authoring.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

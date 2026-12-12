@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T15 — Tool authoring and BYO lifecycle — step table · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="73a973814f5fc30bbed8d7b30637abab8ccc32bdf3e900589de72d5fb60c99af" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>73a973814f5fc30bbed8d7b30637abab8ccc32bdf3e900589de72d5fb60c99af</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>T15 — Tool authoring and BYO lifecycle — step table</h1>
+<h2>Metadata</h2>
+<ul>
+<li>artefact type: <code>process_flow</code> (BPMN 2.0)</li>
+<li>process key: <code>tool_authoring_lifecycle</code></li>
+<li>renderer: <code>none</code> — no BPMN-to-image renderer exists; the ingested XML and this table are the record</li>
+</ul>
+<h2>Entries</h2>
+<table><thead><tr><th>#</th><th>Step</th><th>Kind</th><th>Action text</th></tr></thead><tbody>
+<tr><td>1</td><td>Import the source as a draft toolkit</td><td>computed</td><td>Import the source as a draft toolkit</td></tr>
+<tr><td>2</td><td>Validate schema, effect, egress and credential scope; replay the contract</td><td>computed</td><td>Validate schema, effect, egress and credential scope; replay the contract</td></tr>
+<tr><td>3</td><td>Did validation and replay pass?</td><td>gate</td><td>Did validation and replay pass?</td></tr>
+<tr><td>4</td><td>Refuse the draft and name the failed check</td><td>computed</td><td>Refuse the draft and name the failed check</td></tr>
+<tr><td>5</td><td>Security review: a destructive tool needs a named approver</td><td>computed</td><td>Security review: a destructive tool needs a named approver</td></tr>
+<tr><td>6</td><td>Does approval_policy require a person for tools.publish?</td><td>gate</td><td>Does approval_policy require a person for tools.publish?</td></tr>
+<tr><td>7</td><td>Request the approval: approvals.request</td><td>computed</td><td>Request the approval: approvals.request</td></tr>
+<tr><td>8</td><td>Publish the immutable toolkit@version</td><td>computed</td><td>Publish the immutable toolkit@version</td></tr>
+<tr><td>9</td><td>A person other than the author decides: approvals.decide</td><td>computed</td><td>A person other than the author decides: approvals.decide</td></tr>
+<tr><td>10</td><td>Is platform promotion sought?</td><td>gate</td><td>Is platform promotion sought?</td></tr>
+<tr><td>11</td><td>Is the publication approved?</td><td>gate</td><td>Is the publication approved?</td></tr>
+<tr><td>12</td><td>Open a kata/development request</td><td>computed</td><td>Open a kata/development request</td></tr>
+<tr><td>13</td><td>Bind the toolkit with a ceiling and a credential alias</td><td>computed</td><td>Bind the toolkit with a ceiling and a credential alias</td></tr>
+<tr><td>14</td><td>Return the draft with the decision</td><td>computed</td><td>Return the draft with the decision</td></tr>
+<tr><td>15</td><td>A job calls the bound tool</td><td>computed</td><td>A job calls the bound tool</td></tr>
+</tbody></table>
+<h2>Links</h2>
+<h2>Document</h2>
+<p>The source of record is the ingested BPMN document <code>processes/tool_authoring_lifecycle.bpmn</code> (the published <code>sop_source</code> governed asset) and the procedure derived from it; this table is a deterministic rendering of the steps in sequence-flow order.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

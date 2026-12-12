@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — Domain and schema (S03) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="cbacc0c17132f48e3821d7f3485417423f248186afdd76434b7eb1188499ba26" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>cbacc0c17132f48e3821d7f3485417423f248186afdd76434b7eb1188499ba26</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — Domain and schema (S03)</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The route builder (S04–S06)</strong> — builds routes and actions on the aggregates; must never invent a rule the domain does not hold.</li>
+<li><strong>The board user</strong> — drags a card between lanes and archives it; sees the refusal when the card type's matrix forbids the move.</li>
+<li><strong>The worker</strong> — claims a card with a fencing token and must be its only live holder.</li>
+<li><strong>The approver</strong> — decides a gate and must not double-record the decision.</li>
+<li><strong>The governance owner (S07)</strong> — transitions a governed asset through draft, review, approval, supersession and archive.</li>
+<li><strong>The platform operator</strong> — runs <code>migrate</code> on a fresh database and on an existing one.</li>
+<li><strong>The tenancy reviewer</strong> — proves R8: tenancy is typed and the database refuses a forged tenant.</li>
+<li><strong>The schema reviewer</strong> — second reader; checks all 14 tables against data-arch §2.3/§2.4 line by line.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As a route builder, I want all fourteen aggregates as total Rust functions, so that a route or action never invents a transition rule.</li>
+<li>As a board user, I want a move refused when the card type's matrix has no entry for it, so that lanes are enforced rather than advisory.</li>
+<li>As a board user, I want archive to be one invariant — a stamp that leaves every hot index — so that the board scan cannot carry two archive notions.</li>
+<li>As a worker, I want exactly one live claim per card, renewed with a fence, so that two workers can never both hold the card.</li>
+<li>As an approver, I want one pending approval per (run, gate), so that a decision cannot be recorded twice.</li>
+<li>As a run owner, I want a terminal run to refuse every further transition, so that status history cannot be rewritten.</li>
+<li>As a governance owner, I want a superseded asset to name its successor in the same statement, so that the immediate CHECK cannot be violated.</li>
+<li>As the platform operator, I want one idempotent migration that brings a fresh database and an existing one to the same 14 tables, so that no later slice invents a table.</li>
+<li>As the tenancy reviewer, I want every store function to take a typed <code>TenantId</code> under FORCE RLS, so that isolation is the database's refusal and not the caller's memory.</li>
+<li>As the schema reviewer, I want the 14 table bodies to be §2.3/§2.4 column-for-column, so that a deviation is a contract change and not a review finding.</li>
+</ul>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">@verify=S03.1
+Scenario: a matrix-permitted move succeeds and a forbidden move is refused with 409
+  Given a feature card in an Active list and the delivery project_type row's matrix
+  When the card is moved to Waiting
+  Then may_move returns Ok(Move)
+  And a move from Intake straight to Done returns MoveNotAllowed and 409 card-move-not-allowed
+  And an absent card type, row or matrix entry denies
+
+@verify=S03.2
+Scenario: an archived card always sits in an archive list
+  Given a random sequence of card, list and kind operations
+  When a card is archived or restored
+  Then archived_at.is_some() implies list.kind is archive
+  And restore off a non-archive list is refused
+
+@verify=S03.3
+Scenario: thirty-two workers race one card and exactly one is granted
+  Given 32 distinct users at the current version for one unleased card
+  When each calls claim_card_tx
+  Then exactly one returns ClaimGranted with claim_fence and version, and the other 31 return None
+  And the holder's same-assignee re-claim and fence renewal succeed while a stranger at the current version is refused
+  And a stale-fence completion writes nothing
+
+@verify=S03.4
+Scenario: sixteen concurrent approvals leave exactly one pending
+  Given a run and gate with no pending approval
+  When 16 concurrent insert_approval_tx calls run
+  Then one returns Ok and fifteen return ApprovalConflict
+  And the pending count for that (run, gate) is 1
+
+@verify=S03.5
+Scenario: a terminal run refuses every further transition
+  Given a run in succeeded, failed or cancelled
+  When transition_run_tx is called with any RunStatus
+  Then the domain refuses and the row is unchanged
+  And uq_run_live admits at most one live root run per card
+
+@verify=S03.6
+Scenario: the card table carries no state or status column
+  Given the applied 0002_domain.sql
+  When information_schema.columns is queried for table card and column_name in ('state','status')
+  Then zero rows return
+  And an insta snapshot of serde_json::to_value(&amp;Card) pins the field set
+  And grep for the word state in 0002_domain.sql returns 0
+
+@verify=S03.7
+Scenario: a runtime session scoped to tenant A cannot see or forge tenant B
+  Given rows for tenants A and B in all 14 tables
+  When the connection runs as conveyor_runtime with app_current_tenant() = A
+  Then B's rows are absent from every one of the 14 tables
+  And an insert forged with tenant_id = B fails the WITH CHECK
+  And the table owner sees 0 rows under FORCE and a superuser sees both
+
+@verify=S03.8
+Scenario: the migration is idempotent and the schema is one transaction
+  Given a fresh database
+  When migrate runs and then runs a second time
+  Then _sqlx_migrations holds two applied rows and the second run exits 0 with that table unchanged
+  And the file has 14 CREATE TABLE, 14 FORCE ROW LEVEL SECURITY and zero CREATE TYPE statements
+</code></pre>
+<h2>Verify</h2>
+<ul>
+<li><code>@verify=S03.1</code> — <code>cargo test -p conveyor-domain board</code></li>
+<li><code>@verify=S03.2</code> — <code>cargo test -p conveyor-domain board</code> (proptest (a), 256 cases)</li>
+<li><code>@verify=S03.3</code> — <code>cargo test -p conveyor-store --test claim_race</code></li>
+<li><code>@verify=S03.4</code> — <code>cargo test -p conveyor-store --test approval_race</code></li>
+<li><code>@verify=S03.5</code> — <code>cargo test -p conveyor-store --test transitions</code></li>
+<li><code>@verify=S03.6</code> — <code>psql -tAc "select column_name from information_schema.columns where table_name='card' and column_name in ('state','status')"</code> (0 rows, connection from DATABASE_MIGRATE_URL); plus <code>grep -niE '\bstate\b' migrations/0002_domain.sql</code> (0)</li>
+<li><code>@verify=S03.7</code> — <code>cargo test -p conveyor-store --test rls_domain</code></li>
+<li><code>@verify=S03.8</code> — <code>cargo run -p conveyor-server -- migrate</code> twice, then <code>psql -tAc 'select count(*) from _sqlx_migrations'</code> (2); <code>grep -c 'FORCE ROW LEVEL SECURITY' migrations/0002_domain.sql</code> (14); <code>grep -ci 'create type' migrations/0002_domain.sql</code> (0)</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/slices/S03-domain-schema.md</code> §3, §5, §6, §7, §9.</li>
+<li>Spec: <code>docs/SPEC.md</code> §5.3, §6, §8 S3, §11 R8/R10; <code>02-DATA-ARCHITECTURE</code> §2.3/§2.4 and §4.</li>
+<li>Record: <code>migrations/0002_domain.sql</code>, <code>crates/domain/src/</code>, <code>crates/store/src/</code>, <code>crates/store/tests/</code>.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed on 2026-11-28 for standard v4 from the S03 plan and the built tree. S03 has no issue list; the plan is the build record. The scenarios are the plan §7 properties (a)–(d) plus the RLS, card-state and migration gates. No test was re-run for this reconstruction.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Domain and schema — aggregates, state machines, baseline domain migration · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

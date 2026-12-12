@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="2" data-provenance-hash="fc3f9e7b27ef887d61f6db01b0d5550f31686742b73a9ea52daa9d25787103c4" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>fc3f9e7b27ef887d61f6db01b0d5550f31686742b73a9ea52daa9d25787103c4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)</h1>
+<h2>Independent</h2>
+<p>One project in tranche 4, track v2, ADM phase G, plateau capability: <code>01a1d039-0d38-76fb-9394-b75934d16fcd</code> under programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>. Its interfaces are named, not shared mutable state — the strata knowledge pack bound by <code>knowledge_pack_ref</code>, the PDDL procedure runtime a bound job executes, and the approval chain of SPEC §5.4/§5.6. The 2026-11-28 rework changes T16's four retrospective documents, its verdict rows and the record acts of the re-close; it edits no other tranche-4 member's files.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed by the six accepted WBS deliverables and the SPEC_V2 §12 T16 gate clauses. The import formats (SOP, RDF/OWL/Turtle, BPMN/Visio/draw.io), the batch bound of 1..=200 and the review-decider rule were settled at delivery and are recorded rather than renegotiated here; the wording of this pack and the order of the record acts settle at delivery.</p>
+<h2>Valuable</h2>
+<p>It removes the named gap between the record and the evidence: the 2026-11-23 closure says the delivery contract is live with a compliant Phase-G review, and the live record of 2026-11-28 carries neither. It also makes the ingestion claim auditable clause by clause — a real SOP, an OWL file and a BPMN diagram each proved end to end, a human publication gate the drafting job cannot pass, re-ingest versioning that preserves the published row, a bound job that runs the PDDL steps, and a review whose decider is policy or delegation, not the drafter.</p>
+<h2>Estimable</h2>
+<p>Measured, not asserted in prose: suite 20/20 at <code>crates/actions/tests/sop_ingestion.rs</code> on lane commit <code>05450e279</code>; 25 passed and 0 skipped at lane head <code>46fc49e2</code>; six accepted WBS deliverables; seven actions (<code>procedures.ingest_sop</code>, <code>procedures.ingest_process</code>, <code>procedures.ingest_rdf</code>, <code>procedures.validate</code>, <code>procedures.review_source</code>, <code>procedures.publish</code>, <code>processes.publish</code>). The remaining work is one contract request, one Phase-G review and the re-close. Estimation is held in the tranche-4 refinement cadence <code>01a202a2-2705-7392-a2d1-03ca2b3a174e</code>.</p>
+<h2>Small</h2>
+<p>One project, one content pack, one set of record acts on the #854 tranche-4 lane. The other nine tranche-4 members, the tranche review and the programme-level cadence <code>01a202a1-dbb9-7e49-b64a-cf97c3fab095</code> remain outside this slice; the pack is one JSON file plus these authored bodies, and the record acts are the one factory run.</p>
+<h2>Testable</h2>
+<p>Every scenario in the user-stories and acceptance-criteria documents carries a verify: the <code>sop_ingestion</code> suite, the nine gate tests named in the closure review, <code>python3 scripts/verify-project.py --project T16</code>, and the closure document <code>01a21a17-6427-71c1-af30-f74e08021058</code>. The only open item in the record — the absent live contract and Phase-G review — is a record act with a named instrument (the delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>) and a named verifier, not a prose assertion.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>blocked-by the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code> — the authority under which the retrospective requests the delivery contract, records the Phase-G review and re-closes.</li>
+<li>consumed: the strata knowledge pack, bound by <code>knowledge_pack_ref</code>; the record stores a pack reference, never a runtime RDF store.</li>
+<li>consumed: the PDDL procedure runtime that a bound job executes.</li>
+<li>consumed: the tenant <code>approval_policy</code> row or a published P0-owned <code>category='decision'</code> delegation (SPEC §5.4/§5.6) as the source of the review decider.</li>
+<li>issues #85 and #448 — T16's delivery, live status closed.</li>
+<li>related: the tranche-4 retrospective lesson <code>01a22211-c87c-797e-868c-0830442f078b</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>This document records no project-specific readiness rule beyond the six INVEST tests in <code>docs/plans/03-DELIVERY.md</code>.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — Publish the SPEC_V2 studio design pack, live · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="7f56bf684f255b37b45c51b9222626f6fde5458a49fbcb50c70a6f2331001983" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>7f56bf684f255b37b45c51b9222626f6fde5458a49fbcb50c70a6f2331001983</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — Publish the SPEC_V2 studio design pack, live</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Verify</th></tr></thead><tbody>
+<tr><td><code>/design</code> is served from the conveyor app image and redirects to <code>/design/</code></td><td><code>curl -sI https://conveyor.nonagentic.ai/design</code>; <code>curl -s https://conveyor.nonagentic.ai/design/</code></td></tr>
+<tr><td>The pack is tracked and the headless-Chrome passes are green</td><td>the five <code>check-*.cjs</code> passes; <code>git diff --check</code></td></tr>
+<tr><td>Signed-out makes zero API requests; signed-in sends the real action requests and renders 401 and 412</td><td><code>node docs/design/scripts/check-console.cjs</code></td></tr>
+<tr><td>The data gate holds: schema, per-file hash and length, secret metadata only, no emails or credential shapes, snapshot load order; placeholder exits 0</td><td><code>node docs/design/scripts/check-data.cjs</code></td></tr>
+<tr><td>The conveyor's rows are the source: programme <code>conveyor-buildout</code>, one project per plan, issue links, deterministic full-public-except-secrets snapshot, LIVE ribbon hash and sha</td><td>the #33 and #37 evidence; <code>check-v2.cjs</code> signed-in boards</td></tr>
+<tr><td>Feedback resolves as GitHub Discussions and Issues</td><td>the #36 evidence</td></tr>
+<tr><td>Every project declares <code>expected_outputs</code>; the checklist marks the first missing row as next; the rule is by project kind</td><td><code>python3 scripts/build-programme-seed.py --check</code>; <code>check-v2.cjs</code></td></tr>
+<tr><td>The V2 registration is true in the index and the seed, and the tranches are derived and published</td><td>the #89 and #103 evidence; <code>python3 scripts/build-coverage.py --check</code></td></tr>
+<tr><td>The live engine proof (A5) ran against the deployed revision</td><td>the #97 evidence</td></tr>
+<tr><td>A mandatory artefact needing an unmade decision is published as the absent line, never invented</td><td><code>python3 scripts/check-output-standard.py</code>; the generated pages under <code>docs/standards/</code></td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<p>All eight issues are closed in the registry. The project row reads <code>status: closed</code>, <code>measured_status: built</code>, <code>tranche: 0</code>, <code>adm_phase: Preliminary</code>, <code>plateau: definition</code>, with <code>depends_on: []</code>. The check counts recorded in the plan's Verification section are 233, 139, 180, 119 and 146 (measured 2026-11-16) plus the data and console gates, all green. The live route serves the pack and the placeholder snapshot exits 0. The Execution room's empty queue and the absent binary artefacts are stated limits carried in the plan, not silent omissions.</p>
+<h2>Repo gate</h2>
+<p>The project's gates are the six Chrome passes, the console gate, the data gate, <code>python3 scripts/build-programme-seed.py --check</code>, <code>python3 scripts/build-coverage.py --check</code>, <code>python3 scripts/check-output-standard.py</code>, <code>python3 scripts/audit-programme-conformance.py --self-test</code>, <code>git diff --check</code>, and the image build. The compile and lint verdict for the handler change is the repository's GitHub-hosted preflight and the unit's PR CI; the historical local <code>rbuild</code> route is retired and is not a gate.</p>
+<h2>Merge and closure</h2>
+<p>Each unit closed by its own PR and its branch was deleted. The project closed at tranche 0, and the tranche-0 review — continue, pause or stop — is the sponsoring group's separate act, not a merge in this project. The closure output the project owes is the <code>closure-review</code>; the project's own record is the closed row.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/design/STUDIO-SPEC.md</code>; units #32, #33, #36, #37, #89, #97, #103, #149.</li>
+<li>Record: the DESIGN-PUBLISH project row; benefit B4; outcome O6.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Publish the SPEC_V2 studio design pack, live · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

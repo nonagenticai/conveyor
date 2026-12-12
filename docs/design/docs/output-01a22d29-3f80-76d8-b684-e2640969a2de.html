@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — T12 One organisation loop (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="444ad7b005891c3684b499e4540ffc54d798309c47a601a27ecf8ecb66013ea7" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>444ad7b005891c3684b499e4540ffc54d798309c47a601a27ecf8ecb66013ea7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — T12 One organisation loop (retrospective, 2026-11-28)</h1>
+<h2>Personas</h2>
+<p>The tenant sponsor, accountable for V2's acceptance; the PM job, which turns a request into a governed project; the coach and kata jobs, which carry one interruption into one improvement; the delivery and operations jobs, which execute, deploy and open the incident; and the BCM, who owns the benefit's baseline and measured delta.</p>
+<h2>Stories</h2>
+<p>As a tenant sponsor, I want one request to travel the whole organisation loop and be audited at every transition, so that V2's acceptance is proved end to end rather than asserted per slice. As a PM job, I want each card I create to name its binding, inputs and acceptance, so that delivery can start from the record alone. As a coach job, I want a repeated failure to open exactly one improvement, so that the loop improves rather than duplicates. As a delivery job, I want a deploy to be verified by its digest and a failure to open one incident, so that operations sees the truth. As a BCM, I want a benefit baselined before its transition and measured after, so that the delta is attributable to the operational area.</p>
+<h2>Scenarios</h2>
+<p>Each story maps to the harness scenarios: <code>request_to_pm</code>, <code>pm_to_delivery_jobs</code>, <code>delivery_to_one_coach_card</code>, <code>coach_escalation_opens_kata</code>, <code>kata_adoption_to_development_project</code>, <code>development_project_deploy_and_live_verify</code>, <code>deploy_failure_to_incident</code>, <code>incident_to_promoted_lesson</code>, <code>every_loop_transition_audited</code>, <code>loop_within_budget</code>, <code>architecture_and_benefits_acceptance</code> and <code>the_buildout_runs_under_the_capability</code>.</p>
+<h2>Verify</h2>
+<p><code>cargo test -p conveyor-server --test organisation_loop</code> on a checked-out main. The deployment probe is <code>curl -fsS https://&lt;deployed-host&gt;/health</code> at tag <code>sha-64f3d6e</code>; the four open items are not claimed as passing by this document.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#88 — T12 — One organisation loop (the acceptance of V2)</li>
+<li>#968 — programme: tranche 13 — T12 pack, readiness and its closure record</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22d29-3f80-76d8-b684-e2640969a2de.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of T12 — One organisation loop; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>One organisation loop · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

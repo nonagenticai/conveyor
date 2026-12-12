@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — S15 (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="3f58223c58ab4a8c0bccce36b831e35e216d5beb72cb860455cf66bc5eb5598b" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3f58223c58ab4a8c0bccce36b831e35e216d5beb72cb860455cf66bc5eb5598b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — S15 Capability, Knowledge and Memory (retrospective, 2026-11-28)</h1>
+<h2>Outcome</h2>
+<p>A capability is a persisted aggregate — executor spec, versioned knowledge binding and hot/cold memory — that a card's run resolves, readiness-checks and records before any step runs, rather than a word in a catalogue that a run can name but not resolve.</p>
+<h2>Boundary</h2>
+<p>S15 owns the capability model, its tables, its readiness check, the retrieval binding and the memory record. It does not own the model loop (S13's <code>agent.run</code>), the copilot surface (S10), embeddings, model hosting or answer generation, a tenant-authored prompt store, KAG, or S08's dropped <code>project_capability</code> ledger.</p>
+<h2>Reuse sources</h2>
+<p>S03's <code>card_type</code>, <code>card</code>, <code>run</code>, <code>catalogue_entry</code> and <code>approval</code>; S11's <code>procedure</code>, <code>procedure_step</code> and the <code>resolve_start_context</code> / <code>ensure_start_ready</code> seam; S09's <code>documents.ingest</code> to <code>strata_ingest</code>, <code>retrieval.query</code> and the external-call breaker; and the nullable-<code>run_id</code> approval insert. <code>knowledge.query</code> and <code>memory.recall</code> ship in <code>conveyor-actions</code>, never in <code>conveyor-api</code>.</p>
+<h2>Inception units</h2>
+<p>Four: the Phase A set (stakeholders, drivers, requirements, concept), the Phase B capability map, the Phase C data entities and the Phase D standards. Each is one authored artefact in this pack.</p>
+<h2>Dependencies</h2>
+<p>S13 supplies <code>agent.run</code>, S10 the copilot surface, S09 the strata actions, S11 the start seam, S03 the catalogue and S16 the prompt-audit provenance. S19-B's lease and S20's reserved migration number constrain the lane rather than the build.</p>
+<h2>Acceptance</h2>
+<p><code>acceptance/programme/S15.toml</code> at the pinned snapshot. The gate is capability resolution, pre-run readiness, pinned retrieval, consolidated memory and recall by <code>source_id</code>; two of those properties are currently unproved and are recorded as open.</p>
+<h2>Capabilities</h2>
+<p>Three: capability resolution (a run becomes a resolved executor and binding), grounded retrieval (a question becomes a cited passage from a pinned pack) and memory (a run becomes a record that outlives it).</p>
+<h2>Plan</h2>
+<p>Steps 1–4 are built; step 5's seven actions are open and are the slice lane's next work. No part of this pack claims the product is finished: the pack records the architecture, the shipped model and the exact open work.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Capability, knowledge and memory · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

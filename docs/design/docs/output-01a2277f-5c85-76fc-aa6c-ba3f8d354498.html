@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture analysis — S00 usage inventory (retrospective, 2026-11-26) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="35792317c0a3369a25a566095f83205cbbb7b66939846e2a1e3e14177af9cf84" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>35792317c0a3369a25a566095f83205cbbb7b66939846e2a1e3e14177af9cf84</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture analysis — S00 usage inventory (retrospective, 2026-11-26)</h1>
+<h2>Current state</h2>
+<p>The estate had four overlapping surfaces with no single record of use. The served sets were
+measurable but the usage was not: fr's <code>served-spec.lock.json</code> (785 operations / 616 paths) proves
+what exists, not what is called; RM's 314 decorators and Planka's 67 paths are the same class of
+evidence; n8n's active workflows prove which operations a live flow reaches. Counts prove a table is
+real and nothing about route use, and Planka's five test cards prove nothing at all.</p>
+<h2>Options considered</h2>
+<ol>
+<li><strong>Port the full surface.</strong> Rejected: it rebuilds operations with zero usage, against D2/R5
+(zero-usage surface is dropped, not ported) and against the owner's scope decisions D12/D14.</li>
+<li><strong>Port only what the served specs declare.</strong> Rejected: it drops handlers that are reachable and
+called but absent from the spec — fr's route files carry handlers outside the lock.</li>
+<li><strong>Measure from durable and sampled evidence and publish one signed inventory (chosen).</strong> Every
+surface is classified <code>used</code>, <code>rare</code>, <code>unused</code> or <code>dropped</code> with its evidence class; a <code>used</code> row
+needs class A, or repeated class B; <code>dropped</code> rows carry a decision or replacement.</li>
+</ol>
+<h2>Risks</h2>
+<ul>
+<li>A sample that misses a quarterly caller silently drops a used operation. Mitigation: A-class
+evidence alone makes <code>used</code>; B-only <code>used</code> rows are re-sampled and demoted if they do not repeat;
+every Loki zero needs a positive control, else the row is <code>query_failed</code>, never <code>unused</code>.</li>
+<li>A decision-dropped surface may still receive live traffic after sign-off. The risk row records it
+and the acceptance chain names the caller to retire.</li>
+<li>The inventory is a dated record: the 2026-11-07/08 windows cannot be re-measured.</li>
+</ul>
+<h2>Dependency map</h2>
+<ul>
+<li><strong>Upstream:</strong> fr (served spec + live OpenAPI), RM (routers + mount map), Planka (openapi + DB),
+n8n (workflow nodes + <code>execution_entity</code>), Loki (istio-proxy samples), Keycloak (clients).</li>
+<li><strong>Downstream:</strong> every later slice consumes <code>parity_ids</code> from <code>parity/parity.yaml</code>; S12 consumes the
+UI boundary; S14's cutover gates on 100 % of <code>used</code> and on no <code>dropped</code> id being built.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

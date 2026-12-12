@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>V4 release receipt — the deployed revision a2c2b72 · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v4-release-receipt.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="v4-release-receipt--the-deployed-revision-a2c2b72">V4 release receipt — the deployed revision <code>a2c2b72</code></h1>
+<p>Unit: conveyor#2094 (package C P2) · measured 2026-12-10T22:0xZ. The machine receipt is <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v4-release-receipt.json"><code>v4-release-receipt.json</code></a>; <code>scripts/release-receipt.py</code> is its validator, and <code>python3 scripts/verify-claims.py --claim REL.1</code> is its gate.</p>
+<h2 id="deployed-identity">Deployed identity</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONVEYOR_GIT_SHA</code> (<code>conveyor</code>, <code>conveyor-worker</code>)</td>
+<td><code>a2c2b72af481a41b06967e6f69a7be176d568863</code></td>
+</tr>
+<tr>
+<td>Image</td>
+<td><code>ghcr.io/nonagenticai/conveyor:latest@sha256:e08ffda7124921e65fec6f8a9695c9424fad944cde21dff4a16d1d996087d2c2</code></td>
+</tr>
+<tr>
+<td>Build time</td>
+<td><code>2026-12-10T16:54:17Z</code> (pod env <code>CONVEYOR_BUILD_TIME</code>)</td>
+</tr>
+<tr>
+<td>Pods</td>
+<td><code>conveyor</code> two pods running (read 1/2 ready at measure), <code>conveyor-worker</code> 1/1 ready</td>
+</tr>
+<tr>
+<td>Public base</td>
+<td><code>https://conveyor.nonagentic.ai</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="probes-8--six-measured-live-two-owed">Probes (8) — six measured live, two owed</h2>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Status</th>
+<th>Observed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>api-health</td>
+<td>PASS</td>
+<td><code>GET /health</code> → 200</td>
+</tr>
+<tr>
+<td>ready</td>
+<td>PASS</td>
+<td><code>GET /health/ready</code> → 200</td>
+</tr>
+<tr>
+<td>actions-list</td>
+<td>PASS</td>
+<td><code>GET /api/actions</code> → 401 unauthenticated (route served)</td>
+</tr>
+<tr>
+<td>web-root</td>
+<td>PASS</td>
+<td><code>GET /</code> → 200</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>PASS</td>
+<td><code>deploy conveyor-worker</code> ready 1/1</td>
+</tr>
+<tr>
+<td>auth-realm</td>
+<td>PASS</td>
+<td><code>GET https://auth.nonagentic.ai/realms/portal</code> → 200</td>
+</tr>
+<tr>
+<td>registry-count</td>
+<td><strong>NEEDS-LIVE</strong></td>
+<td>27 in tree + served <code>actions.json</code>; deployed listing needs the bearer</td>
+</tr>
+<tr>
+<td>evidence-ratchet</td>
+<td><strong>NEEDS-LIVE</strong></td>
+<td>read from this revision's own CI run, not the tree</td>
+</tr>
+</tbody>
+</table>
+<p>The two NEEDS-LIVE probes are the only gap between this receipt and a green <code>--claim REL.1</code>; the validator refuses a receipt whose probe set is short or not all-PASS (REL.2), so this receipt stays refused until the operator records them with the exact commands in the JSON's <code>source</code> fields.</p>
+<h2 id="rollback">Rollback</h2>
+<p>Measured <strong>2m45s (165s ≤ 15 min)</strong> — the window from image-automation suspend to restored-and-ready, <code>docs/evidence/2026-11-27-rollback-migration-boundary.md</code>. The REL.8 drill (<code>scripts/ci/tests/rollback_drill.sh</code>) re-exercises it through conveyor's applier at a disposable tenant and is NEEDS-LIVE.</p>
+<h2 id="how-to-finish-rel1">How to finish REL.1</h2>
+<pre class="sh"><code># the deployed listing (27 registered, 0 unregistered):
+curl -fsS https://conveyor.nonagentic.ai/api/actions -H &quot;Authorization: Bearer $CONVEYOR_TOKEN&quot; | grep -c &#39;&quot;documents.ingest&quot;&#39;
+# the revision&#39;s own evidence-ratchet run:
+gh run list -R nonagenticai/conveyor --commit a2c2b72af4 --workflow ci-public.yml
+# then, with both recorded PASS, re-run the gate:
+CONVEYOR_DEPLOYED_SHA=a2c2b72af481a41b06967e6f69a7be176d568863 python3 scripts/verify-claims.py --claim REL.1</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/v4-release-receipt.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

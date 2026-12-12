@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — T17 Tenant asset authoring · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="bcbc25c7a5c2d5d1fa014fcfb7eec57a1b95916eaec7eeae97d3be870829b477" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26611-fec1-7273-a165-a21524c13eb4" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bcbc25c7a5c2d5d1fa014fcfb7eec57a1b95916eaec7eeae97d3be870829b477</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26611-fec1-7273-a165-a21524c13eb4</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — T17 Tenant Asset Authoring (retrospective, 2026-11-27)</h1>
+<h2>Claim</h2>
+<p>T17 is built and its acceptance is proven by <code>acceptance/programme/T17.toml</code>: a brief plus documents draft the catalogue, documents yield linked procedure and policy drafts, an unpublished dependency is refused, a reviewed catalogue publishes with its decisions, no asset publishes itself, a non-human decision cannot complete a gate, no asset widens a tool grant, and the real-app E2E creates a draft and sees it render.</p>
+<h2>Evidence</h2>
+<p>The evidence is <code>crates/actions/tests/authoring.rs</code> (P1.1–P1.4), <code>asset_review.rs</code> (P2.1–P2.3), <code>authoring_standard.rs</code>, <code>apps/web/e2e/authoring.spec.ts</code>, the merged PRs #632 (c29c7f52d939), #659 (38334552e9b8) and #687 (ca392a97d7d8), the published <code>docs/plans/T17/evidence.md</code> and <code>docs/plans/T17/closure-review.md</code>, and <code>actions:authoring = exists</code> in <code>docs/evidence/v2-coverage.md</code>.</p>
+<h2>Verification</h2>
+<p>Verification is <code>verify-project.py --project T17</code> at a fresh snapshot: 15 checks plus the gate, 0 failures. The behaviour commands are <code>cargo test -p conveyor-actions --test authoring --test asset_review --test authoring_standard</code> and the Playwright authoring spec; the CI equivalent is the PRs' preflight, ci-public and web runs at the merge commits.</p>
+<h2>Links</h2>
+<p>The links are the inception set (<code>docs/plans/inception/T17/</code>), the evidence and closure-review documents, the acceptance manifest, the seven A–D artefacts and the architecture-artefact index, the delivery contract and the Phase-G review. Issues #87, #629 and #655; PRs #632, #659 and #687.</p>
+<h2>Gap</h2>
+<p>The gap is the dependency order: it is refused at the draft attempt, not at publish, and no publish-time check is claimed. The live procedure/policy ingestion is T16's capability; T17 proves the linked drafts and the refusals. Neither gap is a non-conformance; both are named risks T17-R1 and T17-R2.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tenant asset authoring · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

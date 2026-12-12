@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Session playbook — how a Claude session embarks on the merqi projects · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/session-playbook.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="session-playbook--how-a-claude-session-embarks-on-the-merqi-projects">Session playbook — how a Claude session embarks on the merqi projects</h1>
+<p>This is the <strong>operational</strong> companion to <code>M0/governance.md</code>. It names the start gate, the first-unit recipe, and one card per project, so a session that has never seen this programme can open a valid unit without inventing a process. It does not restate the standards table, the role catalogue, the project Gherkin or the lane rules: <code>M0/governance.md</code>, the <code>M#</code> brief, <code>docs/plans/03-DELIVERY.md</code> and the owning skill are the authority. A conflict resolves to those, not to this page.</p>
+<p>The repo pack is the source of record. A live <code>documents.compose</code> publication happens only when the project row exists in the live register, and is never a substitute for the repo artefact.</p>
+<h2 id="1-start-gate--check-before-you-open-a-unit">1. Start gate — check before you open a unit</h2>
+<p>No M1, M2, M5A–M5C, M6 or M7 unit is claimed before the owner records acceptance of the M0 definition set and authorises tranche 14 (<code>M0-programme-registration.md</code> §7, §9; <code>governance.md</code> §2); M3, M4, M5A–M5C and M6 also wait for the tranche-14 review to record continue, and M7 for the tranche-15 review. <strong>M5T is the exception:</strong> D10 (2026-12-06) authorises the M5T definition and SAFe unit (#1725) directly; M5A–M5C remain gated by M2 and the owner's implementation decision. D10 authorises that definition/SAFe unit only, not any other merqi unit. Check the decision sources; absence is not a yes:</p>
+<ol type="1">
+<li>The owner's recorded acceptance on issue #1513 or PR #1517 (a comment, not an inference).</li>
+<li>The tranche-14 decision: <code>programme-manager</code> reads <code>tranches.review_list</code> for tranche 14. A <strong>planned</strong> tranche is not authorised; a seed row is never a gate event.</li>
+</ol>
+<p>If either is absent, stop and ask the owner; do not treat the merge, a green PR or this pack's existence as authorisation. <strong>Status at 2026-12-04: the definition set is awaiting the owner's acceptance; no M1 unit is open.</strong></p>
+<p><strong>Owner kickoff checklist.</strong> The owner supplies, in the kickoff handoff:</p>
+<ul>
+<li>acceptance of the M0 definition set and the tranche-14 authorisation;</li>
+<li>M1 source access: the location of the three private applications, the w2v stack and the public CRM checkout, the read-only live access for row counts/logs/licence records, and any credential the session must not write down. The focused first unit needs the <strong>w2v/production sources and the orchestrator procedure set first</strong>; the other four sources follow in later units;</li>
+<li>M2: the D4/D5/D6 directions are fixed; the design is the deliverable, and no further placement or fork decision is requested;</li>
+<li>M6: only if M1 confirms an autonomy-governance gap; otherwise the project retires;</li>
+<li>the implementation decision after the design and its fresh-agent validation (D6).</li>
+</ul>
+<p>An absent item is a <code>status:needs-human</code> blocker with an owned register row, not a silent default.</p>
+<h2 id="2-first-unit-recipe--common-to-every-project">2. First-unit recipe — common to every project</h2>
+<p>Do this in a session whose prompt names the project (<code>M1</code>, <code>M2</code>, …):</p>
+<ol type="1">
+<li><strong>Read</strong> <code>CLAUDE.md</code>, <code>docs/plans/03-DELIVERY.md</code>, <code>docs/plans/P0-programme-definition.md</code> §4–§5, this pack's index and the project's brief and source document (the card in §3 names them).</li>
+<li><strong>Baseline.</strong> <code>git fetch origin &amp;&amp; git rev-parse origin/main</code>; record the date. Every count, project number and seed state is <strong>re-measured</strong> — the M0 pack's <code>251640e2</code>/54-project state is historical the moment a later merge lands.</li>
+<li><strong>Labels.</strong> Check with <code>gh label list --search M#</code>; create the project label if absent, in the M0 pattern: <code>gh label create M1 --color 6E7781 --description "Merqi programme M1"</code>. The unit gets <code>unit</code>, the tranche label (<code>T14</code>/<code>T15</code>/<code>T16</code>), the status label and <code>M#</code>.</li>
+<li><strong>Rollup.</strong> There is <strong>no</strong> T14/T15/T16 tranche rollup (measured 2026-12-04). Follow <code>issue-create</code> §7: the unmapped-tranche fallback is the programme rollup (<code>gh issue list --label rollup --label programme</code> → currently <strong>#1290</strong>). Require exactly one result; link the unit as its native sub-issue and read the parent back through GraphQL. No T14–T16 milestone exists; record that in the issue, never create one.</li>
+<li><strong><code>## Programme</code> fields.</strong> Use the project's actual tranche: M1/M2 = <code>14</code>, M3/M4/M5A–M5C/M5T/M6 = <code>15</code>, M7 = <code>16</code>. Brief = the project's <code>M#</code>/<code>M5x</code> brief path. ADM phase/plateau and Benefits are in the card.</li>
+<li><strong>Create the unit</strong> with <code>issue-create</code> (load <code>bdd-delivery</code>). The source substitution for <code>issue-create</code>'s "slice plan" step: the merqi pack is the plan — cite the brief and the source document, with <code>git rev-parse &lt;ref&gt;:&lt;path&gt;</code> blob shas in the Baseline section. Run <code>python3 scripts/ci/board.py --contract-body</code> on the draft and <code>python3 scripts/ci/board.py --repo nonagenticai/conveyor --dor &lt;n&gt;</code> after creation; both must exit 0.</li>
+<li><strong>Register the project row in the same unit</strong> (§4). The design-pack gate refuses a non-built project with no open unit, so the issue must exist before the registration commit is checked.</li>
+<li><strong>Claim.</strong> <code>issue-pickup</code> (four checks), worktree <code>.worktrees/issue-&lt;n&gt;</code>, branch <code>issue/&lt;n&gt;-&lt;slug&gt;</code>. Push the branch as the claim before the work (an empty marker commit is enough; the branch is the claim).</li>
+<li><strong>Deliver.</strong> Docs-only projects (M0–M2) use <code>issue-deliver</code>: PR body carries the issue's story, Gherkin and one evidence row per <code>@verify</code>; no draft, one PR. Build projects (M5T, M3, M4, M5A–M5C, M6, M7) use <code>delivery-unit</code> when a deploy/live check is in scope (§5).</li>
+<li><strong>Verify independently.</strong> <code>validator-deep</code> once before push; for a GitHub PR, <code>aa-pr-auditor</code>; where the user-level agents are absent, <code>quality-manager</code>'s independent acceptance is the repo fallback. The builder never signs its own gate. <strong>M2's design validation is the gate:</strong> a fresh <code>validator-deep</code>, then <code>aa-pr-auditor</code>, whose verdict is recorded in <code>M2/design-validation.md</code> before the owner's implementation decision (D6).</li>
+</ol>
+<h2 id="3-the-project-cards">3. The project cards</h2>
+<p>Each card is a starting point, not a substitute for the brief's Gherkin.</p>
+<h3 id="m1--as-is-capability-audit-tranche-14">M1 — As-is capability audit (tranche 14)</h3>
+<ul>
+<li><strong>First unit:</strong> <code>analysis: audit the merqi content and production surface</code> — the focused first slice: <code>crates/produce</code> (manifest and sixteen blueprints), the unresolved phases and their actions, <code>produce.*</code>/<code>media.*</code>/<code>analyse.*</code>/<code>decks.*</code>/<code>youtube.*</code>/<code>webscraper.*</code>, the website blueprints, the licensing/metering of stills and audio, and the orchestrator procedure set. The sales, marketing, growth and CRM sources follow in later M1 units.</li>
+<li><strong>Sources:</strong> <code>M0/briefs/M1-as-is-analysis.md</code>, <code>M0/analysis-plan.md</code>, <code>M0/as-is-evidence-register.md</code>, <code>M0/reuse-and-dependency-map.md</code>, <code>M0/decisions/DECISION-REGISTER.md</code>.</li>
+<li><strong>Skills in order:</strong> <code>business-analyst</code> (brief/analysis premise), <code>benefits-manager</code> (only after the baselines are measured), <code>issue-create</code>, <code>issue-pickup</code>, <code>issue-deliver</code>.</li>
+<li><strong>Artefacts:</strong> <code>docs/plans/merqi/M1/capability-inventory.md</code>, <code>disposition-register.md</code>, <code>duplication-map.md</code>, <code>benefit-baselines.md</code>, <code>drop-register.md</code>.</li>
+<li><strong>Registration:</strong> <code>B</code> / <code>capability</code>; <code>measured_status: "proposed"</code> with the <code>merqi-proposed</code> output set.</li>
+<li><strong>Benefits:</strong> the candidate measures in <code>M0/programme-brief.md</code>, baselines <code>unmeasured</code> — M1 measures them; no benefit profile exists before the baseline.</li>
+<li><strong>Owner decision:</strong> the drop register is signed by the owner; an unsigned <code>unknown</code> is not a drop.</li>
+<li><strong>Verifier:</strong> <code>validator-deep</code> → <code>aa-pr-auditor</code>; the owner signs the disposition.</li>
+<li><strong>Access:</strong> the three private applications, the w2v stack and the public CRM checkout come from the owner's handoff. An inaccessible source is a blocker; <code>unverified</code> is not a substitute for an audit that was not run.</li>
+</ul>
+<h3 id="m2--full-capability-design-tranche-14">M2 — Full capability design (tranche 14)</h3>
+<ul>
+<li><strong>First unit:</strong> <code>architecture: design the merqi capability end to end</code>.</li>
+<li><strong>Sources:</strong> <code>M0/briefs/M2-target-architecture.md</code>, <code>M0/blueprint-delta.md</code>, M1's published outputs, <code>M0/decisions/D4…/D5…/D6…</code>, <code>M0/autonomy-governance-coverage.md</code>, <code>docs/plans/T9-architecture-capability.md</code>.</li>
+<li><strong>Skills in order:</strong> <code>solution-architect</code>, <code>programme-architect</code>, <code>archimate-modeller</code>/<code>uml-modeller</code>/<code>bpmn-modeller</code> where a view is required, <code>issue-create</code>, <code>issue-pickup</code>, <code>issue-deliver</code>.</li>
+<li><strong>Artefacts:</strong> <code>docs/plans/merqi/M2/architecture-design.md</code>, <code>client-surface-map.md</code>, <code>dependency-decisions.md</code>, <code>design-validation.md</code>; typed <code>architecture_artifact</code> rows and their documents; a live <code>delivery_contract</code> (the Board approves; a missing contract is <code>pending #&lt;issue&gt;</code>, never invented).</li>
+<li><strong>Registration:</strong> <code>A</code> / <code>definition</code>; <code>merqi-proposed</code>.</li>
+<li><strong>Benefits:</strong> enabling — it produces the contract and artefacts the delivery projects need; no direct benefit.</li>
+<li><strong>Owner decision:</strong> the directions are fixed by D4/D5/D6; the Board approves the contract (never the requester). The owner decides implementation after the fresh-agent verdict.</li>
+<li><strong>Verifier:</strong> <code>programme-architect</code> for Phase-G; <code>validator-deep</code> then <code>aa-pr-auditor</code> for the design; <code>check-modelling-skills</code> with <code>--require-model</code> is the modelling gate.</li>
+</ul>
+<h3 id="m5t--content-tool-estate-tranche-15">M5T — Content tool estate (tranche 15)</h3>
+<ul>
+<li><strong>First unit:</strong> #1725, <code>M5T: the content tool estate and per-tenant service credentials</code> — the one work package; multi-session slices are commits on <code>issue/1725-m5t-definition</code>, one PR.</li>
+<li><strong>Sources:</strong> <code>M0/briefs/M5T-content-tool-estate.md</code>, <code>M5T/tool-estate-spec.md</code>, <code>M0/decisions/D10-m5t-content-tool-estate.md</code> and the D7/D8 amendments.</li>
+<li><strong>Skills in order:</strong> <code>solution-architect</code>, <code>programme-architect</code> (contract/Phase-G), <code>bdd-delivery</code>, <code>project-manager</code>, <code>issue-create</code>, <code>rust-build</code>, <code>delivery-unit</code>.</li>
+<li><strong>Registration:</strong> <code>G</code> / <code>delivery</code>; <code>merqi-proposed</code> until closure, then <code>merqi-built</code>; the seed row registers now with issue #1725.</li>
+<li><strong>Benefits:</strong> enabling — no direct benefit; M1 measures the candidate baselines.</li>
+<li><strong>Authorisation:</strong> D10 authorises the M5T definition/SAFe unit only; M5A–M5C stay gated by M2 and the owner's implementation decision.</li>
+<li><strong>Owner decision:</strong> the platform exposure and conveyor-tenant licences; video stays blocked until an external provider is designated.</li>
+<li><strong>Verifier:</strong> <code>validator-deep</code> → <code>aa-pr-auditor</code>; Phase-G compliance is prepared, the Board/owner signs.</li>
+</ul>
+<h3 id="m3--sales-capability-in-conveyor-tranche-15">M3 — Sales capability in conveyor (tranche 15)</h3>
+<ul>
+<li><strong>First units:</strong> the project inception (<code>analysis</code> + <code>architecture</code>), then build units.</li>
+<li><strong>Sources:</strong> <code>M0/briefs/M3-sales-capability.md</code>; M2's contract and destinations.</li>
+<li><strong>Skills in order:</strong> <code>solution-architect</code>, <code>programme-architect</code> (contract/Phase-G), <code>bdd-delivery</code>, <code>issue-create</code>, <code>rust-build</code>, <code>delivery-unit</code>.</li>
+<li><strong>Registration:</strong> <code>G</code> / <code>delivery</code>; <code>merqi-proposed</code> until closure, then <code>merqi-built</code>.</li>
+<li><strong>Benefits:</strong> lead response time and manual touches per closed deal (<code>M0/programme-brief.md</code>); baseline from M1.</li>
+<li><strong>Owner decision:</strong> the live contract; every approval gate the server requires.</li>
+<li><strong>Verifier:</strong> <code>validator-deep</code>/<code>aa-pr-auditor</code>; <code>quality-manager</code> for a live acceptance.</li>
+</ul>
+<h3 id="m4--marketing-capability-in-conveyor-tranche-15">M4 — Marketing capability in conveyor (tranche 15)</h3>
+<ul>
+<li>Same shape as M3; sources <code>M0/briefs/M4-marketing-capability.md</code>; it consumes M5A's production actions, M5B's analysis and M5C's review/redesign outputs, and M2's contract. Registration <code>G</code> / <code>delivery</code>. Benefits: campaign-to-lead conversion and lead response time; baseline from M1.</li>
+</ul>
+<h3 id="m5a--content-creation-tranche-15">M5A — Content creation (tranche 15)</h3>
+<ul>
+<li><strong>First units:</strong> inception (<code>analysis</code> + <code>architecture</code>) for the production layer.</li>
+<li><strong>Sources:</strong> <code>M0/briefs/M5A-content-creation.md</code>, <code>M0/decisions/D2-w2v-scope.md</code>, <code>M0/decisions/D7-content-capability-scope.md</code>, <code>M0/decisions/D9-autonomous-content-and-budget.md</code>, <code>docs/plans/05-W2V-ABSORPTION.md</code>, the measured <code>crates/produce/{src/manifest.rs,blueprints/}</code> state, <code>docs/design/data/actions.json</code>.</li>
+<li><strong>Skills in order:</strong> <code>solution-architect</code>, <code>programme-architect</code>, <code>bdd-delivery</code>, <code>issue-create</code>, <code>rust-build</code>, <code>delivery-unit</code>.</li>
+<li><strong>Registration:</strong> <code>G</code> / <code>delivery</code>; the gap is <code>produce.still</code>, the text/asset phases, the audio path and the orchestrator production-procedure conversion, plus the per-programme budget.</li>
+<li><strong>Benefits:</strong> cost per produced asset; baseline from M1.</li>
+<li><strong>Owner decision:</strong> the budget enforcement point and the licence/metering gate on paid actions.</li>
+</ul>
+<h3 id="m5b--content-analysis-tranche-15">M5B — Content analysis (tranche 15)</h3>
+<ul>
+<li><strong>First units:</strong> inception (<code>analysis</code> + <code>architecture</code>) for the analysis layer.</li>
+<li><strong>Sources:</strong> <code>M0/briefs/M5B-content-analysis.md</code>, <code>M0/decisions/D7…</code>, <code>D8…</code>, the measured <code>analyse.*</code>/<code>webscraper.*</code> state, the sixteen blueprints' analysis set, the orchestrator analysis procedure inventory.</li>
+<li><strong>Skills in order:</strong> <code>solution-architect</code>, <code>programme-architect</code>, <code>bdd-delivery</code>, <code>issue-create</code>, <code>rust-build</code>, <code>delivery-unit</code>.</li>
+<li><strong>Registration:</strong> <code>G</code> / <code>delivery</code>; the gap is <code>produce.qc</code>, the analysis procedures and the performance/research read; a missing performance source is recorded <code>unmeasured</code>.</li>
+<li><strong>Benefits:</strong> analysis turnaround and evidence coverage; baseline from M1.</li>
+<li><strong>Owner decision:</strong> the performance data sources and the document standard.</li>
+</ul>
+<h3 id="m5c--website-review-and-redesign-tranche-15">M5C — Website review and redesign (tranche 15)</h3>
+<ul>
+<li><strong>First units:</strong> inception (<code>analysis</code> + <code>architecture</code>) for the website family.</li>
+<li><strong>Sources:</strong> <code>M0/briefs/M5C-website-review-redesign.md</code>, <code>M0/decisions/D7…</code>, <code>D8…</code>, the website-family blueprints (<code>website_review</code>, <code>web_design</code>, <code>web_design_v2</code>, <code>cro_audit</code>, <code>seo_audit</code>), the measured <code>analyse.site</code>/<code>analyse.app</code>/<code>media.render_html</code> state.</li>
+<li><strong>Skills in order:</strong> <code>solution-architect</code>, <code>programme-architect</code>, <code>bdd-delivery</code>, <code>issue-create</code>, <code>rust-build</code>, <code>delivery-unit</code>.</li>
+<li><strong>Registration:</strong> <code>G</code> / <code>delivery</code>; the deliverable is the review report and the redesign specification/mockup as documents, never a live site change.</li>
+<li><strong>Benefits:</strong> review-to-redesign turnaround and evidenced recommendations; baseline from M1.</li>
+<li><strong>Owner decision:</strong> the document standard and the boundary that no deployment is in scope.</li>
+</ul>
+<h3 id="m5v--video-editing-studio-tranche-15">M5V — Video editing studio (tranche 15)</h3>
+<ul>
+<li><strong>First unit:</strong> #1749, <code>M5V: the video editing studio and the multi-track NLE</code> — the definition unit; multi-session slices are commits on <code>issue/1749-*</code>, one PR.</li>
+<li><strong>Sources:</strong> <code>M0/briefs/M5V-video-editing-studio.md</code>, <code>M5V/video-editor-design.md</code>, <code>M0/decisions/D11-video-editing-studio.md</code>, the M5T service registry and the D7/D8 amendments.</li>
+<li><strong>Skills in order:</strong> <code>solution-architect</code>, <code>programme-architect</code> (contract/Phase-G), <code>bdd-delivery</code>, <code>project-manager</code>, <code>issue-create</code>, <code>rust-build</code>, <code>delivery-unit</code>.</li>
+<li><strong>Registration:</strong> <code>G</code> / <code>delivery</code>; <code>merqi-proposed</code> until closure, then <code>merqi-built</code>; the seed row registers now with issue #1749.</li>
+<li><strong>Benefits:</strong> enabling — no direct benefit; M1 measures the candidate baselines.</li>
+<li><strong>Authorisation:</strong> D11 authorises the M5V definition/design unit; video generation stays tenant-resolved through the M5T registry, never a local service.</li>
+<li><strong>Owner decision:</strong> the NLE scope and the human-accepts-AI boundary; every render runs on the existing media executor.</li>
+<li><strong>Verifier:</strong> <code>validator-deep</code> → <code>aa-pr-auditor</code>; Phase-G compliance is prepared, the Board/owner signs.</li>
+</ul>
+<h3 id="m6--native-crm-cards-and-the-confirmed-autonomy-governance-gap-tranche-15">M6 — Native CRM cards and the confirmed autonomy-governance gap (tranche 15)</h3>
+<ul>
+<li><strong>First units:</strong> the inception that decides whether a confirmed gap justifies the project.</li>
+<li><strong>Sources:</strong> <code>M0/briefs/M6-growth-and-twenty.md</code>, M1's growth/CRM disposition, <code>M0/autonomy-governance-coverage.md</code>, M2's contract and card model.</li>
+<li><strong>Skills in order:</strong> <code>business-analyst</code>/<code>solution-architect</code>, <code>programme-architect</code>, <code>bdd-delivery</code>, <code>issue-create</code>, <code>delivery-unit</code> only if a gap is built.</li>
+<li><strong>Registration:</strong> <code>G</code> / <code>delivery</code>; if no gap is confirmed, close without a build and record the retirement in the dossier.</li>
+<li><strong>Benefits:</strong> the native card model carries the used CRM facts; a confirmed governance gap is closed. Baseline from M1.</li>
+<li><strong>Owner direction:</strong> D4 makes Twenty/growth default no; the inception must record a measured M1 case before any build, and the project retires if none exists.</li>
+<li><strong>Owner decision:</strong> reopen/no-reopen, recorded with the measured cost and who approved it.</li>
+</ul>
+<h3 id="m7--w2v-service-retirement-tranche-16">M7 — w2v service retirement (tranche 16)</h3>
+<ul>
+<li><strong>First units:</strong> the retirement plan (<code>analysis</code> + <code>architecture</code>), then the retirement units.</li>
+<li><strong>Sources:</strong> <code>M0/briefs/M7-cutover-decommission.md</code>, M5A–M5C's retirement parity records, M3/M4 closure evidence. Video/render retirement is deferred until the capability exists (D10).</li>
+<li><strong>Skills in order:</strong> <code>project-manager</code>/<code>programme-manager</code>, <code>release-manager</code>, <code>operations</code>, <code>quality-manager</code>, <code>issue-create</code>, <code>delivery-unit</code>.</li>
+<li><strong>Registration:</strong> <code>G</code> / <code>delivery</code>.</li>
+<li><strong>Benefits:</strong> the remaining w2v services retired with parity evidence; the old applications stay untouched (D4).</li>
+<li><strong>Owner decision:</strong> the retirement go; the release receipt proves the deployed state, it does not sign it.</li>
+</ul>
+<h2 id="4-registering-a-project-when-its-first-unit-opens">4. Registering a project (when its first unit opens)</h2>
+<p>Only the project whose first unit exists is registered — never a placeholder. M0 (<code>M0-programme-registration.md</code> §8 and its commits) and M5T (D10, #1725) are the worked precedents.</p>
+<ol type="1">
+<li><code>seed/programme-definition.json</code> — add the project with its <code>{adm_phase, plateau}</code> from the card (M0: <code>Preliminary</code>/<code>definition</code>; M1: <code>B</code>/<code>capability</code>; M2: <code>A</code>/<code>definition</code>; M3, M4, M5A–M5C, M5T, M6, M7: <code>G</code>/<code>delivery</code>). Do not invent a parallel project list.</li>
+<li><code>seed/programme.json</code> — add the row: <code>status: "active"</code>, <code>meta.track: "merqi"</code>, <code>meta.tranche</code>, <code>meta.plan</code> (the project's plan/ brief path), <code>meta.issues: [&lt;n&gt;]</code> (the open unit), <code>meta.depends_on</code>, <code>meta.plan_status</code>, <code>meta.measured_status: "proposed"</code>, <code>meta.expected_outputs</code>/<code>closure_outputs</code> from the class (<code>merqi-proposed</code>; switch to <code>merqi-built</code> only when the project closes), <code>adm_phase</code>, <code>plateau</code>, <code>gate</code>.</li>
+<li>Re-measure the frozen counts and update <strong>both</strong> seed tests: <code>crates/store/tests/seed_programme.rs</code> and <code>crates/store/tests/seed_runnability.rs</code>. Never copy the M0 numbers.</li>
+<li>Refresh the design-pack issue registry (<code>scripts/fetch-issues.sh</code>) and re-pin the manifest (<code>docs/design/scripts/repin-manifest.py</code>) so the seed test's <code>meta.issues</code> resolves.</li>
+<li>Index the project's plan in <code>docs/plans/00-INDEX.md</code> with its <code>Programme project:</code> line.</li>
+<li>Run <code>python3 -I scripts/check-output-standard.py</code>, <code>node docs/design/scripts/check-coverage.cjs</code> (the open unit must exist) and <code>python3 docs/design/scripts/build-docs.py --check</code>.</li>
+</ol>
+<h2 id="5-closure--docs-only-versus-build">5. Closure — docs-only versus build</h2>
+<ul>
+<li><strong>M0–M2 (documents):</strong> <code>issue-deliver</code>. The DoD is the per-scenario evidence at the PR head plus an independent verdict; there is no deploy and no <code>development_projects</code> charter. A <code>delivery-unit</code> closure requires <code>deploy</code> and <code>live_verify</code>, so it does not apply.</li>
+<li><strong>M3, M4, M5A–M5C, M5T, M6, M7 (build):</strong> <code>delivery-unit</code> once a deploy/live check is in scope; record branch → PR → CI → review gate → merge → rollback plan → deploy → live check, in order. A red CI verdict is never retried into green.</li>
+<li>One issue = one branch = one PR. A defect found mid-flight is another commit; a second unit is a new issue only when its files are disjoint.</li>
+</ul>
+<h2 id="6-evidence-and-access-rules-non-negotiable">6. Evidence and access rules (non-negotiable)</h2>
+<ul>
+<li>No as-is claim without a source (<code>path:symbol</code>, a command output, a log line, a row count); otherwise <code>unverified</code>.</li>
+<li>Code existence is not function. A surface is carried only if it serves the objective; a drop is recorded and signed.</li>
+<li>Baselines are measured while the old practice is observable; <code>unmeasured</code> is never zero.</li>
+<li>Source locations, hostnames and credentials never enter this public repository, an issue or a document. The session takes them from the owner handoff and records only the evidence and the ref.</li>
+<li>A missing source access is a blocker with an owner and a date, not a page of <code>unverified</code> rows.</li>
+<li>No invented metrics, no placeholder success, no "done" without the acceptance command's output.</li>
+</ul>
+<h2 id="7-stopping">7. Stopping</h2>
+<p>Post the <code>&lt;!-- handoff --&gt;</code> comment from <code>docs/plans/03-DELIVERY.md</code> — state, done, exactly one next step, blocker/register row, gate command and result. Never end on a verbal status.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/session-playbook.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>S06 — Closure review (record completed, 2026-12-04) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="2e166e81d75c5020c959d4220c60a2bac873cc5bea957b0a2f8377ffac7e27e9" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2662b-a67d-71cb-85ae-602f13532102" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>2e166e81d75c5020c959d4220c60a2bac873cc5bea957b0a2f8377ffac7e27e9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2662b-a67d-71cb-85ae-602f13532102</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — S06 Control plane</h1>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance gate</th><th>Outcome</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>Golden path</td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/golden_path.rs</code></td></tr>
+<tr><td>Claim race</td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/claim_race.rs</code></td></tr>
+<tr><td>Dual control and the human/agent decision</td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/approval_dual.rs</code></td></tr>
+<tr><td>Notifications</td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/notifications.rs</code></td></tr>
+<tr><td>SSE control</td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/sse_control.rs</code></td></tr>
+<tr><td>Telegram reply to <code>approvals.decide</code></td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/channel_inbound.rs</code></td></tr>
+<tr><td>Retry after <code>kill -9</code></td><td>Met in the delivered head's CI</td><td><code>apps/server/tests/run_retry.rs</code></td></tr>
+<tr><td>Approval expiry</td><td>Met in the delivered head's CI</td><td><code>apps/server/tests/approval_expire.rs</code></td></tr>
+<tr><td>Andon</td><td>Met in the delivered head's CI</td><td><code>apps/server/tests/andon.rs</code></td></tr>
+<tr><td>Delivery retry</td><td>Met in the delivered head's CI</td><td><code>apps/server/tests/delivery_retry.rs</code></td></tr>
+<tr><td>No process-local timers</td><td>Script checked in; recorded run receipt absent</td><td>the plan §7 <code>rg -n 'setInterval' crates apps</code> line</td></tr>
+</tbody></table>
+<p>The control plane is present at the head: the six tables (the two PENDING-S0 audience tables were
+dropped by migration 0011), the 17 actions, the job kinds, the three SSE topics, the Telegram reply
+path and the andon gauge. The live register carries no open rework package for S06.</p>
+<h2>Evidence</h2>
+<ul>
+<li><code>migrations/0005_control_plane.sql</code>, <code>crates/domain/src/{claim,run,approval,andon,message}.rs</code>,
+<code>crates/store/src/{claim,run,approval,andong,channel,delivery}.rs</code>,
+<code>crates/store/src/jobs/{runner,schedule,kind}.rs</code>,
+<code>crates/actions/src/control/*</code>, <code>crates/actions/src/channel/*</code>,
+<code>crates/api/src/{runs,approvals,events,telegram}.rs</code> and <code>apps/server/src/worker.rs</code> — present at
+the head.</li>
+<li>The ten test targets above — present at the head and reachable from the workspace suite.</li>
+<li>Statement of Architecture Work and Delivery Contract — live, board-approved.</li>
+<li>Phase-G compliance reviews — recorded; scope, schedule and cost baselines approved; zero
+waivers; zero open rework packages.</li>
+</ul>
+<h2>Open items</h2>
+<ol>
+<li>The no-timers gate has no recorded run receipt. Measured at the 2026-12-04 head, the plan's
+literal command matches five <code>setInterval</code> calls under <code>apps/walk/</code>, a later application. The
+conveyor product crates and <code>apps/server</code> measure empty, so the control plane's property holds;
+the plan's gate line needs narrowing to the product crates before it can be a standing check.</li>
+<li>The plan frontmatter still reads <code>status: planned</code> while the live register carries zero open
+packages and the delivered code is present. The measured register is authoritative and the
+frontmatter is stale.</li>
+</ol>
+<h2>Decision</h2>
+<p>Close the S06 rework project. The ten test gates are checked in and run in CI, the architecture
+contracts and Phase-G review are live, and the rework register is zero. The no-timers receipt and
+the stale frontmatter are recorded as open items, not as a failure of the functional closure.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-04.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Control plane — claims, runs, approvals, andon, comms and notifications · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

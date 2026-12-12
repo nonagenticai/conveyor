@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S18 live improvement verdict — the 2026-12-06 instrument campaign · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-12-06-s18-instrument-campaign.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s18-live-improvement-verdict--the-2026-12-06-instrument-campaign">S18 live improvement verdict — the 2026-12-06 instrument campaign</h1>
+<p>Issue #1687 (#12's reopened acceptance: "a fresh live improvement run at a deployed revision carrying #638, with a decisive verdict, recorded as evidence"). Measured 2026-12-06, 17:41–19:32Z, on the deployed conveyor. <strong>Outcome: no decisive verdict is attainable with the current instrument</strong> — the two defects below cap both candidate arms. The owner chose the instrument repair (executor tools) over a waiver on 2026-12-06; this record is the measured basis for that repair.</p>
+<h2 id="the-suite-and-the-baseline">The suite and the baseline</h2>
+<ul>
+<li>Suite <code>verified50-v1</code> (<code>01a1d039-0d04-7568-98ab-457e1d84fab0</code>), 50 SWE-bench-Verified instances.</li>
+<li>Baseline (direct arm) <code>01a23348-2362-7934-98c8-2f6effe96480</code>: 2026-12-01T20:25–23:14Z, <code>local-llm</code>, c=6, failing-test, n=50, <strong>32 graded</strong> (10 resolved / 1 unresolved / 21 apply_failed), 18 no_attempt.</li>
+</ul>
+<h2 id="candidate-1--the-capability-arm-01a24c72-4c5b-754a-87ba-93a581003b2d">Candidate 1 — the capability arm (<code>01a24c72-4c5b-754a-87ba-93a581003b2d</code>)</h2>
+<ul>
+<li><code>capability_agent</code> <code>01a1d3e9-5ac3-7bac-90f6-d3fb266147f6</code> (v5: <code>local-llm</code>, 1200 s, 11 turns), deployed <code>CONVEYOR_GIT_SHA</code> <code>336d20e5</code>, started 17:41Z, finished 17:51Z.</li>
+<li><strong>3 graded, all apply_failed; 47 no_attempt</strong> ("the agent produced no patch"); resolved 0.</li>
+<li>Improvement job: <strong>inconclusive</strong>, p = 1.0000 (the 47 unmeasured cases are <code>missing_in_one</code>, not losses — McNemar's paired denominator is 3).</li>
+</ul>
+<p><strong>Cause, read from <code>apps/server/src/benchmark_producer.rs</code>:</strong> the <code>conveyor</code> arm's request is deliberately tool-less (<code>tools</code> omitted; vLLM rejects <code>tools: []</code>) and carries <strong>no source context</strong> — only the problem statement. The direct arm gets <code>source_context(&amp;instance)</code> (up to 8 oracle files, 64 KiB) and the failing-test prompt. With no repository material the model produces a patch only when it has memorised the fix (the three django instances); across 50 mixed repos that is 3/50.</p>
+<h2 id="candidate-2--the-process-arm-01a24c7d--probe-then-01a24cd5-36a4-7a84-a63e-83c40442927f">Candidate 2 — the process arm (<code>01a24c7d-…</code> probe, then <code>01a24cd5-36a4-7a84-a63e-83c40442927f</code>)</h2>
+<p>The published <code>swebench-fix</code> process (<code>01a249cc-8530-7bf3-b288-28cba1d991dd</code>, seeded 2026-12-06 05:20Z) runs one <code>agent.run</code> step (<code>function: fix</code>) whose answer is the patch.</p>
+<ul>
+<li>Pre-fix probe (3 cases, deployed <code>336d20e5</code>): 3/3 <code>no_attempt</code>, <code>runs.list</code> → <code>process_step_failed: tool_budget_exceeded: run … has no spend budget</code>. The producer started <code>process_runs.start</code> with <code>inputs: {}</code>; the spend gate (D45) refuses an unbudgeted model-calling run before any call. <strong>Fixed as #1695 / PR #1696</strong> (<code>inputs.limits.cost_budget_usd</code> = 5.0), merged <code>8632a1fc</code>, deployed 19:27Z, and the budget refusal no longer appears.</li>
+<li>Post-fix probe (3 cases, deployed <code>8632a1fc</code>): 3/3 <code>no_attempt</code>, <code>runs.list</code> → <code>process_step_failed: action-external-refused: inference refused the call with 404</code>. The inference router's catalogue (<code>gitops-production</code> providers configmap) serves only <code>local-llm</code> (<code>gpu-1-local</code>, enabled) and <code>mlx-community/gpt-oss-20b-MXFP4-Q4</code> (<code>mini3-local</code>, enabled); <code>deepseek</code>, <code>xai</code>, <code>claude</code> and <code>mlx-local</code> are <code>enabled: false</code>, and <code>claude-sonnet-5-5</code> — the model every seeded process agent names (<code>seed/processes/named.yaml</code>) — is not in the catalogue. Router log: <code>requested_model=claude-sonnet-5-5 served_provider=None status=404</code>.</li>
+</ul>
+<h2 id="why-the-comparison-could-not-decide-before-the-repair">Why the comparison could not decide (before the repair)</h2>
+<p><code>benchmark_runs.compare</code> pairs only cases graded in <strong>both</strong> arms. The candidate's produce rate was the binding constraint: 3/50 for the capability arm, 0/3 for the process arm (platform-blocked). McNemar needs one direction of discordant pairs to reach p &lt; 0.05 (six such pairs at minimum); a paired denominator of at most 3 made <code>inconclusive</code> structural, exactly as the 2026-11-23 run measured (p = 1.0).</p>
+<h2 id="the-source-parity-run--the-denominator-is-repaired-the-verdict-is-not-2026-12-06">The source-parity run — the denominator is repaired, the verdict is not (2026-12-06)</h2>
+<p>#1700 / PR #1701 (merged <code>d8bb574bb</code>, deployed 21:03Z) gives the pipeline arm the direct arm's <code>source_context</code>. The next capability-arm run — <code>01a24d2c-bc8e-7c3b-9d96-47f497b94576</code>, 21:05–21:52Z on deployed <code>d8bb574bb</code>, 50 cases, agent v5, c=6 — measured:</p>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>counts</td>
+<td><strong>47 graded</strong> (6 resolved, 6 unresolved, 35 apply_failed), 3 withheld</td>
+</tr>
+<tr>
+<td>comparison with <code>01a23348</code></td>
+<td><code>a_only 4</code>, <code>b_only 9</code>, <code>both 1</code>, <code>neither 17</code>, <code>missing_in_one 17</code>, <code>discordant 13</code></td>
+</tr>
+<tr>
+<td>verdict</td>
+<td><strong>inconclusive</strong>, p = 0.2668</td>
+</tr>
+</tbody>
+</table>
+<p>The paired denominator is now 31 (vs 3): the instrument can reach significance when the pipeline differs from the direct arm by enough. It does not yet: with source parity and no tools, the agent resolves 6 of 50 against the baseline's 10, and 13 discordant pairs split 9–4 — p = 0.267. The remaining lever is the loop's own capability: <strong>executor tools</strong> (file read/edit and the case's test command inside the sandbox), the next increment of the repair the owner chose.</p>
+<h2 id="what-the-repair-must-deliver">What the repair must deliver</h2>
+<ol type="1">
+<li><strong>Executor tools for the pipeline agent</strong>: read a file, write/edit a file and run the case's tests inside the case's sandbox, bound and budgeted like any model call — the "executor-backed producer" S18's title promises. Today no file/exec/sandbox action exists in the registry, and the producer's agent request is tool-less by construction.</li>
+<li><strong>Source parity while the tools are absent</strong> — <strong>delivered</strong> (#1700 / PR #1701, deployed <code>d8bb574bb</code>): the pipeline arm carries the same <code>source_context</code> the direct arm gets; the paired denominator moved from 3 to 31 (see § The source-parity run).</li>
+<li>Then re-run: one capability-arm candidate against <code>01a23348</code>, and when its yield reaches the paired denominator the McNemar rule needs, the improvement job records keep or revert.</li>
+</ol>
+<h2 id="state-at-record-time">State at record time</h2>
+<ul>
+<li>#1695 (#1696) merged and deployed: the process arm's spend budget is declared.</li>
+<li>#1687 and #12 stay open: P2 is <code>WAITING</code> on the repair above.</li>
+<li>#1521: the nine supersede entries and the #1659 adoption are committed on <code>issue/1521-proof-waivers</code>; a dry render shows 0 refusals after #12 clears, and the certificate waits on #12.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/2026-12-06-s18-instrument-campaign.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

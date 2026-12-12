@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>R01 — Render the article from prose · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/R01-render.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="r01--render-the-article-from-prose">R01 — Render the article from prose</h1>
+<p>Unit: #1941. Programme rollup: #1940. Baseline: <code>main@6a5199d1b4fea99af0d1515156b5977184a55908</code>, measured 2026-12-09. Depends on B05 and B09.</p>
+<h2 id="context">Context</h2>
+<p>R01 owns the phase-2 rendering step: <code>blog.render</code> turns the prose that B05's <code>synthesise</code> produces — the seven fixed beats plus three to five question pairs — and the article contract into the homepage <code>docs/blog/templates/article.html</code> shape, and stores the result as a typed document. Spec coverage: §3 (argument shape), §6 (front-matter contract), §7 (reading experience), §9 (role relevance), §11 (styling and accessibility). It is the seam between the reviewed draft (B05/B06) and publication (B07, R02), and it replaces the today's hand-authored article HTML with one deterministic action.</p>
+<h2 id="current-state">Current state</h2>
+<ul>
+<li><code>blog.render</code> is ABSENT. No blog code calls <code>render_markdown</code>.</li>
+<li>The one renderer, <code>crates/render/src/markdown.rs:11-35</code> (<code>render_markdown</code>), escapes raw HTML (test at <code>crates/render/src/markdown.rs:72-89</code>); it cannot carry an injected <code>&lt;span class="cite"&gt;</code>.</li>
+<li>The authoring workflow <code>crates/workflow/src/blog.rs:700-770</code> ends at <code>synthesise</code> (<code>:754</code>) and <code>shape.guard</code> (edges <code>:781-783</code>); no node stores a document, so the draft lives only in the run trace.</li>
+<li>The dossier reference accepts a document or inline TOML only (<code>crates/actions/src/blog/mod.rs:222-263</code>).</li>
+<li><code>blog.publish</code> <code>check_plan</code> (<code>crates/actions/src/blog/publish.rs:135-196</code>) requires each published file to carry a <code>document_id</code>; the rendered article must therefore be a document, not an inline string.</li>
+<li>The target shape is the homepage <code>docs/blog/templates/article.html</code> (accepted as an allowed path at <code>crates/actions/src/integrations/research_evidence.rs:68</code>; homepage build references it at <code>docs/blog/fixtures/homepage/build.py:591</code>).</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<p>One builtin action <code>blog.render</code>, registered like its <code>blog.*</code> peers, synchronous and deterministic.</p>
+<p>Input: the article contract (title, description, claim, series, audience, sources, og-slug) and the draft (seven beats plus the questions block). Output: one document, <code>text/html</code>, <code>format = blog-article</code>, whose body is the <code>article.html</code> shape:</p>
+<ul>
+<li>the build manifest block,</li>
+<li>the hero,</li>
+<li>one <code>&lt;section id&gt;</code> per beat in the fixed order <code>claim, classical, transfer, mechanism, evidence, frontier, action</code>,</li>
+<li>the questions section of three to five Q&amp;A pairs.</li>
+</ul>
+<p><strong>Citations.</strong> Prose carries <code>{{cite:source-id, ch. N, pp. X–Y}}</code>. The blog renderer substitutes each marker with a <code>&lt;span class="cite"&gt;…&lt;/span&gt;</code> before the markdown pass, because <code>render_markdown</code> (<code>markdown.rs:11-35</code>) escapes raw HTML and must not be changed to trust prose. A marker naming an id absent from the contract <code>sources</code> is refused; the renderer never emits an unchecked span.</p>
+<p><strong>Refusals</strong>, each a stable code, with no HTML returned:</p>
+<ul>
+<li>the beat set or order differs from the seven fixed beats in order;</li>
+<li>a citation id not registered in the contract <code>sources</code>;</li>
+<li>a citation marker with no closing <code>}}</code> (<code>citation_unclosed</code>);</li>
+<li>a quotation longer than 15 words;</li>
+<li>a title over 60 characters (the card cap, <code>crates/actions/src/blog/og.rs:35</code>) or a description outside the contract bounds (B09 owns the bounds);</li>
+<li>raw HTML present in prose;</li>
+<li>the claim not repeated verbatim in the lede.</li>
+</ul>
+<p><strong>Determinism.</strong> Identical contract and draft produce byte-identical output; the document carries no clock value and is addressed by <code>sha256</code> (<code>crates/render/src/lib.rs:283</code> <code>sha256_hex</code>).</p>
+<p><strong>Workflow node.</strong> A new action node after <code>synthesise</code>/<code>shape.guard</code> in <code>crates/workflow/src/blog.rs:700-770</code> calls <code>blog.render</code> and stores the document, so the draft never leaves the run as an inline string.</p>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li><code>render_markdown</code> escaping raw HTML is correct and is not weakened. The cite substitution is a separate blog step that emits a known-safe span; the markdown pass then runs on text carrying no raw HTML.</li>
+<li>No blog renderer exists today; R01 builds it. It is not a template engine — it emits one fixed shape and refuses rather than falling back to markdown-only.</li>
+<li>Determinism is a property of the output, not of a timestamp, so the stored bytes must exclude any clock or run id.</li>
+<li>The template lives in the homepage repository; conveyor consumes its shape at a pinned ref, and B09 owns that contract. R01 must not fork the template.</li>
+<li>The <code>blog.publish</code> seam already demands a <code>document_id</code> per file, so storing the article as a document is required by an existing contract, not a new one.</li>
+<li>The render node runs before <code>shape.guard</code>, so a draft the guard would reject still stores a document when the renderer's own refusals do not catch the same defect, and <code>idempotent = false</code> means a retry stores another. The renderer enforces the same beat, order, question-count and claim rules, which bounds the overlap; a future change may move the guard ahead of the render rather than duplicating the rules.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Kind</th>
+<th>Input → output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blog.render</code></td>
+<td>builtin action (to create)</td>
+<td>contract + draft → document <code>text/html</code> / <code>blog-article</code></td>
+</tr>
+<tr>
+<td>render node</td>
+<td>workflow node (to create)</td>
+<td>after <code>synthesise</code>/<code>shape.guard</code>; calls <code>blog.render</code> and stores the document</td>
+</tr>
+<tr>
+<td><code>blog-article</code></td>
+<td>document format (to create)</td>
+<td>the typed stored article</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/blog_render.rs</code></td>
+<td>test (to create)</td>
+<td>the six acceptance scenarios</td>
+</tr>
+</tbody>
+</table>
+<p>No change to <code>render_markdown</code>; no template engine; no new dependency.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: The article renders from prose into the homepage article shape
+
+  @verify=R01.1
+  Scenario: Seven beats and questions render into the template shape
+    Given a valid contract and a draft with the seven beats in order and three question pairs
+    When blog.render runs
+    Then the document carries the build manifest block, the hero, one section per beat in order, and the questions section
+    And the document media type is text/html and its format is blog-article
+    Verify: crates/actions/tests/blog_render.rs::seven_beats_render_into_the_article_shape asserts the manifest block, hero, seven ordered section ids and the questions section on the stored document.
+
+  @verify=R01.2
+  Scenario: A citation marker becomes a cite span
+    Given prose containing {{cite:msp-5, ch. 4, pp. 61-74}} and a contract whose sources include msp-5
+    When blog.render runs
+    Then the marker becomes a span with class cite holding the citation
+    And the span is not raw HTML that render_markdown would have escaped
+    Verify: crates/actions/tests/blog_render.rs::a_citation_becomes_a_cite_span asserts the cite span is present and the citation text is preserved.
+
+  @verify=R01.3
+  Scenario: An unregistered citation id is refused
+    Given prose containing {{cite:missing, ch. 1, pp. 1-2}} and a contract whose sources do not include missing
+    When blog.render runs
+    Then it refuses with a stable citation code and returns no HTML
+    Verify: crates/actions/tests/blog_render.rs::unregistered_citation_refused asserts the typed refusal and an empty document.
+
+  @verify=R01.4
+  Scenario: Malformed prose and front matter are refused
+    Given drafts with a beat missing, beats out of order, raw HTML in prose, or a claim absent from the lede
+    When each is rendered
+    Then each is refused with its own stable code and no HTML is returned
+    Verify: crates/actions/tests/blog_render.rs::malformed_drafts_are_refused asserts the beat, raw-HTML and claim codes.
+
+  @verify=R01.5
+  Scenario: Quotation and front-matter caps are refused
+    Given a quotation longer than 15 words, a title over 60 characters, or a description outside its bounds
+    When each is rendered
+    Then each is refused with its own stable code and no HTML is returned
+    Verify: crates/actions/tests/blog_render.rs::caps_are_refused asserts the quotation, title and description codes.
+
+  @verify=R01.6
+  Scenario: Rendering is deterministic
+    Given the same contract and draft
+    When blog.render runs twice
+    Then both outputs are byte-identical and carry the same sha256
+    Verify: crates/actions/tests/blog_render.rs::rendering_is_deterministic asserts equal bytes and equal sha256.</code></pre>
+<p>Verify R01.1: <code>crates/actions/tests/blog_render.rs::seven_beats_render_into_the_article_shape</code> (to create) Verify R01.2: <code>crates/actions/tests/blog_render.rs::a_citation_becomes_a_cite_span</code> (to create) Verify R01.3: <code>crates/actions/tests/blog_render.rs::unregistered_citation_refused</code> (to create) Verify R01.4: <code>crates/actions/tests/blog_render.rs::malformed_drafts_are_refused</code> (to create) Verify R01.5: <code>crates/actions/tests/blog_render.rs::caps_are_refused</code> (to create) Verify R01.6: <code>crates/actions/tests/blog_render.rs::rendering_is_deterministic</code> (to create)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Type</th>
+<th>What R01 needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B05</td>
+<td>hard</td>
+<td>the draft: seven beats in order plus a 3–5 question block, with the claim verbatim from the manifest</td>
+</tr>
+<tr>
+<td>B09</td>
+<td>hard</td>
+<td>the article contract: front-matter fields, description bounds, section ids, the template shape</td>
+</tr>
+<tr>
+<td>B07</td>
+<td>soft</td>
+<td>the published file carries a <code>document_id</code>; R01 supplies the rendered document</td>
+</tr>
+<tr>
+<td>R02</td>
+<td>downstream</td>
+<td>figures are spliced into the rendered sections by R02's plan</td>
+</tr>
+<tr>
+<td>#1941</td>
+<td>unit</td>
+<td>this plan is a slice of the phase-2 delivery unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Figures and their splice (R02).</li>
+<li>The publish transport, OG card and retrieval verification (B07).</li>
+<li>Authoring the homepage template, taxonomy and labels (B09 and the homepage repository).</li>
+<li>Changing <code>render_markdown</code> or adding a general template engine.</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>Description bounds.</strong> B09 owns the exact description cap; does the contract carry a fixed bound or a per-series bound that R01 reads?</li>
+<li><strong>Template ref.</strong> Which pinned homepage ref does R01 consume the <code>article.html</code> shape from, so a template change is a deliberate bump?</li>
+<li><strong>Cite substitution ordering.</strong> Is the span inserted before or after the markdown pass, given <code>render_markdown</code> escapes raw HTML — the plan picks before, but the exact token boundary with inline formatting must be fixed by the test.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/R01-render.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

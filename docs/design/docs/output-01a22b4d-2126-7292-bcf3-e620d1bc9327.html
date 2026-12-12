@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>GEMBA-WALK — Statement of Architecture Work · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="d13cc6074d184e94732748f5e3d06c20bc416fe7caf1c24626f3605cabb96fc1" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d13cc6074d184e94732748f5e3d06c20bc416fe7caf1c24626f3605cabb96fc1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>GEMBA-WALK — Statement of Architecture Work</h1>
+<p>Version 2 (2026-11-27, CR-WALK-001, ADR 0024). The v1 contract is superseded, not edited in place;
+the change re-opens the Phase-A gate. This is the assignment the Architecture Board approves; it
+authorises the architecture work, not primacy, a backend change or the retirement of <code>apps/web</code>.</p>
+<h2>Assignment</h2>
+<p>The Architecture Board assigns the GEMBA-WALK project to design and build a second, game-style
+client at <code>https://game.nonagentic.ai/</code> as a candidate primary UI, under ADR 0021, ADR 0024 and the
+owner's directions of 2026-11-26 and 2026-11-27. The client consumes the existing action registry,
+read routes, identity provider and SSE; it adds no table, action, event, port or decision store. The
+assignment is the Phase-A contract: it authorises the architecture work and its delivery, and it
+records the boundary that a capability the server does not expose is an honest gate.</p>
+<h2>Scope</h2>
+<p>In scope: the game host and its boundary (one image and service); route parity with the 56 route
+patterns at the host root; the operator <code>/walk/*</code> 308; reachability and schema-rendering of the 638
+registered actions; the seven wings and their rooms; seats as view presets; DOM sheets; the
+<code>WorldView</code> port and canvas-2D baseline; the frozen census and parity instrument; per-destination
+Playwright specs; accessibility and performance budgets; deployment in the existing image; the
+dedicated public client <code>conveyor-game</code>, its realm-patch Job and read-back; the live sign-in proof.
+Out of scope: any new table, action, event, port or decision store; a second backend, read model,
+realm, deployment or image; SSR; native mobile; chat/audio/video; a fixture or embedded snapshot;
+<code>/design/</code> changes; <code>apps/web</code> retirement before the P6 gate.</p>
+<h2>Responsibilities</h2>
+<p>The Architecture Board reviews this set and records one compliance level. The SRO and sponsoring
+group accept the benefit and the P6 evidence; the owner makes the primacy decision. The programme
+architect owns the architecture set, the artefact register and the contract, and never signs its own
+contract. The programme manager owns the WBS, baseline, registers, the issue queue and the
+instrument. The business analyst owns the brief and the analysis inception. The BCM owns the benefit
+profile, baseline and transition. The delivery sessions own their files and specs. Platform and
+security own serving, identity, headers and secret hygiene. A live or end-to-end part is accepted by
+a fresh verifier, never by its builder.</p>
+<h2>Acceptance criteria</h2>
+<ol>
+<li>The P6 gate: every destination and retained V1 route has a walk route and a spec asserting empty, error, happy and one refusal or write.</li>
+<li>Every action in the frozen census is reachable and schema-rendered; an expired exemption fails.</li>
+<li>The named write flows round-trip with the standard envelope, <code>If-Match</code>, <code>Idempotency-Key</code> and approval; a refusal is shown verbatim with no optimistic mutation.</li>
+<li>Accessibility: keyboard path for every capability, focus return, contrast, 200 % zoom and 390 px with no horizontal scroll.</li>
+<li>Performance: the budgets in the spec §9, with a 5-minute soak.</li>
+<li>Host and identity: the game host serves only the walk and the API, the operator origin is unchanged and 308s <code>/walk/*</code>, the client <code>conveyor-game</code> is read back from the admin API, and a real <code>conveyor-e2e</code> sign-in lands on the Portfolio read.</li>
+<li>The owner's primacy decision is recorded; without it <code>apps/web</code> remains the default entry.</li>
+<li>The closure review records the outcome against this assignment; a deviation is a change request.</li>
+</ol>
+<h2>Contract</h2>
+<p>This document is the Phase-A Statement of Architecture Work. The live record (read back 2026-11-27)
+holds the v2 contract <code>01a21bf7-f6f5-7a41-a88e-12389b89b42d</code> as <code>live</code>, approved through the
+distinct approver's gate <code>01a21bf8-0bd5-779e-9a2d-9824bb1e2b41</code>, and the Phase-F delivery contract
+<code>01a21bfb-1241-7db1-9874-ecca12914b4</code> as <code>live</code>, approved through its own gate. The approved body is
+immutable; a change is a new version and re-opens the gate. The design gate and the Phase-G
+compliance review use the live delivery contract, not this statement; the compliance review records
+one level against that contract when the project closes.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>The Gemba Walk — a separate game-style client · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

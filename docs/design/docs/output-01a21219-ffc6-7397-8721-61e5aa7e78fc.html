@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — T5 Kata · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="626347742eee4512f4ce244c1e1f1c83a27666b911d0f1ae4b1a19b54118b38e" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>626347742eee4512f4ce244c1e1f1c83a27666b911d0f1ae4b1a19b54118b38e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence</h1>
+<h2>Claim</h2>
+<p>The kata capability delivers a measured, adopt-or-revert improvement loop with a human adoption gate and no second metric store.</p>
+<h2>Evidence</h2>
+<p>The kata migrations 0066 and 0067, the <code>kata.*</code> action family and the integration suites kata_open, kata_measure, kata_revert, kata_adopt, kata_gets, kata_union and kata_benchmark; the merges 7e617673 (PR #636) and f8c82c68 (PR #654) recorded in the closure review.</p>
+<h2>Verification</h2>
+<p>Run the five gate suites with <code>cargo test -p conveyor-actions --test kata_gets --test kata_open --test kata_measure --test kata_revert --test kata_adopt</code> on a checked-out main; the compile verdict is the repository's preflight. The receipt reads the pinned snapshot, not a local run.</p>
+<h2>Links</h2>
+<p><code>docs/plans/T5/closure-review.md</code>, <code>docs/plans/T5/evidence.md</code>, the inception set under <code>docs/plans/inception/T5/</code>, SPEC_V2 §12 and the project row's <code>meta.depends_on</code> edges.</p>
+<h2>Gap</h2>
+<p>Two P1 code findings are open: the kata tenant for a systemic kata and the contract-test instrument class for a schema drift. The instrument digest a completed run must pin landed at <code>8588c1edf</code> (#962, PR #978); the two are carried by #975 and #976 and the receipt is red until they land; no other gap is claimed by the issue record.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

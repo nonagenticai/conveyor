@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Blueprint — the target architecture and operating model · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="blueprint" data-provenance-version="2" data-provenance-hash="7dfdb8611cc93dc70802adf29e472605e7a5646779767356900650ddb71f61cd" data-provenance-status="active" data-provenance-owner="unrecorded" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>blueprint</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>7dfdb8611cc93dc70802adf29e472605e7a5646779767356900650ddb71f61cd</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>unrecorded</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Blueprint — P0 (retrospective, 2026-11-26)</h1>
+<h2>Aggregates and services</h2>
+<p>P0 defined the target architecture as the V1 aggregates carried forward — board, card, run, approval and document — plus the T0 organisation spine merged under #65 with migration 0040 and the <code>organisation.*</code> actions. The blueprint published on 2026-11-18 at 08:18:34 under <code>01a1e006-dacb-76e0-a45b-4f94de2bde4c</code>, with a second document, sets services on those aggregates rather than on a parallel model.</p>
+<h2>Action registry and data model</h2>
+<p>The data model P0 adopted is the row-backed programme model of SPEC_V2 §8.3: <code>governed_asset</code> for the mandate, brief, blueprint and business case; <code>benefit_profile</code> for the six measurement groups; <code>benefit_link</code> for the map edges; <code>programme_tranche</code> for the tranche unit; <code>stakeholder_profile</code>; and <code>project_register_item</code> with its six kinds for the registers. The action registry is the existing V1 registry; P0's plan front matter records <code>adds_tables: []</code> and <code>adds_actions: []</code>, so the blueprint adds structure without a new registry surface.</p>
+<h2>Deployment estate</h2>
+<p>The blueprint's deployment estate is the programme's target estate. P0 itself stores every artefact in the definition set on the project in the console and publishes it on the design site, as plan §1 states. The pack does not re-describe host topology and no deployment change is claimed: the plan declares no added tables, actions, events or modules, so the estate is a target the delivery projects must reach.</p>
+<h2>The to-be the projects deliver</h2>
+<p>The to-be is a row-backed programme rather than a document library: gates, benefit profiles, tranche reviews and the trace chain are computable from rows (SPEC_V2 §8.3 and §8.5). T1–T19 deliver that to-be. P0's acceptance record states that the Validation page shows P0 at tranche 0 with T1–T19 <code>blocked_by: [P0]</code>; the to-be is defined, and it is not yet delivered.</p>
+<h2>Organisation and skills</h2>
+<p>The blueprint's organisation is the nine positions of SPEC_V2 §8.3: sponsoring group, SRO, programme board, programme office, programme manager, programme architect, BCM, PMO lead and quality manager, each a job key with authority rows. The skills side is the seven-category assessment published on 2026-11-18 at 08:18:18 (<code>01a1e9d1-3a6b-71cd-884b-5234febf5e45</code>); proficiency is baselined, not yet developed.</p>
+<h2>Current, intermediate and target states</h2>
+<p>The current state at the P0 baseline was V1 far implemented: 25 measured-built slices and two partial (S14, S21), the T0 organisation spine merged, and a seed of 47 projects with no programme-definition project. The intermediate state is the accepted definition set. The target state is the programme the dossier describes, sequenced by the tranche plan's 14 tranches. The transition from intermediate to target is the delivery programme's work, not P0's.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Org charts, the chain of command and RACI: project brief · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/project-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--org-charts-the-chain-of-command-and-raci-project-brief">T20 — Org charts, the chain of command and RACI: project brief</h1>
+<h2 id="outcome">Outcome</h2>
+<p>The organisation becomes a command structure rather than a placement. Every seat is a <code>position</code> with a parent, an authority set and a holder; the whole-organisation, programme, project and work-package charts are four projections of one graph; RACI letters are assigned to seats over capability, department, programme, project and work package; authority resolves down the chain and a seat may lower a grant, never raise it; escalation resolves to the lowest ancestor holding the decision class or refuses <code>409 no_authority_in_chain</code>; a delegation lapses on its own date; and structured collaboration, the three work queues and recorded notes inform the work without any of them deciding. A benefit resolves to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class.</p>
+<h2 id="business-problem">Business problem</h2>
+<p>Measured 2026-11-30 (<code>main@831e63929</code>, plan §2): a job is placed, not commanded. <code>department(id, parent_id)</code> is a tree with no seats; <code>job_binding</code> has no scope and no parent; position-scoped authority, RACI, and a separation-of-duties rule beyond <code>development_project.implementer_id</code> do not exist; escalation is prose in a charter and a hardcoded list in SPEC §6.6. The chain of work — programme → project → work package → card → run — exists; the chain of command does not. SPEC §4.7 supplies the missing edges that §6.6 and §6.7 read instead of prose, and closes the field review's criticism of a hierarchical manager that "says nothing about … an org chart".</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the seven tables of SPEC §10.3 (<code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>collaboration_request</code>, <code>message_thread</code> and <code>message</code>'s seat-addressing columns); migrations <code>0119</code> (positions), <code>0121</code> (RACI) and <code>0122</code> (collaboration); the <code>chain_of_command</code> view and the three computed queues; the authority resolver at the gate; the four chart projections; the RACI surface; structured collaboration and recorded messaging; and the <code>/organisation/chart</code>, <code>/organisation/raci</code> and <code>/organisation/positions/:id</code> destinations in <code>apps/web</code> and the walk.</p>
+<p><strong>Out, deliberately:</strong> <code>organisation_layer</code> stays configuration inheritance — gaining an org chart does not make it one. <code>membership.role</code>, <code>tenant_role_scope</code> and <code>job_authority</code> stay the principals and the defaults; a position refines them and never replaces them, so there is no second role store. Tenancy is untouched: a tenant remains the isolation boundary (P11), and one tenant may run several programmes and several line charts. The engine decision (P0) and the walk's primacy gate (P6) are not engaged.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Path:symbol</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Department tree</td>
+<td><code>migrations/0001_platform.sql:60</code> <code>department(parent_id)</code></td>
+<td>can a department carry a seat? (No — a new table is required)</td>
+</tr>
+<tr>
+<td>Job placement</td>
+<td><code>migrations/0040_organisation.sql:162</code> <code>job_binding</code></td>
+<td>does a binding have a scope or a parent? (No)</td>
+</tr>
+<tr>
+<td>Authority default</td>
+<td><code>migrations/0095_job_authority.sql:23</code> <code>job_authority</code></td>
+<td>can authority key on a seat? (No — a position grant refines it)</td>
+</tr>
+<tr>
+<td>Gate</td>
+<td><code>crates/actions/src/spec.rs:548</code> <code>Scope::granted_to</code>; <code>crates/actions/src/invoke.rs:1120</code> <code>precheck</code></td>
+<td>where does the resolver insert?</td>
+</tr>
+<tr>
+<td>SoD precedent</td>
+<td><code>migrations/0068_development_project.sql:46</code> <code>implementer_id</code></td>
+<td>what is the project-scoped instance the <code>R ≠ A</code> rule generalises?</td>
+</tr>
+<tr>
+<td>Delegation vocabulary</td>
+<td><code>meeting_attendance.delegated_from</code></td>
+<td>can the vocabulary be reused? (Yes — no new one)</td>
+</tr>
+<tr>
+<td>Scope chain</td>
+<td><code>migrations/0002_domain.sql</code>, <code>0044_plan_spine.sql</code>, <code>0097_work_package_card.sql</code></td>
+<td>what does a queue join?</td>
+</tr>
+<tr>
+<td>Scoped-row shape</td>
+<td><code>migrations/0074</code> <code>organisation_layer</code></td>
+<td>is the five-nullable-FK pattern the proven shape? (Yes)</td>
+</tr>
+<tr>
+<td>Action registry</td>
+<td><code>crates/actions/src/control/approvals.rs</code>; <code>crates/actions/tests/</code></td>
+<td>the declaration → HTTP/MCP/OpenAPI pattern</td>
+</tr>
+<tr>
+<td>Console</td>
+<td><code>apps/web/src/app.rs</code>; <code>docs/design/v2.js</code> §10.5</td>
+<td>the route and screen contract</td>
+</tr>
+</tbody>
+</table>
+<h2 id="stakeholders">Stakeholders</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Interest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SRO / programme sponsor</td>
+<td>a commanded organisation with an accountable seat per benefit; closure evidence</td>
+</tr>
+<tr>
+<td>Programme manager</td>
+<td>the tranche-10 record, T20's outputs and the benefit realisation increment</td>
+</tr>
+<tr>
+<td>Programme architect / Architecture Board</td>
+<td>the §4.7 contract, the model-backed architecture artefacts, phase-G compliance</td>
+</tr>
+<tr>
+<td>BCM</td>
+<td>the benefit → accountable-seat resolution and its measurement</td>
+</tr>
+<tr>
+<td>Department heads and job holders</td>
+<td>their seats, their authority and their computed queues</td>
+</tr>
+<tr>
+<td>Delivery teams and agent holders</td>
+<td><code>working_set</code> and <code>team_queue</code>, and the unchanged card path</td>
+</tr>
+<tr>
+<td>T12's acceptance</td>
+<td>the organisation loop re-runs with the chart in place</td>
+</tr>
+</tbody>
+</table>
+<h2 id="governance">Governance</h2>
+<p>The live <code>development_projects</code> row is <code>01a249bc-6380-7de8-bf09-8367397aa880</code>: <code>active</code>, programme <code>nonagentic</code>, programme stage <code>capability</code>, ADM phase G. Its expected outputs are the 17: project-brief, evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready and definition-of-done; its closure output is closure-review. This brief is one of them; the other 16 are to record, published and reviewed as the project proceeds. The row's plan is <code>docs/plans/T20-org-charts-and-chain-of-command.md</code>; the owner direction is 2026-11-30 (#1070).</p>
+<p>Separation of duties holds: the role that builds a gate's subject never certifies it. The brief's review by the SRO, and every approval row it may lead to, are to record — this draft claims none.</p>
+<h2 id="benefit-and-reason">Benefit and reason</h2>
+<p>The reason is structural, not incremental: without the chain of command, escalation cannot be computed and accountability cannot be named. The benefit is a single graph from which the four charts, the escalation path and the accountable seat are all read, so no chart and no escalation list can drift from the seats that are actually held. It also generalises the one separation-of-duties pin V2 enforces (<code>development_project.implementer_id</code>) into the seat-level <code>R ≠ A</code> rule, with the sole-holder exception, instead of adding a second rule. T12's acceptance re-runs with the chart in place and names the accountable seat per benefit it claims. A measured realisation increment is to record through T10's benefit profiles; this brief claims no number.</p>
+<h2 id="constraints-and-assumptions">Constraints and assumptions</h2>
+<ul>
+<li>Migrations are forward-only on real Postgres; every table is <code>ENABLE</code>/<code>FORCE ROW LEVEL SECURITY</code> with <code>tenant_isolation</code> on <code>app_current_tenant()</code>, as <code>0074</code> is.</li>
+<li><code>chain_of_command</code>, <code>position_queue</code>, <code>working_set</code> and <code>team_queue</code> are recursive reads over rows, never stored structures; a computed surface cannot disagree with the work.</li>
+<li>No second role store: the resolver reads position → meta-role default → compiled role scope → refuse; a position grant may withhold, never add.</li>
+<li>No new event kind: a position change is a governed <code>event</code> row, and a note never decides.</li>
+<li>API routes are unversioned (<code>/api/&lt;resource&gt;</code>); the action declaration is the one HTTP, MCP and OpenAPI contract.</li>
+<li>The seed is frozen: T20's <code>seed/programme.json</code> row is hand-written by a repository PR, never regenerated by a publish.</li>
+<li>No local Rust compile; <code>preflight.yml</code> and the PR's CI are the compile and test verdicts.</li>
+<li>Assumed: <code>organisation_layer</code>'s five-nullable-scope-FK pattern is the proven scoped-row shape; <code>meeting_attendance.delegated_from</code> is the delegation vocabulary; T0, T1 and T2 exist, and T9, T10 and T19 are built (measured 2026-11-30), so the board, cadence and forum bindings are testable immediately.</li>
+</ul>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>needs</td>
+<td>T0</td>
+<td>model and contracts: job placement, the decision-ladder types</td>
+</tr>
+<tr>
+<td>needs</td>
+<td>#72 (T1)</td>
+<td>plan spine, registers, <code>project_dependency</code></td>
+</tr>
+<tr>
+<td>needs</td>
+<td>#73 (T2)</td>
+<td>the decision ladder and policy evaluation</td>
+</tr>
+<tr>
+<td>needs</td>
+<td>#120 (P0)</td>
+<td>the programme gate and this brief's standard</td>
+</tr>
+<tr>
+<td>needs</td>
+<td>#81 (T9)</td>
+<td><code>governance_body</code>; built — the board binding is testable</td>
+</tr>
+<tr>
+<td>needs</td>
+<td>#82 (T10)</td>
+<td><code>programme_cadence</code> and benefit profiles; built</td>
+</tr>
+<tr>
+<td>needs</td>
+<td>#606 (T19)</td>
+<td>meetings and the approval primitive; built</td>
+</tr>
+<tr>
+<td>related</td>
+<td>T12</td>
+<td>the organisation-loop acceptance re-runs with the chart in place</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<p>The SPEC §12 T20 gate, in nine clauses: a programme and a project each render their chart from the one graph; a seat resolves <code>accept</code> to the lowest ancestor holding it and refuses <code>409 no_authority_in_chain</code> where none does; a second <code>A</code> on a subject is <code>409 accountable_exists</code>; one seat as both <code>R</code> and <code>A</code> is <code>422 dual_control_same_holder</code>, while a tenant with exactly one active human member may carry both letters on two seats held by that member; a benefit resolves to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is <code>409 position_vacant</code>; and no note moves a card. The plan's units U1–U7 carry the per-part BDD and their own acceptance (§8–§9); each unit is one issue with its <code>@verify</code> scenarios, INVEST DoR and per-scenario DoD. The plan's §8 snapshot (2026-11-30) is superseded by the measured merge state in <code>docs/plans/T20/evidence.md</code>: all seven units are merged on <code>origin/main</code> — U1 #1130 (PR #1133, 2026-12-01), U2 #1136 (PR #1164, 2026-12-01), U3 #1141 (PR #1150, 2026-12-01), U4 #1169 (PR #1294, 2026-12-02), U5 #1182 (PR #1323, 2026-12-03), U6 #1183 (PR #1353, 2026-12-03), U7 #1194 (PR #1309, 2026-12-02).</p>
+<h2 id="risks">Risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Posture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A second role store grows beside <code>membership</code>/<code>tenant_role_scope</code></td>
+<td>the resolver order is fixed; no action takes a position id where it today takes a role</td>
+</tr>
+<tr>
+<td>The four charts drift because one is built as a stored structure</td>
+<td><code>positions.chart</code> is the only chart read; every chart is a projection of the graph</td>
+</tr>
+<tr>
+<td>Messaging becomes a chat</td>
+<td>a note carries no assignment and moves no card; a thread resolves into a card or an approval, never a decision</td>
+</tr>
+<tr>
+<td>The seed row and SPEC §12 disagree</td>
+<td>both are written in the registering unit and the seed has its own test</td>
+</tr>
+<tr>
+<td>A delegation is forgotten into permanence</td>
+<td><code>ends_at</code> is mandatory and the resolver ignores a lapsed row</td>
+</tr>
+</tbody>
+</table>
+<h2 id="not-claimed-and-gaps">Not claimed and gaps</h2>
+<ul>
+<li>No change to <code>organisation_layer</code>, to tenancy or to the compiled role matrix; no replacement of <code>job_authority</code>; no new decision store, chat or second frontend; RACI letters are not gates — only an <code>approval</code> row decides.</li>
+<li>The 16 sibling outputs (analysis, architecture set, SoAW, delivery contract, compliance review, WBS, baseline, registers, change control, stories, criteria, DoR, DoD) are to record; this brief does not stand in for them.</li>
+<li>The model-backed architecture artefacts' register and <code>docs/architecture/t20/</code> manifest are to record; the live project row now exists, so <code>scripts/model-artefacts.py --inventory</code> can name the project when the analysis lands.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/T20-org-charts-and-chain-of-command.md</code></li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §4.7, §4.2, §6.6, §6.7, §10.3–§10.5, §12 T20, §15.1 D70–D76</li>
+<li>Owner direction: issue #1070 (2026-11-30)</li>
+<li>Programme row: <code>seed/programme.json</code> <code>T20</code>; live <code>development_projects</code> <code>01a249bc-6380-7de8-bf09-8367397aa880</code></li>
+<li>Design: <code>docs/design/v2.js</code> §10.5; <code>docs/design/GEMBA-WALK-SPEC.md:75</code></li>
+<li>Analysis and architecture: to record (<code>docs/plans/T20/</code>)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/project-brief.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

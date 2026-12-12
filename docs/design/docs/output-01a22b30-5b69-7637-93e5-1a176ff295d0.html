@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — S20 (retrospective, 2026-11-30) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="5e1276c0fb4429c386f16f9d7c06afec90edafa01ea48253644b0e9ab4af12e8" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5e1276c0fb4429c386f16f9d7c06afec90edafa01ea48253644b0e9ab4af12e8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — S20 Eval Hillclimb (retrospective, 2026-11-28)</h1>
+<h2>Outcome</h2>
+<p>The eval and cost hillclimb methods become a loop over one eval: a goal with a direction and a hold list, a stopping condition, and rounds that each propose one change, run the full case set, and are kept or reverted on the held-out number. The climb ends with the winning version named, a per-round table with train and test side by side, a paired delta with S17's exact McNemar, two before/after transcript pairs, and the failures nobody could fix classified by cause.</p>
+<h2>Boundary</h2>
+<p>S20 owns the climb state, the six eval_climbs actions and eval_runs.regrade, the two events, the stall-triage round, the cost-search goal and the final report. It does not own a UI — screen 21 is declared here for S12 — a second model runtime, a second McNemar, the eval runner or the split (S19 owns both), the approval state machine, or any automatic application of a change to production code: applying a winner is a person's procedures.update.</p>
+<h2>Reuse sources</h2>
+<p>The plan's §4 names what S20 reuses: eval-hillclimb.md for the wall, the stopping rules, the bucket vocabulary and the revert rules verbatim; cost-hillclimb.md for the search order and the rule that adoption gates are registered before round 1; eval-audit.md §5 for the noise-floor arithmetic; S17's crates/domain/src/benchmark/mcnemar.rs for the exact test, called rather than copied; and S18's kata improvement plan for the constraint that a measurement loop consumes the public surface.</p>
+<h2>Inception units</h2>
+<p>The plan's build order is the inception sequence: migration 0029 for eval_climb.narrative_md; the loop machine with keep_or_revert and the stopping predicate in domain::eval::climb; the store and the start/get/list/stop actions with the eval_climb_plan sign-off; the round action with prediction and summary.suspicious; the compare action with the not_comparable refusal; the stall-triage round; the cost walk; and the final report. Part A is steps 1 to 4 and Part B is steps 5 to 8.</p>
+<h2>Dependencies</h2>
+<p>The record's depends_on carries needs S19: S19 supplies eval, eval_version, eval_case and eval_metric, the case runner, the four grader kinds, eval_runs with variant, round, change_md, change_patch, summary and narrative_md, the report with mean, CI, noise floor and cost, and the split with its digest drawn once. S17 supplies the exact McNemar. S12 is the consumer of screen 21's read model. The dependency that matters most is the split: the climb cannot redraw it, so its held-out number is not one it chose.</p>
+<h2>Acceptance</h2>
+<p>Acceptance is the plan's §7 gate set — eval_climb_schema (one table RLS-forced, no climb spend column), eval_climb_gate (a climb cannot redraw the split, and no round before the plan is signed), eval_regrade, eval_compare, eval_climb_rules, eval_stall (a fourth content round is refused), eval_cost_walk (no round without registered gates), eval_final, and the served OpenAPI lock. The tree carries every named suite at the 2026-11-28 snapshot and the record marks the project measured built; the §7 commands are rbuild invocations, retired by the owner on 2026-11-20, and this brief claims none of them ran.</p>
+<h2>Capabilities</h2>
+<p>Hillclimb orchestration with a stopping predicate; round execution as an eval_run under S19's existing tick; paired comparison with the exact McNemar and a refusal across versions, graders or splits; stall triage that forces a five-bucket categorisation; cost search as a goal on the same rounds with adoption gates registered first; and a final report that names the winner and declares screen 21's read model. Each capability is delivered by a named module in the Phase C catalog.</p>
+<h2>Plan</h2>
+<p>The plan is docs/plans/slices/S20-eval-hillclimb.md; the build is recorded complete in the record at the pinned snapshot, and this brief is the retrospective reading of it. The tranche-9 rework publishes the lifecycle set this brief belongs to, and the tranche-9 review is the forum that accepts the re-close. No further build step is claimed by this brief, and the tranche authorisation remains the sponsoring group's decision.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval hillclimb · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

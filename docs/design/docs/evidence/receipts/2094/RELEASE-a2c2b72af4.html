@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Release receipt — a2c2b72af4 (the deployed revision at 2026-12-10T17:12Z) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/receipts/2094/RELEASE-a2c2b72af4.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><!-- receipt-revision: a2c2b72af481a41b06967e6f69a7be176d568863 -->
+
+<!-- receipt-image: sha256:e08ffda7124921e65fec6f8a9695c9424fad944cde21dff4a16d1d996087d2c2 -->
+
+<h1 id="release-receipt--a2c2b72af4-the-deployed-revision-at-2026-12-10t1712z">Release receipt — <code>a2c2b72af4</code> (the deployed revision at 2026-12-10T17:12Z)</h1>
+<p>Unit: conveyor#2094 · branch <code>issue/2094-receipts</code> · measured 2026-12-10T20:57Z. Programme: tranche 0 — programme integrity. ADM phase/plateau G, unchanged.</p>
+<p>This is the <strong>deployed half</strong> at one revision: the deployed identity, the probes that can run at that revision, and the disposition of every probe that cannot. A probe is <code>MEASURED</code> (command and output) or <code>GATED</code> (the missing prerequisite and the exact command). Nothing here is asserted.</p>
+<h2 id="deployed-revision-one-revision">Deployed revision (one revision)</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONVEYOR_GIT_SHA</code> (<code>deploy/conveyor</code>)</td>
+<td><code>a2c2b72af481a41b06967e6f69a7be176d568863</code> (#2126, "study: re-measure §5 after the SRE-grant probe host's retirement")</td>
+</tr>
+<tr>
+<td>Image</td>
+<td><code>ghcr.io/nonagenticai/conveyor:latest@sha256:e08ffda7124921e65fec6f8a9695c9424fad944cde21dff4a16d1d996087d2c2</code></td>
+</tr>
+<tr>
+<td>Pods</td>
+<td><code>conveyor-6bf679fc9-hpcl5</code> started <code>2026-12-10T17:12:23Z</code>; <code>conveyor-6bf679fc9-tb4vc</code> started <code>2026-12-10T17:13:09Z</code>; 1/1 ready on the deployment</td>
+</tr>
+<tr>
+<td>Public base</td>
+<td><code>https://conveyor.nonagentic.ai</code></td>
+</tr>
+<tr>
+<td>Origin</td>
+<td>the revision is on <code>origin/main</code> (<code>a2c2b72af4</code>, commit time <code>2026-12-10 16:08:44 +0000</code>)</td>
+</tr>
+<tr>
+<td><code>ca155fada</code></td>
+<td><strong>not an ancestor</strong> of the deployed revision — see the <code>ops-live-proof</code> runtime item</td>
+</tr>
+<tr>
+<td>Measured by</td>
+<td><code>kubectl -n conveyor get deploy conveyor</code> and <code>kubectl -n conveyor exec deploy/conveyor -- printenv CONVEYOR_GIT_SHA</code>, recorded in <code>deployed-revision.json</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="probes">Probes</h2>
+<!-- probe: native-acceptance -->
+
+<h3 id="native-acceptance--the-live-native-acceptance-run">native-acceptance — the live native acceptance run</h3>
+<ul>
+<li>Status: MEASURED</li>
+<li>Command: <code>python3 -I scripts/acceptance.py --sha a2c2b72af481a41b06967e6f69a7be176d568863 --branch main --skip-commands</code></li>
+<li>Output: <code>acceptance: PASS — contexts, probes all proved</code></li>
+<li>Detail: all 10 required contexts proved on the commit (<code>checks</code>, <code>image</code>, <code>service-image</code>, <code>lint</code>, <code>no-private-refs</code>, <code>secret-scan</code>, <code>design-pack</code>, <code>web-gate</code>, <code>walk-gate</code>, <code>dco</code>), and the manifest covers all 10; the 7 probes returned <code>/health</code> 200, <code>/health/ready</code> 200, <code>/design/</code> 200, <code>/design/data/coverage.json</code> 200, <code>/mcp</code> 401, <code>/api/me</code> 401, <code>/api/issues</code> 401.</li>
+<li>Exit: 0, at <code>a2c2b72af4</code>.</li>
+</ul>
+<!-- probe: health-auth -->
+
+<h3 id="health-auth--the-health-and-auth-probe-receipts">health-auth — the health and auth probe receipts</h3>
+<ul>
+<li>Status: MEASURED</li>
+<li>Command: <code>curl -s -o /dev/null -w '%{http_code}' https://conveyor.nonagentic.ai{/health,/health/ready,/mcp,/api/me,/api/issues,/design,/design/data/coverage.json}</code></li>
+<li>Output: <code>/health</code> 200 <code>{"status":"ok"}</code>; <code>/health/ready</code> 200 <code>{"status":"ok"}</code>; <code>/mcp</code> 401; <code>/api/me</code> 401; <code>/api/issues</code> 401; <code>/design/</code> 200; <code>/design/data/coverage.json</code> 200 — the unauthenticated surfaces refuse, the public surfaces answer.</li>
+</ul>
+<!-- probe: andon -->
+
+<h3 id="andon--the-andon-action-probe-receipts">andon — the andon action probe receipts</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: an operator write into the tenant ops namespace. <code>scripts/ops-live-proof.sh</code> requires <code>CONVEYOR_SSH_KEY</code> and <code>CONVEYOR_HOST</code>, and its mitigation step is a <strong>destructive</strong> write whose approval is a human decision (the script requests the gate and stops).</li>
+<li>Command: <code>bash scripts/ops-live-proof.sh inject</code> then <code>open</code>, <code>triage</code>, <code>request</code>, <code>wait</code>, <code>mitigate</code>, <code>resolve</code>, <code>assert</code>, <code>cleanup</code>, around the human approval.</li>
+<li>Missing: the operator key/host are not present in this session; the approval is a person's.</li>
+</ul>
+<!-- probe: coexistence -->
+
+<h3 id="coexistence--the-coexistence-verification">coexistence — the coexistence verification</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: a second independent system with distinct new identities, routes, registrations and data ownership (S14's independent-system/coexistence ruling); T0's runtime and deploy half (#2018) owns the live window.</li>
+<li>Command: the coexistence run recorded in S14's plan, under distinct tenant identities, reading both systems' registrations and data ownership.</li>
+<li>Missing: no second system is deployed for this unit to read.</li>
+</ul>
+<!-- probe: rollback -->
+
+<h3 id="rollback--the-rollback-drill-with-a-measured-duration-15-minutes">rollback — the rollback drill with a measured duration ≤15 minutes</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: an ops window and a disposable target. The rollback is destructive (<code>kubectl -n conveyor rollout undo deploy/conveyor</code>) and must run through the deployment repository and GitOps, not conveyor's applier (P4.2).</li>
+<li>Command: <code>kubectl -n conveyor rollout undo deploy/conveyor</code>, timed end to end; the bound is ≤15 min, measured from the undo to <code>/health</code> at the restored digest.</li>
+<li>Missing: no ops window in this session; the drill is not run as a side effect of a docs unit.</li>
+</ul>
+<!-- probe: search-eval -->
+
+<h3 id="search-eval--the-ignored-search_eval-run-receipt">search-eval — the ignored <code>search_eval</code> run receipt</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: a database at the S07 baseline and <code>RM_READONLY_URL</code> for baseline C; the run is <code>#[ignore]</code>d and heavy, and the box rule keeps full suites off this host.</li>
+<li>Command: <code>BASELINE=ab cargo test -p conveyor-api --test search_eval -- --ignored --nocapture</code>; <code>BASELINE=c RM_READONLY_URL="$RM_READONLY_URL" cargo test -p conveyor-api --test search_eval -- --ignored --nocapture</code>; <code>GRID=1 cargo test -p conveyor-api --test search_eval -- --ignored --nocapture</code>.</li>
+<li>Missing: the run belongs to P3 (S07), whose receipt records it; it is not run on this host.</li>
+</ul>
+<!-- probe: acceptance-self-test -->
+
+<h3 id="acceptance-self-test--a-per-revision-acceptance-self-test-receipt">acceptance-self-test — a per-revision acceptance self-test receipt</h3>
+<ul>
+<li>Status: MEASURED</li>
+<li>Command: <code>python3 -I scripts/acceptance.py --self-test</code></li>
+<li>Output: <code>acceptance self-test: 22/22 refusals and readings</code></li>
+<li>Detail: includes <code>a short page ends the read</code>, <code>probes: /health -&gt; 200</code>, <code>a transient 503 that recovers is reachable</code>, <code>a persistent 503 is still refused</code>, <code>a 404 is refused without a retry</code>.</li>
+<li>Exit: 0. The self-test is not a merge gate; it is the per-revision harness check.</li>
+</ul>
+<!-- probe: agent-importer -->
+
+<h3 id="agent-importer--the-deployed-agent-app-task-and-the-agent-importer-check-s14s-gate">agent-importer — the deployed agent-app task and the agent importer check (S14's gate)</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: the agent platform's importer against the deployed <code>/mcp</code>, with the tenant's sealed licence token (the owner-approved scratch-tenant chain, #2084) — a production licensing act.</li>
+<li>Command: <code>POST https://agent.nonagentic.ai/api/connections/templates/conveyor_mcp/1/mcp-import</code> with <code>{"system":"conveyor-1"}</code>, then the deployed agent-app task and the cross-tenant refusal.</li>
+<li>Missing: no sealed <code>inference.token</code>/<code>laya.token</code> in this session; #2084 owns the mint.</li>
+</ul>
+<h2 id="verdict">Verdict</h2>
+<p>The deployed identity is <code>a2c2b72af4</code> / image <code>sha256:e08ffda7…</code>, on <code>origin/main</code>, 1/1 ready. The native acceptance, health/auth probes and the acceptance self-test are <strong>measured at that revision</strong>; the six remaining probes are recorded with their prerequisite and exact command. The release is <strong>not signed</strong>: the owner/SRO accepts go-live (release-manager never signs).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/receipts/2094/RELEASE-a2c2b72af4.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

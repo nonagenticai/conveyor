@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M0 — Programme registration and definition · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0-programme-registration.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m0--programme-registration-and-definition">M0 — Programme registration and definition</h1>
+<p>Programme project: M0 · issue #1513</p>
+<p><strong>Track:</strong> programme / <code>merqi</code> · <strong>Capabilities:</strong> programme management, project management, business analysis, architecture · <strong>Gate:</strong> the definition set is published and adopted; no project unit is claimed before it.</p>
+<h2 id="1-objective">1. Objective</h2>
+<p>Register the merqi consolidation increment in the <code>conveyor-buildout</code> programme and produce the M0 definition set: mandate, programme brief, blueprint delta, projects dossier, tranche plan, governance, stakeholder profiles, reuse and dependency map, as-is evidence register and the project briefs. The increment delivers the owner's target — <strong>"pull-based marketing and agentic sales" run inside the conveyor application</strong> — with the four source repositories as read-only inputs and no runtime dependency, under the programme's existing MSP/TOGAF/SAFe/BDD standard.</p>
+<p>This project does <strong>not</strong> build the capability. It makes the next sessions possible: analysis of the existing applications (M1), the target architecture and dependency decisions (M2), and only then work packages and delivery issues.</p>
+<h2 id="2-starting-state-measured-2026-12-04-main251640e2">2. Starting state (measured 2026-12-04, <code>main@251640e2</code>)</h2>
+<ul>
+<li>The programme holds 53 projects (<code>S00</code>–<code>S21</code>, <code>T0</code>–<code>T20</code>, <code>P0</code>, the cross-cutting keys) and tranches 0–13 in <code>seed/programme.json</code> and <code>seed/programme-definition.json</code>.</li>
+<li>No <code>merqi</code> project, plan, label, or issue exists. No <code>docs/plans/merqi/</code> tree exists.</li>
+<li>The existing merqi applications — the sales application, the marketing application, the growth application, the open-source Twenty fork — live outside this repository and outside its tests. Their current behaviour is <strong>not</strong> covered by conveyor CI; every claim about them starts as <code>unverified</code> in <code>M0/as-is-evidence-register.md</code>.</li>
+<li>The w2v absorption record (<code>docs/plans/05-W2V-ABSORPTION.md</code>) disposes of every component: the media executor group, <code>analyse.*</code>, <code>decks.render</code> and <code>produce.script</code> are absorbed; the orchestrator, the Studio SPA and six predecessor microservices are out. The measured tree is ahead of that document's "still missing" list: <code>crates/produce/src/manifest.rs</code> (the blueprint manifest type) and sixteen blueprints under <code>crates/produce/blueprints/</code> exist on main; <code>produce.still</code>, <code>produce.render</code> and <code>produce.qc</code> do not.</li>
+<li>The Gemba Walk names Marketing and Sales as fixed staff <strong>roles</strong> and the Go-To-Market room on Strategic 2, but neither department has a room, route or destination; the GTM room renders the honest gate (<code>docs/design/GEMBA-WALK-SPEC.md</code> §3, §4.1). The walk spec is Proposed, not built.</li>
+</ul>
+<h2 id="3-the-definition-set-this-projects-outputs">3. The definition set (this project's outputs)</h2>
+<ol type="1">
+<li><strong>Mandate</strong> — <code>M0/mandate.md</code>: drivers, objectives, boundaries, success and constraints.</li>
+<li><strong>Programme brief</strong> — <code>M0/programme-brief.md</code>: vision, benefit candidates, cost/timescale unknowns, risks, options including doing nothing, candidate projects and timing.</li>
+<li><strong>Blueprint delta</strong> — <code>M0/blueprint-delta.md</code>: the to-be capability in conveyor and the two client surfaces; it amends the programme blueprint, it does not replace it.</li>
+<li><strong>Projects dossier</strong> — <code>M0/projects-dossier.md</code>: M1–M4, M5A–M5C, M6–M7 with outputs, dependencies, tranche and the condition under which each registers.</li>
+<li><strong>Tranche plan</strong> — tranches 14 (define), 15 (deliver), 16 (retire), registered in <code>seed/programme-definition.json</code> with entry and exit criteria.</li>
+<li><strong>Governance</strong> — <code>M0/governance.md</code>: roles, decision ladder, separation of duties, the session doctrine and the evidence rule.</li>
+<li><strong>Stakeholder profiles</strong> — <code>M0/stakeholders.md</code>.</li>
+<li><strong>Reuse and dependency map</strong> — <code>M0/reuse-and-dependency-map.md</code>: every reuse source and external dependency with the analysis question it raises.</li>
+<li><strong>As-is evidence register</strong> — <code>M0/as-is-evidence-register.md</code>: measured facts with sources, unverified claims, and the distrust register the owner's direction requires.</li>
+<li><strong>Analysis plan</strong> — <code>M0/analysis-plan.md</code>: the M1 method and acceptance.</li>
+<li><strong>Project briefs</strong> — <code>M0/briefs/M1…M4</code>, <code>M5A…M5C</code>, <code>M6…M7</code>, each in the P0 §4 template.</li>
+<li><strong>Programme record</strong> — the M0 seed row with issue #1513, and the registration staging below.</li>
+<li><strong>Session playbook</strong> — <code>M0/session-playbook.md</code>: the start gate, the first-unit recipe, one card per project and the registration procedure a session follows to open the projects with the existing agents and skills.</li>
+<li><strong>Decision set</strong> — <code>M0/decisions/DECISION-REGISTER.md</code> with D1 (Gemba placement, amended by D5), D2 (w2v scope, amended in part by D8), D3 (Twenty/growth, amended by D4), D4 (input-only fresh build), D5 (Marketing/Sales operating model), D6 (design-first delivery), D7 (content capability scope, amended in part by D10), D8 (three content projects), D9 (autonomous content and the per-programme budget) and D10 (the M5T content tool estate); the owner answered them on 2026-12-04 (D1–D9) and 2026-12-06 (D10). D11 (the M5V video editing studio, decided 2026-12-07) is in flight on the #1749 lane and lands with its PR.</li>
+<li><strong>Owner-vision coverage</strong> — <code>M0/owner-vision-coverage.md</code>: the strategy/marketing/sales/ content/growth/CRM vision mapped to conveyor primitives, the delivering project and the client surface, with the honest gates named.</li>
+<li><strong>Autonomy-governance coverage</strong> — <code>M0/autonomy-governance-coverage.md</code>: growth's claimed autonomy surface and RACI per agent/area measured against conveyor's existing primitives, with the covered/partial/absent verdict and the gaps M2/M6 must design.</li>
+</ol>
+<p>The MSP business case and benefit profiles are <strong>not</strong> in this set: P0 §6 refuses a profile without a measured baseline, and M1 measures baselines while the old practice is still observable. The programme brief carries candidate measures only, marked <code>unmeasured</code>. The mandate and programme brief are on-demand document categories in <code>seed/output-standard.json</code>; they are produced by this pack but are not part of the <code>merqi-definition</code> class's required set.</p>
+<h2 id="4-project-brief-template-mandatory-p0-4">4. Project brief template (mandatory, P0 §4)</h2>
+<p>Every candidate brief carries: outcome; boundary and the surfaces it must not fork; reuse sources with their analysis questions; the two inception units (<code>analysis</code>, <code>architecture</code>); typed dependencies; BDD acceptance with a <code>Verify:</code> per scenario; capabilities; plan link.</p>
+<h2 id="5-inception-standard-p0-5">5. Inception standard (P0 §5)</h2>
+<p>Each candidate project starts with an <strong>analysis</strong> unit (current state, reuse inventory with <code>path:symbol</code>, contract and licence constraints, build-vs-reuse decision, risks) and an <strong>architecture</strong> unit (aggregates, tables, actions, modules, integrations, decision record and acceptance; the PSA/HLD/SD artefacts its phase and plateau require; a live <code>architecture_contract</code> or <code>pending #&lt;issue&gt;</code>). A project without both published is an inception gap; its build units are not claimed.</p>
+<h2 id="6-benefits">6. Benefits</h2>
+<p>MSP measures benefits after the projects close. This pack records benefit <strong>candidates</strong> only, with baselines <code>unmeasured</code>: lead response time, campaign-to-lead conversion, manual touches per closed deal, cost per produced asset, duplicated-surface count and incident rate on marketing/sales flows. M1 measures each baseline while the current applications still run; a benefit profile is created only then, with a target, a measurement method and a named owner (<code>benefits-manager</code>).</p>
+<h2 id="7-tranches">7. Tranches</h2>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>Projects</th>
+<th>Entry</th>
+<th>Exit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14</td>
+<td>M0, M1, M2</td>
+<td>the owner authorises the increment; M0 is registered</td>
+<td>M0's definition set is accepted; M1 and M2 publish their inception outputs; the design is validated by fresh agents; the review records continue, pause or stop</td>
+</tr>
+<tr>
+<td>15</td>
+<td>M3, M4, M5A, M5B, M5C, M5T, M5V, M6</td>
+<td>the tranche-14 review decides continue and the owner records the implementation decision</td>
+<td>every project meets its BDD acceptance with published evidence; the review records continue, pause or stop</td>
+</tr>
+<tr>
+<td>16</td>
+<td>M7</td>
+<td>the tranche-15 review decides continue</td>
+<td>the remaining w2v services are retired with parity evidence; the old applications remain untouched</td>
+</tr>
+</tbody>
+</table>
+<p>The tranche-14 review is the owner's act (<code>programme-manager</code> prepares the evidence). No delivery project starts before it.</p>
+<h2 id="8-registration-and-the-design-gate">8. Registration and the design gate</h2>
+<ul>
+<li><strong>M0 is registered</strong> in <code>seed/programme.json</code> with <code>meta.issues: [1513]</code>, <code>meta.track: "merqi"</code>, <code>meta.tranche: 14</code>, <code>meta.measured_status: "proposed"</code> and the <code>merqi-definition</code> output class.</li>
+<li><strong>M1–M4, M5A–M5C, M6–M7 are dossier candidates.</strong> They are registered when their first unit is opened, because <code>docs/design/scripts/check-coverage.cjs</code> refuses a non-built project with no open unit. Recording a project with no queue would either fail the pack or require a placeholder issue; both are worse than registering it when it becomes work.</li>
+<li>The seed test's frozen counts move 53 → 55 projects (54 → 56 created rows): M0 adds one and M5T (#1725) another; <code>docs/design/scripts/check-coverage.cjs</code> reports the same 55. M5V's seed row lands with the #1749 lane.</li>
+</ul>
+<h2 id="9-acceptance">9. Acceptance</h2>
+<ul>
+<li>The pack is landed with its frontmatter, <code>Programme project:</code> lines and the doctrine.</li>
+<li>M0 is registered with issue #1513; tranches 14–16 exist; no benefit row is added.</li>
+<li><code>seed/output-standard.json</code> carries the <code>merqi-definition</code>, <code>merqi-proposed</code> and <code>merqi-built</code> classes; <code>check-output-standard.py</code> is green.</li>
+<li><code>docs/plans/00-INDEX.md</code> lists the pack; <code>build-docs.py --check</code> is green.</li>
+<li>The session playbook is landed and names the start gate, the first-unit recipe and the project cards; its claims are exercised by the M0 acceptance test.</li>
+<li>The decision register and the ten decision records D1–D10 are landed; D1, D2, D4–D10 are <code>decided</code> with the owner's date, D1 and D3 are marked amended in part, D2 is amended in part by D8, D7 is amended in part by D10, and the autonomy-governance coverage note is published; D11 is in flight on the #1749 lane and lands with its PR; the M0 acceptance test asserts them.</li>
+<li>The design-pack data checks are green (coverage, output standard, conformance, standards).</li>
+<li>The definition set is accepted by the owner at the tranche-14 review; the M1 and M2 units are created only after that.</li>
+</ul>
+<h2 id="10-corrections-to-the-record">10. Corrections to the record</h2>
+<ul>
+<li><code>05-W2V-ABSORPTION.md</code>'s "still missing" list predates the produce crate: the blueprint manifest type and sixteen blueprints exist at <code>crates/produce/{src/manifest.rs,blueprints/}</code>. The pack records the measured state; the remaining production gap is <code>produce.still</code>, <code>produce.render</code> and <code>produce.qc</code>.</li>
+<li>The Gemba Walk spec is Proposed. Its marketing/sales coverage is role-level only; the pack cites it as design input, not as a live destination.</li>
+<li>On 2026-12-04 the owner answered the two open questions: the Marketing/Sales placement uses the existing tactical (CCO/CMO) and staff floors and a campaign is a regular MSP programme with SAFe projects (D1), and w2v scope is the tools plus the orchestrator procedures converted into database-resident conveyor procedures and knowledge (D2).</li>
+<li>On 2026-12-04 the owner answered a second interview: the four repositories are read-only inputs with no runtime dependency and the old applications stay untouched (D4); Marketing/Sales are work plus role presets, a lead is a typed card with linked contact/company cards, and no walk rooms are built (D5); M1 comes first, then one full capability design validated by fresh agents, then the owner's implementation decision (D6). D1 is amended in part by D5 and D3 by D4; the register is the authority.</li>
+<li>On 2026-12-04 the owner answered a third interview on content creation and analysis: v1 covers text/documents, still images, audio/voice and website review/redesign, with QC, campaign performance and market research; video/render is out; outputs are documents only (D7). The work is three projects, M5A/M5B/M5C (D8), run autonomously with audit and a per-programme budget (D9). D2 is amended in part by D8.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0-programme-registration.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

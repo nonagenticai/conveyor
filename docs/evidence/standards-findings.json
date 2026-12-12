@@ -1,0 +1,836 @@
+{
+  "audited_at": "2026-12-12",
+  "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+  "findings": [
+    {
+      "acceptance": "std-safe-epic-coding-drill: evidence the missing section(s) Epic, Features, Enablers, WSJF of Epic — Live ladder proof: an agent provisions a repo in the coding tool. Throwaway probe. from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "epic",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "epic",
+      "evidence": [
+        {
+          "artefact": "std-safe-epic-coding-drill",
+          "section": "Epic",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-coding-drill",
+          "section": "Features",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-coding-drill",
+          "section": "Enablers",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-coding-drill",
+          "section": "WSJF",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a SAFe artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-safe-epic-coding-drill",
+      "kind": "RECORD",
+      "missing": [
+        "Epic",
+        "Features",
+        "Enablers",
+        "WSJF"
+      ],
+      "owner_project": "CODING-DRILL",
+      "package_key": "std-safe-epic-coding-drill:CODING-DRILL",
+      "problem": "The epic artefact for Live ladder proof: an agent provisions a repo in the coding tool. Throwaway probe. is absent; missing required sections: Epic, Features, Enablers, WSJF.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§8.2",
+      "standard": "SAFe",
+      "subject": {
+        "id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
+        "key": "CODING-DRILL",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "CODING-DRILL",
+        "title": "Live ladder proof: an agent provisions a repo in the coding tool. Throwaway probe."
+      },
+      "title": "SAFe artefact absent: epic"
+    },
+    {
+      "acceptance": "std-safe-epic-s04: evidence the missing section(s) Epic, Features, Enablers, WSJF of Epic — Plan: docs/plans/slices/S04-action-registry.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "epic",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "epic",
+      "evidence": [
+        {
+          "artefact": "std-safe-epic-s04",
+          "section": "Epic",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-s04",
+          "section": "Features",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-s04",
+          "section": "Enablers",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-s04",
+          "section": "WSJF",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a SAFe artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-safe-epic-s04",
+      "kind": "RECORD",
+      "missing": [
+        "Epic",
+        "Features",
+        "Enablers",
+        "WSJF"
+      ],
+      "owner_project": "S04",
+      "package_key": "std-safe-epic-s04:S04",
+      "problem": "The epic artefact for Plan: docs/plans/slices/S04-action-registry.md is absent; missing required sections: Epic, Features, Enablers, WSJF.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§8.2",
+      "standard": "SAFe",
+      "subject": {
+        "id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "key": "S04",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S04",
+        "title": "Plan: docs/plans/slices/S04-action-registry.md"
+      },
+      "title": "SAFe artefact absent: epic"
+    },
+    {
+      "acceptance": "std-safe-epic-t3: evidence the missing section(s) Epic, Features, Enablers, WSJF of Epic — SPEC_V2 slice T3 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "epic",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "epic",
+      "evidence": [
+        {
+          "artefact": "std-safe-epic-t3",
+          "section": "Epic",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-t3",
+          "section": "Features",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-t3",
+          "section": "Enablers",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-t3",
+          "section": "WSJF",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a SAFe artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-safe-epic-t3",
+      "kind": "RECORD",
+      "missing": [
+        "Epic",
+        "Features",
+        "Enablers",
+        "WSJF"
+      ],
+      "owner_project": "T3",
+      "package_key": "std-safe-epic-t3:T3",
+      "problem": "The epic artefact for SPEC_V2 slice T3 (docs/SPEC_V2.md §12) is absent; missing required sections: Epic, Features, Enablers, WSJF.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§8.2",
+      "standard": "SAFe",
+      "subject": {
+        "id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+        "key": "T3",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T3",
+        "title": "SPEC_V2 slice T3 (docs/SPEC_V2.md §12)"
+      },
+      "title": "SAFe artefact absent: epic"
+    },
+    {
+      "acceptance": "std-safe-epic-website-prospects: evidence the missing section(s) Epic, Features, Enablers, WSJF of Epic — WEBSITE-PROSPECTS from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "epic",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "epic",
+      "evidence": [
+        {
+          "artefact": "std-safe-epic-website-prospects",
+          "section": "Epic",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-website-prospects",
+          "section": "Features",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-website-prospects",
+          "section": "Enablers",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-website-prospects",
+          "section": "WSJF",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a SAFe artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-safe-epic-website-prospects",
+      "kind": "RECORD",
+      "missing": [
+        "Epic",
+        "Features",
+        "Enablers",
+        "WSJF"
+      ],
+      "owner_project": "WEBSITE-PROSPECTS",
+      "package_key": "std-safe-epic-website-prospects:WEBSITE-PROSPECTS",
+      "problem": "The epic artefact for WEBSITE-PROSPECTS is absent; missing required sections: Epic, Features, Enablers, WSJF.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§8.2",
+      "standard": "SAFe",
+      "subject": {
+        "id": "01a260ea-fd7a-7009-ae83-c715ac36d787",
+        "key": "WEBSITE-PROSPECTS",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "WEBSITE-PROSPECTS",
+        "title": "WEBSITE-PROSPECTS"
+      },
+      "title": "SAFe artefact absent: epic"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a24dc1-4e58-7933-8388-c27c83c48785: evidence the missing section(s) Links of Architecture Artifact Instance — BLOG-PROGRAMME — Article production from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a24dc1-4e58-7933-8388-c27c83c48785",
+          "section": "Links",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a24dc1-4e58-7933-8388-c27c83c48785",
+      "kind": "RECORD",
+      "missing": [
+        "Links"
+      ],
+      "owner_project": "BLOG-PROGRAMME",
+      "package_key": "std-togaf-architecture-artifact-instance-01a24dc1-4e58-7933-8388-c27c83c48785:BLOG-PROGRAMME",
+      "problem": "The architecture-artifact-instance artefact for BLOG-PROGRAMME — Article production is partial; missing required sections: Links.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a24dc1-4e58-7933-8388-c27c83c48785",
+        "key": "01a24dc1-4e58-7933-8388-c27c83c48785",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "BLOG-PROGRAMME",
+        "title": "BLOG-PROGRAMME — Article production"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a24dc1-ed7a-7c6b-afd1-3ab3596c0ef7: evidence the missing section(s) Links of Architecture Artifact Instance — BLOG-PROGRAMME — Editorial review from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a24dc1-ed7a-7c6b-afd1-3ab3596c0ef7",
+          "section": "Links",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a24dc1-ed7a-7c6b-afd1-3ab3596c0ef7",
+      "kind": "RECORD",
+      "missing": [
+        "Links"
+      ],
+      "owner_project": "BLOG-PROGRAMME",
+      "package_key": "std-togaf-architecture-artifact-instance-01a24dc1-ed7a-7c6b-afd1-3ab3596c0ef7:BLOG-PROGRAMME",
+      "problem": "The architecture-artifact-instance artefact for BLOG-PROGRAMME — Editorial review is partial; missing required sections: Links.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a24dc1-ed7a-7c6b-afd1-3ab3596c0ef7",
+        "key": "01a24dc1-ed7a-7c6b-afd1-3ab3596c0ef7",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "BLOG-PROGRAMME",
+        "title": "BLOG-PROGRAMME — Editorial review"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a25031-00d1-7a2b-8ad4-4703fd7156c5: evidence the missing section(s) Document of Architecture Artifact Instance — T20 — Stakeholder map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a25031-00d1-7a2b-8ad4-4703fd7156c5",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a25031-00d1-7a2b-8ad4-4703fd7156c5",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "T20",
+      "package_key": "std-togaf-architecture-artifact-instance-01a25031-00d1-7a2b-8ad4-4703fd7156c5:T20",
+      "problem": "The architecture-artifact-instance artefact for T20 — Stakeholder map is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a25031-00d1-7a2b-8ad4-4703fd7156c5",
+        "key": "01a25031-00d1-7a2b-8ad4-4703fd7156c5",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T20",
+        "title": "T20 — Stakeholder map"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a25031-4050-7675-8617-fde9cf974863: evidence the missing section(s) Document of Architecture Artifact Instance — T20 — Drivers, goals and objectives from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a25031-4050-7675-8617-fde9cf974863",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a25031-4050-7675-8617-fde9cf974863",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "T20",
+      "package_key": "std-togaf-architecture-artifact-instance-01a25031-4050-7675-8617-fde9cf974863:T20",
+      "problem": "The architecture-artifact-instance artefact for T20 — Drivers, goals and objectives is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a25031-4050-7675-8617-fde9cf974863",
+        "key": "01a25031-4050-7675-8617-fde9cf974863",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T20",
+        "title": "T20 — Drivers, goals and objectives"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a25031-a276-7687-b3a0-c0ca52f1de96: evidence the missing section(s) Document of Architecture Artifact Instance — T20 — Requirements catalog from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a25031-a276-7687-b3a0-c0ca52f1de96",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a25031-a276-7687-b3a0-c0ca52f1de96",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "T20",
+      "package_key": "std-togaf-architecture-artifact-instance-01a25031-a276-7687-b3a0-c0ca52f1de96:T20",
+      "problem": "The architecture-artifact-instance artefact for T20 — Requirements catalog is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a25031-a276-7687-b3a0-c0ca52f1de96",
+        "key": "01a25031-a276-7687-b3a0-c0ca52f1de96",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T20",
+        "title": "T20 — Requirements catalog"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a25034-e2d0-7740-9f2e-85a75831a7a5: evidence the missing section(s) Document of Architecture Artifact Instance — T20 — Data entity catalog from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a25034-e2d0-7740-9f2e-85a75831a7a5",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a25034-e2d0-7740-9f2e-85a75831a7a5",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "T20",
+      "package_key": "std-togaf-architecture-artifact-instance-01a25034-e2d0-7740-9f2e-85a75831a7a5:T20",
+      "problem": "The architecture-artifact-instance artefact for T20 — Data entity catalog is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a25034-e2d0-7740-9f2e-85a75831a7a5",
+        "key": "01a25034-e2d0-7740-9f2e-85a75831a7a5",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T20",
+        "title": "T20 — Data entity catalog"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a25034-f203-76fa-bdaf-31380cda2858: evidence the missing section(s) Document of Architecture Artifact Instance — T20 — Technology standards from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a25034-f203-76fa-bdaf-31380cda2858",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a25034-f203-76fa-bdaf-31380cda2858",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "T20",
+      "package_key": "std-togaf-architecture-artifact-instance-01a25034-f203-76fa-bdaf-31380cda2858:T20",
+      "problem": "The architecture-artifact-instance artefact for T20 — Technology standards is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a25034-f203-76fa-bdaf-31380cda2858",
+        "key": "01a25034-f203-76fa-bdaf-31380cda2858",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T20",
+        "title": "T20 — Technology standards"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a260fa-6e53-704a-96ce-2d3ef382b150: evidence the missing section(s) Document of Architecture Artifact Instance — M2 — Capability map and coverage partition (matrix) from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a260fa-6e53-704a-96ce-2d3ef382b150",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a260fa-6e53-704a-96ce-2d3ef382b150",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "M2",
+      "package_key": "std-togaf-architecture-artifact-instance-01a260fa-6e53-704a-96ce-2d3ef382b150:M2",
+      "problem": "The architecture-artifact-instance artefact for M2 — Capability map and coverage partition (matrix) is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a260fa-6e53-704a-96ce-2d3ef382b150",
+        "key": "01a260fa-6e53-704a-96ce-2d3ef382b150",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "M2",
+        "title": "M2 — Capability map and coverage partition (matrix)"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a26147-f3d1-7ffc-9156-0982be143cd0: evidence the missing section(s) Links of Architecture Artifact Instance — BLOG-PROGRAMME — Publish and verify from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a26147-f3d1-7ffc-9156-0982be143cd0",
+          "section": "Links",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a26147-f3d1-7ffc-9156-0982be143cd0",
+      "kind": "RECORD",
+      "missing": [
+        "Links"
+      ],
+      "owner_project": "BLOG-PROGRAMME",
+      "package_key": "std-togaf-architecture-artifact-instance-01a26147-f3d1-7ffc-9156-0982be143cd0:BLOG-PROGRAMME",
+      "problem": "The architecture-artifact-instance artefact for BLOG-PROGRAMME — Publish and verify is partial; missing required sections: Links.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a26147-f3d1-7ffc-9156-0982be143cd0",
+        "key": "01a26147-f3d1-7ffc-9156-0982be143cd0",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "BLOG-PROGRAMME",
+        "title": "BLOG-PROGRAMME — Publish and verify"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a26171-bd78-7465-9a7d-3ee6adcae675: evidence the missing section(s) Document of Architecture Artifact Instance — M2 — Stakeholder map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a26171-bd78-7465-9a7d-3ee6adcae675",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a26171-bd78-7465-9a7d-3ee6adcae675",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "M2",
+      "package_key": "std-togaf-architecture-artifact-instance-01a26171-bd78-7465-9a7d-3ee6adcae675:M2",
+      "problem": "The architecture-artifact-instance artefact for M2 — Stakeholder map is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a26171-bd78-7465-9a7d-3ee6adcae675",
+        "key": "01a26171-bd78-7465-9a7d-3ee6adcae675",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "M2",
+        "title": "M2 — Stakeholder map"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a26171-c8dc-74c2-b9c9-4262f068335c: evidence the missing section(s) Document of Architecture Artifact Instance — M2 — Drivers, goals and objectives from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a26171-c8dc-74c2-b9c9-4262f068335c",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a26171-c8dc-74c2-b9c9-4262f068335c",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "M2",
+      "package_key": "std-togaf-architecture-artifact-instance-01a26171-c8dc-74c2-b9c9-4262f068335c:M2",
+      "problem": "The architecture-artifact-instance artefact for M2 — Drivers, goals and objectives is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a26171-c8dc-74c2-b9c9-4262f068335c",
+        "key": "01a26171-c8dc-74c2-b9c9-4262f068335c",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "M2",
+        "title": "M2 — Drivers, goals and objectives"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a26171-d450-7f9e-8a48-b726640d38c4: evidence the missing section(s) Document of Architecture Artifact Instance — M2 — Requirements catalog from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "7c145fb41a67ec07fec922cd49beeb7c1fae7038",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a26171-d450-7f9e-8a48-b726640d38c4",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a26171-d450-7f9e-8a48-b726640d38c4",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "M2",
+      "package_key": "std-togaf-architecture-artifact-instance-01a26171-d450-7f9e-8a48-b726640d38c4:M2",
+      "problem": "The architecture-artifact-instance artefact for M2 — Requirements catalog is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a26171-d450-7f9e-8a48-b726640d38c4",
+        "key": "01a26171-d450-7f9e-8a48-b726640d38c4",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "M2",
+        "title": "M2 — Requirements catalog"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    }
+  ],
+  "method": "generate-standards.py resolves every declared source and every section of every applicable standards artefact against the published snapshot, its documents and the artefact standard; an unresolvable source or an unresolved mandatory section becomes a finding.",
+  "schema": "conveyor-v1-findings/v1"
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — Shared workflows and archetypes · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — Shared workflows and archetypes</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>Shared workflows and archetypes</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a227b2-36c9-7ac3-8683-172295adca71:PLATFORM</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-12T06:48:40.506471+00:00 · 7c145fb41a67</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As a conveyor developer, I want consume the shared service workflow and archetypes unchanged in a new repository, so that a new service gets the estate&#x27;s CI, image and deploy path without a hand-rolled workflow.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 2 row(s)</p>
+<ul>
+<li>@verify=ARCH.1 · the service workflow is consumable unchanged · Given the shared service workflow at its published ref · When a consuming repository references it with no local edit · Then the workflow parses and its jobs are offered</li>
+<li>@verify=ARCH.2 · a consuming project&#x27;s CI runs on it · Given a consuming repository on the shared workflow · When its CI runs at a pushed head · Then the run completes on the estate&#x27;s runner with the shared jobs</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node carries no depends_on; the change touches the archetype workflow files alone</li>
+<li>negotiable · met · the outcome (a consumable workflow and a green consuming run) is fixed; the jobs settle at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the gap: no hand-rolled workflow per service</li>
+<li>estimable · met · baseline main@29dd41cc5; the files are the archetype workflows under .github/workflows at their published ref</li>
+<li>small · met · two scenarios, one workflow family - one run scale</li>
+<li>testable · met · both scenarios carry @verify; the checks are an actionlint parse and one consuming CI run</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 2 row(s)</p>
+<ul>
+<li>the-service-workflow-is-consumable-unchanged · open · no evidence</li>
+<li>a-consuming-project-s-ci-runs-on-it · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a227b2-36c9-7ac3-8683-172295adca71:PLATFORM</code>).</p>
+    </main>
+  </body>
+</html>

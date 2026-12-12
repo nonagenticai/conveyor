@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The look and collision record — the cinematic interior · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-look.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-look-and-collision-record--the-cinematic-interior">The look and collision record — the cinematic interior</h1>
+<p>Measured 2026-12-03 for issue #1379, on the reference M4 Pro against the artifact built from the unit branch <code>issue/1379-game-look</code>, in Chromium under the machine-wide browser lease (ANGLE Metal Renderer: Apple M4 Pro, WebGL2). The look direction is the owner's (2026-12-03): the mock's flat, stylised "Sims 3" presentation is superseded by a lit, textured, cinematic interior (the GTA 6 reference set).</p>
+<h2 id="what-changed">What changed</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Collision</td>
+<td>the avatar was clamped to ±15.3/±8.3 and walked through every desk, wall and fixture</td>
+<td>30 solids on O1 (stations and their chairs, columns, lift posts, the stair flight, the andon post, the planters), registered by the same pass that spawns the geometry; circle-vs-AABB movement with sliding, rebuilt on every floor change</td>
+</tr>
+<tr>
+<td>The room</td>
+<td>a bare slab, one flat material, one directional light</td>
+<td>an enclosed shell: plaster walls with skirting and a panelled wainscot, a glass curtain wall with mullions, a ceiling with five emissive light coves, four concrete columns, a dusk city plate and a ground plate beyond the glazing</td>
+</tr>
+<tr>
+<td>Materials</td>
+<td><code>StandardMaterial</code> with <code>perceptual_roughness: 0.92</code>, no textures</td>
+<td>21 textured materials from 7 generated, mipmapped images: terrazzo floor with a roughness map, woven carpets, wood grain, brushed metal, plaster, a lit-window city plate</td>
+</tr>
+<tr>
+<td>Light</td>
+<td><code>Tonemapping::None</code>, ambient 380, one shadowless-key sun</td>
+<td>ACES-fitted tonemapping, HDR + bloom (0.14), a 30 000 lux sun raking through the curtain wall with a shadow cascade, six 7 000 lm ceiling fixtures, ambient 650</td>
+</tr>
+<tr>
+<td>Camera</td>
+<td>distance 7.2, pitch 0.34, FOV 50, no clipping</td>
+<td>distance 4.4, pitch 0.22, FOV 58, clipped inside the storey's interior box</td>
+</tr>
+<tr>
+<td>HUD</td>
+<td>parchment/wood/teal</td>
+<td>near-black glass, warm off-white ink, hot accent; contrast floors still asserted natively</td>
+</tr>
+<tr>
+<td>Figures</td>
+<td>one capsule per station</td>
+<td>a built humanoid (trousers, torso, arms, head, hair) per station with a phase-offset idle sway; the player uses the same builder</td>
+</tr>
+</tbody>
+</table>
+<h2 id="machine-readable-look-surface">Machine-readable look surface</h2>
+<p><code>state()</code> now carries <code>look</code> and <code>floorBase</code>, and <code>window.__walkGame.collision()</code> publishes the active floor's solids. On O1 the values measured in the browser are:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>textured materials</td>
+<td>21</td>
+</tr>
+<tr>
+<td>generated images</td>
+<td>7</td>
+</tr>
+<tr>
+<td>lights</td>
+<td>7 (sun + 6 ceiling fixtures)</td>
+</tr>
+<tr>
+<td>shadow-casting lights</td>
+<td>1 (the sun)</td>
+</tr>
+<tr>
+<td>bloom</td>
+<td>true</td>
+</tr>
+<tr>
+<td>tonemapping</td>
+<td><code>aces_fitted</code></td>
+</tr>
+<tr>
+<td>colliders</td>
+<td>30</td>
+</tr>
+</tbody>
+</table>
+<h2 id="artifact-and-budgets">Artifact and budgets</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm (raw, name section stripped)</td>
+<td>54,811,061 B</td>
+</tr>
+<tr>
+<td>glue <code>walk_game.js</code></td>
+<td>106,812 B</td>
+</tr>
+<tr>
+<td>wasm gzip (level 9)</td>
+<td>11,321,367 B</td>
+</tr>
+<tr>
+<td>transfer measured (gzip wasm + glue)</td>
+<td>11,345,847 B</td>
+</tr>
+</tbody>
+</table>
+<p>CR-WALK-004's proposed transfer ceiling is 12.0 MB (12,582,912 B); the artifact is inside it. <code>bevy_post_process</code> (bloom) is the one feature added; the tonemapping curve stays analytic, so <code>tonemapping_luts</code> and its ~5 MB of ktx2/zstd data remain out of the build.</p>
+<h2 id="f-ui0-five-cold-runs-on-this-artifact">F-UI0, five cold runs on this artifact</h2>
+<p><code>crates/walk-game/e2e/fui0.mjs</code>, one run per browser-lease session (the batch outlives the lease's 900 s cap; the limitation was recorded on #1283). Cold context each run, cache disabled, Slow 4G and 4x CPU for the load row only.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Median (min–max)</th>
+<th>Ceiling</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>bytes gzip (wasm+glue)</td>
+<td>11,345,847 (min 11,345,847, max 11,345,847) B</td>
+<td>12,582,912 B (CR-WALK-004 proposed)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>bytes gzip, unamended row</td>
+<td>11,345,847 (min 11,345,847, max 11,345,847) B</td>
+<td>6,291,456 B (pre-registration)</td>
+<td>MISS 1.80x</td>
+</tr>
+<tr>
+<td>request count</td>
+<td>3 (min 3, max 3)</td>
+<td>6</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>cold load → first interactive</td>
+<td>56,228 (min 56,222, max 56,351) ms</td>
+<td>4,000 ms</td>
+<td>MISS (the pre-registration row; CR-WALK-004 splits it by artifact)</td>
+</tr>
+<tr>
+<td>frame p50 / p95</td>
+<td>16.7 / 16.8 ms</td>
+<td>16.9 / 33 ms</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>long tasks &gt; 50 ms in the frame window</td>
+<td>0 (min 0, max 0)</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>long tasks &gt; 50 ms during the throttled boot</td>
+<td>2 (min 2, max 2)</td>
+<td>— (recorded)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>heap after 5 min</td>
+<td>1.052x (1.036–1.085)</td>
+<td>1.5x</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 20 floor changes</td>
+<td>1.067x (1.052–1.101)</td>
+<td>1.5x</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>console errors</td>
+<td>0 across five runs</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+</tbody>
+</table>
+<p>The runtime rows are what the look had to preserve (six fixtures, one shadow cascade, bloom): the frame budget holds. The two transfer rows are the pre-registration's own arithmetic, unchanged by this unit; they were inside CR-WALK-004's proposed ceilings in the previous artifact and remain so.</p>
+<h2 id="e2e">e2e</h2>
+<p>The full game suite at the head: <strong>20/20</strong> — <code>look.spec.ts</code> (5), <code>world.spec.ts</code> (2), <code>building.spec.ts</code> (2), <code>ui.spec.ts</code> (2), <code>platform.spec.ts</code> (3), <code>destinations.spec.ts</code> (3), <code>verify.spec.ts</code> (3).</p>
+<p>The collision scenarios sample the avatar every 120 ms while it walks and assert the true invariant — the avatar's circle never overlaps a published solid — plus a closest approach of the avatar's radius, so "it stopped" is measured against the map the renderer built, not a guessed path.</p>
+<h2 id="defects-the-browser-found-each-fixed">Defects the browser found, each fixed</h2>
+<ol type="1">
+<li><strong>The camera clip collapsed the boom.</strong> The interior box is storey-local; the avatar and focus are world positions, so every floor above B3 clipped the boom to 12% and the camera sat on the avatar's shoulders. The clip now subtracts the storey base.</li>
+<li><strong>The glass wall cast an opaque shadow.</strong> Blended transparent surfaces still write the shadow map in Bevy, so the curtain wall shut the sun out of the whole floor. The pane is a <code>NotShadowCaster</code> now; the mullions still cast their stripes.</li>
+<li><strong>A second directional light killed the sun.</strong> Measured as a control: adding a shadowless directional fill removed the sunlit floor entirely. The fill is ambient + ceiling fixtures; no second directional light.</li>
+<li><strong>The city plate was upside down.</strong> The backdrop image was written top-down while the plane's v axis runs up the wall, so the sky sat underground and the view through the glazing was a dark navy void. The image is generated bottom-up now.</li>
+<li><strong>The stair flight lost its fixture marker</strong> in the scene rewrite, so the inventory reported <code>stairs: false</code> on every floor; the first step carries the marker again.</li>
+<li><strong>The andon post sat on the camera's axis at the spawn point,</strong> filling the opening frame with a red pole. The spawn moved to the aisle's west side.</li>
+</ol>
+<h2 id="visual-evidence">Visual evidence</h2>
+<p>Captured in the real browser at 1280×720 on the final artifact: the opening view over the sunlit aisle (mullion shadows across the terrazzo), an orbit showing the bands and desks, the face of the glazed wall with the dusk city, and the walk position. Paths are recorded on the issue.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-look.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

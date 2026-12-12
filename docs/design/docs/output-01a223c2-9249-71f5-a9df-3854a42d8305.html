@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — Skeleton (S02) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="9ba1746a02827b8fdabcc9598832d16976cbb318521721c12b5922025b30c852" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9ba1746a02827b8fdabcc9598832d16976cbb318521721c12b5922025b30c852</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — Skeleton (S02)</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>Two tenants isolated, including RLS: as <code>conveyor_runtime</code> scoped to A, <code>count(*) FROM event</code> returns zero of B's rows; an insert with B's <code>tenant_id</code> fails the policy <code>WITH CHECK</code>; the superuser sees both; the owner also sees zero.</li>
+<li>Login works: <code>Bearer dev:alice</code> returns 200 on <code>/api/me</code>; with <code>APP_ENV=production</code> and dev auth set the process exits non-zero.</li>
+<li>The job survives a kill: with <code>JOB_LEASE_SECS=2</code> and <code>kill -9</code> mid-handler, the restarted worker reclaims the row on lease expiry, <code>attempts</code> increments and the stale token writes nothing.</li>
+<li>A legitimate long handler runs exactly once: a handler beyond the lease completes once while a second worker polls the same tenant, and renewal at lease/3 is fenced by the claim token.</li>
+<li>SSE replay: three events; a reconnect with <code>Last-Event-ID</code> delivers the later two once each in <code>seq</code> order and B's events are absent.</li>
+<li>Scheduling and pruning: two concurrent materialisations create one job; prune loops over <code>event</code>, <code>job</code> and <code>idempotency_key</code> run per tenant inside scoped transactions.</li>
+<li>Audit append-only: <code>UPDATE audit_event</code> as the runtime role is permission denied.</li>
+<li>Licence fail-closed: no <code>app_licence</code> row gives a 403 problem+json; an unknown status gives 403.</li>
+<li>Migrator safety: <code>migrate</code> asserts <code>rolsuper = false AND rolbypassrls = false</code> and aborts otherwise; the embedded migration set is exactly <code>[(1, "platform")]</code>.</li>
+<li>Compose portability: <code>db</code> on 5439, <code>pgbouncer</code> on 6439 and <code>app</code> on 8930 keep the same port inside and outside; integration tests start their own ephemeral container and a container that cannot start fails, never skips.</li>
+<li>The project gate: the A–D artefacts and the delivery contract exist, the brief and evidence are published, the P2 long-job proof is landed and the project closes through the one gate.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>cargo fmt --check</code></li>
+<li><code>cargo clippy --workspace --all-targets -- -D warnings</code></li>
+<li><code>cargo test --workspace</code></li>
+<li><code>cargo test -p conveyor-server --test rls -- --nocapture</code></li>
+<li><code>cargo test -p conveyor-server --test jobs_kill</code></li>
+<li><code>cargo test -p conveyor-server --test jobs_lease_two_workers</code></li>
+<li><code>cargo test -p conveyor-server --test events</code></li>
+<li><code>cargo test -p conveyor-store --test schedule</code></li>
+<li><code>cargo test -p conveyor-server --test prune</code></li>
+<li><code>cargo test -p conveyor-store --test audit_idempotency</code></li>
+<li><code>cargo test -p conveyor-auth --test licence</code></li>
+<li><code>cargo run -p conveyor-server -- --print-openapi</code>, with <code>jq -e</code> over the emitted document checking the <code>/api/events</code> path.</li>
+<li><code>cargo run -p conveyor-server -- migrate</code></li>
+<li><code>psql -v ON_ERROR_STOP=1 -f scripts/db-roles.sql</code> against the direct owner URL named in <code>DATABASE_MIGRATE_URL</code>.</li>
+<li><code>docker compose up -d --build</code> then <code>curl -sf localhost:8930/health/ready</code>.</li>
+<li>The S02 acceptance manifest's 16 gate checks, discharged by the programme record at <code>acceptance/programme/S02.toml</code>.</li>
+</ul>
+<h2>Results</h2>
+<p>Met. S02 is <code>status: closed</code> and <code>measured_status: built</code> in the programme seed. The plan's six gate rows are the skeleton's measured target, and the remaining delivery unit, issue #2, landed the P2 two-worker long-handler proof as <code>apps/server/tests/jobs_lease_two_workers.rs</code>; P1 (renewal and fencing) and P3 (kill and restart) were already on the merged train. The S02 rework ledger <code>docs/evidence/rework/S02.json</code> records 17 checks and 0 failures at <code>2026-11-26</code>, including the project close, the approved baseline, the charter gate, the published closure output, the board-approved contract, the compliant Phase-G review, zero active waivers, the PI cadence, plan and objectives, the WSJF inputs, the demo credit and the tranche-1 lesson. Issue #2 is closed.</p>
+<h2>Status</h2>
+<p>met — the plan gate is green and the project closed on the P2 proof at the named SHA.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan §7 gate table; #2; <code>acceptance/programme/S02.toml</code>; <code>docs/evidence/rework/S02.json</code>; the S02 project row.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Skeleton — workspace, tenancy, auth, jobs, SSE · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

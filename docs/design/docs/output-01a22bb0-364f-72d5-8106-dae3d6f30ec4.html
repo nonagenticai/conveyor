@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — T8 Organisational memory (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="5e9ad0106267e1d20d2ac54374e2b5429d16548fbec3ee28b3dd206afaa9721f" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>5e9ad0106267e1d20d2ac54374e2b5429d16548fbec3ee28b3dd206afaa9721f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — T8 Organisational memory (retrospective, 2026-11-28)</h1>
+<h2>Personas</h2>
+<p>The lesson author, who proposes from a run and must not promote alone; the reviewer, whose review promotes or rejects a source draft; the programme manager, who reads promoted lessons as doctrine; and the SRO, accountable for the memory the programme acts on.</p>
+<h2>Stories</h2>
+<ul>
+<li>As the lesson author, I want to propose a lesson with its evidence, so that what a run taught is not lost with the session.</li>
+<li>As the reviewer, I want a one-reference lesson refused, so that doctrine is never built on a single observation.</li>
+<li>As the programme manager, I want a bad run's lesson recorded as proposed and not promoted, so that a failure cannot quietly become policy.</li>
+<li>As the SRO, I want every promotion to carry its references and its reviewer, so that a later reader can challenge the conclusion.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given a lesson with one evidence reference, when it is proposed, then the action and the store both refuse it.</li>
+<li>Given two independent references, when a person reviews the source draft, then the lesson is promoted; when the person rejects it, then it is rejected and stays out of doctrine.</li>
+<li>Given a failed run, when a lesson is recorded, then it is proposed and not promoted.</li>
+<li>Given the delivery, when the merge head is checked, then the gate that delivered it is green.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>cargo test -p conveyor-actions --test lessons</code> — the three action scenarios.</li>
+<li><code>cargo test -p conveyor-store --test lesson</code> — the database's independence refusal.</li>
+<li><code>python3 scripts/verify-project.py --project T8</code> — the receipt.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#79 — T8 — Organisational memory</li>
+<li>#963 — programme: tranche 11 — S14, T6, T8 packs, readiness and the two closures</li>
+<li>#1334 — record: S19 — the 2 open rework packages as one project work package</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22bb0-364f-72d5-8106-dae3d6f30ec4.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of T8 — Organisational memory; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Organisational memory · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

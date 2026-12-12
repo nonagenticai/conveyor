@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — Skeleton (S02) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="923b9f31222041af203c81b94988e80a339cadeeb6107e1468a2bb6baadcc7a0" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>923b9f31222041af203c81b94988e80a339cadeeb6107e1468a2bb6baadcc7a0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — Skeleton (S02)</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Verify</th></tr></thead><tbody>
+<tr><td>Two tenants isolated, including RLS</td><td><code>cargo test -p conveyor-server --test rls -- --nocapture</code> with the runtime, superuser and owner controls</td></tr>
+<tr><td>Login works</td><td><code>Bearer dev:alice</code> gives 200 on <code>/api/me</code>; dev auth with <code>APP_ENV=production</code> exits non-zero</td></tr>
+<tr><td>The job survives a kill</td><td><code>cargo test -p conveyor-server --test jobs_kill</code></td></tr>
+<tr><td>A handler beyond the lease runs exactly once under two workers</td><td><code>cargo test -p conveyor-server --test jobs_lease_two_workers</code></td></tr>
+<tr><td>SSE replay in <code>seq</code> order with no foreign events</td><td><code>cargo test -p conveyor-server --test events</code></td></tr>
+<tr><td>One job per schedule; prune stays per tenant</td><td><code>cargo test -p conveyor-store --test schedule</code>; <code>cargo test -p conveyor-server --test prune</code></td></tr>
+<tr><td>Audit is append-only and idempotency keys hold</td><td><code>cargo test -p conveyor-store --test audit_idempotency</code></td></tr>
+<tr><td>The licence fails closed</td><td><code>cargo test -p conveyor-auth --test licence</code></td></tr>
+<tr><td>The workspace gate</td><td><code>cargo fmt --check</code>; <code>cargo clippy --workspace --all-targets -- -D warnings</code>; <code>cargo test --workspace</code>; the <code>--print-openapi</code> document carried <code>/api/events</code>; <code>cargo run -p conveyor-server -- migrate</code>; <code>docker compose up -d --build</code> with <code>/health/ready</code> green</td></tr>
+<tr><td>The project gate</td><td>the 16 checks in <code>acceptance/programme/S02.toml</code>, discharged by the record</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<p>S02 is <code>status: closed</code> and <code>measured_status: built</code>. The programme ledger <code>docs/evidence/rework/S02.json</code> records 17 checks and 0 failures at <code>2026-11-26</code>, covering the close on the P2 proof, the approved baseline, the charter gate, the published closure output, the board-approved contract, the compliant Phase-G review, zero active waivers, the PI cadence, plan and objectives, the WSJF inputs, the demo credit and the tranche-1 lesson. Issue #2 is closed, and the P2 proof, <code>apps/server/tests/jobs_lease_two_workers.rs</code>, is on main.</p>
+<h2>Repo gate</h2>
+<p>The slice gate: <code>cargo fmt --check</code>; <code>cargo clippy --workspace --all-targets -- -D warnings</code>; <code>cargo test --workspace</code>; the <code>--print-openapi</code> document carrying <code>/api/events</code>; <code>cargo run -p conveyor-server -- migrate</code>; <code>docker compose up -d --build</code> with <code>/health/ready</code> green. The compile and lint verdict at review is the repository's GitHub-hosted preflight and the pull request's CI; a local compiling <code>cargo</code> command is not the gate.</p>
+<h2>Merge and closure</h2>
+<p>Issue #2 closed by its one pull request, and S02 closed through the one gate on the P2 proof at the named SHA. The lane branches are deleted after merge. The closure output is published, and the Phase-G review cites the standing delegation. The tranche-1 review remains the sponsoring group's separate act.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan §7 gate table; #2; <code>acceptance/programme/S02.toml</code>; <code>docs/evidence/rework/S02.json</code>; the S02 project row.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Skeleton — workspace, tenancy, auth, jobs, SSE · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

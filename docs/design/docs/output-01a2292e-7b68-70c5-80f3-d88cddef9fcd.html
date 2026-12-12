@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — S06d Interaction Connector Standard (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="ad50e8fd3d4fcbfff312cd1eb1aa3395a5a173d353ba38239476f392ebf0ab6f" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>ad50e8fd3d4fcbfff312cd1eb1aa3395a5a173d353ba38239476f392ebf0ab6f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance Criteria — S06d Interaction Connector Standard</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>AC-1 Binding validation: a config missing a required field, or naming a secret the tenant does not hold, is refused by channels.bind and no binding row is written.</li>
+<li>AC-2 Inbound interaction: POST /api/channels/{binding_id}/inbound resolves the binding, the adapter authenticates and parses, and invoke runs with Authority::Channel; the adapter never authorizes.</li>
+<li>AC-3 Shared grammar: approve, reject, answer, run, rerun, start, finish, cancel, close, create, do and help are served by one implementation for every text connector.</li>
+<li>AC-4 Multicast: a pending approval is offered once to every eligible machine binding and human web inbox, and the dispatch primary key makes a repeat fan-out a no-op.</li>
+<li>AC-5 First response: the first terminal decision expires every live sibling delivery with last_error 'superseded: resolved via &lt;channel&gt;' and sends one closure notice per dispatch; a delivered sibling stays delivered.</li>
+<li>AC-6 Machine floor: channels.policy_set cannot grant, and invoke cannot run, an action in ActionSpec::machine_forbidden; an eval gate with eval_id IS NOT NULL refuses a non-human or non-evals:approve decision and is never offered to a machine channel.</li>
+<li>AC-7 Config as data: no per-connector environment variable exists, and channels.get reports secret presence only, never a value.</li>
+</ul>
+<h2>Verify commands</h2>
+<p>The recorded gate is the plan's §5 sequence at <code>99ed39f</code> plus the five-failure fix, whose affected binaries were re-run individually through the then-current rbuild test gate: <code>rbuild -- test -p conveyor-api --test channel_inbound</code>, <code>rbuild -- test -p conveyor-api --test channel_policy</code>, <code>rbuild -- test -p conveyor-server --test interaction_dispatch</code>, <code>rbuild -- test -p conveyor-api --test kata_role</code>, <code>rbuild -- test -p conveyor-api --test externals_declared</code> and <code>rbuild -- test -p conveyor-server --test prune</code>. The compile and lint verdict now comes from the repository's GitHub-hosted preflight workflow (<code>gh workflow run preflight.yml --ref &lt;branch&gt;</code>), never from a local compiling command.</p>
+<h2>Results</h2>
+<p>At the recorded gate clippy and fmt were clean, the served OpenAPI lock passed, and every affected binary was green after the five-failure fix. The first full workspace run had found exactly those five failures and the rest of the suite passed. The full suite was not repeated end-to-end after the fixes, so AC-1 to AC-7 are evidenced by their named binaries, and a whole-workspace verdict is not claimed.</p>
+<h2>Status</h2>
+<p>AC-1 to AC-7 are met at the recorded gate and carried by the suites named above; the plan's §5 result is the acceptance evidence. The one open status is the un-repeated full workspace run, recorded as S06d-I3 and closed only by a clean whole-workspace run on the pull request that lands this pack. No criterion is waived.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>no unit is recorded for this project in the registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a2292e-7b68-70c5-80f3-d88cddef9fcd.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Interaction connector standard — web, Telegram, MCP first · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

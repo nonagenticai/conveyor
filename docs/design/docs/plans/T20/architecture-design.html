@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Architecture design (PSA and HLD) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--architecture-design-psa-and-hld">T20 — Architecture design (PSA and HLD)</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>T20 turns the organisation from a <strong>placement</strong> (industry → department → job) into a <strong>command structure</strong>: a seat with a parent, an authority set and a holder; two chains over one graph; four org charts that are four projections of one read; a RACI assignment surface over capability, department, programme, project and work package; structured collaboration, recorded messaging and three computed queues; and an escalation that is resolved from the chain instead of quoted in a charter. It wires one resolver into the action gate and resolves a benefit to its accountable seat.</p>
+<p>It does <strong>not</strong> add a fifth unit, a second role store, a chart or queue table, a chat, a second decision store or a second frontend. <code>organisation_layer</code> stays configuration inheritance; <code>membership.role</code>, <code>tenant_role_scope</code> and <code>job_authority</code> stay the principals and defaults; tenancy stays the isolation boundary; a note never decides. The T19 approval row remains the only decision, and the walk client remains a consumer of the same reads and actions.</p>
+<p>This is a tailored ADM set for a software delivery slice; it is a document set now and imports as typed <code>architecture_artifact</code> rows when the T9 repository is used. Every artefact carries the standard's common metadata: title, status, version, owner, reviewer, review date, purpose, stakeholders, scope, related project and its published document; links use <code>derivation | realization | reuse | dependency</code>.</p>
+<p>Migrations <code>0119_organisation_position.sql</code> (positions), <code>0121_organisation_raci.sql</code> (RACI) and <code>0122_collaboration.sql</code> (collaboration) carry their ledger rows (<code>crates/store/src/migrate.rs</code>: 119, 121, 122) and are forward-only; application on the live Postgres is <strong>to record</strong> (<code>docs/plans/T20/evidence.md</code>). The plan's §8 delivery snapshot (2026-11-30) is superseded by the measured merge state in <code>evidence.md</code>: all seven units are merged.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Artefact</th>
+<th>Type</th>
+<th>Phase / plateau</th>
+<th>Version</th>
+<th>Owner</th>
+<th>Reviewer</th>
+<th>Review date</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td>Principles applied</td>
+<td>catalog</td>
+<td>A / PSA</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>Requirements catalog</td>
+<td>catalog</td>
+<td>A / PSA</td>
+<td>1</td>
+<td>business-analyst</td>
+<td>programme-architect</td>
+<td>2026-12-07</td>
+<td>draft</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Stakeholder map</td>
+<td>matrix</td>
+<td>A / PSA</td>
+<td>1</td>
+<td>business-analyst</td>
+<td>SRO</td>
+<td>2026-12-07</td>
+<td>draft</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Solution concept</td>
+<td>diagram</td>
+<td>A / PSA</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft</td>
+</tr>
+<tr>
+<td>B1</td>
+<td>Action family and read-model matrix</td>
+<td>matrix</td>
+<td>B / HLD</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft</td>
+</tr>
+<tr>
+<td>C1</td>
+<td>Data entity catalog</td>
+<td>catalog</td>
+<td>C / HLD</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>Authority resolver matrix</td>
+<td>matrix</td>
+<td>C / HLD</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>Conceptual data diagram</td>
+<td>diagram</td>
+<td>C / HLD</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>Invariant enforcement matrix</td>
+<td>matrix</td>
+<td>C / HLD</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft</td>
+</tr>
+<tr>
+<td>D1</td>
+<td>Technology view</td>
+<td>catalog</td>
+<td>D / HLD</td>
+<td>1</td>
+<td>platform lead</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft</td>
+</tr>
+<tr>
+<td>F1</td>
+<td>Migration and unit traceability</td>
+<td>diagram</td>
+<td>F / HLD</td>
+<td>1</td>
+<td>programme-manager</td>
+<td>SRO</td>
+<td>2026-12-07</td>
+<td>draft</td>
+</tr>
+</tbody>
+</table>
+<p>The published document is this file for every row; the typed repository rows derive from it and were created and approved in the record on 2026-12-07 (the <code>approve-*.md</code>, <code>artifact-*.md</code> and <code>document-*.md</code> receipts under <code>docs/evidence/t20/gov/</code>): <code>01a25031-4050-7675-8617-fde9cf974863</code> Drivers, goals and objectives; <code>01a25031-a276-7687-b3a0-c0ca52f1de96</code> Requirements catalog; <code>01a25031-ca55-7cf3-b474-c57522374436</code> Solution concept; <code>01a25031-00d1-7a2b-8ad4-4703fd7156c5</code> Stakeholder map; <code>01a25034-d3c5-7b7d-bd0e-b6331fd116b7</code> Business capability map; <code>01a25034-e2d0-7740-9f2e-85a75831a7a5</code> Data entity catalog; <code>01a25034-f203-76fa-bdaf-31380cda2858</code> Technology standards. The record's later rework superseded the Solution concept and the Business capability map with their approved replacements <code>01a25c4c-6bc8-726a-97b5-b61a04d6fee3</code> Command structure solution concept and <code>01a25c4f-b1ca-7c89-9b89-19137b4afb59</code> Command structure capability map; those two and five of the originals above are the live approved set, while the two superseded rows are history. All seven originals were status <code>approved</code> at their creation; the Solution concept and Business capability map link the composed document <code>01a25037-b0b2-73e5-a452-c0f871c6a97f</code> (T20 — Architecture artifact (the typed TOGAF set)), and the rest publish through this file. The Architecture Board's sitting on 2026-12-07 remains the governance review, and this document claims no Board approval. The local pack is <code>docs/architecture/t20/</code> — the manifest, the A/PSA and B/HLD models and the two bindings; the model-artefacts apply names the register keys from the record. On 2026-12-09 that apply (conveyor#1987) superseded the two diagram rows and re-created them model-backed: the current approved heads are <code>01a25c4c-6bc8-726a-97b5-b61a04d6fee3</code> (T20 — Command structure solution concept) and <code>01a25c4f-b1ca-7c89-9b89-19137b4afb59</code> (T20 — Command structure capability map), each carrying its drawn-object entries (25 and 8) in place of the former 13 and 7 prose entries. The superseded rows and the intermediate versions remain in the record as history, not as current claims. Plan §12's precondition — the live project row does not exist — is superseded by the live row <code>01a249bc-6380-7de8-bf09-8367397aa880</code>.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<h3 id="project-start-architecture-phase-a">Project Start Architecture (Phase A)</h3>
+<h3 id="a1--principles-applied-catalog">A1 — Principles applied (catalog)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Principle</th>
+<th>Rationale</th>
+<th>Implication</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td><strong>One graph, many projections</strong></td>
+<td>four chart structures drift; one graph cannot disagree with itself</td>
+<td>a seat is a row; the chart, chain, queues and escalation are reads over the same rows; no chart, queue or metric table</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><strong>Refine the role store; never replace it</strong></td>
+<td>a second role store makes the effective permission ambiguous</td>
+<td><code>membership.role</code>, <code>tenant_role_scope</code> and <code>job_authority</code> stay the principals and defaults; <code>position_authority</code> withholds within them, never adds (<code>409 authority_escalation_denied</code>)</td>
+</tr>
+<tr>
+<td>P3</td>
+<td><strong>The chain resolves authority</strong></td>
+<td>authority must be computable from the record, not quoted</td>
+<td>the gate resolves position grant (or live delegation) → meta-role default → compiled scope → refuse; escalation is the lowest ancestor holding the class or <code>409 no_authority_in_chain</code></td>
+</tr>
+<tr>
+<td>P4</td>
+<td><strong>Separation of duties is between seats</strong></td>
+<td>conflicting responsibility must be structurally visible, not a convention</td>
+<td>exactly one <code>A</code> per subject; at least one <code>R</code>; one seat never both (<code>422 dual_control_same_holder</code>), with the tenant-scoped sole-holder exception</td>
+</tr>
+<tr>
+<td>P5</td>
+<td><strong>Computed, not quoted or stored</strong></td>
+<td>derived state cannot drift from the work it describes</td>
+<td>escalation, the accountable seat, the queues and the charts are reads; a delegation expires on its own <code>ends_at</code>; a note never decides</td>
+</tr>
+</tbody>
+</table>
+<h3 id="a2--requirements-catalog-typed">A2 — Requirements catalog (typed)</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Type</th>
+<th>Requirement</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>condition</td>
+<td>A position is a seat, not a person: one command parent, <code>chain ∈ line|change</code>, six scope kinds today; D78 adds <code>portfolio</code> as a seventh (design only — no migration; built by D78/U2-U16)</td>
+<td>§4.7, D70, D78</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>constraint</td>
+<td>A parent is in the same chain at the same or a broader scope (<code>422 position_scope_violation</code>); a loop is <code>422 position_cycle</code></td>
+<td>§4.7, D70</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>condition</td>
+<td>The line chain is tenant → department → job; the change chain is portfolio → programme → project → work package, the tenant seat rooting it until portfolio seats exist (D78 — design only, no migration; built by D78/U2-U16)</td>
+<td>§4.7, D78</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>condition</td>
+<td>Whole-organisation, programme, project and work-package charts are one read; line seats holding a RACI letter over the scope are overlaid</td>
+<td>§4.7, D71</td>
+</tr>
+<tr>
+<td>R5</td>
+<td>constraint</td>
+<td>Exactly one <code>A</code> per subject (<code>409 accountable_exists</code>); at least one <code>R</code> (<code>422 responsible_required</code>)</td>
+<td>§4.7, D72</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>constraint</td>
+<td>One seat is never both <code>A</code> and <code>R</code> (<code>422 dual_control_same_holder</code>); two seats held by one person only when the tenant has exactly one active human member</td>
+<td>§4.7, D72</td>
+</tr>
+<tr>
+<td>R7</td>
+<td>constraint</td>
+<td>A position grant withholds, never adds, to the meta-role default (<code>409 authority_escalation_denied</code>)</td>
+<td>§4.7, D73</td>
+</tr>
+<tr>
+<td>R8</td>
+<td>condition</td>
+<td>A vacant seat keeps its authority and loses its vote (<code>409 position_vacant</code>); it may not decide or be addressed</td>
+<td>§4.7</td>
+</tr>
+<tr>
+<td>R9</td>
+<td>constraint</td>
+<td>Escalation resolves to the lowest ancestor holding the class, or <code>409 no_authority_in_chain</code> naming the class and the root</td>
+<td>§4.7, D76</td>
+</tr>
+<tr>
+<td>R10</td>
+<td>constraint</td>
+<td>A delegation is time-boxed (<code>ends_at</code> mandatory); a lapsed row is ignored by the resolver, never swept</td>
+<td>§4.7, D74</td>
+</tr>
+<tr>
+<td>R11</td>
+<td>constraint</td>
+<td>A note never moves a card; a thread resolves into a card or an approval, never a decision store</td>
+<td>§4.7, D75</td>
+</tr>
+<tr>
+<td>R12</td>
+<td>condition</td>
+<td>A handoff is still a card; consultation, review and co-assignment are structured requests; a consultation writes a <code>C</code> row</td>
+<td>§4.7, §6.6 rule 1</td>
+</tr>
+<tr>
+<td>R13</td>
+<td>condition</td>
+<td>The three queues are computed over <code>card</code>, <code>run</code> and <code>lease</code>; no stored surface</td>
+<td>§4.7</td>
+</tr>
+<tr>
+<td>R14</td>
+<td>condition</td>
+<td>A benefit resolves to the <code>A</code> over its governing subject, else the change chain's lowest <code>approve</code> seat; vacant <code>409 position_vacant</code>, none <code>409 no_authority_in_chain</code></td>
+<td>§4.7, plan §8 U7</td>
+</tr>
+<tr>
+<td>R15</td>
+<td>delta</td>
+<td><code>development_project.implementer_id</code> becomes the project-scoped <code>R ≠ A</code> instance and carries the sole-holder exception</td>
+<td>§5.4, §9.3, D72</td>
+</tr>
+<tr>
+<td>R16</td>
+<td>assumption</td>
+<td><code>meeting_attendance.delegated_from</code> is the delegation vocabulary; T20 reuses it</td>
+<td>plan §2</td>
+</tr>
+<tr>
+<td>R17</td>
+<td>constraint</td>
+<td>T20 touches neither <code>organisation_layer</code>, tenancy, the compiled role matrix, nor the four units</td>
+<td>plan §3, §11</td>
+</tr>
+</tbody>
+</table>
+<h3 id="a3--stakeholder-map-matrix">A3 — Stakeholder map (matrix)</h3>
+<table>
+<thead>
+<tr>
+<th>Stakeholder</th>
+<th>Concern</th>
+<th>Influence</th>
+<th>Interest</th>
+<th>Engagement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Owner / sponsoring group</td>
+<td>the command structure is auditable; a benefit names an accountable seat</td>
+<td>high</td>
+<td>high</td>
+<td>approves the tranche; owner of D70–D76</td>
+</tr>
+<tr>
+<td>Programme manager</td>
+<td>every programme and project renders its chart from the one graph</td>
+<td>high</td>
+<td>high</td>
+<td>reads <code>positions.chart</code>; assigns RACI letters</td>
+</tr>
+<tr>
+<td>Department / line seat holder</td>
+<td>standing authority survives every project</td>
+<td>high</td>
+<td>high</td>
+<td>holds line seats; grants and withholds</td>
+</tr>
+<tr>
+<td>Delivery seat / job binding</td>
+<td>queue truth; escalation is bounded and computed</td>
+<td>high</td>
+<td>high</td>
+<td>reads the three queues; escalates up the chain</td>
+</tr>
+<tr>
+<td>Verification / security seat</td>
+<td><code>R ≠ A</code>; the implementer cannot accept their own work</td>
+<td>high</td>
+<td>medium</td>
+<td>holds <code>A</code> or <code>R</code> as the subject requires</td>
+</tr>
+<tr>
+<td>Benefit owner / BCM</td>
+<td>the benefit resolves to an accountable seat, not a name</td>
+<td>medium</td>
+<td>high</td>
+<td>reads <code>benefits.accountable_seat</code></td>
+</tr>
+<tr>
+<td>Implementer</td>
+<td>excluded from the accepting <code>A</code> when the tenant has two or more humans</td>
+<td>high</td>
+<td>medium</td>
+<td>subject of the refusal; sole-holder exception</td>
+</tr>
+<tr>
+<td>Console and walk user</td>
+<td>honest empty, denied and refusal states</td>
+<td>medium</td>
+<td>medium</td>
+<td><code>apps/web</code> and walk destinations</td>
+</tr>
+<tr>
+<td>Architecture Board</td>
+<td>the set is reviewed; approval is not claimed here</td>
+<td>high</td>
+<td>low</td>
+<td>reviews this document</td>
+</tr>
+</tbody>
+</table>
+<h3 id="a4--solution-concept-diagram">A4 — Solution concept (diagram)</h3>
+<pre><code>position (a seat, at most one parent)                 chain ∈ line | change
+  ├─ scope: tenant | department | programme | project | work_package | capability
+  ├─* position_authority(action, decision_class, allowed, max_effect)
+  │     └─* position_delegation(to_user, class, starts_at, ends_at)  — lapses, never swept
+  ├─* raci_assignment(subject_kind, subject_id, letter, position_id) — one A per subject
+  ├─* collaboration_request(from_seat, to_seat, kind, subject, card_id)
+  └─* message_thread(subject card|approval) → message(from_seat, to_seat, intent, thread_id)
+
+chain_of_command(position_id, ancestor_id, depth)      ← the one ancestry read (recursive)
+card.assignee_id = holder_user_id ∨ card.job_binding_id = binding_id
+    → position_queue | working_set | team_queue        (computed; no table)
+position grant / live delegation → meta-role default → compiled scope → refuse   (precheck)
+lowest ancestor holding the class → escalation | 409 no_authority_in_chain
+RACI A over project (else programme) → benefit accountable seat | else chain `approve`
+approval → the only decision; a note and a RACI letter are never one</code></pre>
+<h3 id="logical-architecture-phase-c">Logical architecture (Phase C)</h3>
+<h3 id="c1--data-entity-catalog">C1 — Data entity catalog</h3>
+<p>Seven table-shaped stores carry the surface: six new tables plus the extended <code>message</code> (S06). The <code>chain_of_command</code> view is the one ancestry read; <code>position_queue</code>, <code>working_set</code> and <code>team_queue</code> are pure joins and are never stored.</p>
+<table>
+<thead>
+<tr>
+<th>Entity</th>
+<th>Key content</th>
+<th>Relationships and constraints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>position</code></td>
+<td>tenant, <code>chain</code>, <code>scope_kind</code>, five typed scope FKs today (a sixth, <code>portfolio_id</code>, is design only under D78 — no migration), <code>job_id?</code>, <code>parent_position_id?</code>, <code>holder_user_id?</code>, <code>binding_id?</code>, <code>title</code>, <code>status ∈ open|active|closed</code>, <code>meta</code>, <code>version</code></td>
+<td>CHECK exactly one scope FK matches the kind (tenant seat: none); self-parent CHECK; unique <code>(tenant, chain, scope_kind, five FKs, job_id, parent)</code> <code>NULLS NOT DISTINCT</code>; RLS <code>FORCE</code></td>
+</tr>
+<tr>
+<td><code>position_authority</code></td>
+<td><code>position_id</code>, <code>action</code>, <code>decision_class</code>, <code>allowed</code>, <code>max_effect</code>, <code>updated_by</code>, <code>updated_at</code></td>
+<td>PK <code>(position_id, action, decision_class)</code>; action-shape CHECK; <code>allowed=false</code> is a withholding row</td>
+</tr>
+<tr>
+<td><code>position_delegation</code></td>
+<td>position, from/to user, <code>authority_class</code>, <code>starts_at</code>, <code>ends_at</code>, <code>revoked_at</code></td>
+<td>CHECK <code>ends_at &gt; starts_at</code>; live index <code>WHERE revoked_at IS NULL</code></td>
+</tr>
+<tr>
+<td><code>raci_assignment</code></td>
+<td>tenant, <code>subject_kind ∈ capability|department|programme|project|work_package</code>, <code>subject_id</code>, <code>letter ∈ R|A|C|I</code>, <code>position_id</code>, <code>meta</code>, <code>version</code></td>
+<td>partial unique <code>uq_raci_accountable</code> <code>WHERE letter = 'A'</code>; unique <code>uq_raci_cell (tenant, subject, position, letter)</code>; RLS <code>FORCE</code></td>
+</tr>
+<tr>
+<td><code>collaboration_request</code></td>
+<td><code>kind ∈ consultation|review|handoff|co_assignment</code>, from/to seat, subject kind/id, <code>verdict</code>, <code>card_id</code></td>
+<td>handoff names its card (CHECK); one verdict per request; both seats NOT NULL</td>
+</tr>
+<tr>
+<td><code>message_thread</code></td>
+<td>subject <code>card|approval</code> + id, <code>position_id</code>, <code>status ∈ open|resolved|closed</code>, <code>resolution_kind ∈ card|approval</code>, <code>resolution_id</code>, <code>resolved_by_position_id</code>, <code>resolved_at</code></td>
+<td>the CHECK on subject kind is the schema's whole part of "a decision store cannot occupy a thread"</td>
+</tr>
+<tr>
+<td><code>message</code> (S06, extended)</td>
+<td>nullable <code>from_position_id</code>, <code>to_position_id</code>, <code>thread_id</code>, <code>intent ∈ inform|ask|answer|notify</code></td>
+<td><code>thread_id</code> is the sole message→thread membership; free refs stay in <code>meta</code>; delivery rows are unchanged</td>
+</tr>
+</tbody>
+</table>
+<p><code>raci_assignment.subject_id</code> and <code>collaboration_request.subject_id</code> cannot be foreign keys: the subject table depends on <code>subject_kind</code> (a polymorphic pair). An FK bypasses RLS, so the store resolves the subject in the caller's tenant and checks that a work package names a <code>wbs_node</code> row of kind <code>work_package</code>.</p>
+<h3 id="c2--the-scope-rule-the-parent-rule-and-the-five-nullable-fks">C2 — The scope rule, the parent rule and the five nullable FKs</h3>
+<p><strong>Scope rule.</strong> A position copies <code>organisation_layer</code>'s proven shape (migration <code>0074</code>): five nullable foreign keys — <code>department_id</code>, <code>programme_id</code>, <code>project_id</code>, <code>work_package_id</code>, <code>capability_id</code> — and a CHECK that exactly one is non-null and matches <code>scope_kind</code>. A tenant seat has all five null. A work-package seat cannot silently name a programme, and a tenant seat has no scope row at all. The work-package FK can only guarantee a <code>wbs_node</code>; the store checks the kind.</p>
+<p><strong>Parent rule.</strong> A seat has at most one command edge (<code>parent_position_id</code>) or none at a chain root. The schema refuses only a self-parent; the store enforces the two cross-row rules: the parent is in the same chain at the same or a broader scope (<code>422 position_scope_violation</code>) and the edge does not close a loop (<code>422 position_cycle</code>). Both are joins over rows, so neither is a CHECK.</p>
+<p><strong>Chain roots.</strong> The tenant-scoped seat roots both chains today. The programme seat is the change chain's first child, and the line chain then descends through departments to job seats.</p>
+<p><strong>Portfolio scope (D78 design change; owner, 2026-12-07).</strong> D78 (2026-12-02) makes the portfolio a first-class row holding programmes and solo projects (<code>portfolio_id</code> on <code>programme</code> and <code>project</code>; a solo project has <code>portfolio_id</code> and no <code>programme_id</code>), so the tenant row is no longer the portfolio. <code>portfolio</code> joins the <code>scope_kind</code> vocabulary for seats and bindings that must resolve at portfolio level, with a sixth nullable <code>portfolio_id</code> FK and the same exactly-one-kind CHECK when it is built; the change chain beneath the tenant seat then becomes portfolio → programme → project → work package. The portfolio-root resolution is: a benefit or decision with no programme/project subject resolves through the portfolio's members, with the change chain's <code>approve</code> class standing as the default until a portfolio-scoped seat exists. This is <strong>design only — no migration; the portfolio mechanics are built by their own units (D78/U2-U16)</strong>. Until those units land, the built state is the one above: the tenant seat roots both chains and the programme seat is the change chain's first child.</p>
+<p><strong>Uniqueness.</strong> <code>uq_position</code> uses <code>NULLS NOT DISTINCT</code> so two identical root seats collide instead of every all-null parent being treated as different.</p>
+<p><strong>Tenant safety.</strong> Every new table is <code>ENABLE</code>/<code>FORCE ROW LEVEL SECURITY</code> with <code>tenant_isolation</code> on <code>app_current_tenant()</code>. The view is <code>security_invoker = true</code> and carries the tenant predicate inside the recursion, so a join cannot cross tenants. A foreign scope id is refused in the store as well as by the FK, because an FK bypasses RLS.</p>
+<h3 id="c3--the-authority-resolver-at-precheck">C3 — The authority resolver at precheck</h3>
+<p>The gate gains one resolution step before the existing scope check, at <code>precheck</code> (<code>crates/actions/src/invoke.rs</code>):</p>
+<ol type="1">
+<li>resolve the caller's <strong>active seat</strong> at the action's target scope; no seat → the gate falls through to the existing checks, so a principal with no position is not regressed;</li>
+<li><code>position_decision_grant_tx</code>: a position grant or a live delegation. A vacant seat used as the deciding seat is <code>409 position_vacant</code>; a withholding row is <code>403 authority_withheld</code>; a grant whose <code>max_effect</code> ranks below the action's declared effect is <code>403 authority_withheld</code>; no row → continue;</li>
+<li>the seat's job <strong>meta-role default</strong> (<code>job_authority</code>);</li>
+<li>the compiled <code>Scope::granted_to</code>;</li>
+<li>refuse.</li>
+</ol>
+<p>The invoke gate asks for the action's declared effect (<code>read | write | spend | destructive</code>); <code>positions.escalate_for</code> and <code>benefits.accountable_seat</code> take a caller-named domain class (for example <code>approve</code>). A grant written at a domain class governs that class's escalations; it does not fire the invoke gate. <code>authority.grant</code> checks the meta-role at write time: a grant that would add to it is <code>409 authority_escalation_denied</code>, because a position refines downward only (D73). <code>authority.resolve</code> reports <code>granted | withheld | none</code>, <code>via ∈ position | delegation</code>, and the <code>max_effect</code> ceiling when one is set.</p>
+<p><code>positions.escalate_for(position, decision_class)</code> walks <code>chain_of_command</code> for the lowest ancestor holding the class, honours a live delegation and ignores a lapsed one; when none holds it the refusal is <code>409 no_authority_in_chain</code> naming the class and the chain's root.</p>
+<p><code>development_project.implementer_id</code> is reframed as the project-scoped instance of <code>R ≠ A</code>: the action that sets it checks <code>raci_assignment</code> where a subject has one, the column stays for rows written before T20, and the sole-holder exception applies to it as it does to the general rule.</p>
+<h3 id="c4--the-raci-surface-and-its-refusals">C4 — The RACI surface and its refusals</h3>
+<p><code>raci.assign | revoke | list | matrix</code> operate on the five subject kinds. A row names a <strong>position</strong>, never a user, so a letter cannot escape the chain; the position names its holder.</p>
+<ul>
+<li><strong>Exactly one <code>A</code> per subject.</strong> The partial unique index <code>uq_raci_accountable (tenant_id, subject_kind, subject_id) WHERE letter = 'A'</code> <strong>is</strong> D72's rule; a second seat's <code>A</code> is <code>409 accountable_exists</code>. The same seat re-assigning its own letter is the same cell (a replay), not a second accountable.</li>
+<li><strong><code>R</code> is anchored to its <code>A</code>.</strong> An <code>R</code> whose subject has no accountable is <code>422 responsible_required</code> — the plan's "R alone". A revoke is free: a subject may be unstaffed, and <code>raci.matrix</code> reports the resulting incompleteness rather than refusing the revoke.</li>
+<li><strong>One seat never wears both letters</strong>, in any tenant: assigning <code>A</code> where the same seat holds <code>R</code>, or <code>R</code> where the same seat holds <code>A</code>, is <code>422 dual_control_same_holder</code>.</li>
+<li><strong>Holder-level separation is tenant-scoped.</strong> In a tenant with two or more active human members, a holder cannot carry the <code>A</code> where the same holder carries the <code>R</code> on the subject, and the project's implementer cannot be its accepting <code>A</code>. A tenant with exactly one active human member may carry the <code>R</code> and the <code>A</code> on two different seats that member occupies — the sole-holder exception (owner, 2026-12-01; D72). <code>raci.matrix</code> returns <code>sole_holder</code>, so a subject that flips to incomplete when a second human joins is visible rather than silently accepted.</li>
+<li><strong>A <code>C</code> is a consultation, an <code>I</code> a notification.</strong> Neither is a gate; only an <code>approval</code> row decides. <code>collaboration.request</code> of kind <code>consultation</code> writes the addressee's <code>C</code> row in the same transaction; a subject outside the RACI surface refuses the request by name and the whole call rolls back.</li>
+<li><strong>Vacancy.</strong> A seat is addressable when it has a holder <strong>or</strong> a binding; vacant is <code>holder_user_id IS NULL AND binding_id IS NULL</code>. A vacant seat cannot decide (<code>409 position_vacant</code>) and cannot be addressed by a note or a consultation; a benefit resolved to a vacant seat is <code>409 position_vacant</code>.</li>
+</ul>
+<h3 id="c5--collaboration-messaging-and-the-three-queues">C5 — Collaboration, messaging and the three queues</h3>
+<p>Three layers, one rule: only an <code>approval</code> decides.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Store</th>
+<th>The rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>structured</td>
+<td><code>collaboration_request(kind, from_position_id, to_position_id, subject, verdict, card_id)</code></td>
+<td>a handoff is still a card (CHECK); one verdict per request; the addressee must hold its seat (<code>409 position_vacant</code>); a consultation writes a <code>C</code> row</td>
+</tr>
+<tr>
+<td>shared work surface</td>
+<td><strong>computed, no table</strong> — <code>position_queue</code>, <code>working_set</code>, <code>team_queue</code> over <code>card</code>, <code>run</code> and <code>lease</code></td>
+<td>the surface is derived, so it cannot disagree with the work</td>
+</tr>
+<tr>
+<td>messaging</td>
+<td><code>message_thread</code> + <code>message</code></td>
+<td>the thread's subject is a card or an approval; <code>resolution_kind</code> is <code>card | approval</code>; a note never moves a card; <code>thread_id</code> is the sole membership; <code>meta</code> carries free refs</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The queue predicate</strong> (SPEC_V2 §4.7). A card belongs to seat <code>p</code> when <code>card.assignee_id = p.holder_user_id</code> or <code>card.job_binding_id = p.binding_id</code>; its project is <code>board.project_id</code>; its lease is live while <code>lease_token</code> is set and <code>lease_expires_at &gt; now()</code>; its run is live while <code>status ∈ queued | running | waiting_approval</code>. <code>position_queue</code> is that predicate for one seat; <code>working_set</code> adds "leased or live run"; <code>team_queue</code> applies it to the <code>chain_of_command</code> descendants of a seat and unions cards whose <code>board.project_id</code> has an <code>R</code> or an <code>A</code> held by a descendant seat. Archived cards and <code>done</code>/<code>archive</code> lists are excluded by default, and <code>team_queue</code> excludes vacant seats by default. Ordering is <code>due_at NULLS LAST, board.position, list.position, card.position, card.id</code>; <code>working_set</code> leads with <code>lease_expires_at</code>, <code>team_queue</code> with <code>depth</code>. A thread spends the same run budget as the work it discusses.</p>
+<h3 id="c6--the-four-chart-projections">C6 — The four chart projections</h3>
+<p>The <strong>whole-organisation</strong> chart composes the two roots. The <strong>programme</strong>, <strong>project</strong> and <strong>work-package</strong> charts are the same graph filtered at that scope, with the line seats that hold a RACI letter over the scope overlaid on it. <code>positions.chart(scope_kind, scope_id)</code> returns the graph and the overlay in one read — the four charts are one action because they are one graph. No chart is authored, and a chart with no seat at its scope says so rather than showing an empty frame. <code>positions.chain</code> returns the <code>chain_of_command</code> path; <code>positions.escalate_for</code> returns the resolved seat per decision class. The destination is one route with a scope switcher; a route per scope would let the projections diverge (D71).</p>
+<h3 id="high-level-design-phases-bd">High-Level Design (Phases B–D)</h3>
+<h3 id="b1--action-families-and-their-contracts">B1 — Action families and their contracts</h3>
+<p>Every action is one <code>ActionSpec</code> declaration → HTTP + MCP + OpenAPI + generated client. There is no new event kind: a position, authority, RACI or collaboration change is an ordinary governed write (<code>event</code>/<code>audit_event</code>), and a note is not an event.</p>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Actions</th>
+<th>Effect / scope</th>
+<th>Writes or reads</th>
+<th>Contract and refusal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>positions</td>
+<td><code>positions.create|update|close|get|list|chart|chain|escalate_for|delegate|revoke_delegation</code></td>
+<td>write / <code>organisation:write</code> for create, update, close, delegate, revoke; read / <code>organisation:read</code> for get, list, chart, chain, escalate_for</td>
+<td><code>position</code>, <code>position_delegation</code>; reads the graph and chain</td>
+<td>create/update validate chain, parent and scope (<code>422 position_scope_violation</code>, <code>422 position_cycle</code>); update carries <code>If-Match</code>; <code>escalate_for</code> is the lowest holder or <code>409 no_authority_in_chain</code>; delegation carries a mandatory window</td>
+</tr>
+<tr>
+<td>authority</td>
+<td><code>authority.grant|revoke|list|resolve</code></td>
+<td>write / <code>organisation:write</code>; read / <code>organisation:read</code></td>
+<td><code>position_authority</code></td>
+<td>a grant above the meta-role is <code>409 authority_escalation_denied</code>; <code>resolve</code> returns <code>granted | withheld | none</code>, <code>via</code>, <code>max_effect</code></td>
+</tr>
+<tr>
+<td>raci</td>
+<td><code>raci.assign|revoke|list|matrix</code></td>
+<td>write / <code>organisation:write</code>; read / <code>organisation:read</code></td>
+<td><code>raci_assignment</code></td>
+<td><code>409 accountable_exists</code>, <code>422 responsible_required</code>, <code>422 dual_control_same_holder</code>; <code>matrix</code> reports <code>sole_holder</code></td>
+</tr>
+<tr>
+<td>collaboration</td>
+<td><code>collaboration.request|answer|list</code></td>
+<td>write / <code>organisation:write</code>; read / <code>organisation:read</code></td>
+<td><code>collaboration_request</code>, and a <code>C</code> row for a consultation</td>
+<td>addressee must hold its seat (<code>409 position_vacant</code>); one verdict; a handoff names a card</td>
+</tr>
+<tr>
+<td>messages</td>
+<td><code>messages.open_thread|post|list|resolve</code></td>
+<td>write / <code>organisation:write</code>; read / <code>organisation:read</code></td>
+<td><code>message_thread</code>, <code>message</code></td>
+<td>a note to a vacant seat is <code>409 position_vacant</code>; a thread's subject is a card or an approval; <code>resolve</code> names a card or an approval, never a decision</td>
+</tr>
+<tr>
+<td>queues</td>
+<td><code>queues.position|working_set|team</code></td>
+<td>read / <code>organisation:read</code></td>
+<td>none; computed over card, run and lease</td>
+<td>the predicate and ordering of C5; no stored surface</td>
+</tr>
+<tr>
+<td>benefits</td>
+<td><code>benefits.accountable_seat</code></td>
+<td>read / <code>portfolio:read</code></td>
+<td>none; <code>raci_assignment</code> + <code>chain_of_command</code></td>
+<td><code>via ∈ raci | chain</code>; vacant <code>409 position_vacant</code>; none <code>409 no_authority_in_chain</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="b2--read-models">B2 — Read models</h3>
+<table>
+<thead>
+<tr>
+<th>Read</th>
+<th>Shape</th>
+<th>Source</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chain_of_command</code></td>
+<td><code>(position_id, ancestor_id, depth)</code></td>
+<td>recursive view over <code>parent_position_id</code></td>
+<td><code>security_invoker</code>; tenant predicate inside the recursion</td>
+</tr>
+<tr>
+<td><code>positions.chart</code></td>
+<td>graph + RACI overlay at one scope</td>
+<td><code>position</code> + <code>raci_assignment</code></td>
+<td>one read; four projections; no stored chart</td>
+</tr>
+<tr>
+<td><code>positions.chain</code></td>
+<td>path from the root to the seat</td>
+<td><code>chain_of_command</code></td>
+<td>the ancestry read only</td>
+</tr>
+<tr>
+<td><code>position_queue</code> / <code>working_set</code> / <code>team_queue</code></td>
+<td>ordered card rows</td>
+<td><code>card</code>, <code>board</code>, <code>list</code>, <code>lease</code>, <code>run</code>, chain descendants</td>
+<td>computed; orderings and exclusions per C5</td>
+</tr>
+<tr>
+<td><code>raci.matrix</code></td>
+<td>subject rows × position cells + <code>sole_holder</code></td>
+<td><code>raci_assignment</code> + <code>position</code> + the active human count</td>
+<td>completeness is derived, never stored</td>
+</tr>
+<tr>
+<td><code>authority.resolve</code></td>
+<td><code>granted | withheld | none</code>, <code>via</code>, <code>max_effect</code></td>
+<td><code>position_decision_grant_tx</code></td>
+<td>position grant or live delegation</td>
+</tr>
+<tr>
+<td><code>benefits.accountable_seat</code></td>
+<td>seat, <code>via ∈ raci | chain</code>, <code>depth</code></td>
+<td><code>raci_assignment</code>, <code>chain_of_command</code></td>
+<td>the <code>A</code> over project (else programme), else the lowest <code>approve</code> seat; a member with no programme resolves through the portfolio's members (D78 — design only, no migration)</td>
+</tr>
+<tr>
+<td><code>collaboration.list</code> / <code>messages.list</code></td>
+<td>recorded requests and threads</td>
+<td>the two tables</td>
+<td>lists page via <code>next_cursor</code> (§10.5.5)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="b3--the-organisation-destinations-and-the-design-studio">B3 — The <code>/organisation</code> destinations and the <code>/design/</code> studio</h3>
+<p><code>/organisation</code> keeps its V1 job catalogue and binding surface. T20 adds three V2 routes in <code>apps/web</code>:</p>
+<ul>
+<li><strong><code>/organisation/chart</code></strong> — one destination with a scope switcher (whole organisation, programme, project, work package), because the four charts are one read. The chart is a DOM tree: a node is a button, its ancestors and their authority sit in a list beside it, and a node is a URL. No capability exists only in the drawing.</li>
+<li><strong><code>/organisation/raci</code></strong> — the assignment matrix: a row is a subject of §4.7, a cell is a position, and a second <code>A</code> on a subject is refused in the form with the server's own <code>409 accountable_exists</code>. <code>sole_holder</code> is shown, so the exception is visible.</li>
+<li><strong><code>/organisation/positions/:id</code></strong> — one seat: its chain, its delegated authorities with their expiry, and the resolved escalation per decision class, so the escalation path is linkable.</li>
+</ul>
+<p>Each destination is a contract, not a page (§10.5.2): route, screen module, read path, write path, permission scope per control, empty/partial/error/denied states, and a Playwright spec asserting empty, error, happy and one refusal. The V2 coverage record reads the §10.5 route table, <code>apps/web/src/app.rs</code> and the spec; a destination counts only when both the route and its spec exist. No production screen renders a fixture.</p>
+<p><strong>The <code>/design/</code> studio.</strong> <code>/design/</code> is the public programme site and the reviewed design reference, served from the same image; <code>studio.html</code> is evidence of intent, never the implementation of a destination. T20 adds no page there as an implementation, adds no fixture, and does not make the pack a second frontend. A studio page may illustrate the chart or the matrix; the app route and its spec remain the acceptance. The V2 coverage row for these destinations is <strong>to record</strong> when the specs land.</p>
+<p>The walk's Organisation destination (<code>GEMBA-WALK-SPEC.md</code>) carries the same three routes; a seat is a <strong>view preset</strong>, never a privilege. The walk adds no table, action, event or port, renders the same honest states and no fixture, and is measured by <code>scripts/build-walk-coverage.py</code>; <code>apps/web</code> remains normative until the owner accepts the parity gate (D65, D67).</p>
+<h3 id="d1--technology-view">D1 — Technology view</h3>
+<p>PostgreSQL 19 with <code>ENABLE</code>/<code>FORCE ROW LEVEL SECURITY</code> and <code>tenant_isolation</code> on every new table; the <code>security_invoker</code> recursive view; the existing Rust action registry and its one <code>ActionSpec</code> → HTTP + MCP + OpenAPI + generated client; the existing Leptos CSR/WASM console on the same binary and port; the walk client over the same read routes and action registry. No Redis, no new port, no hosted model, no graph or chat service, no second frontend, no stored chart, queue or metric.</p>
+<h3 id="f1--migration-and-delivery-diagram">F1 — Migration and delivery diagram</h3>
+<pre><code>0119 position, position_authority, position_delegation, chain_of_command      (U1)
+  └→ precheck resolver, positions.escalate_for, implementer_id reframe       (U2)
+       └→ 0121 raci_assignment, raci.matrix                                  (U3)
+            └→ 0122 collaboration_request, message_thread, message ext,
+                 three queues                                                (U4)
+                 ├→ U7 sole-holder rule, benefits.accountable_seat
+                 └→ U5 /organisation destinations + walk routes
+                      └→ U6 registration and acceptance (T12 re-run)</code></pre>
+<p>The order is also the build order: <code>0119</code> must land before any resolver; <code>0121</code> before any chart's RACI overlay; <code>0122</code> before the note and queue surfaces; U7 landed before U5 because U5 renders the sole-holder mode and the accountable seat; U6 closed the sequence. Each unit is one issue and one PR (plan §8).</p>
+<h2 id="data-and-behaviour-invariants">Data and behaviour invariants</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Invariant</th>
+<th>Enforcing layer</th>
+<th>Failure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>One command parent or none; never self</td>
+<td>FK <code>position_parent_fk</code>; CHECK <code>position_not_its_own_parent</code>; store cycle check</td>
+<td><code>422 position_cycle</code>; constraint violation</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Parent in the same chain at the same or a broader scope</td>
+<td>store (cross-row join)</td>
+<td><code>422 position_scope_violation</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Exactly one scope FK matching <code>scope_kind</code>; tenant seat none (a sixth, <code>portfolio_id</code>, joins the set when D78's portfolio seats are built — design only, no migration)</td>
+<td>CHECK <code>position_scope</code> + five FKs today; store validates the target and the work-package kind</td>
+<td>constraint violation; store refusal</td>
+</tr>
+<tr>
+<td>4</td>
+<td>No duplicate seat</td>
+<td>unique <code>uq_position</code> <code>NULLS NOT DISTINCT</code></td>
+<td>unique violation</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Tenant isolation</td>
+<td>RLS <code>FORCE</code> + <code>tenant_isolation</code>; <code>security_invoker</code> view</td>
+<td>row invisible; store refuses a foreign subject</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Vacant = no holder and no binding; vacant loses the vote</td>
+<td>store/action</td>
+<td><code>409 position_vacant</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Grant withholds, never adds</td>
+<td>action <code>authority.grant</code>; resolver order</td>
+<td><code>409 authority_escalation_denied</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Delegation is time-boxed; lapsed rows are ignored</td>
+<td>CHECK <code>ends_at &gt; starts_at</code>; resolver predicate</td>
+<td>no resolution; no sweep</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Exactly one <code>A</code> per subject</td>
+<td>partial unique index <code>uq_raci_accountable</code></td>
+<td><code>409 accountable_exists</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>R</code> is anchored to its <code>A</code></td>
+<td>store join on the subject</td>
+<td><code>422 responsible_required</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>One seat never both letters; holder-level separation in a multi-human tenant</td>
+<td>store (advisory lock per subject + joins)</td>
+<td><code>422 dual_control_same_holder</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Sole-holder exception only with exactly one active human member, on two seats</td>
+<td>store's active-human count; <code>raci.matrix</code> reports <code>sole_holder</code></td>
+<td>refusal above; visible state</td>
+</tr>
+<tr>
+<td>13</td>
+<td>RACI names a position, never a user</td>
+<td>FK <code>raci_assignment_position_fk</code>; action input</td>
+<td>FK violation</td>
+</tr>
+<tr>
+<td>14</td>
+<td>A handoff names its card</td>
+<td>CHECK <code>collaboration_request_handoff_card</code></td>
+<td>constraint violation</td>
+</tr>
+<tr>
+<td>15</td>
+<td>A note never decides</td>
+<td>CHECK on thread subject <code>card|approval</code> and resolution kind</td>
+<td>constraint violation; action refusal</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Queues and charts are computed</td>
+<td>no table; read joins over card/run/lease and the graph</td>
+<td>cannot diverge by construction</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Escalation is computed</td>
+<td><code>chain_of_command</code> recursion</td>
+<td><code>409 no_authority_in_chain</code></td>
+</tr>
+<tr>
+<td>18</td>
+<td>Benefit accountable seat resolves through RACI or the chain</td>
+<td>action/store resolution</td>
+<td><code>409 position_vacant</code>; <code>409 no_authority_in_chain</code></td>
+</tr>
+<tr>
+<td>19</td>
+<td>The implementer cannot be the accepting seat</td>
+<td>the existing gate check; RACI <code>A</code> check where a subject has assignments</td>
+<td>the existing separation refusal; sole-holder exception</td>
+</tr>
+<tr>
+<td>20</td>
+<td>No new event kind</td>
+<td>governed write writes <code>event</code>/<code>audit_event</code>; a note is not an event</td>
+<td>—</td>
+</tr>
+<tr>
+<td>21</td>
+<td>A benefit or decision with no programme/project subject resolves through the portfolio's members; the change chain's <code>approve</code> class is the default until a portfolio-scoped seat exists (D78)</td>
+<td>design only — no migration; built by D78/U2-U16</td>
+<td>— (not enforced until built)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="traceability-to-the-plans-units">Traceability to the plan's units</h2>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Design elements</th>
+<th>Unit acceptance (plan §8)</th>
+<th>State (measured)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>U1</strong></td>
+<td><code>0119</code>: <code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, the two chains, <code>chain_of_command</code>; C2 scope and parent rules</td>
+<td>a project seat parented to a work-package seat is <code>422 position_scope_violation</code>; a loop is <code>422 position_cycle</code>; a vacant seat cannot decide (<code>409 position_vacant</code>)</td>
+<td>delivered (#1130), per plan §8</td>
+</tr>
+<tr>
+<td><strong>U2</strong></td>
+<td>C3 resolver at <code>precheck</code>; <code>positions.escalate_for</code>; <code>implementer_id</code> reframed</td>
+<td>a position grant withholds an action the meta-role allows and cannot add one (<code>409 authority_escalation_denied</code>); escalation lands on the lowest holder or refuses</td>
+<td>delivered (#1136), per plan §8</td>
+</tr>
+<tr>
+<td><strong>U3</strong></td>
+<td><code>0121</code>: <code>raci_assignment</code>, <code>raci.matrix</code>; C4 refusals</td>
+<td>second <code>A</code> is <code>409 accountable_exists</code>; <code>R</code> alone is <code>422 responsible_required</code>; one holder as <code>R</code> and <code>A</code> is <code>422 dual_control_same_holder</code></td>
+<td>delivered (#1141), per plan §8</td>
+</tr>
+<tr>
+<td><strong>U4</strong></td>
+<td><code>0122</code>: <code>collaboration_request</code>, <code>message_thread</code>, the <code>message</code> seat columns; the three queues; C5</td>
+<td>a note to a vacant seat is <code>409 position_vacant</code>; a thread resolves into a card or an approval and never a decision; a consultation writes a <code>C</code> row or is refused</td>
+<td>delivered (#1169, PR #1294), per the measured record in <code>evidence.md</code></td>
+</tr>
+<tr>
+<td><strong>U5</strong></td>
+<td>B3 destinations; the chart, RACI and seat screens; walk Organisation routes</td>
+<td>each spec asserts empty, error, happy and one refusal; the chart's node is a URL</td>
+<td>delivered (#1182, PR #1323), per the measured record in <code>evidence.md</code></td>
+</tr>
+<tr>
+<td><strong>U6</strong></td>
+<td>registration and acceptance; the seed row and §12 stay in one unit</td>
+<td><code>seed/programme.json</code> unchanged by T20's own actions; T12 re-runs and names the accountable seat per benefit</td>
+<td>delivered (#1183, PR #1353), per the measured record in <code>evidence.md</code></td>
+</tr>
+<tr>
+<td><strong>U7</strong></td>
+<td>C4 sole-holder rule; <code>benefits.accountable_seat</code></td>
+<td>exactly one active human member may wear two seats as <code>R</code> and <code>A</code>; one seat as both letters stays <code>422 dual_control_same_holder</code>; a benefit resolves via the RACI <code>A</code> or the chain's <code>approve</code> class; vacant <code>409 position_vacant</code>, none <code>409 no_authority_in_chain</code></td>
+<td>delivered (#1194, PR #1309), per the measured record in <code>evidence.md</code></td>
+</tr>
+</tbody>
+</table>
+<p>Tree note: this worktree contains <code>crates/actions/src/collaboration.rs</code>, <code>crates/store/src/collaboration.rs</code> and <code>migrations/0122_collaboration.sql</code>. That is a tree fact, not a delivery, CI or deployment claim; unit state is re-verified against GitHub before it is cited.</p>
+<h2 id="artefact-links">Artefact links</h2>
+<table>
+<thead>
+<tr>
+<th>From</th>
+<th>Kind</th>
+<th>To</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1 principles</td>
+<td>derivation</td>
+<td>A4 solution concept</td>
+<td>P1–P5 shape the graph and the reads</td>
+</tr>
+<tr>
+<td>A2 requirements</td>
+<td>derivation</td>
+<td>C1–C5</td>
+<td>each requirement maps to a table, a refusal or a read</td>
+</tr>
+<tr>
+<td>A4 solution concept</td>
+<td>realization</td>
+<td>C1 data entities, B1 actions</td>
+<td>the diagram names them</td>
+</tr>
+<tr>
+<td>A3 stakeholders</td>
+<td>dependency</td>
+<td>B1 action families</td>
+<td>each seat's concern uses the family</td>
+</tr>
+<tr>
+<td>C4 invariants</td>
+<td>realization</td>
+<td>D1 technology view</td>
+<td>PostgreSQL constraints, indexes, RLS and the action layer</td>
+</tr>
+<tr>
+<td>F1 migration</td>
+<td>dependency</td>
+<td>U1–U7</td>
+<td>the build order</td>
+</tr>
+<tr>
+<td>D70–D76</td>
+<td>derivation</td>
+<td>A1, A4</td>
+<td>the owner decisions the set records</td>
+</tr>
+<tr>
+<td>T19 <code>meeting_attendance.delegated_from</code></td>
+<td>reuse</td>
+<td>C1 <code>position_delegation</code></td>
+<td>the delegation vocabulary is reused</td>
+</tr>
+<tr>
+<td>T19 <code>approval</code></td>
+<td>reuse</td>
+<td>C5 messaging</td>
+<td>only an approval decides</td>
+</tr>
+<tr>
+<td>T10 <code>programme</code>, <code>project</code>, <code>benefit</code></td>
+<td>reuse</td>
+<td>C1/C6, <code>benefits.accountable_seat</code></td>
+<td>the chain and benefit subjects are existing rows</td>
+</tr>
+</tbody>
+</table>
+<h2 id="decisions">Decisions</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Decision</th>
+<th>Rationale</th>
+<th>Where it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AD1</td>
+<td>One position graph, two chains (D70)</td>
+<td>a second tree would drift; the line and change chains share one shape</td>
+<td><code>position</code>, <code>chain</code>, the parent rule, <code>chain_of_command</code></td>
+</tr>
+<tr>
+<td>AD2</td>
+<td>The four org charts are projections, not structures (D71)</td>
+<td>no chart can disagree with another</td>
+<td><code>positions.chart</code>, one route with a scope switcher</td>
+</tr>
+<tr>
+<td>AD3</td>
+<td>RACI names a position, with exactly one <code>A</code> (D72)</td>
+<td>a letter cannot escape the chain; conflicting responsibility is visible</td>
+<td><code>raci_assignment</code>, <code>uq_raci_accountable</code>, the three refusals</td>
+</tr>
+<tr>
+<td>AD4</td>
+<td>Position authority refines the meta-role default, downward only (D73)</td>
+<td>a seat may narrow authority, never widen it</td>
+<td><code>authority.grant</code>, the resolver order</td>
+</tr>
+<tr>
+<td>AD5</td>
+<td>Delegation is time-boxed and never moves the seat (D74)</td>
+<td>no delegation can be forgotten into permanence</td>
+<td><code>ends_at</code>, the ignored lapsed row, no sweep</td>
+</tr>
+<tr>
+<td>AD6</td>
+<td>Messaging is recorded and never decides (D75)</td>
+<td>a chat would become a second decision store</td>
+<td><code>message_thread</code>, the subject and resolution CHECKs</td>
+</tr>
+<tr>
+<td>AD7</td>
+<td>The escalation path is computed, not described (D76)</td>
+<td>prose paths go stale and differ from the record</td>
+<td><code>chain_of_command</code>, <code>escalate_for</code>, <code>409 no_authority_in_chain</code></td>
+</tr>
+<tr>
+<td>AD8</td>
+<td>No second role store, no fifth unit, no chat; <code>organisation_layer</code> untouched</td>
+<td>the four units and the principal model stay the record</td>
+<td>the boundary in Context; the resolver's refinement order</td>
+</tr>
+<tr>
+<td>AD9</td>
+<td>The sole-holder exception is tenant-scoped and visible (owner, 2026-12-01; D72)</td>
+<td>a one-human tenant must be able to run; a second human must flip the subject visibly</td>
+<td><code>raci.matrix.sole_holder</code>; the implementer pin carries the same exception</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<p>The delivery design gate: T20 is an ordinary delivery project under the P0 brief and the T9 capability. The set above is the PSA/HLD evidence; a deviation (a stored chart, a second role store, a queue table, a message that decides, an escalation quoted in prose) is a change request, never a silent fork. The compliance review records one level against the statement of architecture work when the project closes.</p>
+<p>The acceptance itself is the plan §1 gate: a programme and a project each render their chart from the one graph; a seat resolves <code>accept</code> to the lowest ancestor holding it and refuses <code>409 no_authority_in_chain</code> where none does; a second <code>A</code> on a subject is <code>409 accountable_exists</code>; one seat as both <code>R</code> and <code>A</code> is <code>422 dual_control_same_holder</code>, while a tenant with exactly one active human member may carry the <code>R</code> and the <code>A</code> on two seats held by that member; a benefit resolves to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is <code>409 position_vacant</code>, and no note moves a card. The per-unit gates are plan §8–§9.</p>
+<p>The live T20 project row (<code>01a249bc-6380-7de8-bf09-8367397aa880</code>), the seven typed <code>architecture_artifact</code> rows named above and the V2 coverage row (<code>scripts/v2-slice-artefacts.json</code> <code>T20</code>) are recorded, with their receipts under <code>docs/evidence/t20/gov/</code> (2026-12-07). No Board approval is claimed by this document.</p>
+<h2 id="review-and-links">Review and links</h2>
+<ul>
+<li>Review date: 2026-12-07 (Architecture Board sitting, tranche 10)</li>
+<li>Plan: <code>docs/plans/T20-org-charts-and-chain-of-command.md</code></li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §4.7, §4.2, §6.6, §6.7, §10.3–§10.5, §12 T20, §15.1 D70–D76</li>
+<li>Migrations: <code>migrations/0119_organisation_position.sql</code>, <code>migrations/0121_organisation_raci.sql</code>, <code>migrations/0122_collaboration.sql</code> (U4; ledger row 122 recorded)</li>
+<li>Actions: <code>crates/actions/src/positions.rs</code>, <code>authority.rs</code>, <code>raci.rs</code>, <code>collaboration.rs</code>; the gate at <code>crates/actions/src/invoke.rs</code> (<code>precheck</code>)</li>
+<li>Store: <code>crates/store/src/positions.rs</code>, <code>raci.rs</code>, <code>collaboration.rs</code>, <code>spine.rs</code></li>
+<li>UI: <code>apps/web/src/app.rs</code> (<code>/organisation/chart</code>, <code>/organisation/raci</code>, <code>/organisation/positions/:id</code>), <code>apps/web/src/screens/org_chart.rs</code></li>
+<li>Walk: <code>docs/design/GEMBA-WALK-SPEC.md</code> (Organisation destination)</li>
+<li>Template: <code>docs/plans/T19/architecture-design.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/architecture-design.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

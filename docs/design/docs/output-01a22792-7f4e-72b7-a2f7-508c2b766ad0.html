@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PI objectives — tranche 7 (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="pi-objectives" data-provenance-version="1" data-provenance-hash="852c3aea203dd05e93744cb5188668af71cf8d403fce04eb0374f93530617473" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>pi-objectives</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>852c3aea203dd05e93744cb5188668af71cf8d403fce04eb0374f93530617473</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>PI objectives — tranche 7</h1>
+<h2>Objectives</h2>
+<ul>
+<li>O1 — S16's inference ledger and prompt audit are accepted: every model call is a durable, tenant-scoped row carrying the prompt's identity, the token counts and both prompt-cache classes.</li>
+<li>O2 — S06c's MCP tasks surface is accepted: one task-capable action drives a project as a task and a client polls, answers and reads a terminal result with no Python service and no new table.</li>
+<li>O3 — S15's capability aggregate is accepted and the project stays active: a run resolves its capability and executor, readiness is reported before the run starts, a cited passage comes from a pinned <code>strata</code> pack, and memory is written, consolidated and recalled by <code>source_id</code>.</li>
+<li>O4 — The tranche-7 exit gate exits 0 on three fresh receipts and hands a green tranche to the review that #755 records.</li>
+</ul>
+<h2>Business value</h2>
+<p>O1 9, O2 8, O3 10, O4 8 (committed: O1–O3; O4 is the exit and carries no product value of its own, only the gate the next tranche waits on).</p>
+<h2>Measurement</h2>
+<p>O1 by <code>acceptance/programme/S16.toml</code> and the S16 receipt, whose gate names the three tables, the engine seam and the audit procedure. O2 by <code>acceptance/programme/S06c.toml</code> and the S06c receipt, whose gate is the task round trip through <code>projects.execute</code>. O3 by <code>acceptance/programme/S15.toml</code> and the S15 receipt, whose gate is the capability resolution and the strata round trip. O4 by <code>scripts/check-tranche-exit.py --tranche 7</code>, which is green only when all three receipts are green and fresh at one head sha.</p>
+<h2>Evidence</h2>
+<p>The PI plan <code>PI plan — tranche 7 (retrospective, 2026-11-28)</code>, programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, tranche <code>01a1e9e1-0fab-7068-99f2-a233045b1276</code>, and the refinement record <code>docs/evidence/rework/tranche-7/refinement-wsjf.json</code>. The receipts it is judged against are <code>docs/evidence/rework/{S16,S06c,S15}.json</code>, each read at the snapshot the plan pinned.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

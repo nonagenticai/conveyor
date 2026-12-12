@@ -1,0 +1,2944 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Baseline — Tool authoring and BYO · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-baseline.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-baseline--tool-authoring-and-byo">Project Baseline — Tool authoring and BYO</h1>
+<h2 id="scope">Scope</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:18.172703+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-2e1b-7799-93b8-23ff2869ef2d&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:18.172703+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:18.172703+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-2e1b-7799-93b8-23ff2869ef2d&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:18.172703+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:21.918609+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-3be9-72d7-917f-91cb1f9710c1&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:21.918609+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:29.760053+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-5a9c-7db6-aecb-ac736fe9ce59&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:29.760053+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="schedule">Schedule</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:21.918609+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-3be9-72d7-917f-91cb1f9710c1&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:21.918609+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:18.172703+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-2e1b-7799-93b8-23ff2869ef2d&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:18.172703+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:21.918609+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-3be9-72d7-917f-91cb1f9710c1&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:21.918609+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:29.760053+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-5a9c-7db6-aecb-ac736fe9ce59&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:29.760053+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="cost">Cost</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:29.760053+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-5a9c-7db6-aecb-ac736fe9ce59&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:29.760053+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:18.172703+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-2e1b-7799-93b8-23ff2869ef2d&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:18.172703+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:21.918609+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-3be9-72d7-917f-91cb1f9710c1&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:21.918609+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:29.760053+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-5a9c-7db6-aecb-ac736fe9ce59&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:29.760053+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="approval">Approval</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:18.172703+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22c70-2ef9-72e9-8fa1-87065d144c54&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22c70-2e1b-7799-93b8-23ff2869ef2d&quot;,
+        &quot;description&quot;: &quot;Approve the scope baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T12:32:54.310587+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:21.918609+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22c70-3cc3-72dd-a0cd-5eadc6a3d19e&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22c70-3be9-72d7-917f-91cb1f9710c1&quot;,
+        &quot;description&quot;: &quot;Approve the schedule baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T12:31:25.495741+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:29.760053+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22c70-5b72-7832-a516-288f51f48d2d&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22c70-5a9c-7db6-aecb-ac736fe9ce59&quot;,
+        &quot;description&quot;: &quot;Approve the cost baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T12:31:33.325145+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;work.json#/approvals&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:18.172703+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-2e1b-7799-93b8-23ff2869ef2d&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:18.172703+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:21.918609+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-3be9-72d7-917f-91cb1f9710c1&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:21.918609+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T12:31:29.760053+00:00&quot;,
+      &quot;id&quot;: &quot;01a22c70-5a9c-7db6-aecb-ac736fe9ce59&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d37-7f20-9959-979c31daeb5e&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;B6&quot;,
+            &quot;id&quot;: &quot;01a22c70-1f75-7902-9bb1-7c0907db0a5a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Predictable delivery&quot;
+          },
+          {
+            &quot;code&quot;: &quot;B2&quot;,
+            &quot;id&quot;: &quot;01a22c70-133a-739d-94e4-92db0f3c09ba&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;identified&quot;,
+            &quot;title&quot;: &quot;Less bespoke tooling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D4&quot;,
+            &quot;id&quot;: &quot;01a22c70-0742-7b8b-8778-8e40b20899a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;#86 \u2014 the delivery unit&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-fb75-7fbd-a27d-7277cd67aa38&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;P0 \u2014 the programme definition&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-ef83-72b1-bb8f-41223a1b3e84&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6 \u2014 the approval policy and service registration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-D1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-e3cd-7e0a-8e6e-215241fb8888&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13 \u2014 the tool aggregates and broker&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-d7fc-798d-83fe-955569a0a3a5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;approval_policy can carry the approver fields&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-cc24-71f2-9d66-ad1bf522e699&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T6&#39;s service registration path exists&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-A1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-c094-733c-bb91-f04bf9e4403a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;satisfied&quot;,
+            &quot;title&quot;: &quot;T13&#39;s broker and tool tables are the base&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-b4ad-7a36-826a-8a4b34cb3394&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;The V1 /tools surface is not evidence for T15&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-I1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-a8ec-7ad0-a0d5-9dc829818d45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;closed&quot;,
+            &quot;title&quot;: &quot;Promotion is a request, not an admin toggle&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R6&quot;,
+            &quot;id&quot;: &quot;01a22c6f-9d01-7132-a339-10ac71e42741&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The publication gate could be unconfigurable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R5&quot;,
+            &quot;id&quot;: &quot;01a22c6f-911b-75c7-955a-ff569deea7ea&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A credential could reach the call ledger&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R4&quot;,
+            &quot;id&quot;: &quot;01a22c6f-8550-7825-8235-9ae66caab372&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;MCP discovery could widen the bound subset&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R3&quot;,
+            &quot;id&quot;: &quot;01a22c6f-795e-746a-b03f-9e2c3da54556&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tool-as-action namespace could leak&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R2&quot;,
+            &quot;id&quot;: &quot;01a22c6f-6d80-792c-b0ae-4f14c5327d8b&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A binding could widen the ceiling&quot;
+          },
+          {
+            &quot;code&quot;: &quot;T15-R1&quot;,
+            &quot;id&quot;: &quot;01a22c6f-61a1-7535-ad4a-193aa70ce875&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;OpenAPI 3.1 fidelity&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22c70-2ca4-79cb-81c4-30c10c3962ba&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 8,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;Tool authoring and BYO \u2014 the spec\u2192publish\u2192call route, the tenant publication gate, the BYO MCP binding and the effect ceiling&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T12:31:29.760053+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-baseline.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S07 Requirements, catalogues, revisions, quality scoring, search · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="b65e5088feabb0bedeaab5dab30cfa4804f7dc62066c46fbdd44ca5fb564db00" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26642-6e1c-7c80-9c22-b05f67217c33" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b65e5088feabb0bedeaab5dab30cfa4804f7dc62066c46fbdd44ca5fb564db00</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26642-6e1c-7c80-9c22-b05f67217c33</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S07 Requirements and search (retrospective, 2026-11-24)</h1>
+<h2>Claim</h2>
+<p>At the 2026-11-24 snapshot S07 is closed at version 7 with <code>meta.measured_status: built</code> and <code>meta.plan_status: planned</code>, its only publication is the evidence page 01a1e687-4d95-70a0-8cf9-a624a30dcb36, and no gate run, baseline row, linked issue, contract or review is recorded; this retrospective reconstructs the lifecycle record and re-closes the project on that record, not on a claimed pass of the functional gate.</p>
+<h2>Evidence</h2>
+<ul>
+<li><strong>Project row:</strong> 01a1d039-0d2c-7322-b2f9-4dd041153894, key S07, <code>status: closed</code>, version 7, created 2026-11-12T14:46:02Z, last updated 2026-11-21T01:06:16Z; meta <code>adm_phase: G</code>, <code>plateau: delivery</code>, <code>track: v1</code>, <code>tranche: 4</code>, <code>viability: rework</code>, <code>depends_on: [S03, S04]</code>, <code>measured_status: built</code>, <code>plan_status: planned</code>, <code>issues: []</code>, <code>expected_outputs: [project-brief, evidence]</code>, <code>closure_outputs: []</code>.</li>
+<li><strong>Tranche:</strong> tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) created 2026-11-17T14:19:56Z and authorised 2026-11-24T17:04:34Z by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb (decision continue).</li>
+<li><strong>Publication:</strong> the active evidence page 01a1e687-4d95-70a0-8cf9-a624a30dcb36, created 2026-11-16T22:43:09Z, published 2026-11-16T22:43:11Z, unit S07, attached to the project.</li>
+<li><strong>Build artefacts present at HEAD:</strong> <code>migrations/0007_requirements.sql</code>; <code>crates/domain/src/governance.rs</code>, <code>quality.rs</code> and <code>compare.rs</code>; the test targets <code>s07_store</code>, <code>s07_seed</code>, <code>s07_governance</code>, <code>s07_assets</code>, <code>s07_requests</code>, <code>search_index</code> and <code>search_eval</code>; <code>seed/catalogue.json</code>; <code>tests/eval/search_queries.json</code>; <code>acceptance/programme/S07.toml</code>.</li>
+<li><strong>Gap in the record:</strong> the snapshot contains no charter, Statement of Architecture Work, delivery contract, Phase A–D artefact set, Phase-G compliance review, closure review, baseline row, linked issue or gate run for S07.</li>
+</ul>
+<h2>Verification</h2>
+<p>An independent reader repeats the record checks against the 2026-11-24 snapshot (the artefacts, programme, msp and work rows) and then the plan §7 gate: <code>source [redacted-path] </code>docker compose up -d db<code>; run the six named API and store test targets and </code>cargo test -p conveyor-api --test search_eval -- --ignored --nocapture<code>; then the EXPLAIN block under </code>enable_seqscan=off<code>, which must match </code>governed_asset_tsv_idx<code>or</code>governed_asset_title_trgm_idx<code>by name. The compile and test verdict comes from the repository's GitHub-hosted preflight, never a local compiling cargo. This pack itself is refused or accepted by</code>scripts/rework-content-check.py --project S07 --closes true<code>before</code>scripts/rework-project.py` writes it.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/slices/S07-requirements-search.md</code></li>
+<li>Acceptance instrument: <code>acceptance/programme/S07.toml</code></li>
+<li>Project: 01a1d039-0d2c-7322-b2f9-4dd041153894</li>
+<li>Tranche 4: 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce; authorising review: 01a22231-474d-7ce9-bc57-8bb7c99c2dbb</li>
+<li>Published evidence page: 01a1e687-4d95-70a0-8cf9-a624a30dcb36</li>
+<li>Standing delegation: 01a1ff1f-e4ba-72dc-9c1a-13049933cf14</li>
+</ul>
+<h2>Gap</h2>
+<p>No recorded run of plan §7's gate or of §5.6's eval targets exists in the snapshot; there is no baseline row, no linked issue, no Phase-G review and no closure review before this pack. The plan's open questions §10 remain open: whether Loki's 24-hour sample carries query strings, whether RM's semantic search is reproducible, whether S08 references or recreates <code>outline</code>/<code>outline_node</code> (0011 dropped both, so §10.3 is stale), and the <code>project_request.timeout</code> window. These are carried as open items, not converted into claims.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Requirements, catalogues, revisions, quality scoring, search · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

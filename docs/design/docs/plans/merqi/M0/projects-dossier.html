@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Projects dossier — merqi consolidation increment · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/projects-dossier.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="projects-dossier--merqi-consolidation-increment">Projects dossier — merqi consolidation increment</h1>
+<h2 id="1-the-projects">1. The projects</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Project</th>
+<th>Tranche</th>
+<th>Depends on</th>
+<th>Output</th>
+<th>Registers when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0</td>
+<td>Programme registration &amp; definition</td>
+<td>14</td>
+<td>—</td>
+<td>This pack; M0 seed row; tranche plan 14–16</td>
+<td>now (issue #1513)</td>
+</tr>
+<tr>
+<td>M1</td>
+<td>As-is capability audit</td>
+<td>14</td>
+<td>M0</td>
+<td>Evidenced capability inventory + disposition register (keep/refactor/drop/reuse) for the sales, marketing and growth applications, the CRM and the w2v stack — read-only inputs (D4); measured baselines</td>
+<td>its first unit is opened</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>Full capability design</td>
+<td>14</td>
+<td>M0, M1</td>
+<td>The one architecture contract and typed ArchiMate/UML/BPMN artefacts: every flow, action family, aggregate/table, procedure, tool, schema and licence gate; the client-surface reuse map; the input-only confirmation; the fresh-agent validation</td>
+<td>its first unit is opened</td>
+</tr>
+<tr>
+<td>M5T</td>
+<td>Content tool estate — content analysis and creation</td>
+<td>15</td>
+<td>M0</td>
+<td>The per-tenant service endpoint registry, the production/analysis tools and the platform exposure and licences, run as a full SAFe project (D10)</td>
+<td>now (issue #1725)</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Sales capability in conveyor (Rust)</td>
+<td>15</td>
+<td>M2, M5A</td>
+<td>The agentic sales pipeline as conveyor actions, procedures, typed lead cards and documents</td>
+<td>its first unit is opened</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>Marketing capability in conveyor (Rust)</td>
+<td>15</td>
+<td>M2, M5A</td>
+<td>The pull-based marketing engine on analysis, scraping, inference and runs</td>
+<td>its first unit is opened</td>
+</tr>
+<tr>
+<td>M5A</td>
+<td>Content creation — text, stills, audio</td>
+<td>15</td>
+<td>M2</td>
+<td><code>produce.still</code>, the text/asset phases, the audio path, the converted production procedures and the per-programme budget</td>
+<td>its first unit is opened</td>
+</tr>
+<tr>
+<td>M5B</td>
+<td>Content analysis — QC, performance, research</td>
+<td>15</td>
+<td>M2</td>
+<td><code>produce.qc</code>, <code>analyse.*</code>/<code>webscraper.*</code> wiring, the analysis procedures and their documents</td>
+<td>its first unit is opened</td>
+</tr>
+<tr>
+<td>M5C</td>
+<td>Website review and redesign</td>
+<td>15</td>
+<td>M2</td>
+<td>The review report and the redesign specification/mockup as documents; no live site change</td>
+<td>its first unit is opened</td>
+</tr>
+<tr>
+<td>M5V</td>
+<td>Video editing studio — the multi-track NLE</td>
+<td>15</td>
+<td>M5T</td>
+<td>The multi-track NLE and its documents</td>
+<td>its first unit is opened</td>
+</tr>
+<tr>
+<td>M6</td>
+<td>Native CRM cards and the confirmed autonomy-governance gap</td>
+<td>15</td>
+<td>M1, M2</td>
+<td>The native card model carries the used CRM facts; a confirmed governance gap is closed or dispositioned; no Twenty/growth runtime; retires if no gap</td>
+<td>its first unit is opened</td>
+</tr>
+<tr>
+<td>M7</td>
+<td>w2v service retirement</td>
+<td>16</td>
+<td>M5A, M5B, M5C</td>
+<td>The remaining v1 w2v services retired with parity evidence; video/render retirement deferred until the capability exists (D10); the old applications untouched (D4)</td>
+<td>its first unit is opened</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Registration staging.</strong> M0 (issue #1513), M5T (issue #1725) and M5V (issue #1749) are seed rows today. M5T registers now because D10 (2026-12-06) authorises its definition/SAFe unit; its delivery is the one <code>M5T</code> work package. The design-pack gate (<code>docs/design/scripts/check-coverage.cjs</code>) refuses a non-built project with no open unit, so every other candidate registers when its first unit exists — never with a placeholder issue.</p>
+<h2 id="2-outputs-per-project">2. Outputs per project</h2>
+<p>Each project produces the standard delivery set in <code>seed/output-standard.json</code> for the <code>merqi-proposed</code>/<code>merqi-built</code> classes: project brief, inception analysis, architecture design and artefacts, statement of architecture work, delivery contract, compliance review, WBS, baseline, registers, change control, user stories, acceptance criteria, DoR and DoD — with evidence and a closure review. The M0 class (<code>merqi-definition</code>) carries the definition set described in the plan of record. M5T carries the <code>merqi-proposed</code> set from its first unit, including the ADR register; the full artefact map is in D10's plan.</p>
+<h2 id="3-resource-requirements">3. Resource requirements</h2>
+<p>Unmeasured. The known shape: Rust delivery in the conveyor workspace (M3, M4, M5A–M5C), the native card model and any confirmed governance gap (M6), analysis and architecture sessions (M1–M2), and release/operations time (M7). M1 measures the surface counts; M2 estimates the delivery; the tranche-14 review re-baselines the dossier. There is no growth refactor, CRM fork, data migration or decommission of the old applications.</p>
+<h2 id="4-interdependencies">4. Interdependencies</h2>
+<ul>
+<li>M1 feeds M2's current-state analysis and the benefit baselines; the four repositories are read-only inputs.</li>
+<li>M2's design and the owner's implementation decision gate M3, M4, M5A–M5C and M6: no delivery project starts without a live architecture contract (D6). M5T is the explicit exception: D10 (2026-12-06) supersedes D6 in part for the tool estate only and authorises its definition/SAFe unit now; the M5A–M5C content builds remain gated.</li>
+<li>M5T delivers the production/analysis tools, the per-tenant service endpoint registry and the platform exposure and licences; M5A–M5C, M3 and M4 consume them. Video is tenant-registered through an external provider (D10); no local video service exists.</li>
+<li>M5A's production flow builds on M5T; its actions gate the marketing/sales flows that publish assets (M3/M4); M5B's analysis feeds the marketing decisions and M5C's review/redesign feeds the marketing site work.</li>
+<li>M6 takes only a confirmed autonomy-governance gap; if none is confirmed it retires and its card work stays in M3/M4.</li>
+<li>M7 waits for M5A–M5C and the retirement parity evidence; video/render retirement is deferred until the capability exists (D10), and it does not touch the old applications.</li>
+</ul>
+<h2 id="5-risks-affecting-delivery">5. Risks affecting delivery</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Affects</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Old surfaces are duplicated or broken</td>
+<td>M1, M3, M4</td>
+<td>disposition register with signed drops; no parity claim</td>
+</tr>
+<tr>
+<td>The old apps stay in service and drift</td>
+<td>the programme</td>
+<td>input-only posture (D4); no dependency; flows measured on their own</td>
+</tr>
+<tr>
+<td>The autonomy surface is assumed, not measured</td>
+<td>M2, M6</td>
+<td>the coverage note records covered/partial/absent; design only a confirmed gap</td>
+</tr>
+<tr>
+<td>Production gap is underestimated</td>
+<td>M5A, M5B, M4</td>
+<td>the blueprint manifest already exists; the gap is <code>produce.still</code>, <code>produce.qc</code> and the unresolved phases, split across M5A/M5B</td>
+</tr>
+<tr>
+<td>Video/render is assumed in scope</td>
+<td>M5T, M5A, M7</td>
+<td>render is deferred (<code>produce.render</code> to M5V #1749 under CR-M5T-004); D10 puts video in v1 through a tenant-registered external provider, and the live leg stays blocked until one is designated</td>
+</tr>
+<tr>
+<td>Platform exposure and licences are assumed</td>
+<td>M5T, M5A–M5C</td>
+<td><code>/tts/</code> and <code>/asr/</code> forward rules and the conveyor-tenant licence are M5T prerequisites; their absence is recorded, never worked around</td>
+</tr>
+<tr>
+<td>Autonomous spend runs away</td>
+<td>M5A–M5C</td>
+<td>D9 gives each programme a budget; the server refuses or routes to a person before the spend</td>
+</tr>
+<tr>
+<td>Licensing/metering inherited wrongly</td>
+<td>M2–M4</td>
+<td>gates designed in the contract, not copied from policy defaults</td>
+</tr>
+<tr>
+<td>Tranche-14 review pauses the increment</td>
+<td>all</td>
+<td>the dossier is the evidence; the owner decides continue/pause/stop</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/projects-dossier.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

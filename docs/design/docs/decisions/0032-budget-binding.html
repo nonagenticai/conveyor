@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0032 — The budget binding is tenant-default, with programme and job overrides · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0032-budget-binding.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0032--the-budget-binding-is-tenant-default-with-programme-and-job-overrides">0032 — The budget binding is tenant-default, with programme and job overrides</h1>
+<p>Status: Accepted · Date: 2026-12-10 · Owner decision: 2026-12-10 — "the budget binding is a tenant-default binding with programme and job overrides, with the tenant default and per-binding defaults recorded" · Issue: #2115 (REL.8) · Related: the deferred spend target (owner, 2026-11-26: no spend target until the conveyor is whole)</p>
+<h2 id="context">Context</h2>
+<p>A budget is a limit on spend. Before this decision the binding scope was undecided: a limit could have belonged to a tenant, a programme or a job, and nothing recorded which scope applies when several are present, or what limit applies when a binding exists without its own value.</p>
+<p>P4.2 of package C (#2115) requires the boundary to be decided and recorded, and REL.8's gate (<code>scripts/ci/tests/rollback_drill.sh</code>) reads this record. This ADR records the decision only. Package C's out-of-scope forbids a schema change, so this unit adds no migration and no binding table; the decision is implemented where budgets land.</p>
+<h2 id="decision">Decision</h2>
+<ol type="1">
+<li><strong>The binding scope is the tenant by default.</strong> A budget binding with no narrower override is a tenant-default binding: it bounds all spend under that tenant.</li>
+<li><strong>A programme binding overrides the tenant default for that programme's work; a job binding overrides it for that job.</strong> Resolution order, most specific first: job, then programme, then tenant. A job under a programme uses the job's binding when one exists, the programme's when it does not, and the tenant default otherwise.</li>
+<li><strong>Defaults are recorded, not implied.</strong> The tenant default limit is recorded on the tenant binding, and every programme and job binding carries its own recorded default. An override with no recorded default refuses rather than falling back silently.</li>
+</ol>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>A receipt for the rollback drill (REL.8) names the binding scope and its defaults; the gate refuses a receipt that leaves either unrecorded.</li>
+<li>No schema is added by package C. This record is the decision the later implementation must satisfy; any migration is a separate unit with its own issue.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0032-budget-binding.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

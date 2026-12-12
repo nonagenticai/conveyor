@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Re-author governance outputs — the governed batch · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-11/restructure/reauth-restructure-window.json.evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="re-author-governance-outputs--the-governed-batch">Re-author governance outputs — the governed batch</h1>
+<p>Every write this run made through <code>scripts/programme-record.py</code> (the deployed engine's operator path: ssh + <code>conveyor admin action invoke</code>, as the tenant's service actor) and the row each write read back.</p>
+<pre><code>== write: documents.compose ==
+{
+  &quot;body&quot;: &quot;# The programme site is live\n\n## Claim\n\nThis output is the first published through the app itself.\n\n## Evidence\n\nIt was composed on P0 through the operator CLI, stored in Postgres, and marked publishable by the run that created it.\n\nThe design site now reads the programme and its published outputs from the database: `snapshot.js`, `outputs.js` and every output page are live routes, not files copied by a publish.\n\n## Verification\n\nNone recorded in the original body.\n\n## Links\n\nNone recorded in the original body.\n\n## Gap\n\nNone recorded in the original body.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;evidence&quot;,
+  &quot;content_hash&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-11T21:01:17.860810Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a266e9-0910-752d-b170-e9a28d0f45ea&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;evidence&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;evidence&quot;,
+      &quot;claim_id&quot;: &quot;output:01a1ded3-c134-7788-983c-69702f004525&quot;,
+      &quot;document_id&quot;: &quot;01a1ded3-c134-7788-983c-69702f004525&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-11/restructure/bodies/01a1ded3-c134-7788-983c-69702f004525.md&quot;,
+        &quot;rationale&quot;: &quot;the pre-template original body, text preserved verbatim, restructured under the evidence template&#39;s headings&quot;,
+        &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+        &quot;source&quot;: &quot;the live document body (documents.get)&quot;
+      },
+      &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;
+    },
+    &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+    &quot;size_bytes&quot;: 562
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 562,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;The programme site is live&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-11T21:01:17.860810Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: &quot;# The programme site is live\n\n## Claim\n\nThis output is the first published through the app itself.\n\n## Evidence\n\nIt was composed on P0 through the operator CLI, stored in Postgres, and marked publishable by the run that created it.\n\nThe design site now reads the programme and its published outputs from the database: `snapshot.js`, `outputs.js` and every output page are live routes, not files copied by a publish.\n\n## Verification\n\nNone recorded in the original body.\n\n## Links\n\nNone recorded in the original body.\n\n## Gap\n\nNone recorded in the original body.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;evidence&quot;,
+  &quot;content_hash&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-11T21:01:17.860810Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a266e9-0910-752d-b170-e9a28d0f45ea&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;evidence&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;evidence&quot;,
+      &quot;claim_id&quot;: &quot;output:01a1ded3-c134-7788-983c-69702f004525&quot;,
+      &quot;document_id&quot;: &quot;01a1ded3-c134-7788-983c-69702f004525&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-11/restructure/bodies/01a1ded3-c134-7788-983c-69702f004525.md&quot;,
+        &quot;rationale&quot;: &quot;the pre-template original body, text preserved verbatim, restructured under the evidence template&#39;s headings&quot;,
+        &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+        &quot;source&quot;: &quot;the live document body (documents.get)&quot;
+      },
+      &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;
+    },
+    &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+    &quot;size_bytes&quot;: 562
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 562,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;The programme site is live&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-11T21:01:17.860810Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: documents.request_publish ==
+{
+  &quot;body&quot;: &quot;# The programme site is live\n\n## Claim\n\nThis output is the first published through the app itself.\n\n## Evidence\n\nIt was composed on P0 through the operator CLI, stored in Postgres, and marked publishable by the run that created it.\n\nThe design site now reads the programme and its published outputs from the database: `snapshot.js`, `outputs.js` and every output page are live routes, not files copied by a publish.\n\n## Verification\n\nNone recorded in the original body.\n\n## Links\n\nNone recorded in the original body.\n\n## Gap\n\nNone recorded in the original body.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;evidence&quot;,
+  &quot;content_hash&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-11T21:01:17.860810Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a266e9-0910-752d-b170-e9a28d0f45ea&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;evidence&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;evidence&quot;,
+      &quot;claim_id&quot;: &quot;output:01a1ded3-c134-7788-983c-69702f004525&quot;,
+      &quot;document_id&quot;: &quot;01a1ded3-c134-7788-983c-69702f004525&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-11/restructure/bodies/01a1ded3-c134-7788-983c-69702f004525.md&quot;,
+        &quot;rationale&quot;: &quot;the pre-template original body, text preserved verbatim, restructured under the evidence template&#39;s headings&quot;,
+        &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+        &quot;source&quot;: &quot;the live document body (documents.get)&quot;
+      },
+      &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;
+    },
+    &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+    &quot;size_bytes&quot;: 562
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: &quot;2026-12-11T21:01:21.962040Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 562,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;The programme site is live&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-11T21:01:21.962040Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: &quot;# The programme site is live\n\n## Claim\n\nThis output is the first published through the app itself.\n\n## Evidence\n\nIt was composed on P0 through the operator CLI, stored in Postgres, and marked publishable by the run that created it.\n\nThe design site now reads the programme and its published outputs from the database: `snapshot.js`, `outputs.js` and every output page are live routes, not files copied by a publish.\n\n## Verification\n\nNone recorded in the original body.\n\n## Links\n\nNone recorded in the original body.\n\n## Gap\n\nNone recorded in the original body.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;evidence&quot;,
+  &quot;content_hash&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-11T21:01:17.860810Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a266e9-0910-752d-b170-e9a28d0f45ea&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;evidence&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;evidence&quot;,
+      &quot;claim_id&quot;: &quot;output:01a1ded3-c134-7788-983c-69702f004525&quot;,
+      &quot;document_id&quot;: &quot;01a1ded3-c134-7788-983c-69702f004525&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-11/restructure/bodies/01a1ded3-c134-7788-983c-69702f004525.md&quot;,
+        &quot;rationale&quot;: &quot;the pre-template original body, text preserved verbatim, restructured under the evidence template&#39;s headings&quot;,
+        &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+        &quot;source&quot;: &quot;the live document body (documents.get)&quot;
+      },
+      &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;
+    },
+    &quot;sha256&quot;: &quot;53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44&quot;,
+    &quot;size_bytes&quot;: 562
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: &quot;2026-12-11T21:01:21.962040Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 562,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;The programme site is live&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-11T21:01:21.962040Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: approvals.request ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-11T21:01:25.341773Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the evidence output 01a1ded3-c134-7788-983c-69702f004525 as a new version with the same body (sha256 53e1c174bc2d), then publish 01a266e9-0910-752d-b170-e9a28d0f45ea under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a266e9-26c8-76a7-86be-f492802583c5&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a266e9-0910-752d-b170-e9a28d0f45ea&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;requested_by_label&quot;: &quot;georgiedekker&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a266e9-0910-752d-b170-e9a28d0f45ea&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: approvals.list ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-11T21:01:25.341773Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the evidence output 01a1ded3-c134-7788-983c-69702f004525 as a new version with the same body (sha256 53e1c174bc2d), then publish 01a266e9-0910-752d-b170-e9a28d0f45ea under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a266e9-26c8-76a7-86be-f492802583c5&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a266e9-0910-752d-b170-e9a28d0f45ea&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;requested_by_label&quot;: &quot;georgiedekker&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a266e9-0910-752d-b170-e9a28d0f45ea&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-11/restructure/reauth-restructure-window.json.evidence.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — Publish the SPEC_V2 studio design pack, live · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="3ad13f86c1e0f98a328950c71d20073649dcae8273e7cc486e715831d4acdaa8" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>3ad13f86c1e0f98a328950c71d20073649dcae8273e7cc486e715831d4acdaa8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — Publish the SPEC_V2 studio design pack, live</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The public reader</strong> — opens <code>https://conveyor.nonagentic.ai/design/</code> with no account and reads the studio pack and its generated standards artefacts.</li>
+<li><strong>The outside contributor</strong> — challenges a published output through GitHub Discussions or an Issue, so feedback is recorded in the repository the pack is published from.</li>
+<li><strong>The tenant operator</strong> — signs into the design origin and drives the real card loop from the console: intake, move, comment, claim, release.</li>
+<li><strong>The delivery lead</strong> — reads a project's workspace: board, plan, linked issues, text outputs and Publish.</li>
+<li><strong>The standards author</strong> — composes a project's expected outputs and reads the generated MSP/TOGAF/SAFe/PMP artefacts under <code>docs/standards/</code>.</li>
+<li><strong>The design author</strong> — maintains the pack (<code>studio.html</code>, <code>v2.js</code>/<code>v2.css</code>, the enterprise, learning and architecture modules) and its checks.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the public reader, I want <code>/design</code> served from the conveyor app image with <code>/design</code> redirecting to <code>/design/</code>, so the SPEC_V2 model is inspectable without an account and without any API call.</li>
+<li>As the design author, I want the pack tracked in the repository and gated by the headless-Chrome passes, so the published site cannot drift from the committed source.</li>
+<li>As the tenant operator, I want to sign in on the design origin with auth-code plus PKCE S256 against realm <code>conveyor</code> and public client <code>conveyor-web</code>, so the Plan Boards tab and the Projects workspace send the real action requests and never simulate them.</li>
+<li>As the delivery lead, I want the conveyor's own rows to be the source of truth — programme <code>conveyor-buildout</code>, one project per current plan, the GitHub issue registry linked per project — so the site renders live data under a LIVE ribbon naming the payload hash, timestamp and git sha.</li>
+<li>As the standards author, I want every programme project to declare its expected outputs and each generated artefact to render its named rows or a fixed absent line, so an absent or partial mandatory artefact names the rework package that must close.</li>
+<li>As the outside contributor, I want to raise feedback as a GitHub Discussion or Issue, so a challenge to a published output becomes a recorded contribution.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given a request for <code>/design</code> without the trailing slash, when the static handler resolves it to a directory with its own <code>index.html</code>, then the slashless form redirects and the slash form serves the pack's index, while every other extensionless SPA path is unchanged.</li>
+<li>Given the public snapshot — signed out, or a checkout whose <code>snapshot.js</code> is the placeholder — when the page loads, then it makes zero API requests and the data gate reports DESIGN mode and exits 0; only the theme preference survives a reload.</li>
+<li>Given the operator console signed in, when the Plan Boards tab renders the tenant's projects, boards and cards and a control is used, then the intake, move, comment, claim and release requests are sent and the 401 and 412 paths are rendered rather than retried.</li>
+<li>Given the image's web stage copies the generated documents and the data directory beside the runtime files, when the console opens its Documents destination, then the document pages and data links resolve.</li>
+<li>Given a snapshot payload, when <code>check-data.cjs</code> runs, then the manifest schema, every file's SHA-256 and byte length, the secret-metadata-only rule, the absence of emails and credential-shaped strings, and the load order of the snapshot before <code>v2.js</code> are verified.</li>
+<li>Given a mandatory artefact whose decision nobody made, when the generator publishes, then the artefact is the fixed absent line naming the record that would satisfy it, never an invented body.</li>
+<li>Given the eight closed units, when the tranche-0 review runs, then the project meets its acceptance with published evidence.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>node docs/design/scripts/check-studio.cjs</code> — 233 checks (measured 2026-11-16).</li>
+<li><code>node docs/design/scripts/check-learning.cjs</code> — 139 checks.</li>
+<li><code>node docs/design/scripts/check-v2.cjs</code> — 180 checks.</li>
+<li><code>node docs/design/scripts/check-workbench.cjs</code> — 119 checks.</li>
+<li><code>node docs/design/scripts/check-architecture.cjs</code> — 146 checks.</li>
+<li><code>node docs/design/scripts/check-data.cjs</code> — the generated-data gate; DESIGN mode exits 0.</li>
+<li><code>node docs/design/scripts/check-console.cjs</code> — the signed-out and signed-in console gate.</li>
+<li><code>git diff --check</code>.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/design/STUDIO-SPEC.md</code> — Files and boundaries, Two surfaces, Verification.</li>
+<li>Units: #32, #33, #36, #37, #89, #97, #103, #149.</li>
+<li>Record: the DESIGN-PUBLISH project row; benefit B4 and outcome O6.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed from the programme record on 2026-11-28 for standard v4. The project row is closed with <code>measured_status: built</code>; this document is the Delivery narrative the standard asks for, not a new claim.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Publish the SPEC_V2 studio design pack, live · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

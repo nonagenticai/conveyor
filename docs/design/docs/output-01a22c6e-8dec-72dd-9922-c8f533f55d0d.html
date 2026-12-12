@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — T15 Tool authoring and BYO (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="cc6f83cf2830faba87e2245e7834113c8d8eac24a2f0c8bf8f2c5acad13319ab" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>cc6f83cf2830faba87e2245e7834113c8d8eac24a2f0c8bf8f2c5acad13319ab</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance Criteria — T15 Tool authoring and BYO (retrospective, 2026-11-28)</h1>
+<h2>Scenarios</h2>
+<p>The gate's four criteria are: A1 a tool generated from a spec is published and called by a job; A2 publication approval defaults to a human and is tenant-configurable; A3 a BYO MCP server is bound, narrowed and audited; A4 a tenant cannot exceed its effect ceiling. The design adds four refusal scenarios: A5 an unbounded draft is refused and an undeclared class defaults to <code>read</code>; A6 a destructive tool needs a named approver; A7 promotion is not an admin toggle; A8 a 3.1 document parses or is refused with a typed error and never imports partially.</p>
+<h2>Verify commands</h2>
+<p>A1: <code>crates/actions/tests/tool_authoring.rs::a_tool_generated_from_a_spec_is_published_and_called</code> and <code>::a_scaffolded_service_registers_its_own_openapi</code>. A2: <code>::publication_waits_for_a_human_by_default</code> and <code>::a_tenant_policy_changes_the_publication_gate_without_a_code_change</code>. A3: <code>crates/actions/tests/byo_tools.rs::only_the_bound_subset_is_callable_and_each_call_is_audited</code> and <code>::a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped</code>. A4: <code>tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling</code>. A5–A6: <code>::publication_refuses_an_unbounded_draft_and_defaults_the_class_to_read</code> and <code>::a_destructive_tool_needs_a_named_approver</code>. A7: <code>::promotion_is_not_an_admin_toggle</code>. A8: the 3.1 samples in <code>tool_authoring.rs</code>; the design's dedicated <code>openapi31.rs</code> fixture was not created.</p>
+<h2>Results</h2>
+<p>A1, A2, A3, A4, A5, A6 and A7 pass on ten named merged tests at PR #666 (merge <code>a2ef9194eb2c</code>), whose preflight, dco, checks and image checks all concluded SUCCESS. A8 is partial: the 3.1 sample in <code>a_tool_generated_from_a_spec_is_published_and_called</code> proves that a 3.1 document imports, while the typed-refusal half and the dedicated <code>openapi31.rs</code> fixture were not created, so the refusal half is unproven and risk T15-R1 remains open in the register.</p>
+<h2>Status</h2>
+<p>The gate is met: A1–A4 each carry a merged test and the closure review records the same mapping. A5–A7 are proved refusals. A8 is the one named residual — a design-level proof whose dedicated fixture was not created — recorded as an open risk and carried in the closure review's Open items, not as a passing acceptance row because the record does not manufacture proof it does not have.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#86 — T15 — Tool authoring and BYO</li>
+<li>#961 — programme: tranche 12 — T15 pack, readiness and its closure record</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22c6e-8dec-72dd-9922-c8f533f55d0d.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

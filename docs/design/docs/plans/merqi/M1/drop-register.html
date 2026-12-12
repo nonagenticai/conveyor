@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M1 — drop register · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M1/drop-register.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m1--drop-register">M1 — drop register</h1>
+<p>The capabilities the audit recommends <strong>not carrying into conveyor</strong>. This is not a decommission record: D4 leaves the old applications running and untouched. A row is a recommendation until the owner signs it. <strong>Every signature below is <code>pending</code>; no session has written or may write a signature.</strong></p>
+<h2 id="1-register-9-rows">1. Register (9 rows)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Inventory row</th>
+<th>Capability</th>
+<th>Evidence</th>
+<th>Signature</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DR-01</td>
+<td>CI-D20</td>
+<td>the Studio SPA</td>
+<td>the Studio SPA is not a target (D2, 2026-12-04; <code>docs/plans/05-W2V-ABSORPTION.md</code> §2)</td>
+<td>signature: pending</td>
+</tr>
+<tr>
+<td>DR-02</td>
+<td>CI-D21</td>
+<td>app-inspection service</td>
+<td>owner ruling 2026-11-15: deferred outright, never worked live (<code>docs/plans/04-TOOL-ESTATE-INVENTORY.md</code> §7.1; <code>05</code> §2); U6 must not resurrect it (<code>08-W2V-GAP-REGISTER.md</code> §3 U6 risk R3)</td>
+<td>signature: pending</td>
+</tr>
+<tr>
+<td>DR-03</td>
+<td>CI-D22</td>
+<td>image/video generation fan-out service</td>
+<td>model-server boundary (<code>05</code> §2, §5): the hosts stay external HTTP; conveyor carries <code>media.generate_image</code> and <code>media.generate_video</code> clients</td>
+<td>signature: pending</td>
+</tr>
+<tr>
+<td>DR-04</td>
+<td>CI-D23</td>
+<td>video-publish operation (w2v)</td>
+<td>no measured consumer (<code>05</code> §2); conveyor <code>youtube.*</code> carries publish</td>
+<td>signature: pending</td>
+</tr>
+<tr>
+<td>DR-05</td>
+<td>CI-D24</td>
+<td>website-redesign service</td>
+<td>subsumed by the site-analysis family (<code>05</code> §2); conveyor <code>produce.redesign</code> carries the capability</td>
+<td>signature: pending</td>
+</tr>
+<tr>
+<td>DR-06</td>
+<td>CI-D25</td>
+<td>six predecessor microservices</td>
+<td>archived before the programme (<code>05</code> §2): analyzer, brand, critique, review, narrative, script</td>
+<td>signature: pending</td>
+</tr>
+<tr>
+<td>DR-07</td>
+<td>CI-D26</td>
+<td>shared Python library of the w2v stack</td>
+<td>dissolved into existing crates; no destination of its own (<code>05</code> §2)</td>
+<td>signature: pending</td>
+</tr>
+<tr>
+<td>DR-08</td>
+<td>CI-D27</td>
+<td>the orchestrator service itself (scheduler, run store, API)</td>
+<td>D2 and <code>04</code> §6: the orchestrator is not a target; its procedures convert to rows and its scheduler is not carried</td>
+<td>signature: pending</td>
+</tr>
+<tr>
+<td>DR-09</td>
+<td>CI-D28</td>
+<td>thin speech fan-out service</td>
+<td>model-server boundary (<code>05</code> §2, §5); conveyor <code>produce.speech</code> carries synthesis</td>
+<td>signature: pending</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-sign-off-rule">2. Sign-off rule</h2>
+<p>The owner signs each row at the tranche-14 review (<code>M0/analysis-plan.md</code> §5: the audit is done when the owner has signed the drop register). A signature replaces <code>pending</code> with the owner's recorded decision outside this unit; this repository records the pending state only. Until then the capability is <strong>not</strong> dropped — it is a recommendation, and the disposition register records <code>drop</code> so M2 neither designs it in nor silently omits it.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M1/drop-register.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

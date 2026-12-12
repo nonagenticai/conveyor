@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Solution Concept Diagram — S10 Copilot / AG-UI (Phase A) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="837b7d461fcdbe79b4f92559836d35c5529937c9eec94f3139146a01720ad670" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>837b7d461fcdbe79b4f92559836d35c5529937c9eec94f3139146a01720ad670</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Solution Concept Diagram — S10 Copilot / AG-UI (Phase A)</h1>
+<h2>Metadata</h2>
+<p>Type diagram; phase A; plateau psa; version 1; status draft; owner the programme architect (conveyor-e2e); reviewer the Architecture Board; review date 2026-11-27; project S10; tranche 6; retrospective under the standing delegation. The diagram is textual: the record's artefact action carries entries, so the nodes and edges are enumerated rather than drawn.</p>
+<h2>Entries</h2>
+<p>Twelve nodes and edges: the web chat routes, the action projection, the S04 <code>/mcp</code> transport, the turn runner, the external <code>completions.create</code> action, the registry and its invocation path, the proposal, the execution claim, the two conversation tables, the outbox and SSE, the AG-UI serializer, and the two scheduled sweeps. The entries name each node's module, its contract and its refusal behaviour; the proposal node records the sealed input and the per-turn unique index.</p>
+<h2>Links</h2>
+<p>Derives from the requirements and realizes them on one wire. The source is <code>docs/plans/slices/S10-copilot-ag-ui.md</code> section 5 and the modules named in the entries: <code>crates/actions/src/agent_surface.rs</code>, <code>crates/api/src/copilot/turns.rs</code>, <code>crates/api/src/copilot/proposal.rs</code>, <code>crates/api/src/copilot/agui.rs</code>, <code>crates/store/src/copilot.rs</code> and <code>migrations/0018_copilot.sql</code>.</p>
+<h2>Document</h2>
+<p>The diagram is published as an architecture-artifact-instance by the rework factory. It deliberately shows the chat transport as a route with the declared exemption, because S10-D6 is the reason the coverage gate does not demand an action for streaming; a reader sees the seam rather than reconstructing it from the plan.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Copilot / AG-UI — one action surface, proposals, conversations · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

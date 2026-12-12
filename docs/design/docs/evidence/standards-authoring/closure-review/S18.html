@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Closure Review — S18 Kata continuous improvement · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/closure-review/S18.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="closure-review--s18-kata-continuous-improvement">Closure Review — S18 Kata continuous improvement</h1>
+<p>Project: S18 — Kata continuous improvement · Tranche 9 · Issues #12, #30 · Plan: <code>docs/plans/slices/S18-kata-improvement.md</code> · Reopened under the owner's retrospective rework and re-certified at the 2026-12-04 record.</p>
+<h2 id="outcome-vs-acceptance">Outcome vs acceptance</h2>
+<table>
+<thead>
+<tr>
+<th>Acceptance gate</th>
+<th>Outcome</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The <code>conveyor</code> arm measures one pinned subject through the public action surface</td>
+<td>Met in the delivered head</td>
+<td>the producer seam and <code>apps/server/tests/benchmark_arm.rs</code>; the run pins <code>subject_kind</code>/id (S18 §5)</td>
+</tr>
+<tr>
+<td>Two versions compare with an exact McNemar delta</td>
+<td>Met in the delivered head</td>
+<td><code>crates/api/tests/benchmark_trend.rs</code>; <code>benchmark_runs.trend</code> derives the points, no new table</td>
+</tr>
+<tr>
+<td>The improvement job does what a person does and records keep/revert</td>
+<td>Met live</td>
+<td>run <code>01a253f0-1212-753b-93f2-4a0f48e6a19f</code>: <code>keep</code>, p = 0.0020, 10 candidate-only vs 0 baseline-only, at deployed revision <code>0e1f1d4c4f4d7020f0a5751dd729c36af34aee95</code>; <code>docs/evidence/2026-12-08-s18-verified50-verdict.md</code></td>
+</tr>
+<tr>
+<td>Screen 14's version-to-version trend and regression flag</td>
+<td>Delivered with the S12 surface</td>
+<td>the screen rows and <code>improvement.spec.ts</code> (S18 §5)</td>
+</tr>
+<tr>
+<td>The instrument repair (#1735) admits the case's failing-test material, never the gold patch</td>
+<td>Met in the delivered head</td>
+<td>the golden-eval-script oracle (50/50 non-empty commands) and the session projection test (S18 §5)</td>
+</tr>
+</tbody>
+</table>
+<p>The aggregate is built: the arm, the trend query, the improvement job and the screen are live; the live verdict is decisive on the comparable pairs. The project's one open unit, #12, closed 2026-12-08T09:24:41Z; its reopened acceptance — a fresh live run at a deployed revision carrying #638 with a recorded verdict — is #1687, closed 2026-12-08T09:24:40Z.</p>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>WBS deliverable "The kata improvement loop — a conveyor-arm producer that measures one pinned subject" <code>01a22b25-9cdd-76c8-897b-4c7ea4bb209e</code> — accepted.</li>
+<li>Charter gate <code>01a22b20-3348-7d70-bbb3-0ea73c27ff95</code>; scope baseline <code>01a22b25-9deb-7769-9cb3-a544a1631b5e</code>, schedule <code>01a22b25-ae78-7c7d-a8ac-2e87d29202a4</code>, cost <code>01a22b25-d1d1-7dae-b8e9-ce769b18972e</code> — approved.</li>
+<li>Live delivery contract <code>01a23d03-271b-7424-9b7e-27c87ae9e65b</code>; Phase-G compliance review <code>01a2420e-4ca8-7a90-be7e-9334dc2096ab</code> — <code>consistent</code> (2026-12-04), citing the published standing delegation.</li>
+<li>The published output set: project brief, inception/architecture analyses, architecture design and the seven typed artefacts, Statement of Architecture Work, delivery contract, compliance review, WBS, registers, baseline, change control, evidence, user stories and acceptance — and this closure review.</li>
+<li>Tranche 9 — closed; zero open rework packages on the live register; S18 owns no open P0 (the ledger's <code>v1-s18-1</code> is resolved by <code>fa0ba44ac</code>).</li>
+</ul>
+<h2 id="open-items">Open items</h2>
+<ol type="1">
+<li>The verdict's 34 withheld cases are <code>no_attempt</code>, not failures of the measured pipeline: the agent exhausted its 20-turn budget on those instances, the sandbox tools were healthy run-wide, and one case hit the concurrency-6 session start bound. The run is decisive on the 16 graded cases; widening the turn budget is the benchmark's own next candidate, not a gap in S18's acceptance.</li>
+<li>The earlier Phase-G review of 2026-11-30 recorded four open packages against the 2026-11-28 snapshot (three P1, one P2). Each was answered by the rework record — the tranche authorisation, the declared outputs, the artefact set and the WBS deliverable — and the live register now derives zero.</li>
+<li>The programme seed still reads <code>active</code> for S18. Flipping it before a live pack publish raises a P1 <code>seed_live_drift</code>; the reconciliation is a live snapshot publish followed by the seed row, recorded as a follow-up and not claimed by this closure.</li>
+</ol>
+<h2 id="decision">Decision</h2>
+<p>Close S18. Its one open unit landed, the live improvement verdict is decisive and recorded, every declared output is published, the Phase-G review is consistent, and the register carries no open P0. The withheld cases and the seed reconciliation are recorded above; nothing is waived.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-08.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/closure-review/S18.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

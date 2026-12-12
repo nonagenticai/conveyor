@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="804f02338364c7788279d7110ff96759123dcf3e3aa334cecdbfaf413390ede7" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>804f02338364c7788279d7110ff96759123dcf3e3aa334cecdbfaf413390ede7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>Ten capabilities across the cadence, demo, retro, tranche and benefit functions; seven live and three partial on recorded findings. The data the design owns is catalogued in the Data Entity/Data Component Catalog: approval, benefit_transition, card, lesson, programme_baseline and programme, programme_cadence, programme_demo_credit, programme_tranche, programme_tranche_review, wbs_node.</p>
+<h2>Options considered</h2>
+<p>The Driver/Goal/Objective Catalog records the options the slice settled: D1 WSJF is computed from four typed inputs and never stored; D2 Materialisation respects WIP; D3 A zero job size is refused; D4 Backlog refinement flags them and clears the flag on rescore; D5 An approved plan gates materialisation; D6 The cadence tick is idempotent; D7 The demo credit needs typed evidence; D8 Every retro finding becomes a lesson. The rejected alternative is consistently a second implementation — a second store, registry or write path — because the gate is read from the single record this slice already owns.</p>
+<h2>Risks</h2>
+<ul>
+<li>T10-R-01: The tranche-4 exit review is absent, so the tranche is reconciled unauthorised — Tranche reconciliation records authorised:false with review_missing and projects_closed_before_authorisation; the exit criteria — every tranche-4 project accepted with published evidence, and a recorded continue, pause or stop — are unmet. The T10 re-close is decided on acceptance/programme/T10.toml and is not blocked by the exit, so this is a programme-level risk carried open rather than a blocker on this project's closure.</li>
+<li>T10-R-02: No benefit can claim realization while no benefit transition has been measured — The seven benefit profiles are baselined, but benefit_transitions is empty and no post-transition measurement is recorded. Clause 5's refusal path is proved by benefit_transition.rs, yet the record stores timestamps plus free-form evidence with no typed baseline and post value pair (v1-p83-2), and benefit ownership is a free-text role rather than a job key (v1-p83-3).</li>
+</ul>
+<h2>Dependency map</h2>
+<p>T1, T3, P0 → T10. T10 supplies: Sponsoring group; SRO / BCM; Architecture Board; ART and board operator; Product owner. The typed dependency table is in the definition-of-ready document; the live <code>meta.depends_on</code> carries ['T1', 'T3', 'P0'].</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SAFe cadence and MSP tranches · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#1389 P2 — the declared project dependencies carry their kind · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/record-19/p2/acts.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="1389-p2--the-declared-project-dependencies-carry-their-kind">#1389 P2 — the declared project dependencies carry their kind</h1>
+<p>The audit (<code>dependency_untyped:programme</code>) reads every project's <code>meta.depends_on</code>; a string edge is untyped, a <code>{"to": &lt;KEY&gt;, "kind": &lt;blocks|needs|supersedes|informs&gt;}</code> edge is typed. The declared list is each project's prerequisite relation, so the kind is <strong>needs</strong>.</p>
+<p>The plan records were searched for a stated other relation toward any <code>depends_on</code> target (<code>supersedes</code> / <code>blocks</code> / <code>informs</code> on the target key across <code>docs/plans/**</code>): none was found, so no edge is typed as anything else. The typing is not inferred from an external source.</p>
+<p>Each project was written with <code>projects.programme_meta</code> at If-Match of its live version (the action merges only the supplied programme-owned key; <code>projects.update</code> refuses <code>depends_on</code>), then read back at <code>projects.get</code>; the raw output is in <code>p2/&lt;key&gt;.txt</code>. The same 175 edges are typed in <code>seed/programme.json</code> — the bootstrap of record — and the 52 live projects match it edge-for-edge (T20's 7 are seed-only, not live yet).</p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>id</th>
+<th>edges</th>
+<th>version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DESIGN-PUBLISH</td>
+<td><code>01a1d039-0d39-7414-b43c-450de170ffe1</code></td>
+<td>0</td>
+<td>12</td>
+</tr>
+<tr>
+<td>GEMBA-WALK</td>
+<td><code>01a21af4-f064-79b3-b302-7d9d81f9d072</code></td>
+<td>0</td>
+<td>6</td>
+</tr>
+<tr>
+<td>P0</td>
+<td><code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code></td>
+<td>0</td>
+<td>17</td>
+</tr>
+<tr>
+<td>PLATFORM</td>
+<td><code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code></td>
+<td>0</td>
+<td>18</td>
+</tr>
+<tr>
+<td>S00</td>
+<td><code>01a1d039-0d26-7573-9b0c-e0f60af92003</code></td>
+<td>0</td>
+<td>14</td>
+</tr>
+<tr>
+<td>S01</td>
+<td><code>01a1d039-0d27-724c-9bae-af96b2d926b1</code></td>
+<td>0</td>
+<td>13</td>
+</tr>
+<tr>
+<td>S02</td>
+<td><code>01a1d039-0d27-7b45-abb5-bf851a4c3d4a</code></td>
+<td>1</td>
+<td>15→16</td>
+</tr>
+<tr>
+<td>S03</td>
+<td><code>01a1d039-0d28-743b-86c7-0d0698ed69c1</code></td>
+<td>1</td>
+<td>12→13</td>
+</tr>
+<tr>
+<td>S04</td>
+<td><code>01a1d039-0d28-7eb6-a62a-f420e742595c</code></td>
+<td>2</td>
+<td>13→14</td>
+</tr>
+<tr>
+<td>S05</td>
+<td><code>01a1d039-0d29-796d-967b-1e819a4dd40a</code></td>
+<td>2</td>
+<td>8→9</td>
+</tr>
+<tr>
+<td>S06</td>
+<td><code>01a1d039-0d2a-7007-bcd8-29bb24f36b54</code></td>
+<td>3</td>
+<td>9→10</td>
+</tr>
+<tr>
+<td>S06a</td>
+<td><code>01a1d039-0d2a-779c-8d89-3bc79003b513</code></td>
+<td>3</td>
+<td>8→9</td>
+</tr>
+<tr>
+<td>S06b</td>
+<td><code>01a1d039-0d2a-7ea9-b809-929452f221fd</code></td>
+<td>3</td>
+<td>10→11</td>
+</tr>
+<tr>
+<td>S06c</td>
+<td><code>01a1d039-0d2b-7542-9574-e961ffd1b597</code></td>
+<td>4</td>
+<td>10→11</td>
+</tr>
+<tr>
+<td>S06d</td>
+<td><code>01a1d039-0d2b-7b80-93fe-c1daf60c5c1f</code></td>
+<td>6</td>
+<td>10→11</td>
+</tr>
+<tr>
+<td>S07</td>
+<td><code>01a1d039-0d2c-7322-b2f9-4dd041153894</code></td>
+<td>2</td>
+<td>10→11</td>
+</tr>
+<tr>
+<td>S08</td>
+<td><code>01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2</code></td>
+<td>3</td>
+<td>10→11</td>
+</tr>
+<tr>
+<td>S09</td>
+<td><code>01a1d039-0d2d-71f1-a403-c9abe52c1888</code></td>
+<td>2</td>
+<td>13→14</td>
+</tr>
+<tr>
+<td>S10</td>
+<td><code>01a1d039-0d2d-787e-853e-fef542ec8815</code></td>
+<td>4</td>
+<td>10→11</td>
+</tr>
+<tr>
+<td>S11</td>
+<td><code>01a1d039-0d2d-7ec6-aef0-4096ea66e7a4</code></td>
+<td>4</td>
+<td>12→13</td>
+</tr>
+<tr>
+<td>S12</td>
+<td><code>01a1d039-0d2e-7585-8cb4-ab197d2e6dab</code></td>
+<td>12</td>
+<td>13→14</td>
+</tr>
+<tr>
+<td>S13</td>
+<td><code>01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e</code></td>
+<td>4</td>
+<td>13→15 (two writes)</td>
+</tr>
+<tr>
+<td>S14</td>
+<td><code>01a1d039-0d2f-75f2-a1fb-aa95893aa206</code></td>
+<td>4</td>
+<td>10→11</td>
+</tr>
+<tr>
+<td>S15</td>
+<td><code>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</code></td>
+<td>4</td>
+<td>8→9</td>
+</tr>
+<tr>
+<td>S16</td>
+<td><code>01a1d039-0d30-72a1-9bba-29fadf6170cf</code></td>
+<td>5</td>
+<td>12→13</td>
+</tr>
+<tr>
+<td>S17</td>
+<td><code>01a1d039-0d30-794f-bd53-c72986b18e60</code></td>
+<td>4</td>
+<td>10→11</td>
+</tr>
+<tr>
+<td>S18</td>
+<td><code>01a1d039-0d30-7f95-9d93-30eaabfec6da</code></td>
+<td>3</td>
+<td>10→11</td>
+</tr>
+<tr>
+<td>S19</td>
+<td><code>01a1d039-0d31-77b6-80e2-1c7205d63f99</code></td>
+<td>8</td>
+<td>8→9</td>
+</tr>
+<tr>
+<td>S20</td>
+<td><code>01a1d039-0d31-7d0f-ab1f-16240952e223</code></td>
+<td>1</td>
+<td>12→13</td>
+</tr>
+<tr>
+<td>S21</td>
+<td><code>01a1d039-0d32-71f6-bad4-81493c102060</code></td>
+<td>7</td>
+<td>13→14</td>
+</tr>
+<tr>
+<td>SPEC-V2</td>
+<td><code>01a1d039-0d39-7f3b-bd04-211f7dfe1e50</code></td>
+<td>0</td>
+<td>15</td>
+</tr>
+<tr>
+<td>T0</td>
+<td><code>01a1d039-0d32-7734-98da-fb7f1e2386c7</code></td>
+<td>0</td>
+<td>14</td>
+</tr>
+<tr>
+<td>T1</td>
+<td><code>01a1d039-0d32-7c81-8365-371217d16ef7</code></td>
+<td>2</td>
+<td>17→18</td>
+</tr>
+<tr>
+<td>T10</td>
+<td><code>01a1d039-0d36-70c1-a5e8-f50956c5e3f9</code></td>
+<td>3</td>
+<td>15→16</td>
+</tr>
+<tr>
+<td>T11</td>
+<td><code>01a1d039-0d36-782b-8b18-ff07a64dedbe</code></td>
+<td>1</td>
+<td>16→17</td>
+</tr>
+<tr>
+<td>T12</td>
+<td><code>01a1d039-0d36-7de8-891c-4d3dcf110cf5</code></td>
+<td>18</td>
+<td>14→15</td>
+</tr>
+<tr>
+<td>T13</td>
+<td><code>01a1d039-0d37-730f-8f8a-2f50e5a0933d</code></td>
+<td>2</td>
+<td>14→15</td>
+</tr>
+<tr>
+<td>T14</td>
+<td><code>01a1d039-0d37-7896-adfb-fa7bd2279dfd</code></td>
+<td>2</td>
+<td>17→18</td>
+</tr>
+<tr>
+<td>T15</td>
+<td><code>01a1d039-0d37-7f20-9959-979c31daeb5e</code></td>
+<td>3</td>
+<td>12→13</td>
+</tr>
+<tr>
+<td>T16</td>
+<td><code>01a1d039-0d38-76fb-9394-b75934d16fcd</code></td>
+<td>3</td>
+<td>12→13</td>
+</tr>
+<tr>
+<td>T17</td>
+<td><code>01a1d039-0d38-7db1-b685-d76bd4cebf47</code></td>
+<td>3</td>
+<td>13→14</td>
+</tr>
+<tr>
+<td>T18</td>
+<td><code>01a20c80-b734-748a-b299-879ea19be681</code></td>
+<td>5</td>
+<td>3→4</td>
+</tr>
+<tr>
+<td>T19</td>
+<td><code>01a20c80-b9b8-7214-abc6-f2c4f75a1fc1</code></td>
+<td>4</td>
+<td>5→6</td>
+</tr>
+<tr>
+<td>T19F</td>
+<td><code>01a210ba-b6cb-76cc-82a3-a2b45cfb498f</code></td>
+<td>5</td>
+<td>3→4</td>
+</tr>
+<tr>
+<td>T2</td>
+<td><code>01a1d039-0d33-7282-b7b0-6dde32c38ab1</code></td>
+<td>2</td>
+<td>12→13</td>
+</tr>
+<tr>
+<td>T3</td>
+<td><code>01a1d039-0d33-7915-8833-75f4dc31cc07</code></td>
+<td>2</td>
+<td>12→13</td>
+</tr>
+<tr>
+<td>T4</td>
+<td><code>01a1d039-0d33-7e7e-890e-b437b0c78db9</code></td>
+<td>2</td>
+<td>14→15</td>
+</tr>
+<tr>
+<td>T5</td>
+<td><code>01a1d039-0d34-73db-975e-5d178d729cef</code></td>
+<td>7</td>
+<td>12→13</td>
+</tr>
+<tr>
+<td>T6</td>
+<td><code>01a1d039-0d34-7973-8989-0b83246fc888</code></td>
+<td>3</td>
+<td>12→13</td>
+</tr>
+<tr>
+<td>T7</td>
+<td><code>01a1d039-0d34-7f89-a0be-f3de3c9f540e</code></td>
+<td>4</td>
+<td>12→13</td>
+</tr>
+<tr>
+<td>T8</td>
+<td><code>01a1d039-0d35-76bb-a22e-be49e3e95d16</code></td>
+<td>2</td>
+<td>13→14</td>
+</tr>
+<tr>
+<td>T9</td>
+<td><code>01a1d039-0d35-7bd1-945d-cea12c5dfd6d</code></td>
+<td>3</td>
+<td>16→17</td>
+</tr>
+</tbody>
+</table>
+<p><strong>168 live edges typed</strong> across 52 projects (the 8 zero-edge projects carry <code>depends_on: []</code>); the seed carries 175 typed edges.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/record-19/p2/acts.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

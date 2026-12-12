@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>GEMBA-WALK — Acceptance criteria · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="3" data-provenance-hash="b00ba287bceced91d9ace8f9f5aca8cf6b212083009b2e6df6feb05a62a4350a" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>3</dd></div><div><dt>SHA-256</dt><dd>b00ba287bceced91d9ace8f9f5aca8cf6b212083009b2e6df6feb05a62a4350a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>GEMBA-WALK — Acceptance criteria</h1>
+<p>The acceptance record for the GEMBA-WALK project at the delivered census. It states the scenarios
+the gate reads, the command that proves each, the measured result and the status. The live close is
+U12's (#817); this document records the acceptance evidence the close reads.</p>
+<h2>Scenarios</h2>
+<ul>
+<li><strong>AC-1 the census.</strong> Every route pattern in <code>docs/evidence/walk-census.json</code> has a walk route and a spec, and every action in the registry is reachable and schema-rendered.</li>
+<li><strong>AC-2 the reads.</strong> Every destination renders loading, empty, partial, error and denied states with the honest gate and no invented data.</li>
+<li><strong>AC-3 the writes.</strong> Every write uses the standard envelope, <code>If-Match</code>, <code>Idempotency-Key</code> and approval, and shows a refusal verbatim with no optimistic mutation.</li>
+<li><strong>AC-4 the host and identity.</strong> <code>https://game.nonagentic.ai/</code> serves the walk and the API only; the operator origin is unchanged; a real <code>conveyor-e2e</code> sign-in through <code>conveyor-game</code> lands on the Portfolio read.</li>
+<li><strong>AC-5 the budgets.</strong> Keyboard, focus, contrast, 200 % zoom and 390 px pass; the performance budgets and the 5-minute soak pass.</li>
+<li><strong>AC-6 the record.</strong> The fourteen mandatory documents are published and read back; the ten artefact instances carry Links/Entries; the closure evidence is published.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li>AC-1: <code>python3 scripts/build-walk-coverage.py --check --require-verified --gate=P6 --report apps/walk/test-results/walk-report.json</code></li>
+<li>AC-2/AC-3: <code>cd apps/walk &amp;&amp; npx playwright test</code></li>
+<li>AC-4: <code>BASE_URL=https://game.nonagentic.ai E2E_USER=conveyor-e2e E2E_PASS=&lt;secret&gt; npm run test:deployed</code> (credentials env-only)</li>
+<li>AC-5: <code>cd apps/walk &amp;&amp; npx playwright test e2e/a11y</code> and <code>SOAK=1 npx playwright test e2e/deployed/perf.spec.ts --grep soak</code></li>
+<li>AC-6: <code>python3 scripts/rework-content-check.py --project GEMBA-WALK --content docs/evidence/rework/GEMBA-WALK/content.json --documents-only</code> and the live <code>documents.get</code> read-back</li>
+</ul>
+<h2>Results</h2>
+<p>Measured at the S4 merge (2026-11-29): 56 routes / 638 actions, 0 absent, 0 drift; 53 walk spec
+files; the a11y budgets met (44 px controls, contrast 12.9:1 and 6.1:1, no overflow at 390 px or
+200 %); the performance record shell 36.2 KB and frames p95 16.7 ms, the soak 1.059x over 702
+visits under the corrected warm-baseline protocol. The deployed host matrix reads <code>/</code> 200,
+<code>/portfolio</code> 200, <code>/mcp</code> 404, <code>/design/</code> 404 and the game client id. The deployed OIDC spec is the
+proof path for the real sign-in; U0 runs it before the game layer, and U12 re-runs it at the
+deployed revision.</p>
+<h2>Status</h2>
+<p>AC-1 to AC-5 are met on the record. AC-6 is this unit's (#1062) acceptance: the fourteen categories
+are published and read back, and the ten instances are complete. The project close
+(<code>projects.close</code>) is U12's, not this document's. A regression found later is a new issue in the
+lane, never a waiver.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#792 — GEMBA-WALK inception — register the programme project and publish the MSP/TOGAF/SAFe set</li>
+<li>#806 — architecture: the Gemba Walk's bevy_ecs world layer — ADR 0022, the ECS design and its publication</li>
+<li>#813 — G0 — Gemba Walk foundation: census/instrument, renderer spike, bevy_ecs world, Portfolio end-to-end</li>
+<li>#814 — S1 — Gemba Walk: Portfolio &amp; plan + Organisation read/write parity</li>
+<li>#815 — S2 — Gemba Walk: Procedures &amp; authoring + Govern &amp; design read/write parity</li>
+<li>… and 52 more in the issue registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22b4b-be13-7369-97ba-7194ddf647db.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>The Gemba Walk — a separate game-style client · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

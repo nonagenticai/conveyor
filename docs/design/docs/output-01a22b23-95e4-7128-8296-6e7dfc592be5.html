@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — S18 Kata continuous improvement (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="2adf76f128a4a5a427ac79fe0e00484a8d8f31ae4e8595223f024502e2e0121f" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>2adf76f128a4a5a427ac79fe0e00484a8d8f31ae4e8595223f024502e2e0121f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — S18 Kata continuous improvement (retrospective, Phase G)</h1>
+<h2>Personas</h2>
+<p>A kata coach who runs the improvement loop and decides whether a candidate is kept or reverted; a capability owner who publishes a capability_agent version and needs to see it measured; and a reviewer who must be able to read the same comparison the job invoked. Each is a role the slice plan names, and none is a screen user of S18's own making: screen 14 is declared for S12.</p>
+<h2>Stories</h2>
+<p>As a kata coach, I want a benchmark run to pin the subject version that produced it, so that a keep or revert decision names what was measured. As a capability owner, I want my candidate compared with the promoted baseline on paired instances, so that a one-instance win is not read as an improvement. As a reviewer, I want the trend and the verdict derived from the same stored rows, so that I can recompute the decision the job recorded.</p>
+<h2>Scenarios</h2>
+<p>S1 a missing or unready binding is 409 arm_not_ready before the first case; S2 a scope, prompt or capability failure is recorded as no_attempt, never as a model failure; S3 two versions of one subject compare with an exact McNemar delta and direction; S4 a non-comparable run is refused and surfaced, not averaged; S5 the job starts, waits, compares and records keep, revert or inconclusive; S6 a dead job leaves the run's lifecycle to S17's benchmark.reap.</p>
+<h2>Verify</h2>
+<p>cargo test -p conveyor-api --test benchmark_arm, cargo test -p conveyor-api --test benchmark_trend and cargo test -p conveyor-server --test benchmark_improvement are the plan's §7 targets, and all three suites exist in the tree on 2026-11-28; the web contract is npx playwright test apps/web/e2e/improvement.spec.ts, whose spec also exists. The pack's own content check and receipt verify the record, not the product gate.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#12 — S18 — executor-backed producers and the real improvement loop</li>
+<li>#30 — S18: the real improvement-loop proof at one deployed revision</li>
+<li>#938 — benchmark: the baseline arm refuses 5 of 12 cases on a 64 KiB source cap</li>
+<li>#954 — programme: tranche 9 — S18, S20, S21 packs, readiness and S20's closure review</li>
+<li>#1151 — bug: a deploy roll's leaked claims spend the producer's attempt budget, so cases are written no_attempt</li>
+<li>… and 1 more in the issue registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22b23-95e4-7128-8296-6e7dfc592be5.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of S18 — Kata continuous improvement; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata continuous improvement · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

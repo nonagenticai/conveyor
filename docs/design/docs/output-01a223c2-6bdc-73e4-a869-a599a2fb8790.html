@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — Skeleton (S02) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="24e7d8a0cb83e551576cc7484312c08c3428ad568700605558243868eb41db51" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>24e7d8a0cb83e551576cc7484312c08c3428ad568700605558243868eb41db51</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — Skeleton (S02)</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The runtime client</strong> — a person or agent calling the API under exactly one tenant, authenticated through the realm or through the dev principal.</li>
+<li><strong>The platform engineer</strong> — runs the one binary as <code>serve</code>, <code>migrate</code>, <code>worker</code> or <code>admin</code>, and owns the local compose stack.</li>
+<li><strong>The delivery worker</strong> — the <code>worker</code> subcommand that claims jobs, renews its lease and survives a kill.</li>
+<li><strong>The SSE consumer</strong> — a UI or agent holding <code>/api/events</code> open and resuming with <code>Last-Event-ID</code>.</li>
+<li><strong>The later slice builder</strong> — S03–S12 consume the tenancy, auth, job and SSE contracts instead of re-inventing them.</li>
+<li><strong>The licensing operator</strong> — owns the <code>app_licence</code> rows and the <code>licence.sync</code> job.</li>
+<li><strong>The sign-in user, declared for S12</strong> — signs in through OIDC, signs out, switches tenant and reads <code>/api/me</code>.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As a runtime client, I want every request scoped to exactly one tenant through my membership, so that no client-supplied header or path can reach another tenant's rows.</li>
+<li>As a platform engineer, I want one binary with <code>serve | migrate | worker | admin</code>, so that the skeleton ships as one artifact with one configuration surface.</li>
+<li>As a platform engineer, I want <code>migrate</code> to refuse a role that is superuser or <code>BYPASSRLS</code>, so that a mis-provisioned database cannot pass a test while production leaks.</li>
+<li>As a delivery worker, I want a fenced lease token, so that a handler outliving <code>JOB_LEASE_SECS</code> runs exactly once and a killed worker's work is reclaimed.</li>
+<li>As an SSE consumer, I want replay from <code>Last-Event-ID</code> in <code>seq</code> order inside my tenant, so that a dropped connection resumes without duplicates or foreign events.</li>
+<li>As the licensing operator, I want a fail-closed <code>RequireLicence</code> that reads <code>app_licence</code> only, so that an absent, stale or unknown licence refuses without a synchronous call to the licences service.</li>
+<li>As a later slice builder, I want <code>TenantId</code> typed into every store function, so that an unscoped query is a compile error rather than a review comment.</li>
+<li>As a sign-in user, I want the declared <code>shell/login</code> surface, so that S12 builds sign-in, sign-out, tenant switch and <code>/api/me</code> on a fixed contract.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given the two dev tenants <code>dev-a</code> and <code>dev-b</code>, when a <code>conveyor_runtime</code> request scoped to A reads <code>event</code>, then it sees none of B's rows; an insert carrying B's <code>tenant_id</code> fails the policy <code>WITH CHECK</code>; the superuser sees both; the owner role also sees zero, which proves <code>FORCE ROW LEVEL SECURITY</code>.</li>
+<li>Given a handler that outlives <code>JOB_LEASE_SECS</code>, when the renewal loop runs, then <code>renew</code> extends the lease only with the same <code>lease_token</code>.</li>
+<li>Given a worker killed with <code>kill -9</code> mid-handler, when a worker restarts, then the row is reclaimed on lease expiry, <code>attempts</code> increments and the stale token writes nothing.</li>
+<li>Given three events, when a client reconnects with <code>Last-Event-ID</code>, then the later two arrive once each in <code>seq</code> order and B's events are absent.</li>
+<li>Given two concurrent runs, when the schedule materialiser fires under <code>pg_advisory_xact_lock</code>, then exactly one job is created.</li>
+<li>Given the <code>/api/events</code> route is licence-gated, when there is no <code>app_licence</code> row, then the response is a 403 problem+json.</li>
+<li>Given <code>CONVEYOR_DEV_AUTH</code> set and <code>Bearer dev:alice</code>, when <code>/api/me</code> is called, then the principal is <code>alice</code> in <code>dev-a</code>, resolved through <code>membership</code>.</li>
+<li>Given <code>CONVEYOR_DEV_AUTH</code> set with <code>APP_ENV=production</code>, when the process starts, then it exits non-zero.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>cargo test -p conveyor-server --test rls -- --nocapture</code> — the two-tenant gate as the runtime role, with the superuser positive control and the owner control that proves <code>FORCE</code>.</li>
+<li><code>cargo test -p conveyor-server --test jobs_kill</code> and <code>cargo test -p conveyor-server --test jobs_lease_two_workers</code> — the kill/restart and the two-worker exactly-once proofs.</li>
+<li><code>cargo test -p conveyor-server --test events</code> — the SSE replay and its tenant scope.</li>
+<li><code>cargo test -p conveyor-store --test schedule</code> and <code>cargo test -p conveyor-server --test prune</code> — one job per materialised schedule and per-tenant prune inside scoped transactions.</li>
+<li><code>cargo test -p conveyor-store --test audit_idempotency</code> — the append-only grant and the idempotency key.</li>
+<li><code>cargo test -p conveyor-auth --test licence</code> — the fail-closed licence verdict.</li>
+<li><code>cargo run -p conveyor-server -- --print-openapi</code> — <code>/api/events</code> and the other paths in the emitted document.</li>
+<li><code>docker compose up -d --build</code> then <code>curl -sf localhost:8930/health/ready</code> — the composed app on the same port inside and outside.</li>
+<li>The project gate is the S02 acceptance manifest's 16 checks, discharged by the programme record.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/slices/S02-skeleton.md</code> §3, §5, §6, §7, §9.</li>
+<li>Issue: #2, the P2 long-job proof.</li>
+<li>Record: the S02 project row; <code>acceptance/programme/S02.toml</code>; <code>docs/evidence/rework/S02.json</code>.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed from the slice plan and the live record on 2026-11-28 for standard v4. S02 is the delivery narrative of the skeleton every later slice builds on; the P2 long-job proof is the part the retrospective rework added.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Skeleton — workspace, tenancy, auth, jobs, SSE · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The document-backed family — catalogs and matrices, measured live · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/catalogs-matrices/20261203T123539Z/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-document-backed-family--catalogs-and-matrices-measured-live">The document-backed family — catalogs and matrices, measured live</h1>
+<p>Unit: conveyor#1327 · branch <code>issue/1327-retrofit-sweep</code> · slice P40 (owner decision 2026-12-03) Measured 2026-12-03 against the live record (operator path, tenant <code>nonagentic</code>).</p>
+<h2 id="method">Method</h2>
+<p>The new instrument mode reads, in one pass:</p>
+<ul>
+<li><code>architecture.artifacts_list</code> (the whole tenant, 819 rows) — every approved row;</li>
+<li><code>architecture.profile_get</code> — the adopted standard's <code>artifact_requirements</code> (phase → plateau → type keys) and the standard's type rows (<code>id → key, artifact_kind</code>);</li>
+<li><code>documents.list</code> (paginated) — every document's <code>status</code> and <code>published_at</code>.</li>
+</ul>
+<p>A row belongs to the document-backed family when <strong>its type's kind</strong> is <code>catalog</code>, <code>matrix</code> or <code>principles_catalog</code> and its type key is not one of the standard's diagram keys. The check asserts every such row names a type the adopted standard carries (or one recorded in <code>docs/plans/asset-authoring-exceptions.json</code>) and its document is an <code>active</code>, published document.</p>
+<p>Command: <code>python3 -I scripts/model-artefacts.py --coverage --non-diagram --check</code> (exit 0; the full inventory is <code>inventory.json</code>, the run log <code>check.log</code>).</p>
+<h2 id="result">Result</h2>
+<p><code>coverage non-diagram: 300 approved document-backed rows (catalog=239, matrix=59, principles_catalog=2) across 51 projects; 0 anomalies.</code></p>
+<ul>
+<li><strong>The backing these rows owe is a document, not a model.</strong> The adopted profile names their types as mandatory (e.g. <code>stakeholder_map</code>, <code>requirements_catalog</code>, <code>data_entity_catalog</code>, <code>technology_standards</code>, <code>principles_catalog</code>) but the artefact kind carries no model meta; the document is the artefact. Every one of the 300 is a published, active document.</li>
+<li><strong>24 rows of six types sit outside the adopted profile</strong> — P0's retrospective <code>architecture_requirement</code>, <code>architecture_change_request</code>, <code>compliance_review</code>, <code>implementation_migration_plan</code>, <code>candidate_solutions</code> and <code>gap_analysis</code> catalogues/matrices. They are recorded in <code>docs/plans/asset-authoring-exceptions.json</code> with their reason (document outputs, no model owed); the check refuses any future out-of-profile type that is not recorded.</li>
+</ul>
+<h2 id="discrepancies-named-not-repaired">Discrepancies named (not repaired)</h2>
+<ol type="1">
+<li><strong>The family is programme-wide, not 20 rows.</strong> #1303's note ("20 other approved null-type rows on the four projects") counted the rows that unit touched. The live record carries <strong>300</strong> approved catalog/matrix/principles rows across 51 projects; the earlier 127-diagram/119-typed picture described the diagram half only.</li>
+<li><strong>The row kind is not the test.</strong> The model-backed capability-map rows carry catalogue/matrix <strong>row kinds</strong> (the coverage instrument documents the same trap). Classifying by the type id is what separates the 8 model-backed rows from the 300 document-backed ones; a kind-based filter would misclassify both ways.</li>
+<li><strong>The profile's requirement map is <code>phase → plateau → [keys]</code>.</strong> Flattening it is the only correct reading; a flat-list assumption (this instrument's first cut) found 34 spurious "unknown type" anomalies.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/catalogs-matrices/20261203T123539Z/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

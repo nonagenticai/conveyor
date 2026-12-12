@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PI objectives — tranche 11 (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="pi-objectives" data-provenance-version="1" data-provenance-hash="2292207980d597d289d432a8e89e36c4918175db1e8a34ebe63ae36a270cb1e0" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>pi-objectives</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>2292207980d597d289d432a8e89e36c4918175db1e8a34ebe63ae36a270cb1e0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>PI objectives — tranche 11 (retrospective, 2026-11-28)</h1>
+<h2>Objectives</h2>
+<ul>
+<li><strong>O1 — S14's cutover record is accepted and the project stays active.</strong> After this increment S14 has its charter, seven A–D artefacts, a scope baseline with one WBS deliverable, a live delivery contract, a Phase-G review and a green receipt, and its row is still <code>active</code> because #29 is open.</li>
+<li><strong>O2 — T6 is re-closed through its gate.</strong> After this increment T6's closure review is published with <code>Outcome vs acceptance</code>, <code>Evidence</code>, <code>Open items</code> and <code>Decision</code>, its manifest states <code>closed</code>, and its receipt is green.</li>
+<li><strong>O3 — T8 is re-closed through its gate.</strong> After this increment T8's closure review is published with the same four sections, its manifest states <code>closed</code>, and its receipt is green.</li>
+<li><strong>O4 — the tranche's SAFe gaps clear.</strong> After this increment the four cadence rows exist at <code>period='tranche-11'</code>, the refinement's WSJF matches all three packs, and the exit gate exits 0 on three fresh receipts.</li>
+</ul>
+<h2>Business value</h2>
+<table><thead><tr><th>objective</th><th>member</th><th>planned business value</th><th>benefit</th></tr></thead><tbody>
+<tr><td>O1</td><td>S14</td><td>8</td><td>enabling — no direct benefit: the cutover is the platform every linked benefit runs on</td></tr>
+<tr><td>O2</td><td>T6</td><td>9</td><td><code>B3</code> Self-development — the development project is the conveyor changing itself with a tested rollback</td></tr>
+<tr><td>O3</td><td>T8</td><td>8</td><td>enabling — no direct benefit: the lesson lifecycle is the capability B3's runs record into</td></tr>
+<tr><td>O4</td><td>tranche</td><td>7</td><td>enabling — <code>B6</code> Predictable delivery is measured at tranche reviews, and a stale receipt makes the measurement meaningless</td></tr>
+</tbody></table>
+<p>The planned value is the delivery owner's estimate at planning; the actual value is recorded at the tranche-11 review, never here. <code>B1</code> Auditable decisions is carried by the two closure reviews and the plan approval: every judgement in this tranche names its evidence, its approver and its delegation.</p>
+<h2>Measurement</h2>
+<p>Each objective is measured by its member's receipt at the pinned snapshot (<code>scripts/verify-project.py</code>), the two published PI outputs' read-back in <code>docs/outputs.js</code>, and the exit gate (<code>scripts/check-tranche-exit.py --tranche 11</code>). The tranche review reads those three instruments; no objective is marked met from prose.</p>
+<h2>Evidence</h2>
+<ul>
+<li><code>docs/evidence/rework/tranche-11/readiness-gate.md</code> — the pinned snapshot, the checker runs and the authorisation refusal.</li>
+<li><code>docs/evidence/rework/S14.json</code>, <code>docs/evidence/rework/T6.json</code>, <code>docs/evidence/rework/T8.json</code> — the receipts at execution.</li>
+<li><code>docs/evidence/rework/tranche-11/tranche-exit.json</code> — the exit gate at execution.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Authenticated browser capture with a 2FA OTP prompt · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/browser-auth/design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="authenticated-browser-capture-with-a-2fa-otp-prompt">Authenticated browser capture with a 2FA OTP prompt</h1>
+<p><strong>Owner requirement, 2026-12-10:</strong> "real websites with real authentication (even 2-factor so it might have to ask the tenant-user for the otp code)".</p>
+<p><strong>Unit:</strong> conveyor#2109 (<code>media: browser capture and walkthrough</code>), tranche 15. The issue still carries <code>status:blocked</code> from the deferred merqi programme; the owner's live direction of 2026-12-10 explicitly prioritises the w2v content work, so this slice proceeds under that direction. Nothing in the issue body is re-labelled by this document.</p>
+<p><strong>Baseline:</strong> <code>origin/main@75fd451eef</code>.</p>
+<p>Two facts hold the whole design together, and both already exist on <code>main</code>:</p>
+<ol type="1">
+<li><strong>Per-request sealed credentials already reach the browser.</strong> <code>media.record_browser</code> seals a Playwright <code>storageState</code> payload in the tenant secret store under a generated <code>media.session.&lt;uuid&gt;</code> name (<code>crates/actions/src/media.rs:81-83,1649-1659</code>), the job carries only that name plus the work-directory path (<code>crates/actions/src/media.rs:1210-1214</code>), the byte route opens and <strong>deletes</strong> the secret as the pod materialises <code>inputs/session.storage-state.json</code> (<code>crates/api/src/job_routes.rs:259-297</code>), and the executor reads, validates and deletes that file before the first frame (<code>apps/media/src/browser/record.rs:442-457,568-589</code>). The same mechanism carries a username/password login document in slice 1 — no new secret class.</li>
+<li><strong>The human-ask primitive already exists.</strong> <code>approvals.request</code> opens a gate with <code>requires_answer: true</code>; the decision writer refuses an empty note and keeps the answer (<code>crates/actions/src/control/approvals.rs:452-700</code>; <code>crates/actions/tests/approval_answer.rs</code>). The walk Approvals screen renders and decides it (<code>apps/walk/src/destinations/approvals.js:92-104</code>), the MCP task surface renders it as an elicitation whose schema <em>requires</em> <code>answer</code> (<code>crates/actions/src/mcp/tasks.rs:144-204</code>), and the walk-game inbox already branches on <code>requires_answer</code> (<code>crates/walk-game/src/shell/inbox.rs:512</code>). An OTP prompt is this gate with a question, not a second approval system.</li>
+</ol>
+<h2 id="1-the-flow">1. The flow</h2>
+<pre><code>tenant user                media.record_browser            record pod (Chrome)             approvals
+    |  url + login{...}             |                              |                             |
+    |-----------------------------&gt; |  seal login -&gt; media.login.&lt;uuid&gt;, params.login_secret    |
+    |                               |  enqueue job (params: login, login_secret)                |
+    |                               |------------------------------&gt; | materialise inputs/login.json
+    |                               |                              | [slice 1] CDP: navigate, fill
+    |                               |                              |   username/password, submit, verify
+    |                               |                              | [slice 2] detect OTP challenge
+    |                               |                              | progress{capability: awaiting_otp}
+    |                               |                              |      |                      |
+    |                               |  composer sees progress -----|------|--------------------&gt; |
+    |                               |  approvals.request(requires_answer, expires_at) ---------- |
+    |  &quot;enter the 6-digit code&quot; &lt;---|----------------------------------------------------------|
+    |  approvals.decide(note=&quot;123456&quot;) --------------------------------------------------------&gt;
+    |                               |  seal answer -&gt; media.otp.&lt;uuid&gt; (params.otp_secret)      |
+    |                               |                              | poll inputs/otp.json &lt;-----|
+    |                               |                              | fill OTP, submit, verify   |
+    |                               |                              | capture frames, encode mp4 |
+    |  document_id &lt;----------------| &lt;----------------------------| result                     |</code></pre>
+<p>Slice 1 (implemented here) is the password-login leg, sealed exactly like the session. Slice 2 adds the <code>awaiting_otp</code> progress state, the OTP secret pair and the executor's OTP steps. Slice 3 adds the composer's gate handling for <code>produce.walkthrough</code>.</p>
+<h2 id="2-design-decisions">2. Design decisions</h2>
+<h3 id="q1--how-the-tenants-login-material-reaches-the-recorder">Q1 — How the tenant's login material reaches the recorder</h3>
+<p><strong>Options.</strong></p>
+<ul>
+<li><em>(a) Long-lived tenant credential</em> — reuse the <code>service_endpoint</code> model: store <code>&lt;service&gt;.token</code>, resolve it inside the action with <code>bearer_tx</code> and send it (<code>crates/actions/src/service_endpoint/mod.rs:296-380</code>, <code>crates/actions/src/studio/providers.rs</code> on the M5V branch: <code>destination_tx</code>/<code>bearer_tx</code>). Pro: reusable across runs, rotated by an ordinary action. Con: the secret store has no expiry and no route reveals a value (<code>crates/actions/src/media.rs:76-81</code>), so a site password would live forever and be usable by any later run of every workflow — a much larger blast radius than one recording, and the OTP code would still need a separate one-shot channel.</li>
+<li><em>(b) Per-request sealed job secret</em> — the pattern <code>session</code> already proves: seal at enqueue, hand the pod a file, delete on first read. Pro: the material is valid for exactly one job, is deleted when the pod materialises it, never enters params/logs (redacted <code>Debug</code>, <code>#[serde(skip_serializing)]</code> — <code>crates/actions/src/media.rs:1124-1126,1153-1169</code>), and rides the same byte route (<code>crates/api/src/job_routes.rs:259-297</code>) and runner materialisation (<code>apps/media/src/common/runner.rs:213-231,469-479</code>). Con: the caller supplies the credentials per request; a tenant that wants reuse must repeat them (acceptable: the owner's flow is a person driving <em>their own</em> login for one capture, not a machine reusing a password).</li>
+</ul>
+<p><strong>Decision: (b).</strong> Same shape as <code>session</code>: a <code>login</code> object (username, password, selectors) sealed under <code>media.login.&lt;uuid&gt;</code> with the existing <code>job</code> scope, delivered as <code>inputs/login.json</code>, deleted on read. A stored storage-state session stays the first choice when the site allows one; interactive login is the fallback for sites whose cookies cannot be exported.</p>
+<h3 id="q2--how-the-browser-survives-the-wait-for-a-human-code">Q2 — How the browser survives the wait for a human code</h3>
+<p><strong>Options.</strong></p>
+<ul>
+<li><em>(a) One long-lived job that polls for the submitted code.</em> The pod keeps the live login page open; a person's answer arrives through the gate and is materialised into the pod's work directory.</li>
+<li><em>(b) Split into pre-login/post-login jobs handing off via a stored browser storage-state.</em> The first job logs in up to the OTP prompt and exports the browser state; the second applies it and submits the code.</li>
+</ul>
+<p><strong>Decision: (a).</strong> The reason is what a <code>storageState</code> actually contains: cookies and localStorage only. This port already refuses <code>origins</code> because localStorage cannot be seeded without navigating (<code>apps/media/src/browser/record.rs:609-623</code>), and the byte route serves the session secret exactly once (<code>crates/api/src/job_routes.rs:271-276</code>). A half-finished OTP challenge is server-side state tied to the live page (pending navigation, CSRF token, challenge cookie) — exporting and re-applying it in a second browser is best-effort and silently wrong when it fails. Holding the browser is exact: the challenge that the code answers is still on screen. The cost is a Chrome pod idling while a person answers; it is bounded. A runner job's default wall clock is 900 s (<code>apps/server/src/runner_dispatch.rs:54-62</code>) and the action will cap the OTP wait (<code>otp_wait_ms</code>) strictly inside it, so a person who never answers fails the job typed rather than wedging it.</p>
+<p>How the pause is observed inside the existing primitives:</p>
+<ul>
+<li>The pod posts <code>{"capability": "awaiting_otp", ...}</code> through <code>PUT /api/jobs/{id}/progress</code> (<code>crates/api/src/job_routes.rs:303-330</code>), which writes <code>runner_run.progress</code> (<code>crates/store/src/runner.rs:32-46,247-270</code>). The worker's dispatch loop already treats a pod that has not reported as a continuation of the same attempt (<code>crates/store/src/jobs.rs:469-505</code>; <code>apps/server/src/runner_dispatch.rs:1-18</code>), so no job status changes.</li>
+<li>The composer (<code>produce.walkthrough</code>) reads <code>runner_run.progress</code> through <code>store::runner::latest</code> in its existing poll loop (<code>crates/actions/src/produce/walkthrough.rs:830-874</code>), opens the gate, and seals the answer into the OTP secret name it reads from <code>runner_run.instruction.params</code>.</li>
+<li>The pod's late read is the only new transport: the runner polls <code>GET /api/jobs/{id}/inputs/otp.json</code> (the same route, the same serve-and-delete) until the secret appears or <code>otp_wait_ms</code> expires. The capability never talks to conveyor directly — <code>Config</code> carries only work/out directories (<code>apps/media/src/common/config.rs:10-18</code>), and that stays true.</li>
+</ul>
+<h3 id="q3--where-the-tenant-user-sees-enter-the-code-for-this-run">Q3 — Where the tenant user sees "enter the code for this run"</h3>
+<p><strong>Decision: the existing approval gate with a typed answer, rendered by the existing screens.</strong></p>
+<ul>
+<li>The gate is opened by the composer with <code>approvals.request</code> (<code>crates/actions/src/control/approvals.rs:452-700</code>; input shape <code>crates/actions/src/control/views.rs:372-430</code>): <code>gate: "media.record_browser"</code>, a kind, a <code>description</code> naming the site host (never the username or password), <code>requires_answer: true</code>, <code>expires_at</code> a few minutes out, and a parent (<code>project_id</code> or <code>card_id</code> — see the gap below).</li>
+<li>The person answers on the <strong>Approvals screen</strong>, by the ordinary <code>approvals.decide</code> sheet (<code>apps/walk/src/destinations/approvals.js:92-104,146-166</code>) with the code in the decision note; or from an MCP client, where the same gate is an elicitation that requires <code>answer</code> (<code>crates/actions/src/mcp/tasks.rs:144-204</code>); or in the walk-game inbox (<code>crates/walk-game/src/shell/inbox.rs:512</code>).</li>
+<li>The decision writer enforces the answer: an approve with an empty note on a <code>requires_answer</code> gate is a 422 (<code>crates/actions/tests/approval_answer.rs:89-100</code>), and the note is the answer.</li>
+</ul>
+<p><strong>Known gap, named rather than papered over.</strong> The composer has no <code>run_id</code> in <code>HandlerCtx</code> (<code>crates/actions/src/invoke.rs</code>, <code>HandlerCtx</code> fields — no run member), so the gate cannot bind to the workflow run it belongs to. Slice 3 therefore requires the caller of the walkthrough (or its blueprint phase input) to name <code>project_id</code>/<code>card_id</code> when an OTP login is declared, and refuses the input otherwise. Binding by run id is a systemic change to <code>InvokeRequest</code> (every call site) and is deliberately out of scope for this unit; it is recorded as the follow-up that would remove the explicit parent.</p>
+<h2 id="3-deltas-fileline">3. Deltas (file:line)</h2>
+<h3 id="slice-1--password-login-sealed-and-applied-implemented">Slice 1 — password login, sealed and applied (implemented)</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Delta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/actions/src/media.rs:67-83</code></td>
+<td><code>LOGIN_DOCUMENT = "login.json"</code>, <code>LOGIN_SECRET_PREFIX = "media.login."</code>.</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/media.rs:1107-1170</code></td>
+<td><code>RecordBrowserIn.login: Option&lt;Value&gt;</code> — secret-marked (<code>x-secret</code>), <code>skip_serializing</code>, redacted <code>Debug</code>.</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/media.rs:1172-1216</code></td>
+<td><code>params()</code> validates the login object and rewrites it to <code>login: "inputs/login.json"</code>; the documents map may not claim the reserved name (mirror of <code>SESSION_DOCUMENT</code>, <code>:1633-1645</code>).</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/media.rs:1617-1661</code></td>
+<td><code>media_record_browser</code> seals the login under the generated name and puts only <code>login_secret</code> in the job.</td>
+</tr>
+<tr>
+<td><code>crates/api/src/job_routes.rs:216-297</code></td>
+<td>The serve-and-delete arm recognises the <code>(login, login_secret)</code> pair alongside <code>(session, session_secret)</code>; the pair is the declaration (same rule as <code>session_input</code>).</td>
+</tr>
+<tr>
+<td><code>apps/media/src/common/runner.rs:210-231,757-769</code></td>
+<td>The runner materialises every declared secret pair before dispatch (session, login), in a fixed order.</td>
+</tr>
+<tr>
+<td><code>apps/media/src/browser/cdp.rs</code></td>
+<td>A public bounded <code>wait_for(selector, timeout)</code> and <code>current_url()</code>, so a flow can wait for the login form and the post-login page without re-implementing <code>Runtime.evaluate</code>.</td>
+</tr>
+<tr>
+<td><code>apps/media/src/browser/record.rs:91-116,313-438,536-716,825-840</code></td>
+<td>New <code>login</code> capability codes; <code>Plan.login</code>; <code>login_document()</code> (read, delete, strict-shape validate); <code>Login::apply()</code> runs one CDP session (navigate → wait form → fill username/password → submit → wait success selector or URL change → close cleanly) on the same profile the frame launches share; the profile guard covers login as well as session; the result reports <code>login: {"applied": true}</code> only.</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/browser_auth.rs</code></td>
+<td><code>@verify=M5A-BC-7.1</code> — the login is sealed under <code>media.login.*</code>, the job carries no username/password, the secret is <code>job</code>-scoped and consumed exactly once, and no document row exists.</td>
+</tr>
+</tbody>
+</table>
+<p>Generated artefacts a schema change always touches (the issue contract names them): <code>served-spec.lock.json</code> (<code>cargo run -q -p conveyor-server -- --print-openapi --write-lock</code>) and <code>docs/design/data/actions.json</code> (<code>conveyor admin actions dump --json --out …</code>). No action is added or renamed, so the action count and the registry mirrors are unchanged.</p>
+<h3 id="slice-2--the-otp-pause">Slice 2 — the OTP pause</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Delta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/actions/src/media.rs</code></td>
+<td><code>login.otp: {otp_selector, submit_selector?, wait_ms}</code>; the action reserves <code>OTP_DOCUMENT = "otp.json"</code> and a uuid <code>otp_secret</code> <strong>name</strong> at enqueue (no row yet) and declares the pair in params; <code>wait_ms</code> capped inside the job's wall clock.</td>
+</tr>
+<tr>
+<td><code>crates/api/src/job_routes.rs</code></td>
+<td>Third reserved pair served by the same arm; nothing exists until the composer seals the answer, so the first polls are the ordinary 404.</td>
+</tr>
+<tr>
+<td><code>apps/media/src/common/runner.rs</code></td>
+<td><code>fetch_secret_when_ready(name, path, deadline)</code>: polls the existing input route (1 s cadence) and writes the file atomically; bounded by the instruction deadline.</td>
+</tr>
+<tr>
+<td><code>apps/media/src/browser/record.rs</code></td>
+<td>After the password submit: wait for <code>otp_selector</code>, post <code>progress{"capability":"awaiting_otp"}</code>, poll for <code>inputs/otp.json</code>, fill + submit, wait for the success page; typed codes <code>otp_timeout</code>, <code>otp_refused</code>. The code is read from the file and never echoed into progress or the result.</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/browser_auth.rs</code></td>
+<td><code>@verify=M5A-BC-7.2</code> — params declare the OTP pair; no code is in the job; the OTP secret is served once.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="slice-3--the-ask-and-the-composer-implemented">Slice 3 — the ask and the composer (implemented)</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Delta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/actions/src/produce/walkthrough.rs</code></td>
+<td><code>WalkthroughIn.login</code> (secret-marked, redacted) forwarded to <code>media.record_browser</code>; `WalkthroughIn.gate: {project_id</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/produce/walkthrough.rs</code></td>
+<td>The record poll reads <code>runner_run.progress</code>; on <code>awaiting_otp</code> it opens the gate once per attempt, polls the approval to <code>approved</code>/<code>rejected</code>/<code>expired</code>, seals the answer with <code>store::secret::create_secret_tx</code> under the job's <code>otp_secret</code> name, and continues; a rejection or expiry is the step's typed failure (<code>walkthrough-otp-refused</code> / <code>-expired</code>). The code never enters a log line, an error or the result.</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/walkthrough_chain.rs</code></td>
+<td><code>@verify=M5A-BC-7.3</code> — the chain pauses once, a person answers, the recording completes and the gate is recorded once.</td>
+</tr>
+<tr>
+<td><code>apps/walk/src/destinations/approvals.js</code></td>
+<td>No code change: the decide sheet already posts <code>note</code>; the OTP gate is a <code>requires_answer</code> gate. The API-level test covers the answer; the screen is unchanged.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-security-notes">4. Security notes</h2>
+<p><strong>Credential handling.</strong> The login document is sealed at rest (the secret table stores ciphertext; <code>crates/actions/tests/browser_auth.rs:159-171</code> proves the same for session) and is served once then deleted (<code>crates/api/src/job_routes.rs:271-276</code>). It never enters the job payload, a document row, a log line or the result: params carry the file path and the secret name only; <code>Debug</code> prints <code>[redacted]</code>; the result reports <code>{"applied": true}</code>. The Chrome profile that now holds the authenticated cookies is deleted when <code>record</code> returns, success or failure (<code>apps/media/src/browser/record.rs:180-189,825-840</code>) — with login, that guard must cover the login profile too (slice 1 does this). A wrong password or an unreachable form is a typed refusal naming the step, never a silent unauthenticated recording.</p>
+<p><strong>Code expiry.</strong> The OTP is valuable for seconds. The gate is opened with a short <code>expires_at</code> (<code>ApprovalRequestIn.expires_at</code>, <code>crates/actions/src/control/views.rs:428-430</code>; the expiry job resolves it), and <code>otp_wait_ms</code> is capped inside the job's 900 s default wall clock (<code>apps/server/src/runner_dispatch.rs:54-62</code>). A gate that expires is the pod's <code>otp_timeout</code>, not a wait forever.</p>
+<p><strong>Single use.</strong> The OTP secret is serve-and-delete, so a code cannot be read twice by the pod; the approval gate is decided once (quorum count, status-guarded writer — <code>approvals.decide</code> takes no <code>If-Match</code> because the second decision is a 409 from the unique index, <code>crates/actions/src/control/approvals.rs:47-52</code>). <strong>Residual risk, documented:</strong> the answer is persisted as the decision note (that is the primitive's contract, <code>crates/actions/src/mcp/tasks.rs:164-172</code>), so an expired code remains in the audit row. The code is dead at the site by then and is not a reusable credential; if the owner wants the note redacted after consumption that is a follow-up on <code>approvals.decide</code>, deliberately not smuggled into this unit.</p>
+<p><strong>Egress and a tool that exits without its work.</strong> The owner's grant is public web capture: <code>allow_network: true</code> admits a public <code>http(s)</code> target; a private, loopback, link-local or metadata target is refused (<code>egress_denied</code>) unless the request also carries <code>allow_private_network: true</code> (the in-estate/test spelling), and the metadata endpoints are refused with either flag. A URL carrying embedded credentials is refused as well. Measured 2026-12-10: a failed navigation makes Chromium exit 0 without a frame; the executor now reports that as a <strong>Permanent</strong> failure carrying the browser's tail, so the runner does not retry a deterministic failure.</p>
+<p><strong>Authorisation.</strong> Opening the gate needs <code>approvals:write</code>; deciding it needs the same scope plus the requester/executor exclusion (<code>store::approval::record_decision_tx</code> — the same writer every decision path uses). The person who can answer is the person holding the second factor; conveyor does not try to verify that, it records who answered. The description names the site host and the job, never the username.</p>
+<p><strong>Tenant isolation.</strong> Secrets are per-tenant and the byte route is fenced by the job token, the token's attempt and the live-attempt check (<code>crates/api/src/job_routes.rs:15-30,174-181</code>); a token from another job cannot read the secret because the pair is declared in <em>this</em> job's instruction.</p>
+<h2 id="5-slices-and-their-proof">5. Slices and their proof</h2>
+<table>
+<thead>
+<tr>
+<th>Slice</th>
+<th>Scope</th>
+<th>Acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 (this branch)</td>
+<td>login contract + sealing + executor password login + generated artefacts</td>
+<td><code>crates/actions/tests/browser_auth.rs::records_with_a_sealed_login</code> (<code>@verify=M5A-BC-7.1</code>) green; <code>apps/media/src/browser/record.rs</code> unit tests for the login document; <code>--check-lock</code> clean</td>
+</tr>
+<tr>
+<td>2</td>
+<td>OTP pause: progress state, late secret, executor OTP steps</td>
+<td><code>browser_auth.rs::an_otp_gate_is_served_once</code> (<code>@verify=M5A-BC-7.2</code>); executor unit test with a served OTP document</td>
+</tr>
+<tr>
+<td>3 (implemented)</td>
+<td>composer gate: <code>login</code> forwarding, gate parent, answer sealing</td>
+<td><code>walkthrough_chain.rs</code> pause/answer/resume (<code>@verify=M5A-BC-7.3</code>)</td>
+</tr>
+<tr>
+<td>4 (local e2e implemented; live NOT-RUN)</td>
+<td>real-Chrome end to end: a two-shot shot list whose pages are gated by a sealed session cookie</td>
+<td><code>apps/media/tests/browser_e2e.rs</code> (<code>@verify=M5A-BC-6.1</code>), skipped when Chrome or ffmpeg is absent, recorded as skipped. <strong>Live authenticated site: NOT-RUN</strong> — exact blockers: the public-egress rule for <code>conveyor-jobs</code> is granted (owner 2026-12-10) but the gitops manifest is not deployed; no real tenant site credentials/2FA are held by this session; the deployed image predates this branch.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Deliberately out of scope:</strong> a second browser service; a wall-clock screencast; storing long-lived site passwords in <code>service_endpoint</code>; threading <code>run_id</code> through the invocation context; redacting the decision note after an OTP is consumed.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/browser-auth/design.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

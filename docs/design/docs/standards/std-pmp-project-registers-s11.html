@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="PMP artefact generated from the published record." />
+    <title>Project Registers — Plan: docs/plans/slices/S11-procedures.md · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Project Registers — Plan: docs/plans/slices/S11-procedures.md</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>PMP</dd></div>
+        <div><dt>Level</dt><dd>project</dd></div>
+        <div><dt>Subject</dt><dd>Plan: docs/plans/slices/S11-procedures.md</dd></div>
+        <div><dt>Status</dt><dd>evidenced</dd></div>
+        <div><dt>SPEC</dt><dd>§8.4</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-pmp-project-registers-s11:S11</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-12T06:48:40.506471+00:00 · 7c145fb41a67</dd></div>
+      </dl>
+      <h2>Risks</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 3 row(s)</p>
+<ul>
+<li>The plan&#x27;s §7 two-process gate is the live acceptance and is not executed by this pack <span class="std-state">open</span></li>
+<li>The procedure seed is zero by decision, so no default process or SOP exists <span class="std-state">open</span></li>
+<li>The executor-scoping seam is unresolved until S15 <span class="std-state">open</span></li>
+</ul><h2>Issues</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 4 row(s)</p>
+<ul>
+<li>Out-of-sequence closure accepted as a retrospective exception (S11) <span class="std-state">accepted</span></li>
+<li>The project was closed with no lifecycle set and its receipt is red <span class="std-state">open</span></li>
+<li>Plan and tree disagree on two names a reader would run <span class="std-state">open</span></li>
+<li>The pre-rework receipt carried a P0 unauthorised-tranche package from the pre-authorisation snapshot <span class="std-state">open</span></li>
+</ul><h2>Assumptions</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 4 row(s)</p>
+<ul>
+<li>The 2026-11-27 rework snapshot is the authoritative record for S11 <span class="std-state">held</span></li>
+<li>The S06 approval state machine is the only gate machine for a process step <span class="std-state">held</span></li>
+<li>A run step is only ever written by the executor <span class="std-state">held</span></li>
+<li>Publish is the only path that creates an executable version <span class="std-state">held</span></li>
+</ul><h2>Dependencies</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 3 row(s)</p>
+<ul>
+<li>S11 depends on S03, S04, S06 and S07 <span class="std-state">met</span></li>
+<li>S11 blocks S12&#x27;s read models and S13&#x27;s sub-process engine <span class="std-state">open</span></li>
+<li>S15 fills the executor-scoping arm and S16 changes the built publish action <span class="std-state">open</span></li>
+</ul><h2>Benefits</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 4 row(s)</p>
+<ul>
+<li>The 280 card-type by list flows become vocabulary data plus a few processes <span class="std-state">open</span></li>
+<li>Every attempt is an immutable, inspectable row <span class="std-state">open</span></li>
+<li>A step is judged against a published SOP, not prose <span class="std-state">open</span></li>
+<li>A tenant authors its own process without a deploy <span class="std-state">open</span></li>
+</ul><h2>Changes</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 1 row(s)</p>
+<ul>
+<li>The retrospective rework of S11 <span class="std-state">approved</span></li>
+</ul>
+    </main>
+  </body>
+</html>

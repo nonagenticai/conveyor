@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — Usage inventory → parity/parity.yaml (S00) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="da71d6b185cde0048777fba91ea5c63f992656fd0a4e61c0cacfb600bd38a1c5" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>da71d6b185cde0048777fba91ea5c63f992656fd0a4e61c0cacfb600bd38a1c5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — Usage inventory → parity/parity.yaml (S00)</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Verify</th></tr></thead><tbody>
+<tr><td>One row per surface, each exactly once; ids unique and <code>P-NNNN</code></td><td>G1, G2, G4, G5</td></tr>
+<tr><td>Every <code>used</code> row carries <code>test:</code>/<code>e2e:</code>/<code>probe:</code> acceptance</td><td>G3</td></tr>
+<tr><td>B-class <code>used</code> justified by at least 5 hits in each of the two samples</td><td>the operative G6 assertion; <code>parity/evidence/surface-counts-sample1.tsv</code> and <code>surface-counts-sample2.tsv</code></td></tr>
+<tr><td>Every <code>dropped</code> row starts <code>decision:</code> or <code>replacement:</code></td><td>G7</td></tr>
+<tr><td>The closed schema validates</td><td><code>check-jsonschema --schemafile parity/schema.json parity/parity.yaml</code></td></tr>
+<tr><td>The file matches the signed hash</td><td><code>python3 scripts/check-parity.py</code>; <code>parity/SUMMARY.md</code></td></tr>
+<tr><td>The drop list was executed, not just written</td><td>migration 0011: 7 tables and 24 actions, registry 177 → 153</td></tr>
+<tr><td>The project closes through the one gate</td><td><code>docs/evidence/rework/S00.json</code> — verdict green</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<p><code>parity/parity.yaml</code> (1,300 surfaces), <code>parity/schema.json</code>, <code>parity/surfaces/{fr,rm,planka,n8n}.txt</code>, <code>parity/evidence/</code> (preflight, day-2 method, two surface-count samples, executions, row counts, Keycloak clients, matches, reclassification), and <code>parity/SUMMARY.md</code> signed on 2026-11-08 with sha256 <code>2d7b93c56a07703ffb4293d9425f447339e151a09a036771d2d708ae7786e4e8</code>, sanitised on 2026-11-12. The project record is green at snapshot 7f0df874e7c26681ee36923b5c17e76a99254b24: charter approved, baseline approved, delivery contract board-approved by an approver distinct from the requester, Phase-G review compliant and citing the standing delegation, closure gate decided by a distinct approver, 0 waivers, 1 WBS node with the four WSJF inputs, and 1 accepted deliverable with a demo credit.</p>
+<h2>Repo gate</h2>
+<p>The plan §7 gate is the repo gate: G1–G7 as assertions, then <code>check-jsonschema --schemafile parity/schema.json parity/parity.yaml</code> and <code>scripts/check-parity.py</code>. <code>check-jsonschema</code> was absent on 2026-11-07 and was installed with <code>uv tool install check-jsonschema</code>. No Rust compile is involved in S00; the repository's preflight and PR CI remain the compile and lint verdict for the campaign branch.</p>
+<h2>Merge and closure</h2>
+<p>S00 carries no issue list — the plan is its build record. The artifact set landed in the tree and the inventory was signed on 2026-11-08; acceptance was recorded on the project row. The project closed through the one gate: closure review published, closure gate decided by an approver distinct from the requester, and the verdict re-checked green on 2026-11-26. The plan §5 sign block — <code>signed_off</code>, date and sha256 — is in <code>parity/SUMMARY.md</code>.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/slices/S00-usage-inventory.md</code> §5, §7.</li>
+<li>Artifact: <code>parity/parity.yaml</code>, <code>parity/SUMMARY.md</code>.</li>
+<li>Record: <code>docs/evidence/rework/S00.json</code>; <code>acceptance/programme/S00.toml</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

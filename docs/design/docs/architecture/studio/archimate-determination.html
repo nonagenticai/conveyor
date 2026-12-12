@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ArchiMate determination — Content studio (§10.5) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/studio/archimate-determination.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="archimate-determination--content-studio-105">ArchiMate determination — Content studio (§10.5)</h1>
+<p><strong>Unit:</strong> <code>studio: the content tools are operable from the conveyor app</code> (T15). <strong>ADM field in the unit:</strong> <code>—</code> (plan, 2026-12-07: "ADM — none (web-only, §10.5 UI addition)"). <strong>Determination: not required.</strong> No ArchiMate 3.2 model, view or artefact row is authored for this unit.</p>
+<h2 id="rule">Rule</h2>
+<ul>
+<li><code>archimate-modeller</code> Procedure 1: a model exists only where the tenant's adopted standard (<code>architecture.profile_get</code> / <code>adm_profile.artifact_requirements</code>) names a diagram key at the project's <strong>phase and plateau</strong>; a key absent from the standard is refused.</li>
+<li>SPEC_V2 §8.1: a diagram names its building block/metamodel and viewpoint and is mandatory per the ADM phase/plateau table. This unit advances no ADM phase and publishes no artefact.</li>
+<li>T9 plan §4.1: every diagram <em>artefact</em> carries <code>phase_code</code> and <code>plateau</code>. The attached UML draft does carry <code>c</code>/<code>hld</code> — it is a design record of the surface at the C/HLD view, not an ADM deliverable and not a published artefact; the two statements are about different things.</li>
+<li>SPEC_V2 §10.5.2/§10.5.10: a §10.5 destination is a UI contract; the app adds no table and no action. The two tenant-scoped reads (<code>GET /api/jobs/{job_id}/artefacts[/{name}]</code>) are literal GETs, not actions and not architectural elements.</li>
+</ul>
+<h2 id="what-already-covers-the-estate">What already covers the estate</h2>
+<p><code>M5T</code> on <code>origin/issue/1725-m5t-definition</code>: <code>docs/architecture/m5t/models/m5t-component-estate.uml.json</code> (UML 2.5.1 component view) with bindings <code>artefacts/application_communication.json</code> and <code>artefacts/process_application_realization.json</code>. Its components — Web settings, conveyor API, action engine, content actions, <code>apps/media</code> executor, tts/asr/image_gen/video_gen/inference — are the estate the Studio drives.</p>
+<p>The Studio is a <strong>UI realisation of the existing "Web settings" component</strong>: <code>/studio</code> and <code>/studio/:tool</code> render existing actions and their job artefacts. It introduces no new application component, service, interface or data object, so no element, relationship, view or artefact entry would change. No model is invented here; the M5T lane owns the estate's model.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/studio/archimate-determination.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

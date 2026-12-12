@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Tranche 13 — the exit and the terminating review · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="tranche-review" data-provenance-version="1" data-provenance-hash="c3497901dc325f9db2a315730496ecc95eb33aa10db98038fb47c38a032b2400" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2662b-4e8a-72bb-ade4-9a8e843f4c94" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>tranche-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c3497901dc325f9db2a315730496ecc95eb33aa10db98038fb47c38a032b2400</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2662b-4e8a-72bb-ade4-9a8e843f4c94</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Tranche 13 — the exit and the terminating review</h1>
+<h2>Evidence</h2>
+<ul>
+<li><strong>Baselines.</strong> The three programme baselines the review judged: management <code>01a1fba9-308c-7cde-9d00-edb7f483f3af</code>, governance <code>01a1fba9-9afd-72e3-b41b-dc4287153c35</code> and boundary <code>01a1fba9-d095-757c-91ed-afd21ecfa960</code>. Each is approved by the designated approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>.</li>
+<li><strong>Member exit.</strong> Tranche 13's sole member, T12, is green at the factory's post-write snapshot <code>2540de504ae5d7ed729b22fb720cb0d6f105f5f7</code>: 16 checks, 0 failures (<code>docs/evidence/rework/T12.json</code>). The tranche-13 factory records <code>ready: true</code> with no blocking members (<code>docs/evidence/rework/tranche-13/tranche-exit.json</code>), and T12 carries zero open packages of any severity — the product, artefact-standard and rework checks all pass.</li>
+<li><strong>Register at the review.</strong> <code>docs/evidence/rework-register.json</code> (generated 2026-12-01T06:56Z) carries 26 open packages (P1 1, P2 25; 25 record and 1 code), none with subject T12. The conformance scorecard is MSP 13/13, SAFe 8/8, TOGAF 9/9 and SPEC 7/8 rule families clean; the standards record is 1,755 artefacts — 1,425 evidenced, 182 partial, 148 absent.</li>
+<li><strong>Snapshot note.</strong> The live head moved after the factory wrote its exit, and the retained <code>2540de5</code> snapshot is no longer on this box, so this review consumes the factory's own exit record rather than re-rendering it. The pin is the factory's post-write head, not today's head.</li>
+</ul>
+<h2>Benefit status</h2>
+<table><thead><tr><th>Ref</th><th>Benefit</th><th>Baseline</th><th>State</th><th>Post-transition measurement</th></tr></thead><tbody>
+<tr><td>B1</td><td>Auditable decisions</td><td>0.15861</td><td>transitioned</td><td>none</td></tr>
+<tr><td>B2</td><td>Less bespoke tooling</td><td>18.0</td><td>transitioned</td><td>none</td></tr>
+<tr><td>B3</td><td>Self-development</td><td>0.0</td><td>baselined</td><td>none</td></tr>
+<tr><td>B4</td><td>Public collaboration</td><td>0.0</td><td>baselined</td><td>none</td></tr>
+<tr><td>B5</td><td>One model</td><td>1.0</td><td>transitioned</td><td>none</td></tr>
+<tr><td>B6</td><td>Predictable delivery</td><td>28.0</td><td>baselined</td><td>none</td></tr>
+<tr><td>B7</td><td>Deliberated cross-department decisions</td><td>0.0</td><td>transitioned</td><td>none</td></tr>
+<tr><td>B8</td><td>Gemba Walk — a UI-independent contract</td><td>0.0</td><td>baselined</td><td>none</td></tr>
+</tbody></table>
+<p><strong>0 of 8 benefits are realised.</strong> Four are transitioned with no post-transition measurement (B1, B2, B5, B7); four are baselined and not transitioned (B3, B4, B6, B8). The baselines were measured 22–27 Nov. Realisation stays with the BCM and is tracked in #853.</p>
+<h2>Risk and issue register</h2>
+<ul>
+<li>140 risk rows are registered in the programme's projects (127 open), beside 94 open issues. The 26 open rework packages sit on PLATFORM (8), GEMBA-WALK (5), T19F (3), S05 (2), S06 (2), S14 (2), S15 (2), S03 (1) and programme (1); the one P1 is PLATFORM's <code>benefit-transition</code>.</li>
+<li>The highest dated risks are: usage evidence incomplete (programme office, review 2026-12-31); four S14/absorption risks (programme architect, 2026-12-15); two Planka/census issues (programme office, 2026-12-08).</li>
+<li>None of the 26 open packages has subject T12.</li>
+</ul>
+<h2>Decision</h2>
+<p><strong>Stop.</strong> The sponsoring group recorded <code>stop</code> at <code>2026-12-02T05:17:23.283254Z</code> — review id <code>01a2352f-b32a-717a-994c-8778789ef5ca</code>, gate approval <code>01a2352e-fe05-7041-b0a4-ee747e8b9776</code> (requester ≠ approver, a <code>rule</code> under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>). Tranche 13 (<code>01a1e9e1-4449-7360-b3fa-0a1345d1c6ae</code>) is stopped, and the tranche structure 0–13 is complete.</p>
+<p>The programme's delivery obligations do not end with the tranche. The 13 active projects (GEMBA-WALK, PLATFORM, S05, S06, S14, S15, S17, S18, S19, S21, T17, T18, T19F) close through the #302 gate; the 26 rework packages and the 127 optional-due artefacts (#1173) remain owned and dated; benefits realisation and the realization plan naming post-closure measurement (SPEC_V2 D62) are the BCM's, so the programme closes on evidence only after they are recorded.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

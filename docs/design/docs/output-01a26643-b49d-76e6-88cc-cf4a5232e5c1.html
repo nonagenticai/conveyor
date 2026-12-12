@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S15 Capability, knowledge and memory · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="8e76169bef66d98563971b2d52df0b70ad9c032b09c3720a2060ce02ae9e4234" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26643-ce42-7978-aa7f-a3bae1b23b5a" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8e76169bef66d98563971b2d52df0b70ad9c032b09c3720a2060ce02ae9e4234</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26643-ce42-7978-aa7f-a3bae1b23b5a</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S15 Capability, Knowledge and Memory (retrospective, 2026-11-28)</h1>
+<h2>Claim</h2>
+<p>S15 delivers a capability aggregate that a card's run resolves and readiness-checks before its first step, with a versioned knowledge binding for grounded retrieval and a memory record that consolidates and is recalled by <code>source_id</code>.</p>
+<h2>Evidence</h2>
+<p>Migration 0020 with its five tables and forced row-level security, 0027's run foreign keys, <code>seed/capability.json</code>, <code>domain::capability</code>, <code>store::capability</code> and <code>Parent::Capability</code>; the suites <code>capability</code>, <code>memory</code>, <code>memory_consolidate</code>, <code>capability_readiness</code>, <code>registry</code>, <code>parity_http_mcp</code> and <code>strata_live</code>; and the receipt <code>docs/evidence/rework/S15.json</code> read at the 2026-11-28 snapshot.</p>
+<h2>Verification</h2>
+<p><code>python3 scripts/verify-project.py --project S15 --snapshot &lt;pinned&gt;/data</code> reproduces the receipt, and <code>cargo test -p conveyor-store --test memory</code> reproduces the hot-row checks. Every libtest filter in the manifest is listed before it is run, because a filter that selects zero tests exits 0.</p>
+<h2>Links</h2>
+<p><code>docs/plans/slices/S15-capability-knowledge-memory.md</code>, <code>acceptance/programme/S15.toml</code>, the Phase A–D artefacts in this pack's index document, and the tranche-7 exit record.</p>
+<h2>Gap</h2>
+<p>Step 5's seven actions are unbuilt, so the action surface the gate names is partly absent. Pack-bound retrieval and the run-transactional memory write are unproved: the <code>strata_live</code> proof is marked ignored and has not been run. The build record's step-4 grep exclusion was corrected after it excluded the very file the step creates.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Capability, knowledge and memory · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

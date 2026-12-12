@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="SAFe artefact generated from the published record." />
+    <title>System Demo — conveyor buildout · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>System Demo — conveyor buildout</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>SAFe</dd></div>
+        <div><dt>Level</dt><dd>programme</dd></div>
+        <div><dt>Subject</dt><dd>conveyor buildout</dd></div>
+        <div><dt>Status</dt><dd>evidenced</dd></div>
+        <div><dt>SPEC</dt><dd>§8.2</dd></div>
+        <div><dt>Gate</dt><dd>not recorded</dd></div>
+        <div><dt>Package</dt><dd><code>std-safe-system-demo-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-12T06:48:40.506471+00:00 · 7c145fb41a67</dd></div>
+      </dl>
+      <h2>Demonstrated</h2>
+<p class="std-intent">Each completed deliverable presented, with its project and the outcome it evidences.</p>
+<p class="std-source">Source: <code>msp.json#/wbs_nodes</code> — 71 row(s)</p>
+<ul>
+<li>The usage inventory and its evidence record <span class="std-state">accepted</span></li>
+<li>The UI-stack decision record <span class="std-state">accepted</span></li>
+<li>S02 — Skeleton: tenancy, auth, jobs and SSE on Postgres 18 <span class="std-state">accepted</span></li>
+<li>The domain and schema — aggregates, state machines, leases and the baseline domain migration <span class="std-state">accepted</span></li>
+<li>ActionSpec derive crate <span class="std-state">accepted</span></li>
+<li>Registry and spec vocabularies <span class="std-state">accepted</span></li>
+<li>The board slice — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE <span class="std-state">accepted</span></li>
+<li>The control plane — claims, runs, approvals, andon, comms and notifications <span class="std-state">accepted</span></li>
+<li>The conveyor&#x27;s own /mcp as the agent interface — one wire, one principal, attributable decisions <span class="std-state">accepted</span></li>
+<li>A durable agent task — one task-capable action whose id is the run id, a project-scoped inputRequests listing and a terminal result with isError on failure <span class="std-state">accepted</span></li>
+<li>The interaction connector standard — one ConnectorSpec per kind behind one inbound route, one command grammar, one multicast dispatcher and a tenant-admin grant matrix <span class="std-state">accepted</span></li>
+<li>The requirements and search slice — one governed_asset lifecycle, one revision per mutation, the advisory quality rubric, FTS plus trigram search and its eval set, the catalogue seed and the project-request intake <span class="std-state">accepted</span></li>
+</ul><h2>Evidence</h2>
+<p class="std-intent">The evidence each deliverable exhibited: the acceptance manifest run, the published output and the record.</p>
+<p class="std-source">Source: <code>msp.json#/demo_credits</code> — 216 row(s)</p>
+<ul>
+<li>01a1ff24-7299-7434-b0bb-4a80907ae176</li>
+<li>01a1ff25-2611-7f69-b0b2-6857b8fc6f8b</li>
+<li>01a1ff33-dd2b-7bbb-b00d-fbe4e2b4fb3c</li>
+<li>01a1ff3a-ec80-7261-981e-efa21e5bf0ac</li>
+<li>01a1ff3f-9cdb-7170-a8ac-d103b596eb1e</li>
+<li>01a1ff44-182d-70d1-85c4-bbb6f54a9e36</li>
+<li>01a1ff48-9784-7e2e-b042-4477c3424b40</li>
+<li>01a22221-584b-7150-ac87-2233113f24b7</li>
+<li>01a22226-8a3c-77fa-ba89-aa992d9e42f6</li>
+<li>01a22e09-50ac-7aa1-8d8c-0361a1741861</li>
+<li>01a2222d-bc1a-740e-a810-dc76176dc4f5</li>
+<li>01a223a1-6c06-72cb-83f7-f9db447d4a98</li>
+</ul><h2>Credits</h2>
+<p class="std-intent">The demo credits recorded per accepted deliverable, copied from the deliverable&#x27;s evidence.</p>
+<p class="std-source">Source: <code>msp.json#/demo_credits</code> — 216 row(s)</p>
+<ul>
+<li>01a1ff24-7299-7434-b0bb-4a80907ae176</li>
+<li>01a1ff25-2611-7f69-b0b2-6857b8fc6f8b</li>
+<li>01a1ff33-dd2b-7bbb-b00d-fbe4e2b4fb3c</li>
+<li>01a1ff3a-ec80-7261-981e-efa21e5bf0ac</li>
+<li>01a1ff3f-9cdb-7170-a8ac-d103b596eb1e</li>
+<li>01a1ff44-182d-70d1-85c4-bbb6f54a9e36</li>
+<li>01a1ff48-9784-7e2e-b042-4477c3424b40</li>
+<li>01a22221-584b-7150-ac87-2233113f24b7</li>
+<li>01a22226-8a3c-77fa-ba89-aa992d9e42f6</li>
+<li>01a22e09-50ac-7aa1-8d8c-0361a1741861</li>
+<li>01a2222d-bc1a-740e-a810-dc76176dc4f5</li>
+<li>01a223a1-6c06-72cb-83f7-f9db447d4a98</li>
+</ul><h2>Findings</h2>
+<p class="std-intent">What the demo exposed: defects, gaps and follow-ups, with owners.</p>
+<p class="std-source">Source: <code>artefacts.json#/documents</code> — 3 row(s)</p>
+<ul>
+<li>System demo — tranche 0 (retrospective, 2026-11-21)</li>
+<li>System Demo — tranche 1 (retrospective, 2026-11-21)</li>
+<li>System Demo — conveyor buildout, tranche 3</li>
+</ul>
+    </main>
+  </body>
+</html>

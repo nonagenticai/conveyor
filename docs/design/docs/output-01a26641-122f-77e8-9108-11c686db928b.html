@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S03 Domain and schema — aggregates, state machines, baseline domain migration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="c68082afc71ba63e59b863c296ef11de7b4072e8a9ccd6cae0157c1eebaa00f1" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26641-2bd2-7cc0-beef-ffe505bdc4e0" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c68082afc71ba63e59b863c296ef11de7b4072e8a9ccd6cae0157c1eebaa00f1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26641-2bd2-7cc0-beef-ffe505bdc4e0</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S03 Domain and schema (retrospective, 2026-11-21)</h1>
+<h2>Claim</h2>
+<p>S03 delivered the conveyor's baseline domain: fourteen tenant-isolated tables in one migration, four Rust state machines and the store primitives that carry the claim, approval, revision and archive invariants, with the SPEC §8 S3 gate proved by named real-Postgres tests and proptests — and with two admitted packages recording where the claims run ahead of the tests.</p>
+<h2>Evidence</h2>
+<ul>
+<li><strong>Delivery:</strong> commit <code>96a3d47b0e43ef871ae42c0bfafac6a677f7a418</code>, 2026-11-12T22:38:46+01:00, 'conveyor: public source snapshot (2026-11-12)'. No dedicated S03 feature commit and no linked issue exist; the repository enters history with this snapshot, which adds <code>migrations/0002_domain.sql</code> (459 lines), <code>crates/domain/src/board.rs</code> (629 lines) and <code>crates/store/tests/claim_race.rs</code> (134 lines).</li>
+<li><strong>Schema:</strong> <code>migrations/0002_domain.sql</code> creates exactly 14 tables — programme, project, board, list, card_type, card, run, approval, approval_decision, governed_asset, trace_link, catalogue_entry, revision, andon_state; <code>grep -c 'CREATE TABLE'</code> = 14; <code>grep -c 'FORCE ROW LEVEL SECURITY'</code> = 14; zero <code>CREATE TYPE</code>. Card indexes at lines 155–161: <code>card_board_list_position_idx</code> and <code>card_board_position_idx</code> carry <code>WHERE archived_at IS NULL</code>; <code>card_assignee_lease_idx</code> is partial on <code>assignee_id IS NOT NULL</code>; <code>card_tsv_idx</code> is <code>gin(tsv)</code>.</li>
+<li><strong>Machines:</strong> <code>crates/domain/src/board.rs</code> — <code>may_move</code> at line 260, <code>Card::archive</code>/<code>restore</code>; proptests <code>archived_implies_the_card_sits_in_an_archive_list</code> and <code>restore_off_a_non_archive_list_is_an_error</code>.</li>
+<li><strong>Tests:</strong> <code>crates/store/tests/claim_race.rs::thirty_two_racers_get_exactly_one_grant_and_the_fence_is_monotonic</code>; <code>approval_race.rs::sixteen_racers_create_exactly_one_pending_approval</code>, <code>::dual_control_needs_two_distinct_approvers_and_one_decision_each</code>, <code>::a_refused_decision_writes_no_decision_row_even_when_committed</code>; <code>transitions.rs::a_terminal_run_rejects_every_transition_and_a_revision_is_dense</code>, <code>::a_move_keeps_the_boards_in_agreement_and_refuses_a_stale_version</code>, <code>::the_store_create_paths_round_trip_every_module</code>, <code>::a_project_execution_is_create_or_return_and_the_index_refuses_a_second_live_run</code>; <code>rls_domain.rs::the_fourteen_domain_tables_isolate_runtime_owner_and_superuser</code>.</li>
+<li><strong>Claim primitive:</strong> <code>crates/store/src/card.rs::claim_card_tx</code> — one <code>UPDATE … WHERE tenant_id = $1 AND id = $2 AND version = $5 AND (lease_expires_at IS NULL OR lease_expires_at &lt; now() OR assignee_id = $3) RETURNING claim_fence, version</code>; the same assignee may renew an unexpired lease.</li>
+<li><strong>Published evidence:</strong> document <code>01a1e686-d031-739d-ac30-9c0d4d8edffb</code>, 2026-11-16T22:42:37Z, measured at main@cc88052: 0/0 actions, 2/2 modules, 14/14 tables; it records the inventory and does not re-run the acceptance suite.</li>
+<li><strong>Governance:</strong> project row <code>01a1d039-0d28-743b-86c7-0d0698ed69c1</code> closed at 2026-11-21T01:05:32Z; tranche 2 <code>01a1e9e0-e2ac-786b-ac48-3b8bcdf12188</code> is <code>planned</code> (created 2026-11-17T14:19:51Z, <code>authorised_at</code> null, <code>authorisation_review_id</code> null); the accepted P0 issue <code>U3-EXC-S03</code> (<code>01a1fbac-8ec9-717c-be79-6d1b97980743</code>) records the out-of-sequence closure.</li>
+<li><strong>Admitted findings:</strong> v1-s03-1 (P1) — property (b) is overstated, the 32 racers share one user and one version, and the test would pass with the lease arm deleted; v1-s03-2 (P2) — the 'every hot index filters archived cards' claim is true only of the two board-scan indexes. Both are packages owned by S03.</li>
+</ul>
+<h2>Verification</h2>
+<p>An independent reader can run <code>cargo test -p conveyor-domain</code> and <code>cargo test -p conveyor-store</code> against a real Postgres 18 database (the plan uses port 5439, never 5432 and never 8000), then run <code>cargo run -p conveyor-server -- migrate</code> twice and the four SQL assertions of plan §7: at least two rows in <code>_sqlx_migrations</code>; zero <code>card</code> state/status columns; zero <code>CREATE TYPE</code>; exactly 14 <code>FORCE ROW LEVEL SECURITY</code>. The compile/test verdict is the repository's GitHub-hosted <code>preflight.yml</code>; the local gate is <code>cargo fmt --all -- --check</code> and <code>cargo metadata --locked --format-version 1</code>. The rework's acceptance instrument is <code>acceptance/programme/S03.toml</code>.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/slices/S03-domain-schema.md</code></li>
+<li>Commit: <code>96a3d47b0e43ef871ae42c0bfafac6a677f7a418</code></li>
+<li>Schema: <code>migrations/0002_domain.sql</code></li>
+<li>Published evidence document: <code>01a1e686-d031-739d-ac30-9c0d4d8edffb</code></li>
+<li>Programme: <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>; project: <code>01a1d039-0d28-743b-86c7-0d0698ed69c1</code>; tranche 2: <code>01a1e9e0-e2ac-786b-ac48-3b8bcdf12188</code></li>
+<li>Acceptance instrument: <code>acceptance/programme/S03.toml</code></li>
+</ul>
+<h2>Gap</h2>
+<ul>
+<li>No contemporaneous charter, Statement of Architecture Work, delivery contract, Phase-G review or closure review existed; this set is retrospective and does not attest contemporaneous intent.</li>
+<li>No dedicated S03 feature commit and no linked issue: the slice enters history in the 2026-11-12 public source snapshot.</li>
+<li>Property (b) is overstated (v1-s03-1): the 32 racers share <code>seed.user</code> and <code>Version::INITIAL</code>, so the version predicate decides the winner and no test shows a live lease blocking a different claimant.</li>
+<li>The archive-exclusion claim is true only of the two board-scan indexes (v1-s03-2); <code>card_assignee_lease_idx</code>, <code>card_tsv_idx</code>, <code>card_name_trgm_idx</code> and <code>card_wbs_node_idx</code> include stamped cards.</li>
+<li>No project-brief document existed at the snapshot; this rework publishes one. The published evidence document records inventory only.</li>
+<li>Tranche 2 is <code>planned</code> and unauthorised at the 2026-11-21T19:24:46Z snapshot; the closure rests on the standing delegation and the accepted P0 exception U3-EXC-S03, not on a tranche-2 review.</li>
+<li>The run-tree amendment the plan places in migration 0033 lands in <code>0037_run_tree_workflow_step.sql</code> (with <code>workflow_step_id</code> rather than the plan's <code>step_id</code>); the plan text is stale.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Domain and schema — aggregates, state machines, baseline domain migration · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

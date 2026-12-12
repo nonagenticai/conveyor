@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D8 — Three content projects: M5A, M5B and M5C · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/decisions/D8-three-content-projects.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d8--three-content-projects-m5a-m5b-and-m5c">D8 — Three content projects: M5A, M5B and M5C</h1>
+<blockquote>
+<p>Superseded in part by D10 (2026-12-06): M5T precedes M5A–M5C; their outcomes stand; D6 still gates their build. The remainder of this record stands; it is superseded in part by D10 only as to the precedence of M5T.</p>
+</blockquote>
+<h2 id="context">Context</h2>
+<p>D2 defined one delivery project, M5, whose outcome was the three missing production actions plus the orchestrator procedure conversion. D7 fixes a content scope with three distinct outcomes (creation, analysis, website review/redesign), and the owner chose on 2026-12-04 to deliver them as <strong>three projects</strong>, not one.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>Decided by the owner, 2026-12-04.</strong></p>
+<ol type="1">
+<li>Project <strong>M5</strong> is superseded as a delivery key. Its work is delivered by three dossier candidates:
+<ul>
+<li><strong>M5A — Content creation</strong> (text/documents, stills, audio; the converted production procedures; the per-programme budget on paid generation).</li>
+<li><strong>M5B — Content analysis</strong> (production QC, campaign performance, audience/market research; the analysis procedures).</li>
+<li><strong>M5C — Website review and redesign</strong> (review report and redesign specification/mockup as documents; no live site changes).</li>
+</ul></li>
+<li>Each project carries its own P0 §4 brief, Gherkin acceptance with <code>M5x.1…n</code> <code>@verify</code> ids, benefits, inception units and unit registration. The old <code>M5.1…M5.4</code> ids are not reused.</li>
+<li>D2's decisions stand unchanged: the tools are conveyor actions, and the orchestrator's procedures and knowledge are converted to database rows, never hardcoded. Only the one-project delivery split is superseded.</li>
+<li>M2's full capability design covers all three projects. M3/M4 depend on <strong>M5A</strong> for paid generation. M7 is blocked by <strong>M5A, M5B and M5C</strong>, and its parity scope is what those projects actually deliver (D7).</li>
+<li>M5A–M5C remain dossier candidates: they register only when their first unit is opened, under the existing design-pack gate.</li>
+</ol>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The dossier, playbook, programme brief, coverage map and M0 registration carry the three keys; the old M5 brief is removed rather than left as a stale competing scope.</li>
+<li>A session that opens a content unit names the specific project; no unit is "M5".</li>
+<li>The tranche-15 list becomes M3, M4, M5A, M5B, M5C, M6; the tranche count is unchanged.</li>
+<li>The design gate is unchanged: no M5A–M5C build unit starts before M2's live contract and the owner's implementation decision (D6).</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Owner answer, 2026-12-04 interview: content creation and analysis are delivered as three projects — creation, analysis, website review/redesign.</li>
+<li>D7 (the scope those projects deliver); D2 (the tool and procedure decision that stands).</li>
+<li>The measured action state in <code>M0/reuse-and-dependency-map.md</code> §2.</li>
+</ul>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong>Keep one expanded M5</strong> — rejected by the owner's answer: the three capabilities have separate designs, acceptance and benefits.</li>
+<li><strong>Two projects (creation + analysis)</strong> — rejected: the owner separated website review/redesign, which is a distinct blueprint family and deliverable.</li>
+<li><strong>Decide the split after M2</strong> — rejected: the briefs must exist before M2 can design against them, and the owner fixed the structure now.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>D7-content-capability-scope.md</code></li>
+<li><code>D2-w2v-scope.md</code></li>
+<li><code>../briefs/M5A-content-creation.md</code>, <code>../briefs/M5B-content-analysis.md</code>, <code>../briefs/M5C-website-review-redesign.md</code></li>
+<li><code>../projects-dossier.md</code>, <code>../session-playbook.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/decisions/D8-three-content-projects.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

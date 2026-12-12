@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S14 Cutover (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="eb9fecb2962871395d371cceec662775150c9ca7d921c51aff60e5babe2cafee" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>eb9fecb2962871395d371cceec662775150c9ca7d921c51aff60e5babe2cafee</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S14 Cutover (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>The estate ran two conveyor surfaces during the window: the legacy fr/RM/Planka chain behind n8n, and the new single service. The analysis had to answer three questions — how to switch the agent's registration without a split brain, how to prove the new surface against the old contract, and how to leave no path to the old one.</p>
+<h2>Options considered</h2>
+<ul>
+<li>Port the legacy data: refused by D7, because the programme's model is different and a row-by-row port would carry the old schema's debts.</li>
+<li>Re-point the old host: refused by D16, because a DNS switch creates a split brain and no way to prove which writer served a request.</li>
+<li>Switch at the agent's conveyor registration and decommission by object absence: chosen, because the agent is the one client whose registration is explicit, and absence is measurable.</li>
+</ul>
+<h2>Risks</h2>
+<p>The largest risk is an unrehearsed rollback; the second is a hidden path still reaching the old system after the decommission is claimed. Both are answered by instruments rather than assertions: a timed runbook, and cluster object-absence reads rather than a traffic sample.</p>
+<h2>Dependency map</h2>
+<p>S00 supplies the contract and the native map; S06b the agent task surface; S12 the UI that exercises it; S13 the flow dispositions that made the legacy flows retire-able. The cutover cannot close before those are delivered, and its own remaining unit is #29.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>GEMBA-WALK — Definition of ready · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="2" data-provenance-hash="c0e53da839cb5ec2be019bd2659d9eb322d204028fc993e208ef7043ab7043ab" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>c0e53da839cb5ec2be019bd2659d9eb322d204028fc993e208ef7043ab7043ab</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>GEMBA-WALK — Definition of ready</h1>
+<h2>Independent</h2>
+<p>A unit is independent when it can land without another unit's files: its part of the tree is
+disjoint, it carries no open <code>blocked-by</code>, and its acceptance runs against <code>origin/main</code> at its own
+baseline. The five build issues were file-disjoint by construction (the parent created the route
+files as empty row lists); #1062 is the only writer of its content file and the mandatory documents;
+U13 and U14 own disjoint destination and spec sets.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed; the wording, section detail and implementation choices are settled at delivery
+against the named sources. A negotiable unit names its sources (plan, ADRs, census, live record) so
+the session does not re-derive the design. A change to the outcome is a change request, not a
+negotiation.</p>
+<h2>Valuable</h2>
+<p>The <code>so that</code> names a benefit or a named gap: the close is unblocked (the live 409 on the missing
+categories), a screen whose writes the principal holds is reachable, a duplicated pair becomes one
+module, the mock's game layer is live over real rows. A unit with no named benefit is not ready.</p>
+<h2>Estimable</h2>
+<p>The baseline and every file are named; the work is counted in files, commands and live writes, not
+in prose. #1062 is fourteen documents, one content file, one preflight mode and the live publish
+pass. U16–U18 are one module family and its specs each. An estimate that cannot name its files is
+not ready.</p>
+<h2>Small</h2>
+<p>One issue, one branch, one PR. A unit that needs more than one PR is split before the claim, never
+during it. The document set is one PR; each game-layer flow is one PR; the truth pass is one PR. A
+unit that grows a second destination family is split.</p>
+<h2>Testable</h2>
+<p>Every scenario carries an <code>@verify</code> id and a <code>Verify:</code> command, and the DoD table has one row per
+id. The command is runnable offline where possible (the census, the content check, <code>node --test</code>,
+<code>tsc</code>, Playwright), and the live part names its transport and its read-back. A scenario with no
+command is a draft.</p>
+<h2>Dependencies</h2>
+<p>The dependencies are typed and cited: <code>blocks</code>, <code>blocked-by</code>, <code>related</code>, <code>acceptance-blocked-by</code>.
+<code>blocked-by</code> names an issue, never a PR; deployment is #18. #1062 blocks #817; the benefit packages
+belong to #853; the served-record publisher is #1022; the game-layer scope change is raised before
+U15. An untyped dependency is not ready.</p>
+<h2>Notes</h2>
+<ul>
+<li>This document records no project-specific readiness rule beyond the six INVEST tests in <code>docs/plans/03-DELIVERY.md</code>.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>The Gemba Walk — a separate game-style client · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

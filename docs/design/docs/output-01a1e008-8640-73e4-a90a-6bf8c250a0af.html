@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T6 — Development project · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="4" data-provenance-hash="8e7232c3df1c963cc2f8312ac7a2503edce40ee808740368d255b95abc119fe1" data-provenance-status="active" data-provenance-owner="unrecorded" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>4</dd></div><div><dt>SHA-256</dt><dd>8e7232c3df1c963cc2f8312ac7a2503edce40ee808740368d255b95abc119fe1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>unrecorded</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>T6 — Development project</h1>
+<p><strong>Track:</strong> v2 · <strong>Tranche:</strong> 11 · <strong>Measured status:</strong> closed · <strong>Issues:</strong> #80 (closed)
+<strong>Gate:</strong> a real feature lands lane → PR → CI → review → merge → deploy → live verify; the project cannot change its own gates; rollback tested.</p>
+<h2>Outcome</h2>
+<p>A delivery is one governed project row: every step is recorded, a red CI run refuses the merge, the implementer cannot decide the gates that judge it, and a deploy without a tested rollback is refused.</p>
+<h2>Boundary</h2>
+<p>In: the development-project aggregate, its transitions, the gate refusals, the rollback record, the tenant auto-merge policy. Out: the CI system, the deploy applier's implementation, T5's kata loop and P0's definition.</p>
+<h2>Reuse sources</h2>
+<p>The project row, the approval primitive, the run ledger and the image deploy path. One migration (0068) and one test file; no second CI and no second approval store.</p>
+<h2>Inception units</h2>
+<p>The analysis and architecture documents are published on this project; the seven A–D artefacts are bound in the standard's order and indexed by the published architecture-artifact document.</p>
+<h2>Dependencies</h2>
+<p>T5 (kata), T13 (tool platform) and P0 (programme definition), typed in the project row and delivered in earlier tranches.</p>
+<h2>Acceptance</h2>
+<p>The six scenarios in <code>development_project.rs</code> pass, the coverage agrees at <code>7d5ef094</code>, and the 2026-11-27 live rollback evidences the deploy and rollback columns.</p>
+<h2>Capabilities</h2>
+<p>Governed self-development and auditable delivery: the conveyor changes itself under gates a distinct approver decides, and every step is a row.</p>
+<h2>Plan</h2>
+<p>Delivered by #80 (PRs #658, #672); the closure review is <code>docs/plans/T6/closure-review.md</code>. The applier gap and the single-boundary rollback proof are recorded as other scope, and the project closes in tranche 11 through its gate.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Development project · conveyor output · published 2026-12-12T06:48:40.506471+00:00</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

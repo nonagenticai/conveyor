@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="PMP artefact generated from the published record." />
+    <title>Project Registers — Plan: docs/plans/slices/S13-n8n-engine.md · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Project Registers — Plan: docs/plans/slices/S13-n8n-engine.md</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>PMP</dd></div>
+        <div><dt>Level</dt><dd>project</dd></div>
+        <div><dt>Subject</dt><dd>Plan: docs/plans/slices/S13-n8n-engine.md</dd></div>
+        <div><dt>Status</dt><dd>evidenced</dd></div>
+        <div><dt>SPEC</dt><dd>§8.4</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-pmp-project-registers-s13:S13</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-12T06:48:40.506471+00:00 · 7c145fb41a67</dd></div>
+      </dl>
+      <h2>Risks</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 3 row(s)</p>
+<ul>
+<li>The reusable workflow catalogue is unshipped, so the call step&#x27;s workflow limb has no catalogue path <span class="std-state">open</span></li>
+<li>The bus delivery proof is CI-only in this environment, so a local green cannot carry it <span class="std-state">open</span></li>
+<li>The laya request shape is unpinned until the first live call <span class="std-state">open</span></li>
+</ul><h2>Issues</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 3 row(s)</p>
+<ul>
+<li>The record closed the project without a closure review or the lifecycle set <span class="std-state">open</span></li>
+<li>v1-s13-1: the reusable workflow catalogue is unshipped while the slice is marked built <span class="std-state">open</span></li>
+<li>The judge&#x27;s live call and the map&#x27;s live-status source remain open questions <span class="std-state">open</span></li>
+</ul><h2>Assumptions</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 4 row(s)</p>
+<ul>
+<li>The 2026-11-28 rework snapshot is the authoritative record for S13 <span class="std-state">held</span></li>
+<li>Postgres remains the record and Redis is only a nudge <span class="std-state">held</span></li>
+<li>The 280 processes are a default catalogue, not a fixed system set <span class="std-state">held</span></li>
+<li>The judge&#x27;s confidence margin is the signal, not the boolean label <span class="std-state">held</span></li>
+</ul><h2>Dependencies</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 4 row(s)</p>
+<ul>
+<li>S13 depends on S03, S04, S11 and S15 <span class="std-state">open</span></li>
+<li>S12 owns screens 7 and 22 <span class="std-state">open</span></li>
+<li>S19&#x27;s eval_runs carries the eval inspection <span class="std-state">open</span></li>
+<li>The reusable workflow catalogue is the one build item with no dependency to wait on <span class="std-state">open</span></li>
+</ul><h2>Benefits</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 4 row(s)</p>
+<ul>
+<li>The process model replaces the n8n graph as the executor <span class="std-state">open</span></li>
+<li>Step acceptance becomes auditable <span class="std-state">open</span></li>
+<li>A Redis loss loses no outcome <span class="std-state">open</span></li>
+<li>The coach works under the same card&#x27;s live root <span class="std-state">open</span></li>
+</ul><h2>Changes</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 1 row(s)</p>
+<ul>
+<li>The retrospective rework of S13 <span class="std-state">approved</span></li>
+</ul>
+    </main>
+  </body>
+</html>

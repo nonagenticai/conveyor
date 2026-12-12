@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — S06b (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="87237e75e1006a2a69842798e558bb496e891fc797f189e8d6e04dc391db24ff" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>87237e75e1006a2a69842798e558bb496e891fc797f189e8d6e04dc391db24ff</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — S06b Agent Direct Interface (retrospective, 2026-11-27)</h1>
+<h2>Outcome</h2>
+<p>An agent operates the conveyor over the conveyor's own <code>/mcp</code> surface: it creates a project, reads its progress, answers an approval and closes the project, and the decision records <code>decided_by_kind='agent'</code>. The outcome is true in the tree today on the loopback path and is exercised by the <code>mcp_agent</code> suite; the deployed agent-app run is S14's gate.</p>
+<h2>Boundary</h2>
+<p>S06b owns the tool key, the machine principal, attribution, the approval-request action and the agent-side registration contract. It does not own the <code>/mcp</code> transport or scope filtering (S04), the approval state machine (S06), the copilot surface (S10), MCP tasks (S06c), workflow authoring (S13), or the signed channel it supersedes (S06a). The <code>fr</code> toolkit retires at cutover and is not carried.</p>
+<h2>Reuse sources</h2>
+<p>The slice plan's source table names what S06b reads from S04, S05, S06 and the agent's <code>mcp_import.rs</code>. The machine authenticator reuses the one-membership rule and the JWT-shape rule already in <code>authenticate</code>; the approval-request action reuses <code>insert_approval_tx</code>; the tool surface reuses the registry's <code>tool_json</code> and adds only <code>_meta.operation</code>.</p>
+<h2>Inception units</h2>
+<p>The plan's build order is the inception sequence: re-capture the agent and mcp_server SHAs, add the tool key, add <code>Principal.kind</code>, add the machine authenticator and cache, wire it before membership resolution, add <code>approvals.request</code>, fix the three attribution sites, add the scoping test, run the end-to-end session, and regenerate the served lock. Each step has a named test binary in the plan.</p>
+<h2>Dependencies</h2>
+<p>S04 supplies the registry and the <code>/mcp</code> transport; S05 supplies <code>projects.create|get|close</code> and <code>cards.get</code>; S06 supplies <code>approvals.list|decide</code> and <code>events.list</code>. S06b in turn unblocks S10's copilot projection and S14's deployed agent task. The project row records these edges, and all upstream members are green at the same snapshot.</p>
+<h2>Acceptance</h2>
+<p>The plan's §7 property table is the acceptance: the tool key, the import, the machine-auth tenant isolation, the JWT-shape rule, attribution, escalation, the end-to-end task, and the absence of a middleman header or host. The content is accepted when <code>crates/api/tests/mcp_agent.rs</code> and <code>crates/actions/tests/mcp_meta.rs</code> pass and the receipt is green on the 17 manifest checks.</p>
+<h2>Capabilities</h2>
+<p>Machine identity from a licence bearer, a scoped tool list, agent-operated project delivery, standalone gate escalation and attributable decisions. Each capability is delivered by a named module in the Phase C catalog and proven by a named suite; none depends on the retired signed channel.</p>
+<h2>Plan</h2>
+<p>The plan is <code>docs/plans/slices/S06b-agent-direct-interface.md</code>. Its build order is complete in the tree; this brief is the retrospective reading of it. The live agent-app task, the importer check and the deployed run stay S14's, and the tranche-6 review is the project's closure forum.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Agent direct interface — the conveyor&#39;s own MCP surface · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

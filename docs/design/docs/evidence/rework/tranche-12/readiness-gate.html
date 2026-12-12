@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche-12 readiness gate — measured 2026-11-28 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/readiness-gate.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-12-readiness-gate--measured-2026-11-28">Tranche-12 readiness gate — measured 2026-11-28</h1>
+<p>snapshot: <code>/tmp/snap-12</code> — 17 data files, 987 published outputs, taken from the replay record at <code>2026-11-28T16:10:15Z</code> while the branch was at <code>16c4c7cd3f6166a66c87b8f0eb1ae7f57202889b</code>. The manifest's <code>generated_at</code> is <strong>not</strong> the run clock — the product derives it from the newest <code>updated_at</code> among the <code>documents</code> artefacts (<code>crates/pack/src/snapshot.rs::snapshot_generated_at</code>), so it pins the artefact set. The snapshot is the <strong>record</strong> measurement; the pack is repo content checked against it, so the pack may move to a later branch head while this snapshot's <code>git_sha</code> stays <code>16c4c7cd3</code>.</p>
+<h2 id="content-pack">Content pack</h2>
+<pre><code>rework-content-check: T15 content is consistent with the facts
+exit=0</code></pre>
+<p>Command (at the pinned snapshot):</p>
+<ul>
+<li><code>python3 scripts/rework-content-check.py --project T15 --content docs/evidence/rework/tranche-12/rework-content-T15.json --snapshot /tmp/snap-12/data --wsjf 8,5,8,8 --closes true</code></li>
+</ul>
+<p>The pack carries the seven A–D artefacts in the standard's order, the five registers, the charter, the Statement of Architecture Work, the delivery contract (with its change-control clause), the Phase-G review, both declared output bodies, the closure and the closure review, and the nine authored category documents below. T15 is closed, so <code>--closes true</code>; the content checker proves the pack's content, not the pin.</p>
+<h2 id="the-v4-authored-document-set--why-nine-documents">The v4 authored document set — why nine documents</h2>
+<p>Standards <strong>v4</strong> (<code>seed/output-standard.json</code>) binds T15's class (<code>track: v2</code>) to 17 <code>now</code> categories plus <code>closure-review</code>. <code>projects.close → assert_mandatory_artefacts</code> refuses <code>closure_mandatory_artefacts_missing</code> for every category with no <strong>published</strong> document, except <code>delivery-contract</code> and <code>compliance-review</code> (Phase G binds them), <code>project-baseline</code> (a baseline row) and <code>change-control</code> (a register row). The close therefore needs fourteen published documents: project-brief, evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, project-wbs, project-registers, user-stories, acceptance-criteria, definition-of-ready, definition-of-done and closure-review.</p>
+<p>The content checker does <strong>not</strong> require the four delivery documents or the four analysis/design documents, so a pack can pass preflight and still be refused at the close. The tranche-9 packs (#954) were corrected for exactly this on 2026-11-28; tranche 7, 8 and 10 packs carry the same nine. T15's pack now authors, in <code>documents</code>:</p>
+<table>
+<thead>
+<tr>
+<th>category</th>
+<th>required headings (v4 template)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture-artifact</code></td>
+<td>Metadata · Entries · Links · Document</td>
+</tr>
+<tr>
+<td><code>inception-analysis</code></td>
+<td>Current state · Reuse sources · Build vs reuse · Risks</td>
+</tr>
+<tr>
+<td><code>architecture-analysis</code></td>
+<td>Current state · Options considered · Risks · Dependency map</td>
+</tr>
+<tr>
+<td><code>architecture-design</code></td>
+<td>Context and boundary · Aggregates, tables and actions · Decisions · Acceptance · Architecture artefacts</td>
+</tr>
+<tr>
+<td><code>statement-of-architecture-work</code></td>
+<td>Assignment · Scope · Responsibilities · Acceptance criteria · Contract</td>
+</tr>
+<tr>
+<td><code>user-stories</code></td>
+<td>Personas · Stories · Scenarios · Verify</td>
+</tr>
+<tr>
+<td><code>acceptance-criteria</code></td>
+<td>Scenarios · Verify commands · Results · Status</td>
+</tr>
+<tr>
+<td><code>definition-of-ready</code></td>
+<td>Independent · Negotiable · Valuable · Estimable · Small · Testable · Dependencies</td>
+</tr>
+<tr>
+<td><code>definition-of-done</code></td>
+<td>Acceptance criteria · Evidence at completion · Repo gate · Merge and closure</td>
+</tr>
+</tbody>
+</table>
+<p>The remaining close-gate categories come from the factory: project-brief and evidence are the two declared output bodies; project-wbs and project-registers are the artefact-repair publications read from the WBS and register rows; closure-review is composed from the pack's <code>closure_review</code>; and change-control is the execution change request the WBS acceptance opens.</p>
+<h2 id="t15s-pin-and-gate-text--the-one-acceptance-standard-change">T15's pin and gate text — the one acceptance-standard change</h2>
+<p>T15's record row is <code>closed</code> (measured <code>built</code>, <code>closure_outputs</code> <code>[closure-review]</code>) while <code>acceptance/programme/T15.toml</code> pinned <code>T15-project</code> <code>active</code> and its gate text said "T15 is NOT built". The pin failed <code>verify-project.py::check_project</code> as P0 and made <code>rework-batch.py::closes_project</code> return false; the text is not machine-read, but it contradicted the record and the published closure review.</p>
+<p>The manifest now pins <code>closed</code>, and the gate text states the delivered acceptance, cites PR #666 (merge <code>a2ef9194eb2c</code>) and the published closure review <code>01a2121b-2e58-7407-84a3-3329dc2c1a8c</code>. Verified two ways:</p>
+<ul>
+<li><code>python3 -c '&lt;T15-project regex&gt;'</code> → <code>T15 manifest: closed, gate text reconciled</code></li>
+<li>the record row <code>01a1d039-0d37-7f20-9959-979c31daeb5e</code> reads <code>closed</code>, <code>meta.measured_status built</code>, <code>meta.closure_outputs ["closure-review"]</code>.</li>
+</ul>
+<p>This is the unit's <strong>only</strong> acceptance-standard change; the change-control disposition is the delivery contract's <code>change_control</code> clause, and no other baseline, contract or manifest changes.</p>
+<p><strong>Independent-review note (2026-11-28T19:30Z).</strong> A fresh deep audit at <code>91044cf9e</code> accepted the change as documented and an advance over the pin, not a relaxation, and flagged the separation-of- duties issue: the lane that edits a pin must not be its only certifier. The external anchors are measured, not asserted — PR #666 merged <code>2026-11-24T14:27:42Z</code> at <code>a2ef9194eb2c</code>; the record row <code>01a1d039-0d37-…</code> reads <code>closed</code>, <code>measured_status built</code>, <code>closure_outputs ["closure-review"]</code>; and the published closure review <code>01a2121b-2e58-7407-84a3-3329dc2c1a8c</code> (category <code>closure-review</code>, published 2026-11-25T09:48:26Z) exists. The owner's signature on #961's open question 2 remains outstanding and is not claimed here.</p>
+<p>The factory composes a <strong>retrospective</strong> closure review from the pack (the dedupe key is the word "retrospective" in the title); the existing published closure review stays as the historical authored record. Both are published, the newest is the pack's restatement, and nothing is deleted.</p>
+<h2 id="record-readiness-at-the-preparation-snapshot">Record readiness at the preparation snapshot</h2>
+<p>These rows are present in <code>/tmp/snap-12/data</code> (the 16:10Z snapshot):</p>
+<ul>
+<li>Four <code>programme_cadence</code> rows at <code>period='tranche-12'</code>: <code>pi</code> <code>01a222e1-ece8-74d3-aa15-b2dd57f9be5f</code>, <code>refinement</code> <code>01a222e1-edb2-797f-9d93-80964422b34f</code>, <code>demo</code> <code>01a222e1-ee63-742d-a9ad-95624a5f87ea</code>, <code>retro</code> <code>01a222e1-ef0d-7bf9-8480-a0f4a64133ee</code>.</li>
+<li>The <code>pi</code> row (version 3) carries <code>meta.pi_plan</code> (scope T15, capacity, WIP limits, objectives O1–O3, the refinement cadence link and T15's three delivered dependency edges) and <code>meta.documents</code>: <code>pi-plan</code> <code>01a222e2-4939-767c-9536-4ca371526284</code>, <code>pi-objectives</code> <code>01a222e2-2b3e-72a8-b886-45d213dc0768</code> — both published, <strong>P0-scoped</strong> (<code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>) and <code>unit</code> <code>tranche-12</code>, carried by the snapshot's <code>outputs.js</code> with published paths.</li>
+<li>The <code>refinement</code> row (version 3) carries <code>meta.refinement.wsjf_inputs</code> — T15 8/5/8/8 — matching the pack's WBS integers and the <code>--wsjf</code> the checker ran with.</li>
+<li>The PI-plan gate is <code>approved</code> (approval <code>01a222e2-a316-723c-afae-0fdde7df187a</code>) as a <code>rule</code> decision under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the <code>pi</code> row's own state stays <code>awaiting_approval</code>, as tranches 8 and 9 do.</li>
+<li>The tranche lesson <code>01a222e2-d4e6-76fe-a524-32355e0e920d</code> is linked to the retro cadence with <code>finding_key k1</code> and two <strong>card</strong> refs — the T15 delivery card <code>01a1d3e7-b34b-7ba6-b2a1-8db7796effa2</code> and the T15 artefact-gap card <code>01a20ecc-c417-7f7d-b801-1e4f070a3d77</code>; the statement records the measured manifest trap. <strong>Corrected 2026-11-28:</strong> the committed input carried path evidence (<code>{kind: "path", value}</code>), which <code>lessons.propose</code> refuses at HEAD (<code>LessonEvidenceIn</code> requires <code>{kind, id}</code> resolved to a live card or run), so the step-0 act would have failed 422. The two cards above were proved on the private rehearsal record (<code>independent_count 2</code>).</li>
+<li>Ten readiness acts are journaled (<code>docs/evidence/record/journal.jsonl</code> — <strong>525 lines = one schema header + 524 acts</strong> at the preparation head; after the <code>origin/main</code> merge at <code>329fbea78</code> the journal is <strong>526 lines = one schema header + 525 acts</strong>, and <code>promote-record.py --check</code> reads 525 entries), with their inputs under <code>docs/evidence/record/inputs/tr12/</code>.</li>
+<li>The two PI documents were composed with the title "Pi Plan"/"Pi Objectives" and corrected in place by <code>documents.update</code> (same ids, version 2) to the house title, then their bodies were corrected (version 3) to the baseline's 3-package count; the inputs, the mirrors and the journal carry the final title and body. The unit was unchanged.</li>
+</ul>
+<h2 id="record-loss--measured-and-the-execution-step-0">Record loss — measured, and the execution step 0</h2>
+<p><strong>The shared replay was recreated in place after this snapshot, so none of the ten readiness rows is live today.</strong> Measured independently by the tranche-11 lane and re-measured here:</p>
+<ul>
+<li><code>/tmp/snap-12</code> (16:10:15Z) carries the four cadence rows, the two PI documents, the plan approval and the lesson above; the three executable DoD rows (P1.1, P2.1, P2.2) pass against it.</li>
+<li>The <code>conveyor</code> database in <code>conveyor-restore</code> (<code>127.0.0.1:55458</code>) was recreated in place at <code>2026-11-28T17:04:57Z</code> holding the promoted production state: tranches 0–3 <code>closed</code>, 4 <code>authorised</code>, 5–13 <code>planned</code>; 29 cadence rows (tranches 0–5 and 13) and <strong>no</strong> tranche-6…12 rows. A tranche-13 cadence was written into it at 17:06:52Z. None of the recorded ids resolves in any of the container's 1,494 databases.</li>
+<li>The recreated record <strong>does</strong> still carry T15's published documents — brief <code>01a1e008-4866-…</code>, inception analysis <code>01a1ee5f-51f8-…</code>, design <code>01a1ee5f-5b42-…</code>, closure review <code>01a2121b-2e58-…</code> — and the published delegation <code>01a1ff1f-e4ba-…</code>, so the pack's citations and the Phase-G review's delegation stay valid. Only the ten preparation acts are gone.</li>
+</ul>
+<p><strong>Execution step 0</strong> (before any fresh snapshot): apply the ten committed inputs under <code>docs/evidence/record/inputs/tr12/</code> to the <strong>production record in which #1044's tranche-11 review and tranche-12 authorisation are readable</strong>, read at execution time through the deployed transport. This is the record #964's tranche-10 factory wrote and #1043 reviewed; #963 follows the same recipe. The committed journal carries the staging tr3 <code>tranches.review</code>/<code>tranches.authorise</code> acts, which must never be replayed; step 0 uses <code>scripts/rework-readiness.py</code>, not a journal replay.</p>
+<p>Read each act back and record the <strong>new ids</strong> in <code>docs/evidence/rework/tranche-12/cadences-exec.json</code>. Never reuse the old ids. The mechanism matters: <code>promote-record.py --apply</code> remaps embedded staging ids in the cadence metas (<code>map_ids</code>) and overrides <code>cadence_id</code> for <code>approve_plan</code>/<code>lessons.propose</code>; a raw re-application through the binary must substitute them by hand. The four id-bearing inputs are:</p>
+<table>
+<thead>
+<tr>
+<th>input</th>
+<th>ids it embeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cadence_tranche-12_pi_meta.json</code></td>
+<td>its own id, the refinement <code>cadence_id</code>, the two PI <code>documents</code> ids</td>
+</tr>
+<tr>
+<td><code>cadence_tranche-12_refinement_meta.json</code></td>
+<td>its own id</td>
+</tr>
+<tr>
+<td><code>lesson_tranche-12_k1.json</code></td>
+<td>the retro <code>cadence_id</code></td>
+</tr>
+<tr>
+<td><code>pi-plan_tranche-12.json</code></td>
+<td>the pi <code>cadence_id</code></td>
+</tr>
+</tbody>
+</table>
+<p>Never rewrite the seed/programme/tranche/delegation ids (<code>01a1dcb8…</code>, <code>01a1d039…</code>, <code>01a1e9e1…</code>, <code>01a1ff1f…</code>), and replay <strong>ten entries</strong>, never the whole journal. Update the PI meta's <code>documents</code> array with the new PI output ids, re-run this gate's P1.1 assertion against the new snapshot, and assert the lineage reads tranche 11 <code>closed</code> and tranche 12 <code>authorised</code> with a non-null <code>authorisation_review_id</code>.</p>
+<p><code>scripts/rework-readiness.py</code> is the live driver (used by #954's and #964's executions): it adopts rows the record already carries, creates the missing cadences, composes the PI documents, substitutes every minted id (pi/refinement/demo/retro, the two PI documents, the <code>cadence_id</code> in the approve and lesson payloads) and writes the mapping to <code>--out</code>. It is resumable — a 412 on the pi cadence after its create is adopted on the next pass. Its dry-run over this lane's inputs was proved on 2026-11-30 (all ten acts construct). The command step 2 should use is:</p>
+<pre class="bash"><code>python3 scripts/rework-readiness.py --tranche 12 \
+  --inputs docs/evidence/record/inputs/tr12 \
+  --snapshot /tmp/tr12-live/snap-pre \
+  --bin /tmp/tr12-live/bin.sh \
+  --out docs/evidence/rework/tranche-12/cadences-exec.json</code></pre>
+<p>The older <code>scripts/tranche-readiness-apply.py</code> remains the private-copy fallback; it was <code>--self-test</code>ed and re-proved on a fresh private record (ten acts applied, <code>script-applied readiness: ok</code>).</p>
+<p><strong>Live transport, proved 2026-11-30T09:45Z.</strong> <code>set -a; . /tmp/conv-deliver/env.local; set +a</code> (0600), <code>PROGRAMME_RECORD_BIN=/tmp/conv-deliver/conveyor</code>, <code>SNAPSHOT_DATABASE_URL=$DATABASE_URL</code>, <code>TENANT=nonagentic</code>, <code>APP_KEY=conveyor</code>; the tunnel <code>127.0.0.1:55440</code> to the primary is up. A read-only <code>scripts/snapshot-live.sh /tmp/tr12-live/snap-probe</code> wrote <strong>1,410 files</strong> (17 data files), manifest <code>432655c2…</code>, <code>generated_at 2026-11-30T09:08:09Z</code>. Against that live snapshot the T15 content check exits 0 and the dry run exits 1 with exactly the planned-tranche refusal. The local-binary route needs no pod shim; the shim's <code>--input</code>-to-stdin trap applies only if the pod binary is used.</p>
+<p><strong>Live divergence to handle at step 0 (measured on tr9, 2026-11-30).</strong> The live worker moves a new <code>pi</code> cadence to <code>awaiting_approval</code> before the driver's approve branch, so <code>rework-readiness.py</code> prints <code>cadences.approve_plan: adopted (awaiting_approval)</code> and records <strong>no approval row</strong>. After the driver, invoke <code>cadences.approve_plan</code> directly with the live pi cadence id, <code>decision: approve</code>, delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>, actor <code>conveyor-approver</code>, and append the act to <code>cadences-exec.json</code>. One call opens and decides the gate; one approval row.</p>
+<p><strong>Substrate resolved (2026-11-30).</strong> #964 promoted the tranche-10 readiness rows to production, ran the live factory there and #1043 consumed its post-write snapshot; #963 follows the same recipe for tranche 11. This lane does the same for tranche 12 on production. If the live transport cannot be reached, stop and hand off; never simulate a live run.</p>
+<p><strong>Measured state (re-read 2026-11-28T19:18Z):</strong> the <code>conveyor</code> database holds <code>programme_tranche</code> 0–3 <code>closed</code>, 4 <code>authorised</code> (review <code>01a22231-474d-…</code> at <code>12:46:24Z</code>), 5–13 <code>planned</code>; five <code>programme_tranche_review</code> rows; no tranche-12 cadence. That is the promoted production state, not a prepared tranche-12 record.</p>
+<h2 id="preflight-rehearsal--construction-only-2026-11-28-at-329fbea78">Preflight rehearsal — construction only (2026-11-28 at <code>329fbea78</code>)</h2>
+<p>The pack's preflight was rehearsed without any record write. <code>/tmp/snap-12</code> was copied to <code>/tmp/snap-12-rehearsal</code>, and <strong>only</strong> tranche 12's <code>state</code> was changed to <code>authorised</code> in the copy's <code>data/msp.json</code>. <code>diff -rq</code> reports that file as the sole difference, and the original tree hash is identical before and after (<code>487b5e07…</code>). The dry run ran with the record-transport variables cleared:</p>
+<pre class="bash"><code>env -u PROGRAMME_RECORD_BIN -u SNAPSHOT_DATABASE_URL python3 scripts/rework-batch.py \
+  --tranche 12 --snapshot /tmp/snap-12-rehearsal/data --content-dir docs/evidence/rework \
+  --journal /tmp/snap-12-rehearsal/tranche-12.jsonl --dry-run</code></pre>
+<pre><code>rework-content-check: T15 content is consistent with the facts
+DRY-RUN …/scripts/rework-project.py --project T15 …
+DRY-RUN …/scripts/verify-project.py --project T15 --snapshot /tmp/snap-12-rehearsal/data …
+rework-batch: T15 DRY
+{&quot;blocked&quot;: 0, &quot;green&quot;: 0, &quot;red&quot;: 0}
+exit=0</code></pre>
+<p><strong>This is a construction rehearsal, not evidence.</strong> It exercises the roster, the authorisation gate, WSJF/demo-cadence resolution, <code>closes_project</code>, the real content check and command construction — not the factory, publisher, verifier, receipt, exit or step 0. It flips one bit in a temp copy; the real run still needs #1044's record fact, and this is <strong>not</strong> P1.2's exit-0 half.</p>
+<h2 id="full-execution-rehearsal--private-record-construction-only-2026-11-28">Full execution rehearsal — private record, construction only (2026-11-28)</h2>
+<p>The whole execution path was then rehearsed on a <strong>private record</strong>, not the shared one, so that the only remaining unknown is #1044's authorisation.</p>
+<p><strong>Record and engine.</strong> A private <code>postgres:18</code> container (<code>conveyor-tr12-rehearsal</code>, <code>127.0.0.1:55464</code>) was restored from the shared replay's <code>conveyor</code> database (the promoted production state: 85 projects, 37 cadences, 818 documents). The restore needs the runtime roles first (<code>conveyor_migrate</code>, <code>conveyor_runtime</code>, <code>process</code>) or the RLS policies fail, and the environment takes the record's <code>APP_KEY</code>. The shared <code>target/claude/debug/conveyor</code> was <strong>not</strong> used: its strings reference <code>work_package_spec</code>, a table absent from this HEAD — it is another branch's build. The branch binary was built with <code>cargo-guard.py build -p conveyor-server --bin conveyor</code> (1m33s), copied to <code>/tmp/tr12r/conveyor</code>, <code>migrate</code> applied to the private record, and set as <strong>both</strong> <code>PROGRAMME_RECORD_BIN</code> and <code>PROGRAMME_RECORD_LOCAL_BIN</code> — the second is what forces every factory read and write through the private DB instead of the SSH deployment.</p>
+<p><strong>Step 0, for real.</strong> The ten committed inputs were re-applied with new ids by direct <code>admin action invoke</code> calls (<code>--if-match</code> on the two cadence updates): four cadences (<code>pi</code> <code>01a223bf-5379-…</code>, <code>refinement</code> <code>-7441-…</code>, <code>demo</code> <code>-7493-…</code>, <code>retro</code> <code>-74e5-…</code>), the two PI documents (<code>01a223bf-75a0-…</code>, <code>-761f-…</code>, published on compose), the PI meta with the new refinement and document ids, the refinement meta, the plan approval, and the lesson (<code>01a223c0-f4db-…</code>, <code>independent_count 2</code>). The ids are recorded in <code>/tmp/tr12r/cadences-exec.json</code>. The same ten acts are now implemented by <code>scripts/tranche-readiness-apply.py</code>; its self-test passes and a fresh private-record run applied all ten and passed the readiness assertion (<code>script-applied readiness: ok</code>).</p>
+<p><strong>The synthetic authorisation — a fixture, not a decision.</strong> Tranche 12 was set <code>authorised</code> on the private copy only, and a <code>programme_tranche_review</code> row (<code>01a223c5-6579-…</code>, decision <code>continue</code>, on tranche 11, evidence marked construction) was inserted so <code>authorisation_review_id</code> resolves. That mirrors the engine's rule (<code>assert_project_tranche_authorised_tx</code>): a bare state flip is not enough, the authorising review must exist. Nothing was written to the shared record or production.</p>
+<p><strong>Result.</strong> A fresh snapshot (<code>git_sha c63fdb96e</code>, 17 data files) → dry run exit 0 with <code>T15 DRY</code>. <code>rework-batch.py --tranche 12 … --publish</code> ran the factory to <strong><code>T15: green — 16 checks, 0 failures, 0 warnings</code> / <code>RECEIPT_GREEN</code></strong>, then <code>check-tranche-exit.py --tranche 12</code> → exit 0, <code>tranche 12 exit criteria hold: every member is green and fresh</code>, <code>ready: true</code>. The factory needed the documented resumable path once (the first <code>projects.close</code> refused on the publisher's <code>project-registers</code>/<code>project-wbs</code>; the publish and the second pass then closed). The post snapshot must carry the <strong>full</strong> receipt sha (<code>c63fdb96e5c181…</code>): with a short sha the exit check reports the receipt as stale — an artefact trap for the real run, not a product defect.</p>
+<p><strong>Two defects this surfaced, both now fixed:</strong></p>
+<ol type="1">
+<li><code>lessons.propose</code> at HEAD requires <code>{kind: "card"|"run", id}</code> evidence resolved to live rows (<code>crates/actions/src/lesson.rs::LessonEvidenceIn</code>); the committed input carried <code>{kind: "path", value}</code>, so the step-0 lesson act would have failed 422. The input now names the two T15 cards (delivery <code>01a1d3e7-b34b-…</code>, artefact gap <code>01a20ecc-c417-…</code>), proved at <code>independent_count 2</code>.</li>
+<li>The shared debug binary is a foreign build; execution must use a binary built from the branch head (above). Same staleness rule as <code>conveyor-record-binary-staleness</code>.</li>
+</ol>
+<p><strong>Not evidence.</strong> The receipt and exit above are construction artefacts of a private copy with a synthetic authorisation. P3.1/P4.1 stay blocked on #1044; the real run repeats this recipe against the production record that carries the actual tranche-11 review, with no fixture.</p>
+<h2 id="execution-readiness--the-fifteen-t15--gate-checks">Execution readiness — the fifteen <code>T15-*</code> gate checks</h2>
+<p>T15 currently has <strong>no</strong> scope baseline, WBS node, charter asset or live contract on the record, so the factory's create paths run rather than skip. Each check maps to an act or an existing row; no check is left to chance.</p>
+<table>
+<thead>
+<tr>
+<th>check</th>
+<th>satisfied by</th>
+<th>red risk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>T15-project</code></td>
+<td>the record row is <code>closed</code>; the factory's reclose keeps it closed</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>T15-baseline</code></td>
+<td>no scope baseline today → <code>projects.baseline</code> creates it with the WBS node, then approves it after acceptance; schedule and cost baselines follow</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>T15-charter</code></td>
+<td><code>programme-record.py</code> <code>pm.get</code> lacks the charter → <code>projects.charter</code> creates the asset and the factory approves the charter gate</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>T15-contract</code></td>
+<td>the live contract is requested, board-decided and approved from the pack's <code>delivery_contract</code> under the delegation</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>T15-review</code></td>
+<td>the Phase-G review is recorded with <code>delegation_ref</code> <code>01a1ff1f-…</code>, a <strong>published</strong> <code>decision</code> output</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>T15-waivers</code></td>
+<td>no waivers exist</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>T15-pi-cadence</code></td>
+<td>the four <code>tranche-12</code> cadence rows (re-applied at step 0)</td>
+<td>no, after step 0</td>
+</tr>
+<tr>
+<td><code>T15-pi-plan</code></td>
+<td>published <code>pi-plan</code> output, <code>project_key P0</code>, <code>unit tranche-12</code>, path present (re-applied at step 0)</td>
+<td>no, after step 0</td>
+</tr>
+<tr>
+<td><code>T15-pi-objectives</code></td>
+<td>published <code>pi-objectives</code> output, <code>project_key P0</code>, <code>unit tranche-12</code> (re-applied at step 0)</td>
+<td>no, after step 0</td>
+</tr>
+<tr>
+<td><code>T15-wsjf</code></td>
+<td>the WBS node is created from the pack's four integers 8/5/8/8 and accepted</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>T15-demo-credits</code></td>
+<td>the same deliverable is credited with the acceptance evidence</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>T15-lessons</code></td>
+<td>the retro lesson carries a statement and evidence (re-applied at step 0)</td>
+<td>no, after step 0</td>
+</tr>
+<tr>
+<td><code>T15-product</code></td>
+<td>authorisation clears the P0 <code>project_in_unauthorised_tranche</code>; the factory clears the two P1s; the register is rebuilt from the snapshot</td>
+<td>no, after authorisation</td>
+</tr>
+<tr>
+<td><code>T15-artefact-standard</code></td>
+<td>the nine authored documents publish; the repair loop publishes project-wbs/project-registers; <code>mandatory_artefacts</code> disappears</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>T15-rework</code></td>
+<td><code>contract_missing</code> and <code>mandatory_artefacts</code> disappear; no unresolved P0/P1 remains</td>
+<td>no, after the factory</td>
+</tr>
+</tbody>
+</table>
+<p>Two reachability claims were checked and <strong>refuted</strong> rather than chased: the PI outputs are not missing <code>project_key</code> (the snapshot's <code>outputs.js</code> rows carry <code>project_key: "P0"</code> and <code>unit: "tranche-12"</code>), and the absence of a WBS node is the create path, not a dead end. Precedent: identical-shape packs produced green receipts for T14, T4, T16, T19, T19F, S05 and S07 (2026-11-26/28).</p>
+<h2 id="the-open-packages-and-the-route-that-clears-each">The open packages and the route that clears each</h2>
+<table>
+<thead>
+<tr>
+<th>scope</th>
+<th>P0</th>
+<th>P1</th>
+<th>P2</th>
+<th>cleared by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T15</td>
+<td>1</td>
+<td>2</td>
+<td>0</td>
+<td><code>project_in_unauthorised_tranche</code> by authorisation only (#1044); <code>contract_missing</code> by the delivery contract; <code>mandatory_artefacts</code> by the seven A–D artefacts, the SoAW, the charter, the nine authored documents and both declared output bodies</td>
+</tr>
+</tbody>
+</table>
+<p>The register at the baseline (<code>generated_at</code> <code>2026-11-28T12:46:29Z</code>, <code>git_sha</code> <code>4f771d53</code>) carries these 3 open packages. The 2026-11-25 receipt named 10: its seven P2 standard packages (change-control, project-baseline, project-registers, project-wbs, architecture-artifact, compliance-review, phase-g) are no longer open at this baseline, and the pack still authors their subjects.</p>
+<p>The P0 is not a pack's to discharge: only the programme owner's gate decision authorises the tranche, and the package clears when the audit next reports on an authorised tranche. The dry-run refusal below is construction's boundary, not a readiness failure.</p>
+<h2 id="wsjf-rationale--t15-8588">WSJF rationale — T15 8/5/8/8</h2>
+<p>No T15 integers exist elsewhere in the record; the refinement row, the pack's WBS and the checker's <code>--wsjf</code> carry this one set and cannot disagree. The rationale, recorded here because the record row has no rationale field and a rewrite would invalidate the pinned snapshot:</p>
+<ul>
+<li><strong>Business value 8</strong> — B2 (less bespoke tooling): every service a job uses becomes a toolkit, so the value is portfolio-wide rather than project-local.</li>
+<li><strong>Time criticality 5</strong> — T15 is already delivered, so no delivery deadline is at risk; the residual is the tranche-12 record, not the capability.</li>
+<li><strong>Risk reduction 8</strong> — the effect ceiling and the publication gate are platform-safety controls; leaving them unreviewed keeps the estate's highest-consequence surface ungoverned.</li>
+<li><strong>Job size 8</strong> — one project spanning importers, a broker change, a policy extension and two test binaries; large relative to the tranche's other work.</li>
+</ul>
+<h2 id="open-questions--defaults-applied">Open questions — defaults applied</h2>
+<p>The issue's two open questions were answered by their stated defaults: the PI plan records T15's closed dependencies as delivered edges rather than manufacturing an open one; and the manifest's gate text is the delivered acceptance statement plus the closure citation, because the pin is machine-read and the text was not. No owner signature is claimed for those defaults; the owner may override either.</p>
+<h2 id="batch-gate--the-expected-authorisation-precondition">Batch gate — the expected authorisation precondition</h2>
+<pre><code>$ python3 scripts/rework-batch.py --tranche 12 --snapshot /tmp/snap-12/data \
+    --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-12.jsonl --dry-run
+tranche 12 is &#39;planned&#39;; only authorised/closed/in_review may be reworked
+exit=1</code></pre>
+<p>This is the <strong>only</strong> refusal: <code>rework-batch.py::ensure_authorised</code> refuses a <code>planned</code> tranche before it reads the roster or the pack. #1044 records the tranche-11 review and authorises tranche 12; on a fresh snapshot after that, the same command must exit 0 with <strong>T15 <code>DRY</code></strong> (<code>PREFLIGHTED</code> is the non-dry journal state, never a dry-run output). Exit 0 is not claimed here; the rehearsal above proves every other step of the preflight path.</p>
+<h2 id="delivery-gates-at-the-merged-head-after-the-originmain-merge">Delivery gates (at the merged head, after the <code>origin/main</code> merge)</h2>
+<pre><code>python3 docs/design/scripts/build-docs.py --check        -&gt; check-docs: 598 sources, 0 failure(s)
+node docs/design/scripts/check-docs.cjs                  -&gt; check-docs: 12 checks passed
+node docs/design/scripts/check-data.cjs                  -&gt; check-data: 465 checks passed
+node docs/design/scripts/check-standards.cjs             -&gt; check-standards: 1300 artefacts, 490 evidenced, 240 partial, 570 absent (exit 0)
+python3 scripts/generate-standards.py --check            -&gt; 1300 artefacts, 490 evidenced, 240 partial, 570 absent, 454 findings (exit 0)
+python3 scripts/promote-record.py --check                -&gt; 525 entries; journal is well formed
+git diff --check                                         -&gt; clean</code></pre>
+<p>The pre-merge head <code>303a49257</code> read 567 docs sources, 48 data checks, 489/239/572 standards and 524 journal acts; the merge with <code>origin/main</code> (<code>491be125e</code>) accounts for the difference.</p>
+<h2 id="peer-lanes-and-merge-order">Peer lanes and merge order</h2>
+<p>Tranches 10 (#964) and 11 (#963) prepare on their own branches and append to <code>docs/evidence/record/journal.jsonl</code> and regenerate <code>docs/design/docs/documents.json</code> / <code>documents.js</code>. <code>origin/main</code> was merged into this lane at <code>329fbea78</code>: the journal was resolved as a union — one schema header, the merge-base acts, main's <code>lesson:tranche-7:k1</code>, then this lane's ten — for <strong>526 lines = one schema header + 525 acts</strong>, no duplicate natural key; <code>documents.{js,json}</code> auto-merged and <code>build-docs.py</code> reproduced them byte-for-byte (no diff). At the eventual PR, re-merge <code>origin/main</code>, keep every journal block with the schema header first, then regenerate <code>documents.{js,json}</code> with <code>build-docs.py</code> — never hand-edit the index. <code>T15.toml</code> and the <code>output-&lt;uuid&gt;.html</code> pages are lane-unique.</p>
+<h2 id="post-authorisation-not-claimed">Post-authorisation (not claimed)</h2>
+<p>After #1044 records the tranche-11 review and authorises tranche 12:</p>
+<ol type="1">
+<li>Re-merge <code>origin/main</code> if it moved; resolve the journal as above; re-run every gate in this file.</li>
+<li><strong>Execution step 0:</strong> run <code>scripts/rework-readiness.py --tranche 12 --inputs docs/evidence/record/inputs/tr12 --snapshot &lt;pre&gt; --out docs/evidence/rework/tranche-12/cadences-exec.json --bin &lt;live shim&gt;</code> against the production record that carries #1044's review. It is resumable (a 412 on the pi cadence is adopted on pass 2), substitutes every minted id — including the two PI document ids — and asserts the four cadence ids. Verify the lineage authorises tranche 12. The older <code>tranche-readiness-apply.py</code> remains the private-copy fallback.</li>
+<li>Take a fresh snapshot at the branch head (<code>/tmp/snap-12-exec</code>); record its <strong>full</strong> <code>git_sha</code> and <code>generated_at</code>; re-run the P1.1 assertion against it.</li>
+<li>Dry run against the fresh snapshot → exit 0 with <strong>T15 <code>DRY</code></strong> and <code>{"blocked": 0, "green": 0, "red": 0}</code>.</li>
+<li><code>python3 scripts/rework-batch.py --tranche 12 --snapshot /tmp/snap-12-exec/data --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-12.jsonl --publish</code>. On <code>BLOCKED</code>, read <code>docs/evidence/rework/batch/tranche-12/T15.log</code>'s <code>rework:</code> line, fix the named cause, re-run with <code>--repair</code> — never the check.</li>
+<li><code>python3 scripts/verify-project.py --project T15 --snapshot /tmp/snap-12-exec/data</code> → the receipt <code>docs/evidence/rework/T15.json</code> is <code>green</code> at the snapshot's <code>git_sha</code>.</li>
+<li><code>python3 scripts/check-tranche-exit.py --tranche 12 --snapshot /tmp/snap-12-exec/data --json-out docs/evidence/rework/tranche-12/tranche-exit.json</code> → exit 0, <code>ready: true</code>. The snapshot handed to the exit must carry the <strong>full</strong> receipt sha, or the check reports the receipt stale.</li>
+<li>Commit the receipt, the exit, the batch journal and the rendered pages; fill P3.1/P4.1 in #961; open the one PR <code>Closes #961</code>; merge; delete the branch.</li>
+</ol>
+<p>P3 and P4 of #961 are acceptance-blocked on #1044 and on step 0, not on any content gap.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-12/readiness-gate.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S05 Board (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="66ca741f8f0848c7927fd0ca1f716b6a064c153091ff02f9fc3fa07f7eb9bcaa" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>66ca741f8f0848c7927fd0ca1f716b6a064c153091ff02f9fc3fa07f7eb9bcaa</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S05 Board (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>Board delivery, the comment and membership stores, custom fields, webhooks, SSE, matrix moves, the export CLI and cursor projections. The data the design owns is catalogued in the Data Entity/Data Component Catalog: board-export/v1, board_membership, card_label, comment, custom_field, custom_field_value, event emitter, label, may_move, task, task_list, webhook.deliver, webhook_subscription.</p>
+<h2>Options considered</h2>
+<p>The Driver/Goal/Objective Catalog records the options the slice settled: D1 One foreign-key read: project_type.meta.matrix through may_move; D2 One comment table and one board_membership row; D3 The group is carried in two columns, never joined; D4 Emit from the event row through a job; D5 Every write is an action; D6 Numeric midpoints, append max+1024, board advisory lock; D7 Internal register names owned by S05; D8 A defined key-referenced export and generated fixtures. The rejected alternative is consistently a second implementation — a second store, registry or write path — because the gate is read from the single record this slice already owns.</p>
+<h2>Risks</h2>
+<ul>
+<li>S05-R1: The six gate properties have no recorded run, so the built claim is unproven — The Phase-G review, the delivery contract and the evidence Gap all record that at the 2026-11-24 snapshot no review records a run of the six plan section 7 properties: replay fidelity, one winner, 1k load, webhook shape, SSE and no second store. The project row is closed with meta.measured_status built, but built is a record claim, not a gate pass, and acceptance/programme/S05.toml has 17 checks whose closed-on-red state is the reason this rework exists. Until the properties run at a rework head, the re-close rests on the record set and the accepted P0 exception that carries the out-of-sequence close.</li>
+<li>S05-R2: The plan frontmatter says planned while the project meta says built — The project brief's Plan section and the evidence Gap both record that the slice plan frontmatter still reads status: planned and the project meta echoes meta.plan_status: planned although meta.measured_status is built. The Phase-G review judges the record set and does not reconcile the two, so a reader can take an unaccepted plan for an accepted one; the re-close rests on the acceptance record, not on the plan.</li>
+</ul>
+<h2>Dependency map</h2>
+<p>S03, S04 → S05. S05 supplies: Sponsoring group; SRO; Programme architect (conveyor-e2e); Architecture Board; S04 delivery team. The typed dependency table is in the definition-of-ready document; the live <code>meta.depends_on</code> carries ['S03', 'S04'].</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

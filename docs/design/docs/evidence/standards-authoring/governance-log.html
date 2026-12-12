@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Governance Log — conveyor-buildout · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/governance-log.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-governance-log--conveyor-buildout">Architecture Governance Log — conveyor-buildout</h1>
+<h2 id="decisions">Decisions</h2>
+<p>The Board's live decisions and contracts: 44 architecture contracts were requested and approved under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code> — 39 statements of intent (one per project) and 5 requests for architecture work (DESIGN-PUBLISH, GEMBA-WALK, P0, PLATFORM, SPEC-V2) — alongside the existing statements of architecture work and delivery contracts. The tranche reviews tr0-tr13 are closed; tranche 13's close review is recorded.</p>
+<h2 id="reviews">Reviews</h2>
+<p>The live Phase-G compliance reviews, latest level per project:</p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Level</th>
+<th>Review</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DESIGN-PUBLISH</td>
+<td>compliant</td>
+<td><code>01a1ff3f-2d51-7091-bacb-e7a5cb7b016c</code></td>
+</tr>
+<tr>
+<td>GEMBA-WALK</td>
+<td>compliant</td>
+<td><code>01a227b6-2944-7dbd-9934-8b9cbf0b34f9</code></td>
+</tr>
+<tr>
+<td>P0</td>
+<td>compliant</td>
+<td><code>01a1fdd7-8227-7441-8f43-385bd3e186fa</code></td>
+</tr>
+<tr>
+<td>PLATFORM</td>
+<td>non_conformant</td>
+<td><code>01a20204-542b-77bb-846a-183671a18675</code></td>
+</tr>
+<tr>
+<td>S00</td>
+<td>compliant</td>
+<td><code>01a1ff3a-6a97-7c12-841c-1c4f803cffb6</code></td>
+</tr>
+<tr>
+<td>S01</td>
+<td>compliant</td>
+<td><code>01a1ff32-159a-7028-a2d2-b4bcc1ce9eef</code></td>
+</tr>
+<tr>
+<td>S02</td>
+<td>compliant</td>
+<td><code>01a1ff87-19a4-783f-85c5-033d5f38cedf</code></td>
+</tr>
+<tr>
+<td>S03</td>
+<td>compliant</td>
+<td><code>01a20066-3107-7b16-8835-6b6cd2aa8c84</code></td>
+</tr>
+<tr>
+<td>S04</td>
+<td>compliant</td>
+<td><code>01a20284-e742-757a-ae91-0b8fb19ad3c0</code></td>
+</tr>
+<tr>
+<td>S05</td>
+<td>compliant</td>
+<td><code>01a223e8-f633-7d36-9cf3-57eaa731d02a</code></td>
+</tr>
+<tr>
+<td>S06</td>
+<td>compliant</td>
+<td><code>01a2282e-403b-75ff-acbe-1a1a270bc583</code></td>
+</tr>
+<tr>
+<td>S06b</td>
+<td>compliant</td>
+<td><code>01a22864-de60-7671-adf7-74263cbb2872</code></td>
+</tr>
+<tr>
+<td>S06c</td>
+<td>compliant</td>
+<td><code>01a2290d-e824-78d5-852d-5a99e17bcaff</code></td>
+</tr>
+<tr>
+<td>S06d</td>
+<td>compliant</td>
+<td><code>01a22930-66be-7a47-a273-f6fa6d503d5b</code></td>
+</tr>
+<tr>
+<td>S07</td>
+<td>consistent</td>
+<td><code>01a223ed-4823-714c-ae31-d4561bba2a83</code></td>
+</tr>
+<tr>
+<td>S08</td>
+<td>compliant</td>
+<td><code>01a22837-b6af-7ff1-aae2-0757be930d2c</code></td>
+</tr>
+<tr>
+<td>S09</td>
+<td>consistent</td>
+<td><code>01a223f3-489c-7ee9-9453-0240acde63fa</code></td>
+</tr>
+<tr>
+<td>S10</td>
+<td>compliant</td>
+<td><code>01a22869-94c4-7c47-9aa3-31df56ac1c45</code></td>
+</tr>
+<tr>
+<td>S11</td>
+<td>compliant</td>
+<td><code>01a2286e-7cdb-7433-abe9-3fe15cc9f120</code></td>
+</tr>
+<tr>
+<td>S12</td>
+<td>consistent</td>
+<td><code>01a22b5c-66cd-7d6c-a741-e4f9339e9778</code></td>
+</tr>
+<tr>
+<td>S13</td>
+<td>compliant</td>
+<td><code>01a22939-a6bd-7ead-bcad-ff1cad4e15ae</code></td>
+</tr>
+<tr>
+<td>S14</td>
+<td>consistent</td>
+<td><code>01a22b9d-79cd-7b3b-9e46-152b689160bd</code></td>
+</tr>
+<tr>
+<td>S15</td>
+<td>consistent</td>
+<td><code>01a22912-e1b3-7dc5-a963-edd6118759fc</code></td>
+</tr>
+<tr>
+<td>S16</td>
+<td>compliant</td>
+<td><code>01a2291a-0ac1-7df8-b98e-d1ae634e9c88</code></td>
+</tr>
+<tr>
+<td>S17</td>
+<td>compliant</td>
+<td><code>01a22842-d32c-7a5f-87af-1d9001e575f1</code></td>
+</tr>
+<tr>
+<td>S18</td>
+<td>consistent</td>
+<td><code>01a22b26-7378-7328-81cf-de2f8c8a629f</code></td>
+</tr>
+<tr>
+<td>S19</td>
+<td>compliant</td>
+<td><code>01a22942-8b1e-716b-87f1-5eb8830dd84f</code></td>
+</tr>
+<tr>
+<td>S20</td>
+<td>compliant</td>
+<td><code>01a22b30-cf89-7a71-95c0-617d3cae2afe</code></td>
+</tr>
+<tr>
+<td>S21</td>
+<td>compliant</td>
+<td><code>01a22b3e-1d4a-76c7-82ad-50aa57b6d3d3</code></td>
+</tr>
+<tr>
+<td>SPEC-V2</td>
+<td>compliant</td>
+<td><code>01a1ff43-a1bc-758d-89dc-c97d0fb0265a</code></td>
+</tr>
+<tr>
+<td>T0</td>
+<td>compliant</td>
+<td><code>01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c</code></td>
+</tr>
+<tr>
+<td>T1</td>
+<td>compliant</td>
+<td><code>01a1ff8b-b3ac-7082-bc16-df2f97bd7f8d</code></td>
+</tr>
+<tr>
+<td>T10</td>
+<td>compliant</td>
+<td><code>01a2028a-3c4e-7a50-8ee9-d59ad0f11396</code></td>
+</tr>
+<tr>
+<td>T11</td>
+<td>compliant</td>
+<td><code>01a1ff90-4e19-7bcf-acbf-3f29d980572e</code></td>
+</tr>
+<tr>
+<td>T12</td>
+<td>consistent</td>
+<td><code>01a22d2c-11cc-71a4-81a3-c7544eb59121</code></td>
+</tr>
+<tr>
+<td>T13</td>
+<td>compliant</td>
+<td><code>01a2027a-6502-72a6-9ef8-4c1582dbdf36</code></td>
+</tr>
+<tr>
+<td>T14</td>
+<td>consistent</td>
+<td><code>01a223a1-31bc-7792-8cb2-b6e6f29ee4df</code></td>
+</tr>
+<tr>
+<td>T15</td>
+<td>compliant</td>
+<td><code>01a22c71-361f-7f6e-84b6-6956c609bf6e</code></td>
+</tr>
+<tr>
+<td>T16</td>
+<td>consistent</td>
+<td><code>01a22401-6891-79b9-bfaf-5e5baec03774</code></td>
+</tr>
+<tr>
+<td>T17</td>
+<td>compliant</td>
+<td><code>01a2284a-f769-79e4-8168-9b43edc27945</code></td>
+</tr>
+<tr>
+<td>T18</td>
+<td>consistent</td>
+<td><code>01a22405-9da8-7c93-bcfe-025abd6c4ad6</code></td>
+</tr>
+<tr>
+<td>T19</td>
+<td>conformant</td>
+<td><code>01a20ceb-5316-7ea3-95df-001bd0b15560</code></td>
+</tr>
+<tr>
+<td>T19F</td>
+<td>conformant</td>
+<td><code>01a210be-3a02-75f3-b39d-5309d7a2cd92</code></td>
+</tr>
+<tr>
+<td>T2</td>
+<td>non_conformant</td>
+<td><code>01a2005d-20eb-72af-a5de-4606c0b16008</code></td>
+</tr>
+<tr>
+<td>T3</td>
+<td>compliant</td>
+<td><code>01a2221c-78ad-75bf-8fb7-69678a50f6b8</code></td>
+</tr>
+<tr>
+<td>T4</td>
+<td>non_conformant</td>
+<td><code>01a2028e-a1be-779d-a762-8d118fc2ec0b</code></td>
+</tr>
+<tr>
+<td>T5</td>
+<td>compliant</td>
+<td><code>01a22b69-1223-749e-80d1-cf16176f2cb6</code></td>
+</tr>
+<tr>
+<td>T6</td>
+<td>compliant</td>
+<td><code>01a22ba7-1af5-7cc9-8f2f-3483a0f0d0dc</code></td>
+</tr>
+<tr>
+<td>T7</td>
+<td>compliant</td>
+<td><code>01a22853-7744-75ec-b7cf-8650663d66b6</code></td>
+</tr>
+<tr>
+<td>T8</td>
+<td>compliant</td>
+<td><code>01a22bb2-f8c5-70d8-8bcd-a550fecaab08</code></td>
+</tr>
+<tr>
+<td>T9</td>
+<td>compliant</td>
+<td><code>01a1f357-69eb-7716-811e-ce22ea93d496</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="waivers">Waivers</h2>
+<p>None. No waiver was granted during the programme. Each project's position is a published waiver-position document (41 in total) recording its actual review level and that any finding remains an open item with its owner, never an accepted deviation. The position is owned by the programme owner (SRO) under the standing delegation.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/governance-log.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

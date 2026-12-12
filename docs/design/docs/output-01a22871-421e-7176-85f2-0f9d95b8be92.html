@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Data Entity/Data Component Catalog — T19F Decision-Forum Governance (Phase C) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="1bb8275b6921ec170d436bd1f503100ff3715e4c14beeecd4ad4c8ee76ab6cc8" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>1bb8275b6921ec170d436bd1f503100ff3715e4c14beeecd4ad4c8ee76ab6cc8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Data Entity/Data Component Catalog — T19F Decision-Forum Governance (Phase C)</h1>
+<h2>Metadata</h2>
+<p>Type catalog; phase C; plateau hld; version 1; status draft; owner the programme architect (conveyor-e2e); reviewer the Architecture Board; review date 2026-11-27; project T19F; tranche 6; retrospective under the standing delegation. The entities are the rows the two bindings write; no new table is introduced, which is itself the design's commitment.</p>
+<h2>Entries</h2>
+<p>Six data entities and components: the versioned meeting type, the authoring asset's published link, the body and cadence bindings, the approval and decision rows, and the meeting instance. Each names its writer; the constraints column records the checks the migration adds and the one rule (uq_meeting_live) it leaves alone.</p>
+<h2>Links</h2>
+<p>Depends on the Technology Standards Catalog for the migration and locking standards. The source is <code>docs/plans/T19F-meeting-bindings.md</code> §6 (data model) and <code>migrations/0073_meeting_bindings.sql</code>; the migration is additive only, which the catalog records.</p>
+<h2>Document</h2>
+<p>The catalog is published as an architecture-artifact-instance by the rework factory. It gives the Phase C view: the columns the bindings add and the rows a board sitting or a cadence materialisation leaves behind, without a second store.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision-forum governance (follow-on) · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

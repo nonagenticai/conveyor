@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M2 — the client-surface map · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M2/client-surface-map.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m2--the-client-surface-map">M2 — the client-surface map</h1>
+<h2 id="1-authority-and-rule">1. Authority and rule</h2>
+<p>Every content capability screen reuses an existing destination. The measured destinations are the conveyor web app (<code>apps/web/src/screens/</code>) and the walk client (<code>apps/walk</code>, the Studio panes); no new walk room, department or GEMBA spec amendment is proposed (D5). The studio e2e already sweeps the families (<code>apps/web/e2e/studio.spec.ts::@verify=studio-families-1</code>, <code>::studio-families-2</code>) and asserts every pane deep link is a form or a planned state naming its action (<code>::studio-shell-2</code>).</p>
+<h2 id="2-the-map-capability--destination">2. The map (capability → destination)</h2>
+<table>
+<thead>
+<tr>
+<th>Capability screen</th>
+<th>Destination at <code>main@2d21f4d61a</code></th>
+<th>State</th>
+<th>Owning unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content project create and run</td>
+<td><code>/projects</code> (<code>boards.rs</code>/<code>plan.rs</code> project surfaces), <code>/runs/:id</code> (<code>run_detail.rs</code>)</td>
+<td>live</td>
+<td>—</td>
+</tr>
+<tr>
+<td>run viewer, stage I/O, annotations</td>
+<td><code>/runs/:id</code> + the stage panels (<code>run_detail.rs</code>)</td>
+<td>live</td>
+<td>—</td>
+</tr>
+<tr>
+<td>storyboard board and branches</td>
+<td><code>/storyboards</code>, <code>/storyboards/:id</code> (<code>storyboard_review.rs</code>); the branch screen is #2064 P7</td>
+<td>live (branch screen in #2064)</td>
+<td>#2112 proves; #2064 P7</td>
+</tr>
+<tr>
+<td>review inbox and run review</td>
+<td>the Studio Reviews pane (<code>studio/reviews.rs</code>) + <code>/runs/:id</code>; the run pane and inbox link are the measured gap</td>
+<td>partial</td>
+<td>#2112</td>
+</tr>
+<tr>
+<td>procedural definitions</td>
+<td><code>/procedures</code> (<code>procedures.rs</code>), <code>/processes</code> (<code>processes.rs</code>), <code>/project-types</code> (<code>project_types.rs</code>)</td>
+<td>live</td>
+<td>#2105</td>
+</tr>
+<tr>
+<td>knowledge (presets, templates)</td>
+<td><code>/knowledge</code> (<code>knowledge.rs</code>)</td>
+<td>live</td>
+<td>#2105</td>
+</tr>
+<tr>
+<td>BYO GPU connections</td>
+<td><code>/services</code> (<code>services.rs</code>)</td>
+<td>live (six services; eight after #2106)</td>
+<td>#2106</td>
+</tr>
+<tr>
+<td>content creation panes (voice, transcript, captions, record, gherkin, video, decks, design, music)</td>
+<td><code>/studio</code> panes (<code>apps/web/src/screens/studio/*</code>), plus the walk Studio panes (#2064 P3)</td>
+<td>live; some panes are planned states naming their action</td>
+<td>#2064, #2107–#2112, #2114, #2116</td>
+</tr>
+<tr>
+<td>video editing (timeline, preview, proposals)</td>
+<td>the M5V studio <code>/studio/:card_id</code> (<code>apps/web/src/screens/studio/**</code> on the #1749 lane)</td>
+<td>on the #1749 lane, not on main</td>
+<td>#1749</td>
+</tr>
+<tr>
+<td>artifacts and documents</td>
+<td><code>/documents</code> (<code>documents.rs</code>), the studio artifact pane (<code>studio/artifact.rs</code>) and the run output panel</td>
+<td>live for reading; the cross-project review surface is the measured gap</td>
+<td>#2122 (artifact-review unit)</td>
+</tr>
+<tr>
+<td>deliverables and delivery manifest</td>
+<td><code>/documents</code> + <code>produce.deliver</code> output</td>
+<td>live</td>
+<td>#2114 (the produce unit)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-the-two-measured-gaps">3. The two measured gaps</h2>
+<ol type="1">
+<li><strong>The run-scoped review surface.</strong> The Studio Reviews pane exists (#1821) and the <code>review.*</code> actions are registered, but <code>/runs/:id</code> has no review request/state/dismiss and an inbox row does not link to its run. <strong>#2112</strong> closes this with one run pane and one inbox link.</li>
+<li><strong>The fabric-wide artifact review surface.</strong> Reading a document is live (<code>/documents</code>, the artifact pane, the run output); a cross-project review surface that lists artefacts, their review state and their evidence does not exist as one screen. The artifact-review unit (<strong>#2122</strong>) measures the existing surfaces first and closes only the gap; the M2 client-surface map is the measurement of record.</li>
+</ol>
+<h2 id="4-what-is-deliberately-not-proposed">4. What is deliberately not proposed</h2>
+<ul>
+<li>No new walk room, department, job or position (D5).</li>
+<li>No new SPA; the w2v Studio SPA's screens are rebuilt in the conveyor web app (owner decision 2026-12-10).</li>
+<li>No second document store or review queue: <code>/documents</code>, the review actions and the run output are reused.</li>
+<li>The video editing surface belongs to #1749's studio; this map names it, it does not design it.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M2/client-surface-map.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

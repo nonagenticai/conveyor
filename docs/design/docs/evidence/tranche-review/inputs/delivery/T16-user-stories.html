@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>User stories — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T16-user-stories.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="user-stories--t16-sop-rdfowl-and-process-document-ingestion-retrospective-2026-11-28">User stories — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)</h1>
+<h2 id="personas">Personas</h2>
+<p>The slice's Stakeholder Map names: Architecture Board — Contract and Phase-G conformance (engagement: approve); Delivery teams — A stable ingestion and PDDL surface (engagement: consult); Operations / procedure owners — Their SOPs become runnable procedures (engagement: consult); Procedure publishers — They decide what is published (engagement: decide); Programme owner — Outcome: governed procedure knowledge (engagement: decide). The live row is <code>closed</code> at version 10; the instrument each story is proved through is <code>acceptance/programme/T16.toml</code>.</p>
+<h2 id="stories">Stories</h2>
+<ul>
+<li>As the Architecture Board, I want ingested, typed procedure drafts, removing the driver: procedure knowledge is free text.</li>
+<li>As the Delivery teams, I want human publication gate, removing the driver: a drafting job could publish its own output.</li>
+<li>As the Operations / procedure owners, I want versioned re-ingest, removing the driver: re-ingest forked the published row.</li>
+<li>As the Procedure publishers, I want reviewed sources only, removing the driver: an unreviewed source could bind a job.</li>
+</ul>
+<h2 id="scenarios">Scenarios</h2>
+<p>S1 R1 SOP intake — acceptance: A PDF SOP becomes a PDDL procedure draft with capability and job drafts. S2 R2 RDF/OWL intake — acceptance: An OWL/Turtle file becomes a knowledge pack bound by knowledge_pack_ref. S3 R3 Process-document intake — acceptance: BPMN, Visio and draw.io become PDDL procedure drafts. S4 R4 Publication gate — acceptance: Publication needs a human approval; the drafting job cannot publish. S5 R5 Versioning — acceptance: A re-ingest creates a new draft version; the published row keeps its source and pack. S6 R6 Bound execution — acceptance: A bound job runs the PDDL steps; an unreviewed source cannot bind. The plan of record is <code>docs/SPEC_V2.md#12</code>; the gate sentence is: a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds</p>
+<h2 id="verify">Verify</h2>
+<p><code>python3 scripts/verify-project.py --project T16 --snapshot &lt;snap&gt;/data</code> runs the 17 gate checks; <code>docs/evidence/rework/T16.json</code> is the receipt it writes. The pack's facts are checked offline by <code>scripts/rework-content-check.py --project T16</code>; the live record is the snapshot the receipt cites.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/delivery/T16-user-stories.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

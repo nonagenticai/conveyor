@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — Model and contracts (T0) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="994a27a720838dbd09a2934c2ca49220532f02cc105c7970e092d8c690e5a785" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>994a27a720838dbd09a2934c2ca49220532f02cc105c7970e092d8c690e5a785</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — Model and contracts (T0)</h1>
+<h2>Independent</h2>
+<p>T0 heads the dependency chain. Its only blocked-by, #57, merged <code>7919b8e</code>, and the T0 board, its card and the process catalogue were live before the claim; T1, T2 and T3 are blocked by T0 (SPEC §12). The six parts — schema, release hash and stale refusal, actions, seed, snapshot, decision types and the Executor seam — land in one branch and one PR. The deliberately shared seam, <code>insert_run_tx</code> and the domain <code>Run</code>, is where the pin recording and the stale refusal must sit; it is not a second concept.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed: the organisation spine as real rows, the immutable release pinned by a binding, the stale refusal, the decision-ladder types and the Executor seam. The shape was settled at delivery. The V1 <code>procedure</code> table was already <code>process</code>, and the new <code>procedure</code> is the SOP. The migration renumbered from the expected 39 to <code>0040_organisation.sql</code> because <code>0039_document_outputs.sql</code> took the slot. The planned <code>organisation_authz.rs</code> viewer test landed as the 403 arm of <code>a_binding_without_an_executor_is_422_and_a_viewer_is_403</code> instead.</p>
+<h2>Valuable</h2>
+<p>T0 removes the named gap. Before it, no <code>industry</code>, <code>job_catalogue</code>, <code>job_release</code> or <code>job_binding</code> existed, <code>run</code> had no binding, and the snapshot's <code>organisation.json</code> published empty arrays. T0 installs the organisation spine the SPEC §12 sequence puts first, with D40's rule that no aggregate ships without a named procedure and a metric, and it lands the Executor seam D61 requires. It unblocks T1, T2 and T3.</p>
+<h2>Estimable</h2>
+<p>Baseline <code>origin/main@5f584e3</code>, measured 2026-11-13. The issue names every file and test target: the five tables and the <code>run</code> columns, the canonical-snapshot rule, the action families with <code>organisation:read</code> and <code>organisation:write</code>, the three seed industries, the five ordered software departments and the five fully described jobs. The design source <code>docs/design/v2.js</code> F.industries/departments/jobs/releases/bindings is pinned to #32, closed.</p>
+<h2>Small</h2>
+<p>One issue (#34), one branch and one PR (#65): 41 files across the store, domain, actions, server and design-data surfaces. Decision evaluation and behaviour are explicitly T2's; T0 ships the five decision tables as schema and contracts only. No second app or cluster surface is touched.</p>
+<h2>Testable</h2>
+<p>Every part carries a Given/When/Then scenario with a named test: <code>crates/store/tests/organisation.rs</code>, <code>apps/server/tests/organisation_gate.rs</code>, <code>apps/server/tests/snapshot_deterministic.rs</code>, the actions registry and parity tests, and <code>docs/design/scripts/check-data.cjs</code>. The project-level test is the acceptance manifest <code>acceptance/programme/T0.toml</code>, run by <code>python3 scripts/verify-project.py --project T0</code>.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>blocked-by: #57 — merged <code>7919b8e</code>; the T0 board, its card and the process catalogue were live.</li>
+<li>related: #33 — the live build surface whose snapshot section publishes <code>organisation.json</code>; #24 — SPEC V2 landed on <code>main</code>; #32 — the design source, closed.</li>
+<li>blocks: T1, T2 and T3 — the organisation spine is their prerequisite (SPEC §12).</li>
+<li>external: none — no third-party call is needed to satisfy T0.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed for standard v4 on 2026-11-28 from the issue's Definition of Ready and the merged record. All five boxes were checked at claim. The one residual is procedural: the 2026-11-14 closure's governance paperwork was reconstructed in the 2026-11-26 rework.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

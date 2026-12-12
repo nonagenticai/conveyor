@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Technology Standards Catalog — S16 Inference Ledger and Prompt Audit (Phase D) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="a06450961d58832c675f2b3a948545fc1d73f1f2f6f88fe416d98f7b25d24c36" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a06450961d58832c675f2b3a948545fc1d73f1f2f6f88fe416d98f7b25d24c36</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Technology Standards Catalog — S16 Inference Ledger and Prompt Audit (Phase D)</h1>
+<h2>Metadata</h2>
+<p>Type catalog; phase D; plateau hld; version 1; status draft; owner the programme architect (conveyor-e2e); reviewer the Architecture Board; review date 2026-11-28; project S16; tranche 7; retrospective under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. This artefact is authored by the retrospective rework and does not attest contemporaneous intent.</p>
+<h2>Entries</h2>
+<p>Four standards the delivery stands on: PostgreSQL 18 with row-level security as the storage floor; the sqlx migration runner, whose embedded migrations are compiled in, so a new file is invisible until a rebuild; the router's usage schema as the token contract; and the action registry's declaration pattern for the audit's single bounded call.</p>
+<h2>Links</h2>
+<p>Derives from the Data Entity catalog; realizes the technology half of the Solution Concept Diagram; reuses the platform's existing standards rather than adding one. Each standard names the failure it prevents, because a standards list without a failure mode is a preference list and cannot be enforced in review.</p>
+<h2>Document</h2>
+<p>No new technology is introduced by S16. The migration-runner entry is the one that has already cost a session a day: a migration that is not compiled in leaves the command green and the table absent, which reads exactly like a coding error. The catalogue records it so the next reader checks the rebuild before the code.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Inference ledger and prompt audit · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

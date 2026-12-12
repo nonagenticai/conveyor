@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>B07 — Publish and retrieval verification · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="c34f7276e6edd3beeb4fa9240024bf6160b521a9fc42f42ae3b46479ffb67734" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c34f7276e6edd3beeb4fa9240024bf6160b521a9fc42f42ae3b46479ffb67734</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>B07 — Publish and retrieval verification</h1>
+<h2>Context</h2>
+<p>Owns BLOG-SPEC §8 (retrieval discipline), §10 (sharing), §12 (naming and URLs) and §15 steps 7–9
+(publish, share, confirm retrievability). This is where a reviewed article becomes one pull request
+against the homepage repository, and where a merge is proved retrievable by the site chat. The
+publish run and the retrieval-verification run are deliberately <strong>two runs</strong>: the first ends when the
+PR exists; the second starts only after the PR is merged and is pinned to the merge SHA. Conveyor
+never merges — the PR is the human gate (§15; <code>crates/actions/src/integrations/github.rs</code> has no
+merge call by design).</p>
+<h2>Current state</h2>
+<ul>
+<li><strong>GitHub transport exists, bounded.</strong> <code>crates/actions/src/integrations/github.rs</code> already
+implements the Git Data API sequence: <code>GitHub::branch_head</code>, <code>commit_tree</code>, <code>tree</code> (recursive),
+<code>create_blob</code>, <code>create_tree</code>, <code>create_commit</code>, <code>create_ref</code>, <code>open_pull</code>, and the adoption read
+<code>GitHub::list_pulls</code> (one page of 100, matched by the snapshot SHA in <code>PullSummary::body</code>,
+<code>PullHead</code>). The module header says <strong>"Never merges."</strong> There is <strong>no</strong> PR-get, <strong>no</strong> check-runs
+read, <strong>no</strong> ref-update, and <strong>no</strong> webhook/merge-event ingestion.</li>
+<li><strong>A publish is a job, not an action.</strong> <code>crates/actions/src/publish.rs</code> defines
+<code>PUBLISH_KIND = "publish.design"</code>; <code>publish.start</code> enqueues that job with a dedupe key derived from
+the repository id, and <code>publish.status</code> reads it. That kind is repository/design-shaped, not a
+generic "commit these N files and open a PR".</li>
+<li><strong>Documents are first-class.</strong> <code>crates/actions/src/documents/actions.rs</code> registers
+<code>documents.create</code>, <code>documents.compose</code>, <code>documents.get</code>, <code>documents.list</code>, <code>documents.download</code>,
+<code>documents.update</code>, <code>documents.report</code>; <code>crates/actions/src/documents/mod.rs</code> provides
+<code>require_complete</code>, <code>require_public_content</code> and <code>emit_document_event</code>; the store exposes
+<code>create_document_tx</code> / <code>write_document_revision_tx</code> (<code>crates/store/src/document.rs</code>). Binary
+documents are created through the same path.</li>
+<li><strong><code>media.render_html</code> is a registered media kind</strong> (<code>crates/actions/tests/registry.rs</code> lists it; the
+HTTP/MCP parity test invokes it with <code>{"html": "…"}</code>). Its output shape (bytes versus a document
+handle) is not yet pinned by a blog caller.</li>
+<li><strong>No <code>jobs.get</code> builtin.</strong> The registry has <code>jobs.list</code>, <code>jobs.retry</code> and <code>coding_jobs.get</code>; there
+is no generic <code>jobs.get</code> for a conveyor job (B08 owns that gap).</li>
+<li><strong>The engine has no wall-clock cap; the agent loop does.</strong> <code>crates/workflow/src/engine.rs</code> is the
+state machine (<code>Engine</code>, <code>advance</code>, loop publish cap); the 1200 s wall-clock ceiling is
+<code>crates/workflow/src/agent.rs:28</code> ("wall-clock ceiling for one loop, 1200 s since 2026-11-29").</li>
+<li><strong>The homepage Python is not conveyor's.</strong> <code>make verify</code>, <code>scripts/build.py</code>,
+<code>scripts/blog_index.py</code> and the CI build run in GitHub on the homepage repository; conveyor does
+not run Python (§8, §15).</li>
+</ul>
+<h2>Target design</h2>
+<p>Three new builtin actions, all under the <code>blog.</code> prefix, plus one platform read that B08 owns.</p>
+<h3><code>blog.og_render</code></h3>
+<p>Input: the reviewed manifest fields that matter to the card (<code>title</code>, <code>claim</code>, <code>series</code>, <code>audience</code>,
+<code>og_slug</code>) and a template reference. Composes the 1200×630 card HTML (title ≤ 60 chars, at most three
+lines), calls <code>media.render_html</code>, and stores the resulting PNG via <code>documents.create</code> as a binary
+document. Output: the document id plus width/height. Because the render may outlive a single call,
+this action needs either a synchronous helper or <code>jobs.get</code> (B08) to await the render; it does not
+guess the output shape.</p>
+<h3><code>blog.publish</code></h3>
+<p>Input: <code>repository_id</code>, <code>base</code> branch, and a <strong>file plan</strong> — an ordered list of
+<code>{document_id, repo_path}</code> for the authored files plus a BACKLOG-row edit. The plan always carries
+four artefacts:</p>
+<ul>
+<li><code>blog/&lt;slug&gt;.html</code></li>
+<li><code>docs/blog/research/&lt;slug&gt;.toml</code></li>
+<li><code>assets/og/blog-&lt;slug&gt;.png</code></li>
+<li>the <code>docs/blog/BACKLOG.md</code> row edit</li>
+</ul>
+<p>It runs the existing transport sequence once: <code>branch_head(base)</code> → <code>commit_tree</code> → <code>tree</code>
+(recursive) → one <code>create_blob</code> per changed file → <code>create_tree(base_tree, changes)</code> →
+<code>create_commit</code> → <code>create_ref(branch)</code> → <code>open_pull</code>. Output: branch, commit SHA, PR number, PR URL,
+and <code>adopted</code>. It <strong>never</strong> calls a merge. It is not <code>publish.design</code>; it composes that transport
+directly under a blog-specific action so the file plan is explicit and auditable.</p>
+<p><strong>Idempotent adoption.</strong> Before opening, it calls <code>list_pulls</code> and matches the snapshot SHA carried
+in the PR body (the #1158 adoption shape). If a matching open PR exists, it reuses that branch and PR
+and returns <code>adopted=true</code>; a second publish of the same snapshot must not open a second PR. (A
+changed plan on an already-open PR needs a ref update that the transport does not expose — see Open
+questions.)</p>
+<h3><code>blog.pr_status</code></h3>
+<p>Input: <code>repository_id</code>, <code>pr_number</code>. Output: <code>state</code> (open/closed), <code>merged</code>, <code>merged_sha</code>, and the
+check runs with each <code>name</code>, <code>status</code> and <code>conclusion</code>. This needs two GitHub reads that do <strong>not</strong>
+exist today — PR-get and check-runs — so it is a small B08 platform extension to the same transport.
+An unfinished check is <code>pending</code>, never <code>success</code>.</p>
+<h3><code>blog.verify_retrieval</code></h3>
+<p>A <strong>second run</strong>, started only after merge. Input: <code>merge_sha</code>, canonical page URL,
+<code>knowledge_source_id</code>, tenant id. It:</p>
+<ol>
+<li>Reads the <strong>merged tree at <code>merge_sha</code></strong> (<code>commit_tree</code> + recursive <code>tree</code>) and asserts the four
+publish paths are present. It reads the merge commit, never a branch head or a PR head.</li>
+<li>Fetches <code>dist/sitemap.xml</code> from the merged tree and asserts the canonical URL is present (a page
+served but absent from the sitemap is invisible to every later refresh, §8).</li>
+<li>Calls <code>POST /api/internal/knowledge/sources/&lt;id&gt;/resync</code> with the service bearer and
+<code>X-Active-Tenant-Id</code>. <strong>202 and 409 are success</strong>; anything else fails. It then reads the resync
+run to a <strong>terminal</strong> state: a run still running/queued is <code>UNVERIFIED</code>, never a pass.</li>
+<li>Asks the site chat a question the article answers and asserts the answer is this article's
+argument and its cited page is this page. The <code>faq_ask</code> response carries each cited document's URL
+under <code>sources[]</code>; the answer text renders <code>[1]</code>, not the URL (care-bus defect #113), so the check
+is the <strong>cited content and the <code>sources[]</code> URL</strong>, never a rendered link.</li>
+</ol>
+<p><strong>Fire-and-stop.</strong> Conveyor has no webhook trigger and the transport has no merge event, so nothing
+here waits for GitHub to push a notification. <code>blog.verify_retrieval</code> fires the resync, records the
+pending verification and stops; a later bounded re-query completes it. A parked run would sit on the
+1200 s loop ceiling (<code>crates/workflow/src/agent.rs:28</code>) and fail typed.</p>
+<p><strong>CI is the build.</strong> The homepage <code>make verify</code> runs in GitHub; conveyor publishes authored source
+and the OG card and never runs Python. The PR's check runs are the build gate; the merged tree's
+<code>dist/</code> (sitemap, feed, page copy) is the homepage build's output.</p>
+<h2>Critical assessment</h2>
+<ul>
+<li><strong>No arbitrary-file commit+PR action exists.</strong> <code>publish.design</code> is design-shaped; the Git Data
+methods are a transport, not an action. <code>blog.publish</code> must be written to map a file plan onto them.
+Without it, no code path turns a dossier-approved article into a PR.</li>
+<li><strong>No PR read, no check-run read.</strong> <code>list_pulls</code> returns only open PRs (<code>state</code>, <code>body</code>, <code>head</code>,
+<code>url</code>). <code>blog.pr_status</code> therefore cannot report a merged SHA or a check conclusion today; both are
+absent from <code>github.rs</code>. This is the real reason B07 depends on B08.</li>
+<li><strong>No merge event, no webhook.</strong> Conveyor learns of a merge only by asking. Verification is
+re-query, not push; any design that waits for an event parks a run against the 1200 s cap.</li>
+<li><strong>The 1200 s cap forces fire-and-stop.</strong> <code>crates/workflow/src/agent.rs:28</code> caps one loop at 1200 s.
+A run that polls GitHub or the ingest run until done will hit it and fail typed; the design must
+split "fire resync" from "read terminal run".</li>
+<li><strong><code>jobs.get</code> is absent.</strong> Only <code>coding_jobs.get</code> and <code>jobs.list</code> exist. <code>blog.og_render</code> cannot
+follow a render job by a generic read; it needs a synchronous helper or B08's <code>jobs.get</code>.</li>
+<li><strong><code>media.render_html</code> output is unproven for a blog caller.</strong> No blog code invokes it, and its
+bytes-versus-handle output is not pinned. B07 must confirm it before <code>blog.og_render</code> is claimed
+complete.</li>
+<li><strong>Citation rendering is a care-bus gap.</strong> <code>faq_ask</code> returns <code>sources[]</code> URLs, but answer assembly
+renders <code>[1]</code> and the customer channel strips markers (#113). Verify must inspect content plus
+<code>sources[]</code>, or it will "pass" an answer whose citation a reader cannot follow.</li>
+<li><strong><code>dist/</code> is not conveyor's to produce.</strong> If the homepage CI does not commit the built <code>dist/</code> onto
+the PR, §13 rule 10 ("<code>make verify</code> green, <code>dist/</code> committed") and B07's sitemap check cannot both
+hold. This is a homepage/CI contract, not something conveyor may fake by running Python.</li>
+<li><strong>Rejected:</strong> a conveyor-side Python build; a conveyor merge call; a polling waiter; a second PR
+for the same article; claiming a URL rendering that care-bus does not yet do.</li>
+</ul>
+<h2>Tools and engine changes</h2>
+<table><thead><tr><th>Action / change</th><th>Inputs</th><th>Outputs</th><th>Owner</th></tr></thead><tbody>
+<tr><td><code>blog.og_render</code></td><td>manifest fields, template ref</td><td>PNG document id, width, height</td><td>B07</td></tr>
+<tr><td><code>blog.publish</code></td><td>repository_id, base, file plan</td><td>branch, commit SHA, PR number/URL, adopted</td><td>B07</td></tr>
+<tr><td><code>blog.pr_status</code></td><td>repository_id, pr_number</td><td>state, merged, merged_sha, checks[]</td><td>B07</td></tr>
+<tr><td><code>blog.verify_retrieval</code></td><td>merge_sha, page URL, source id, tenant</td><td>verified/unverified, evidence</td><td>B07</td></tr>
+<tr><td>GitHub PR-get read</td><td>repo, pr_number</td><td>PR state, <code>merged</code>, <code>merge_commit_sha</code></td><td>B08</td></tr>
+<tr><td>GitHub check-runs read</td><td>repo, ref</td><td>check runs with conclusion</td><td>B08</td></tr>
+<tr><td><code>jobs.get</code></td><td>job id</td><td>job record</td><td>B08</td></tr>
+<tr><td><code>media.render_html</code> contract</td><td>HTML</td><td>PNG bytes or document handle</td><td>B08 confirm</td></tr>
+</tbody></table>
+<p>All four blog actions are builtin Rust actions in <code>crates/actions/src/</code>; none runs a subprocess and
+none runs Python.</p>
+<h2>Acceptance criteria</h2>
+<pre><code class="language-gherkin">Feature: Publish a reviewed article as one pull request and prove its retrieval after merge
+
+  @verify=B07.1
+  Scenario: The OG card is rendered and stored
+    Given a reviewed manifest with title, claim, series, audience and og-slug
+    When blog.og_render composes the 1200x630 card HTML and renders it through media.render_html
+    Then it stores one PNG document and reports width 1200 and height 630
+    And the card title is at most 60 characters over at most three lines
+  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_1` stores a PNG document with `width=1200, height=630` for a fixture manifest.
+
+  @verify=B07.2
+  Scenario: One branch, one commit, one pull request, no merge
+    Given a reviewed file plan with the article HTML, research TOML, OG PNG and BACKLOG row edit
+    When blog.publish runs against the homepage repository at the pinned base
+    Then it creates exactly one branch, one commit and one pull request carrying all four paths
+    And it returns the PR number and URL
+    And it makes no merge call
+  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_2` sees one commit, all four paths in the tree, `state=open`, `merged=false`.
+
+  @verify=B07.3
+  Scenario: A second publish adopts the same pull request
+    Given a first publish opened PR N for a snapshot
+    When blog.publish runs again with the same snapshot
+    Then it reports adopted=true with the same PR number and branch
+    And the repository still has exactly one open PR for that branch
+  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_3` opens PR N once and returns `adopted=true, pr_number=N` on the second run.
+
+  @verify=B07.4
+  Scenario: PR status exposes merge state and check runs
+    Given an open PR and its head SHA
+    When blog.pr_status reads the PR and its check runs
+    Then it returns state, merged, merged_sha and each check's conclusion
+    And an unfinished check is reported as pending, never as success
+  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_4` returns `merged=false`, `merged_sha=null`, and a check with `conclusion=pending`.
+
+  @verify=B07.5
+  Scenario: Verify is a second run pinned to the merge SHA
+    Given PR N is merged and GitHub reports merge SHA M
+    When blog.verify_retrieval starts
+    Then it reads the merged tree at M, not the branch head or the PR head
+    And it records M as the evidence SHA
+  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_5` reads commit M and reports `evidence_sha=M`.
+
+  @verify=B07.6
+  Scenario: An unmerged PR cannot verify and a non-terminal run is unverified
+    Given PR N is open with no merge SHA
+    When blog.verify_retrieval is asked to verify it
+    Then it refuses with merged=false and no evidence SHA
+    And when the resync run is still queued, the result is UNVERIFIED, never PASS
+  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_6` returns a refusal for the open PR and `UNVERIFIED` for a queued run.
+
+  @verify=B07.7
+  Scenario: Retrieval is confirmed end to end after merge
+    Given merge SHA M, the canonical page URL, the site-blog source id and tenant
+    When blog.verify_retrieval runs
+    Then the merged tree at M contains the article, research TOML and OG PNG
+    And dist/sitemap.xml at M contains the canonical URL
+    And the resync POST returns 202 or 409
+    And the resync run reaches a terminal state
+    And the site chat answer states this article's argument and cites this page
+    And the run fires and stops without waiting on the 1200 s loop ceiling
+  Verify: `cargo test -p conveyor-actions --test blog_probe -- B07_7` records `sitemap=present`, `resync=202|409`, `run=terminal`, `citation=this-page`, and returns without a parked wait.
+</code></pre>
+<p>Verify B07.1: <code>crates/actions/tests/blog_og_render.rs::stores_card_png (to create)</code>
+Verify B07.2: <code>crates/actions/tests/blog_publish.rs::one_pr_no_merge (to create)</code>
+Verify B07.3: <code>crates/actions/tests/blog_publish.rs::second_publish_adopts_pr (to create)</code>
+Verify B07.4: <code>crates/actions/tests/blog_pr_status.rs::pending_check_not_success (to create)</code>
+Verify B07.5: <code>crates/actions/tests/blog_verify_retrieval.rs::reads_merge_sha (to create)</code>
+Verify B07.6: <code>crates/actions/tests/blog_verify_retrieval.rs::unmerged_refused_queued_unverified (to create)</code>
+Verify B07.7: <code>crates/actions/tests/blog_verify_retrieval.rs::retrieval_confirmed_after_merge (to create)</code></p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>crates/actions/src/integrations/github.rs:GitHub::branch_head</code> / <code>commit_tree</code> / <code>tree</code> /
+<code>create_blob</code> / <code>create_tree</code> / <code>create_commit</code> / <code>create_ref</code> / <code>open_pull</code> — the bounded Git
+Data transport <code>blog.publish</code> composes once; the module header says <strong>"Never merges."</strong></li>
+<li><code>crates/actions/src/integrations/github.rs:GitHub::list_pulls</code> — the adoption read (one page of
+100, matched by the snapshot SHA in <code>PullSummary::body</code>), the #1158 adoption shape.</li>
+<li><code>crates/actions/src/documents/actions.rs:documents.create</code> — stores the rendered OG card as a
+binary document; the same registration carries the typed document lifecycle.</li>
+<li><code>crates/actions/src/media.rs:RENDER_HTML</code> (<code>media.render_html</code>) — the registered media kind the
+card HTML renders through; its bytes-versus-handle output is not yet pinned for a blog caller.</li>
+<li><code>crates/actions/src/documents/mod.rs:require_complete</code> / <code>require_public_content</code> /
+<code>emit_document_event</code> and <code>crates/store/src/document.rs:create_document_tx</code> /
+<code>write_document_revision_tx</code> — the document store and events used for authored inputs and outputs.</li>
+<li><code>crates/actions/src/publish.rs:PUBLISH_KIND</code> (<code>publish.design</code>) with <code>publish.start</code> /
+<code>publish.status</code> — the job-shaped publish precedent; <code>blog.publish</code> is a blog-specific action,
+not that kind.</li>
+<li><code>crates/workflow/src/engine.rs:Engine::advance</code> and <code>crates/workflow/src/agent.rs:28</code> — the
+1200 s wall-clock loop ceiling that forces the fire-and-stop split.</li>
+<li><code>crates/actions/src/handlers.rs:jobs.list</code> / <code>jobs.retry</code> and <code>coding_jobs.get</code> — the closest
+existing reads to the generic <code>jobs.get</code> B08 adds for awaiting a render.</li>
+</ul>
+<h2>Build vs reuse</h2>
+<table><thead><tr><th>Need</th><th>Decision</th><th>Why</th></tr></thead><tbody>
+<tr><td>Turn a file plan into one branch, commit and PR</td><td>Build <code>blog.publish</code> on the existing Git Data transport</td><td><code>publish.design</code> is repository/design-shaped; the transport methods are a transport, not an action.</td></tr>
+<tr><td>Adopt an existing PR for the same snapshot</td><td>Reuse <code>list_pulls</code> and match the snapshot SHA in the PR body</td><td>No PR-get or ref-update exists, so adoption is a read the transport already offers.</td></tr>
+<tr><td>Render the 1200×630 OG card</td><td>Reuse <code>media.render_html</code> and <code>documents.create</code>; build <code>blog.og_render</code> as glue</td><td>The media kind is registered but no blog caller pins its output shape; B07 confirms it before completion.</td></tr>
+<tr><td>Await a render job</td><td>Reuse B08's <code>jobs.get</code>, else a synchronous helper</td><td>No generic <code>jobs.get</code> exists; only <code>jobs.list</code> and <code>coding_jobs.get</code>.</td></tr>
+<tr><td>Report merge state and check runs</td><td>Build on B08's GitHub <code>get_pull</code> and <code>check_runs</code></td><td><code>list_pulls</code> returns only open PRs; no merged SHA or check read is in <code>github.rs</code>.</td></tr>
+<tr><td>Prove retrieval, including the citation</td><td>Reuse the knowledge resync route and <code>faq_ask</code> <code>sources[]</code></td><td>The citation renderer is a care-bus gap (#113); verify reads content plus <code>sources[]</code> rather than changing it.</td></tr>
+<tr><td>Build and serve the page, sitemap and <code>dist/</code></td><td>Reuse the homepage CI (<code>make verify</code>, <code>scripts/build.py</code>)</td><td>Conveyor publishes source only; it must not run Python.</td></tr>
+</tbody></table>
+<h2>Risks</h2>
+<ul>
+<li><strong>A run parks on the 1200 s cap.</strong> Polling GitHub or the resync run until done fails typed at
+<code>crates/workflow/src/agent.rs:28</code>; mitigation is the fire-and-stop split — fire the resync, record
+the pending verification, complete it with a later bounded re-query.</li>
+<li><strong>A second publish opens a duplicate PR.</strong> The same snapshot must not create two PRs; mitigation
+is the <code>list_pulls</code> match on the snapshot SHA in the PR body, returning <code>adopted=true</code>.</li>
+<li><strong>An adopted PR cannot take a changed plan.</strong> <code>github.rs</code> has <code>create_ref</code> but no update-ref; the
+effect is a stale PR, and the mitigation is an open question — a transport extension or a
+closed-then-republish rule — resolved before publish is claimed complete.</li>
+<li><strong><code>media.render_html</code> output is unproven for a blog caller.</strong> If it returns bytes, an object
+handle or a document id, <code>blog.og_render</code> is synchronous or needs <code>jobs.get</code>; the mitigation is
+B08's contract confirmation before B07.1 is claimed.</li>
+<li><strong>The care-bus citation gap (#113) can make verify "pass".</strong> Answer text renders <code>[1]</code>, not the
+URL, so a check on rendered links would pass an unfollowable citation; the mitigation is to check
+the cited content and the <code>sources[]</code> URL instead.</li>
+<li><strong><code>dist/</code> may never reach the merged tree.</strong> If homepage CI does not commit it, §13 rule 10 and
+the sitemap check cannot both hold; the mitigation is a homepage/CI contract, never a
+conveyor-side Python build.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li><strong>B01</strong> (programme and delivery model): publish is a workflow step and a job, not a request.</li>
+<li><strong>B08</strong> (engine enablers): <code>jobs.get</code>, GitHub PR-get, GitHub check-runs; confirm <code>media.render_html</code>
+output contract.</li>
+<li><strong>B09</strong> (content contract): slug, canonical URL, sitemap/feed shape, the OG card template and the
+<code>assets/og/</code> naming.</li>
+<li><strong>B06</strong> (review): publish only accepts a reviewed manifest and dossier.</li>
+<li><strong>B03/B04</strong> (research): the research TOML path and contents come from the dossier.</li>
+<li><strong>B05</strong> (authoring): the article HTML and its manifest.</li>
+<li><strong>Homepage repository CI</strong>: <code>make verify</code>, <code>dist/</code> commit, resync job.</li>
+<li><strong>Unit</strong>: #1711.</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>Merging a PR, or approving it on a human's behalf.</li>
+<li>Running Python, <code>make verify</code>, <code>scripts/build.py</code> or <code>scripts/blog_index.py</code> inside conveyor.</li>
+<li>Rendering figures and diagrams (B05/B09); creating or editing the <code>site-blog</code> source in care-bus.</li>
+<li>Changing the citation renderer (care-bus #113); the verify reads <code>sources[]</code> instead.</li>
+<li>Scheduled or webhook-driven verification; completion is a bounded re-query.</li>
+<li>Slug, taxonomy and role-map decisions (B09).</li>
+</ul>
+<h2>Open questions</h2>
+<ol>
+<li><strong>How does <code>dist/</code> reach the merged tree?</strong> If the homepage CI does not commit the built <code>dist/</code>
+onto the PR, §13 rule 10 and the sitemap check cannot both pass without conveyor running a build
+it must not run. Does the homepage have a bot/CI step that commits <code>dist/</code>?</li>
+<li><strong>What is the resync run-status route?</strong> §8 names the <code>POST …/resync</code> route but not the read that
+returns a terminal run. B07 needs the exact endpoint and fields.</li>
+<li><strong>What does <code>media.render_html</code> return</strong> — PNG bytes, an object handle, or a document id? The
+answer decides whether <code>blog.og_render</code> is synchronous or needs B08's <code>jobs.get</code>.</li>
+<li><strong>Can an adopted PR take a changed plan?</strong> <code>github.rs</code> has <code>create_ref</code> but no update-ref, so a
+changed file plan on an already-open PR may need a transport extension or a closed-then-republish
+rule.</li>
+<li><strong>Which check-run names count as the build gate</strong>, and does <code>make verify</code> surface as one check or
+several?</li>
+</ol>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>BLOG-PROGRAMME — the conveyor-native blog programme · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

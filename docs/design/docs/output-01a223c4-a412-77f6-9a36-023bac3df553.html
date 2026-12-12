@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — Model and contracts (T0) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="bb35a9dd0ddf6e2f25fee77d04a67c4a4974d05addcb60c950e6742d42b75238" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bb35a9dd0ddf6e2f25fee77d04a67c4a4974d05addcb60c950e6742d42b75238</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — Model and contracts (T0)</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>The SPEC §12 T0 acceptance holds: a job is created in the conveyor, a release is published, a binding pins its hash, a run on a retired binding refuses <code>409 job_binding_stale</code>, no concept has two stores, and a test-only third executor kind registers without editing the run path.</li>
+<li><code>migrations/0040_organisation.sql</code> creates <code>industry</code>, <code>job_catalogue</code>, <code>job_department</code>, <code>job_release</code> and <code>job_binding</code> with FORCE RLS and tenant policies; <code>department</code> gains <code>industry_id</code>, <code>ordinal</code> and <code>is_primary</code>; <code>run.job_binding_id</code> and <code>run.release_hash</code> are nullable and shape-checked.</li>
+<li><code>job_release.release_hash</code> is SHA-256 over the canonical snapshot (explicit recursive key sort), stored under a 64-character lowercase-hex shape check; the frozen hash and snapshot cannot be rewritten.</li>
+<li><code>job_binding</code> pins one release hash and one <code>executor_kind</code>; the kind is an open slug with no value check because the code registry is the authority, and <code>retired_at</code> ends its life.</li>
+<li>A retired or mismatched binding is refused before the insert: <code>RunStoreError::JobBindingStale</code> maps to <code>409 job_binding_stale</code>, the refusal names both hashes, and no <code>run</code> or <code>job</code> row is written.</li>
+<li>An active binding records <code>job_binding_id</code> and <code>release_hash</code> on the run; an internal-agent binding records its pinned agent.</li>
+<li><code>industries.*</code>, <code>departments.*</code>, <code>job_catalogue.*</code>, <code>job_releases.*</code> and <code>job_bindings.*</code> are served with the new <code>organisation:read</code> and <code>organisation:write</code> scopes; each action is one <code>ActionSpec</code> over HTTP and MCP, and <code>served-spec.lock.json</code> matches the registry.</li>
+<li>A binding with neither executor is refused <code>422</code>; a viewer publishing a release is refused <code>403</code> with no row written.</li>
+<li>The decision-ladder types — <code>decision</code>, <code>decision_option</code>, <code>decision_policy</code>, <code>decision_policy_refinement</code>, <code>laya_inference_config</code> — exist as schema and contracts with FORCE RLS, and no evaluation path exists yet.</li>
+<li>The internal <code>Executor</code> contract lives in <code>crates/domain/src/executor.rs</code> with <code>procedure</code> and <code>internal_agent</code> implementations; a test-only third kind registers without touching the run path.</li>
+<li><code>seed/organisation.json</code> loads idempotently: three industries (software, health-technology-assessment, media), the five ordered software departments (delivery, verification, operations, project_office, improvement) and 22 jobs — the five fully described jobs plus the SPEC §4.6 drafts.</li>
+<li><code>conveyor snapshot</code> populates <code>organisation.json</code> for a seeded tenant with no secret value or email; the Organisation design page renders the live rows with a LIVE ribbon.</li>
+<li>The project closes through the one gate: charter approved, baseline approved, board-approved delivery contract with an approver distinct from the requester, compliant Phase-G review citing the published standing delegation, closure gate decided by a distinct approver, 0 waivers, 1 WBS node with the four WSJF inputs and 1 accepted deliverable with a demo credit.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>cargo test -p conveyor-store --test organisation</code> — <code>organisation_tables_are_forced_rls</code>, <code>job_departments_are_ordered_and_placement_is_validated</code>, <code>release_hash_is_deterministic_and_publish_is_idempotent</code>, <code>a_binding_must_agree_with_the_release_executor</code>, <code>a_run_pins_its_binding_and_a_retired_or_mismatched_pin_is_refused</code>, <code>third_executor_kind_registers_without_editing_the_run_path</code>, <code>seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles</code>.</li>
+<li><code>cargo test -p conveyor-server --test organisation_gate</code> — <code>run_on_a_retired_binding_is_refused_409_before_the_insert</code>, <code>a_run_on_an_internal_agent_binding_records_its_pinned_agent</code>, <code>a_run_without_a_binding_records_no_agent</code>, <code>a_binding_without_an_executor_is_422_and_a_viewer_is_403</code>.</li>
+<li><code>cargo test -p conveyor-actions --test registry --test parity_http_mcp</code> — the organisation actions and the lock parity.</li>
+<li><code>cargo test -p conveyor-server --test snapshot_deterministic organisation_is_populated_for_a_seeded_tenant</code>.</li>
+<li><code>node docs/design/scripts/check-data.cjs</code>.</li>
+<li><code>python3 scripts/verify-project.py --project T0</code> — the manifest <code>acceptance/programme/T0.toml</code>.</li>
+</ul>
+<h2>Results</h2>
+<p>Met. PR #65, "feat(organisation): T0 — the organisation spine", merged <code>1f48e2685e333ef2f6704e677afaae9f80e664f1</code> on 2026-11-14T18:40:13Z and closed #34 as COMPLETED at 18:40:15Z. The merge carried <code>migrations/0040_organisation.sql</code>, <code>seed/organisation.json</code>, <code>crates/domain/src/executor.rs</code>, the store, actions and server tests, and the regenerated <code>served-spec.lock.json</code>; 41 files in total. The tranche-0 retrospective rework re-verified the project on 2026-11-26: verdict green at snapshot <code>7f0df874e7c26681ee36923b5c17e76a99254b24</code>, 14 checks pass, 0 failures, 0 active waivers, 1 closure output published, PI cadence and refinement rows for tranche-0, 1 WBS node with the four WSJF inputs, and 1 accepted deliverable with a demo credit. The 2026-11-14 closure had no contemporaneous charter, SoAW, delivery contract, Phase-G review or closure review; the rework authored and evidenced that governance chain, with the contract approver and the closure-gate approver distinct from the requester.</p>
+<h2>Status</h2>
+<p>met — the organisation spine and the Executor seam are on <code>main</code>; the project re-closed green on 2026-11-26. Decision evaluation and decision behaviour are T2's, not carry-over from T0.</p>
+<h2>Links</h2>
+<ul>
+<li>Issue #34; PR #65; <code>docs/evidence/rework/T0.json</code>; <code>acceptance/programme/T0.toml</code>.</li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §4.1–§4.6, §10.3–§10.5, §12 T0.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

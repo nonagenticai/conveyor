@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — S12 UI Build-out (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="a1cfdb1c16bc83474e80225b19b27763a2e7426cfff4579e022917f5cd480b44" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>a1cfdb1c16bc83474e80225b19b27763a2e7426cfff4579e022917f5cd480b44</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria</h1>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">@verify=s12-a1
+Scenario: the 22 declared screens exist as routes with their screen modules and spec files
+  Given the S12 plan's §5 table of 22 screen rows
+  When the web app is built
+  Then every row has a route and a screen module, and 22 distinct screen specs cover the rows (screen 16 has its own eval-run.spec.ts)
+
+@verify=s12-a2
+Scenario: every screen spec asserts its empty, error and happy state
+  Given the 22 screen specs at 9ef678e0f
+  When each spec is read for assertions
+  Then it asserts an empty state, an error or rendered refusal, and its happy path
+
+@verify=s12-a3
+Scenario: the coverage table has no orphan
+  Given the parity contract and its native map
+  When `check-parity.py --require-native` runs
+  Then the contract is signed and every parity row has a native owner
+
+@verify=s12-a4
+Scenario: writes go through the action invocation path
+  Given the app's action client
+  When a screen writes
+  Then the write is an action invocation and no screen calls the API directly
+
+@verify=s12-a5
+Scenario: the suite runs on the real binary against a seeded database
+  Given the Playwright configuration and the seeded database
+  When the suite runs
+  Then it drives the real binary and no test is skipped to make the gate green
+</code></pre>
+<h2>Verify commands</h2>
+<p>A1: the plan's §5 table and <code>ls apps/web/e2e/*.spec.ts</code> (52 files at <code>9ef678e0f</code>; 22 screen specs). A2: the per-spec table read from the test bodies at <code>9ef678e0f</code> (the audit begun in #965). A3: <code>python3 scripts/check-parity.py --require-native</code>. A4: <code>apps/web/src/api.rs</code> and the specs' request assertions. A5: <code>apps/web/playwright.config.ts</code>.</p>
+<h2>Results</h2>
+<table><thead><tr><th>Criterion</th><th>Result at <code>9ef678e0f</code></th><th>Date</th><th>Commit</th><th>Status</th></tr></thead><tbody>
+<tr><td>A1</td><td>22 routes; 52 spec files, 22 distinct screen specs, screen 16's <code>eval-run.spec.ts</code> included</td><td>2026-11-28</td><td><code>9ef678e0f</code></td><td>met</td></tr>
+<tr><td>A2</td><td>every previously deficient spec asserts its empty, error or refusal and happy states; screen 16 has its dedicated spec</td><td>2026-11-28</td><td><code>9ef678e0f</code></td><td>met</td></tr>
+<tr><td>A3</td><td><code>parity: OK: 2d7b93c56a07 signed, 1300 rows (used 218, rare 295, unused 543, dropped 244); native map present</code></td><td>2026-11-28</td><td><code>ea03b188a</code></td><td>met</td></tr>
+<tr><td>A4</td><td>the action client in <code>apps/web/src/api.rs</code> is the only write path</td><td>2026-11-28</td><td><code>ea03b188a</code></td><td>met</td></tr>
+<tr><td>A5</td><td><code>apps/web/playwright.config.ts</code> drives the real binary against a seeded database; the four dev-auth-gated empty tests run in the gate's own mode</td><td>2026-11-28</td><td><code>9ef678e0f</code></td><td>met</td></tr>
+</tbody></table>
+<h2>Status</h2>
+<p>Met: A1–A5. A2, the gate, is met at <code>9ef678e0f</code> by #965 (PR #973); the project's gate is therefore met, and this pack carries the closure and its review. The record's two closure packages clear at the factory's steps 3, 8 and 11.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#6 — S12 — finish the UI: remaining screens and measurement</li>
+<li>#26 — S12: measurement UI — eval report, paging, benchmark arms</li>
+<li>#27 — S12: eval report and sign-off screens with their specs</li>
+<li>#28 — S12: hillclimb and inference-usage screens with their specs</li>
+<li>#32 — publish the SPEC_V2 studio design pack at conveyor.nonagentic.ai/design</li>
+<li>… and 13 more in the issue registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22b59-6812-77ee-bcb6-8bd0bb69d0e7.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI build-out · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>U6 — the live slice: B7/T19 enacted, B8 measured · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/benefits/u6-transition.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="u6--the-live-slice-b7t19-enacted-b8-measured">U6 — the live slice: B7/T19 enacted, B8 measured</h1>
+<p>Measured 2026-11-29 through the <strong>deployed engine</strong> (the operator action path, tenant <code>nonagentic</code>), not from a replay or a hand-built fixture. This is slice 2 of #853: the live writes for P2 and P3 and the enactment half of P4. The post-measurement of P4 needs a real event and is not claimed.</p>
+<h2 id="what-was-written">What was written</h2>
+<p>All writes went through <code>conveyor admin action invoke</code> on <code>deploy/conveyor</code> (the same engine as <code>POST /api/actions/&lt;name&gt;/invocations</code>); <code>If-Match</code> is the row version read immediately before.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Action</th>
+<th>Target</th>
+<th>If-Match</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>benefits.update</code></td>
+<td>B8 <code>01a21af9-cfcd-73ab-8eff-39cab33f7525</code></td>
+<td>1</td>
+<td>v2 — six groups + <code>operational_area</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>benefits.measure</code></td>
+<td>B8, <code>kind: baseline</code></td>
+<td>—</td>
+<td>reading <code>01a22617-9a83-718d-a911-c0945827239d</code>; profile v3</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>benefits.link</code></td>
+<td>B8 → G0 <code>01a21bf7-39d4-7ba7-b937-a160b74c1308</code></td>
+<td>—</td>
+<td>link <code>01a22618-017a-7cb8-8860-3453c5239353</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>benefits.update</code></td>
+<td>B7 <code>01a20c80-c0c3-7788-9cc2-bb18a102a2f7</code></td>
+<td>3</td>
+<td>v4 — six groups, observable outcome, <code>status: active</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>benefits.update</code></td>
+<td>B7 <code>status: draft</code></td>
+<td>4</td>
+<td>v5 — the baseline can be corrected on a non-approved profile</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>benefits.measure</code></td>
+<td>B7, <code>kind: baseline</code></td>
+<td>—</td>
+<td>reading <code>01a22618-654f-7be4-a247-da5a9ddd3cb4</code>; profile v6</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>benefits.update</code></td>
+<td>B7 <code>status: active</code></td>
+<td>6</td>
+<td>v7 — active at the transition</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>benefits.transition_upsert</code></td>
+<td>B7</td>
+<td>—</td>
+<td>transition <code>01a22618-9415-7b47-9945-fec119a57b23</code></td>
+</tr>
+</tbody>
+</table>
+<p>Steps 4–7 are ordered this way because <code>record_measured_baseline_tx</code> refuses a baseline that disagrees with a <strong>complete</strong> baseline on an already-active/approved profile (<code>benefit_change_required</code>); the correction was made while the profile was draft, then the profile was activated. This is the recorded sequence, not a workaround.</p>
+<h2 id="the-read-backs-live-2026-11-29">The read-backs (live, 2026-11-29)</h2>
+<h3 id="the-profile-receipt-p22--every-id-and-version">The profile receipt (P2.2) — every id and version</h3>
+<table>
+<thead>
+<tr>
+<th>Ref</th>
+<th>id</th>
+<th>version</th>
+<th>status</th>
+<th>operational area</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td><code>01a1e9de-4e4f-757e-a8c8-bf3522e5adcf</code></td>
+<td>7</td>
+<td>active</td>
+<td>the conveyor programme</td>
+</tr>
+<tr>
+<td>B2</td>
+<td><code>01a1e9df-0308-7fdc-8492-32db1e582a2d</code></td>
+<td>6</td>
+<td>active</td>
+<td>the conveyor programme</td>
+</tr>
+<tr>
+<td>B3</td>
+<td><code>01a1e9df-0c4b-7807-b35c-5810ec418d45</code></td>
+<td>2</td>
+<td>draft</td>
+<td>the conveyor programme</td>
+</tr>
+<tr>
+<td>B4</td>
+<td><code>01a1e9df-1592-79a5-839e-037d8fe4251b</code></td>
+<td>6</td>
+<td>active</td>
+<td>the conveyor programme</td>
+</tr>
+<tr>
+<td>B5</td>
+<td><code>01a1e9df-1e42-7199-87e1-23c577c62f8e</code></td>
+<td>6</td>
+<td>active</td>
+<td>the conveyor programme</td>
+</tr>
+<tr>
+<td>B6</td>
+<td><code>01a1e9df-27b8-7827-ae4e-6d48ca5904e8</code></td>
+<td>6</td>
+<td>active</td>
+<td>the conveyor programme</td>
+</tr>
+<tr>
+<td>B7</td>
+<td><code>01a20c80-c0c3-7788-9cc2-bb18a102a2f7</code></td>
+<td>7</td>
+<td>active</td>
+<td>BCM</td>
+</tr>
+<tr>
+<td>B8</td>
+<td><code>01a21af9-cfcd-73ab-8eff-39cab33f7525</code></td>
+<td>3</td>
+<td>draft</td>
+<td>the conveyor programme</td>
+</tr>
+</tbody>
+</table>
+<p>B3 and B8 stay <code>draft</code>: B3 is complete but has no transition; B8's target (52 destinations with a passing spec) is unmet (0 of 56 verified), so it cannot be activated as realized. Neither is a gap for the audit.</p>
+<ul>
+<li><strong>B7</strong> — v7, <code>active</code>; six groups set; <code>operational_area</code> <code>BCM</code>; baseline <code>{value: 0, unit: "meetings with a position per required department", measured_at: 2026-11-24T23:59:59Z, method: …}</code>; the transition row carries <code>baseline_measured_at</code> 2026-11-24 &lt; <code>enacted_at</code> 2026-11-25, <code>post_measured_at</code> null, evidence: the T19F live gate and the sitting <code>01a210c8-94ee-73ba-9147-88f2b4729ae0</code>.</li>
+<li><strong>B8</strong> — v3, <code>draft</code>; six groups set; <code>operational_area</code> <code>the conveyor programme</code>; map edge to the Gemba Walk deliverable <code>01a21bf7-39d4-7ba7-b937-a160b74c1308</code>; baseline <code>{value: 0, unit: "destinations with a passing spec", measured_at: 2026-11-27T00:00:00Z}</code>.</li>
+<li><strong>B3</strong> — v2, unchanged: its baseline is already a record (0 self-development runs, T6 instrument).</li>
+<li><code>benefits.measurement_list</code> returns the B8 baseline, the new B7 baseline, and the superseded B7 token reading (<code>2026-11-22</code>); <code>latest_measurement_tx</code> orders by <code>measured_at</code>, so the meeting reading is the current baseline.</li>
+<li><code>benefits.transition_list</code> returns one row: B7.</li>
+</ul>
+<h2 id="the-instruments-as-recorded">The instruments as recorded</h2>
+<ul>
+<li><strong>B7</strong> — 0 qualifying meetings at 2026-11-24. The only meeting on that date was T19's live-gate drill <code>01a20c8a-33ac-7f2a-b02f-0d2165ef05d5</code> (closed; 1 attendee, 0 positions), which does not qualify as a cross-department decision meeting. The method and the exclusion are in the baseline evidence.</li>
+<li><strong>B8</strong> — 0 of 56 destinations have a passing spec at 2026-11-27 (<code>git_sha 10e6531</code>): 54 registered, 2 absent, 0 verified. The target (52) is the owner's target and was not changed.</li>
+</ul>
+<h2 id="acceptance">Acceptance</h2>
+<pre class="sh"><code># A live snapshot through the deployed binary, then the audit against its data dir:
+python3 scripts/audit-programme-conformance.py --snapshot /tmp/u6-snap/data \
+  --out /tmp/u6-audit --report</code></pre>
+<p>Result: the gap register carries <strong>0</strong> <code>benefit_profile_incomplete</code>, <strong>0</strong> <code>benefit_baseline_placeholder</code>, <strong>0</strong> <code>realized_without_transition</code> and <strong>0</strong> <code>transition_order</code>. The register's other gaps are programme-wide (mandatory artefacts, unauthorised tranches, declared/unpublished outputs) and are unchanged by this unit.</p>
+<p>Two runs, both on live snapshots taken through the pod's own binary (688 files each), not from a stale checkout:</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Head</th>
+<th>Snapshot</th>
+<th>The four benefit rules</th>
+<th>Other gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>4e5b68bd3</code></td>
+<td>2026-11-29T07:00Z, manifest <code>b3174f27…</code></td>
+<td>0 / 0 / 0 / 0</td>
+<td>143</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>e0e9ae406</code> (main <code>571549651</code> merged, v4 audit)</td>
+<td>2026-11-29T08:58Z, manifest <code>6e8820db…</code></td>
+<td>0 / 0 / 0 / 0</td>
+<td>138</td>
+</tr>
+</tbody>
+</table>
+<p>Run 2 re-tests the same record with main's merged audit (the v4 evidence set and the INVEST/DoD contract); the benefit rules are unchanged, and the delta in the other gaps is other sessions' programme work, not this lane.</p>
+<h2 id="2026-12-10--p41-met-the-live-re-read-and-the-audit">2026-12-10 — P4.1 met, the live re-read and the audit</h2>
+<p>The sitting this slice could not claim was held on 2026-12-04 and recorded by #1478's receipt (<a href="realisations-2026-12-06.html"><code>realisations-2026-12-06.md</code></a>): meeting <code>01a24269-efc6-7a65-b3f4-99f093d53f90</code> closed at 2026-12-04T18:57:11Z with one counted position, its item resolved to an approved approval through the meeting, and the minutes published and approved; the post reading <code>01a2426b-4fcb-7bfc-ac2c-7378bf1e14c2</code> is <strong>1.0 qualifying meeting</strong>.</p>
+<p>This session re-read the live record through the operator action path (<code>conveyor admin action invoke</code> on <code>deploy/conveyor</code>, tenant <code>nonagentic</code>) on 2026-12-10. The read-backs are committed as <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/benefits/u6-live-readback-2026-12-10.json"><code>u6-live-readback-2026-12-10.json</code></a>:</p>
+<table>
+<thead>
+<tr>
+<th>Read</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>benefits.transition_list</code></td>
+<td>B7 transition <code>01a22618-9415-7b47-9945-fec119a57b23</code> v6: <code>baseline_measured_at</code> 2026-11-24 &lt; <code>enacted_at</code> 2026-11-26 &lt; <code>post_measured_at</code> 2026-12-04T18:57:30Z; the evidence names the meeting and the 0 → 1 values.</td>
+</tr>
+<tr>
+<td><code>benefits.measurement_list</code></td>
+<td>22 readings; B7's post is the 1.0-meeting reading, with the superseded token reading kept as history.</td>
+</tr>
+<tr>
+<td><code>benefits.list</code></td>
+<td>9 profiles; every six-group field, <code>owner_job_id</code>, <code>operational_area</code> and the map edge are non-empty on all nine (including B-LOOP, added by T12).</td>
+</tr>
+<tr>
+<td><code>python3 -I scripts/audit-programme-conformance.py --snapshot &lt;published pack 2026-12-10T08:25:05Z @ 7ece7f87&gt; --out … --report</code></td>
+<td><code>benefit_profile_incomplete</code> 0 · <code>benefit_baseline_placeholder</code> 0 · <code>realized_without_transition</code> 0 · <code>transition_order</code> 0; 44 other programme-wide gaps, none a benefit rule. Register: <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/benefits/u6-audit-2026-12-10.json"><code>u6-audit-2026-12-10.json</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>P4.1 is met</strong> at this read-back. The boundary below records the 2026-11-29 state and is superseded on this point.</p>
+<h2 id="boundary">Boundary</h2>
+<ul>
+<li><del><strong>P4.1 is not met.</strong></del> <strong>Superseded 2026-12-10</strong> (see the section above): the sitting was held 2026-12-04 and the post is recorded. At 2026-11-29 the transition was enacted with its baseline and <code>post_measured_at</code> was null by design.</li>
+<li><code>status: realized</code> is not written: the engine refuses it without a post reading, and the BCM prepares while the SRO signs. (2026-12-10: B1, B5 and B8 read <code>realized</code>; B7 is <code>active</code> with its post recorded — the realization sign is the BCM/SRO's, not this session's.)</li>
+<li>The T19F live gate is <strong>12/12 at 2026-11-25</strong> (<code>2329d06fa</code>, <code>docs/evidence/t19f/live-gate-check.txt</code>), superseding the inventory's first-draft "13/13, 2026-11-27".</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/benefits/u6-transition.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

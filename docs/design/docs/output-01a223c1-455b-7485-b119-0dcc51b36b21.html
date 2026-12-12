@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — Usage inventory → parity/parity.yaml (S00) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="1d51450f1afc893c089e2746e5d7e1d30d46e75609d10ddea753fac9e9ff762d" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>1d51450f1afc893c089e2746e5d7e1d30d46e75609d10ddea753fac9e9ff762d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — Usage inventory → parity/parity.yaml (S00)</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>The inventory holds one row per surface — 1,300 in all: fr 798, rm 314, planka 96, n8n 92.</li>
+<li>Every id is unique, matches <code>P-NNNN</code> and is never reused; a dropped row keeps its id.</li>
+<li>Every <code>used</code> row carries <code>test:&lt;crate&gt;::&lt;name&gt;</code>, <code>e2e:&lt;spec&gt;::&lt;name&gt;</code> or <code>probe:&lt;METHOD&gt; &lt;path&gt;</code>.</li>
+<li>Every <code>dropped</code> row names its reason: <code>evidence</code> starts <code>decision:</code> or <code>replacement:</code>.</li>
+<li>Every B-class <code>used</code> row has at least 5 hits in each of the two 24 h Loki samples — the operative G6 assertion (G6 as written only counted files).</li>
+<li>Every surface appears exactly once, and the parity row count equals the union of the four manifests.</li>
+<li>The schema is closed (<code>additionalProperties: false</code>, 9 required keys) and every row validates.</li>
+<li><code>parity/SUMMARY.md</code> carries the signed block, the sha256 and the counts per area × status.</li>
+<li>The recorded status mix is 218 <code>used</code>, 295 <code>rare</code>, 543 <code>unused</code>, 244 <code>dropped</code>; evidence classes A 173, B 66, D 1061.</li>
+<li>The zero-usage decision was executed, not only written: migration 0011 removed 7 built tables and 24 actions (registry 177 → 153).</li>
+<li>The project closed through the one gate: charter approved, baseline approved, board-approved delivery contract with a distinct approver, compliant Phase-G review citing the standing delegation, closure gate decided by a distinct approver, 0 waivers.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>yq 'length' parity/parity.yaml</code> — 1300 (G5).</li>
+<li><code>yq -r '.[].id' parity/parity.yaml | sort | uniq -d</code> — empty (G1).</li>
+<li>Each of the 1,300 ids matches <code>P-NNNN</code> — 0 bad (G2).</li>
+<li><code>yq -r '.[] | select(.status == "used") | select(.acceptance | test("^(test|e2e|probe):") | not) | .id' parity/parity.yaml</code> — empty (G3).</li>
+<li><code>diff &lt;(cat parity/surfaces/*.txt | sort -u) &lt;(yq -r '.[] | [.app, .surface] | @tsv' parity/parity.yaml | sort)</code> — empty (G4).</li>
+<li><code>yq -r '.[] | select(.status == "dropped") | .evidence' parity/parity.yaml | grep -Ev '^(decision:|replacement:)'</code> — empty (G7).</li>
+<li><code>check-jsonschema --schemafile parity/schema.json parity/parity.yaml</code> — ok.</li>
+<li><code>shasum -a 256 parity/parity.yaml</code> and <code>python3 scripts/check-parity.py</code> — the signed hash.</li>
+<li><code>yq -r '.[] | [.area, .status] | @tsv' parity/parity.yaml | sort | uniq -c</code> — the SUMMARY count table.</li>
+</ul>
+<h2>Results</h2>
+<p>Met and signed. <code>parity/parity.yaml</code> holds 1,300 surfaces: 218 <code>used</code>, 295 <code>rare</code>, 543 <code>unused</code>, 244 <code>dropped</code> (classes A 173, B 66, D 1061). G1–G5 and G7 passed, the schema validated, and G6 was replaced by its real assertion — all 24 B-class <code>used</code> rows have at least 5 hits in each sample. The SUMMARY is signed off as georgedekker on 2026-11-08 (recorded by the agent on owner instruction), sha256 <code>2d7b93c56a07703ffb4293d9425f447339e151a09a036771d2d708ae7786e4e8</code>; the public file was sanitised on 2026-11-12 (ef8302b, 2c51115) with ids, counts and statuses unchanged. Migration 0011 executed the drop list. The project re-closed green on 2026-11-26 at snapshot 7f0df874.</p>
+<h2>Status</h2>
+<p>met — the inventory is signed, schema-checked and enforced by <code>scripts/check-parity.py</code>; S14 gates on 100 % of <code>used</code>.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan §7 (gate), §9 (classification), §11 (closed decisions).</li>
+<li>Artifact: <code>parity/SUMMARY.md</code>, <code>parity/schema.json</code>, <code>parity/parity.yaml</code>.</li>
+<li>Record: <code>docs/evidence/rework/S00.json</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

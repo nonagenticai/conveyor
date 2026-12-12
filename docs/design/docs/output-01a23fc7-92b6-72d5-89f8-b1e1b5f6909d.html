@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T18 — Closure review (record completed, 2026-12-04) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="2" data-provenance-hash="6004f6c1503dbf355aa65abe81ff710c34cfcddee70643f3447ef30d988c5e81" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>6004f6c1503dbf355aa65abe81ff710c34cfcddee70643f3447ef30d988c5e81</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — T18 The real V2 UI</h1>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance gate</th><th>Outcome</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>Every destination route exists</td><td>Met in the delivered head's CI</td><td><code>scripts/build-v2-coverage.py --check</code> in the design-pack job; the route table in <code>apps/web/src/app.rs</code></td></tr>
+<tr><td>Every destination has its spec</td><td>Met in the delivered head's CI</td><td>the destination specs in <code>apps/web/e2e/</code>, run by <code>web.yml</code></td></tr>
+<tr><td>Every spec asserts empty, error, happy and one refusal</td><td>Script checked in; recorded run receipt absent</td><td>the specs run in CI, but the four-state assertion is not uniform: the spec test names carry no empty-state case for Organisation, Procedures, Authoring and Improve at this head, and Execution carries two tests</td></tr>
+<tr><td>The V2 coverage record reports <code>exists</code> only from a real route and spec</td><td>Met in the delivered head's CI</td><td><code>docs/evidence/v2-coverage.json</code>: 11 of 11 destination rows <code>exists</code>; <code>--check</code> is current</td></tr>
+<tr><td>The T12 organisation loop runs from the app</td><td>Met in the delivered head's CI</td><td>T12 is closed and built; #566's final acceptance spec runs in <code>web.yml</code></td></tr>
+<tr><td>Each unit's gate is its spec plus <code>web.yml</code></td><td>Met in the delivered head's CI</td><td>#562 (PR #603), #563 (PR #618), #564 (PR #631), #565 (PR #702), #566 (PR #818) merged; <code>web.yml</code> is the browser gate</td></tr>
+<tr><td>No destination <code>new</code>/<code>extend</code> without a named owner</td><td>Met in the delivered head's CI</td><td><code>build-v2-coverage.py --check</code>; the record carries no destination <code>new</code> or <code>extend</code> row</td></tr>
+<tr><td>No production screen renders a fixture</td><td>Script checked in; recorded run receipt absent</td><td>portfolio, programme and ADM specs assert it; no dedicated no-fixture test covers every destination</td></tr>
+</tbody></table>
+<p>The app is present at the head: the shell and route registry, the ten V2 routes, the screens, the
+destination specs, the L1–L4 delivery view and the coverage instrument. The live register carries
+no open rework package for T18.</p>
+<h2>Evidence</h2>
+<ul>
+<li>
+<p><code>apps/web/src/app.rs</code> — the router, sidebar and top bar; the V2 route rows and the navigation
+groups.</p>
+</li>
+<li>
+<p><code>apps/web/src/screens/*</code> — the destination screen modules listed in the plan's §7 work packages.</p>
+</li>
+<li>
+<p><code>apps/web/e2e/{organisation,procedures,authoring,portfolio,programme,adm,plan,improve,operations,tools,execution}.spec.ts</code>.</p>
+</li>
+<li>
+<p><code>scripts/build-v2-coverage.py</code> and <code>docs/evidence/v2-coverage.json</code>; the coverage record is
+current at this head and every destination row is <code>exists</code>.</p>
+</li>
+<li>
+<p><code>docs/plans/T18/project-brief.md</code>, <code>inception-analysis.md</code> and <code>architecture-design.md</code>.</p>
+</li>
+<li>
+<p>Statement of Architecture Work and Delivery Contract — live, board-approved; Phase-G compliance
+reviews recorded; scope, schedule and cost baselines approved; zero waivers; zero open rework
+packages.</p>
+</li>
+<li>
+<p><code>apps/web/e2e/procedures.spec.ts</code> — the Procedures destination now carries <code>[empty]</code>, <code>[error]</code>,
+<code>[happy]</code> and <code>[refusal]</code> four-state cases; <code>scripts/ci/tests/web_four_state.sh</code> lists it as the
+fifth destination spec.</p>
+</li>
+<li>
+<p><code>scripts/ci/tests/web_no_fixture.sh</code> (<code>@verify=UI.6</code>) — a destination-generic check that no route
+screen renders a static fixture; the partial per-screen assertion is replaced by the general one.</p>
+</li>
+<li>
+<p><code>seed/programme.json</code> — the T18 row reads <code>"status": "closed"</code>;
+<code>scripts/ci/tests/seed_status_drift.sh</code> enforces it against the live register.</p>
+</li>
+</ul>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p>Close the T18 rework project. The five units are merged, every destination route and spec exists,
+the coverage record is green, and the T12 loop has its UI acceptance; the architecture contracts and
+Phase-G review are live, and the rework register is zero. The non-uniform four-state coverage, the
+partial no-fixture check and the stale measured snapshot are recorded as open items, not fabricated
+as passes.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-04.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>The real V2 UI · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

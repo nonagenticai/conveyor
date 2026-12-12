@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>merqi — programme pack index · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/00-INDEX.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="merqi--programme-pack-index">merqi — programme pack index</h1>
+<p>Status: draft (M0 registration, issue #1513) · Measured against <code>main@e3c62e77d5</code>, 2026-12-10: 55 projects (<code>check-coverage.cjs</code>), D1–D10 on main, D11 in flight on #1749.</p>
+<p>This pack registers and defines the <strong>merqi consolidation increment</strong> of the <code>conveyor-buildout</code> programme: the marketing and sales capability, including the w2v production toolset it depends on, delivered inside conveyor. The four source repositories — the sales application, the marketing application, the growth application and the open-source Twenty CRM — are <strong>read-only inputs</strong> (D4); conveyor takes no runtime dependency on them, and the old applications are left untouched.</p>
+<p>It exists so the next sessions can analyse the existing applications and define the target architecture under the same standards as the buildout — MSP, TOGAF ADM, SAFe, BDD, ArchiMate 3.2, UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.</p>
+<h2 id="reading-order">Reading order</h2>
+<ol type="1">
+<li><code>M0-programme-registration.md</code> — the plan of record and the gate.</li>
+<li><code>M0/mandate.md</code> and <code>M0/programme-brief.md</code> — why, what, boundaries, options.</li>
+<li><code>M0/projects-dossier.md</code> — the project list and the registration staging.</li>
+<li><code>M0/governance.md</code> — roles, decision ladder, the session doctrine and the evidence rule.</li>
+<li><code>M0/session-playbook.md</code> — <strong>start here to work</strong>: the start gate, the first-unit recipe, one card per project and the registration procedure.</li>
+<li><code>M0/decisions/DECISION-REGISTER.md</code> — D1–D10 on main, with D1/D3 amended in part, D2 amended in part by D8 and D7 amended in part by D10; D11 is in flight on the #1749 lane and lands with its PR. Then the ten decision records, <code>M0/owner-vision-coverage.md</code> and <code>M0/autonomy-governance-coverage.md</code>.</li>
+<li><code>M0/reuse-and-dependency-map.md</code> and <code>M0/as-is-evidence-register.md</code> — what exists and how it is known.</li>
+<li><code>M0/analysis-plan.md</code> — how the next sessions audit the existing applications.</li>
+<li><code>M0/briefs/M1…M4</code>, <code>M5A…M5C</code>, <code>M6…M7</code> — one brief per candidate project.</li>
+</ol>
+<h2 id="files">Files</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Category</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>M0-programme-registration.md</code></td>
+<td>programme-definition</td>
+<td>Plan of record; objective, baseline, definition set, tranche plan, acceptance</td>
+</tr>
+<tr>
+<td><code>M0/mandate.md</code></td>
+<td>mandate</td>
+<td>MSP mandate: drivers, objectives, boundaries, success</td>
+</tr>
+<tr>
+<td><code>M0/programme-brief.md</code></td>
+<td>programme-brief</td>
+<td>Vision, benefit candidates, cost/unknowns, options, timing</td>
+</tr>
+<tr>
+<td><code>M0/blueprint-delta.md</code></td>
+<td>blueprint</td>
+<td>The to-be capability in conveyor and the two client surfaces</td>
+</tr>
+<tr>
+<td><code>M0/projects-dossier.md</code></td>
+<td>projects-dossier</td>
+<td>Project list, outputs, dependencies, registration staging</td>
+</tr>
+<tr>
+<td><code>M0/governance.md</code></td>
+<td>governance</td>
+<td>Roles, decision ladder, separation of duties, session doctrine</td>
+</tr>
+<tr>
+<td><code>M0/session-playbook.md</code></td>
+<td>governance</td>
+<td>Start gate, first-unit recipe, project cards M1–M4, M5A–M5C, M6–M7, registration and closure</td>
+</tr>
+<tr>
+<td><code>M0/decisions/DECISION-REGISTER.md</code></td>
+<td>decision</td>
+<td>D1–D10 on main, with D1/D3 amended in part, D2 amended in part by D8 and D7 amended in part by D10; D11 in flight on #1749; authority and change control</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D1-gemba-marketing-sales-placement.md</code></td>
+<td>decision</td>
+<td>Campaigns are MSP programmes; the room placement is amended in part by D5</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D2-w2v-scope.md</code></td>
+<td>decision</td>
+<td>w2v tools available; orchestrator procedures converted to database-resident conveyor procedures/knowledge; amended in part by D8</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D3-twenty-and-growth.md</code></td>
+<td>decision</td>
+<td>What Twenty and growth offer; amended by D4 — default no</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D4-fresh-build-posture.md</code></td>
+<td>decision</td>
+<td>The four repositories are inputs, not platforms; no runtime dependency; old apps untouched</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D5-marketing-sales-operating-model.md</code></td>
+<td>decision</td>
+<td>Work plus role presets; typed lead card with linked contact/company cards; existing Portfolio &amp; plan destinations only</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D6-design-first-delivery.md</code></td>
+<td>decision</td>
+<td>M1 first; one full capability design; fresh-agent validation; owner implementation decision</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D7-content-capability-scope.md</code></td>
+<td>decision</td>
+<td>V1 creation (text/documents, stills, audio, website) and analysis (QC, performance, research); documents only; amended in part by D10 — video/render is in v1 (tenant-registered external provider; <code>produce.render</code> in M5V, #1749)</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D8-three-content-projects.md</code></td>
+<td>decision</td>
+<td>M5 becomes M5A content creation, M5B content analysis and M5C website review/redesign</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D9-autonomous-content-and-budget.md</code></td>
+<td>decision</td>
+<td>Autonomous content with audit; per-programme spend budget; crossing it needs a person</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D10-m5t-content-tool-estate.md</code></td>
+<td>decision</td>
+<td>M5T is a delivery project now: content tool estate, registry, platform exposure and licences; D6 superseded in part for M5T only</td>
+</tr>
+<tr>
+<td><code>M5T/tool-estate-spec.md</code></td>
+<td>architecture-design</td>
+<td>The M5T tool-estate spec: service vocabulary and resolution, the tool catalogue, the registry, platform exposure and video</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D11-video-editing-studio.md</code></td>
+<td>decision</td>
+<td>M5V is a delivery project: the multi-track NLE in the conveyor web app on the existing media executor and the M5T service registry</td>
+</tr>
+<tr>
+<td><code>M5V/video-editor-design.md</code></td>
+<td>architecture-design</td>
+<td>The M5V video-editor design: timeline document, media bin, preview, AI proposals, partial re-render and collaboration</td>
+</tr>
+<tr>
+<td><code>M0/owner-vision-coverage.md</code></td>
+<td>gap-analysis</td>
+<td>Strategy/marketing/sales/content/growth/CRM mapped to primitives, projects and clients</td>
+</tr>
+<tr>
+<td><code>M0/autonomy-governance-coverage.md</code></td>
+<td>gap-analysis</td>
+<td>Growth's autonomy surface and RACI per agent/area measured against conveyor's primitives</td>
+</tr>
+<tr>
+<td><code>M0/reuse-and-dependency-map.md</code></td>
+<td>reuse-map</td>
+<td>Reuse sources and external dependencies, each with its analysis question</td>
+</tr>
+<tr>
+<td><code>M0/stakeholders.md</code></td>
+<td>stakeholder-profiles</td>
+<td>Concerns, influence, support level</td>
+</tr>
+<tr>
+<td><code>M0/as-is-evidence-register.md</code></td>
+<td>architecture-analysis</td>
+<td>Measured facts, sources, unverified items, distrust register</td>
+</tr>
+<tr>
+<td><code>M0/analysis-plan.md</code></td>
+<td>inception-analysis</td>
+<td>The M1 audit method, taxonomy and acceptance</td>
+</tr>
+<tr>
+<td><code>M0/briefs/M1-as-is-analysis.md</code> … <code>M7-cutover-decommission.md</code></td>
+<td>project-brief</td>
+<td>One P0 §4 brief per candidate project</td>
+</tr>
+<tr>
+<td><code>M0/briefs/M5T-content-tool-estate.md</code></td>
+<td>project-brief</td>
+<td>The M5T content tool estate brief (D10): tools, registry, platform exposure, video boundary</td>
+</tr>
+<tr>
+<td><code>M0/briefs/M5V-video-editing-studio.md</code></td>
+<td>project-brief</td>
+<td>The M5V video editing studio brief (D11): the multi-track NLE, its boundary and reuse sources</td>
+</tr>
+</tbody>
+</table>
+<h2 id="programme-increment">Programme increment</h2>
+<p>One programme of record remains <code>conveyor-buildout</code>. The increment is a new project class with track <code>merqi</code>:</p>
+<ul>
+<li><strong>Registered now:</strong> <code>M0</code> — this registration and definition pack, issue #1513, tranche 14; and <code>M5T</code> — content tool estate — content analysis and creation, issue #1725, tranche 15 (D10); and <code>M5V</code> — video editing studio — the multi-track NLE, issue #1749, tranche 15 (D11).</li>
+<li><strong>Dossier candidates (not yet seed rows):</strong> <code>M1</code>–<code>M4</code>, <code>M5A</code>–<code>M5C</code>, <code>M6</code>–<code>M7</code> — registered individually when their first unit is opened. The design-pack gate refuses a non-built project with no open unit (<code>docs/design/scripts/check-coverage.cjs</code>), so the seed must not carry a project the queue cannot yet see. This is the owner's staging: registration and documentation first, then the analysis and architecture units, then work packages and delivery issues.</li>
+<li><strong>Tranches:</strong> 14 (<code>M0</code>, <code>M1</code>, <code>M2</code> — define and design), 15 (<code>M3</code>, <code>M4</code>, <code>M5A</code>–<code>M5C</code>, <code>M5T</code>, <code>M5V</code>, <code>M6</code> — deliver), 16 (<code>M7</code> — w2v retirement).</li>
+</ul>
+<h2 id="the-standards-in-one-line-each">The standards, in one line each</h2>
+<table>
+<thead>
+<tr>
+<th>Standard</th>
+<th>Skill</th>
+<th>Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MSP</td>
+<td><code>programme-manager</code>, <code>pmo-lead</code>, <code>business-analyst</code>, <code>project-manager</code>, <code>benefits-manager</code></td>
+<td><code>tranches.review</code>; benefit profile completeness; P0 §4/§6/§7</td>
+</tr>
+<tr>
+<td>TOGAF ADM</td>
+<td><code>programme-architect</code>, <code>solution-architect</code></td>
+<td>live <code>architecture_contract</code>; Phase-G compliance; waiver</td>
+</tr>
+<tr>
+<td>SAFe</td>
+<td><code>programme-manager</code>, <code>project-manager</code></td>
+<td>PI plan and demo evidence inside the tranche</td>
+</tr>
+<tr>
+<td>BDD</td>
+<td><code>bdd-delivery</code>, <code>issue-create</code>, <code>issue-pickup</code>, <code>issue-deliver</code></td>
+<td><code>scripts/ci/board.py --contract/--dor</code></td>
+</tr>
+<tr>
+<td>ArchiMate 3.2 / UML 2.5.1 / BPMN 2.0</td>
+<td>the three <code>*-modeller</code> skills</td>
+<td><code>scripts/ci/check-modelling-skills.py --all</code></td>
+</tr>
+</tbody>
+</table>
+<p>The full map, including the artefacts and the decision ladder, is <code>M0/governance.md</code>.</p>
+<h2 id="evidence-rule">Evidence rule</h2>
+<p>Every statement about existing behaviour is one of:</p>
+<ul>
+<li><strong>measured</strong> — a repository path or symbol, a command output, a log line, or a row count, with the ref it was measured at; or</li>
+<li><strong>unverified</strong> — recorded as a claim to re-measure, never relied on as fact.</li>
+</ul>
+<p>Code existence is not function. Nothing is ported because it exists; a surface that serves no benefit is dropped, and the drop is recorded and signed. Baselines are measured while the old practice is still observable, and <code>unmeasured</code> is never written as zero.</p>
+<h2 id="owner-decisions">Owner decisions</h2>
+<p>The register is <code>M0/decisions/DECISION-REGISTER.md</code>; the records carry the reasoning.</p>
+<ul>
+<li><strong>D1 — Gemba placement: decided 2026-12-04, amended in part by D5.</strong> Campaigns are regular MSP programmes with SAFe projects; the CCO/CMO and staff room placement is withdrawn — the work rides the existing Portfolio &amp; plan destinations and no new walk rooms are built.</li>
+<li><strong>D2 — w2v scope: decided 2026-12-04.</strong> w2v analysis and content creation are conveyor projects or work packages under marketing/sales programmes; only the tools must be available; the orchestrator's procedures become database-resident conveyor procedures and knowledge.</li>
+<li><strong>D3 — Twenty/growth depth: amended by D4.</strong> Twenty and growth default to no; M6 reopens only on a measured M1 case.</li>
+<li><strong>D4 — Fresh-build posture: decided 2026-12-04.</strong> The four repositories are read-only inputs; conveyor takes no runtime dependency; the old applications are left untouched.</li>
+<li><strong>D5 — Marketing/Sales operating model: decided 2026-12-04.</strong> Work plus role presets only; a lead is a typed card with linked contact/company cards; no departments, jobs or positions; no walk rooms.</li>
+<li><strong>D6 — Design-first delivery: decided 2026-12-04.</strong> M1 evidence first; one full capability design; fresh-agent validation; the owner decides implementation afterwards.</li>
+<li><strong>D7 — Content capability scope: decided 2026-12-04, amended in part by D10.</strong> V1 creation covers text/documents, still images, audio/voice and website review/redesign; video/render was out when D7 was decided and is in v1 under D10 (tenant-registered external provider; <code>produce.render</code> is deferred to M5V, #1749, under CR-M5T-004). V1 analysis covers production QC, campaign performance and audience/market research. Outputs are documents only.</li>
+<li><strong>D8 — Three content projects: decided 2026-12-04.</strong> M5 is delivered as M5A content creation, M5B content analysis and M5C website review/redesign; D2's tool/procedure decisions stand.</li>
+<li><strong>D9 — Autonomous content and the per-programme budget: decided 2026-12-04.</strong> Content generation is autonomous with audit; each programme carries a spend budget; crossing it needs a person.</li>
+<li><strong>D10 — M5T content tool estate: decided 2026-12-06.</strong> M5T is a delivery project: the content tool estate, the per-tenant service endpoint registry and the platform exposure and licences are built now as a full SAFe project; D6 is superseded in part for M5T only; M5A–M5C remain gated by M2 and the owner's implementation decision.</li>
+<li><strong>D11 — M5V video editing studio: decided 2026-12-07.</strong> The multi-track NLE is a delivery project in the conveyor web app; the timeline is a revisioned document, AI proposes and a human accepts, and every render runs on the existing media executor with tenant-resolved services from the M5T registry.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/00-INDEX.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

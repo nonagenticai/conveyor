@@ -1,0 +1,2674 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Baseline — UI build-out · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-baseline.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-baseline--ui-build-out">Project Baseline — UI build-out</h1>
+<h2 id="scope">Scope</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:03.256885+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-765b-7d30-9769-5f53d16ca02a&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:03.256885+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:03.256885+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-765b-7d30-9769-5f53d16ca02a&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:03.256885+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:06.950197+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-841d-72cf-9916-e47ab1cd0c1a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:06.950197+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:14.575045+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-a1d2-7ecc-b107-f2f1846640e6&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:14.575045+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="schedule">Schedule</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:06.950197+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-841d-72cf-9916-e47ab1cd0c1a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:06.950197+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:03.256885+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-765b-7d30-9769-5f53d16ca02a&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:03.256885+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:06.950197+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-841d-72cf-9916-e47ab1cd0c1a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:06.950197+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:14.575045+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-a1d2-7ecc-b107-f2f1846640e6&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:14.575045+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="cost">Cost</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:14.575045+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-a1d2-7ecc-b107-f2f1846640e6&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:14.575045+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:03.256885+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-765b-7d30-9769-5f53d16ca02a&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:03.256885+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:06.950197+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-841d-72cf-9916-e47ab1cd0c1a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:06.950197+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:14.575045+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-a1d2-7ecc-b107-f2f1846640e6&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:14.575045+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="approval">Approval</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:03.256885+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22b5b-7748-7e60-96a9-90cc32d88171&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22b5b-765b-7d30-9769-5f53d16ca02a&quot;,
+        &quot;description&quot;: &quot;Approve the scope baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:30:32.469309+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:06.950197+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22b5b-84f0-7b4d-86f1-425dc70c4144&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22b5b-841d-72cf-9916-e47ab1cd0c1a&quot;,
+        &quot;description&quot;: &quot;Approve the schedule baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:29:10.418206+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:14.575045+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22b5b-a2a9-7262-9b59-e2dec3680353&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22b5b-a1d2-7ecc-b107-f2f1846640e6&quot;,
+        &quot;description&quot;: &quot;Approve the cost baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:29:18.054014+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;work.json#/approvals&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:03.256885+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-765b-7d30-9769-5f53d16ca02a&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:03.256885+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:06.950197+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-841d-72cf-9916-e47ab1cd0c1a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:06.950197+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:29:14.575045+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b5b-a1d2-7ecc-b107-f2f1846640e6&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S12-B3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-687d-738a-8d50-c75ac6e773a1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One app, one cutover&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5ccc-7034-9f59-211128f8cc92&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The delivery is predictable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-B1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-5131-7432-8e1f-56eb5fe54789&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Decisions are visible where they are taken&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-4585-7dc3-a23c-f47a6a681f1b&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The tranche authorisation is the review&#39;s&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-38e1-7e99-93be-e65665b8e2a0&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S17 supplies the benchmark view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-D1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2c80-7846-bb01-67888ae43549&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S18 supplies the improvement view&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A3&quot;,
+            &quot;id&quot;: &quot;01a22b5b-2028-7908-b575-ac591a83991a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate gap is a test gap, not a product gap&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A2&quot;,
+            &quot;id&quot;: &quot;01a22b5b-13fa-73cd-acde-269049f36473&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The record&#39;s closed status is a derived status&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-A1&quot;,
+            &quot;id&quot;: &quot;01a22b5b-072b-75bb-a914-1048aee06768&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The declaring slices&#39; read models are stable&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-fab0-77c8-ba06-f2125deed9df&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row was closed with no published closure review and no declared outputs&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-edd0-7d96-af9d-77453f4e3c9d&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Eight specs missed one state; screen 16 lacked a dedicated spec&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-I1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-e1dd-70fe-907f-aad6b01123e8&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The gate&#39;s state half was repaired by #965&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R3&quot;,
+            &quot;id&quot;: &quot;01a22b5a-d5a2-79d6-aeeb-80182c89fc27&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A mocked suite green-lights a broken screen&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R2&quot;,
+            &quot;id&quot;: &quot;01a22b5a-c96d-7691-9b6e-4ff9662d7bb7&quot;,
+            &quot;impact&quot;: 5,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen becomes a second store&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S12-R1&quot;,
+            &quot;id&quot;: &quot;01a22b5a-bdb6-7976-b527-3716523fdac9&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A screen loses a state and still passes its suite&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b5b-751a-7aac-93cb-3687396cbb08&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The web app \u2014 22 declared screens over the served actions, one action client, SSE subscriptions and a Playwright suite on the real binary&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T07:29:14.575045+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+      &quot;taken_by_name&quot;: &quot;georgiedekker&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-baseline.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

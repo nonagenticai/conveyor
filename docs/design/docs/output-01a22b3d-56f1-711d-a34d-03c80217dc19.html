@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — S21 (retrospective, 2026-11-30) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="d8a41a02fc4a24bd0f5a3937a47bcb45c5f92c319a079e60fc8c1fb4dc493838" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d8a41a02fc4a24bd0f5a3937a47bcb45c5f92c319a079e60fc8c1fb4dc493838</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — S21 Message Construction (retrospective, 2026-11-28)</h1>
+<h2>Outcome</h2>
+<p>Every model call carries a compiled prompt the run selected for this step: the procedure, the capability and its role, pinned knowledge, the run's prior steps and the card's memory, the declared request and the card's data, rendered in trust order with a recipe pin and a 64-hex SHA-256 recorded. A generated draft reaches a card only through an L1 laya decision or an L3 human approval that names it, and a release compiles its knowledge layers or refuses. The owner ruling of 2026-11-09 sets the frame: a prompt is a run-time compilation stored in Postgres, not a template.</p>
+<h2>Boundary</h2>
+<p>S21 owns the compiler, the recipe lifecycle, the executor runtime's message half, the applied-draft gate, the memory selection and the release's knowledge layers. It does not own a second compiler, PDDL as storage, an external runtime, the executor budget mechanism (the #526 lane's <code>v1-p75-1</code>), any UI, parent-run memory in a child's prompt, a claim or lane verb, or the programme record. The judge's SOP document stays in the process judge; laya is not a prompt source.</p>
+<h2>Reuse sources</h2>
+<p>The plan names S15's capability and knowledge tables, S16's prompt audit, S13's <code>agent.run</code>, S11's procedure steps and S09's <code>retrieval.query</code> and <code>strata</code> packs as the seams it extends. Inside the tree it reuses <code>prompt</code> and <code>prompt_section</code> from migration 0030, the pure renderer in <code>conveyor_domain::prompt</code>, the T0 executor contract and the #556/#568 bound-tool projection, and the existing approval and job primitives rather than adding a parallel escalation or queue.</p>
+<h2>Inception units</h2>
+<p>Eleven build steps: budgets and the role component; the plan projection and declared step outputs; the work-package prompt envelope (#15); the <code>internal_agent</code> executor runtime and its tool grant (#581); the applying gate (#590); the work package's run (#599); the run's episodic memory (#612); the Request source (#624); the handoff (#649); the L1 laya gate (#656); and the level closing — apply on accept, prompt_ref required, the authorable ceiling and the release layers (#697). Each step names its suites and its receipt.</p>
+<h2>Dependencies</h2>
+<p>The project's recorded dependencies are S09, S11, S13, S15, S16, T2 and T13. All nine linked issues (#15, #581, #590, #599, #612, #624, #649, #656, #697) are closed at the snapshot. The budget mechanism is the #526 lane's and is not carried here. The live wire proof depends on an owner-provisioned licensed caller and reachable inference-router and laya bridge, and the receipt records the proof as blocked on that caller.</p>
+<h2>Acceptance</h2>
+<p><code>acceptance/programme/S21.toml</code> carries the project-level acceptance, and the plan's §9 is its content: a required source refuses by name before a model call; equal facts compile byte-identically; the card moves the hash and another tenant's card does not; an over-budget section refuses with its measured size; and the audit names <code>(prompt_ref, prompt_sha256)</code>. Each step's build record adds its measured suites and reversal proofs; a green product gate at this snapshot is the build lane's to report, not this pack's to claim.</p>
+<h2>Capabilities</h2>
+<p>Six. Author the recipe: a tenant admin creates a draft with sections, selectors and a ceiling, and activates or retires versions. Compile the request: the run's sources become one hashed prompt in trust order. Execute the work package: one step under the release anatomy with a closed grant. Gate and apply: L1 or L3 decides and the one helper applies. Hand off the card: binding, note as memory and the bound run in one transaction. Pin the release: typed grants and compiled knowledge layers.</p>
+<h2>Plan</h2>
+<p>The plan is <code>docs/plans/slices/S21-message-construction.md</code>, status built, with its §10–§23 build records and the receipts <code>docs/evidence/S21-PLAN.md</code>, <code>S21-WORKPACKAGE.md</code>, <code>S21-EXECUTOR.md</code>, <code>S21-APPLY.md</code>, <code>S21-RUN.md</code>, <code>S21-MEMORY.md</code>, <code>S21-REQUEST.md</code>, <code>S21-HANDOFF.md</code>, <code>S21-LAYA.md</code> and <code>S21-EXECUTION.md</code>. The project stays active: this brief accompanies the record set and the two declared outputs and does not close the project.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Message construction (the compiled prompt) · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

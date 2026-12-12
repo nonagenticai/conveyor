@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>S14 — Closure review (record completed, 2026-12-04) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="c08927f2075303653e626c4cfbb85261de60950c22daac83a6ad0aafe087a607" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2662b-d22f-7c66-b78e-5e009a1f40e5" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c08927f2075303653e626c4cfbb85261de60950c22daac83a6ad0aafe087a607</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2662b-d22f-7c66-b78e-5e009a1f40e5</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — S14 Independent deployment</h1>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance gate</th><th>Outcome</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>V4 release receipt for the exact revision</td><td>Script checked in; recorded run receipt absent</td><td>§7 requires <code>docs/evidence/RELEASE-&lt;sha&gt;.md</code>; no such receipt is in the tree</td></tr>
+<tr><td>Native harness self-test</td><td>Script checked in; recorded run receipt absent</td><td><code>scripts/acceptance.py --self-test</code> (scheduled acceptance workflow)</td></tr>
+<tr><td>Native acceptance map</td><td>Met in the delivered head's CI</td><td><code>scripts/check-parity.py --require-native</code> runs in <code>parity.yml</code></td></tr>
+<tr><td>Live native acceptance</td><td>Script checked in; recorded run receipt absent</td><td><code>scripts/acceptance.py --sha ... --base-url</code> needs the deployed host</td></tr>
+<tr><td>Workspace suite</td><td>Met in the delivered head's CI</td><td>the workspace test suite</td></tr>
+<tr><td>Browser suite</td><td>Met in the delivered head's CI</td><td><code>apps/web/playwright.config.ts</code> runs in <code>web.yml</code></td></tr>
+<tr><td>Search relevance</td><td>Script checked in; recorded run receipt absent</td><td><code>cargo test -p conveyor-api --test search_eval -- --ignored</code></td></tr>
+<tr><td>Health and auth surfaces</td><td>Script checked in; recorded run receipt absent</td><td>the §7 <code>curl</code> probes need the deployed host</td></tr>
+<tr><td>Andon on the new app</td><td>Script checked in; recorded run receipt absent</td><td>the §7 action probes need the deployed host</td></tr>
+<tr><td>Coexistence</td><td>Script checked in; recorded run receipt absent</td><td><code>kubectl -n conveyor get deploy,svc</code> and the old-host probe</td></tr>
+<tr><td>Rollback drill (15 minutes or less)</td><td>Script checked in; recorded run receipt absent</td><td><code>docs/evidence/S14-rollback-&lt;date&gt;.md</code> is required; none is in the tree</td></tr>
+</tbody></table>
+<h2>Evidence</h2>
+<ul>
+<li><code>acceptance/native.toml</code>, <code>scripts/acceptance.py</code> and <code>.github/workflows/acceptance.yml</code>; the
+workflow runs on a schedule and on dispatch, not on the merge gate.</li>
+<li><code>parity/native.tsv</code> and <code>scripts/check-parity.py</code>; <code>parity.yml</code> runs the native map in CI.</li>
+<li>The plan's fixed deployment values: namespace and service <code>conveyor</code>, database <code>conveyor</code>,
+<code>conveyor_migrate</code> owns the schema, <code>conveyor_runtime</code> is <code>NOSUPERUSER NOBYPASSRLS</code>, host
+<code>conveyor.nonagentic.ai</code>, port 8930, realm <code>conveyor</code>.</li>
+<li>Statement of Architecture Work and Delivery Contract — live, board-approved; Phase-G compliance
+reviews recorded; scope, schedule and cost baselines approved; zero waivers; zero open rework
+packages.</li>
+</ul>
+<h2>Open items</h2>
+<ol>
+<li>The V4 release receipt is absent. The plan's own rule is that a receipt not in-tree is unmet,
+never asserted, so the release is not claimed here.</li>
+<li>The live native acceptance run, the health and auth probes, the andon probes and the coexistence
+verification have no recorded receipt at this head.</li>
+<li>The rollback drill has no recorded receipt. The plan's ceiling is 15 minutes; no measured
+duration is in the tree.</li>
+<li>The search-relevance check is an <code>#[ignore]</code>d test; its recorded run receipt is absent.</li>
+<li>The acceptance workflow is scheduled or dispatched, not a merge gate, so its self-test is not
+part of the delivered head's CI. No per-revision self-test receipt is in the tree.</li>
+</ol>
+<h2>Decision</h2>
+<p>Close the S14 rework project. The independent-deployment code, harness, native map and deployment
+shapes are present; the live cutover evidence is not claimed and the absent receipts are recorded
+as open items for the release acceptance. The project's rework closure is separate from the go-live
+decision, which remains the plan's V4 receipt and timed rollback drill.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-04.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

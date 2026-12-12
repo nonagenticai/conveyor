@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — S11 Processes, Steps and SOPs (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="65331b0d486a0bffc1d3e4047b1af6de05a73a7e25e3b2337c4f01b1f627e3a6" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>65331b0d486a0bffc1d3e4047b1af6de05a73a7e25e3b2337c4f01b1f627e3a6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — S11 Processes, Steps and SOPs (retrospective, Phase G)</h1>
+<h2>Scenarios</h2>
+<p>The member's executable acceptance is <code>acceptance/programme/S11.toml</code>: 17 checks over the project row, baseline, charter, closure output, contract, Phase-G review, closure gate, waivers, PI cadence and plan, WSJF, demo credit, lesson, product findings, artefact standard and rework resolution. Its product gate: The gate is author → publish → execute a process run: an SOP and a three-step process are created and published, a card starts the run, the second step parks on an approval, the approval resumes it, and the run finishes with three succeeded run_step rows, non-empty input and output, and one approval. The negative proofs are an unresolved template (422 refusal, never an empty string), an unknown action refused at publish, and a retry that appends a second attempt row. The local proof is the suite…</p>
+<h2>Verify commands</h2>
+<p>Each check is a named snapshot check or a command in the manifest; the verifier runs them against the tranche snapshot and writes one row per check into <code>docs/evidence/rework/S11.json</code>. The acceptance ids are: S11-project; S11-baseline; S11-charter; S11-closure-outputs; S11-contract; S11-review; S11-closure-gate; S11-waivers; S11-pi-cadence; S11-pi-plan; S11-pi-objectives; S11-wsjf; S11-demo-credits; S11-lessons; S11-product; S11-artefact-standard; S11-rework.</p>
+<h2>Results</h2>
+<p>The receipt <code>docs/evidence/rework/S11.json</code> records each check's result at the snapshot sha; a check that fails keeps the receipt red and the tranche exit refuses the review. The factory's acts and transcript are under <code>docs/evidence/rework/S11/</code>.</p>
+<h2>Status</h2>
+<p>Green only when every check in the manifest passes at the same snapshot the tranche exit reads; the tranche review consumes that exit, not this document.</p>
+<p>The status is the receipt's verdict at the tranche snapshot; the tranche review records <code>continue</code> only on a green exit.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#5 — S11 — step 10: MCP projection and the served-spec lock</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22899-a5b6-734b-bdf2-492b731a6458.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Processes, steps and SOPs — executable documentation · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

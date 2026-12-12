@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T15 — Tool authoring and BYO · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="4" data-provenance-hash="69257fa25303fabcbcecd101ab2db16e4ba7e80808c21a278ce8e99d0e93c569" data-provenance-status="active" data-provenance-owner="unrecorded" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>4</dd></div><div><dt>SHA-256</dt><dd>69257fa25303fabcbcecd101ab2db16e4ba7e80808c21a278ce8e99d0e93c569</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>unrecorded</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — T15 Tool authoring and BYO (retrospective, 2026-11-28)</h1>
+<h2>Outcome</h2>
+<p>A tool generated from an OpenAPI spec or a BYO MCP server is published, called by a job, and bounded by its effect ceiling and the tenant approval policy. The record marks the outcome delivered and measured built; this retrospective restates it for the authored set the close gate reads.</p>
+<h2>Boundary</h2>
+<p>In scope are toolkit import (draft toolkit and tool rows), remote-MCP discovery as a client, tenant-binding resolution in the broker and the promotion request, all as toolkit rows rather than new actions. Out of scope are executing tenant code, a caller-supplied URL at call time, the agent platform's MCP server as a dependency, any archived kag component, a second control plane and a second OpenAPI reader.</p>
+<h2>Reuse sources</h2>
+<p>The authoring front door reuses crates/actions/src/ingest.rs for OpenAPI parsing and the breaking-change diff, crates/actions/src/mcp.rs and rmcp for the streamable-HTTP client, migrations/0050_approval_policies.sql for the publication gate, migrations/0013_documents.sql for the alias-only credential store, and governed_asset for the draft lifecycle. No second reader, registry or policy table is created.</p>
+<h2>Inception units</h2>
+<p>The project's inception analysis is published as <code>01a1ee5f-51f8-7613-8d20-35d470d53ecc</code> and its architecture design as <code>01a1ee5f-5b42-70c5-9c35-86f977d14e85</code>, both at 2026-11-21. The brief itself is <code>01a1e008-4866-73b3-aff3-4b81913d1e23</code>; the inception gate is met and this pack does not re-open it.</p>
+<h2>Dependencies</h2>
+<p>T15's declared dependencies are T13 (the tool aggregates and broker), T6 (the approval policy and service registration) and P0 (the programme definition). The record marks all three closed, so no open construction edge remains; the delivery unit #86 is closed by PR #666 at merge <code>a2ef9194eb2c</code>.</p>
+<h2>Acceptance</h2>
+<p>The project gate reads: a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling. The merged scenarios in <code>crates/actions/tests/tool_authoring.rs</code> and <code>byo_tools.rs</code> are the evidence, and the closure review records the decision.</p>
+<h2>Capabilities</h2>
+<p>The project carries the development and design capabilities: the authoring surfaces a tenant or a job author uses to import, review and publish a toolkit, and the design surfaces the architect uses to shape the binding, ceiling and promotion rules. No other capability may grant a tool binding, and no capability bypasses the publication gate or the effect ceiling.</p>
+<h2>Plan</h2>
+<p>The plan is <code>docs/SPEC_V2.md</code> §11.5–§11.6 and §12 row T15, delivered as issue #86 in tranche 12. There is no separate S## slice file. The delivery route is the GitHub-hosted preflight and the PR's CI, not the retired rbuild command; the retrospective record set is this pack's work.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-12T06:48:40.506471+00:00</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

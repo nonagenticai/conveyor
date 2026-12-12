@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M4 — Marketing capability in conveyor (Rust) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/briefs/M4-marketing-capability.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m4--marketing-capability-in-conveyor-rust">M4 — Marketing capability in conveyor (Rust)</h1>
+<h2 id="outcome">Outcome</h2>
+<p>A tenant's pull-based marketing runs inside conveyor: targets are discovered and enriched, campaigns and sequences engage them through governed runs, leads are scored and handed to sales as typed cards with the evidence and the linked contact/company cards attached, and every step is metered and auditable. Campaign work rides the existing Portfolio &amp; plan destinations (D5).</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the marketing domain actions and procedures, their tables and RLS, the campaign/sequence state, the lead-scoring and handover procedure, the destinations in both clients, the metering of paid analysis and generation.</p>
+<p><strong>Out:</strong> the sales pipeline after handover (M3); any external CRM system of record (D4: none); the production actions themselves (M5A); a second scheduler, queue or document store; new walk rooms (D5).</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>analyse.*</code> (brand, content, site, app)</td>
+<td>which marketing analysis is already an action?</td>
+</tr>
+<tr>
+<td><code>webscraper.*</code></td>
+<td>target discovery and enrichment</td>
+</tr>
+<tr>
+<td><code>inference.*</code></td>
+<td>model-backed qualification and content</td>
+</tr>
+<tr>
+<td>Cards, runs, procedures, schedules</td>
+<td>campaign and sequence execution</td>
+</tr>
+<tr>
+<td>The old marketing application (M1 disposition)</td>
+<td>which capabilities are kept, refactored or dropped</td>
+</tr>
+<tr>
+<td>The growth application (input only, D4)</td>
+<td>the handover and governance surfaces actually used</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inception-units">Inception units</h2>
+<p><code>analysis</code> (the marketing current state and reuse) and <code>architecture</code> (the delivery design against M2's contract).</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blocked-by</td>
+<td>M2</td>
+<td>a live architecture contract</td>
+</tr>
+<tr>
+<td>acceptance-blocked-by</td>
+<td>M5A</td>
+<td>paid content generation must be gated and metered</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M5B, M5C</td>
+<td>the analysis and website outputs marketing consumes</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M3</td>
+<td>the lead handover contract</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M6</td>
+<td>only if M1 confirms an autonomy-governance gap</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<pre class="gherkin"><code>Feature: pull-based marketing runs on conveyor&#39;s governed primitives
+
+  @verify=M4.1
+  Scenario: a target is discovered, enriched and recorded as typed cards
+    Given a target profile
+    When the discovery procedure runs
+    Then the company and contact cards are recorded with their typed fields and sources
+    And the run and its evidence are visible in both clients
+
+  @verify=M4.2
+  Scenario: a campaign engages through governed runs
+    Given a campaign and its target set
+    When the sequence runs
+    Then each engagement step is a recorded action with its outcome
+    And a refusal or suppression is recorded, not silently skipped
+
+  @verify=M4.3
+  Scenario: a qualified lead is handed to sales with evidence
+    Given a lead that meets the qualification rule
+    When the handover runs
+    Then the lead card carries the score, the evidence and the source
+    And the sales procedure can start from it
+
+  @verify=M4.4
+  Scenario: the marketing work is reachable on the existing destinations
+    Given M2&#39;s client-surface reuse map
+    When the capability is delivered
+    Then the operator app renders it on the existing Portfolio &amp; plan routes
+    And no new walk room is required</code></pre>
+<p>Verify: <code>docs/plans/merqi/M4/architecture-design.md</code> (to create) — M4.1 Verify: <code>docs/plans/merqi/M4/acceptance/campaign-run.md</code> (to create) — M4.2 Verify: <code>docs/plans/merqi/M4/acceptance/handover.md</code> (to create) — M4.3 Verify: <code>docs/plans/merqi/M4/acceptance/destinations.md</code> (to create) — M4.4</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>Solution architecture, Rust delivery, BDD, data protection (outreach compliance).</p>
+<h2 id="plan">Plan</h2>
+<p>Registers when its first unit is opened, after the tranche-14 review.</p>
+<p>Session starter: <code>docs/plans/merqi/M0/session-playbook.md</code> §M4 — the first unit, skills and registration.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

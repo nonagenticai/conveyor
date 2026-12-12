@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>SPEC-V2 — Delivery-unit lifecycle — step table · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="e980696af7510c6332451708cb1a8a746a6d81f9a2b6278251ad2700e22c0da9" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e980696af7510c6332451708cb1a8a746a6d81f9a2b6278251ad2700e22c0da9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>SPEC-V2 — Delivery-unit lifecycle — step table</h1>
+<h2>Metadata</h2>
+<ul>
+<li>artefact type: <code>process_flow</code> (BPMN 2.0)</li>
+<li>process key: <code>delivery_unit_lifecycle</code></li>
+<li>renderer: <code>none</code> — no BPMN-to-image renderer exists; the ingested XML and this table are the record</li>
+</ul>
+<h2>Entries</h2>
+<table><thead><tr><th>#</th><th>Step</th><th>Kind</th><th>Action text</th></tr></thead><tbody>
+<tr><td>1</td><td>Issue the unit brief</td><td>computed</td><td>Issue the unit brief</td></tr>
+<tr><td>2</td><td>Definition of ready met?</td><td>gate</td><td>Definition of ready met?</td></tr>
+<tr><td>3</td><td>Revise the brief</td><td>computed</td><td>Revise the brief</td></tr>
+<tr><td>4</td><td>Run the four claim checks</td><td>computed</td><td>Run the four claim checks</td></tr>
+<tr><td>5</td><td>Already claimed?</td><td>gate</td><td>Already claimed?</td></tr>
+<tr><td>6</td><td>Join the existing branch and PR</td><td>computed</td><td>Join the existing branch and PR</td></tr>
+<tr><td>7</td><td>Push the signed claim and label the issue</td><td>computed</td><td>Push the signed claim and label the issue</td></tr>
+<tr><td>8</td><td>Implement in the issue worktree</td><td>computed</td><td>Implement in the issue worktree</td></tr>
+<tr><td>9</td><td>Run the local gate</td><td>computed</td><td>Run the local gate</td></tr>
+<tr><td>10</td><td>Local gate green?</td><td>gate</td><td>Local gate green?</td></tr>
+<tr><td>11</td><td>Fix locally</td><td>computed</td><td>Fix locally</td></tr>
+<tr><td>12</td><td>Open the one non-draft PR</td><td>computed</td><td>Open the one non-draft PR</td></tr>
+<tr><td>13</td><td>CI runs the PR gate</td><td>computed</td><td>CI runs the PR gate</td></tr>
+<tr><td>14</td><td>CI green?</td><td>gate</td><td>CI green?</td></tr>
+<tr><td>15</td><td>Fix on the same branch</td><td>computed</td><td>Fix on the same branch</td></tr>
+<tr><td>16</td><td>Enqueue the merge</td><td>computed</td><td>Enqueue the merge</td></tr>
+<tr><td>17</td><td>Merge landed?</td><td>gate</td><td>Merge landed?</td></tr>
+<tr><td>18</td><td>Record the blocker and hand off</td><td>computed</td><td>Record the blocker and hand off</td></tr>
+<tr><td>19</td><td>Deploy the merge</td><td>computed</td><td>Deploy the merge</td></tr>
+<tr><td>20</td><td>Deployment valid?</td><td>gate</td><td>Deployment valid?</td></tr>
+<tr><td>21</td><td>Refuse the deployment and restore the previous revision</td><td>computed</td><td>Refuse the deployment and restore the previous revision</td></tr>
+<tr><td>22</td><td>Prove the live acceptance</td><td>computed</td><td>Prove the live acceptance</td></tr>
+<tr><td>23</td><td>Live acceptance passed?</td><td>gate</td><td>Live acceptance passed?</td></tr>
+<tr><td>24</td><td>Roll back the deployment to the previous revision</td><td>computed</td><td>Roll back the deployment to the previous revision</td></tr>
+</tbody></table>
+<h2>Links</h2>
+<h2>Document</h2>
+<p>The source of record is the ingested BPMN document <code>processes/delivery_unit_lifecycle.bpmn</code> (the published <code>sop_source</code> governed asset) and the procedure derived from it; this table is a deterministic rendering of the steps in sequence-flow order.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SPEC V2 — the organisational operating model · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

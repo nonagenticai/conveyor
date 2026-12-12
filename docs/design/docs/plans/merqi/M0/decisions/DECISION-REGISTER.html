@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Decision register — merqi M0 · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/decisions/DECISION-REGISTER.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="decision-register--merqi-m0">Decision register — merqi M0</h1>
+<h2 id="context">Context</h2>
+<p>The M0 pack carried three owner decisions as prose in <code>00-INDEX.md</code> and <code>blueprint-delta.md</code> §5. On 2026-12-04 the owner answered two and deferred the third. A second 2026-12-04 interview then settled the consolidation posture, the Marketing/Sales operating model and the delivery model. A third 2026-12-04 interview settled the content creation and analysis scope, the three-project split and the operating control. This register is the single place a session reads their status; the reasoning lives in the linked decision records.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>D1 — Gemba placement: decided 2026-12-04, amended in part by D5.</strong> Marketing and Sales use the existing tactical (CCO/CMO) and staff (Sales staff/Marketing staff) floors; every campaign is a regular MSP programme with SAFe projects. D5 withdraws the rooms: campaign work rides the existing Portfolio &amp; plan destinations and the walk gets no Marketing/Sales rooms. The campaign-as-programme decision stands. Record: <code>D1-gemba-marketing-sales-placement.md</code>.</p>
+<p><strong>D2 — w2v scope: decided 2026-12-04.</strong> w2v analysis and content creation are conveyor projects or work packages under marketing/sales programmes; only the tools must be available; the <code>w2v_orchestrator</code> procedures are converted to database-resident conveyor procedures and knowledge, nothing hardcoded. Record: <code>D2-w2v-scope.md</code>.</p>
+<p><strong>D3 — Twenty/growth depth: deferred to M6, amended by D4.</strong> Twenty reuse was the working assumption; D4 makes it default no. M1 supplies the facts and M2 the pricing; M6 decides only if M1 measures a case, and M6 is re-scoped to native cards plus any confirmed governance gap. Record: <code>D3-twenty-and-growth.md</code>.</p>
+<p><strong>D4 — Fresh-build posture: decided 2026-12-04.</strong> <code>sales_app</code>, <code>marketing</code>, <code>growth</code> and <code>twenty</code> are read-only inputs to M1; conveyor takes no runtime dependency; Twenty/growth default no and reopen only on measured evidence; the old applications are left untouched operationally. Record: <code>D4-fresh-build-posture.md</code>.</p>
+<p><strong>D5 — Marketing/Sales operating model: decided 2026-12-04.</strong> No departments, jobs, positions or line management; Marketing/Sales are work plus walk role presets; a lead is a typed card with linked contact/company cards; proposal/pricing/contract are documents; campaigns ride the existing Portfolio &amp; plan destinations and no new walk rooms are built. Record: <code>D5-marketing-sales-operating-model.md</code>.</p>
+<p><strong>D6 — Design-first delivery: decided 2026-12-04.</strong> M1 as-is evidence first; then one full capability design (expanded M2) covering marketing, sales + CRM cards, content creation &amp; analysis and any confirmed autonomy-governance gap; the design is validated by fresh agents, and the owner decides implementation afterwards. No implementation before that decision. Record: <code>D6-design-first-delivery.md</code>.</p>
+<p><strong>D7 — Content capability scope: decided 2026-12-04, amended in part by D10.</strong> V1 creation covers text/documents, still images, audio/voice and website review/redesign; video/render was out of v1 when D7 was decided and is in v1 under D10 (tenant-registered external provider; <code>produce.render</code> deferred to M5V, #1749, CR-M5T-004). V1 analysis covers production QC, campaign performance and audience/market research. Outputs are conveyor documents only; website work delivers a review report and redesign specification/mockup, never a live change. Record: <code>D7-content-capability-scope.md</code>.</p>
+<p><strong>D8 — Three content projects: decided 2026-12-04.</strong> M5 is superseded as a delivery key by M5A content creation, M5B content analysis and M5C website review/redesign; each has its own brief, acceptance, benefits and registration. D2's tool/procedure decisions stand; only the one-project split is superseded. Record: <code>D8-three-content-projects.md</code>.</p>
+<p><strong>D9 — Autonomous content and the per-programme budget: decided 2026-12-04.</strong> Content generation is autonomous with the action audit trail as the control; no per-asset approval. Each campaign programme carries a spend budget, and crossing it requires a person's approval. External publishing is out of v1. Record: <code>D9-autonomous-content-and-budget.md</code>.</p>
+<p><strong>D10 — M5T content tool estate: decided 2026-12-06.</strong> M5T is a delivery project — the content tool estate — delivered before M5A–M5C, which keep their D8 outcomes and consume it. Video/render is in v1 and the website review/redesign tools are in the first delivery (D7 superseded in part). Per-tenant service credentials are a conveyor capability: tenant row → deployment environment → <code>unconfigured</code>, with w2v reference only and no runtime dependency. The owner's 2026-12-06 direction authorises #1725 and runs the full implementation as a full SAFe project; D6's "no implementation before M2" is superseded in part for M5T only, and M5A–M5C remain gated by M2 and the owner's implementation decision. Record: <code>D10-m5t-content-tool-estate.md</code>.</p>
+<p><strong>D11 — Video-editing studio: decided 2026-12-07.</strong> M5V exists as a content programme project and builds a full multi-track video-editing studio in the conveyor web app: the timeline is a revisioned document, renders run on the existing media executor, generated media uses the tenant's registered <code>tts</code>/<code>asr</code>/<code>image_gen</code>/<code>video_gen</code> services, and AI proposes edits that a human accepts. D7's video exclusion is superseded for M5V; D2's "no Studio surface" is amended for M5V (a web surface over registered actions, not a second orchestrator or scheduler). Record: <code>D11-video-editing-studio.md</code>.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Decision</th>
+<th>Decided by</th>
+<th>Decided</th>
+<th>Decision point</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>Gemba Marketing/Sales placement</td>
+<td>Owner/SRO</td>
+<td>2026-12-04</td>
+<td>D5 withdraws the rooms; campaign-as-programme stands</td>
+<td>decided, amended in part</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>w2v tools, projects and converted procedures</td>
+<td>Owner/SRO</td>
+<td>2026-12-04</td>
+<td>M1 inventory; M2 design; M5A–M5C delivery</td>
+<td>decided, amended in part by D8</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>Twenty reuse and fork depth</td>
+<td>Owner/SRO</td>
+<td>—</td>
+<td>D4 makes the default no; reopen only on a measured M1 case at M6</td>
+<td>amended</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>Fresh-build posture: inputs, not platforms</td>
+<td>Owner/SRO</td>
+<td>2026-12-04</td>
+<td>M1 source access; M2 native design; M6 re-scope</td>
+<td>decided</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>Marketing/Sales operating model</td>
+<td>Owner/SRO</td>
+<td>2026-12-04</td>
+<td>M2 client-surface reuse; M3/M4 build</td>
+<td>decided</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>Design-first delivery and validation</td>
+<td>Owner/SRO</td>
+<td>2026-12-04</td>
+<td>M2 full design; fresh-agent verdict; owner implementation decision</td>
+<td>decided</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>Content creation and analysis scope</td>
+<td>Owner/SRO</td>
+<td>2026-12-04</td>
+<td>M1 inventory; M2 design; M5A–M5C delivery</td>
+<td>decided, amended in part by D10</td>
+</tr>
+<tr>
+<td>D8</td>
+<td>Three content projects: M5A, M5B, M5C</td>
+<td>Owner/SRO</td>
+<td>2026-12-04</td>
+<td>M2 covers all three; M3/M4 on M5A; M7 on M5A–M5C</td>
+<td>decided</td>
+</tr>
+<tr>
+<td>D9</td>
+<td>Autonomous content, audit and per-programme budget</td>
+<td>Owner/SRO</td>
+<td>2026-12-04</td>
+<td>M2 budget design; M5A enforcement</td>
+<td>decided</td>
+</tr>
+<tr>
+<td>D10</td>
+<td>M5T content tool estate</td>
+<td>Owner/SRO</td>
+<td>2026-12-06</td>
+<td>M5T delivery; full SAFe project; D6 superseded in part for M5T</td>
+<td>decided</td>
+</tr>
+<tr>
+<td>D11</td>
+<td>Video-editing studio (M5V)</td>
+<td>Owner/SRO</td>
+<td>2026-12-07</td>
+<td>M5V inception/design; dedicated multi-agent build; M5A/M5B video deliverables</td>
+<td>decided</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Authority.</strong> Per <code>M0/governance.md</code> §2, the owner/SRO decides Gemba placement, the consolidation posture, the operating model and the implementation gate; the Programme Board approves the architecture contract; M2 and M6 prepare the evidence but never sign it.</p>
+<p><strong>Status rules.</strong> A record is <code>decided</code> only with an owner answer and a date. <code>Amended</code> names the record that changes a direction; the superseded text stays readable. A decided direction changes only by a new owner decision recorded here; no project may alter it silently — a deviation is a decision record, not a fork.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li><code>00-INDEX.md</code>, <code>blueprint-delta.md</code> and the briefs point here instead of restating the decisions in several voices.</li>
+<li>D2 constrains M1 and M5A–M5C. D4 removes the Twenty/growth platform dependency and re-scopes M6/M7. D5 removes the new rooms and the line-management model, and fixes the typed-card lead design. D6 makes the expanded M2 design the gate for every implementation unit. D7 fixes the content scope (video/render out), D8 the three-project split and D9 the autonomous operation and per-programme budget.</li>
+<li>A session that finds a decided direction unworkable stops and records the reason; it does not reinterpret the direction.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Owner answers, 2026-12-04 (D1–D3), recorded in their decision records.</li>
+<li>Owner answers, 2026-12-04 interview (D4–D6), recorded in their decision records.</li>
+<li>Owner answers, 2026-12-04 content interview (D7–D9), recorded in their decision records.</li>
+<li>Owner direction, 2026-12-07 (D11), recorded in its decision record.</li>
+<li><code>M0/governance.md</code> §2 (the decision ladder) and §6 (change control).</li>
+<li><code>M0/blueprint-delta.md</code> §5 (the undecided list this register replaces).</li>
+<li><code>M0/autonomy-governance-coverage.md</code> (the measured growth/RACI coverage behind D4/D6).</li>
+<li><code>00-INDEX.md</code> (the owner-decision summary, now pointing here).</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>D1-gemba-marketing-sales-placement.md</code></li>
+<li><code>D2-w2v-scope.md</code></li>
+<li><code>D3-twenty-and-growth.md</code></li>
+<li><code>D4-fresh-build-posture.md</code></li>
+<li><code>D5-marketing-sales-operating-model.md</code></li>
+<li><code>D6-design-first-delivery.md</code></li>
+<li><code>D7-content-capability-scope.md</code></li>
+<li><code>D8-three-content-projects.md</code></li>
+<li><code>D9-autonomous-content-and-budget.md</code></li>
+<li><code>D10-m5t-content-tool-estate.md</code></li>
+<li><code>D11-video-editing-studio.md</code></li>
+<li><code>../autonomy-governance-coverage.md</code></li>
+<li><code>../owner-vision-coverage.md</code></li>
+<li><code>../governance.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/decisions/DECISION-REGISTER.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S06b Agent direct interface — the conveyor&#39;s own MCP surface · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="4f3f24953b8c99480963fe4087e4e5c80a82d55eef56b7ef1630afed5bb8ee2c" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>4f3f24953b8c99480963fe4087e4e5c80a82d55eef56b7ef1630afed5bb8ee2c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S06b Agent Direct Interface (retrospective, 2026-11-27)</h1>
+<h2>Claim</h2>
+<p>S06b delivers the conveyor's own <code>/mcp</code> as the agent interface. One real agent task creates a project, reads its progress, answers an approval and closes the project; the decision records <code>decided_by_kind='agent'</code>; no component called <code>nonagenticai_mcp_server</code> is in the path; and every tool carries <code>_meta.operation</code>.</p>
+<h2>Evidence</h2>
+<p><code>crates/api/tests/mcp_agent.rs</code> runs the whole task over the real HTTP surface as a licence principal and prints the S06B-RECEIPT quoted in <code>docs/evidence/S06b-agent-task.md</code>: the agent's tool count, the project id, a non-null run id, one approval with <code>allowed_decisions</code>, the decision <code>approve</code> and <code>decided_by_kind='agent'</code> with <code>via.channel='mcp'</code>. <code>crates/actions/tests/mcp_meta.rs</code> asserts every registered action's tool carries its operation key. The machine-authenticator tests cover the JWT-shape rule, the tenant isolation and the cache refusal.</p>
+<h2>Verification</h2>
+<p>The commands are <code>cargo test -p conveyor-api --test mcp_agent one_licence_principal_task -- --nocapture</code>, <code>cargo test -p conveyor-actions --test mcp_meta</code>, <code>cargo test -p conveyor-api --test approval_dual</code> and <code>cargo test -p conveyor-auth machine</code>. The receipt for this pack is <code>docs/evidence/rework/S06b.json</code>, green on <code>acceptance/programme/S06b.toml</code> at the pinned snapshot; the compiled checks are the repository's preflight and the PR's CI.</p>
+<h2>Links</h2>
+<p>The plan is <code>docs/plans/slices/S06b-agent-direct-interface.md</code>; the evidence file is <code>docs/evidence/S06b-agent-task.md</code>; the approval dual-control suite is <code>crates/api/tests/approval_dual.rs</code>; the channel policy is <code>crates/actions/src/channel.rs</code>. The record carries the project's PI cadence, PI plan, objectives and the tranche-6 review.</p>
+<h2>Gap</h2>
+<p>The agent's own <code>mcp-import</code> is not executed in this repository, and the deployed agent-app task is not run here; both are S14's gate, recorded as deferred. The S06a retirement is a recorded supersession whose receipt depends on this project's receipt being green; that order is deliberate. No other gap is claimed closed.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Agent direct interface — the conveyor&#39;s own MCP surface · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

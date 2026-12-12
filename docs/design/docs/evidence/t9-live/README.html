@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T9 live receipts (issue #2089) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t9-live/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t9-live-receipts-issue-2089">T9 live receipts (issue #2089)</h1>
+<p>One canonical receipt per live claim. Earlier attempts are kept as an audit trail; this index says which file proves what.</p>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Canonical receipt</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ART.13 — one live ADM phase advance</td>
+<td><code>phase-advance-20261211T114712Z.json</code></td>
+<td><strong>PASS.</strong> Live re-read 2026-12-11: proof project <code>01a261bc-c5c6-7f96-a596-26dae0a56d1c</code> is <code>archived</code> v3; the recorded trace carries three Preliminary artefacts approved, advanced <code>preliminary → a</code>, closed under approved gate <code>01a261c1-3615-…</code>.</td>
+</tr>
+<tr>
+<td>ART.14 — PF-1 onto the published principles page</td>
+<td><code>pf1-20261211T114712Z.json</code></td>
+<td><strong>PASS.</strong> Live re-read 2026-12-11: PF-1 <code>01a2024a-b65e-…</code> superseded by <code>01a2618d-3b2b-…</code> (approved); <code>document_id</code> = the active, publishable principles page <code>01a1e9cf-f6c3-…</code>; the board approval recorded under gate <code>01a26183-157d-…</code>.</td>
+</tr>
+<tr>
+<td>ART.16 — the duplicate maturity group removed</td>
+<td><code>duplicate-group-20261210T194219Z.json</code> (measured state)</td>
+<td><strong>Deployment-gated.</strong> The group <code>01a1f2ca-fdf6-7698-b685-e1e94dd454be</code> has an identical twin <code>01a1f2c2-3e8c-730f-906d-cd2baf65722a</code> (measured). <code>architecture.assessments_remove</code> ships in PR #2187; after the image deploys run <code>bash scripts/ops-live-proof.sh --claim duplicate-group</code> (request the gate, decide as <code>conveyor-approver</code>, rerun with the id). Carried by #2094.</td>
+</tr>
+<tr>
+<td>ART.17 — the architecture reads and the snapshot section</td>
+<td><code>architecture-reads-20261210T194140Z.json</code></td>
+<td><strong>PASS.</strong> <code>profile_get</code>, <code>skills_list</code>, <code>maturity_list</code> answered; 13 architecture sections present in the live snapshot.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="superseded-attempts-audit-trail-not-proofs">Superseded attempts (audit trail, not proofs)</h2>
+<ul>
+<li><code>phase-advance-20261210T200301Z.json</code>, <code>phase-advance-20261210T200907Z.json</code> — the first selection path found no live project with <code>kind=phase</code> nodes and recorded the engine's refusal; superseded by the create-and-prove chain above. The command now reproduces that chain (<code>OPS_CLAIM_CREATE_PROJECT=1</code>).</li>
+<li><code>pf1-20261210T195138Z.json</code> … <code>pf1-20261210T200240Z.json</code> — intermediate runs refused at <code>approvals.get</code>/<code>gate_state</code> (the deployed CLI has no <code>approvals.get</code>, and the input pipe was missing); the fixes are in <code>scripts/ops-live-proof.sh</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t9-live/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

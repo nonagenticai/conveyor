@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — S06d Interaction connector standard — web, Telegram, MCP first · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="e65379ba7efcee4c865f96be87496b1023df78edf7c291aff2c1f36fef9eca14" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26642-410b-7e80-a861-0679f068941b" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e65379ba7efcee4c865f96be87496b1023df78edf7c291aff2c1f36fef9eca14</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26642-410b-7e80-a861-0679f068941b</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — S06d Interaction Connector Standard (retrospective, 2026-11-28)</h1>
+<h2>Claim</h2>
+<p>S06d delivers the interaction connector standard: web, Telegram and MCP are three instances of one class, the next connector is one ConnectorSpec plus one binding row, one inbound route and one shared command grammar serve them, one multicast dispatcher offers a pending approval to every eligible channel, the first terminal response expires the losing deliveries and sends one closure notice, and the tenant-admin grant matrix cannot widen the computed machine floor.</p>
+<h2>Evidence</h2>
+<p>The tree carries <code>crates/actions/src/channel/mod.rs</code>, <code>command.rs</code> and the <code>connectors/</code> adapters; <code>crates/api/src/routes/channels.rs</code> is the single inbound route; <code>apps/server/src/worker.rs</code> runs interaction.dispatch and interaction.close; <code>crates/actions/src/control/channels.rs</code> holds the seven channels actions; and <code>migrations/0038_s06d_connector_standard.sql</code> is the DDL. The suites are <code>crates/api/tests/channel_inbound.rs</code>, <code>crates/api/tests/channel_policy.rs</code> and <code>apps/server/tests/interaction_dispatch.rs</code>.</p>
+<h2>Verification</h2>
+<p>The slice plan's §5 gate result at <code>99ed39f</code> plus the five-failure fix is the recorded verdict: clippy and fmt clean, the served lock OK, and every affected binary re-run green (<code>conveyor-api --lib</code>, <code>externals_declared</code>, <code>kata_role</code>, <code>channel_inbound</code>, <code>channel_policy</code>, <code>conveyor-server --test prune</code>, <code>interaction_dispatch</code>, <code>conveyor-store --lib</code>). The receipt for this pack is <code>docs/evidence/rework/S06d.json</code>, green on the 17 checks in <code>acceptance/programme/S06d.toml</code> at the 2026-11-28 snapshot.</p>
+<h2>Links</h2>
+<p>The plan is <code>docs/plans/slices/S06d-connector-standard.md</code>; the manifest is <code>acceptance/programme/S06d.toml</code>; the migration is <code>migrations/0038_s06d_connector_standard.sql</code>; the policy suite is <code>crates/api/tests/channel_policy.rs</code>; the dispatch suite is <code>apps/server/tests/interaction_dispatch.rs</code>. The project row is <code>01a1d039-0d2b-7b80-93fe-c1daf60c5c1f</code> on the programme record, and the pack's decision authority is the standing delegation this review cites.</p>
+<h2>Gap</h2>
+<p>Two limits are recorded. The five-failure fix was verified binary by binary, and the full workspace suite was not repeated end-to-end afterwards, so a regression outside the affected binaries is not excluded by the recorded gate. And the two shipped adapters are Telegram and the JSON webhook; the web and MCP instances are the human session and the licence principal rather than new adapter code, so a future platform still has to land its own parser. Neither limit is claimed closed.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Interaction connector standard — web, Telegram, MCP first · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — CI, runners and platform (PLATFORM) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="a2e570bc24340164c3141ca19aeef0cd80860af71a51335dc3b0af41ade51fe4" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a2e570bc24340164c3141ca19aeef0cd80860af71a51335dc3b0af41ade51fe4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — CI, runners and platform (PLATFORM)</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The delivery session</strong> — claims one issue, pushes one lane branch, runs the acceptance command locally, delivers one PR.</li>
+<li><strong>The reviewer and second approver</strong> — reads the issue's Definition of Ready, the PR's evidence and the CI verdict; the builder never certifies its own gate.</li>
+<li><strong>The programme office</strong> — keeps the unit protocol, the issue content contract, the two-run CI budget and the rework queue.</li>
+<li><strong>The release manager</strong> — needs the deployed revision distinguishable from a green PR.</li>
+<li><strong>The public reader</strong> — reads the standards, the design pack and the reworked projects on the design site.</li>
+<li><strong>The CI operator</strong> — owns <code>ci-public.yml</code>, the runner pool and the run-time instrument.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As a delivery session, I want the unit claimed by a pushed lane branch before the first commit, so that no two sessions build the same thing.</li>
+<li>As a reviewer, I want exactly one PR per issue carrying <code>Closes #&lt;n&gt;</code>, its Definition of Ready and its evidence, so that the merge is a decision on facts.</li>
+<li>As a delivery session, I want a public CI mirror that runs the archetype's gates — fmt, clippy <code>-D warnings</code>, nextest, doctests and cargo audit — so that a green verdict means what it says.</li>
+<li>As the CI operator, I want every run to record its queue wait and wall time, so that the plan's speed budgets are measured, not inferred.</li>
+<li>As the programme office, I want each tranche-0 project reworked by the book and verified by an executable manifest, so that a standing row is green on evidence.</li>
+<li>As the public reader, I want the Delivery documents and the design pack published, so that the platform's claims are inspectable.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given one issue, when a session starts, then the lane branch <code>issue/&lt;n&gt;-&lt;slug&gt;</code> is pushed before the work and the issue's Definition of Ready holds.</li>
+<li>Given the public repository, when CI runs, then no private <code>uses:</code> caller exists and <code>ci-public.yml</code> carries the rust-library gate set; the private archetype cannot be called from a public repo (#17 P1).</li>
+<li>Given a completed run, when it ends, then its queue wait and wall time are written to the job summary (#17 P4.1).</li>
+<li>Given a run at the final head, when it completes, then every job concludes inside its declared timeout (#17 P3.1).</li>
+<li>Given the PLATFORM row, when <code>verify-project.py</code> runs against a fresh snapshot, then the standing-row gate discharges with zero failures.</li>
+<li>Given the tranche-0 rework, when the conformance audit runs strict, then PLATFORM carries no P0/P1 finding.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project PLATFORM --snapshot retained-snapshot/81e9ec6d653cd8d337d4c82aee693afb7a78405e</code> — the nine-check standing-row gate: charter, baselines, PI cadence, WSJF, demo credits, product findings, artefact standard, rework resolution, gate.</li>
+<li><code>python3 scripts/audit-programme-conformance.py --self-test</code> — the conformance contract holds.</li>
+<li><code>python3 scripts/check-output-standard.py</code> — the Delivery class carries its required headings.</li>
+<li><code>node docs/design/scripts/check-data.cjs</code> — the design pack's derived data is consistent.</li>
+<li><code>gh run view</code> on the run recorded on #17 — every job inside its timeout, and the job summary carrying queue wait and wall time.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/development-process-speed.md</code> sections 1 to 4 and "Acceptance targets".</li>
+<li>Units: #16 (queue sweep, open), #17 (public CI truth, closed), #526 (programme rework, closed).</li>
+<li>Record: <code>acceptance/programme/PLATFORM.toml</code>; <code>docs/evidence/rework/PLATFORM.json</code>; <code>docs/evidence/rework/PLATFORM.md</code>.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed from the delivered record on 2026-11-28 for the standard v4 Delivery set. The tranche-0 evidence is the issue evidence tables and the acceptance manifest; this document is the Delivery narrative, not a new claim.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>CI, runners and platform · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — Model and contracts (T0) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="f89cacef9f9d37c7cc8db3bb9388d7ce84cb0c7f16f7e1fcd91ddef08dc1db8b" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f89cacef9f9d37c7cc8db3bb9388d7ce84cb0c7f16f7e1fcd91ddef08dc1db8b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — Model and contracts (T0)</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Verify</th></tr></thead><tbody>
+<tr><td>The five spine tables and the extended <code>department</code> exist with FORCE RLS; <code>run.job_binding_id</code> and <code>run.release_hash</code> are nullable</td><td><code>organisation_tables_are_forced_rls</code>; <code>job_departments_are_ordered_and_placement_is_validated</code></td></tr>
+<tr><td>The release hash is deterministic over the canonical snapshot and publish is idempotent</td><td><code>release_hash_is_deterministic_and_publish_is_idempotent</code></td></tr>
+<tr><td>A binding agrees with its release's executor anatomy</td><td><code>a_binding_must_agree_with_the_release_executor</code></td></tr>
+<tr><td>A retired or mismatched binding is refused <code>409 job_binding_stale</code> before the insert, naming both hashes, with no row written</td><td><code>run_on_a_retired_binding_is_refused_409_before_the_insert</code>; <code>a_run_pins_its_binding_and_a_retired_or_mismatched_pin_is_refused</code></td></tr>
+<tr><td>An active binding pins <code>job_binding_id</code> and <code>release_hash</code> on the run</td><td><code>a_run_on_an_internal_agent_binding_records_its_pinned_agent</code>; <code>a_run_without_a_binding_records_no_agent</code></td></tr>
+<tr><td>A binding with no executor is <code>422</code>; a viewer publish is <code>403</code> and writes no row</td><td><code>a_binding_without_an_executor_is_422_and_a_viewer_is_403</code></td></tr>
+<tr><td>Every organisation action is one <code>ActionSpec</code> over HTTP and MCP, with <code>served-spec.lock.json</code> matching</td><td><code>cargo test -p conveyor-actions --test registry --test parity_http_mcp</code></td></tr>
+<tr><td>A test-only third executor kind registers without editing the run path</td><td><code>third_executor_kind_registers_without_editing_the_run_path</code></td></tr>
+<tr><td>The five decision tables exist with FORCE RLS and no evaluation path</td><td><code>migrations/0040_organisation.sql</code>; the registry carries no decision evaluation action</td></tr>
+<tr><td>The seed is idempotent and the seeded anatomy compiles</td><td><code>seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles</code></td></tr>
+<tr><td><code>organisation.json</code> is populated for a seeded tenant</td><td><code>organisation_is_populated_for_a_seeded_tenant</code></td></tr>
+<tr><td>The design site renders the live rows</td><td><code>node docs/design/scripts/check-data.cjs</code></td></tr>
+<tr><td>The project closes through the one gate</td><td><code>acceptance/programme/T0.toml</code>; <code>docs/evidence/rework/T0.json</code></td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<p>PR #65 merged <code>1f48e2685e333ef2f6704e677afaae9f80e664f1</code> on 2026-11-14T18:40:13Z and closed #34 as COMPLETED at 18:40:15Z. The tree carries <code>migrations/0040_organisation.sql</code>, <code>seed/organisation.json</code>, <code>crates/domain/src/executor.rs</code>, <code>crates/store/src/organisation.rs</code>, <code>crates/actions/src/organisation.rs</code>, the organisation, gate and snapshot tests, and the regenerated <code>served-spec.lock.json</code>. <code>crates/store/src/migrate.rs</code> carries <code>(40, "organisation")</code>.</p>
+<p>The rework record <code>docs/evidence/rework/T0.json</code> is green at snapshot <code>7f0df874e7c26681ee36923b5c17e76a99254b24</code> (2026-11-26): baseline approved; charter gate approved; 1 closure output published; delivery contract board-approved by an approver distinct from the requester; Phase-G review compliant and citing the published standing delegation; closure gate decided by a distinct approver; 0 active waivers; PI cadence and refinement rows for tranche-0; 1 WBS node with the four WSJF inputs; 1 accepted deliverable with a demo credit; no open P0 product finding; no open standard artefact package; no unresolved P0/P1 rework package; 14 checks pass, 0 failures.</p>
+<p>At the 2026-11-14 closure the original charter, SoAW, delivery contract, Phase-G review and closure review had not been authored; the contemporaneous record was evidence document <code>01a1e688-678d-76fd-8ae7-6ca2712b64c2</code> and the git history. The 2026-11-26 rework authored and evidenced the governance chain above.</p>
+<h2>Repo gate</h2>
+<p>The unit gate: <code>cargo test -p conveyor-store --test organisation</code>, <code>cargo test -p conveyor-server --test organisation_gate</code>, <code>cargo test -p conveyor-server --test snapshot_deterministic</code>, <code>cargo test -p conveyor-actions --test registry --test parity_http_mcp</code>, and <code>node docs/design/scripts/check-data.cjs</code>. The embedded migration-set test in <code>crates/store/src/migrate.rs</code> carries <code>(40, "organisation")</code>. The historical issue's P3.1 names <code>rbuild</code>; that route is retired, and the compile and lint verdict is the repository's preflight and the PR's CI. The project gate is <code>python3 scripts/verify-project.py --project T0</code>.</p>
+<h2>Merge and closure</h2>
+<p>One unit of work: issue #34, one branch, one non-draft PR #65, merged 2026-11-14T18:40:13Z, with the issue closed COMPLETED at 18:40:15Z. The tranche-0 retrospective rework re-verified the project on 2026-11-26, and the verdict green at snapshot <code>7f0df874e7c26681ee36923b5c17e76a99254b24</code> is the closure evidence. No waiver was taken.</p>
+<h2>Links</h2>
+<ul>
+<li>Issue #34; PR #65; <code>docs/evidence/rework/T0.json</code> and <code>docs/evidence/rework/T0.md</code>; <code>acceptance/programme/T0.toml</code>.</li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §4.1–§4.6, §10.3–§10.5, §12 T0; D38, D40, D60, D61.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

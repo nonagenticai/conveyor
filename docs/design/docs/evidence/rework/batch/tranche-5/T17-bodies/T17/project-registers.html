@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Registers — Tenant asset authoring · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-5/T17-bodies/T17/project-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-registers--tenant-asset-authoring">Project Registers — Tenant asset authoring</h1>
+<h2 id="risks">Risks</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 2,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The inception brief and the closure review both record the scoped refusal: a draft that references an unpublished asset is refused when it is attempted, but no publish-time check is claimed. A caller that creates a legal draft and later publishes it against a dependency that has since been withdrawn is not blocked by a publish-time check. The gap is named in the evidence document and is not presented as a publish guarantee.&quot;,
+      &quot;code&quot;: &quot;T17-R1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:10:54.593731+00:00&quot;,
+      &quot;id&quot;: &quot;01a22849-cca5-7e81-bfc5-9dc0f433f634&quot;,
+      &quot;impact&quot;: 2,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [
+          &quot;D4 The dependency order is refused at the draft attempt&quot;
+        ],
+        &quot;requirements&quot;: [
+          &quot;R3 Unpublished dependency refused&quot;,
+          &quot;R4 Reviewed catalogue publishes&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d38-7db1-b685-d76bd4cebf47&quot;,
+      &quot;response&quot;: &quot;If a publish-time dependency check is required, add it to the target publish action with a named test; do not claim the guarantee before the check exists.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-15&quot;,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The dependency order is refused at the draft attempt, not at publish&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:10:54.593731+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;T17 proves the linked drafts, the review gate and the refusals; the live ingestion of procedures and policies is T16&#39;s capability. A reader who sees a published catalogue could mistake the authored rows for ingested ones, or expect T17 to ingest a document it only drafts. The evidence document names the boundary; the risk is misreading the capability, not a missing implementation.&quot;,
+      &quot;code&quot;: &quot;T17-R2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:10:57.726219+00:00&quot;,
+      &quot;id&quot;: &quot;01a22849-d8e5-7b85-baa1-ef8fa5f1668e&quot;,
+      &quot;impact&quot;: 2,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [
+          &quot;D6 Live ingestion is T16&#39;s&quot;
+        ],
+        &quot;requirements&quot;: [
+          &quot;R2 Linked procedure/policy drafts&quot;,
+          &quot;R10 Coverage&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;low&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d38-7db1-b685-d76bd4cebf47&quot;,
+      &quot;response&quot;: &quot;Keep the boundary in the Authoring screen&#39;s copy and the evidence document; if live ingestion is claimed, cite T16&#39;s tests and receipt, not T17&#39;s drafts.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-15&quot;,
+      &quot;severity&quot;: &quot;low&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The live procedure/policy ingestion is T16&#39;s capability, not T17&#39;s&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:10:57.726219+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="issues">Issues</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;At the 2026-11-27 rework snapshot the T17 project row is closed at version 12 with no baseline, charter, contract, Phase A\u2013D artefact set, Phase-G compliance review or gate receipt; its published evidence and closure-review documents exist, but the lifecycle rows do not. This pack supplies the missing lifecycle set and the Phase-G review retrospectively; the project stays active, and the receipt at a fresh snapshot is the acceptance the active state names.&quot;,
+      &quot;code&quot;: &quot;T17-I1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:11:00.826686+00:00&quot;,
+      &quot;id&quot;: &quot;01a22849-e4f8-7d48-a2aa-0f6291717b97&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d38-7db1-b685-d76bd4cebf47&quot;,
+      &quot;response&quot;: &quot;Supplied by this rework: the seven artefacts, the charter, the Statement of Architecture Work, the delivery contract, the Phase-G review and the outputs; re-verified by verify-project.py --project T17 at a fresh snapshot.&quot;,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;closed&quot;,
+      &quot;title&quot;: &quot;The record claimed built and closed but carried no lifecycle set&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:11:00.826686+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="assumptions">Assumptions</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The rework reads the project row, the inception set, the evidence and closure-review documents at the 2026-11-27 snapshot. It assumes that snapshot is the authoritative lifecycle state and that no contemporaneous T17 approval or publication exists outside it. The assumption is stated so a later reader can challenge it: if a contemporaneous record is found, the retrospective review must be re-read against it rather than silently overwritten.&quot;,
+      &quot;code&quot;: &quot;T17-A1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:11:03.949317+00:00&quot;,
+      &quot;id&quot;: &quot;01a22849-f12b-721b-8b7f-b0ecfd832495&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d38-7db1-b685-d76bd4cebf47&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for T17&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:11:03.949317+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="dependencies">Dependencies</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;T17 depends on T16 for the live procedure/policy ingestion and the SOP human gate, on T3 for the decision ladder and the approval primitives, and on P0 for the programme definition. All three are closed; the dependency is one-way and T17 ships no duplicate of those surfaces.&quot;,
+      &quot;code&quot;: &quot;T17-D1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:11:07.020073+00:00&quot;,
+      &quot;id&quot;: &quot;01a22849-fd29-7e3e-9ea8-36db9705937e&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d38-7db1-b685-d76bd4cebf47&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;T17 depends on T16, T3 and P0&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:11:07.020073+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="benefits">Benefits</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The charter&#39;s mandate and the Driver/Goal/Objective Catalog&#39;s D1/G1, D2/G2 and D3/G3 record the benefit: one owning table per kind, a human review gate that an authoring job cannot complete itself, and a published catalogue that can request a tool grant but never widen one. The benefit is declared in the record and carried by the authoring, asset_review and authoring_standard tests; live ingestion remains T16&#39;s.&quot;,
+      &quot;code&quot;: &quot;T17-B1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:11:10.073461+00:00&quot;,
+      &quot;id&quot;: &quot;01a2284a-0922-73af-8fd1-6962e9fbb031&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d38-7db1-b685-d76bd4cebf47&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;One reviewed catalogue per tenant with no self-publication and no tool-grant widening&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:11:10.073461+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="changes">Changes</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: &quot;01a2284a-1761-72a8-b337-e2df06a3722f&quot;,
+      &quot;body&quot;: &quot;The retrospective MSP/TOGAF/SAFe rework changed this project&#39;s record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.&quot;,
+      &quot;code&quot;: &quot;CH-T17-dbd571&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:12:42.915721+00:00&quot;,
+      &quot;id&quot;: &quot;01a2284b-74c8-7f23-af45-463debdbd571&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;change&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {
+        &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+        &quot;impact&quot;: {
+          &quot;scope&quot;: &quot;the retrospective rework&#39;s record acts&quot;
+        }
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d38-7db1-b685-d76bd4cebf47&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;title&quot;: &quot;The retrospective rework of T17&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:12:51.037015+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-5/T17-bodies/T17/project-registers.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

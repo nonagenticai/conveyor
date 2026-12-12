@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Compliance Review — S02 (Skeleton — workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="compliance-review" data-provenance-version="1" data-provenance-hash="f5073b25962be9a311f79b07e1d8428e480d43b8d02047b61ef2c02b7cf4ce17" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2662e-6325-7aaa-b45e-8967fcc500d2" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>compliance-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f5073b25962be9a311f79b07e1d8428e480d43b8d02047b61ef2c02b7cf4ce17</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2662e-6325-7aaa-b45e-8967fcc500d2</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Compliance review — S02</h1>
+<h2>Relationship</h2>
+<p><code>compliant</code>. Review <code>01a1ff87-19a4-783f-85c5-033d5f38cedf</code> (reviewed 2026-11-21T19:13:26.122519+00:00) records the Phase-G relationship of S02's delivery to its governing contract <code>01a1ff85-bda3-7671-a5b1-42eae3b0e6ee</code>.</p>
+<h2>Findings</h2>
+<p>Recorded retrospectively on 2026-11-21 under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Level compliant: S02's Statement of Architecture Work, delivery contract and A–D artefacts are recorded against the delivered tree (migrations/0001_platform.sql; crates/store, crates/auth, crates/api; compose.yaml). The S2 gate's two-tenant isolation and login proofs are carried by apps/server/tests/rls.rs and the dev principal path; the append-only audit, fail-closed licence, SSE replay and SIGKILL/lease-reclaim proofs are carried by the named tests and modules. The long-job lease/recovery proof under two concurrent workers was outstanding: issue #2 named a test that did not exist on main or the branch. This batch lands apps/server/tests/jobs_lease_two_workers.rs at d367a4a9; two real <code>conveyor worker</code> children poll the same tenant while a stub holds one licence.sync handler for four leases, and P2.1–P2.3 are asserted from the row and the stub counter (attempts stays 1, the handler runs once, the finish is succeeded and the lease is cleared). Local run: <code>nextest run -p conveyor-server --test jobs_lease_two_workers</code> -&gt; PASS (11.878 s); preflight 44938697512 (success). The acceptance is met</p>
+<h2>Waivers</h2>
+<p>None recorded: the tenant's architecture waivers are empty for this project.</p>
+<h2>Decision</h2>
+<p><code>compliant</code>, recorded on the review row <code>01a1ff87-19a4-783f-85c5-033d5f38cedf</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Skeleton — workspace, tenancy, auth, jobs, SSE · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

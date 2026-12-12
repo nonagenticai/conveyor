@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Domain and schema — aggregates, state machines, baseline domain migration · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-coverage-2356/bodies/S03/statement-of-intent.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--domain-and-schema--aggregates-state-machines-baseline-domain-migration">Statement Of Intent — Domain and schema — aggregates, state machines, baseline domain migration</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:41:58.512527+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S03 writes the 14 aggregates as total Rust functions and the one migration that stores them, so no later slice invents a table. It fixes list-as-state (there is no `card.state`/`status`), the run/approval/asset state machines, the project-type matrix row, and the `catalogue_entry` vocabulary.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S03-domain-schema.md` \u00a77: proptests over transitions (\u2265256 cases) prove no contradictory `list.kind`/`archived_at`; 32 distinct users race one card and exactly one claim is granted; 16 concurrent approval inserts yield one `Ok` and fifteen `ApprovalConflict`; a terminal run rejects every transition; `revision.seq` is dense; RLS holds for all 14 tables; a fresh database applies two migrations and a second run is a no-op; `information_schema` returns zero `card` columns named `state` or `status`, and `0002_domain.sql` has 14 `FORCE ROW LEVEL SECURITY` clauses.&quot;,
+        &quot;Ownership&quot;: &quot;S03 is the owning programme project and a fresh session is its executor; a second reader performs the schema review line by line against \u00a72.3/\u00a72.4. The migration is the one write path for the 14 tables, and `crates/domain` holds the machines while `crates/store` holds the SQL.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:41:54.13972+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f92-c9de-735b-bf88-a78d55b2ccb4&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d28-743b-86c7-0d0698ed69c1&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S03&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:41:58.512527+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:41:58.512527+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S03 writes the 14 aggregates as total Rust functions and the one migration that stores them, so no later slice invents a table. It fixes list-as-state (there is no `card.state`/`status`), the run/approval/asset state machines, the project-type matrix row, and the `catalogue_entry` vocabulary.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S03-domain-schema.md` \u00a77: proptests over transitions (\u2265256 cases) prove no contradictory `list.kind`/`archived_at`; 32 distinct users race one card and exactly one claim is granted; 16 concurrent approval inserts yield one `Ok` and fifteen `ApprovalConflict`; a terminal run rejects every transition; `revision.seq` is dense; RLS holds for all 14 tables; a fresh database applies two migrations and a second run is a no-op; `information_schema` returns zero `card` columns named `state` or `status`, and `0002_domain.sql` has 14 `FORCE ROW LEVEL SECURITY` clauses.&quot;,
+        &quot;Ownership&quot;: &quot;S03 is the owning programme project and a fresh session is its executor; a second reader performs the schema review line by line against \u00a72.3/\u00a72.4. The migration is the one write path for the 14 tables, and `crates/domain` holds the machines while `crates/store` holds the SQL.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:41:54.13972+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f92-c9de-735b-bf88-a78d55b2ccb4&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d28-743b-86c7-0d0698ed69c1&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S03&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:41:58.512527+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:41:58.512527+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S03 writes the 14 aggregates as total Rust functions and the one migration that stores them, so no later slice invents a table. It fixes list-as-state (there is no `card.state`/`status`), the run/approval/asset state machines, the project-type matrix row, and the `catalogue_entry` vocabulary.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S03-domain-schema.md` \u00a77: proptests over transitions (\u2265256 cases) prove no contradictory `list.kind`/`archived_at`; 32 distinct users race one card and exactly one claim is granted; 16 concurrent approval inserts yield one `Ok` and fifteen `ApprovalConflict`; a terminal run rejects every transition; `revision.seq` is dense; RLS holds for all 14 tables; a fresh database applies two migrations and a second run is a no-op; `information_schema` returns zero `card` columns named `state` or `status`, and `0002_domain.sql` has 14 `FORCE ROW LEVEL SECURITY` clauses.&quot;,
+        &quot;Ownership&quot;: &quot;S03 is the owning programme project and a fresh session is its executor; a second reader performs the schema review line by line against \u00a72.3/\u00a72.4. The migration is the one write path for the 14 tables, and `crates/domain` holds the machines while `crates/store` holds the SQL.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:41:54.13972+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f92-c9de-735b-bf88-a78d55b2ccb4&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d28-743b-86c7-0d0698ed69c1&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S03&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:41:58.512527+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-coverage-2356/bodies/S03/statement-of-intent.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

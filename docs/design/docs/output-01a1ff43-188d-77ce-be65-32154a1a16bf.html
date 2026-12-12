@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Spec — SPEC-V2 (retrospective, 2026-11-21) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="spec" data-provenance-version="2" data-provenance-hash="64b111b338e22f0f64372c6bfa58bc08d913cc468ae92046e3479a41cdd7bfac" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>spec</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>64b111b338e22f0f64372c6bfa58bc08d913cc468ae92046e3479a41cdd7bfac</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Spec — SPEC-V2 (retrospective, 2026-11-26)</h1>
+<h2>Context</h2>
+<p>V1 built one Rust application that carries work: projects, boards, lists, cards, runs, approvals, procedures, capabilities, capability agents, knowledge and memory bindings, an inference ledger, a native SWE-bench harness, evals and the compiled-prompt pipeline. Its last whole-tree checkpoint of 2026-11-09 measured 83 tables and 243 actions as a floor, and the app is live at <code>conveyor.nonagentic.ai</code> on main <code>85487a04</code>, 3 pods, with <code>/health</code> and <code>/health/ready</code> 200 on <code>:8930</code> (deploy record 2026-11-10). V1 answers how work is carried; it does not answer who the organisation is. Three independently built things — the <code>agent</code> platform as a user of the conveyor over MCP, the KH hierarchy proving positions, departments and immutable releases, and the conveyor's own work and proof rows — have arrived at the same shape, and the missing piece is the organisation. The field builds agent conversations; real organisations run on positions, work products, gates, baselines and evidence.</p>
+<h2>Requirements</h2>
+<p>The requirements are the plan's hard invariants and its binding decisions. One record per fact: no concept is stored in two systems, and systems join by pinned reference. No work without a card; no transition without an action; no completion without evidence. The executor never approves its own work, and dual control is two or more distinct approvers. Rule → laya → generation → human: an LLM never selects, routes, classifies or approves, and a generated output is a draft with no path to a state transition. Every model call is ledgered and budgeted; an unresolved binding, pack, prompt source or tool fails closed with <code>409 *_not_ready</code> before the first call. No speculative aggregate: a table exists because a named procedure uses it and a metric reads it. Tenant configuration over code: every policy, threshold, limit and approval kind is a versioned tenant-scoped row with a platform default. Requirements are typed condition, constraint, assumption or delta and are managed continuously, not by phase.</p>
+<h2>Design</h2>
+<p>The design has four units and nothing else: a job (a position — a capability, a procedure, an inference configuration and an authority), a card (a work package), an approval (the one human-escalation primitive, where a question is an approval) and a run (one recorded attempt). Departments, programmes and portfolios organise them; knowledge, memory and tools configure them; evals, benchmarks and the ledger measure them; a meeting is a decision forum over them. The organisation spine is industry → department(s), ordered → job, with knowledge layered base → industry → department archetype → each department in order → job, compiled into an immutable release; a binding pins <code>job_key</code>, <code>release_hash</code> and a <code>release_snapshot</code>, and a retired binding refuses <code>409 job_binding_stale</code> before any model call. The work hierarchy is tenant → portfolio (computed, never a row) / programme (shared_config plus project dependency edges) → project → WBS → card → run → step. TOGAF ADM, SAFe, PMP and MSP are rows and gates: phases are WBS nodes, artefacts are typed rows with entries and links, gates are approvals, tranches are the programme's management unit, and a benefit without baseline, target, method and owner is refused. The tool estate is a catalogue of immutable toolkit versions, a binding with an effect ceiling and one <code>tool_call</code> row per call, all through one in-process broker; bytes go directly to MinIO under tenant prefixes.</p>
+<h2>Acceptance</h2>
+<p>The acceptance is executable. <code>python3 scripts/verify-project.py --project SPEC-V2 --snapshot &lt;fresh&gt;</code> is green with 11 checks and 0 failures at <code>d7293f96</code>, the strict audit on the same snapshot carries no P0/P1 entry, and the acceptance manifest <code>acceptance/programme/SPEC-V2.toml</code> is the gate's evidence. The seven A–D artefacts are approved rows published 2026-11-22 and the eight E–H artefacts are authored on 2026-11-26; the Phase-G review records level compliant; the project re-closes through the one gate with an approver other than its requester. The plan's own slice acceptance is narrower and testable: T0 proves that a job is created, a release published, a binding pinned and a run on a retired binding refused; later slices each carry a named refusal. No TOGAF certification, SAFe compliance badge, PMP certification, MSP conformance or full ADM conformance is claimed, and that restraint is part of the acceptance.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SPEC V2 — the organisational operating model · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

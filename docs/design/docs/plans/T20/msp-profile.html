@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — MSP profile · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/msp-profile.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--msp-profile">T20 — MSP profile</h1>
+<h2 id="1-business-case-addendum">1. Business case addendum</h2>
+<p><strong>Why now.</strong> The organisation is a <strong>placement</strong>, not a command structure (measured 2026-11-30, <code>main@831e63929</code>, plan §2): <code>department(id, parent_id)</code> is a tree with no seats in it; <code>job_binding</code> has no scope and no parent; position-scoped authority, RACI and a seat-level <code>R ≠ A</code> rule do not exist; escalation is prose in a charter and a hardcoded list in SPEC §6.6. The chain of work — programme → project → work package → card → run — exists; the chain of command does not. Until a seat can be resolved, a benefit cannot name the seat accountable for it, an escalation cannot compute to a holder, and a delegation cannot lapse on its own date.</p>
+<p><strong>Options.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it buys</th>
+<th>What it costs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Do nothing — role matrix and prose escalation</td>
+<td>the compiled role defaults</td>
+<td>no accountable seat per benefit, no computed escalation, no typed delegation; R20 unmitigated</td>
+</tr>
+<tr>
+<td>A stored org chart / second role store</td>
+<td>a picture of the organisation</td>
+<td>a structure that can disagree with the work, and a second role store; rejected by SPEC §4.7 and plan §3</td>
+</tr>
+<tr>
+<td><strong>Typed position graph (T20)</strong></td>
+<td>seats, grants, RACI, computed escalation and queues, all read from one graph</td>
+<td>six new tables and seat-addressing columns on <code>message</code>; three migrations (<code>0119</code>, <code>0121</code>, <code>0122</code>); six action families; three <code>apps/web</code> and walk destinations</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Cost and effort.</strong> One delivered slice set, U1–U7: all seven units are merged on <code>origin/main</code> — U1 #1130 (PR #1133, 2026-12-01), U2 #1136 (PR #1164, 2026-12-01), U3 #1141 (PR #1150, 2026-12-01), U4 #1169 (PR #1294, 2026-12-02), U5 #1182 (PR #1323, 2026-12-03), U6 #1183 (PR #1353, 2026-12-03), U7 #1194 (PR #1309, 2026-12-02) (measured in <code>docs/plans/T20/evidence.md</code>). The ongoing cost is the seats' operation: holders or bindings on live chains, RACI letters on capability, department, programme, project and work package, and dated delegations. The change is an operating practice, not a new runtime.</p>
+<p><strong>Investment appraisal.</strong> The benefit is measured by the instruments in §2, not by the capability's existence. B7's baseline is recorded <code>not measured</code> in the seed (the approval row is the current record), and T20's own instruments are unmeasured until position and RACI rows exist. An unmeasured baseline is reported <code>unmeasured</code>, never zero; the target for T20's accountable-seat contribution is the SRO's to set at the tranche review.</p>
+<h2 id="2-benefit-profile-b7">2. Benefit profile B7</h2>
+<p>The seed records B7 as <em>Deliberated cross-department decisions</em>, category <code>programme benefit</code>, owner BCM, <code>project_key</code> <code>T19</code>; B7's recorded benefit links name T19 and T19F. T20 does not add a benefit: it supplies the instrument by which the programme's benefits — B7 among them — are attributed, through <code>benefits.accountable_seat</code>, which resolves a benefit to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class. A T20→B7 link row in the seed is <strong>to record</strong>; this profile asserts none.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identification and purpose</td>
+<td><strong>reference</strong> B7 · <strong>description</strong> Deliberated cross-department decisions (seed) · <strong>category</strong> programme benefit · <strong>objectives</strong> accountability for every claimed benefit resolves to a seat; escalation is computed from the chain, not quoted (decision ladder: rule → laya → generation → human) · <strong>observable outcome</strong> a benefit resolves to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class; escalation to a decision class lands on the lowest ancestor holding it or refuses <code>409 no_authority_in_chain</code></td>
+</tr>
+<tr>
+<td>Performance</td>
+<td><strong>KPIs</strong> accountable-seat resolution rate (benefits resolved ÷ benefits claimed), vacant-seat rate on live chains, escalation resolution and refusal counts, dual-control refusals (<code>409 accountable_exists</code>, <code>422 dual_control_same_holder</code>), delegation-lapse handling · <strong>baseline</strong> <code>unmeasured — no position or RACI rows exist before T20</code> (measured 2026-11-30, plan §2: <code>grep -rn "raci" migrations/ crates/</code> → zero; no seat table); B7's seed baseline remains <code>not measured</code> · <strong>target</strong> no new target is claimed here: B7's recorded tranche-4 target (seed) stands as recorded, and T20's accountable-seat target is the SRO's to set at the tranche review after the first measured cycle · <strong>measurement method</strong> read-time aggregates over <code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code> and the <code>benefits.accountable_seat</code> resolution; a metric reads rows and writes nothing · <strong>financial value</strong> not expressed</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>the T20 build (U1–U7) and the business change: holders and bindings take seats, departments staff the chart, RACI letters are assigned and reviewed, every delegation carries an end date, and the chart replaces prose escalation as the answer</td>
+</tr>
+<tr>
+<td>Conditions</td>
+<td><strong>capabilities required</strong> T0 organisation spine, T1 plan spine and registers, T2 decision ladder and policy, T9 <code>governance_body</code>, T10 benefit profiles, T19 approval primitive; <strong>outcomes that must already exist</strong> <code>app_user</code>, <code>job_binding</code>, <code>job_authority</code>, <code>development_project.implementer_id</code>, <code>card</code>, <code>programme_cadence</code>; <strong>changes to operating practice</strong> accountability is read from seats, not quoted; escalation is computed from the chain; a note never decides and a thread never decides; a delegation without an end date is refused</td>
+</tr>
+<tr>
+<td>Uncertainty and dependencies</td>
+<td><strong>risks</strong> R20 (org-chart theatre, §4) and the plan §10 risks: a second role store, charts built as stored structures, messaging becoming a chat, seed/§12 drift, a forgotten delegation; <strong>dependencies outside the programme</strong> none beyond the tenant holding its seats; T12's acceptance re-runs with the chart in place and names the accountable seat per benefit it claims</td>
+</tr>
+<tr>
+<td>Responsibility and attribution</td>
+<td><strong>who realizes it</strong> the programme architect and the delivery team; <strong>benefit owner</strong> BCM (the seed's B7 owner); <strong>operational area</strong> programme management, architecture and project management — the areas whose decisions and benefits the seats attribute</td>
+</tr>
+</tbody>
+</table>
+<p>The profile is approved only when the BCM and SRO accept it and the baseline is measured while the placement-only practice is still observable. Until then the profile is <code>draft</code>, the benefit is reported unmeasured and no approval is claimed.</p>
+<h2 id="3-benefits-map">3. Benefits map</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>output_ref</td>
+<td>T20 position graph and <code>benefits.accountable_seat</code></td>
+</tr>
+<tr>
+<td>capability_ref</td>
+<td>an accountable seat resolves per benefit through the RACI <code>A</code> or the change chain's <code>approve</code> class</td>
+</tr>
+<tr>
+<td>operational_outcome</td>
+<td>every claimed benefit names its accountable seat; escalation to a decision class computes to a holder or refuses</td>
+</tr>
+<tr>
+<td>benefit</td>
+<td>B7</td>
+</tr>
+<tr>
+<td>strategic_objective</td>
+<td>decision ladder (rule → laya → generation → human)</td>
+</tr>
+</tbody>
+</table>
+<p>The edge is one path: T20's output enables the capability; the capability produces the operational outcome; the outcome is valued as B7 and contributes to the ladder objective. The baseline is <code>unmeasured</code> — no seat rows exist before delivery (plan §2); the target is the SRO's at the tranche review. A slip in T20 puts the accountable-seat attribution of every claimed benefit at risk; a tenant that never seats its chart is an operational-outcome risk, not a T20 build failure. The seed's B7 links currently name T19 and T19F; the T20 link is <strong>to record</strong>.</p>
+<h2 id="4-risk-r20--org-chart-theatre">4. Risk R20 — org-chart theatre</h2>
+<p>R20 is recorded in T19's profile in its meeting form; this profile records its T20 form.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cause</td>
+<td>a chart drawn once and left decorative; seats never held or bound; authority still answered by the meta-role default; escalation still quoted from a charter; a delegation with no date</td>
+</tr>
+<tr>
+<td>Event</td>
+<td>the chart exists but does not command — position rows sit beside a resolver and a RACI surface nobody reads</td>
+</tr>
+<tr>
+<td>Effect</td>
+<td>no benefit can name its accountable seat; B7's decision record has no owner; the programme pays for a graph that changes no decision</td>
+</tr>
+<tr>
+<td>Owner</td>
+<td>programme manager (operational), BCM (benefit)</td>
+</tr>
+<tr>
+<td>Appetite</td>
+<td>low; the plan's controls are the mitigation, not a tolerance</td>
+</tr>
+<tr>
+<td>Mitigation</td>
+<td>the plan §10 controls: the resolver reads position → meta-role default → compiled scope in that order, and no action takes a position id where it today takes a role; <code>positions.chart</code> is the only chart read and every chart is a projection of the graph; a note carries no assignment and moves no card; the seed row and SPEC §12 are written in the same unit and the seed has its own test; <code>ends_at</code> is mandatory and the resolver ignores a lapsed row. The gate's refusals (<code>409 no_authority_in_chain</code>, <code>409 accountable_exists</code>, <code>422 dual_control_same_holder</code>, <code>409 position_vacant</code>) make the theatre observable in the action ledger</td>
+</tr>
+<tr>
+<td>Review date</td>
+<td>2026-12-07 (profile review) and the tranche-10 review</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-stakeholder-profiles">5. Stakeholder profiles</h2>
+<p>Roles only; no individual is named.</p>
+<table>
+<thead>
+<tr>
+<th>Stakeholder</th>
+<th>Concerns / sensitivities</th>
+<th>Importance</th>
+<th>Influence</th>
+<th>Interest</th>
+<th>Exposure</th>
+<th>Support</th>
+<th>Engagement target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Owner / sponsoring group</td>
+<td>a commanded organisation and a named accountable seat per benefit</td>
+<td>high</td>
+<td>high</td>
+<td>high</td>
+<td>high</td>
+<td>support</td>
+<td>holds the ultimate seat; decides the tranche review</td>
+</tr>
+<tr>
+<td>SRO</td>
+<td>the benefit profile, the R20 posture and the tranche record</td>
+<td>high</td>
+<td>high</td>
+<td>high</td>
+<td>medium</td>
+<td>support</td>
+<td>approves this profile; sets the target at the review</td>
+</tr>
+<tr>
+<td>Programme manager</td>
+<td>tranche 10's record, U1–U7 delivery and R20 operation</td>
+<td>high</td>
+<td>high</td>
+<td>high</td>
+<td>high</td>
+<td>support</td>
+<td>accountable for the seats' operation</td>
+</tr>
+<tr>
+<td>Programme architect / Architecture Board</td>
+<td>the §4.7 contract, model-backed artefacts and phase-G compliance</td>
+<td>high</td>
+<td>high</td>
+<td>medium</td>
+<td>medium</td>
+<td>support</td>
+<td>design gate and compliance review</td>
+</tr>
+<tr>
+<td>BCM</td>
+<td>accountable-seat resolution and measurement; no target invented</td>
+<td>high</td>
+<td>medium</td>
+<td>high</td>
+<td>high</td>
+<td>support</td>
+<td>benefit owner; reports the baseline and the delta</td>
+</tr>
+<tr>
+<td>Department heads</td>
+<td>their departments' seats, authority and computed queues</td>
+<td>high</td>
+<td>medium</td>
+<td>high</td>
+<td>high</td>
+<td>support</td>
+<td>staff the chart with held or bound seats</td>
+</tr>
+<tr>
+<td>Seat holders and job holders</td>
+<td>their resolved authority, delegations and queues</td>
+<td>high</td>
+<td>medium</td>
+<td>high</td>
+<td>high</td>
+<td>support</td>
+<td>hold or bind the seats; accept dated delegations</td>
+</tr>
+<tr>
+<td>Delivery teams and agent holders</td>
+<td><code>working_set</code> and <code>team_queue</code>; the card path unchanged</td>
+<td>medium</td>
+<td>medium</td>
+<td>high</td>
+<td>medium</td>
+<td>support</td>
+<td>work the queues; a note never moves a card</td>
+</tr>
+<tr>
+<td>T12 acceptance</td>
+<td>the organisation loop re-runs with the chart in place</td>
+<td>high</td>
+<td>medium</td>
+<td>medium</td>
+<td>medium</td>
+<td>support</td>
+<td>acceptance evidence names the accountable seat per benefit</td>
+</tr>
+<tr>
+<td>PMO lead</td>
+<td>registers, change control and the review calendar</td>
+<td>medium</td>
+<td>medium</td>
+<td>medium</td>
+<td>low</td>
+<td>support</td>
+<td>records the tranche placement and the review</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-tranche-authorisation">6. Tranche authorisation</h2>
+<p>T20 is recorded under <strong>tranche 10</strong> — <code>seed/programme.json</code> <code>T20.meta.tranche</code> = 10. The live row <code>01a249bc-6380-7de8-bf09-8367397aa880</code> is <code>active</code>, programme stage <code>capability</code>, ADM phase G. The programme definition's tranche-10 row (<code>seed/programme-definition.json</code>) lists S12 and T5 and does not yet name T20; recording T20's membership there is <strong>to record</strong> by the programme office — this profile claims no change to the tranche row. Its exit is the SPEC §12 T20 gate with the U1–U7 evidence of plan §8–§9. The tranche-10 review's evidence is the B7 baseline (unmeasured at entry), the R20 posture, the accountability instruments from the delivered units and the blueprint alignment from the architecture design. The review decides continue, pause or stop; a re-baseline goes through change control, never through the review.</p>
+<h2 id="7-transition-and-measurement">7. Transition and measurement</h2>
+<p>The old practice is placement plus prose escalation; the baseline is measured while it is still observable (plan §2, measured 2026-11-30 at <code>main@831e63929</code>: no seat table, zero RACI rows, escalation prose only). T20 enacts the new practice: create the seats, hold or bind them, grant authority downward, assign RACI letters, compute escalation and the three queues. Post-transition the BCM measures the instruments of §2, reports the delta against the placement-only baseline and keeps measuring until the realization plan names who continues after programme closure. The BCM is the benefit owner; the programme manager is accountable for the seats' operation.</p>
+<h2 id="8-links">8. Links</h2>
+<ul>
+<li>Brief: <code>docs/plans/T20/project-brief.md</code></li>
+<li>Register: <code>docs/plans/T20/artifact-register.md</code></li>
+<li>Plan: <code>docs/plans/T20-org-charts-and-chain-of-command.md</code></li>
+<li>Architecture: <code>docs/plans/T20/architecture-design.md</code></li>
+<li>Seed: <code>seed/programme.json</code> (<code>T20</code>, tranche 10, the 17 expected outputs); <code>seed/programme-definition.json</code> (B7 and the tranche rows)</li>
+<li>Live row: <code>development_projects</code> <code>01a249bc-6380-7de8-bf09-8367397aa880</code></li>
+<li>Owner direction: issue #1070 (2026-11-30)</li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §4.7, §4.2, §6.6, §6.7, §10.3–§10.5, §12 T20, §15.1 D70–D76; P0 §6</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/msp-profile.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

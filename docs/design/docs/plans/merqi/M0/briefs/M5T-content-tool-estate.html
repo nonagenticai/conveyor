@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5T — Content tool estate and per-tenant service credentials · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5t--content-tool-estate-and-per-tenant-service-credentials">M5T — Content tool estate and per-tenant service credentials</h1>
+<h2 id="outcome">Outcome</h2>
+<p>A tenant's content work runs on registered conveyor actions whose destination and credential are tenant-addressable: creation (text, stills, audio, and video through the tenant's own video provider), analysis (production QC, campaign performance, audience/market research, website inspection) and website review/redesign all produce conveyor documents. Every action's destination resolves <strong>tenant row → deployment default → unconfigured</strong>; a paid call carries the tenant's sealed credential and no other tenant's; and the sixteen content blueprints load with every phase either resolved to a registered action or declared explicitly out of v1. The tool code is built now: D10 supersedes D6 in part for M5T only, and M5A–M5C still wait for M2 and the owner's implementation decision.</p>
+<blockquote>
+<p><strong>Amendment 2026-12-10 (owner decision, recorded on #2064).</strong> The blueprint <em>executor</em> is built in #2064 as <code>produce.run</code>: a thin compile-and-start over the existing S13 workflow engine (a blueprint's phases become ordered action nodes, validated by <code>validate_publish</code> and started by <code>workflow_runs</code>). This supersedes the M2 gate for that primitive only. The M5A–M5C parameterised flows, their budgets and their provider design remain gated by M2 (D8/D10).</p>
+</blockquote>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the published tool catalogue (one row per action with kind, effect and service); the per-tenant service endpoint registry (migrations 0150 expand / 0151 contract after head 0149, the store module, <code>service_endpoint.get|set|list|delete</code>, the engine's resolution and credential order, and the <code>/settings/services</code> surface); the new creation tools (<code>produce.brief</code>, <code>produce.storyboard</code>, <code>produce.still</code>, <code>produce.qc</code>, <code>produce.deliver</code>, <code>produce.redesign</code>), with the asset phases bound to the existing <code>webscraper.scrape_bulk</code> and <code>media_discovery.search</code> (owner decision 2026-12-07, CR-M5T-004), the analysis tools (<code>analyse.inspect</code>, <code>analyse.assess</code>, <code>analyse.extract_frames</code>) and <code>media.generate_video</code>; the <code>produce.script</code> credential fix; blueprint reconciliation to an empty or explicit out-of-v1 <code>unresolved.json</code>; the platform exposure and conveyor-tenant licences as a prerequisite recorded here but changed in its own repositories; video through external providers, with a local stub as the contract test and the live leg recorded blocked.</p>
+<p><strong>Out:</strong> the M5A, M5B and M5C flows, which consume M5T and remain gated by M2; <code>produce.render</code>, deferred to the M5V video-editing-studio project (#1749, decision D11); a commercial multi-provider registry (v1 is one URL and one token per service per tenant); a local video service (none exists) or a live video claim before a provider is designated; any legacy repository edit or runtime dependency; external publishing (documents only, D7); a second run store, document store or secret store; a new crate, vendor SDK or Python service (ADR 0007 holds); private hostnames, repository slugs or credentials.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/actions/tests/registry.rs:165-166,1018</code></td>
+<td>what is the frozen action baseline (714 = 684 internal + 30 external), and how do counts and names move per action?</td>
+</tr>
+<tr>
+<td><code>crates/produce/src/manifest.rs</code> + <code>crates/produce/blueprints/</code> + <code>unresolved.json</code></td>
+<td>which of the sixteen blueprints' phases already name an action, and which of the twenty unresolved rows remain?</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/produce.rs</code>, <code>integrations/audio.rs</code>, <code>integrations/imagegen.rs</code>, <code>media.rs</code>, <code>analysis/</code>, <code>deck.rs</code>, <code>youtube.rs</code></td>
+<td>which primitives are reused unchanged: script, speech, transcribe, image generation, the twelve <code>media.*</code> executor actions, six <code>analyse.*</code>, <code>decks.render</code> and eight <code>youtube.*</code>?</td>
+</tr>
+<tr>
+<td><code>migrations/0043_tenant_inference_endpoint.sql</code> + <code>crates/store/src/tenant_inference.rs</code> + <code>crates/actions/src/inference/endpoint.rs</code> + <code>invoke::tenant_service_url</code></td>
+<td>what is the per-tenant destination and sealed-token precedent, and exactly what generalises to every service?</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/integrations/</code> + <code>crates/api/tests/externals_declared.rs</code> + <code>scripts/check-egress.py</code></td>
+<td>which transport declarations exist, and what does the allowlist require for the one new named video transport?</td>
+</tr>
+<tr>
+<td><code>crates/analysis/src/providers/mod.rs:14-55,83-127</code></td>
+<td>which provider submission/status shapes exist (Kling, Runway, Veo, Seedance, Sora), and why do they hold no credential or transport?</td>
+</tr>
+<tr>
+<td><code>seed/toolkits/*.json</code> + <code>crates/actions/src/toolkits/</code> + <code>seed/tool_provenance.json</code></td>
+<td>which toolkit binds each service, and where is the per-tenant URL absent?</td>
+</tr>
+<tr>
+<td><code>docs/plans/05-W2V-ABSORPTION.md</code> §3</td>
+<td>what does the 46-stage-files / 9-primitives measurement fix about one action per primitive?</td>
+</tr>
+<tr>
+<td><code>docs/plans/merqi/M0/decisions/D7-content-capability-scope.md</code>, <code>D8-three-content-projects.md</code> and <code>D10-m5t-content-tool-estate.md</code> (decided 2026-12-06)</td>
+<td>what is the v1 scope, the three-project split, and the D6 supersession that lets the tool code land now?</td>
+</tr>
+<tr>
+<td>The public platform edge, verified 2026-12-06</td>
+<td>why is <code>/image-gen/</code> callable by app <code>conveyor</code> while <code>/tts/</code> and <code>/asr/</code> have no forward rule and licence tuples bound to other apps, and why is there no video route?</td>
+</tr>
+<tr>
+<td>The licences service (the only mint; app <code>conveyor</code> exists)</td>
+<td>how is a tenant token obtained and sealed as <code>&lt;service&gt;.token</code> without a second mint?</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inception-units">Inception units</h2>
+<p><code>analysis</code> (the measured action, blueprint and platform gap) and <code>architecture</code> (the tool-estate spec: service vocabulary, resolution and credential order, registry schema and actions, the catalogue, and the blueprint reconciliation).</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#1513</td>
+<td>the M0 programme registration and definition pack that defines this project and its tranche ordering; no shared file or unit of work</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1290</td>
+<td>the Merqi programme parent; this unit registers under it</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M2</td>
+<td>the programme contract; M5T supplies the tools and credentials M2's capability design names, and M5A–M5C remain gated by it</td>
+</tr>
+<tr>
+<td>blocks</td>
+<td>M5A, M5B, M5C</td>
+<td>each content project runs only on the registered tools and tenant credentials M5T delivers</td>
+</tr>
+<tr>
+<td>blocked-by</td>
+<td>none</td>
+<td>the tool code, registry and documents land in this lane under D10; the platform exposure is a recorded prerequisite with its own change, not a blocking issue</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<pre class="gherkin"><code>Feature: the content tool estate is catalogue-complete and tenant-addressable
+
+  @verify=M5T.1
+  Scenario: the tool catalogue is published
+    Given the registered action set and the sixteen content blueprints
+    When the M5T catalogue is published
+    Then every action row carries its kind, effect and service
+    And the catalogue&#39;s counts and names match the registry test
+
+  @verify=M5T.2
+  Scenario: the creation tools are registered and their phases resolve
+    Given the blueprint phases for brief, storyboard, stills, source ingest and asset search
+    When the creation actions are added
+    Then produce.brief, produce.storyboard, produce.still, produce.qc and produce.deliver are in the registry
+    And produce.script and produce.speech are reused
+    And the source-ingest and asset-search phases bind to webscraper.scrape_bulk and media_discovery.search
+    And each of those blueprint phases resolves to a registered action
+
+  @verify=M5T.3
+  Scenario: the analysis and website tools are registered and their phases resolve
+    Given the blueprint phases for inspection, assessment, frame extraction and redesign
+    When the analysis and website actions are added
+    Then analyse.inspect, analyse.assess, analyse.extract_frames and produce.redesign are in the registry
+    And the website blueprint families resolve to registered actions
+
+  @verify=M5T.4
+  Scenario: all sixteen blueprints load with no silent gap
+    Given the sixteen blueprints as data
+    When the manifest loads
+    Then every phase names a registered action or is declared explicitly out of v1
+    And unresolved.json is empty or every remaining row is explicit out-of-v1
+    And the manifest test passes
+
+  @verify=M5T.5
+  Scenario: a tenant registers an endpoint and its credential is used
+    Given a tenant whose service has only the deployment default
+    When the tenant registers a destination URL and a token for that service
+    Then a tool&#39;s call goes to the tenant&#39;s URL with the tenant&#39;s sealed token
+    And the tenant row wins over the deployment default
+    And the secret is never returned or logged
+
+  @verify=M5T.6
+  Scenario: a video deliverable is produced end to end
+    Given a video service implementing the submit/poll shape
+    When the generated-video and render phases run
+    Then media.generate_video submits to and polls the tenant&#39;s service
+    And the render phase enqueues media.compile_video or media.produce_video
+    And the deliverable lands as a conveyor document
+    And the live leg is recorded blocked until a provider is designated
+
+  @verify=M5T.7
+  Scenario: website review produces documents and changes nothing live
+    Given a website review procedure in the v1 scope
+    When it runs
+    Then the review report and the redesign specification/mockup are conveyor documents on the work
+    And no live website is modified, deployed or redesigned</code></pre>
+<p>Verify: <code>docs/plans/merqi/M5T/tool-estate-spec.md</code> — M5T.1 Verify: <code>crates/actions/tests/registry.rs</code> (to update) and <code>crates/produce/tests/manifest.rs</code> (to update) — M5T.2 Verify: <code>crates/actions/tests/registry.rs</code> (to update) and <code>crates/produce/tests/manifest.rs</code> (to update) — M5T.3 Verify: <code>crates/produce/tests/manifest.rs</code> (to update) and <code>crates/produce/blueprints/unresolved.json</code> (to update) — M5T.4 Verify: <code>crates/actions/tests/service_endpoint.rs</code> (to create) — M5T.5 Verify: <code>crates/actions/tests/video_contract.rs</code> (to create) — M5T.6 Verify: <code>docs/plans/merqi/M5T/acceptance/website-review.md</code> (to create) — M5T.7</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>Solution architecture, Rust delivery, data modelling and rolling migrations, licensing and metering, media and browser pipelines, frontend settings, platform edge configuration.</p>
+<h2 id="plan">Plan</h2>
+<p><code>docs/plans/merqi/M5T/inception-analysis.md</code> is the measured starting point. M5T runs as a full SAFe project under #1725: brief and inception (this pair), architecture analysis and design, typed artefact and SoAW, contract and compliance review, WBS/baseline/registers, registration and publication, then the tool slices P5–P9 (platform and licences, registry substrate, registry engine and web, production core, QC/delivery and the asset-phase reuse, video, analysis/website, closure) and the live proof. The delivery contract and compliance review are prepared, never signed by a session; M5A–M5C stay gated by M2 (D8). Video's live leg is not an acceptance claim until a provider is designated.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

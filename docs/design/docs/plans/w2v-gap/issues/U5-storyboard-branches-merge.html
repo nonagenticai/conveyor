@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>U5 — Storyboard branches and three-way merge · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/w2v-gap/issues/U5-storyboard-branches-merge.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="u5--storyboard-branches-and-three-way-merge">U5 — Storyboard branches and three-way merge</h1>
+<h2 id="goal">Goal</h2>
+<p>A producer can fork a storyboard to a hidden child project, diff it against the root and a sibling, and merge it back into either, so that alternative narratives are explored and adopted without copy-pasting panels or rewriting the main cut.</p>
+<h2 id="plan--audit-source">Plan / audit source</h2>
+<ul>
+<li>Gap register <code>docs/plans/08-W2V-GAP-REGISTER.md</code> § U5 — <strong>to create</strong> (this artifact set), row sourced from <code>/tmp/w2v-gap-input.md</code> § "GAPS" item 7 and § "Unowned units" U5.</li>
+<li>Absorption context <code>docs/plans/05-W2V-ABSORPTION.md</code> — w2v storyboard snapshots/versions and branches + three-way merge (root/sibling).</li>
+<li>Issue #1804 — the storyboard panels/versions surface this unit extends.</li>
+<li>Unit contract <code>docs/plans/03-DELIVERY.md</code> § "Issue content contract".</li>
+</ul>
+<h2 id="programme">Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Brief</td>
+<td>pending #1725</td>
+</tr>
+<tr>
+<td>ADM phase/plateau</td>
+<td>— (no architecture change)</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td>enabling — no direct benefit; it closes the storyboard-branch gap (gap register U5) left by #1804's panels/versions</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Reference</th>
+<th>Resolves at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Register</td>
+<td><code>docs/plans/08-W2V-GAP-REGISTER.md</code> § U5</td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Absorption</td>
+<td><code>docs/plans/05-W2V-ABSORPTION.md</code> § storyboard branches</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>crates/produce/blueprints/generic.json</code> — storyboard data shape</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td>storyboard panels/versions actions — the surface #1804 introduces</td>
+<td>#1804@494338f2 (to merge)</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/storyboard_branches.rs</code> — fork/diff/merge actions</td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Migration</td>
+<td><code>migrations/</code> — new branch and merge-base tables</td>
+<td><strong>to create</strong> (next free number)</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>docs/design/data/actions.json</code> — regenerated for fork/diff/merge</td>
+<td>regenerated at delivery</td>
+</tr>
+<tr>
+<td>Spec</td>
+<td><code>served-spec.lock.json</code> — refreshed by <code>--print-openapi --check-lock</code></td>
+<td>regenerated at delivery</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/storyboard_branches.rs::fork_is_hidden_and_independent</code></td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/storyboard_branches.rs::three_way_diff</code></td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/storyboard_branches.rs::merge_root_and_sibling</code></td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1804</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1725</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baseline">Baseline</h2>
+<ul>
+<li>Code baseline: <code>origin/main@e76813ff05</code>, measured 2026-12-07; the lane-measured files are cited as <code>lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503</code>.</li>
+<li>Code: <code>lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503</code> (worktree <code>lane/studio-tools</code>) · measured 2026-12-07; #1804 measured at <code>issue/1804@494338f2</code>.</li>
+<li>Docs: <code>docs/plans/05-W2V-ABSORPTION.md</code> and <code>docs/plans/03-DELIVERY.md</code> read at the same worktree ref.</li>
+<li>Live measurements at the baseline: storyboard data exists in the produce blueprints; #1804 supplies panels and versions. No branch, fork, diff or merge action exists on either ref (<code>grep -rn "merge\|branch" crates/actions/src/*storyboard*</code> finds nothing; no branch table in <code>migrations/</code>).</li>
+</ul>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 — fork to a hidden child project</td>
+<td>ABSENT</td>
+<td>#1804 panels/versions only; no parent-project or hidden-branch column in <code>migrations/</code>@494338f2</td>
+</tr>
+<tr>
+<td>P2 — three-way diff (base/root/sibling)</td>
+<td>ABSENT</td>
+<td>no diff action or merge-base table at either measured ref</td>
+</tr>
+<tr>
+<td>P3 — merge to root and to a sibling</td>
+<td>ABSENT</td>
+<td>no merge action; #1804 stops at panels/versions</td>
+</tr>
+<tr>
+<td>Panels, VO and content climb</td>
+<td>PARTIAL</td>
+<td>supplied by #1804 at <code>issue/1804@494338f2</code>; consumed unchanged, not rebuilt here</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a producer exploring two edit directions, I want to fork a storyboard to a hidden branch, diff it against the root and a sibling, and merge it back, so that alternative narratives can be compared and adopted without copy-pasting panels or risking the main cut.</p>
+<h2 id="parts-and-acceptance-criteria">Parts and acceptance criteria</h2>
+<h3 id="p1--fork-to-a-hidden-child-project">P1 — Fork to a hidden child project</h3>
+<p>Register § U5 · #1804 storyboard surface.</p>
+<p>Requirement: forking copies the storyboard into a child project linked to its parent, absent from normal project listings, and independent of the root after the fork.</p>
+<pre class="gherkin"><code>Feature: storyboard branches
+
+  @verify=P1.1
+  Scenario: a fork creates a hidden child project linked to its parent
+    Given a root project with a storyboard
+    When the producer forks the storyboard
+    Then a child project is returned with parent and branch metadata
+    And it is absent from the default project listing
+
+  @verify=P1.2
+  Scenario: editing the fork does not change the root
+    Given a forked storyboard
+    When a panel is rewritten on the fork
+    Then the fork shows the new panel and the root still shows the original</code></pre>
+<p>Verify: <code>crates/actions/tests/storyboard_branches.rs::fork_is_hidden_and_independent</code> (to create at that path) — P1.1, P1.2</p>
+<h3 id="p2--three-way-diff-against-root-and-sibling">P2 — Three-way diff against root and sibling</h3>
+<p>Register § U5 · w2v branch diff.</p>
+<p>Requirement: diff a branch against its fork base, its root and a named sibling, reporting per-panel added, changed and removed entries.</p>
+<pre class="gherkin"><code>Feature: three-way storyboard diff
+
+  @verify=P2.1
+  Scenario: the diff names added, changed and removed panels
+    Given a root, a branch forked from it, and a sibling
+    When the producer diffs the branch against the root
+    Then the result lists each added, changed and removed panel with its scene
+
+  @verify=P2.2
+  Scenario: an unchanged branch reports a clean diff
+    Given a branch that has no edits since the fork
+    When the producer diffs it against its base
+    Then the result is empty and marked clean</code></pre>
+<p>Verify: <code>crates/actions/tests/storyboard_branches.rs::three_way_diff</code> (to create at that path) — P2.1, P2.2</p>
+<h3 id="p3--merge-to-root-and-to-a-sibling">P3 — Merge to root and to a sibling</h3>
+<p>Register § U5 · w2v merge root/sibling.</p>
+<p>Requirement: merge a branch's changes into the root or a named sibling; a conflicting panel blocks the merge until resolved, and a merged branch records the merge commit.</p>
+<pre class="gherkin"><code>Feature: merge a storyboard branch
+
+  @verify=P3.1
+  Scenario: a clean branch merges into the root
+    Given a branch whose panels changed since the fork
+    When the producer merges it into the root
+    Then the root shows the branch&#39;s panels and the merge is recorded
+
+  @verify=P3.2
+  Scenario: a sibling merge applies only the branch delta
+    Given a sibling with its own edits
+    When the producer merges the branch into the sibling
+    Then the sibling keeps its own edits and gains the branch&#39;s non-conflicting panels
+
+  @verify=P3.3
+  Scenario: a conflicting panel refuses the merge
+    Given a root and a branch that edited the same panel differently
+    When the producer merges the branch into the root
+    Then the merge is refused and the conflicting panel is named</code></pre>
+<p>Verify: <code>crates/actions/tests/storyboard_branches.rs::merge_root_and_sibling</code> (to create at that path) — P3.1, P3.2 Verify: <code>crates/actions/tests/storyboard_branches.rs::merge_conflict</code> (to create at that path) — P3.3</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why (source)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#1804</td>
+<td>U5 extends the storyboard surface #1804 introduces; U5 is branches/merge only and never re-implements panels, VO or the content climb</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1725</td>
+<td>storyboard rendering shares the produce surface; no ordering</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<p>Every <code>#N</code> above resolves; no <code>blocked-by</code>, so no <code>Blocker:</code> line. The branch model consumes #1804's panel and version identities unchanged; if #1804 has not merged at claim time, the claim waits rather than duplicating that surface.</p>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><p><label><input type="checkbox" checked="" /><strong>Independent</strong> — new <code>crates/actions/src/storyboard_branches.rs</code>, one migration for branch/merge-base rows, one test file; it adds no <code>blocked-by</code> and touches no panel, VO or content-climb code.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Negotiable</strong> — the outcome (fork, diff, merge to root and sibling) is fixed; branch visibility mechanics, diff payload shape and conflict granularity are settled in the delivery PR.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Valuable</strong> — closes measured gap 7 and unowned unit U5; it turns snapshot comparison into adoptable branches.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Estimable</strong> — baseline <code>lane/studio-tools@62dd11e2</code> and <code>issue/1804@494338f2</code> measured 2026-12-07, four actions, one migration, one test file.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Small</strong> — one action module, one migration, one test file, one PR; panels/versions/VO are #1804's and out of scope.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Testable</strong> — seven scenarios <code>P1.1</code>–<code>P3.3</code>, each naming a test in <code>crates/actions/tests/storyboard_branches.rs</code>.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Baseline named and the register/absorption refs recorded.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Every path resolves at its ref or is marked <code>to create</code>; every <code>#N</code> resolves.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Dependencies complete, typed and cited; no <code>status:blocked</code>, so no <code>Blocker:</code> line.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />One-PR scope, file-disjoint from #1804's modules; <code>actions.json</code> and <code>served-spec.lock.json</code> are regenerated.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Scope corrections applied — no old-system parity work, no ledger import.</label></p></li>
+</ul>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=P1.1</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/storyboard_branches.rs::fork_is_hidden_and_independent</code></td>
+</tr>
+<tr>
+<td><code>@verify=P1.2</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/storyboard_branches.rs::fork_is_hidden_and_independent</code></td>
+</tr>
+<tr>
+<td><code>@verify=P2.1</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/storyboard_branches.rs::three_way_diff</code></td>
+</tr>
+<tr>
+<td><code>@verify=P2.2</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/storyboard_branches.rs::three_way_diff</code></td>
+</tr>
+<tr>
+<td><code>@verify=P3.1</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/storyboard_branches.rs::merge_root_and_sibling</code></td>
+</tr>
+<tr>
+<td><code>@verify=P3.2</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/storyboard_branches.rs::merge_root_and_sibling</code></td>
+</tr>
+<tr>
+<td><code>@verify=P3.3</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/storyboard_branches.rs::merge_conflict</code></td>
+</tr>
+</tbody>
+</table>
+<ul class="task-list">
+<li><label><input type="checkbox" />Every scenario passes at the PR head; the table has one row per scenario.</label></li>
+<li><label><input type="checkbox" />Repo gate green at the exact head (<code>preflight.yml</code> compile/lint verdict; the PR's <code>ci-public</code> as the final gate).</label></li>
+<li><label><input type="checkbox" />Tests added for all three parts; none skipped.</label></li>
+<li><label><input type="checkbox" />Docs updated: register row U5, <code>docs/design/data/actions.json</code>.</label></li>
+<li><label><input type="checkbox" />Migration and ledger handled; <code>--print-openapi --check-lock</code> refreshes <code>served-spec.lock.json</code>.</label></li>
+<li><label><input type="checkbox" />Because this adds actions: <code>registry</code>, <code>parity_http_mcp</code>, <code>actions.json</code> and the design-pack index run locally before the PR.</label></li>
+<li><label><input type="checkbox" />Live verification recorded where deployment is a prerequisite.</label></li>
+<li><label><input type="checkbox" />One PR <code>Closes #N</code> MERGED; issue closed; branch deleted.</label></li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>#1804's panels, scene assets, VO and content climb — U5 adds a board-level branch/merge layer on top of them (it consumes the panels and extends the update call with a branch scope, per P1); it does not rebuild that surface.</li>
+<li>Video editor internals and the multi-track timeline (<strong>#1749</strong>).</li>
+<li>Authenticated recording (<strong>#1802</strong>).</li>
+<li>Publishing or rendering a merged storyboard; U5 stops at the merge record.</li>
+</ul>
+<h2 id="deployment-prerequisite">Deployment prerequisite</h2>
+<p>Yes for the live scenario only: forking and merging on a deployed tenant waits on the repository's deployment gate. Construction and all seven local scenarios do not.</p>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Is a branch a hidden project, a project-scoped branch row, or both?</td>
+<td>delivery session</td>
+<td>a hidden child project with a branch row linking parent and base</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Is merge fast-forward only or a true three-way merge?</td>
+<td>delivery session</td>
+<td>true three-way with an explicit merge base and conflict listing</td>
+</tr>
+<tr>
+<td>3</td>
+<td>How many branches may a root carry at once?</td>
+<td>delivery session</td>
+<td>no cap in U5; a cap is a later policy if abuse is measured</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=P1.1</code></td>
+<td><code>crates/actions/tests/storyboard_branches.rs::fork_is_hidden_and_independent</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P1.2</code></td>
+<td><code>crates/actions/tests/storyboard_branches.rs::fork_is_hidden_and_independent</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P2.1</code></td>
+<td><code>crates/actions/tests/storyboard_branches.rs::three_way_diff</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P2.2</code></td>
+<td><code>crates/actions/tests/storyboard_branches.rs::three_way_diff</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P3.1</code></td>
+<td><code>crates/actions/tests/storyboard_branches.rs::merge_root_and_sibling</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P3.2</code></td>
+<td><code>crates/actions/tests/storyboard_branches.rs::merge_root_and_sibling</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P3.3</code></td>
+<td><code>crates/actions/tests/storyboard_branches.rs::merge_conflict</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/w2v-gap/issues/U5-storyboard-branches-merge.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

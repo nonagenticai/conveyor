@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — S06b Agent Direct Interface (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="69e4eaac955840d7c50d645b83b4c2859f97c1c32238fbae597e30d33ce14905" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>69e4eaac955840d7c50d645b83b4c2859f97c1c32238fbae597e30d33ce14905</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception Analysis — S06b Agent Direct Interface (retrospective, 2026-11-29)</h1>
+<h2>Current state</h2>
+<p>The architecture work assigns S06b the agent's direct interface to the conveyor: define the tool key every MCP tool carries, resolve a machine principal from a licence bearer, propagate that principal into attribution, and add the approval-request action an agent needs to escalate. This statement governs the retrospective record of work completed on 2026-11-09 and re-read at the 2026-11-27 snapshot.</p>
+<p>The record's own issue register: S06b-I1 — The record claimed built but carried no charter, baseline, contract or Phase-G review; S06b-I2 — The agent app's own importer is not executed in this repository.</p>
+<h2>Reuse sources</h2>
+<p>The member is reworked from its authored pack: the SoAW, seven Phase A–D artefacts, charter, delivery contract, registers and Phase-G review already on this lane. Its product claims rest on the suites the review names (This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The 2026-11-09 build was measured and re-read at the 2026-11-27 snapshot: the tool key is on every tool, the machine principal is resolved…).</p>
+<h2>Build vs reuse</h2>
+<p>Build nothing new: the retrospective records the capability the member already delivered and the governance rows it lacked (The one-membership rule rejects zero or several memberships, so the tenant is taken from the licence. A JWT-shaped token that fails JWT verification never falls through to licence introspection. The licence service is on the request path, so its verdict is cached for at most 60 seconds, and an unrea…). Reuse the slice plan, the acceptance manifest and the existing product tests; the rework writes the record, not a second implementation.</p>
+<h2>Risks</h2>
+<ul>
+<li>S06b-R1 — The deployed agent-app task is S14's gate, so the consumer path is proven locally only</li>
+<li>S06b-R2 — Licence introspection is on the request path, so a licences outage refuses every machine call</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Agent direct interface — the conveyor&#39;s own MCP surface · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

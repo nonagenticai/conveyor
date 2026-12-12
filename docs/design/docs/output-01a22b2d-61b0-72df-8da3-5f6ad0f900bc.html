@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S20 Eval hillclimb (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="689dfa4789f1e03fcd34d4c33813b5751a9710a484473a2fcd1eed176a91fd3a" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>689dfa4789f1e03fcd34d4c33813b5751a9710a484473a2fcd1eed176a91fd3a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S20 Eval hillclimb (retrospective, Phase G)</h1>
+<h2>Current state</h2>
+<p>The eval runner already ships eval, eval_version, eval_case, eval_metric, eval_runs with variant, round, change_md, change_patch, summary and narrative_md, the case runner, four grader kinds, the report with mean, CI, noise floor and cost, and a split drawn once with a digest. It has no notion of a proposed change and no keep or revert rule. S20 adds exactly that layer: one climb state, a round protocol on the existing tick, comparison, stall triage, a cost goal and a final report.</p>
+<h2>Options considered</h2>
+<p>Three options were weighed. A conveyor-hosted model loop that proposes and applies changes was rejected: the slice plan fixes that a round returns to the caller, and the analyzer is an agent over /mcp or a person writing change_md. One round as an eval_run row under the existing tick was chosen, so the climb inherits the runner's reaper and adds no second driver. Redrawing the split per climb was rejected, because a climb that can move the split has no held-out number to report.</p>
+<h2>Risks</h2>
+<p>The four named traps are the score-chosen split, analyzer access to test transcripts, a change below the noise floor and a maintained spend counter; a fifth is comparing a regraded run against an old one without regrading every variant. The schema, gate, stall and compare suites carry the checks. On the record, the P0 project_in_unauthorised_tranche:S20 clears only on tranche authorisation, so this pack can resolve the P1 closure packages but cannot make the tranche decision.</p>
+<h2>Dependency map</h2>
+<p>The climb depends inward on the eval runner for its tables, tick and split, and on the benchmark slice for the exact McNemar, called not copied; it depends outward on the screens slice, which owns the hillclimb screen's read model. The record's only linked issue #14 is closed. Inside the pack the order is climb state, actions, round, compare, stall triage, cost goal and final report, which is the order the eight suites exercise.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval hillclimb · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

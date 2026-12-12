@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>W2V-UI — the w2v content surfaces of the conveyor UIs · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/architecture/w2v-ui/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="w2v-ui--the-w2v-content-surfaces-of-the-conveyor-uis">W2V-UI — the w2v content surfaces of the conveyor UIs</h1>
+<p>The typed design for making the w2v content capabilities operable from both conveyor clients:</p>
+<ul>
+<li><strong>#1823</strong> — the Leptos web studio: the captions pane, the annotations panel on the video result, and the completeness sweep that assigns every remaining family to a named unit.</li>
+<li><strong>#1824</strong> — the Bevy game client (<code>crates/walk-game</code>): a <code>studio</code> destination that runs the granted content actions through <code>invoke_action</code> and reads a job's artefacts.</li>
+</ul>
+<h2 id="draft-not-published">Draft, not published</h2>
+<p><code>manifest.json</code> declares the model with <code>artefacts: []</code> and <code>processes: []</code>. The adopted artefact standard has no component or sequence diagram type key at this phase, so no type is invented and the model is not bound to an artefact row:</p>
+<pre><code>python3 -I scripts/model-artefacts.py --check --project W2V-UI
+FAIL: w2v-ui-surfaces.uml.json: no artefact binds this model</code></pre>
+<p>That exit 1 is the recorded draft state. Binding the model to an approved type key is programme-architect's live-record act; this unit prepares the evidence and does not sign it.</p>
+<h2 id="what-is-modelled">What is modelled</h2>
+<p><code>w2v-ui-surfaces.uml.json</code> (UML 2.5.1):</p>
+<ul>
+<li><code>view-w2v-ui-components</code> — both UI clients, the action client and its <code>invoke</code> path, the job-artefact read routes, and the six w2v action families.</li>
+<li><code>view-studio-pane-sequence</code> — a Leptos studio pane run: invoke, follow the job, read the artefact, render it (or the typed refusal).</li>
+<li><code>view-walk-destination-sequence</code> — a Bevy destination run: open the destination, invoke, follow the job, read the artefact.</li>
+</ul>
+<h2 id="checks">Checks</h2>
+<pre><code>bash scripts/ci/tests/w2v_ui_artefacts.sh</code></pre>
+<p>runs the sources check, the manifest/model shape assertions, the recorded draft refusal, and the two consuming-unit names.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/architecture/w2v-ui/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

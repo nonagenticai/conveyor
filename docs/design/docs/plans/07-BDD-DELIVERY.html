@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BDD delivery at the work package — the standard, the app, the public record and the skills · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/07-BDD-DELIVERY.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="bdd-delivery-at-the-work-package--the-standard-the-app-the-public-record-and-the-skills">BDD delivery at the work package — the standard, the app, the public record and the skills</h1>
+<p><strong>Status:</strong> delivered. D0–D4 (#933–#937), F6 (#1047), F7 (#1073), phase 2's units A–E (#1096→#1100, #1097→#1124, #1098→#1131, #1099→#1134, nonagentic_homepage#156→#157) and phase 3's units U1–U6 (#1127→#1128, #1098→#1131, #1099→#1134, #1129→#1146, #1160→#1161, #1191→#1202) are merged, and the deployed record was measured on 2026-12-03 (see Phase 3's acceptance). The studio's last review-surface gap, the terminal close (#1391→#1397), is delivered beside them. The owner's 2026-11-30 review found F8–F13 unbuilt; phase 2 closed them. The owner's 2026-12-01 review then found one residual defect — the work-package page borrowing a same-rule register package of another subject — carried by #1160 and fixed by #1161. <strong>Programme project:</strong> <code>SPEC-V2</code> (the V2 operating model). This is a cross-cutting plan, not a §12 slice.</p>
+<h2 id="why">Why</h2>
+<p>The owner directed on 2026-11-28 that BDD user stories, Gherkin acceptance criteria, an INVEST Definition of Ready and an acceptance-criteria-based Definition of Done are the standard at the work package and lower levels, in the conveyor's own development process, in the conveyor application, in the skills every Claude session loads, and on the public progress record.</p>
+<p>PR #923 (issue #920) and PR #929 (issue #928) delivered the first half: the v4 standards catalogue, the INVEST/DoD issue contract and the evidence ratchet. This plan covers what that lane did not do or did incorrectly. It does not redo the catalogue, the ratchet or the 222-document backfill.</p>
+<h2 id="what-landed">What landed</h2>
+<ul>
+<li><code>seed/output-standard.json</code> v4 / 79 categories; the four Delivery categories (<code>user-stories</code>, <code>acceptance-criteria</code>, <code>definition-of-ready</code>, <code>definition-of-done</code>) are <code>mandatory: true</code>, with real templates. The <code>definition-of-done</code> skeleton already says <strong>one row per scenario in the issue</strong>.</li>
+<li><code>scripts/generate-standards.py</code> resolves the class set; scope through tranche 8; honest absent/partial; the register carries scope. <code>docs/design/data/standards.*</code> and the pages were regenerated.</li>
+<li><code>docs/plans/03-DELIVERY.md</code>, <code>.github/ISSUE_TEMPLATE/unit.md|yml</code> and <code>scripts/ci/board.py</code> require the six INVEST names and a DoD table. <code>board.py</code> is the claim gate.</li>
+<li>#929 added the required/optional scorecard (<code>check-evidence-ratchet.py</code>), the required <code>checks</code> job and the registry trigger change.</li>
+</ul>
+<h2 id="findings--what-is-missing-or-incorrect">Findings — what is missing or incorrect</h2>
+<p><strong>F1 — the spec is untouched.</strong> <code>docs/SPEC_V2.md</code> at <code>1ff19ecb</code> has zero occurrences of INVEST, Gherkin, user story or Definition of Ready. The four templates cite <code>spec: §8.5</code> (the requirements trace chain), not a delivery-item standard. There is no D69.</p>
+<p><strong>F2 — the unit contract is not BDD/Gherkin, and its DoD is per part.</strong></p>
+<ul>
+<li>No user-story shape. <code>03-DELIVERY.md</code> says "Every part is a user story", but the template's <code>### P</code> block carries a <code>Requirement:</code> sentence, not <code>As a …, I want …, so that …</code>; <code>board.py</code> does not check it.</li>
+<li>No Gherkin. The contract says "Given…, when…, then…" in prose; there is no <code>Feature:</code> / <code>Scenario:</code> block, no tag, and the checker only looks for one <code>Verify:</code> per part.</li>
+<li>The DoD is one row per <strong>part</strong>, not per <strong>scenario</strong> (<code>board.py::dod_gaps</code> compares rows with the part count; <code>03-DELIVERY.md</code>; PR #923 body). The project-level <code>definition-of-done</code> template says one row per scenario, so the two levels contradict each other.</li>
+<li>INVEST is names-only (<code>invest_gaps</code>), so the template's generic explanations pass as evidence.</li>
+</ul>
+<p><strong>F3 — the application does not use the standard.</strong> The four categories are project documents. A work-package card has no story, Gherkin scenarios, INVEST readiness or derived DoD; there is no <code>work_package_spec</code>, no <code>cards.spec_get|spec_put</code>, no DoR gate at run start, and <code>card_done</code> evidence is not matched to scenario keys.</p>
+<p><strong>F4 — the public progress record has no per-unit readiness.</strong> #929's scorecard is per project / standard category. The linked-issues view and <code>issues.json</code> carry no story/scenario/INVEST/DoD summary, so the owner's progress page cannot show whether a unit uses the standard.</p>
+<p><strong>F5 — the skills do not mention the standard.</strong> <code>issue-create/SKILL.md</code> still says only <code>Given/When/Then</code> + <code>Verify:</code>; no repo skill mentions INVEST, a user story or Gherkin; there is no global skill. A session can pass every current gate without using the standard by name.</p>
+<p><strong>F6 — the unit certificate is unchanged.</strong> <code>docs/spec/lean/DeliveryModel.lean</code> <code>UnitObs</code> carries only <code>verifyParts</code>. This is a follow-on, not a prerequisite. <strong>Delivered by #1047</strong>; its deployment-gated live certificate ran on the F6 model at #1064.</p>
+<p><strong>F7 — the four templates cite §8.5.</strong> They should cite §5.8 once it exists. Correcting them edits <code>seed/output-standard.json</code> and regenerates <code>standards.*</code>. <strong>Delivered by #1073</strong>: the four Delivery categories now cite §5.8 in the seed, the committed record and the 204 published pages; <code>templates/evidence</code> keeps §8.5 (it is a trace-chain document, not one of the four).</p>
+<p><strong>F8 — the live public record carries no readiness.</strong> The server's live registry builds rows from GitHub and never derives the summary; only the committed file has it. Measured 2026-11-30: <code>curl https://conveyor.nonagentic.ai/design/data/issues.json</code> → 488 rows, 0 with <code>.readiness</code> (<code>crates/api/src/issues.rs:379-423</code>). The console therefore shows "—" for every unit.</p>
+<p><strong>F9 — the console shows one summary line, not the artefacts.</strong> <code>docs/design/v2.js:755-779</code> renders a Summary row; the owner's 2026-11-30 direction publishes the story, scenarios, INVEST rows and DoD rows.</p>
+<p><strong>F10 — the rework register carries no artefacts.</strong> Its 389 packages have <code>dod</code> but no story/scenarios/INVEST, and <code>docs/design/delivery.js:reworkPackagePanel</code> renders no spec.</p>
+<p><strong>F11 — runs and steps carry no scenario keys.</strong> <code>run_step</code> has <code>attempt</code> and no scenario column (<code>migrations/0015_s11_procedure.sql:52-74</code>); <code>verified_dod_tx</code> matches a free-text scenario name plus a run/step id of the card. §5.8's "runs and steps reference the scenario keys" is unmet.</p>
+<p><strong>F12 — both demo UIs render nothing.</strong> The design console has no BDD renderer or data; the game's card (<code>demo/Conveyor-Gemba-Walk.html</code>, <code>makeCard</code> ~992, detail ~1207) carries <code>acceptance</code>/<code>checks</code> only.</p>
+<p><strong>F13 — this plan's status was wrong.</strong> It said delivered while F8–F12 were unbuilt. The global rule and the <code>bdd-delivery</code> skill exist; the three workflow skills quote the contract but do not name the skill.</p>
+<h2 id="phase-2--units-owner-direction-2026-11-30">Phase 2 — units (owner direction 2026-11-30)</h2>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Issue</th>
+<th>Scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>conveyor#1096</td>
+<td>§5.8 run/attempt binding and public artefacts; re-pin; this plan corrected; the three skills name <code>bdd-delivery</code></td>
+</tr>
+<tr>
+<td>B</td>
+<td>conveyor#1097</td>
+<td>the Python detail parser, the Rust live registry, the console unit panel; live probe</td>
+</tr>
+<tr>
+<td>C</td>
+<td>conveyor#1098</td>
+<td>the rework projection, the register regeneration, the package panel, the materialiser's <code>spec_put</code></td>
+</tr>
+<tr>
+<td>D</td>
+<td>conveyor#1099</td>
+<td>the migration, the action validation, step-scoped DoD evidence, the run screens</td>
+</tr>
+<tr>
+<td>E</td>
+<td>nonagentic_homepage#156</td>
+<td>the game's work-package spec panel and the two refusals</td>
+</tr>
+</tbody>
+</table>
+<p>Order: A → B → C → D in the conveyor; E in a parallel homepage session. One branch and one PR per unit — a work package is one such unit (<code>03-DELIVERY.md</code> § The unit, "One rule covers both"); the issues carry the story, Gherkin, INVEST and DoD.</p>
+<h2 id="the-standard">The standard</h2>
+<p><code>docs/SPEC_V2.md</code> §5.8 (D69) is the normative text. In short:</p>
+<p><strong>Contract baseline: 2026-11-28.</strong> The user story, the Gherkin acceptance and the per-scenario DoD apply to units created on or after this date; an earlier unit gains the shape at its next claim, and #930 is the recorded exception. The 2026-12-02 directions are amendments to this contract, not a second baseline.</p>
+<ol type="1">
+<li><strong>Scope</strong> — a work package is a card of the <code>delivery</code> card type, or a card linked from a <code>wbs_node(kind='work_package')</code>; meeting/coach/system cards are outside it.</li>
+<li><strong>One spec</strong> — <code>work_package_spec</code> on the card; the WBS node resolves through <code>card_id</code>; a run records its scenario plan and spec version, each step/attempt the keys it verifies; an unknown key is refused <code>work_package_scenario_unknown</code>.</li>
+<li><strong>Story</strong> — one per work package, <code>As a &lt;role&gt;, I want &lt;capability&gt;, so that &lt;value&gt;</code>.</li>
+<li><strong>Gherkin</strong> — <code>Feature</code>/<code>Scenario</code>/<code>Given</code>/<code>When</code>/<code>Then</code>, a <code>@verify=&lt;id&gt;</code> tag per scenario (a tag has no spaces; the id names the test or the issue's <code>Verify:</code> line), <code>Scenario Outline</code> expanded at parse time; the authored text is stored, the parsed form is derived.</li>
+<li><strong>INVEST DoR</strong> — six criteria, each with the work package's own evidence; a run start refuses an absent or not-ready spec.</li>
+<li><strong>Acceptance DoD</strong> — derived, one row per scenario; the <code>card_done</code> gate's evidence must name every scenario key and a run/step of the card, and a step must carry the key it is cited for; a waiver is recorded, never an edit.</li>
+<li><strong>Gate order</strong> — DoR at run start → work → DoD at done; domain validator, typed 422, DB CHECK.</li>
+<li><strong>Issue contract</strong> — the buildout's instance: one <code>## User story</code>, Gherkin per part with a <code>Verify:</code>, six INVEST rows with evidence, one DoD row per scenario.</li>
+<li><strong>Public record</strong> — each unit's typed artefacts (story, scenarios with Given/When/Then and <code>@verify</code>, INVEST rows, DoD rows), served live; never a raw body, author or private reference.</li>
+<li><strong>Non-goals</strong> — no second workflow engine, no prose DoD, no in-conveyor scenario runner, no second store.</li>
+</ol>
+<h2 id="units">Units</h2>
+<h3 id="d1--correct-the-unit-contract-and-put-it-in-the-skills-934">D1 — Correct the unit contract and put it in the skills (#934)</h3>
+<p>Owns <code>docs/plans/03-DELIVERY.md</code>, <code>.github/ISSUE_TEMPLATE/unit.md|yml</code>, <code>scripts/ci/board.py</code>, the new <code>scripts/ci/issue_contract.py</code>, the repo skills (<code>issue-create</code>, <code>issue-pickup</code>, <code>issue-deliver</code>, <code>delivery-unit</code>, new <code>bdd-delivery</code>) and the global <code>~/.claude/skills/bdd-delivery/SKILL.md</code> plus the rule in <code>~/.claude/CLAUDE.md</code> (machine-level, recorded as evidence, not in the PR diff).</p>
+<p>Corrects F2:</p>
+<ul>
+<li>Add <code>## User story</code> to the template and <code>CONTRACT_SECTIONS</code>; one per unit, three clauses.</li>
+<li>Each <code>### P</code> part carries at least one Gherkin block with <code>Scenario:</code> and <code>@verify=&lt;id&gt;</code>; the parser counts scenarios and tags, not just parts.</li>
+<li>The DoD table has one row per scenario, keyed by scenario name; <code>dod_gaps</code> compares the scenario keys, not the part count.</li>
+<li>Each INVEST row names the issue's own evidence; <code>board.py</code> refuses the template's generic skeleton phrase.</li>
+<li>Forward-only: a <code>STORY_SINCE</code> date; existing units gain the shape at their next claim, and #930 (created before the rule) is exempt.</li>
+<li>The skills state the same standard; the repo <code>bdd-delivery</code> skill is the canonical overlay, and the global skill is the default for any development work.</li>
+</ul>
+<p>Blocked-by #933. Verify: <code>python3 scripts/ci/board.py --self-test</code>; fixture bodies missing the story, a Gherkin scenario with <code>@verify</code>, a second DoD row or an INVEST evidence line each exit 1; a complete body exits 0; <code>bash scripts/ci/tests/issue_dor.sh</code> and <code>board.sh</code>.</p>
+<h3 id="d2--the-app-work-package-spec-935">D2 — The app work-package spec (#935)</h3>
+<p>Migration <code>0112_work_package_spec.sql</code>; <code>crates/store/src/work_package_spec.rs</code>; <code>crates/domain/src/work_package_spec.rs</code> parsing the feature with the cucumber-rs <code>gherkin</code> crate; <code>cards.spec_get|spec_put</code>; the run-start DoR refusal in <code>control/runs.rs</code>; the scenario evidence check in <code>assert_card_done_tx</code>; views; the served-spec lock and action data. Blocked-by #933.</p>
+<p>Verify: preflight; domain/action tests; a run start with an absent or not-ready spec is refused; a card cannot enter <code>done</code> with a scenario missing from the <code>card_done</code> evidence.</p>
+<h3 id="d3--the-app-work-package-screens-936">D3 — The app work-package screens (#936)</h3>
+<p>The <code>/card/:card_id</code> cockpit, the board card detail and the plan's work_package node show and edit the story, Gherkin feature, six INVEST rows and derived DoD through <code>cards.spec_put</code>; a Playwright spec asserts empty, error, happy and one refusal. Blocked-by D2.</p>
+<h3 id="d4--the-public-per-unit-readiness-937">D4 — The public per-unit readiness (#937)</h3>
+<p><code>scripts/fetch-issues.sh</code> derives a public-safe <code>readiness</code> object per unit (story, parts, scenarios, verified, the six DoR booleans, DoD rows/evidenced) from the body through the D1 parser, never the body; <code>docs/design/v2.js</code> renders it in the project linked-issues table and the unit detail; <code>check-data.cjs</code> asserts the exact key set and still no body. It does <strong>not</strong> edit <code>docs/design/delivery.js</code>. Blocked-by D1.</p>
+<h2 id="not-this-lane">Not this lane</h2>
+<ul>
+<li>The 222-document backfill (#930 and the campaign batches); no record writes here.</li>
+<li>The evidence ratchet and scorecard (#929); their U3 shares <code>docs/design/delivery.js</code> and <code>scripts/ci/board.py</code> and is not started. D1 must sequence behind their U3 if it lands first.</li>
+<li><del>The four templates' <code>spec: §8.5</code> → <code>§5.8</code> correction (F7)</del> — delivered by #1073.</li>
+<li><del>The Lean certificate facts (F6)</del> — delivered by #1047; the live certificate on the deployed model is #1064.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<ul>
+<li>D1: <code>board.py --self-test</code>; the four negative fixtures; <code>issue_dor.sh</code>; <code>board.sh</code>; the skill grep; a dry-run <code>issue-create</code>.</li>
+<li>D2: preflight; the domain/action tests; the two refusal tests.</li>
+<li>D3: preflight; the web Playwright suite.</li>
+<li>D4: <code>scripts/fetch-issues.sh</code>; <code>check-data.cjs</code>; <code>check-v2.cjs</code>; <code>build-docs.py --check</code>; <code>generate-standards.py --check</code>; <code>publish-standards.sh --check</code>.</li>
+<li>Phase 2: A — the §5.8 greps, the <code>SPEC_V2_SHA256</code> comparison, the plan grep and the three-skill grep; B — the parser fixture, the Rust↔︎Python parity test, the API tests, <code>check-v2</code>/<code>check-data</code> and the live probe; C — the audit self-test, the register-wide field check, <code>design-pack.sh --data</code>, <code>check-delivery</code> and the materialiser self-test; D — the action tests, the web e2e and <code>gate-affected</code>; E — the source greps, <code>cmp</code>, the live <code>curl</code> and the browser probe.</li>
+</ul>
+<h2 id="execution-record">Execution record</h2>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Issue</th>
+<th>Branch / PR</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0</td>
+<td>#933</td>
+<td><code>issue/933-bdd-delivery</code> / #940</td>
+<td>merged</td>
+</tr>
+<tr>
+<td>D1</td>
+<td>#934</td>
+<td>#948</td>
+<td>merged</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>#935</td>
+<td>#960</td>
+<td>merged (<code>5530c74d7</code>)</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>#936</td>
+<td>#999</td>
+<td>merged (<code>69767e5a8</code>)</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>#937</td>
+<td>#979</td>
+<td>merged (<code>9d2ce21fb</code>)</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>#1047</td>
+<td>#1054</td>
+<td>merged (<code>08d4ab18e</code>)</td>
+</tr>
+<tr>
+<td>F6 live</td>
+<td>#1064</td>
+<td>#1067</td>
+<td>merged (<code>8efc189ba</code>)</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>#1073</td>
+<td>#1075</td>
+<td>merged (<code>70de53553</code>)</td>
+</tr>
+<tr>
+<td>A</td>
+<td>#1096</td>
+<td><code>issue/1096-spec-run-attempt-record</code></td>
+<td>merged (#1100, <code>c061019d8</code>)</td>
+</tr>
+<tr>
+<td>B</td>
+<td>#1097</td>
+<td><code>issue/1097-record-unit-artefacts</code></td>
+<td>merged (#1124, <code>35af45c76</code>)</td>
+</tr>
+<tr>
+<td>C</td>
+<td>#1098</td>
+<td><code>issue/1098-rework-artefacts</code></td>
+<td>merged (#1131, <code>66b9479f5</code>)</td>
+</tr>
+<tr>
+<td>D</td>
+<td>#1099</td>
+<td><code>issue/1099-scenario-keys</code></td>
+<td>merged (#1134, <code>6043705ba</code>)</td>
+</tr>
+<tr>
+<td>E</td>
+<td>homepage#156</td>
+<td>—</td>
+<td>merged (#157); superseded by #1116, the game now lives in the design pack</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-3--the-finish-line-owner-direction-2026-11-30-fourth-round">Phase 3 — the finish line (owner direction 2026-11-30, fourth round)</h2>
+<p>The remaining work after C, with the same standard: one issue, one branch, one PR.</p>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Issue</th>
+<th>Scope</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U1</td>
+<td>#1127</td>
+<td>a deliverable accepted with structured evidence can be demo-credited; the live GEMBA-WALK S4 credit recorded</td>
+<td>merged (#1128, <code>241b1e676</code>)</td>
+</tr>
+<tr>
+<td>U2</td>
+<td>#1098</td>
+<td>the live publish: every package carries the four artefacts, and the pack carries <code>work.progress</code></td>
+<td>merged (#1131, <code>66b9479f5</code>)</td>
+</tr>
+<tr>
+<td>U3</td>
+<td>#1099</td>
+<td>runs and steps carry the scenario keys they execute and verify</td>
+<td>merged (#1134, <code>6043705ba</code>)</td>
+</tr>
+<tr>
+<td>U4</td>
+<td>#1129</td>
+<td>both mock UIs show every level's derived progress; each project room holds its Gantt and its Kanban</td>
+<td>merged (#1146, <code>934628f27</code>)</td>
+</tr>
+<tr>
+<td>U5</td>
+<td>#1160</td>
+<td>a work-package page resolves only its own register package (the materialiser's key, never rule equality)</td>
+<td>merged (#1161, <code>811b15874</code>)</td>
+</tr>
+<tr>
+<td>U6</td>
+<td>#1191</td>
+<td>the snapshot publishes each card's §5.8 spec, the studio's L4 renders it, and the four PLATFORM work packages carry live specs</td>
+<td>merged (#1202, <code>1dac61756</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Live acceptance, measured 2026-12-01</strong> against the deployed snapshot (<code>git_sha 9c3298876</code>, <code>deployed_at 2026-12-01T12:34Z</code>):</p>
+<ul>
+<li><code>#portfolio</code>: <code>52 projects · 12 in flight · 40 completed · 0/4 work packages</code>, equal to the served <code>work.progress.portfolio</code> (done 0 / total 4).</li>
+<li>A project page: the Work package Gantt (<code>0/4 done</code>) beside the project Kanban; the work-package page renders its register package's story, <code>@verify</code> scenarios, six INVEST rows and per-scenario DoD; <code>#delivery/1099</code> renders the unit's story, ten scenarios, INVEST rows and evidenced DoD.</li>
+<li>The game (<code>design/game.html</code>, and <code>nonagentic.ai/game</code> redirecting to it): the Project room shows the derived roll-up, the Work package Gantt, the BDD evidence and the Kanban; the card detail carries the full <code>Work package spec · SPEC_V2 §5.8</code>.</li>
+<li>Live <code>work.runs</code> carry <code>scenario_keys</code> and <code>work_package_spec_version</code> (empty until a spec-bound run).</li>
+</ul>
+<p><strong>Live acceptance, measured 2026-12-03</strong> against the served pack (<code>generated_at 2026-12-03T13:17:47Z</code>) and live <code>main@d6d7c9ce2</code>:</p>
+<ul>
+<li>The served <code>work.cards</code> carry four work-package specs — CI and runners available (<code>@verify</code> CI.1–2), Registry and ingress available (REG.1–3), Postgres primary, backups and restore (PG.1–3) and Shared workflows and archetypes (ARCH.1–2) — ten scenarios, each work package's six INVEST rows met with its own evidence, and a per-scenario DoD (unverified until a card is done, as the gate requires).</li>
+<li>The served <code>standards.json</code> carries four <code>work-package-spec</code> rows at <code>work_package</code>, all <code>evidenced</code>, beside the four Delivery categories (<code>user-stories</code>, <code>acceptance-criteria</code>, <code>definition-of-ready</code>, <code>definition-of-done</code>).</li>
+<li>The newest seven unit issues pass <code>board.py --dor</code>, and <code>checks</code> is a required main-ruleset context, so the issue and PR contracts are enforced.</li>
+<li>The game's Work-packages room and the studio's work-package, delivery and standards routes render the same record; the studio's <code>v2.js</code> offers the terminal close on the last tranche.</li>
+</ul>
+<p><strong>Residual — the fourth round.</strong> <code>#1160</code> fixed the work-package resolver matching a register package by rule rather than by the materialiser's key (observed live: the <code>[programme]</code> card rendering the GEMBA-WALK package); it is merged (#1161) and its exact-key test is in <code>check-console</code>. <code>#1191</code> closes the remaining gap at the card level: the snapshot publishes each card's <code>work_package_spec</code> read (<code>work.cards[].spec</code> — story, parsed scenarios, INVEST rows and derived DoD), the studio's L4 page renders it, and the four PLATFORM work packages carry live specs. One observation stays open and belongs to another lane: <code>delivery.json</code>'s zero unit rows (no <code>development_project</code> rows are published; the unit page states it honestly). The issues registry's file fallback (#1145) was fixed by the Link-aware sweep and serves <code>source: github</code> measured 2026-12-01. The deployed design pack was the acceptance for U1–U4: a merge is not that proof; the image roll is.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/07-BDD-DELIVERY.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0028 — Role prompts: the shared recipe is the default, and a binding triggers the role section · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0028-role-prompt-decision.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0028--role-prompts-the-shared-recipe-is-the-default-and-a-binding-triggers-the-role-section">0028 — Role prompts: the shared recipe is the default, and a binding triggers the role section</h1>
+<p>Status: Accepted · Date: 2026-12-06 · Owner direction: 2026-12-05 — the owner delegated this decision to the session as its proxy ("nothing needs human, you are my proxy"); this record names that delegation, not an invented approval · Spec: <code>docs/SPEC_V2.md</code> §4.5 · Issue: #1608 · Plan: <code>docs/plans/inception/agent-layer/2026-12-05-agent-layer-measurement.md</code> §3 P5, §1.7, F5 · Related: ADR 0019</p>
+<h2 id="context">Context</h2>
+<p>Measured on 2026-12-05 against the live primary (report §1.7 and F5):</p>
+<ul>
+<li><strong>249</strong> <code>capability_agent</code> rows share <code>prompt_ref='agent@1'</code> and <code>params='{}'</code>; they carry <strong>125</strong> distinct role keys, and 244 share one five-action allowlist.</li>
+<li><code>prompt</code> has <strong>6 rows / 3 keys</strong> (<code>agent@1</code>, <code>copilot_system@1</code>, <code>prompt_audit@1</code>); <code>prompt_section</code> has <strong>17 rows</strong>, of which <strong>2</strong> are <code>source_kind='role'</code>.</li>
+<li><code>capability_knowledge</code> has <strong>0 rows</strong>.</li>
+</ul>
+<p>Differentiation today lives in the process steps that name agents: <strong>1941 of 2759</strong> steps name one, covering all 249 agents. So "one prompt for 125 roles" is real, and nothing records whether that is intended.</p>
+<p>SPEC_V2 §4.5 already splits the internal agent's prompt into four sources: <strong>Knowledge</strong> (pinned layer kinds and packs and the published procedure), <strong>Memory</strong> (prior steps and the card's memory), <strong>Request</strong> (the process step), and <strong>Tools</strong> (the bound toolkit). The role source kind exists in the prompt compiler (<code>prompt_section.source_kind</code> admits <code>role</code>); the job catalogue's definitions already separate the shared recipe (<code>prompt_recipe: agent@1</code>) from each job's knowledge chain (<code>seed/organisation.json</code>).</p>
+<h2 id="decision">Decision</h2>
+<ol type="1">
+<li><p><strong><code>agent@1</code> is the intended prompt for a catalogue agent while its role is unbound.</strong> A role key is a catalogue identity, not a running authority: the process step that names the agent carries the request and the knowledge layers carry the domain context. An unbound agent gets no per-role prompt text, and its creation is not gated on one.</p></li>
+<li><p><strong>The first active <code>job_binding</code> for a role is the trigger for a per-role prompt section.</strong> The binding unit authors a <code>prompt_section</code> with <code>source_kind='role'</code> under the bound agent's compiled prompt, stating the role's duties, its authority boundary (the <code>job_authority</code> rows it will enforce), its refusals and its escalation. A bound, authority-bearing agent left on the generic prompt is an unexplained authority; its binding review refuses it.</p></li>
+<li><p><strong><code>capability_knowledge</code> pins knowledge packs, not role text.</strong> When a role's section declares a knowledge pack, the same unit authors the <code>capability_knowledge</code> rows (<code>pack_key</code>, <code>pack_version</code>, <code>required</code>, <code>min_score</code>) that pin it. The table stays at zero rows until a bound role declares a pack — the empty table is the correct state today, not an omission. A re-point is a new pin row; an existing pin is never silently re-versioned.</p></li>
+<li><p><strong>No prompt text and no knowledge pin ships before the trigger.</strong> Authoring either ahead of the first binding re-creates the undecided state this ADR closes; authoring 125 role prompts now would encode behaviour no authority row backs.</p></li>
+<li><p><strong>The register carries the decision.</strong> ADR 0028 is published as the <code>adr-0028</code> governed-asset row in <code>approved</code>; the offline seed and the live register agree, and the published pack carries the row.</p></li>
+</ol>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li><strong>#1607 (pm, kanban_coach, sre) authors the first role sections.</strong> Its acceptance includes the section for each role it binds; it is not a prompt-authoring programme across 125 keys.</li>
+<li><strong>The shared <code>agent@1</code> recipe stays the default</strong> for every unbound catalogue agent. The installer's create path is unchanged: a create-time step or binding gate would refuse the 124–125 catalogue agents, which are created before any <code>process_step</code> exists (report §4).</li>
+<li><strong>The prompt decision is observable.</strong> <code>capability_agents.usage</code> (#1606) reports each agent's runs, grants and principal; the first bound role's section and knowledge pins are the evidence that the trigger fired.</li>
+<li><strong><code>capability_knowledge</code> is the pack-pin table of record.</strong> A role that needs knowledge beyond its layers adds a pin at binding time; the table is not a request-time retrieval cache.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Offline: <code>python3 -I scripts/seed-adr-register.py --check</code> → <code>rows: 85 (28 adr + 57 spec)</code>, <code>check: OK</code>.</li>
+<li>Register: the live <code>adr-0028</code> row is <code>approved</code>; the published pack carries it and <code>scripts/ci/tests/seed_adr_register.sh</code> passes.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0028-role-prompt-decision.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

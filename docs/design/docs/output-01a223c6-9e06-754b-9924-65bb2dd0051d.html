@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — Decision ladder (T2) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="2adc3f44ea2f56446ff2c08a85316da218522ec08a6d548494a15f8b775d71e0" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>2adc3f44ea2f56446ff2c08a85316da218522ec08a6d548494a15f8b775d71e0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — Decision ladder (T2)</h1>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">@verify=T2.1
+Scenario: a rule, a laya decision and a human decision share one audit shape
+Given one tenant with an L0 rule outcome, an L1 laya choice and an L3 human approval
+When all three are recorded
+Then each projects the same columns — rung, policy, option-set version, answer, confidence, actor, latency — with only the values differing
+</code></pre>
+<pre><code class="language-gherkin">@verify=T2.2
+Scenario: a refinement changes a threshold without a code change
+Given a platform policy at min_confidence 0.8 that refuses a 0.7 answer
+When the tenant publishes an approved refinement at 0.5
+Then the identical input is accepted and no code changed
+</code></pre>
+<pre><code class="language-gherkin">@verify=T2.3
+Scenario: every decision pins the refinement and laya config versions
+Given a decision taken under refinement v1 and laya config v1
+When v2 of each is published
+Then the stored row still names v1/v1 and a write with any pin missing is refused
+</code></pre>
+<pre><code class="language-gherkin">@verify=T2.4
+Scenario: a generated draft does not compile into a transition
+Given the card transition entry point and the GeneratedDraft type
+When a draft is offered where a transition input is expected
+Then it does not compile, proved by the compile_fail doctest
+</code></pre>
+<pre><code class="language-gherkin">@verify=T2.5
+Scenario: a stored draft cannot transition a card
+Given a stored draft artefact
+When an action tries to apply it to a card
+Then the attempt is refused and the only accepted path is the gated ladder.apply_draft action that leaves a decision record
+</code></pre>
+<h2>Verify commands</h2>
+<ul>
+<li>T2.1 — <code>cargo test -p conveyor-actions --test decision_ladder a_rule_a_laya_and_a_human_decision_share_one_audit_shape</code></li>
+<li>T2.2 — <code>cargo test -p conveyor-actions --test decision_ladder a_refinement_changes_a_threshold_without_a_code_change</code></li>
+<li>T2.3 — <code>cargo test -p conveyor-actions --test decision_ladder every_decision_pins_the_refinement_and_laya_config_versions</code></li>
+<li>T2.4 — <code>cargo test -p conveyor-domain --doc GeneratedDraft</code></li>
+<li>T2.5 — <code>cargo test -p conveyor-actions --test decision_ladder a_generated_draft_cannot_transition_a_card</code></li>
+</ul>
+<h2>Results</h2>
+<p>All five scenarios passed at <code>a2a47d1</code>, one row per scenario in #73's evidence table. The tree carries them: <code>crates/actions/tests/decision_ladder.rs</code> holds the four integration tests and <code>crates/domain/src/ladder.rs</code> holds the <code>compile_fail</code> doctest on <code>GeneratedDraft</code>. The schema landed as <code>0046_decision_ladder.sql</code>, renumbered from the planned 0045 at merge, with the ladder's later slices adding <code>0071_ladder_option_sets.sql</code>, <code>0086_ladder_laya_provenance.sql</code>, <code>0099_step_decisions.sql</code> and <code>0103_ladder_option_set_union.sql</code>. The actions live in <code>crates/actions/src/ladder/mod.rs</code>: <code>ladder.prepare|evaluate|record|list|apply_draft</code>, <code>decision_policies.create|update|list</code>, <code>refinements.publish|list</code>, <code>laya_configs.create|list</code> — open question 2 resolved in favour of the <code>ladder.*</code> split. The laya client landed with signed requests: a forged key is refused and a tampered request does not verify. P3.1's wire replay under the pins stays the laya client's slice; slice 1 evaluates an injected confidence.</p>
+<h2>Status</h2>
+<p>met — #73 is closed with all five scenarios passing at <code>a2a47d1</code>; the tests and the migration set are in the tree. There is no local Rust compile gate (rbuild retired 2026-11-20); a re-run goes through the repository's preflight.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan §7.1–§7.5, §12 T2; #73; <code>seed/programme.json</code> T2 gate.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision ladder · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

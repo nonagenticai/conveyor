@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M7 — w2v service retirement · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/briefs/M7-cutover-decommission.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m7--w2v-service-retirement">M7 — w2v service retirement</h1>
+<h2 id="outcome">Outcome</h2>
+<p>The remaining w2v services whose capability is live in conveyor are retired with measured parity evidence. The old sales, marketing, growth and Twenty applications are <strong>left untouched</strong> (D4): no data migration, no traffic switch, no decommission, no operational change. Video/render is in v1 (D10): <code>produce.render</code> is deferred to the M5V project (#1749) under CR-M5T-004, so a video/render service is retired by this project only when the M5V render path measures parity; until then its retirement is a separate decision.</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the retirement parity check per service; the retirement sequence; release receipts and live probes proving the conveyor path; the evidence record.</p>
+<p><strong>Out:</strong> migrating or decommissioning the sales, marketing, growth or Twenty applications; any traffic switch of those applications; any behaviour-parity claim; a big-bang retirement without a measured parity check.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M5A–M5C's retirement parity records</td>
+<td>which v1 w2v services are safe to stop?</td>
+</tr>
+<tr>
+<td>M1's disposition register and signed drop list</td>
+<td>what must not be migrated, and who signed it?</td>
+</tr>
+<tr>
+<td>M3/M4/M5A–M5C acceptance evidence</td>
+<td>which capability is live in conveyor?</td>
+</tr>
+<tr>
+<td>Release receipts and live probes</td>
+<td>what proves the deployed identity?</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inception-units">Inception units</h2>
+<p><code>analysis</code> (the retirement inventory and parity plan) and <code>architecture</code> (the retirement design). The retirement is a change-controlled event, not a build.</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blocked-by</td>
+<td>M5A, M5B, M5C</td>
+<td>the v1 content capability must be complete in conveyor</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M3, M4</td>
+<td>the flows that consume the retired production path</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M2</td>
+<td>the contract that names the replacement actions</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<pre class="gherkin"><code>Feature: the remaining w2v services retire with evidence, not a parity claim
+
+  @verify=M7.1
+  Scenario: a retired w2v service has measured capability parity
+    Given a service proposed for retirement
+    When the parity check runs
+    Then every used capability it served is reachable in conveyor
+    And the retirement is recorded with its evidence
+
+  @verify=M7.2
+  Scenario: the old sales, marketing, growth and Twenty applications are untouched
+    Given the programme&#39;s input-only posture (D4)
+    When the retirement completes
+    Then no deployment, repository or traffic of the four applications is changed
+    And the evidence records the unchanged state
+
+  @verify=M7.3
+  Scenario: a retired service has a release receipt and a live probe
+    Given a service approved for retirement
+    When it is stopped
+    Then the live probe exercises the conveyor replacement
+    And the release receipt names the deployed revision</code></pre>
+<p>Verify: <code>docs/plans/merqi/M7/retirement-parity.md</code> (to create) — M7.1 Verify: <code>docs/plans/merqi/M7/untouched-evidence.md</code> (to create) — M7.2 Verify: <code>docs/plans/merqi/M7/release-receipt.md</code> (to create) — M7.3</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>Release management, operations, service retirement.</p>
+<h2 id="plan">Plan</h2>
+<p>Registers when its first unit is opened, after the tranche review. If M5A–M5C retire every v1 service this project names, it closes with the retirement evidence and no separate cutover.</p>
+<p>Session starter: <code>docs/plans/merqi/M0/session-playbook.md</code> §M7 — the first unit, skills and registration.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/briefs/M7-cutover-decommission.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

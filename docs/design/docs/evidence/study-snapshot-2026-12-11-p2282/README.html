@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Study snapshot — 2026-12-11 (after #2282) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/study-snapshot-2026-12-11-p2282/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="study-snapshot--2026-12-11-after-2282">Study snapshot — 2026-12-11 (after #2282)</h1>
+<p><code>figures.json</code> is the evidence behind every live figure in <code>docs/design/Program_Architecture_and_Benefits_Realization.md</code> §5 and the §7 realization sentence. It carries the measured values, the exact command, the transport, the snapshot's manifest stamp and the sha256 of the four served source projections (<code>programme.json</code>, <code>msp.json</code>, <code>architecture.json</code>, <code>artefacts.json</code>), each serialized as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) before hashing.</p>
+<p>The raw snapshot is <strong>not</strong> committed: it is the whole tenant projection, far larger than the evidence it carries. The four hashes bind the served projections; the two figures that moved are read from <code>snapshot.js</code>, whose <code>msp</code> and <code>artefacts</code> sections have moved ahead of the projection files (see the stamps below).</p>
+<p>This directory is the re-measure after <strong>#2282</strong>. The record moved independently of the #2142 measure (2026-12-10T22:06:57Z): the T0 project brief <strong>"T0 — Model and contracts"</strong> was published at 2026-12-11T05:20:17Z (category <code>project-brief</code>, project <code>T0</code>), and five measurement rows were added — the B1/B2/B4/B5/B6 baselines, each recorded <code>measured_at 2026-11-22T20:00:00Z</code>. Against <code>docs/evidence/study-snapshot-2026-12-10-p2142/</code>, the record now carries <strong>1,873</strong> documents (up one; all 1,873 published) and <strong>27</strong> benefit measurements (up from 22). Every other cited figure is unchanged: <strong>57</strong> projects (49 closed, <strong>5</strong> active, 1 paused, 1 archived, 1 draft), <strong>53</strong> with a live contract and <strong>4</strong> without (<code>BLOG-PROGRAMME</code>, <code>M0</code>, <code>S06a</code>, <code>WEBSITE-PROSPECTS</code>), <strong>2</strong> unassigned streams, contracts <strong>269</strong> (151 live, 118 superseded), tranches 17, benefit profiles 9, links 12, transitions 9, iterations 165, benefit dependencies 4 and plan bindings 9.</p>
+<p>The figures are derived from the <strong>served</strong> public pack: <code>snapshot.js</code> and the four projection files fetched over HTTPS from <code>https://conveyor.nonagentic.ai/design/data/</code> at <strong>2026-12-11T13:33:53Z</strong> (<code>figures.json</code>'s <code>measured_at</code>). The record's generated stamp is <strong>2026-12-11T05:55:45.792196Z</strong>, its <code>git_sha</code> is <strong>1e7e6d3fb6dd8b34fe1159160ed948092157257b</strong> (the deployed commit, deployed at 2026-12-11T12:50:42Z), and the deployed tree carries migrations through <strong>0167</strong> (<code>blog evidence</code>). The served pack manifest is <code>generated_at 2026-12-10T19:55:38.892775Z</code> / <code>git_sha 75fd451e…</code> (its migration field reads 165, <code>tools publish gate</code>). Of the four projection files, <code>programme.json</code> carries the 2026-12-11T05:55:45.792196Z record stamp, while <code>msp.json</code>, <code>architecture.json</code> and <code>artefacts.json</code> still carry the 2026-12-10T19:55:38.892775Z pack stamp. No database URL, host name or secret is recorded here.</p>
+<h2 id="derivation">Derivation</h2>
+<p>Every figure is a count over the served snapshot files; no count is typed from memory.</p>
+<table>
+<thead>
+<tr>
+<th>Figure</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>projects.*</code></td>
+<td><code>programme.json</code> <code>projects[]</code>: <code>status</code>; <code>meta.adm_phase</code>; <code>programme_stage</code>; <code>meta.plateau</code></td>
+</tr>
+<tr>
+<td><code>tranches.*</code></td>
+<td><code>msp.json</code> <code>tranches[]</code> (<code>state</code>, <code>number</code>) and <code>tranche_reviews[]</code> (<code>decision</code>)</td>
+</tr>
+<tr>
+<td><code>benefits.*</code></td>
+<td><code>msp.json</code> <code>benefit_profiles[]</code> (<code>status</code>), <code>benefit_links</code>, <code>benefit_measurements</code>, <code>benefit_transitions</code>, <code>benefit_realisation[]</code> (<code>state</code>)</td>
+</tr>
+<tr>
+<td><code>contracts.*</code></td>
+<td><code>architecture.json</code> <code>contracts[]</code> (<code>status</code>, <code>kind</code>, <code>project_id</code>), <code>compliance_reviews[]</code> (<code>level</code>, <code>contract_id</code>)</td>
+</tr>
+<tr>
+<td><code>registers.*</code></td>
+<td><code>msp.json</code> <code>register_items[]</code>, grouped by <code>kind</code> and <code>status</code></td>
+</tr>
+<tr>
+<td><code>artefacts.*</code></td>
+<td><code>artefacts.json</code> <code>governed_assets[]</code> (kinds ending <code>_strategy</code>; the six plan kinds; the <code>benefits_realization_plan</code> rows) and <code>documents[]</code> (<code>published_at</code>)</td>
+</tr>
+<tr>
+<td><code>artefacts.plans_approved</code></td>
+<td><code>artefacts.json</code> <code>governed_assets[]</code> whose <code>kind</code> is one of <code>benefits_realization_plan</code>, <code>information_plan</code>, <code>communications_plan</code>, <code>quality_plan</code>, <code>resource_plan</code>, <code>programme_plan</code> and whose <code>status</code> is <code>approved</code>; the sorted kind list</td>
+</tr>
+<tr>
+<td><code>artefacts.plan_documents</code></td>
+<td><code>artefacts.json</code> <code>documents[]</code> with <code>published_at</code>, counted per <code>category</code> over <code>information-plan</code>, <code>communications-plan</code>, <code>quality-plan</code>, <code>resource-plan</code> (#2033)</td>
+</tr>
+<tr>
+<td><code>p0_definition_set.*</code></td>
+<td>P0's <code>meta.expected_outputs</code> and <code>meta.closure_outputs</code> against the published documents on P0</td>
+</tr>
+<tr>
+<td><code>streams.*</code></td>
+<td><code>msp.json</code> <code>stream_matrix</code> (<code>streams</code>, <code>cells</code>, <code>tranches</code>, <code>unassigned</code>)</td>
+</tr>
+<tr>
+<td><code>iterations.*</code></td>
+<td><code>architecture.json</code> <code>architecture.iterations</code> (<code>iterations[]</code>): <code>total</code>; <code>focus_cells</code> is the sum of <code>len(row["focus"])</code> over the snapshot's iteration rows</td>
+</tr>
+<tr>
+<td><code>benefit_dependencies.total</code></td>
+<td><code>msp.json</code> <code>msp.benefit_dependencies</code> (<code>benefit_dependencies[]</code>): <code>total</code></td>
+</tr>
+<tr>
+<td><code>plan_bindings.total</code></td>
+<td><code>msp.json</code> <code>msp.plan_bindings</code> (<code>plan_bindings[]</code>): <code>total</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>scripts/ci/check-study-freshness.py</code> implements exactly this table; its output against this evidence is the freshness verdict.</p>
+<h2 id="freshness">Freshness</h2>
+<p><code>scripts/ci/check-study-freshness.py --live</code> recomputes these figures from the live public snapshot (<code>/design/data/snapshot.js</code>) and fails when any of them differs from this directory's <code>figures.json</code>; the scheduled acceptance run (<code>acceptance.yml</code>) invokes it daily (#1708). A difference is answered by a re-measure with the procedure above — never by editing these figures.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/study-snapshot-2026-12-11-p2282/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

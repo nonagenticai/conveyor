@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5T — Statement of Architecture Work · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5T/statement-of-architecture-work.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5t--statement-of-architecture-work">M5T — Statement of Architecture Work</h1>
+<p>Status: Phase A contract, prepared 2026-12-06 on the M5T lane (<code>origin/main@d8bb574bb</code> plus the claim commit <code>0870b1ef2</code>). It authorises the architecture work and the build under D10; it is not approved until the Board or the owner signs it. No session signs a contract.</p>
+<h2 id="assignment">Assignment</h2>
+<p>The Architecture Board assigns the M5T project to design and deliver the conveyor's content tool estate under D2, D10, ADR 0007 and the owner's direction of 2026-12-06. The assignment authorises: the service vocabulary and the resolution chain; the per-tenant service endpoint registry; the catalogue of content actions and the one new video transport; the blueprint reconciliation; the web settings surface; the programme registration and the full SAFe artefact set; and the live proof against the verified public platform routes and the conveyor-tenant licence.</p>
+<p>The assignment does not authorise: an edit to a legacy content repository; M5A–M5C flow implementation (gated by M2); a platform change inside this repository (the platform prerequisite is an external change set in two estate repositories or owner-applied); a local video service; a second secret store, scheduler or mint; or a private host, repository slug or credential in the public tree.</p>
+<h2 id="scope">Scope</h2>
+<p><strong>In — the nine parts P1–P9:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Deliverable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>D10, the D7/D8 amendments and the M5T ADR register</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>brief, inception analysis, architecture analysis, architecture design (the tool-estate spec), typed UML artefacts and render, this SoAW</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>delivery-contract request, Phase-G compliance review, WBS, baseline, registers, change control</td>
+</tr>
+<tr>
+<td>P4</td>
+<td>M5T registered: seed row, live <code>development_projects</code> row, dossier/playbook/index, design pack</td>
+</tr>
+<tr>
+<td>P5</td>
+<td>platform exposure and conveyor-tenant licences</td>
+</tr>
+<tr>
+<td>P6</td>
+<td>tenant service endpoint registry: migrations 0151/0152, store, vocabulary, <code>service_endpoint.*</code></td>
+</tr>
+<tr>
+<td>P7</td>
+<td>production core (<code>produce.brief</code>, <code>storyboard</code>, <code>still</code>, shared compose transport) and the assets/QC/render/deliver actions</td>
+</tr>
+<tr>
+<td>P8</td>
+<td>video (<code>media.generate_video</code> submit/poll), analysis actions, website family, blueprint closure</td>
+</tr>
+<tr>
+<td>P9</td>
+<td>live proof, gates and the one PR</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Artefacts expected by phase and plateau.</strong> Preliminary and Phase A: the brief, the inception and architecture analyses, this SoAW. Phase B: the reuse analysis and the typed UML component and resolution models under <code>docs/architecture/m5t/</code>. Phase C: the tenant endpoint data entities — migrations 0151/0152 and <code>crates/store/src/tenant_service_endpoint.rs</code> — and, in the same slice, the canonical <code>docs/design/architecture/data-entities.json</code> and its generated ERD. Phase F: the delivery contract request. Phase G: the compliance review against the live delivery contract. The plateau is PSA for this assignment; the delivery design runs at HLD plus capability.</p>
+<p><strong>Out.</strong> A new crate, vendor SDK, Python service or external repository (Layout A); a second secret store or dual-write; a commercial multi-provider registry (one URL and one token per service per tenant is the v1 boundary); a local video service; a live video claim until a provider or service is designated; any w2v repository edit or runtime dependency; M5A–M5C; and any private reference.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Architecture Board / owner</td>
+<td>approves this SoAW and the delivery contract; records one Phase-G compliance level; the owner designates an external video provider if a live video leg is wanted</td>
+</tr>
+<tr>
+<td>SRO / sponsoring group</td>
+<td>accepts the scope and the enabling-benefit status</td>
+</tr>
+<tr>
+<td>programme-architect</td>
+<td>owns the contract set and the Phase-G review; never signs its own contract or review</td>
+</tr>
+<tr>
+<td>solution-architect</td>
+<td>owns the analysis, the design, the typed artefacts and the contract request</td>
+</tr>
+<tr>
+<td>programme-manager</td>
+<td>owns the WBS, baseline, registers and change control; prepares the gates</td>
+</tr>
+<tr>
+<td>quality-manager</td>
+<td>owns the standards fixpoint, the closure evidence and the independent acceptance</td>
+</tr>
+<tr>
+<td>delivery sessions (S1–S14)</td>
+<td>own their slices and mirrors on the one lane; a seam change stops and asks the parent's owner</td>
+</tr>
+<tr>
+<td>platform owner</td>
+<td>owns the prerequisite: the licence tuples, the ingress forward rules, the route registry and the conveyor-tenant mint</td>
+</tr>
+<tr>
+<td>BCM</td>
+<td>owns the enabling-benefit status; M1 measures any candidate baseline</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<ol type="1">
+<li>D10 and the D7/D8 amendments are recorded as decision files, and the M5T ADR register passes its verifier (<code>python3 scripts/generate-standards.py --check-category adr-register</code>).</li>
+<li>The artefact map is complete and checked: brief, inception, architecture analysis, architecture design, typed artefacts and render, SoAW, delivery contract request, compliance review, WBS, baseline, registers, change control, ADR register.</li>
+<li>The typed artefacts pass <code>python3 -I scripts/model-artefacts.py --check --project M5T</code> and <code>--verify</code>; the design pack and pages build and check.</li>
+<li>The registry carries the catalogue of <code>tool-estate-spec.md</code> §3: every new action has one destination, its declaration, OpenAPI, MCP, manifest, served-spec lock, design data, registry count/name, parity and egress rows in the same commit; the exact final count is the registry test's, not this document's.</li>
+<li>The tenant endpoint registry is delivered as migrations 0150 (expand) and 0151 (contract) with the RLS policy, store, actions and engine precedence <strong>tenant row → <code>CONVEYOR_EXTERNAL_&lt;SERVICE&gt;_URL</code> → unconfigured</strong>; no dual-write and no second secret store; <code>produce.script</code> sends a credential.</li>
+<li>Credentials are write-only end to end: no response, log or outbox event carries the value; the URL is ordinary configuration and may be shown.</li>
+<li>The platform prerequisite is verified by its own checks: <code>GET https://api.nonagentic.ai/tts/health</code> and <code>/asr/health</code> return 200, and a POST with the conveyor-tenant token returns 200; the prerequisite is recorded as an external dependency, never absorbed into the conveyor diff.</li>
+<li><code>crates/produce/blueprints/unresolved.json</code> is empty at P8, or every remaining row is an explicit out-of-v1 entry with an owner decision; the video contract test runs against a local stub, and the live video leg is recorded <strong>blocked</strong> until a provider or service is designated.</li>
+<li>The lane's gates are green at the delivery head: <code>bash scripts/ci/gate-affected.sh</code>, <code>python3 -I scripts/check-output-standard.py</code>, the standards check, the build-docs check, the design pack coverage check, the M5T registration test and <code>bash scripts/ci/no-private-refs.sh</code>; the Rust verdict is the repository's GitHub-hosted preflight/CI, not a local compiling build.</li>
+<li>The delivery contract is live and approved by a distinct approver; the Phase-G review records exactly one level; one PR closes #1725 with the per-scenario evidence table.</li>
+</ol>
+<h2 id="contract">Contract</h2>
+<p>This document is the <strong>Phase A Statement of Architecture Work</strong>. It is not the delivery contract and it is not the subject of the Phase-G review (#395; programme-architect skill). When the Board acts, the SoAW enters the live record through <code>architecture.contracts_request</code> with kind <code>statement_of_architecture_work</code>, <code>architecture.board_decide</code> records the Board's decision with a <code>delegation_ref</code>, and <code>architecture.contracts_approve</code> is performed by a <strong>distinct approver</strong> — never the requester.</p>
+<p>Requested from the live record on 2026-12-07 under the owner's authorisation; the Board's decision and the distinct approver's signature are recorded through <code>architecture.board_decide</code> and <code>architecture.contracts_approve</code>, and the resulting contract id, version and approval date are filled in below from the read-back, never invented. Approval of this SoAW authorises Phases B–F; the separate <a href="delivery-contract.html">delivery contract</a> authorises the build and is the Phase-G subject.</p>
+<table>
+<thead>
+<tr>
+<th>Slot</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contract id</td>
+<td><code>01a25012-a693-774d-b5e4-13c7921f1ce0</code></td>
+</tr>
+<tr>
+<td>Version</td>
+<td>2 (row version at approval; the initial contract)</td>
+</tr>
+<tr>
+<td>Approval date</td>
+<td>2026-12-07T10:35:37Z</td>
+</tr>
+<tr>
+<td>Approver</td>
+<td><code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<ul>
+<li>Brief: <code>../M0/briefs/M5T-content-tool-estate.md</code></li>
+<li>Inception analysis: <a href="inception-analysis.html">inception-analysis.md</a></li>
+<li>Architecture analysis: <a href="architecture-analysis.html">architecture-analysis.md</a></li>
+<li>Architecture design: <a href="tool-estate-spec.html">tool-estate-spec.md</a></li>
+<li>ADR register: <a href="adr-register.html">adr-register.md</a></li>
+<li>Delivery contract: <a href="delivery-contract.html">delivery-contract.md</a></li>
+<li>Compliance review: <a href="compliance-review.html">compliance-review.md</a></li>
+<li>WBS, baseline, registers, change control: <a href="wbs.html">wbs.md</a>, <a href="baseline.html">baseline.md</a>, <a href="registers.html">registers.md</a>, <a href="change-control.html">change-control.md</a></li>
+<li>Unit: #1725; programme parent #1290</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5T/statement-of-architecture-work.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

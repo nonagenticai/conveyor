@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PI objectives — tranche 9 (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="pi-objectives" data-provenance-version="1" data-provenance-hash="487479b8056e205b8ae01bca398ae56dd12f0f0e0a0706ce7b4dd6e0de60266c" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>pi-objectives</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>487479b8056e205b8ae01bca398ae56dd12f0f0e0a0706ce7b4dd6e0de60266c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>PI objectives — tranche 9</h1>
+<h2>Objectives</h2>
+<ul>
+<li><strong>O1 (committed) — S20 closes with its review.</strong> S20's closure review is published, its <code>meta.closure_outputs</code> names the category, and the project is re-closed through a gate decided by an approver distinct from its requester. Measured by <code>S20.json</code> green with <code>S20-project</code> and <code>S20-rework</code> passing.</li>
+<li><strong>O2 (committed) — S21's acceptance is evidenced.</strong> S21 ships its charter, seven A–D artefacts, five registers, delivery contract, Phase-G review and both output bodies; the factory reopens the closed record row so the project stays active, as its manifest pins it. Measured by <code>S21.json</code> green.</li>
+<li><strong>O3 (committed) — S18's rework lands against the standard.</strong> S18 ships the same authored set with its WBS deliverable carrying the refinement's four integers; it stays active because issue #12 is open. Measured by <code>S18.json</code> green.</li>
+<li><strong>O4 (uncommitted) — the tranche exit is green.</strong> Three receipts fresh at one snapshot sha; <code>tranche-exit.json</code> written with <code>ready: true</code>.</li>
+</ul>
+<h2>Business value</h2>
+<ul>
+<li><code>B1</code> auditable decisions — S20's keep/revert and comparison rows, and S21's ability to name the compiled text it audited by <code>(prompt_ref, prompt_sha256)</code>, are the tranche's clearest contribution.</li>
+<li><code>B3</code> self-development — S18's improvement loop is the first instrument of "the conveyor develops and operates itself"; the rework makes its slice record complete.</li>
+<li><code>B6</code> predictable delivery — every member's receipt and the tranche exit are the measurable half of the benefit, because a tranche that cannot show three green receipts cannot be forecast.</li>
+</ul>
+<h2>Measurement</h2>
+<ul>
+<li>The receipt is the instrument: <code>scripts/verify-project.py</code> reads the pinned snapshot, and its <code>verdict</code> is green or the tranche does not exit.</li>
+<li>The exit is the second instrument: <code>scripts/check-tranche-exit.py</code> refuses a stale or missing receipt, so a green from an older head proves nothing.</li>
+<li>The register is the third: the 14 open packages the three members carry at the readiness snapshot (S18 4, S20 5, S21 5) are counted before and after, and a package clears only when its gap leaves a fresh audit or its finding carries <code>resolved_by</code>.</li>
+<li><code>project_in_unauthorised_tranche</code> is measured separately for S20 and S21: it is P0 while the record carries the project closed, and it clears only when the tranche has a recorded decision, never by a pack.</li>
+</ul>
+<h2>Evidence</h2>
+<ul>
+<li><code>docs/evidence/rework/tranche-9/readiness-gate.md</code> — the pinned snapshot, the three content-checker results and the expected authorisation refusal.</li>
+<li><code>docs/evidence/rework/{S18,S20,S21}.json</code> — the receipts at the execution snapshot.</li>
+<li><code>docs/evidence/rework/tranche-9/tranche-exit.json</code> — the exit record.</li>
+<li><code>docs/evidence/rework-register.json</code> — the register the before/after package count reads.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

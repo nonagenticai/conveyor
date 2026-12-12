@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>03 — Delivery: one unit = one issue = one PR · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/03-DELIVERY.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="03--delivery-one-unit--one-issue--one-pr">03 — Delivery: one unit = one issue = one PR</h1>
+<p><strong>Read this after <code>00-INDEX.md</code>, before you create a branch.</strong> <code>CLAUDE.md</code> is the short form; this file is the authority.</p>
+<h2 id="why">Why</h2>
+<p>Measured 2026-11-11 on <code>nonagenticai/conveyor</code>:</p>
+<ul>
+<li><strong>0 issues</strong>, 9 PRs in 3 days. #1/#2/#3 were closed as superseded; #5 (the first train) merged; #9 (the second train) is 92 commits / 196 files; #7/#8 are draft + conflicting and their head shas are ancestors of #9's branch.</li>
+<li>Last 200 CI runs: <strong>54 completed — 32 cancelled, 18 failed, 3 succeeded</strong>; 38.5 h wall, mean 42.8 min. Draft-PR churn and probe pushes dominate.</li>
+<li>13 remote branches, 15 worktrees, 20 dirty/untracked files in the shared root checkout.</li>
+</ul>
+<p>The unit of intent had no durable object. A branch is created after the decision, dies at merge, and is invisible to the next session. The GitHub issue is the missing object: identity, ownership, discussion, closing reference, search. The issue is the claim; the PR is the finish line.</p>
+<h2 id="the-unit">The unit</h2>
+<p><strong>One issue = one deliverable = one branch = exactly one PR.</strong></p>
+<ul>
+<li>The issue exists before any branch. No issue → no branch → no work. This binds the repository's own <strong>agent sessions</strong> absolutely. A <strong>human or external contributor</strong> may open a <code>fix/&lt;slug&gt;</code> pull request without a unit issue for a <strong>behaviour-preserving</strong> small fix — a typo, a broken link, a comment, a docs clarification, or a test of existing behaviour; a change that alters behaviour still needs a unit issue. The guide is <a href="https://github.com/nonagenticai/conveyor/blob/main/CONTRIBUTING.md#small-fixes-go-straight-to-a-pull-request"><code>CONTRIBUTING.md</code> § Small fixes</a>.</li>
+<li>A branch lives only as long as one deliverable. It is not a multi-day train.</li>
+<li>A slice is a session's chunk of one issue. Slices are commits on the issue branch; they never get their own PR.</li>
+<li>⭐ <strong>Until the spec is complete: one plan = one issue.</strong> A whole <code>S##</code> slice plan's remaining work is one issue, one branch and one PR — not one issue per work package. <strong>Issue size is the lever</strong>: larger issues mean fewer PRs, fewer CI runs and fewer merge points. A plan-sized PR is the deliberate trade until the spec is complete.</li>
+<li>⭐ <strong>The written exception (owner decision, 2026-11-11):</strong> the four plans that are multi-session by shape are split into 2–5 file-disjoint siblings each — #16 (S12, by screen group), #18 (S14, docs rewrite vs deployment), #22 (S18, code vs live receipt), #23 (S19, accounting vs Tier-3 auditor). Each parent links its siblings, and the parent keeps the dependency-bearing part so inbound <code>blocked-by</code> edges stay valid. No other plan is split.</li>
+<li>Splitting is the exception, not the default. Split only when a plan contains genuinely independent deliverables that cannot merge together (different acceptance, different deployment gate), and then <strong>at most 5</strong>, with the reason in each issue. Never split "step 1 / step 2" of the same change.</li>
+<li>⭐ <strong>A delivery work package is the unit of delivery (owner direction, 2026-12-01).</strong> A bounded group of 2–10 related former units is <strong>one work package issue, one lane and one PR</strong>, merged only when the package is complete. The absorbed units are checklist items and commits on the lane; they never get their own branch or PR. The PR body carries <code>Closes #&lt;parent&gt;</code> and one <code>Closes #&lt;unit&gt;</code> line per absorbed unit, so every one closes on the merge. A live governance act that cannot share a PR is the one exception; a defect found mid-flight is another commit on the lane. This is the owner's project/work-package branch model; it is <strong>not</strong> a WBS <code>wp:&lt;uuid&gt;</code> work package, which stays a plan node.</li>
+</ul>
+<p><strong>One rule covers both.</strong> The unit of delivery is the issue of record: a single unit, or a work package of 2–10 former units. In both cases it is one lane and exactly one PR; anything absorbed — a former unit, a slice, a defect found mid-flight — is a checklist item or a commit on that lane and never gets its own branch or PR. The PR body carries <code>Closes #&lt;issue&gt;</code> and one <code>Closes #&lt;unit&gt;</code> line per absorbed unit. "One plan = one issue" is the same rule at plan granularity, and <code>07-BDD-DELIVERY.md</code> states the unit-level contract the record enforces.</p>
+<ul>
+<li>⭐ <strong>The queue does not regenerate (owner direction, 2026-12-01).</strong> A new audit finding, kata or plan remainder joins an open work package or a register row; it never opens a new unit. A standalone unit is opened only when no package fits, and the reason is written in the issue. The measured failure this prevents: 237 units created against 244 closed in the seven days to 2026-12-01 — the queue at equilibrium, not draining.</li>
+<li>⭐ <strong>The programme issue carries rollups, not units (owner direction, 2026-12-02).</strong> #784's direct sub-issues are a small set of <code>rollup</code> issues — the tranche rollups (<code>T0</code>–<code>T13</code>), the GEMBA-WALK rollup, the asset-authoring register rollup and the programme rollup. Every unit is a native sub-issue of exactly one rollup, never of #784 directly; a register row (<code>docs/plans/asset-authoring.md</code>) links to the asset-authoring rollup, one unit per project. A new rollup is created only when a tranche or a register has no home. <code>issue-create</code> resolves the rollup by its labels and links with the typed <code>-F sub_issue_id</code>; <code>issue-sweep</code> reports a unit without a rollup parent and a rollup over 90 sub-issues. Measured 2026-12-02: the "100 cap" that had blocked the link was a <code>gh api -f</code> string-versus-integer 422, not a cap.</li>
+<li>Prefer file-disjoint issues: <code>block-duplicate-pr.py</code> denies a PR that overlaps ≥2 files with a recent PR. Overlapping issues are sequenced with <code>status:blocked</code>, never run in parallel.</li>
+</ul>
+<p><strong>Adoption — the record for a delivery that merged without an issue</strong> (owner decision, 2026-11-27, #869). A merged delivery is recorded, never exempted. The record is a retro unit issue whose <code>Adopted-from</code> names the merged PR, plus an entry in <code>scripts/proof/adopted.json</code> pairing that PR with the issue; the collector reads the entry as the PR's closing reference (<code>pull.closing_reference/v1</code>). An adoption changes no code and rewrites no history: the merged PR, its body and its checks stay as they were. An exemption class is not a record and is not used.</p>
+<h2 id="issue-content-contract--dor-acceptance-criteria-dod">Issue content contract — DoR, acceptance criteria, DoD</h2>
+<p>Every unit issue is a durable brief: a session that has never seen the plan must be able to decide from the issue alone whether it is ready to claim, what "done" means, and what it waits on. The shape is <code>.github/ISSUE_TEMPLATE/unit.md</code>; the rules are:</p>
+<ul>
+<li><strong>Baseline.</strong> State <code>main@&lt;sha&gt;</code> — with the date measured and the blob shas of the cited plan and audit files. The #9 train merged on 2026-11-11; a <code>#9@&lt;sha&gt;</code> reference in an older issue is historical and its parts are re-checked on merged main. A claim without a baseline is not ready.</li>
+<li><strong>Programme context.</strong> Every unit created on or after 2026-11-18 carries a <code>## Programme</code> section: the <code>Tranche</code> it is authorised under, the <code>Brief</code> that governs it, the <code>ADM phase/plateau</code> where it changes the architecture, and the <code>Benefits</code> its output is mapped to. A field names a live row/document or the issue that creates it (<code>pending #N</code>). The rule is <strong>forward-only</strong>: an issue created before the change gains the section at its next claim, in the same edit as the <code>## Claim</code> block, and an existing body is never made unready retroactively. Because the buildout is delivered under MSP and TOGAF, not merely documented by them, the end-of-tranche review reads these fields from the issue ledger.</li>
+<li><strong>References.</strong> Every spec/plan/audit/code/test reference is a path that resolves at the ref it names, or an issue number that resolves. Cite <code>path:symbol</code>; line numbers only when re-verified at the baseline. A path the issue must create is marked <code>to create</code>.</li>
+<li><strong>User story.</strong> Exactly one per unit: <code>As a &lt;role&gt;, I want &lt;capability&gt;, so that &lt;value&gt;</code>. All three clauses are non-blank; the role is a live actor, and the value is the observable benefit or the named gap the work removes, never a restatement of the implementation. The parts below are the unit's acceptance groups.</li>
+<li><strong>Parts.</strong> One part per plan Deliverable/Build-order item or audit <code>W</code>/<code>V</code> id. Each part states its measured state — <strong>DONE / PARTIAL / ABSENT / CARRIED-BY-#9</strong> — with evidence, and carries at least one Gherkin scenario: a <code>Scenario:</code> block with <code>Given</code>/<code>When</code>/<code>Then</code> and a <code>@verify=&lt;id&gt;</code> tag.</li>
+<li><strong>INVEST.</strong> The <code>## Definition of ready</code> names each of the six tests with the unit's own evidence — the files, the typed dependency, the benefit, the measured baseline — not the template's restatement: <strong>Independent</strong> (lands without another unit's files), <strong>Negotiable</strong> (outcome fixed, implementation settled at delivery), <strong>Valuable</strong> (maps to a benefit or removes a named gap), <strong>Estimable</strong> (baseline and files named), <strong>Small</strong> (one issue, one PR), <strong>Testable</strong> (every scenario carries <code>@verify</code> and a <code>Verify:</code>). A unit that fails a test is split or re-scoped before the claim; <code>board.py --dor</code> refuses a unit created on/after 2026-11-28 whose DoR does not name all six.</li>
+<li><strong>Acceptance-based DoD.</strong> The <code>## Definition of done</code> table has one row per scenario, keyed by the scenario's <code>@verify</code> id, each naming the evidence and the <code>Verify:</code> that passed at the PR head. A prose checklist is not the DoD. The project-level counterpart is the <code>definition-of-ready</code> and <code>definition-of-done</code> output in <code>seed/output-standard.json</code>; this contract is the unit-level instance of it.</li>
+<li><strong>BDD acceptance.</strong> The block is Gherkin — <code>Feature:</code> and <code>Scenario:</code> with <code>Given</code>/<code>When</code>/<code>Then</code> — and each scenario carries a <code>@verify=&lt;id&gt;</code> tag (a tag cannot contain spaces, so the id names the scenario, never the command). The <code>Verify:</code> line carries the command: an exact command or <code>path::test</code>. A scenario without an observable outcome or a verification is not acceptance; "works correctly" is not a criterion. A deployment-gated scenario says so and names its gate.</li>
+<li><strong>Forward-only.</strong> The user story, the Gherkin acceptance and the per-scenario DoD apply to units created on/after the <strong>contract baseline, 2026-11-28</strong> (<code>07-BDD-DELIVERY.md</code> § The standard), except #930, which predates the merge; an existing unit gains the shape at its next claim, in the same edit as the <code>## Claim</code> block. The corpus names the same date; there is no second baseline.</li>
+<li><strong>Dependencies — four relations, never one.</strong> <code>blocked-by</code> (cannot start), <code>acceptance-blocked-by</code> (build now, the live scenario waits), <code>blocks</code>, <code>related</code>. Each edge cites its source (plan <code>depends_on</code>, the <code>00-INDEX.md</code> row, a quoted plan precondition, the audit's order). Blockers are <strong>issues</strong>, never PRs; deployment is #18. Only a <code>blocked-by</code> sets <code>status:blocked</code>; an <code>acceptance-blocked-by</code> never freezes construction.</li>
+<li><strong>No duplication.</strong> At most one paraphrased sentence per part, then the link. The issue is a brief, not a copy of the plan.</li>
+</ul>
+<p><strong>Definition of ready</strong> — the claim gate: baseline and doc blob shas named · every reference resolves · one user story with all three clauses non-blank · every part has at least one Gherkin scenario with a <code>@verify=&lt;id&gt;</code> and a <code>Verify:</code> command · the DoR names the six INVEST criteria with the unit's own evidence (issues created on/after 2026-11-28) · dependencies complete, typed and cited · <code>Blocker: #N</code> present iff <code>status:blocked</code> · programme fields present and resolvable (issues created on/after 2026-11-18) · one-PR scope, file-disjoint or sequenced · scope corrections applied.</p>
+<p><strong>Definition of done</strong> — the merge gate: an acceptance-criteria table with one row per scenario, keyed by its <code>@verify</code> id, each row carrying its evidence and the <code>Verify:</code> that passed at the PR head, and the scenario's tagged test is one this PR adds or changes — an existing test outside the change is accepted only through a cited successful <code>Recorded run:</code> (#2054) · the repo gate is green at the exact head · tests added/updated per part, none skipped · docs updated · migrations/ledger and <code>--check-lock</code> handled when touched · a unit that closes the slice's last open issue updates that slice's <code>scripts/v2-slice-artefacts.json</code> row to the measured shape (tables/actions/modules) and runs <code>python3 scripts/build-coverage.py --check</code> · live verification recorded where deployment is a prerequisite · every CARRIED-BY-#9 part re-checked on merged main · one PR <code>Closes #N</code> MERGED, issue closed, branch deleted.</p>
+<p><strong>Closure</strong> — the owner ruling of 2026-12-11: a closure review carrying <strong>any</strong> open item is not a closure. An item deferred to a later tranche, named as a follow-up, or left with an owner is still open; the project stays open until it is delivered at full scope. Two arms enforce it: <code>scripts/ci/tests/closure_reviews.sh</code> refuses the record (the eleven 2026-12-11 reopen-debt keys are frozen and may only shrink), and <code>projects.close_request</code> / <code>projects.close</code> refuse <code>409 closure_open_items_present</code> when the project's published <code>closure-review</code> document still records one. <code>## Open items</code> reads as closed only when empty or exactly <code>none</code>, <code>no open items</code>, or <code>None.</code>.</p>
+<p>The <code>design-pack</code> job runs <code>python3 scripts/build-coverage.py --check</code>. A failure naming <code>a non-built project has no open unit</code> means the slice that just closed still carries a curated row: update its <code>scripts/v2-slice-artefacts.json</code> entry to the measured shape and re-run the check.</p>
+<p>A <code>status:blocked</code> issue carries a plain line starting <code>Blocker: #N</code>; a <code>Blocker:</code> mention inside prose or a checklist is not a blocker line. The number is an issue, never a PR.</p>
+<h2 id="labels-and-states">Labels and states</h2>
+<table>
+<thead>
+<tr>
+<th>state</th>
+<th>label</th>
+<th>meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ready</td>
+<td><code>status:ready</code></td>
+<td>open, no <code>## Claim</code> block, no live branch for it, no linked PR — safe to claim</td>
+</tr>
+<tr>
+<td>claimed</td>
+<td><code>status:claimed</code></td>
+<td>branch pushed + claim comment; work in progress — with or without an open PR</td>
+</tr>
+<tr>
+<td>in review</td>
+<td>(native)</td>
+<td>one non-draft PR open with <code>Closes #n</code>; the claim label stays on the issue until it merges</td>
+</tr>
+<tr>
+<td>blocked</td>
+<td><code>status:blocked</code></td>
+<td>body carries a plain <code>Blocker: #N</code> line naming an open issue, <strong>and an owned, dated register row (or a coach card) exists</strong>; do not claim</td>
+</tr>
+<tr>
+<td>needs human</td>
+<td><code>status:needs-human</code></td>
+<td>a decision/credential/permission the session cannot supply</td>
+</tr>
+<tr>
+<td>done</td>
+<td>closed</td>
+<td>PR merged; <code>Closes #n</code> closed it; branch deleted</td>
+</tr>
+</tbody>
+</table>
+<p>Every deliverable also carries <code>unit</code> and its slice label (<code>S02</code> … <code>S21</code>; two labels when it spans plans).</p>
+<p>A unit that delivers a WBS work package also carries <strong><code>wp:&lt;node-uuid&gt;</code></strong> — the node id from <code>docs/design/data/msp.json</code>; the pack joins the work package to the issue by that label. An issue with only a project-key label is <strong>Project-level</strong>; an issue with neither is <strong>Programme-level</strong>. Never invent a node id — the pack's <code>wpLabelProblems</code> reports an unknown or malformed one.</p>
+<p>⚠️ <strong>Assignment is not available with this repo's GitHub App token</strong> — <code>gh issue edit --add-assignee</code> fails with <em>"Assigning agents is not supported with GitHub App installation tokens"</em>. Do not depend on the assignee field. The claim is: <code>status:claimed</code> + the pushed branch + a claim comment naming the branch and HEAD. The branch is the lock; the label and comment are the readable signal.</p>
+<p>⭐ <strong>The labels are checked, hourly, by <code>scripts/ci/board.py</code></strong> (<code>.github/workflows/board.yml</code>). The label is written by hand after the branch is pushed, so it is the step that gets skipped — measured 2026-11-15, four issues carried <code>status:ready</code> while their work was live (#137/#140, then #149/#151 created ready and claimed without the label moving), and two stayed <code>status:blocked</code> on a blocker that had closed. <code>reap-stale-claims.sh</code> cannot see any of it: a claim is a <em>remote branch</em>.</p>
+<ul>
+<li><strong>Automatic, one direction only.</strong> An issue carrying <code>status:ready</code> while a branch <code>issue/&lt;n&gt;-*</code> or an open PR names it is relabelled <code>status:claimed</code>, with one comment naming the evidence. The check never moves a <strong>claim</strong> back to <code>ready</code>: a check that could return a live claim to the pool is worse than the drift it repairs.</li>
+<li><strong>Automatic, the stale block only.</strong> A <code>status:blocked</code> issue whose <em>every</em> line-starting <code>Blocker: #N</code> names a positively <strong>closed</strong> issue is relabelled <code>status:ready</code>, with one comment naming each closed blocker. The block's own clause is "naming an OPEN issue", so this is the mechanical half. It never releases a <code>status:claimed</code> issue, and it never acts on a <code>missing</code> or <code>unknown</code> blocker, or a body with no conforming line: a typo or a failed lookup is not evidence of closure, so those are reported only.</li>
+<li><strong>Reported, never applied.</strong> <code>status:blocked</code> with no line <em>starting</em> <code>Blocker: #N</code>, a blocker that is missing or could not be looked up, and <code>status:claimed</code> with no branch, no PR and no update in 48 h. Releasing a claim is a human decision — the same reason the reaper defaults to report mode.</li>
+<li><strong>By hand:</strong> <code>python3 scripts/ci/board.py --repo &lt;owner/name&gt; --dry-run</code> (exit 1 when a fix is pending); <code>--dor N</code> (exit 1 when a <code>unit</code> issue created on/after 2026-11-18 has a missing or empty <code>## Programme</code> field). The fixtures run in the <code>checks</code> job; the job summary is the record.</li>
+</ul>
+<h2 id="blockers-are-owned-and-aged">Blockers are owned and aged</h2>
+<p>A blocker is a register row (<code>kind='issue'</code>) with an owner and a <code>review_at</code>, or a dated coach card — never a comment that only records it (#1157). The action refuses an open issue without either (<code>issue_incomplete</code>); <code>scripts/check-registers.py --check</code> reports unowned, undated and overdue rows in every register group, and the <code>delivery-governance</code> CI job runs it.</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>red CI twice</td>
+<td>coach card + a register row naming the failing context</td>
+</tr>
+<tr>
+<td>a dependency on another unit</td>
+<td>the dependency row, owned by that unit's role, with <code>review_at</code></td>
+</tr>
+<tr>
+<td>a decision or credential the session cannot supply</td>
+<td><code>status:needs-human</code> + a register row owned by the deciding role</td>
+</tr>
+<tr>
+<td>an environment/infra wait</td>
+<td>a coach card, linked from a register row when it has an owner</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Enqueue and leave.</strong> One bounded check per blocker — at most 10 min, one <code>gh pr checks</code> or one queue read — then the next unit or the handoff. <code>gh run watch</code>, sleep loops and multi-hour polls are refused: an enqueued PR or a dated blocker needs no supervision. The PMO (<code>pmo-lead</code>) owns the register write; the coach (<code>kanban-coach</code>) owns the card; the delivering session names the blocker in the issue body and the handoff.</p>
+<h2 id="claim--four-checks-then-push">Claim — four checks, then push</h2>
+<p>From any checkout, before creating a branch:</p>
+<pre class="bash"><code>gh issue view N --json state,labels,comments,closedByPullRequestsReferences
+gh pr list --state all --search &quot;#N&quot;          # any PR that closes it
+git ls-remote --heads origin &quot;issue/N-*&quot;      # any live branch for it
+git log origin/main --grep &quot;#N&quot; --oneline     # already merged</code></pre>
+<p>All four must be empty. If any is non-empty the issue is claimed: <strong>join it</strong>, do not create a parallel branch.</p>
+<p>The body's <code>## Claim</code> block is the fifth check: a body that names a branch and a HEAD is claimed, even when the branch list looks empty. Read it before the branch list.</p>
+<p>Then check the issue's <strong>Definition of ready</strong> (above). If it fails, do not create a branch: comment the exact gaps (missing headings, a reference that does not resolve, a part with no <code>Verify:</code> scenario, a <code>Blocker:</code> line that disagrees with the label) and stop — or fix the body first if you are its author. Claiming an unready brief is how a session re-derives the plan inside a branch.</p>
+<p>Claiming (unclaimed case):</p>
+<pre class="bash"><code>git fetch origin
+git worktree add -b issue/N-&lt;slug&gt; .worktrees/issue-N origin/main
+git commit --allow-empty --signoff -m &quot;claim: conveyor#N &lt;slug&gt; (nonce $(uuidgen))&quot;
+git push -u origin issue/N-&lt;slug&gt;
+git ls-remote --heads origin refs/heads/issue/N-&lt;slug&gt;   # MUST equal git rev-parse HEAD
+gh issue edit N --add-label status:claimed --remove-label status:ready
+gh issue comment N --body &#39;Claimed. Branch `issue/N-&lt;slug&gt;` at `&lt;sha&gt;`.&#39;</code></pre>
+<p><code>--signoff</code> is required, not stylistic: the <code>dco</code> job in <code>ci-public.yml</code> checks every non-merge commit in the PR for a <code>Signed-off-by:</code> trailer, and it is a required context. An unsigned claim marker reds the whole PR (measured on conveyor#2022).</p>
+<p>Write the <code>## Claim</code> block in the same operation — it is the machine-readable half of the claim:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branch</td>
+<td><code>issue/N-&lt;slug&gt;</code></td>
+</tr>
+<tr>
+<td>HEAD</td>
+<td><code>&lt;sha&gt;</code></td>
+</tr>
+<tr>
+<td>Session</td>
+<td><code>&lt;host&gt;/&lt;agent&gt; (claim nonce &lt;nonce&gt;)</code></td>
+</tr>
+<tr>
+<td>Updated</td>
+<td><code>&lt;YYYY-MM-DD&gt;</code></td>
+</tr>
+<tr>
+<td>Adopted-from</td>
+<td><code>&lt;previous claim&gt;</code> or —</td>
+</tr>
+</tbody>
+</table>
+<p>Update the HEAD field on <strong>every push</strong>. A session that sees <code>status:ready</code> plus a Claim block has found a claim, not a stale label.</p>
+<ul>
+<li>The marker commit <strong>must carry a unique nonce</strong>. Two sessions' "empty" marker commits can otherwise share parent/message/second and therefore the same SHA; the loser's push then succeeds as "up to date" and both believe they claimed.</li>
+<li>Verify the remote SHA after pushing. If it is not yours, you lost the race: fetch the branch and join; <strong>never force-push</strong>.</li>
+<li>Work only in <code>.worktrees/issue-&lt;n&gt;</code>. Never create a branch or commit in the shared root checkout — another session's branch is checked out there.</li>
+<li>If an in-flight branch predates its issue (<code>lane/*</code>, <code>slice/*</code>), record the branch in the issue body and adopt it. ⚠️ <code>block-duplicate-pr.py</code> refuses a PR from <code>slice/*</code>, so at ship time push the adopted HEAD to a new <code>issue/N-&lt;slug&gt;</code> ref and open the PR from that.</li>
+<li>If a PR already exists without an issue, create the issue for it (the full contract), record the branch and PR in the body, comment on the PR with the link, and add <code>Closes #N</code> to its body. The PR's owner keeps the work; never push to that branch. <code>conveyor#38</code> (PR #36) is the worked example.</li>
+</ul>
+<h3 id="fork-claim--no-write-access">Fork claim — no write access</h3>
+<p>A contributor without write access cannot push <code>issue/N-&lt;slug&gt;</code> to this repository or apply a label. The claim is still the same four checks; a maintainer performs the writes:</p>
+<ol type="1">
+<li>The contributor comments on the unit issue with their plan and states they will take it.</li>
+<li>A maintainer runs the four checks, applies <code>status:claimed</code>, and replies with the claim time and the comment link (the claim record is the comment, not a branch in this repository).</li>
+<li>The contributor creates <code>issue/N-&lt;slug&gt;</code> in their fork and opens a PR from <code>&lt;owner&gt;:issue/N-&lt;slug&gt;</code> to <code>nonagenticai/conveyor:main</code> with <code>Closes #N</code>.</li>
+<li>Every check is performable from the fork:</li>
+</ol>
+<pre class="bash"><code>gh issue view N --repo nonagenticai/conveyor --json state,labels,comments,closedByPullRequestsReferences
+gh pr list --repo nonagenticai/conveyor --state all --search &quot;#N&quot;
+git ls-remote --heads origin &quot;issue/N-*&quot;                         # origin = your fork
+git ls-remote --heads https://github.com/nonagenticai/conveyor &quot;issue/N-*&quot;
+git log upstream/main --grep &quot;#N&quot; --oneline</code></pre>
+<p>Never force-push a branch you do not own.</p>
+<h2 id="abandonment-and-adoption">Abandonment and adoption</h2>
+<p>A claim is <strong>abandoned</strong> when 48 hours have passed since both the last push to its branch and the last comment on its issue. A claim that is merely idle is not abandoned — a status comment holds it, and waiting on CI or on a blocker is normal.</p>
+<p>Any session may adopt an abandoned claim after the four checks, without the original session's permission. Adoption is:</p>
+<ul>
+<li>work on the <strong>same</strong> branch; never create a parallel branch and never force-push;</li>
+<li>post a takeover comment naming the branch and HEAD you found;</li>
+<li>record <code>Adopted-from</code> in the <code>## Claim</code> block, and update it as you push.</li>
+</ul>
+<p><code>/issue-sweep</code> reports an abandoned claim (class <code>abandoned-claim</code>) and names the adoption action; it does not mutate anything. If the original session returns, it joins the branch — the branch's HEAD is the arbiter and the latest <code>&lt;!-- handoff --&gt;</code> comment is the state.</p>
+<h3 id="supersede--the-record-for-a-unit-that-cannot-pass-retroactively">Supersede — the record for a unit that cannot pass retroactively</h3>
+<p>Some completed units carry historical facts (two PRs, three or four CI runs) that no later work can change; a replacement delivery is the only path. <code>scripts/proof/superseded.json</code> pairs each such original with its replacement, a date, a reason and evidence. The collector retires the original from the certified population only when the replacement is completed, passes the model and is not itself superseded; a stale entry, an unknown unit, a failing or chained replacement, or a cycle in the map fails closed. Facts are never rewritten: the original's observed facts and refusal remain in <code>units.json</code> and are printed in the report's supersede table. Each entry is owner-approved; a session prepares the evidence and never retires a unit on its own.</p>
+<h2 id="the-console--a-front-door-not-a-second-protocol">The console — a front door, not a second protocol</h2>
+<p>The operator console at <code>conveyor.nonagentic.ai/design</code> runs the programme's day-to-day surfaces against the tenant's own rows. It is a <strong>front door to the platform</strong>, not a second delivery protocol:</p>
+<ul>
+<li><strong>Projects</strong> are live: an operator can create, edit (<code>projects.update</code>, If-Match), close and execute a project. The plan stays the repository's Markdown document; the project's <code>meta.plan</code> is a link, never a copy.</li>
+<li><strong>Outputs</strong> are text rows on the <code>document</code> table, attached to a project and optionally a card. An output is <strong>private until a person marks it publishable</strong>; the public snapshot carries only published, active rows, and the publish path renders each one to static HTML.</li>
+<li><strong>Feedback</strong> is a <code>feedback</code>-labelled GitHub issue. The console can intake it into a project's intake lane (<code>cards.create</code> carrying <code>meta.issue</code>); the issue itself is not modified.</li>
+<li><strong>Publish</strong> enqueues <code>publish.design</code>, which rebuilds the pack and opens a pull request on the homepage repository. The button never merges: the PR is the human gate, and the public site is deployed by the homepage pipeline.</li>
+<li>the GitHub issue is still the unit and the pushed branch is still the claim; a card created from the console carries <code>meta.issue</code> and is a view of the unit, never a substitute for it;</li>
+<li>the console cannot open a delivery PR, merge, or edit a label — those stay the protocol above;</li>
+<li><code>conveyor admin intake</code> and the console both call <code>cards.create</code>, so the two paths cannot produce different rows.</li>
+</ul>
+<p>A published output is <strong>not</strong> evidence of delivery: the DoD still requires the unit's acceptance command and a merged PR. The console records what the programme knows; it does not shorten the gate.</p>
+<h2 id="work-and-gate">Work and gate</h2>
+<ul>
+<li>Commit freely on the issue branch (commits are free; branch pushes run no CI — the workflow triggers on <code>pull_request</code> and <code>push: main</code> only).</li>
+<li>A push carries a <strong>completed</strong> slice whose own check exited 0 at that HEAD; the claim marker is the only push before the work. A push is never a checkpoint, and pushing to "see CI" is banned — branch pushes run no CI. A pushed branch you will not resume is named, with the next step, in the handoff.</li>
+<li>Run the diff-scoped pre-PR gate <code>bash scripts/ci/gate-affected.sh</code> at the exact head before any PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks only when the diff touches their inputs; the full gate (<code>bash scripts/ci/gate.sh</code>) runs once at the final ready-lane head — the full gate once, not per push. The Rust compile verdict remains preflight.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>stack</th>
+<th>gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rust</td>
+<td><code>cargo fmt --all -- --check</code> and <code>cargo metadata --locked --format-version 1</code>; the compile verdict is the repo's GitHub preflight (<code>gh workflow run preflight.yml --ref &lt;branch&gt;</code>)</td>
+</tr>
+<tr>
+<td>docs/skills only</td>
+<td><code>git diff --check</code> + every relative Markdown link resolves</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Paste the command, result and SHA into the PR body. <strong>No PR until green.</strong></li>
+<li>A unit that adds or removes an action, <strong>or changes an action's input schema</strong>, also runs and names in its acceptance: the <code>registry</code> and <code>parity_http_mcp</code> suites, <code>--print-openapi --check-lock</code> (refresh <code>served-spec.lock.json</code> when it reports), <code>python3 scripts/build-coverage.py</code> (refresh <code>docs/design/data/actions.json</code>), and the design-pack index when a document is added. This is the correction for #744, whose two PR reds were exactly a missing parity sample and a stale served-spec lock — both invisible to a gate that ran only the crate's own tests.</li>
+</ul>
+<h2 id="enforcement">Enforcement</h2>
+<p>Two repo-level <code>PreToolUse</code> hooks (registered in <code>.claude/settings.json</code>) enforce the two rules that were broken before this protocol:</p>
+<ul>
+<li><code>.claude/hooks/block-shared-root-commit.py</code> denies <code>git commit</code> in the shared root checkout and names the exact worktree command. Commits in <code>.worktrees/issue-&lt;n&gt;</code> are allowed.</li>
+<li><code>.claude/hooks/block-unissued-pr.py</code> denies <code>gh pr create</code> unless the head branch matches <code>issue/&lt;n&gt;-*</code> and the body carries <code>Closes #&lt;n&gt;</code> (or <code>Fixes</code>/<code>Resolves</code>).</li>
+</ul>
+<p>Both <strong>fail open</strong> on an unparseable command: a parse gap must never block every session. The protocol text is authoritative; the hooks are the seatbelt. Their cases live in <code>.claude/hooks/tests/test-guards.py</code>.</p>
+<h2 id="the-pr--exactly-one">The PR — exactly one</h2>
+<pre class="bash"><code>gh pr create --base main --head issue/N-&lt;slug&gt; \
+  --title &quot;#N &lt;issue title&gt;&quot; \
+  --body-file -   # Closes #N, What, Why, evidence, Resume, risks</code></pre>
+<ul>
+<li>Non-draft, never a second PR for the same issue, never a push "to see CI".</li>
+<li>One CI run should follow. Red → fix locally and push the same branch (one fix run is legitimate; the budget is the PR's full run, the fix run and the merge). Red twice → <code>status:blocked</code>, an owned, dated register row or coach card, + handoff; stop pushing. preflight dispatches are the compile loop and are not counted.</li>
+<li>Do not merge <code>origin/main</code> on every push. The queue tests the group against current main; merge main only when the PR is conflicted or a required context reds because its base moved — then once.</li>
+<li>Before blaming the PR, check <code>main</code>: if main is red on the same job, this issue is the messenger, not the cause. Record it; do not "fix" someone else's red in this PR. If a required context blocks the merge, the fix is in scope and the issue says so.</li>
+<li><strong>Definition-of-done gate before merge</strong> (above): every scenario in the issue has an evidence row at the PR head, the gate passed at that exact sha, the named tests ran, and every CARRIED-BY-#9 part was re-checked on merged main. A green check is not the DoD.</li>
+<li><strong>Merge = enqueue.</strong> main carries a <code>merge_queue</code> ruleset, so a green PR merges through the queue: <code>gh pr merge &lt;n&gt; --auto</code> (no <code>--squash</code>, no <code>--delete-branch</code>) enqueues it, and the queue squashes on the latest base. <code>--delete-branch</code> is rejected outright on a queue repo; deleting the branch is a separate step after the merge.</li>
+<li>Confirm with state, never with an exit code: <code>gh pr merge</code> exits 0 when it merely enqueued. Read <code>state == MERGED</code> (or GraphQL <code>pullRequest.isInMergeQueue</code> while it waits) before you report the PR as merged or delete anything.</li>
+<li>Delete the branch after the merge with <code>git push origin --delete &lt;branch&gt;</code> (the queue does not delete it for you).</li>
+<li><strong>A review request means a human decision is pending.</strong> Assignee = whoever must act; add a reviewer only when a decision is actually pending, and mark the PR <code>status:needs-human</code>. <code>delivery.yml</code> clears every other request on our PRs, so a request without that label is a notification nobody is going to act on.</li>
+<li>The issue closes via <code>Closes #N</code>. If it did not, close it with the evidence.</li>
+</ul>
+<h2 id="ci-budget">CI budget</h2>
+<ul>
+<li><strong>2 full pipeline runs per issue</strong>: the PR run and the merge run, plus at most one fix run after a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict, never a probe.</li>
+<li><strong>A docs-only PR skips the checks and the build.</strong> When every changed path is documentation (<code>docs/**</code>, any <code>*.md</code>, <code>.claude/**</code>), the public CI's <code>classify</code> job marks the change as non-code and <code>checks</code>, <code>image</code> and <code>service-image</code> are <strong>created and skipped</strong> — a job-level <code>if</code>, never <code>paths-ignore</code>, which would leave the required contexts missing. (The private archetype has its own classifier, gitops-production#5166.) Budget such an issue as one short run, not a full suite — <strong>this applies to the PR run only; the merge run is still a full suite until #32.</strong> One code path — a <code>Cargo.toml</code>, a migration, <code>.gitignore</code>, a workflow file — puts the whole suite back.</li>
+<li><strong>One issue is one branch and exactly one PR.</strong> A live <code>issue/&lt;n&gt;-*</code> branch or an open PR from one is the work in flight; a claimed issue with neither is a reservation. <strong>At most twenty-four active lanes at claim time (owner decision 2026-12-10; eight on 2026-12-08).</strong> The owner withdrew the four-lane limit on 2026-11-29 because he had not asked for it; on 2026-12-07 he asked for a WIP cap, on 2026-12-08 he set it at eight, and on 2026-12-10 he raised it to twenty-four (the measured live queue plus headroom for the next units), so it returns deliberately and is checked by an instrument, not by prose. Before a claim, run <code>python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check &lt;n&gt;</code>: exit 0 admits the claim, exit 1 refuses it while twenty-four or more lanes are active. Existing claims are honoured — the cap closes nothing — and a new claim waits until the count is below twenty-four. An over-cap claim proceeds only with an audited reason, <code>--override-reason "&lt;why this lane is admitted&gt;"</code>, which the claim comment records verbatim. <strong>Idle ladder, as a report:</strong> a lane with no push and no comment for 12 h is named by the board for <code>status:blocked</code> + a handoff, at 24 h it is a reaper candidate, and at 48 h it is adoptable by the next session (<code>issue-pickup</code>). The console's queue page shows every open PR, its blocker and its age; pressure is made visible, and the claim gate now bounds it.</li>
+</ul>
+<h2 id="handoff--mandatory-when-stopping-before-merge">Handoff — mandatory when stopping before merge</h2>
+<p>Post as a comment on the issue. The next session reads the latest one first.</p>
+<pre class="markdown"><code>&lt;!-- handoff --&gt;
+**State:** HEAD &lt;sha&gt; · PR #&lt;n|none&gt; · CI &lt;conclusion|not-run&gt;
+**Done:** &lt;what is on the branch, with evidence&gt;
+**Next:** &lt;exactly one step&gt;
+**Blocked:** &lt;none | issue # / decision / credential&gt; · register &lt;row id&gt; owner &lt;owner&gt; review &lt;review_at&gt; | coach card &lt;id&gt;
+**Gate:** `&lt;exact command&gt;` → &lt;exit/result at this sha&gt;</code></pre>
+<p>Never end on a verbal status. A session that dies without a handoff forces the next one to re-derive everything.</p>
+<h2 id="resume--a-previous-sessions-pr">Resume — a previous session's PR</h2>
+<ol type="1">
+<li>Read the issue body, then the latest <code>&lt;!-- handoff --&gt;</code> comment.</li>
+<li><code>gh issue view N --json closedByPullRequestsReferences</code> → the PR; read its body and <code>gh pr checks</code>.</li>
+<li><code>git fetch origin &amp;&amp; git log --oneline origin/issue/N-* ^origin/main</code>; work in a worktree.</li>
+<li>Push to the <strong>same</strong> branch. Never create a second branch or PR for the same issue.</li>
+</ol>
+<h2 id="finding-work">Finding work</h2>
+<pre class="bash"><code># ready queue
+gh issue list --state open --label status:ready --json number,title,labels
+
+# everything by slice
+gh issue list --state open --label unit --json number,title,labels \
+  --jq &#39;.[] | &quot;\(.number)\t\(.labels|map(.name)|join(&quot;,&quot;))\t\(.title)&quot;&#39;
+
+# claimed (label, because the App token cannot assign)
+gh issue list --state open --label status:claimed
+
+# open unit PRs and the active-lane count against the cap of twenty-four
+gh pr list --state open --json number,headRefName,title
+
+# the WIP gate: twenty-four active lanes at claim time, audited override
+python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check &lt;n&gt;</code></pre>
+<p>Default priority is issue-number order; a dependency blocker always overrides it. Do not claim a <code>status:blocked</code> issue. Blockers are named in the body <strong>and in the register</strong> (an owned, dated row); when the blocker lands, the owner of that issue flips it to <code>status:ready</code>.</p>
+<p>⭐ <strong>The programme's live delivery record is #435</strong> (label <code>programme</code>): one generated table of every project — status, tranche, what blocks it, its units — refreshed from this queue by <code>.github/workflows/issue-registry.yml</code>. The same rows download as <code>https://conveyor.nonagentic.ai/design/data/programme.json</code> and <code>…/programme.csv</code>. Status there is the delivery unit rows (<code>development_project</code>), so a row that disagrees with the labels is a recorded fact to reconcile from GitHub, never a second truth to maintain by hand.</p>
+<p>For the whole-queue truth report — ready-with-branch, claimed-without-branch, abandoned-claim, PR-without-<code>Closes</code>, open-issue-with-merged-PR, and the branch-to-issue map — run the <code>/issue-sweep</code> skill. It reports and never edits; the owning session (or an adopter, after the 48 h silence) flips its own labels.</p>
+<h2 id="issue-creation">Issue creation</h2>
+<p>Use the <code>/issue-create</code> skill. It reads the slice plan + its <code>00-INDEX.md</code> row + the relevant <code>W</code>/<code>V</code> section of <code>docs/evidence/2026-11-10-plan-audit.md</code>, dedupes against issues, PRs, branches and merged commits, <strong>verifies every reference at the baseline</strong>, then writes <strong>one issue per unfinished slice plan</strong> from <code>.github/ISSUE_TEMPLATE/unit.md</code> — the full contract above, not a summary. It self-checks before <code>gh issue create</code>: required headings, every path resolves, every part has a <code>Verify:</code> scenario, and the chosen label matches the Dependencies table. A split is the documented exception (max 5).</p>
+<p><strong>Issue hygiene is part of the contract.</strong> No issue body or comment may carry a <code>scripts/ci/no-private-refs.sh</code> HARD pattern, a private repository slug, an internal hostname or an address. Name a private service by its public role (“the licensing service”), never by its repository path. <code>issue-create</code> checks the body before creating it; <code>/issue-sweep</code> reports a leaking body or comment as drift.</p>
+<p>⚠️ <strong>Historical:</strong> while the integration train (#9) was open, every code issue was <code>status:blocked</code> with <code>Blocker: #26</code>. #9 merged on 2026-11-11 and its files (<code>control/approvals.rs</code>, <code>eval/signoffs.rs</code>, <code>workflow/agent.rs</code>, <code>workflow/node.rs</code>, <code>migrate.rs</code>, <code>served-spec.lock.json</code> and migrations <code>0037</code>/<code>0038</code>) are on main. There is no blanket blocker now: a <code>status:blocked</code> issue names its own open <code>Blocker: #N</code>, and an issue whose only wait is the live proof is <code>status:ready</code> with <code>acceptance-blocked-by: #18</code>.</p>
+<h2 id="retired-terms">Retired terms</h2>
+<p><code>lane</code> and <code>slice</code> remain as vocabulary for branches and for repos that do not use an issue queue. Here, a lane is not a unit of work: the issue is. A "train" is an owner-declared exception, never the default, and needs its own issue and acceptance.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/03-DELIVERY.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

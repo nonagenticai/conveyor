@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S08 Governance, Modelling, Render and Export (retrospective, 2026-11-27) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="5d8d05ea8677f4d6392a4b4ecb3dfef7c6dd2658a6891c43255f2ef44d30b423" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5d8d05ea8677f4d6392a4b4ecb3dfef7c6dd2658a6891c43255f2ef44d30b423</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture and analysis pack</h1>
+<h2>Current state</h2>
+<p>At the 2026-11-27 snapshot S08 is a closed row, version 8, with <code>meta.measured_status: built</code> and <code>meta.plan_status: planned</code>; no issue is linked. The build delivered Part A's 33 actions over the four S08 tables plus S03's programme, governed_asset, catalogue_entry, revision and trace_link and S07's outline and outline_node, and Part B's 35 actions over the seven model tables, the validation job and the four read-only computations. The two byte routes (<code>GET /api/models/{id}/render</code>, <code>GET /api/models/{id}/xmi</code>) and migrations 0008-0010 are recorded; the only contemporaneous publication the record carries is the evidence page, and the retrospective set this pack authors is not contemporaneous intent.</p>
+<h2>Options considered</h2>
+<p>One flattened model shape for both ArchiMate and UML was chosen over a per-notation model, because two shapes would fork validation and the renderer. One deterministic renderer parsing once into SVG, PNG and PDF was chosen over per-format renderers, so the three outputs cannot disagree about the model. The XMI exchange reports what it cannot carry rather than silently dropping it; the alternative, a lossy export that claims completeness, was refused. Retention producers were chosen over ad-hoc pruning so the model tables cannot grow without bound.</p>
+<h2>Risks</h2>
+<p>The surface is large (68 actions over two decades of tables) and its gate is fixture-bound: the golden SVG/PNG/PDF/XMI files are the acceptance, so a renderer change without a fixture change is a silent regression. The XMI exchange's incompleteness report is the honest boundary; a consumer that ignores it will believe more than the export states. The retention producers are the only defence against unbounded model growth, and they run on the server, not in the action path.</p>
+<h2>Dependency map</h2>
+<p>S03 supplies the programme spine (programme, governed_asset, catalogue_entry, revision, trace_link) and the claim/event primitives; S07 supplies the outlines and outline nodes the governance round-trip reads; S12 consumes the render routes; T13's toolkit and T7's ops are adjacent but outside this boundary. The manifest carries 17 checks and the gate binaries <code>portfolio_roundtrip</code>, <code>model_profile</code>, <code>model_render</code>, <code>s08_models</code>, <code>s08_portfolio</code>, <code>golden</code>, <code>xmi_roundtrip</code> and <code>prune</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Governance, modelling, render and export · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

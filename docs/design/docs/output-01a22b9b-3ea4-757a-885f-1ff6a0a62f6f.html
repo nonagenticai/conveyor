@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — S14 Cutover (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="2" data-provenance-hash="7c63a554ea7f2842702446967e33ef376d94f99b7510aeb59d8127e06b5b96e4" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>7c63a554ea7f2842702446967e33ef376d94f99b7510aeb59d8127e06b5b96e4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — S14 Cutover (retrospective, 2026-11-28)</h1>
+<h2>Acceptance criteria</h2>
+<p>Each acceptance criterion in the criteria document is evidenced at the merge head that delivered it: AC1 and AC2 by the native harness and the parity gate, AC3 by the live health and andon probes, AC4 by the object-absence reads, and AC5 by the runbook and its rehearsal record.</p>
+<h2>Evidence at completion</h2>
+<p>The evidence is the S14 evidence row in the programme record, <code>parity/native.tsv</code>, <code>acceptance/native.toml</code>, <code>scripts/acceptance.py</code> and the GitOps merge #5333 that decommissioned the legacy names. The R0–R7 receipt files are explicitly not evidence: they were never committed and cannot be reconstructed.</p>
+<h2>Repo gate</h2>
+<p>The repository's preflight and CI are the compile and lint gate; <code>scripts/acceptance.py --self-test</code> is the hermetic harness gate; no local cargo build is a gate. The parity check is run offline and refuses a missing or unknown row.</p>
+<h2>Merge and closure</h2>
+<p>The project does not close in tranche 11. Its row stays <code>active</code> because issue #29 is open, and no closure review is claimed; the completed part is the accepted cutover record, and the open part is the plan rewrite #29 owns.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#8 — S14 — independent deployment, native acceptance, and one release-SHA receipt</li>
+<li>#29 — S14: rewrite the cutover plan for independent deployment and coexistence</li>
+<li>#963 — programme: tranche 11 — S14, T6, T8 packs, readiness and the two closures</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22b9b-3ea4-757a-885f-1ff6a0a62f6f.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

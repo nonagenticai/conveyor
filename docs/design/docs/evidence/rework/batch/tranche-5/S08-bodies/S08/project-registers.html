@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Registers — Governance, modelling, render and export · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-5/S08-bodies/S08/project-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-registers--governance-modelling-render-and-export">Project Registers — Governance, modelling, render and export</h1>
+<h2 id="risks">Risks</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 2,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The slice plan&#39;s open question 5 records the ArchiMate XMI flavour as the Open Group 3.2 exchange format and the Archi 5.10 round-trip as a manual check. The automated xmi_roundtrip test proves the canonical multiset, the re-export equality and the unsupported[] reporting for the checked-in fixtures, but it does not run a third-party Archi import. Until a manual Archi round-trip is recorded, the interoperability claim rests on the format subset and the codec&#39;s own tests.&quot;,
+      &quot;code&quot;: &quot;S08-R1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:49:52.372511+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-8a11-7a6b-8f31-2df3f14f2ae2&quot;,
+      &quot;impact&quot;: 3,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [
+          &quot;D4 XMI is profile-scoped with stated guarantees&quot;
+        ],
+        &quot;requirements&quot;: [
+          &quot;R6 XMI round-trip&quot;,
+          &quot;R4 golden render&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;response&quot;: &quot;Run one manual Archi 5.10 import and re-export against the S08 profile, record the document and the observed unsupported constructs, and re-read this risk on that evidence.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-15&quot;,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The Archi 5.10 XMI round-trip is manual, so interoperability is not continuously proven&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T16:49:52.372511+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The \u00a77.2 completion record measured zero rows in RM&#39;s architecture and UML tables, so the ArchiMate and UML profiles were derived from the 61-concept registry, fr&#39;s render map and the standard rather than from live consumer data. The fit is argued from three consumers and the registry, not measured against a populated RM estate. A future RM import could surface a kind the profile defers; the profile is versioned, so adding a kind is a data change with a ruleset bump only when a rule&#39;s meaning changes.&quot;,
+      &quot;code&quot;: &quot;S08-R2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:49:55.39071+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-95e3-7849-8ae4-06c35dc1dd13&quot;,
+      &quot;impact&quot;: 2,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [
+          &quot;D2 Profiles are curated and versioned&quot;
+        ],
+        &quot;requirements&quot;: [
+          &quot;R5 Profile rejection&quot;,
+          &quot;R4 golden render&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;response&quot;: &quot;Trigger: RM&#39;s modelling tables become populated. Re-run the three-consumer extract verbatim: `psql \&quot;$RM_READONLY_URL\&quot; -c \&quot;BEGIN READ ONLY; SELECT kind,count(*) FROM architecture_elements GROUP BY 1; COMMIT;\&quot;`, repeat for `uml_elements`, then fr&#39;s library switch; record the kinds actually seen and add an in-profile kind rather than widen the renderer silently. Review date 2026-12-15.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-15&quot;,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The profiles were derived from an empty RM dataset, so consumer fit is argued rather than measured live&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T16:49:55.39071+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="issues">Issues</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 2,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Closed in an unauthorised tranche before the tranche review; accepted by the delegate as a retrospective exception under the standing delegation. The project is reworked in its batch and re-closed through the gates.&quot;,
+      &quot;code&quot;: &quot;U3-EXC-S08&quot;,
+      &quot;created_at&quot;: &quot;2026-11-21T01:17:21.578675+00:00&quot;,
+      &quot;id&quot;: &quot;01a1fbad-ebfd-7f4d-9bc2-5e151d3dc040&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;P0&quot;,
+      &quot;status&quot;: &quot;accepted&quot;,
+      &quot;title&quot;: &quot;Out-of-sequence closure accepted as a retrospective exception (S08)&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-21T01:17:21.578675+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;At the 2026-11-27 rework snapshot the S08 project row is closed at version 8 with no baseline, charter, contract, Phase A\u2013D artefact set, Phase-G review or gate receipt. The product is built and measured on 2026-11-08, but the record&#39;s closure rested on the build claim alone. This pack supplies the missing lifecycle set and the Phase-G review retrospectively; the receipt at a fresh snapshot is the acceptance the closure names.&quot;,
+      &quot;code&quot;: &quot;S08-I1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:49:58.476459+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-a1ec-7d49-b74b-a2273bb7974d&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;response&quot;: &quot;Supplied by this rework: the seven artefacts, the charter, the Statement of Architecture Work, the delivery contract, the Phase-G review, the outputs and the closure review; re-verified by verify-project.py --project S08 at a fresh snapshot.&quot;,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;closed&quot;,
+      &quot;title&quot;: &quot;The record claimed built but carried no lifecycle set or Phase-G review&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T16:49:58.476459+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="assumptions">Assumptions</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The rework reads the project row, the plan and the \u00a77.2 completion record at the 2026-11-27 snapshot. It assumes that snapshot is the authoritative lifecycle state and that no contemporaneous S08 approval or publication exists outside it. The assumption is stated so a later reader can challenge it: if a contemporaneous record is found, the retrospective review must be re-read against it rather than silently overwritten.&quot;,
+      &quot;code&quot;: &quot;S08-A1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:01.573746+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-adfc-73ef-ae4c-1bf88ce7ab71&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The 2026-11-27 rework snapshot is the authoritative record for S08&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T16:50:01.573746+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="dependencies">Dependencies</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;S08 builds on S03&#39;s governed_asset, revision, catalogue_entry, trace_link, programme and project spine with RLS and outbox; on S04&#39;s ActionSpec registry, invocation route and OpenAPI/MCP projection; and on S07&#39;s outline/outline_node plus the principles.*/decisions.* actions. The dependency is one-way: S08 consumes those surfaces and ships no duplicate of them.&quot;,
+      &quot;code&quot;: &quot;S08-D1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:04.599328+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-b9d5-79ba-b29c-fc9a0f4db33f&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;S08 depends on S03, S04 and S07&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T16:50:04.599328+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="benefits">Benefits</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The charter&#39;s mandate and the Driver/Goal/Objective Catalog&#39;s D1/G1 and D3/G3 record the benefit: one model shape with language as the discriminator, one renderer producing SVG, PNG and PDF from the same parse, and byte-identical output keyed on content_hash, view, format and renderer version. The benefit is declared in the record and carried by the golden and model_profile tests; the manual Archi round-trip remains the one open interoperability item.&quot;,
+      &quot;code&quot;: &quot;S08-B1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:50:07.607508+00:00&quot;,
+      &quot;id&quot;: &quot;01a22836-c594-7d66-8158-9f8efa7242aa&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;One model shape and one deterministic renderer replace per-language tables and non-reproducible pictures&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T16:50:07.607508+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="changes">Changes</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: &quot;01a22836-d36f-7194-a561-1cc7b0e74d21&quot;,
+      &quot;body&quot;: &quot;The retrospective MSP/TOGAF/SAFe rework changed this project&#39;s record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.&quot;,
+      &quot;code&quot;: &quot;CH-S08-54f66c&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T16:51:40.64221+00:00&quot;,
+      &quot;id&quot;: &quot;01a22838-31fd-72ce-8ae3-e8b2a254f66c&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;change&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {
+        &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+        &quot;impact&quot;: {
+          &quot;scope&quot;: &quot;the retrospective rework&#39;s record acts&quot;
+        }
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;title&quot;: &quot;The retrospective rework of S08&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T16:51:48.671276+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-5/S08-bodies/S08/project-registers.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

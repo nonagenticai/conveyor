@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — Decision ladder (T2) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="9d3c274c113d5a6a30a0fade6cf4854401768a3c5230b287f27807213cba0698" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9d3c274c113d5a6a30a0fade6cf4854401768a3c5230b287f27807213cba0698</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — Decision ladder (T2)</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme administrator / policy author</strong> — writes the platform <code>decision_policy</code> and the tenant <code>decision_policy_refinement</code>.</li>
+<li><strong>The approver</strong> — decides at L3; their approval must read as the same record as a rule's.</li>
+<li><strong>The board member</strong> — applies a draft through the gated <code>ladder.apply_draft</code> action.</li>
+<li><strong>The auditor</strong> — reads every decision, whatever its rung, and re-derives it from its pins.</li>
+<li><strong>The laya tenant</strong> — owns a <code>laya_inference_config</code>; the choice is asked in their own scope.</li>
+<li><strong>The delivery leads on T3, T5, T7, T13, T16</strong> — consume the ladder's actions.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As a policy author, I want one <code>decision</code> record with rungs L0–L3, so that a rule, a laya choice and a human approval are comparable without a join.</li>
+<li>As a laya tenant, I want my choice asked under my own <code>laya_inference_config</code>, so that latency, confidence and provenance belong to my scope.</li>
+<li>As a programme administrator, I want to publish a versioned refinement that overrides a threshold, so that a threshold change needs no build or deploy.</li>
+<li>As an auditor, I want every decision to pin its policy, refinement and laya config versions, so that a superseded input cannot make the record unreproducible.</li>
+<li>As a board member, I want a generated draft to reach a card only through a gated action, so that generation cannot move work on its own.</li>
+<li>As a delivery lead on T3, T5, T7, T13 or T16, I want the ladder actions to exist, so that my routing, remedy, candidate, metering and job decisions start from a shared record.</li>
+</ul>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">@verify=T2.1
+Scenario: a rule, a laya decision and a human decision share one audit shape
+Given one tenant with an L0 rule outcome, an L1 laya choice and an L3 human approval
+When all three are recorded through ladder.evaluate and ladder.record
+Then each row carries rung, policy, option-set version, answer, confidence, actor and latency, and only the values differ
+</code></pre>
+<pre><code class="language-gherkin">@verify=T2.2
+Scenario: a refinement changes a threshold without a code change
+Given a platform policy at min_confidence 0.8 that refuses a 0.7 answer
+When the tenant publishes an approved refinement at 0.5
+Then the identical input is accepted and no code or deploy changed
+</code></pre>
+<pre><code class="language-gherkin">@verify=T2.3
+Scenario: every decision pins the refinement and laya config versions
+Given a decision taken under refinement v1 and laya config v1
+When v2 of each is published afterwards
+Then the stored row still names v1/v1 and a write with any pin missing is refused
+</code></pre>
+<pre><code class="language-gherkin">@verify=T2.4
+Scenario: a generated draft does not compile into a transition
+Given the GeneratedDraft result type and the card transition entry point
+When a draft is offered where a Move is expected
+Then it does not compile, proved by the compile_fail doctest
+</code></pre>
+<pre><code class="language-gherkin">@verify=T2.5
+Scenario: a stored draft cannot transition a card without its gate
+Given a stored draft artefact
+When an action tries to apply it to a card
+Then the attempt is refused and the only accepted path is ladder.apply_draft behind an accepted L3 draft.apply gate, which leaves a decision record
+</code></pre>
+<h2>Verify</h2>
+<ul>
+<li>T2.1 — <code>cargo test -p conveyor-actions --test decision_ladder a_rule_a_laya_and_a_human_decision_share_one_audit_shape</code></li>
+<li>T2.2 — <code>cargo test -p conveyor-actions --test decision_ladder a_refinement_changes_a_threshold_without_a_code_change</code></li>
+<li>T2.3 — <code>cargo test -p conveyor-actions --test decision_ladder every_decision_pins_the_refinement_and_laya_config_versions</code></li>
+<li>T2.4 — <code>cargo test -p conveyor-domain --doc GeneratedDraft</code></li>
+<li>T2.5 — <code>cargo test -p conveyor-actions --test decision_ladder a_generated_draft_cannot_transition_a_card</code></li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/SPEC_V2.md</code> §7.1–§7.5, §12 T2; issue #73.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed for standard v4 on 2026-11-28 from #73's record and the delivered code. The issue's own <code>rbuild</code> route is retired; the test identities above are the ones it named.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision ladder · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

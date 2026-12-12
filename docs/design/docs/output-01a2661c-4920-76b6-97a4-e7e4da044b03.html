@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement of Architecture Work — S00 usage inventory (retrospective, 2026-11-26) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="5646b5d0d5aaa9c3a6d024d945fdcde188feef0e7ff3d344c9994fa4e1b4ee64" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2661c-62e4-768e-ad94-bd0716d64ecc" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5646b5d0d5aaa9c3a6d024d945fdcde188feef0e7ff3d344c9994fa4e1b4ee64</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2661c-62e4-768e-ad94-bd0716d64ecc</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Statement of Architecture Work — S00 usage inventory (retrospective, 2026-11-26)</h1>
+<h2>Assignment</h2>
+<p>Measure, from durable and sampled evidence, which fr, RM, Planka and n8n operations the estate
+actually uses, and publish one signed <code>parity/parity.yaml</code> that every later slice consumes as
+<code>parity_ids</code> and that S14 gates on at 100 % of <code>used</code>. Zero-usage surface is dropped rather than
+ported (D2/R5). This Statement records the work retrospectively, dated 2026-11-26, under delegation
+<code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</p>
+<h2>Scope</h2>
+<p><strong>In:</strong> every fr served operation plus handlers absent from the served spec; all RM routes; all
+Planka OpenAPI paths; distinct <code>(package, resource, operation)</code> tuples in active n8n workflows; the
+named flows <code>conveyor.start</code>, <code>wip.pull</code>, <code>ask_fr</code>, <code>err.card</code>; row counts and Keycloak clients as
+evidence.</p>
+<p><strong>Out:</strong> coding-*, artifacts, worker_management, inference-router, licenses and billing_service
+(D12/D14); n8n flows as features (S13); procedure_management's 54 endpoints (D10); UI screens (S12);
+performance; data migration (D7).</p>
+<h2>Responsibilities</h2>
+<ul>
+<li><strong>Programme architect (author):</strong> the surface lists, the evidence record, the classification and
+the gate.</li>
+<li><strong>Programme owner (reviewer and signatory):</strong> signs the inventory — every <code>used</code> id will be built,
+every <code>dropped</code> id will not.</li>
+<li><strong>Later slices (consumers):</strong> cite <code>parity_ids</code>; no private feature lists.</li>
+<li><strong>S14 (cutover):</strong> gates on 100 % of <code>used</code> and on no <code>dropped</code> id being built.</li>
+</ul>
+<h2>Acceptance criteria</h2>
+<p>G1 unique ids; G2 id shape; G3 an acceptance string on every <code>used</code> row; G4 every surface exactly
+once; G5 manifests reconcile to the row count; G6 two B-class Loki samples when any B <code>used</code>
+remains; G7 a decision or replacement on every <code>dropped</code> row; <code>check-jsonschema</code> passes against
+<code>parity/schema.json</code>. Sign-off records the sha256 of <code>parity/parity.yaml</code> in <code>parity/SUMMARY.md</code>.</p>
+<h2>Contract</h2>
+<p>This work is executed under the S00 delivery contract, approved by the Architecture Board and
+reviewed at Phase G; the contract carries this scope, the WBS deliverable and the acceptance above.
+Changes after sign-off are recorded as change-control rows against the scope baseline, not as silent
+edits to the inventory.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

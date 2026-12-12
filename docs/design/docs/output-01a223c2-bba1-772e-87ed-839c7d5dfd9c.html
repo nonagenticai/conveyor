@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — Skeleton (S02) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="d811dbe2553094e7a11aa41d96eaf22033383feb7db91df61b761818f7f9dd22" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d811dbe2553094e7a11aa41d96eaf22033383feb7db91df61b761818f7f9dd22</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — Skeleton (S02)</h1>
+<h2>Independent</h2>
+<p>S02 starts from a docs-only repository — no <code>Cargo.toml</code>, no <code>crates/</code>, no <code>.git</code> (CONTRACT §13). Its tree is file-disjoint from S00's <code>parity.yaml</code>, which S02 reads and ignores, and from S01's UI ADR, which reserves <code>apps/web</code> as empty. The workspace, migration, roles and crates are new files; the only shared inputs are the plan and the contract. The project's delivery unit is the single issue #2.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed: a ten-member workspace over Postgres 18 with eleven platform tables under forced RLS, typed tenancy, OIDC and dev auth, a fail-closed licence gate, a fenced job runner and a replaying SSE stream, gated by the requirement that two tenants are isolated including RLS and that login works (SPEC §8 S2). How it is realised was settled in the slice's seven decisions, S2-D1 to S2-D7: <code>TenantId</code> in <code>crates/domain</code>, superuser-created roles with a migrating assertion, per-tenant prune loops, <code>pg_notify</code> as a doorbell, root <code>migrations/</code> embedded via <code>../../migrations</code>, dev principals resolved through <code>membership</code>, and a dependency-free <code>apps/web</code> placeholder.</p>
+<h2>Valuable</h2>
+<p>Before S02 the repository is docs-only: no compiling workspace, no database, no authentication boundary. S02 gives every later slice a running substrate — S03's aggregates, S04's action registry, S07's catalogue and <code>vector</code>/<code>pg_trgm</code> extensions, S12's UI and S14's cluster deploy all sit on these tables, this pool and this binary. It closes the highest-bug-surface risk the contract names (R8, auth and tenancy) and keeps the Redis ban (R6): rate limits and caches are in-process or advisory locks.</p>
+<h2>Estimable</h2>
+<p>Baseline <code>main</code> at the S02 claim, docs-only. The plan names every file, the eleven table bodies, the endpoints, the environment variables and the pinned workspace versions, and its build order is eighteen numbered steps with the command for each. §7's six gate rows are the measured target, so effort is sized against proofs rather than prose.</p>
+<h2>Small</h2>
+<p>One workspace, eight crates and two apps, of which <code>actions</code>, <code>actions-derive</code>, <code>render</code> and <code>workflow</code> are empty stubs and <code>apps/web</code> is a zero-dependency placeholder. Out of scope by the plan: domain aggregates and tables, the action registry, the board, run and approval endpoints, the Keycloak realm beyond <code>CONVEYOR_OIDC_ISSUER</code>, the licences service, cluster deploy and pgbouncer config, pgvector and search, the UI, and <code>.github/</code>.</p>
+<h2>Testable</h2>
+<p>Every gate row carries an executable proof: the RLS test runs as <code>conveyor_runtime</code> with a superuser positive control and an owner control that proves <code>FORCE</code>; login is a 200 on <code>/api/me</code> plus a non-zero production refusal; the job proof is <code>JOB_LEASE_SECS=2</code> with <code>kill -9</code> and the two-worker long-handler test; SSE is a <code>Last-Event-ID</code> reconnect; the audit is a failing <code>UPDATE</code>; the licence is a 403. The workspace gate is <code>fmt</code>, <code>clippy -D warnings</code>, <code>cargo test --workspace</code>, the OpenAPI print, <code>migrate</code> and a composed <code>/health/ready</code>.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>blocked-by: S00, the usage inventory and <code>parity.yaml</code>, which S02 reads but does not use; and S01, the UI ADR, which reserves <code>apps/web</code> as empty.</li>
+<li>blocks: S03 (domain aggregates and tables), S04 (the action registry), S05 and S06 (board, run and approval endpoints), S07 (the catalogue seed and the <code>vector</code> and <code>pg_trgm</code> extensions), S12 (the UI, including the declared <code>shell/login</code> surface), S14 (the Keycloak realm, cluster deploy, pgbouncer config and DBA-created roles).</li>
+<li>related: D12, the licences service, reached only through <code>LICENCES_BASE_URL</code> by <code>licence.sync</code> and never synchronously on a core request; CONTRACT §9, tenant comes from membership and never a client header; CONTRACT §13, no <code>.git</code>, <code>.github</code> or <code>new-rust-target.sh</code> in this slice.</li>
+<li>environment: a superuser for <code>scripts/db-roles.sql</code>, and the pinned <code>pgvector/pgvector:0.8.7-pg18</code> image for compose and tests.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed for standard v4 on 2026-11-28 from the slice plan, the S02 acceptance manifest and the project row.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Skeleton — workspace, tenancy, auth, jobs, SSE · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

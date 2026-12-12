@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — S10 Copilot / AG-UI (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="fcf1fbed2a92caf4a4011ac014d9d6ff0011f040cf4612652776d0edae12b43b" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>fcf1fbed2a92caf4a4011ac014d9d6ff0011f040cf4612652776d0edae12b43b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception Analysis — S10 Copilot / AG-UI (retrospective, 2026-11-29)</h1>
+<h2>Current state</h2>
+<p>The architecture work assigns S10 the copilot's one action surface: project the S04 registry by principal, turn a destructive tool call into an S06 approval, run the conversation as two tables and an event stream, and keep model access outside the conveyor. This statement governs the retrospective record of work built in the S10 slice and re-read at the 2026-11-27 snapshot.</p>
+<p>The record's own issue register: S10-I1 — The record was closed with no charter, baseline, contract, artefact set or Phase-G review; S10-I2 — The slice plan's deliverable paths have drifted from the tree; S10-I3 — The agent-surface module header contradicts the suite on the omitted-call refusal.</p>
+<h2>Reuse sources</h2>
+<p>The member is reworked from its authored pack: the SoAW, seven Phase A–D artefacts, charter, delivery contract, registers and Phase-G review already on this lane. Its product claims rest on the suites the review names (This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The capability was measured and re-read at the 2026-11-27 snapshot: the action projection is a query over <code>ActionSpec</code> and `copilot_surface…).</p>
+<h2>Build vs reuse</h2>
+<p>Build nothing new: the retrospective records the capability the member already delivered and the governance rows it lacked (S10-D1 keeps the surface a query over <code>ActionSpec</code>, so no second registry or tool table exists. S10-D2 makes a proposal an approval created through S06's <code>insert_approval_tx</code>, with one pending proposal per turn enforced by the partial unique index on <code>(tenant_id, meta-&gt;&gt;'turn_id')</code>. S10-D3 makes exe…). Reuse the slice plan, the acceptance manifest and the existing product tests; the rework writes the record, not a second implementation.</p>
+<h2>Risks</h2>
+<ul>
+<li>S10-R1 — The model boundary is external, so a router outage stops every turn</li>
+<li>S10-R2 — Exactly-once execution depends on the claim lease and the idempotency key together</li>
+<li>S10-R3 — A sealed proposal input depends on the tenant key being available at execution</li>
+<li>S10-R4 — The AG-UI adapter's live consumer is not proven by the golden-frame suite</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Copilot / AG-UI — one action surface, proposals, conversations · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

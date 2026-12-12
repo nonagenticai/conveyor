@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — T19F Decision-Forum Governance (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="05dc61f4a8312b36f3a30ff1035032a0f3acca8eb448ca8a4becf8f082c5d607" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>05dc61f4a8312b36f3a30ff1035032a0f3acca8eb448ca8a4becf8f082c5d607</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — T19F Decision-Forum Governance (retrospective, Phase G)</h1>
+<h2>Scenarios</h2>
+<p>The member's executable acceptance is <code>acceptance/programme/T19F.toml</code>: 16 checks over the project row, baseline, charter, closure output, contract, Phase-G review, closure gate, waivers, PI cadence and plan, WSJF, demo credit, lesson, product findings, artefact standard and rework resolution. Its product gate: The live gate is the acceptance: a policy v2 published through the authoring route while the pinned meeting still resolves v1; a board sitting whose approval carries one per-seat decision with <code>via.surface='meeting'</code> and a chair attribution; a cadence materialised twice yielding exactly one non-cancelled meeting bound to the cadence's type; and the direct board path still recording. The evidence is <code>docs/evidence/t19f/live-gate-check.txt</code> (13/13 PASS) and the state in `docs/evidence/t19f/live-ga…</p>
+<h2>Verify commands</h2>
+<p>Each check is a named snapshot check or a command in the manifest; the verifier runs them against the tranche snapshot and writes one row per check into <code>docs/evidence/rework/T19F.json</code>. The acceptance ids are: T19F-project; T19F-baseline; T19F-charter; T19F-contract; T19F-review; T19F-waivers; T19F-pi-cadence; T19F-pi-plan; T19F-pi-objectives; T19F-wsjf; T19F-demo-credits; T19F-lessons; T19F-product; T19F-artefact-standard; T19F-rework; T19F-live-gate.</p>
+<h2>Results</h2>
+<p>The receipt <code>docs/evidence/rework/T19F.json</code> records each check's result at the snapshot sha; a check that fails keeps the receipt red and the tranche exit refuses the review. The factory's acts and transcript are under <code>docs/evidence/rework/T19F/</code>.</p>
+<h2>Status</h2>
+<p>Green only when every check in the manifest passes at the same snapshot the tranche exit reads; the tranche review consumes that exit, not this document.</p>
+<p>The status is the receipt's verdict at the tranche snapshot; the tranche review records <code>continue</code> only on a green exit.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#682 — plan: T19F — the meeting-policy authoring route and the T9/T10 binding (plan + MSP/TOGAF/SAFe artefacts)</li>
+<li>#683 — add: T19F — forum-policy authoring, the board sitting and cadence materialisation</li>
+<li>#684 — proof: T19F — the live gate, the published programme record and the closure review</li>
+<li>#722 — proof: T19F close-out — the human authoring review, the 12/12 live gate and the refreshed record</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a228a1-0bf9-7365-be29-6c72fd84fdf9.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision-forum governance (follow-on) · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

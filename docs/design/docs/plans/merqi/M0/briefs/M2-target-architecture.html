@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M2 — Full capability design · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/briefs/M2-target-architecture.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m2--full-capability-design">M2 — Full capability design</h1>
+<h2 id="outcome">Outcome</h2>
+<p>One live architecture contract and its typed artefacts exist for the whole merqi capability: every marketing and sales flow; the typed lead/contact/company card model and its pipeline board; the content creation (M5A), content analysis (M5B) and website review/redesign (M5C) tools and the converted w2v procedures; the client-surface reuse map; the action families, data model, procedures, licence gates and the per-programme budget; and any autonomy-governance gap the coverage note confirms. The design is validated by fresh agents and approved before any implementation unit is claimed (D6).</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> TOGAF ADM A–F artefacts (PSA/HLD/SD sets) through the modeller skills; the <code>architecture_contract</code>; the full capability design (flows, destinations, action families, aggregates/tables, procedures, tools, schemas, licence gates, the per-programme budget); the client-surface reuse map; the input-only dependency confirmation; the fresh-agent validation evidence.</p>
+<p><strong>Out:</strong> implementation, migrations, UI code, new walk rooms (D5), new org units (D5), any Twenty or growth runtime (D4), and any implementation decision — the owner decides after the validation (D6).</p>
+<p><strong>Owner directions (2026-12-04).</strong> D4: the four repositories are read-only inputs and conveyor takes no runtime dependency; Twenty/growth default to no and reopen only on a measured M1 case. D5: Marketing/Sales are work plus role presets, with no departments/jobs/positions and no walk rooms; a lead is a typed card with linked contact/company cards; campaigns ride the existing Portfolio &amp; plan destinations. D6: M1 first, then this one full design, then fresh-agent validation and the owner's implementation decision. D2: the w2v tools plus database-resident converted procedures and knowledge. D7: v1 content scope (text/documents, stills, audio, website review/redesign; documents only), amended in part by D10 (2026-12-06): video/render is in v1 through the tenant-registered external provider, <code>media.generate_video</code> is delivered by M5T, and <code>produce.render</code> is deferred to the M5V project (#1749) under CR-M5T-004. D8: the three content projects M5A–M5C. D9: autonomous generation with audit and a per-programme budget.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1's inventory and disposition register</td>
+<td>what must the design carry, and what is dropped?</td>
+</tr>
+<tr>
+<td>The conveyor primitives (typed cards, custom fields, trace links, boards, programmes, WBS, approvals, documents)</td>
+<td>which new aggregates are genuinely new, and which gaps (<code>M0/autonomy-governance-coverage.md</code>) must be closed?</td>
+</tr>
+<tr>
+<td><code>analyse.*</code>, <code>media.*</code>, <code>produce.*</code>, <code>decks.*</code>, <code>youtube.*</code>, <code>webscraper.*</code></td>
+<td>which capability rides on them unchanged?</td>
+</tr>
+<tr>
+<td><code>docs/design/GEMBA-WALK-SPEC.md</code> §3, §4.1, §13</td>
+<td>which existing destinations and role presets carry the work, and what the completeness gate requires</td>
+</tr>
+<tr>
+<td><code>docs/plans/T9-architecture-capability.md</code></td>
+<td>the artefact standard and Phase-G compliance</td>
+</tr>
+<tr>
+<td><code>M0/decisions/D4…</code>, <code>D5…</code>, <code>D6…</code>, <code>D7…</code>, <code>D8…</code>, <code>D9…</code>, <code>D10…</code>, <code>M0/autonomy-governance-coverage.md</code></td>
+<td>the fixed posture, operating model, delivery gate, content split, budget control, tool estate and measured coverage</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inception-units">Inception units</h2>
+<p><code>analysis</code> (the current-state design rationale) and <code>architecture</code> (the contract and artefacts). A project without both published has an inception gap; no build unit is claimed.</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blocked-by</td>
+<td>M0</td>
+<td>the definition set</td>
+</tr>
+<tr>
+<td>blocked-by</td>
+<td>M1</td>
+<td>the measured current state and signed drops</td>
+</tr>
+<tr>
+<td>blocks</td>
+<td>M3, M4, M5A, M5B, M5C</td>
+<td>no delivery project starts without a live contract and the owner's implementation decision</td>
+</tr>
+<tr>
+<td>related</td>
+<td>M6</td>
+<td>only if M1 confirms an autonomy-governance gap that the design cannot close</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<pre class="gherkin"><code>Feature: the capability has one design the build can be held to
+
+  @verify=M2.1
+  Scenario: the architecture contract is live and fits the blueprint
+    Given the M0 blueprint delta and the M1 evidence
+    When the contract is approved
+    Then it names the flows, aggregates, actions, modules, integrations, tools, licence gates and
+      the per-programme budget enforcement
+    And a deviation is a decision record, not a silent fork
+
+  @verify=M2.2
+  Scenario: the required artefacts are typed and valid
+    Given the ADM phase and plateau
+    When the artefacts are published
+    Then each is a typed architecture_artifact row with its document
+    And check-modelling-skills passes for the plan
+
+  @verify=M2.3
+  Scenario: every capability screen reuses an existing destination
+    Given the walk spec&#39;s role presets and the existing Portfolio &amp; plan routes
+    When the client-surface map is published
+    Then every capability screen names an existing apps/web or walk destination
+    And no new walk room or GEMBA spec amendment is proposed
+
+  @verify=M2.4
+  Scenario: the input-only dependency posture is confirmed
+    Given the four input repositories and the coverage note
+    When the design is approved
+    Then no runtime dependency on sales, marketing, growth or Twenty is introduced
+    And any reopen has a measured M1 case and a recorded decision
+
+  @verify=M2.5
+  Scenario: a fresh agent validates the design before implementation
+    Given the completed design and its artefacts
+    When the independent verifier runs
+    Then the verdict is recorded as evidence in the design pack
+    And the owner&#39;s implementation decision follows the verdict</code></pre>
+<p>Verify: <code>docs/plans/merqi/M2/architecture-design.md</code> — To contain: the contract version and its approval, the flows, aggregates, actions, modules, integrations, tools, licence-gate and per-programme-budget sections, and the input-only confirmation; an empty file fails — M2.1 Verify: <code>python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2-target-architecture.md --require-model</code> — M2.2 Verify: <code>docs/plans/merqi/M2/client-surface-map.md</code> — To contain: one row per capability screen, each naming an existing <code>apps/web</code> or walk destination, and no new walk room; an empty file fails — M2.3 Verify: <code>docs/plans/merqi/M2/dependency-decisions.md</code> — To contain: the input-only confirmation for each of the four repositories and a recorded reopen decision for any measured M1 case; an empty file fails — M2.4 Verify: <code>docs/plans/merqi/M2/design-validation.md</code> — To contain: the independent verifier's verdict, its evidence and the owner's implementation decision; an empty file fails — M2.5</p>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>Independent</strong> — the design's artefacts are this project's own files; it reads M1's published inventory by reference, lands no build code and touches no M5T or M5V lane file (#1725, #1749).</label></li>
+<li><label><input type="checkbox" /><strong>Negotiable</strong> — the outcome (one live contract and typed artefacts the build is held to) is fixed; artefact family, model keys and section placement are settled at delivery.</label></li>
+<li><label><input type="checkbox" /><strong>Valuable</strong> — the design is the gate every implementation unit is held to (D6) and the evidence the owner's implementation decision rests on.</label></li>
+<li><label><input type="checkbox" /><strong>Estimable</strong> — baseline <code>M1</code>'s published inventory; the five artefact families and their gates are named in the acceptance above.</label></li>
+<li><label><input type="checkbox" /><strong>Small</strong> — one brief, one design unit, one PR; no implementation, migration or UI code.</label></li>
+<li><label><input type="checkbox" /><strong>Testable</strong> — every scenario carries a <code>@verify</code> id, and every artefact <code>Verify:</code> line asserts named content, so an empty file fails.</label></li>
+</ul>
+<h2 id="capabilities">Capabilities</h2>
+<p>Architecture (TOGAF), modelling (ArchiMate/UML/BPMN), programme architecture.</p>
+<h2 id="plan">Plan</h2>
+<p><code>docs/plans/merqi/M0/blueprint-delta.md</code>; the project registers when its first unit is opened.</p>
+<p>Session starter: <code>docs/plans/merqi/M0/session-playbook.md</code> §M2 — the first unit, skills and registration.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/briefs/M2-target-architecture.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

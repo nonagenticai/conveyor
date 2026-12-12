@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception Analysis — S12 UI Build-out (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="72997d358fedf094a141089b8072e7b951b44e5d5860df8c338afcf989d739d6" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>72997d358fedf094a141089b8072e7b951b44e5d5860df8c338afcf989d739d6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception analysis</h1>
+<h2>Current state</h2>
+<p>At inception the app was a shell with a few screens and no coverage rule; the plan's screen table and the parity contract came later. The build delivered 22 declared rows, the action client, the SSE channels and the Playwright suite on the real binary. The plan's own amendment of 2026-11-09 records the process view and the process map as late additions.</p>
+<h2>Reuse sources</h2>
+<p>The served action registry, the read models of S05–S20, the approval primitive, the parity contract and the OIDC helper. Reuse is the reason the app owns no store: a second read path would fork what the slices serve.</p>
+<h2>Build vs reuse</h2>
+<p>Build the shell, the screen modules and the suite; reuse every read model and every write action. The accessibility pass is one review after the last screen, not a per-screen component library. The V2 destinations are T18's build, not S12's.</p>
+<h2>Risks</h2>
+<p>The inception analysis named the risk of rebuilding S05–S11's components inside S12 and the risk of a mocked suite. Delivery honoured the first by one component per first-needing screen; the second by the real-binary harness. The spec-state gap was measured and repaired by #965 at <code>9ef678e0f</code>; no risk remains open on the suite.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI build-out · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

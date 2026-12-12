@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of Ready — S13 Process Engine (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="2" data-provenance-hash="8b086b70fcd9daec7eb05eeaaf955c8f6f5e06fec1ca7462bc465bd181a214d4" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>8b086b70fcd9daec7eb05eeaaf955c8f6f5e06fec1ca7462bc465bd181a214d4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of Ready — S13 Process Engine (retrospective, 2026-11-28)</h1>
+<h2>Independent</h2>
+<p>S13's dependencies are typed on the project row as needs-edges to S03, S04, S11 and S15, and its gate is self-contained: the §7 command block runs the process, judge, run-tree, bus, catalogue and disposition checks without waiting on another member's closure. The retained workflow engine is inside this repository, so the tool-sequence limb needs no external service.</p>
+<h2>Negotiable</h2>
+<p>The 280 processes are a default catalogue, not a fixed system set: D29 lets a tenant instantiate, override or design its own process, and the plan's open questions leave the map's live-status source and the tenant map node shape open with defaults rather than locking them. The rework's own scope is negotiable in the same way: the pack supplies the lifecycle record and does not rewrite the delivery decisions.</p>
+<h2>Valuable</h2>
+<p>R4's value is that the conveyor executes processes rather than n8n graphs, so a card's work has a stated definition of ready and done, a judged output and a bounded failure path. The 348-flow ledger makes the migration auditable node by node, and the run tree lets the coach work under the same card's live root instead of being refused the root slot.</p>
+<h2>Estimable</h2>
+<p>The work is estimated from three schema migrations, one executor seam, three inspection kinds, one bus crate and a generated catalogue of 70 type files, 280 processes and 350 SOPs. The manifest's 17 checks and the §7 command list give the size bounds without a separate estimate, and the one unshipped item is a named catalogue, not an open-ended research task.</p>
+<h2>Small</h2>
+<p>The delivery divides into three sessions' build order plus one outstanding item: schema and validation; executor, judge and run tree; the computed set and bus; the catalogue; the session-2 executor defects; the session-3 contracts and install path; and the unshipped workflow catalogue as item 13. No part requires a second execution model or a new service.</p>
+<h2>Testable</h2>
+<p>Every requirement in the Requirements Catalog names its test target, and the gate is executable: <code>process_step</code>, <code>judge</code>, <code>process_tree</code>, <code>bus_delivery</code>, <code>process_catalogue</code>, <code>n8n_migration</code> and the manifest and ledger counts. The bus test's CI-only nature and the judge's stub laya are stated up front so a green command is not mistaken for a live proof, and the dispositions count is a file check rather than a reading of prose.</p>
+<h2>Dependencies</h2>
+<p>Typed needs-edges: S03 and S04 supply the run, procedure and executor surface; S11 the process and step tables; S15 the capability_agent readiness seam. S12 owns screens 7 and 22; S19's eval_runs carries the eval inspection; and <code>v1-s13-1</code> is the one build item that must be either shipped as a minimal catalogue or withdrawn from the built claim.</p>
+<h2>Notes</h2>
+<ul>
+<li>This document records no project-specific readiness rule beyond the six INVEST tests in <code>docs/plans/03-DELIVERY.md</code>.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

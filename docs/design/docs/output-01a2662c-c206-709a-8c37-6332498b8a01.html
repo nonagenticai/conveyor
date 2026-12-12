@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T18 — Evidence (record completed, 2026-12-04) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="6ecfd4a8b39a3ed41f1baf1676637270c223968040bf93277b334af144ec0d3b" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2662c-dacf-7359-8ecd-0b2f17600a19" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6ecfd4a8b39a3ed41f1baf1676637270c223968040bf93277b334af144ec0d3b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2662c-dacf-7359-8ecd-0b2f17600a19</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>T18 — Evidence</h1>
+<h2>Claim</h2>
+<p>The real V2 UI exists at the delivered head: the ten destination routes, their browser specs, the
+L1–L4 delivery view and the coverage instrument are present, and the coverage record reports every
+destination as <code>exists</code>.</p>
+<h2>Evidence</h2>
+<ul>
+<li>The route registry and shell: <code>apps/web/src/app.rs</code> — the ten V2 destination routes, the sidebar
+and the top bar.</li>
+<li>The destination specs: <code>apps/web/e2e/{organisation,procedures,authoring,portfolio,programme,adm,plan,improve,operations,tools,execution}.spec.ts</code>,
+run by <code>web.yml</code>.</li>
+<li>The coverage instrument: <code>scripts/build-v2-coverage.py --check</code>; <code>docs/evidence/v2-coverage.json</code>
+carries 11 of 11 destination rows <code>exists</code> and the record is current at this head.</li>
+<li>The five delivered units: #562 (PR #603), #563 (PR #618), #564 (PR #631), #565 (PR #702), #566
+(PR #818) — all merged, and the T12 organisation loop has its UI acceptance spec.</li>
+<li>The contracts: the live Statement of Architecture Work and delivery contract are board-approved,
+and the Phase-G compliance review on the live contract is recorded at level <code>consistent</code>.</li>
+</ul>
+<h2>Verification</h2>
+<ul>
+<li><code>python3 scripts/build-v2-coverage.py --check</code> exits zero and reports every destination <code>exists</code>.</li>
+<li><code>web.yml</code> runs the destination specs on the delivered head; a red spec reds the web gate.</li>
+<li>The coverage instrument also runs in the design-pack job, so a stale coverage record fails CI.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Closure review: <code>01a23fc7-92b6-72d5-89f8-b1e1b5f6909d</code> (published 2026-12-04).</li>
+<li>Live delivery contract: <code>01a23d06-cafb-746b-be63-93a037f8aeaf</code> (board-approved; approval
+<code>01a23d06-d3ab-78b8-ae98-3752eec94914</code>).</li>
+<li>Phase-G compliance review on the live contract: <code>01a23fc7-8728-738e-8f56-c4993ebcdd26</code>.</li>
+</ul>
+<h2>Gap</h2>
+<p>The plan's four-state assertion (empty, error, happy, one refusal) is not uniform: the spec test
+names carry no empty-state case for Organisation, Procedures, Authoring and Improve. The
+no-production-fixture condition is asserted by the portfolio, programme and ADM specs, not by a
+destination-generic check. Both are recorded as open items in the closure review, not claimed as
+passes.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>The real V2 UI · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

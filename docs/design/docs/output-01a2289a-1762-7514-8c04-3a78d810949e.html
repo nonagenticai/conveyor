@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — S11 Processes, Steps and SOPs (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="149ee01c29017fb4c825f544d542006f176e5c738fc50a5feedac613ee36f4c4" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>149ee01c29017fb4c825f544d542006f176e5c738fc50a5feedac613ee36f4c4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Design — S11 Processes, Steps and SOPs (retrospective, 2026-11-29)</h1>
+<h2>Context and boundary</h2>
+<p>In scope are migrations 0015 (procedure, procedure_step, run_step), 0016 (the draft index), 0017 (lock_version), 0021 (the run capability seam), 0022 (the kata_executor role) and 0035 (the rename to process/process_step, the SOP table and process_map); the process, procedure (SOP) and process_map actions; publish validation and the frozen revision; the resolver in crates/domain/src/template.rs; and the executor in crates/actions/src/process/step.rs dispatched as the process.step job. Out of scop…</p>
+<p>The boundary is the member's own product surface and the record rows this rework writes; no other project's files are touched.</p>
+<h2>Aggregates, tables and actions</h2>
+<p>The design is the delivered one: the member's product surfaces named in the SoAW, the register and WBS rows the factory writes, and the actions the acceptance manifest exercises. The WBS deliverable is "Executable documentation — a published process of steps, a versioned SOP per step, and an immutable run trace".</p>
+<h2>Decisions</h2>
+<p>S11 delivers executable documentation on a card: a versioned process of ordered steps, each naming a registry action and a resolved input template, each judged against a versioned SOP, executed as a run with one immutable run_step per attempt, with gates, retry, continue and cancel. The project also records what it does not deliver — the default procedure seed, the plan's §7 live two-process rehearsal and the S15 executor-scoping arm — as deferred or open items.</p>
+<p>The Phase-G review level is <code>compliant</code>: This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The 2026-11-09 build was measured and re-read at the 2026-11-27 snapshot: the process and SOP tables exist with their partial unique indexes; publish validates the manifest, the gate catalogue, the SOP and the template rules in one transaction and freezes a revision; process_runs.start materialises a run and one queued run_step per step;…</p>
+<h2>Acceptance</h2>
+<p>The gate is author → publish → execute a process run: an SOP and a three-step process are created and published, a card starts the run, the second step parks on an approval, the approval resumes it, and the run finishes with three succeeded run_step rows, non-empty input and output, and one approval. The negative proofs are an unresolved template (422 refusal, never an empty string), an unknown action refused at publish, and a retry that appends a second attempt row. The local proof is the suite set in crates/actions/tests plus the domain unit tests; the plan's §7 two-process rehearsal is the…</p>
+<h2>Architecture artefacts</h2>
+<ul>
+<li>Stakeholder Map — S11 Processes, Steps and SOPs (Phase A)</li>
+<li>Driver/Goal/Objective Catalog — S11 Processes, Steps and SOPs (Phase A)</li>
+<li>Requirements Catalog — S11 Processes, Steps and SOPs (Phase A)</li>
+<li>Solution Concept Diagram — S11 Processes, Steps and SOPs (Phase A)</li>
+<li>Business Capability Map — S11 Processes, Steps and SOPs (Phase B)</li>
+<li>Data Entity/Data Component Catalog — S11 Processes, Steps and SOPs (Phase C)</li>
+<li>Technology Standards Catalog — S11 Processes, Steps and SOPs (Phase D)</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Processes, steps and SOPs — executable documentation · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

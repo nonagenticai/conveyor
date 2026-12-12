@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="PMP artefact generated from the published record." />
+    <title>Project Registers — Plan: docs/plans/slices/S06c-mcp-tasks.md · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Project Registers — Plan: docs/plans/slices/S06c-mcp-tasks.md</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>PMP</dd></div>
+        <div><dt>Level</dt><dd>project</dd></div>
+        <div><dt>Subject</dt><dd>Plan: docs/plans/slices/S06c-mcp-tasks.md</dd></div>
+        <div><dt>Status</dt><dd>evidenced</dd></div>
+        <div><dt>SPEC</dt><dd>§8.4</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-pmp-project-registers-s06c:S06c</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-12T06:48:40.506471+00:00 · 7c145fb41a67</dd></div>
+      </dl>
+      <h2>Risks</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 3 row(s)</p>
+<ul>
+<li>The live one-live-run property depends on a partial index, because the existing unique index does not dedupe nulls <span class="std-state">open</span></li>
+<li>The reaper must skip project executions, and its correctness depends on that predicate <span class="std-state">open</span></li>
+<li>The `failed` state must never reach the wire, which makes the terminal check ordering load-bearing <span class="std-state">open</span></li>
+</ul><h2>Issues</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 4 row(s)</p>
+<ul>
+<li>Out-of-sequence closure accepted as a retrospective exception (S06c) <span class="std-state">accepted</span></li>
+<li>The record claimed built while carrying no charter, baseline, contract or Phase-G review <span class="std-state">open</span></li>
+<li>The gate&#x27;s first form could never match, and its zero-match run exited green <span class="std-state">open</span></li>
+<li>A progress percentage and push delivery are absent by scope, not by omission <span class="std-state">open</span></li>
+</ul><h2>Assumptions</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 4 row(s)</p>
+<ul>
+<li>The 2026-11-28 rework snapshot is the authoritative record for S06c <span class="std-state">open</span></li>
+<li>A conforming MCP client accepts polling as the only delivery mechanism <span class="std-state">open</span></li>
+<li>One live execution per project is the right cardinality <span class="std-state">open</span></li>
+<li>The approval is a sufficient input request <span class="std-state">open</span></li>
+</ul><h2>Dependencies</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 3 row(s)</p>
+<ul>
+<li>S06c depends on S04, S05 and S06 <span class="std-state">open</span></li>
+<li>S06b supplies the licence principal the task surface authenticates <span class="std-state">open</span></li>
+<li>S13 populates `statusMessage` and the agent&#x27;s own task support is a separate plan <span class="std-state">open</span></li>
+</ul><h2>Benefits</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 4 row(s)</p>
+<ul>
+<li>A long-running project becomes a durable task with no second store <span class="std-state">open</span></li>
+<li>A blocked project is answerable through the protocol that started it <span class="std-state">open</span></li>
+<li>One task-capable action keeps the surface small <span class="std-state">open</span></li>
+<li>Ownership failures are indistinguishable <span class="std-state">open</span></li>
+</ul><h2>Changes</h2>
+<p class="std-intent">The record the section derives from, or an explicit absence.</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 1 row(s)</p>
+<ul>
+<li>The retrospective rework of S06c <span class="std-state">approved</span></li>
+</ul>
+    </main>
+  </body>
+</html>

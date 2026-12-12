@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>PI objectives — tranche 10 (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="pi-objectives" data-provenance-version="1" data-provenance-hash="d2d7960b4edd29d429f2d05608e3a42b89de7902d421698b0b89ccd6c6a440bb" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>pi-objectives</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d2d7960b4edd29d429f2d05608e3a42b89de7902d421698b0b89ccd6c6a440bb</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>PI objectives — tranche 10</h1>
+<h2>Objectives</h2>
+<ul>
+<li><strong>O1 (committed) — S12's record is complete, its gate is met and its closure is authored.</strong> The pack authors all nine documents and both declared outputs, and the coverage half of the gate is met (the signed parity contract with its native map); the factory publishes the outputs at execution. The state half is met at <code>9ef678e0f</code> by #965 (PR #973), and the closure and its review are authored in the pack. Measured by the content checker at <code>/tmp/snap-10</code> and the per-spec read at <code>9ef678e0f</code>.</li>
+<li><strong>O2 (committed) — T5's closure is placed and its code is named.</strong> The manifest pins <code>closed</code>, the pack carries the nine documents and the delivery contract, and the receipt is green once #975 and #976 land (#962 landed at <code>8588c1edf</code>). The two remaining code packages keep the receipt's <code>T5-rework</code> check red; the preview's other reds are the rows the pack's act creates, recorded in the readiness gate. Measured by <code>docs/evidence/rework/T5.json</code>.</li>
+<li><strong>O3 (committed) — the readiness is a record.</strong> Four cadence rows, two published PI outputs with <code>unit: tranche-10</code>, a rule decision under the standing delegation and a lesson anchored on the retro row. Measured by the <code>msp.json</code> assertion in the issue's P1.</li>
+<li><strong>O4 (uncommitted) — the tranche exit is green.</strong> Two receipts at one snapshot sha once #975 and #976 have landed (#962 landed at <code>8588c1edf</code>) and both closure reviews are published and their gates decided; <code>tranche-exit.json</code> written with <code>ready: true</code>. Measured by <code>check-tranche-exit.py --tranche 10</code>.</li>
+</ul>
+<h2>Business value</h2>
+<p>Planned business value per objective, typed as an integer: O1 8 · O2 9 · O3 8 · O4 8 (O4 uncommitted).</p>
+<ul>
+<li><code>B1</code> auditable decisions — S12 renders approval decisions with <code>decided_by_kind</code> and the eval sign-off screens; a screen that cannot show its empty or error state hides a decision, which is why the gate gap is named rather than waived.</li>
+<li><code>B3</code> self-development — T5's kata loop is the programme's own improvement instrument, and its three code findings are what make a measurement trustworthy (instrument digest, tenant isolation, drift instrument).</li>
+<li><code>B6</code> predictable delivery — two prepared records, two named blockers and the tranche exit are the measurable half of the benefit: a tranche that cannot show its blockers cannot be forecast either.</li>
+</ul>
+<h2>Measurement</h2>
+<ul>
+<li>The receipt is the instrument: <code>scripts/verify-project.py</code> reads the pinned snapshot, and its <code>verdict</code> is the result.</li>
+<li>The exit is <code>scripts/check-tranche-exit.py --tranche 10</code>; it refuses stale or missing receipts.</li>
+<li>The pack is <code>scripts/rework-content-check.py</code>; the factory gate is the <code>rework-batch.py --dry-run</code> refusal.</li>
+<li>S12's gate's state half is the per-spec read at <code>9ef678e0f</code> (the audit begun in #965); T5's code half is #962 (landed at <code>8588c1edf</code>), #975 and #976.</li>
+</ul>
+<h2>Evidence</h2>
+<ul>
+<li><code>docs/evidence/rework/{S12,T5}.json</code>, <code>docs/evidence/rework/tranche-10/tranche-exit.json</code> (to create).</li>
+<li><code>docs/evidence/rework/tranche-10/{rework-content-S12.json,rework-content-T5.json,readiness-gate.md}</code>.</li>
+<li><code>docs/evidence/record/inputs/tr10/</code> and <code>docs/evidence/record/journal.jsonl</code>.</li>
+<li>#962 (closed 2026-11-28), #975 and #976 (T5's remaining code), #965 (S12's spec states, closed 2026-11-28) and #755 (the tranche-9 review and the tranche-10 authorisation).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

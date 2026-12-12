@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement of Architecture Work — T4 Kanban coach (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="b30392534394c12514c0f952500969becbb227c21c0ab4d8606e253e6a4e840b" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2661b-2a31-7874-ae65-4725038c912c" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b30392534394c12514c0f952500969becbb227c21c0ab4d8606e253e6a4e840b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2661b-2a31-7874-ae65-4725038c912c</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Statement of Architecture Work — T4 Kanban coach (retrospective, 2026-11-28)</h1>
+<h2>Assignment</h2>
+<p>Rework T4 by the reconstituted TOGAF/MSP lifecycle: author the charter, this Statement of Architecture Work, the seven mandatory Phase A–D artefacts, the delivery contract, the WBS deliverable and the Phase-G review, and publish the project-brief and evidence outputs that SPEC_V2 §12's kanban coach owes. The work records the non-conformant review inherited from the facts, leaves the project active, and claims no closure.</p>
+<h2>Scope</h2>
+<p>The coach write path on the board and the action spine: <code>coach_interruption</code> and <code>coach_remedy</code>, the five-term triage set and six-term remedy set, the <code>coach.window</code> policy (default 24-hour window, 0.7 confidence floor, systemic classes), the human gates <code>coach.escalation</code>, <code>coach.ask</code> and <code>coach.kata</code>, the <code>kata.open</code> hand-off for systemic classes, and the executable gate <code>scripts/check-t4-coach-gate.py</code> over the twelve tests in <code>crates/actions/tests/coach.rs</code>. Out of scope: the kata lifecycle after open (T5, issue #77), the board UI (S12), card writes outside the action path, and any second board or comment store.</p>
+<h2>Responsibilities</h2>
+<p>The programme architect (conveyor-e2e) authors the pack; the Architecture Board (conveyor-architecture-board) approves the Phase A–D set; conveyor-approver records the Phase-G review. The approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, distinct from the requester <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>, approves the contracts and took the scope baseline <code>01a2028d-e17b-793d-9ea2-fe4f7f8e2b72</code> on 2026-11-22T09:19:40Z.</p>
+<h2>Acceptance criteria</h2>
+<p>SPEC_V2 §12's four clauses, each bound to named tests by <code>scripts/check-t4-coach-gate.py</code>: (1) an injected failure yields exactly one coach card and one remedy — <code>an_interruption_yields_one_coach_card_one_triage_and_one_remedy</code>, <code>the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy</code>, <code>a_duplicate_remedy_is_refused</code>; (2) a repeat signature escalates — <code>a_repeat_signature_escalates_instead_of_a_second_card</code>, <code>an_escalated_signature_is_not_retried</code>; (3) no coach card about a coach card — <code>a_failed_coach_run_never_opens_a_coach_card</code>, <code>a_nested_coach_run_is_refused</code>, <code>a_coach_card_cannot_be_created_through_the_public_path</code>, <code>the_coach_chain_settles_at_one_card</code>; (4) a systemic class opens a kata — <code>a_systemic_class_opens_one_measured_kata</code>, <code>a_systemic_class_without_a_pinned_instrument_escalates</code>, <code>a_transient_class_opens_no_kata</code>. The acceptance instrument is <code>acceptance/programme/T4.toml</code>; the snapshot records no green run of these clauses, so this statement does not record acceptance.</p>
+<h2>Contract</h2>
+<p>The delivery contract for T4 is the live row this rework requests and the Board approves (kind <code>delivery_contract</code>, phase F); its Phase-G review is recorded against that contract at level <code>consistent</code>. The live delivery contract is board-approved by 01a2028d-abf9-78fb-a9c6-eb06c4bdd634, and the contract review 01a2028e-a1be-779d-a762-8d118fc2ec0b was decided by conveyor-approver under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The review records non_conformant with no active waiver, and this retrospective contract records the approval route without claiming a compliant level o</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kanban coach · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

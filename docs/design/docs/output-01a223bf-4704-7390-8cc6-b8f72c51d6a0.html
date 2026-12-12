@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — Publish the SPEC_V2 studio design pack, live · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="89dfa055595e5c2eaec744e3d637aa4acbd973ce82b172dc16e7b2de9162bca1" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>89dfa055595e5c2eaec744e3d637aa4acbd973ce82b172dc16e7b2de9162bca1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — Publish the SPEC_V2 studio design pack, live</h1>
+<h2>Independent</h2>
+<p>DESIGN-PUBLISH carries <code>depends_on: []</code> in <code>seed/programme.json</code> — it has no incoming dependency. The eight units were delivered in sequence over one shared pack rather than file-disjoint: #32 lands the pack and serves it, #33 makes the conveyor's rows the source, #36 and #37 publish the build surface and flip the repository public, #89 keeps the V2 registration true, #97 proves the engine live, #103 derives the tranches, and #149 adds expected outputs and the checklist. Each later unit rebased on the earlier ones, so the independence is at the dependency level, not at the file level.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed: the SPEC_V2 studio design pack served live from the conveyor app image, the site rendering the conveyor's own rows, and feedback through GitHub. The order and shape of the units, and the way the SPA, the sub-site and the console share one origin, were settled at delivery against the plan.</p>
+<h2>Valuable</h2>
+<p>The named gap: the SPEC_V2 model existed only as untracked pack files and the site's SPA swallowed <code>/design</code>, so the public could neither read nor challenge the design. The project maps to B4, public collaboration — at least one outside contribution changes a published output and every output is reachable — through O6, the public can see and challenge the design, to the strategic objective of a public repository and published outputs. The DESIGN-PUBLISH public site is the capability reference in that benefit link.</p>
+<h2>Estimable</h2>
+<p>The plan, <code>docs/design/STUDIO-SPEC.md</code>, names every file and every check, and each unit named its files and its verify command. The baseline was measured 2026-11-12: the live root was byte-identical to the committed <code>index.html</code>, <code>/design</code> returned the SPA index, and <code>.dockerignore</code> excluded <code>docs/</code>.</p>
+<h2>Small</h2>
+<p>One issue per unit, eight units in all (#32, #33, #36, #37, #89, #97, #103, #149), each with one branch and one PR. This is a programme-track project rather than one slice, and each unit's scope is one surface: the pack and its route, the snapshot and feedback, the public build surface, the registration, the live proof, the tranche derivation, the expected outputs.</p>
+<h2>Testable</h2>
+<p>Every part of every unit carries a Given/When/Then scenario with a <code>Verify:</code> command. The six headless-Chrome passes, the console gate and the data gate are the project-level tests, and the live routes are checkable with a request for <code>/design</code> and <code>/design/</code>.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>blocked-by: none — <code>depends_on: []</code>.</li>
+<li>blocks: the tranche-0 exit, which also requires P0, PLATFORM, S00, S01, SPEC-V2 and T0 to meet their acceptance with published evidence.</li>
+<li>related: P0 publishes the programme definition set on the same site; SPEC_V2 is the specification the pack draws.</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed for standard v4 on 2026-11-28 from the project row, the plan and the closed units.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Publish the SPEC_V2 studio design pack, live · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

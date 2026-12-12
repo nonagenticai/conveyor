@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Tranche 11 review — continue, and tranche 12 authorised · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="tranche-review" data-provenance-version="1" data-provenance-hash="f39c9979ac7a17bd28e5d8a9265dd1c0417d96cead73a1606edf03cde6a1eea0" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>tranche-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f39c9979ac7a17bd28e5d8a9265dd1c0417d96cead73a1606edf03cde6a1eea0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Tranche 11 review — continue, and tranche 12 authorised</h1>
+<p>Recorded on the live record at 2026-11-30T12:21:03.758752Z as review <code>01a22c66-d056-70af-80e9-68a039fa983b</code> (decision <code>continue</code>), under the <code>tranches.review</code> gate approval <code>01a22c66-7e93-70c2-9fb0-6e0857c1f5d9</code>. The review acts ran through the deployed pod (<code>CONVEYOR_GIT_SHA b27b29d9e</code>). The reviewer of record is the distinct delegate <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, acting as a rule under the published standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>. The executor of the tranche (#963) is not the reviewer.</p>
+<h2>Evidence</h2>
+<p>The exit was measured at the factory's post-write head <code>4115873f465ccc028e97ad9a0646d44067b5fc93</code>, re-read read-only for this review (snapshot generated 2026-11-30T09:08:09.511449+00:00, migration 116, manifest sha256 <code>1cd79c57172c126c838a02e5927ecf6026a2fd889ffcfbf8b7ce9f61b1d60d11</code>). Every member is green and fresh at that head:</p>
+<table><thead><tr><th>Member</th><th>State</th><th>Checks</th><th>Receipt</th></tr></thead><tbody>
+<tr><td>S14</td><td>active (its own instrument; #29 open)</td><td>16 checks</td><td><code>docs/evidence/rework/S14.json</code></td></tr>
+<tr><td>T6</td><td>closed through its gate</td><td>16 checks</td><td><code>docs/evidence/rework/T6.json</code></td></tr>
+<tr><td>T8</td><td>closed through its gate</td><td>16 checks</td><td><code>docs/evidence/rework/T8.json</code></td></tr>
+</tbody></table>
+<p><code>scripts/check-tranche-exit.py --tranche 11</code> exits 0 with <code>ready: true</code>. The conformance audit at the same snapshot reports <strong>zero</strong> open packages of any severity for S14, T6 and T8; the 14 programme-wide gaps (P0 3 / P1 10 / P2 1) sit on later-tranche subjects. The four P1 findings the factory carried (<code>v1-p91-1</code>, <code>v1-p93-2</code>, <code>v1-u5-merge-gate-quorum</code>, <code>v1-w3c-4</code>) are discharged with measured receipts: <code>57d8ef8fe</code> and <code>000941941</code> are on main, and <code>7bfe5b9e1</code> moves the merge gate's quorum to the tenant policy row (<code>the_merge_gate_quorum_comes_from_the_tenant_policy_row</code>).</p>
+<p>Baselines: the three programme baselines (management, governance, boundary) and three project baselines per member (scope, schedule, cost), all approved.</p>
+<p>Blueprint alignment: every member's delivery contract is board-approved by a decision whose approver differs from the requester, and each Phase-G review cites a published delegation — S14 contract <code>01a22b9c-25f5-710b-82e2-cc80f4fa6f84</code> / review <code>01a22b9d-79cd-7b3b-9e46-152b689160bd</code>, T6 contract <code>01a22ba5-a65f-76c4-bf54-d426679334c6</code> / review <code>01a22ba7-1af5-7cc9-8f2f-3483a0f0d0dc</code>, T8 contract <code>01a22bb1-898c-7801-ac3d-a0bee68e2e47</code> / review <code>01a22bb2-f8c5-70d8-8bcd-a550fecaab08</code>. T6 and T8 close through distinct-approver closure gates; no member carries an active waiver.</p>
+<h2>Benefit status</h2>
+<p>Eight benefit profiles are on the record: B1, B2, B4, B5, B6 and B7 active; B3 and B8 draft. Zero measurements and 8 realisation rows exist. This review makes no realisation claim — unmeasured stays unmeasured — and the tranche's enabling benefits (B3 self-development through T6; S14 and T8 enable the programme's own cutover and memory) are enabled by the delivered receipts, not measured by this act.</p>
+<h2>Risk and issue register</h2>
+<p>The register carries 668 rows, of which 143 are risks and 437 are open. The five risks of the three members are open and remain open into tranche 12 rather than being closed by this review:</p>
+<ul>
+<li><strong>S14-R1</strong> (high) — the R0–R7 cutover receipts were never committed and cannot be reconstructed.</li>
+<li><strong>S14-R2</strong> (high) — a hidden path could still reach a legacy system after the decommission is claimed.</li>
+<li><strong>T6-R1</strong> (high) — a gate could exist in code and still be bypassed by a hand merge.</li>
+<li><strong>T6-R2</strong> (medium) — the rollback behaviour is proved for one migration boundary only.</li>
+<li><strong>T8-R1</strong> (medium) — a lesson could be promoted without its references being truly independent.</li>
+</ul>
+<h2>Decision</h2>
+<p><strong>Continue.</strong> The sponsoring group recorded <code>continue</code> at 2026-11-30T12:21:03.758752Z — review id <code>01a22c66-d056-70af-80e9-68a039fa983b</code>, gate approval <code>01a22c66-7e93-70c2-9fb0-6e0857c1f5d9</code> (requester <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code> ≠ approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, a <code>rule</code> under delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>). Tranche 11 is closed and tranche 12 is authorised with authorisation review id <code>01a22c66-d056-70af-80e9-68a039fa983b</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — S06c MCP Tasks (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="cbbdcdf8556cba17c915cf1f25be8bf639ebd0bcba53291c9b98fc78af3302e3" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>cbbdcdf8556cba17c915cf1f25be8bf639ebd0bcba53291c9b98fc78af3302e3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S06c MCP Tasks (retrospective, 2026-11-28)</h1>
+<h2>Current state</h2>
+<p>Before the task protocol the conveyor already owned the primitives a long-running request needs: the run state machine (S06), the approval gate (S05/S06) and the <code>/mcp</code> transport (S04). What did not exist was a protocol answer to the client that asked: a <code>projects.execute</code> call ran synchronously in the caller's HTTP request, so a client that disconnected lost the ability to follow the run without re-deriving state from the run table. A durable execution existed; a durable <em>task contract</em> did not.</p>
+<h2>Options considered</h2>
+<p>Three options were weighed. (a) A task service with its own store and queue: rejected — it duplicates the run record, adds a Python service to the path and gives the operator two places to look. (b) Map the run to the protocol task and let the existing actions serve it: chosen — the run id becomes the task id, polling reads the run, and an answer routes through <code>approvals.decide</code>. (c) Client-side extension only: rejected — it would define a private contract no server enforces.</p>
+<h2>Risks</h2>
+<p>The risk register carries the three that survive the choice: the one-live-run property rests on a partial unique index that does not deduplicate nulls, so a check-then-insert in application code could create two live executions; the reaper must skip project executions, or a long-poll task is failed by housekeeping; and the terminal wire must never say <code>failed</code> because of check ordering. Each has a named owning check in the manifest.</p>
+<h2>Dependency map</h2>
+<p>S04 supplies the action registry and the <code>/mcp</code> transport; S05 the project and card actions; S06 the run and approval state machines and the events the task surface reads; S06b the licence principal and tool list that authenticate the client. No dependency sits outside a closed tranche, and none is a service outside this repository.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>MCP tasks — a long-running project asks for input · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

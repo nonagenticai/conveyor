@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of Ready — T5 Kata (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="2" data-provenance-hash="ece9a4b76ad3b3e2547ed6ff94d0414bbfb91820eca536e95cab07971af1a6c8" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>ece9a4b76ad3b3e2547ed6ff94d0414bbfb91820eca536e95cab07971af1a6c8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready</h1>
+<h2>Independent</h2>
+<p>A kata unit lands inside the kata action family and its tests; it does not need another unit's files. The real orderings are typed: the instrument comes from S16-S20 and the development handoff is T6, neither of which this project's units edit.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed by SPEC_V2 §12's T5 gate and its five acceptance rows (A1-A5); the implementation of a new instrument class or a digest column is settled at delivery, not in this brief.</p>
+<h2>Valuable</h2>
+<p>The outcome removes the named gap the register carries: an improvement that cannot be measured on the instrument it named, and a kata that could run inside the tenant it coaches. It maps to <code>B3</code> self-development and <code>B1</code> auditable decisions.</p>
+<h2>Estimable</h2>
+<p>The baseline is <code>main@ea03b188a</code>, the files are named (the kata action family, migrations 0066/0067, the eval run row), and every acceptance command is a test target.</p>
+<h2>Small</h2>
+<p>One unit is one issue, one branch and one PR; the three findings were split by the owner decision of 2026-11-28 into three code units — #962 (the run-pinned instrument digest), #975 (the kata tenant and its adoption gate) and #976 (the contract-test instrument class) — because each is independently testable and reviewable, though they share the kata and eval surfaces.</p>
+<h2>Testable</h2>
+<p>Every scenario carries a <code>@verify</code> id and a test target; a scenario without a test is marked to create in the acceptance document rather than counted as passing.</p>
+<h2>Dependencies</h2>
+<table><thead><tr><th>Relation</th><th>Edge</th><th>Why</th></tr></thead><tbody>
+<tr><td>acceptance-blocked-by</td><td>#962</td><td><code>v1-p93-1:T5</code>, the run-pinned instrument digest — landed at <code>8588c1edf</code> (PR #978); the receipt's <code>T5-rework</code> reads the execution's re-derived register</td></tr>
+<tr><td>acceptance-blocked-by</td><td>#975</td><td><code>v1-w1b-3:T5</code>, the kata tenant and its adoption gate, keeps the receipt's <code>T5-rework</code> red until it lands</td></tr>
+<tr><td>acceptance-blocked-by</td><td>#976</td><td><code>v1-p119-1:T5</code>, the contract-test instrument class, keeps the receipt's <code>T5-rework</code> red until it lands</td></tr>
+<tr><td>blocks</td><td>#755</td><td>the tranche-10 exit reads T5's receipt and closure gate</td></tr>
+<tr><td>related</td><td>#965</td><td>S12's test-only unit; no ordering</td></tr>
+<tr><td>acceptance-blocked-by</td><td>#755</td><td>the factory run and the receipts wait on the tranche-10 authorisation</td></tr>
+<tr><td>related</td><td>#852</td><td>the same replay record is promoted there</td></tr>
+<tr><td>needs</td><td>P0, T2, S16, S17, S18, S19, S20</td><td>the instruments and surfaces the kata reuses</td></tr>
+</tbody></table>
+<h2>Notes</h2>
+<ul>
+<li>This document records no project-specific readiness rule beyond the six INVEST tests in <code>docs/plans/03-DELIVERY.md</code>.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

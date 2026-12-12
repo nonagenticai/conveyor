@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>GEMBA-WALK — the two principle rows, v2 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/gemba-walk/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="gemba-walk--the-two-principle-rows-v2">GEMBA-WALK — the two principle rows, v2</h1>
+<p>Unit: conveyor#1599 · branch <code>issue/1599-gemba-walk-motivation</code> Measured 2026-12-05 against the live record (operator path, tenant <code>nonagentic</code>, pod at <code>CONVEYOR_GIT_SHA</code> <code>5286f0283</code>).</p>
+<h2 id="the-source-change-v1--v2">The source change (v1 → v2)</h2>
+<p>The model <code>docs/architecture/gemba-walk/models/preliminary_psa.archimate.json</code> was updated to the design doc's current content and to the canonical motivation edges now pinned in <code>.claude/skills/archimate-modeller/SKILL.md</code>:</p>
+<ul>
+<li><strong>8 elements</strong> — dr2, g1, g2, o1, o2, o3, p5, p10 now carry the §A1/§A4 statements (short name, full statement in <code>documentation</code>, source cited). P5 reads "Roles are presets, not privileges"; P10 reads "Two clients, one contract" (ADR 0025).</li>
+<li><strong>3 edges</strong> — r03–r05 (<code>composition</code> goal→outcome) are now <code>realization</code> outcome→goal.</li>
+<li><strong>10 edges</strong> — r06–r15 (<code>realization</code> principle→outcome) are now <code>influence</code> principle→outcome.</li>
+<li><strong>18 edges</strong> — r16–r33 (<code>realization</code> principle→realizer) are reversed to realizer→principle.</li>
+<li>The views and their layout are unchanged (same objects, same placement sha); the 21 flipped connectors were re-pointed in place by <code>sync_connection_ends</code> (#1587), and the two views' journal records were upgraded from id+version to carrying their object ends (15 + 18 = 33 <code>view_connections.update</code> acts, one pass).</li>
+</ul>
+<p>Final graph: 12 <code>influence</code> + 21 <code>realization</code>, no <code>composition</code>. <code>--check --project GEMBA-WALK</code> is green offline.</p>
+<h2 id="the-live-rows">The live rows</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Row (version)</th>
+<th>Status</th>
+<th>Graph hash</th>
+<th>Render sha256</th>
+<th>Entries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gemba-walk-principle_derivation-v1</code></td>
+<td><code>01a245a1-536f-7c44-8bd2-ab919691bb1c</code> (v5)</td>
+<td>approved</td>
+<td><code>26ab7deb15df…</code></td>
+<td><code>2510198cb12b…</code></td>
+<td>17</td>
+</tr>
+<tr>
+<td><code>gemba-walk-principle_realization-v1</code></td>
+<td><code>01a245a7-b536-7099-9cdf-77353064a8ef</code> (v5)</td>
+<td>approved</td>
+<td><code>26ab7deb15df…</code></td>
+<td><code>4dabd4339de8…</code></td>
+<td>22</td>
+</tr>
+</tbody>
+</table>
+<p>Both superseded their v4 rows (<code>01a231cc-8a4e…</code>, <code>01a231cc-dca0…</code>), which read <code>superseded</code>, never edited. The approvals were decided under the tenant's published standing delegation by the <code>conveyor-approver</code> seat (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>); the building session did not sign its own rows. The entries equal the drawn objects (17 / 22), and the hash chain held at every verify: validation hash = render <code>graph_hash</code> = <code>meta.graph_hash</code>; render <code>content_sha256</code> = the document's <code>content_hash</code>.</p>
+<h2 id="the-acts">The acts</h2>
+<p>The apply was resumed across the contention described below; every successful write is journaled in <code>journal.jsonl</code> (183 new acts from 2026-12-05T09:45Z):</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Acts</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model_elements.update</code></td>
+<td>8</td>
+<td>the eight element statements</td>
+</tr>
+<tr>
+<td><code>model_relationships.update</code></td>
+<td>31</td>
+<td>the 21 flips (and re-applies after a committed-but-untimed-out retry)</td>
+</tr>
+<tr>
+<td><code>view_connections.update</code></td>
+<td>33</td>
+<td>the journal-end upgrade + the 21 re-points</td>
+</tr>
+<tr>
+<td><code>models.validate</code> / <code>models.publish</code></td>
+<td>31 / 31</td>
+<td>one per resumed attempt</td>
+</tr>
+<tr>
+<td><code>documents.create</code> / <code>documents.request_publish</code> / <code>documents.publish</code></td>
+<td>2 / 4 / 2</td>
+<td>the two renders</td>
+</tr>
+<tr>
+<td><code>architecture.artifacts_supersede</code> / <code>_update</code> / <code>_link</code> / <code>_approve</code></td>
+<td>2 / 35 / 2 / 2</td>
+<td>the two rows</td>
+</tr>
+</tbody>
+</table>
+<p>The final pass (<code>20261205T110952Z</code>) printed <code>apply GEMBA-WALK: writes=0 reads=27</code>; the verification pass (<code>20261205T111022Z</code>) is the four model-render probes. <code>verify-final.txt</code> holds <code>OK principle_derivation</code>, <code>OK principle_realization</code>, <code>OK solution_concept</code>, <code>OK business_capability_map</code>, <code>verify GEMBA-WALK: ok</code>.</p>
+<h2 id="the-contention-found-and-worked-around-for-operations">The contention found and worked around (for operations)</h2>
+<p>The first apply could not pass its last write: <code>architecture.artifacts_update</code>/<code>_approve</code> waited the full 30 s action budget on the tenant's <code>record_state</code> version row and timed out. Measured on the primary (<code>pg_stat_activity</code>, <code>pg_blocking_pids</code>): the holder was an <code>idle in transaction</code> session whose last statement was <code>INSERT INTO record_page</code> — the <strong>record publisher</strong> (<code>conveyor-record-worker</code>, #1212/#1022) rewriting the served standards corpus: exactly <strong>1,780 record pages per burst, every 2–4 minutes</strong> (≈3.5× the whole corpus in 20 minutes), each burst holding the tenant-wide <code>record_state</code> row across slow page writes. Every timed-out waiter then left its own <code>idle in transaction</code> session, so retries cascaded. <code>idle_in_transaction_session_timeout</code> is 5 min on the primary.</p>
+<p>The apply was completed by scaling <code>deploy/conveyor-record-worker</code> to 0 for the duration of one run and restoring it immediately after (rollout complete, publishes resumed). This is a real contention defect in the publish path (the version-row bump is held across document writes), not a model issue; it is named here as a finding, not repaired by this unit.</p>
+<h2 id="verification">Verification</h2>
+<ul>
+<li><code>python3 -I scripts/model-artefacts.py --check --project GEMBA-WALK</code> → ok</li>
+<li><code>--apply --project GEMBA-WALK</code> (second pass) → <code>writes=0 reads=27</code></li>
+<li><code>--verify --project GEMBA-WALK</code> → OK ×4 and <code>verify GEMBA-WALK: ok</code> (<code>verify-final.txt</code>)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/gemba-walk/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

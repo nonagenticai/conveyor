@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D3 — Twenty and growth: what they offer, and the native-conveyor alternative · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/decisions/D3-twenty-and-growth.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d3--twenty-and-growth-what-they-offer-and-the-native-conveyor-alternative">D3 — Twenty and growth: what they offer, and the native-conveyor alternative</h1>
+<h2 id="context">Context</h2>
+<p>Twenty reuse is the working assumption for the merqi increment (owner direction 2026-12-04), growth is to be refactored in place, and a smaller or no-CRM option stays open with its measured cost (<code>M0/briefs/M6-growth-and-twenty.md</code>). The owner does not yet know what growth and Twenty actually offer, has said a simple CRM can be added to the conveyor database with native Rust tools, and defers the depth decision to M6. This record states the facts the decision needs; it does <strong>not</strong> decide.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>Deferred to M6 (owner, 2026-12-04).</strong> Twenty reuse remains a working assumption, not a commitment. M1 inventories the CRM facts and growth surfaces actually used; M2 prices the options against the architecture contract; the M6 inception decides reuse, fork depth or replacement, records the reason and the maintenance cost, and names who approved it (M6.1). M2/M3/M4 must keep CRM facts behind an interface so the decision can still go either way.</p>
+<p><strong>Amended in part by D4 (2026-12-04).</strong> Twenty and growth now default to <strong>no</strong>; the four repositories are read-only inputs and conveyor takes no runtime dependency. M6 reopens only on a measured M1 case, and M6 is re-scoped to native CRM cards plus any confirmed autonomy-governance gap. The factual description below stands as the record of what Twenty and growth offer.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li><strong>Superseded in part by D4:</strong> the no-Twenty option is now the default, so the growth-host relocation and the fork maintenance below are not carried unless M1 measures a reopen case.</li>
+<li>No merqi design hardwires Twenty's GraphQL schema or workspace model; the lead/handover model is expressed in conveyor terms and bound to whichever CRM survives the decision.</li>
+<li><strong>Growth's host depends on the decision.</strong> Growth is a Twenty app: its front components and <code>/s/growth/*</code> logic functions run inside a Twenty workspace. "Refactor growth in place" is only possible while Twenty remains; the no-Twenty option must also price moving the governance surface into conveyor (<code>apps/web</code>, the walk) or retiring it. M6 prices that relocation explicitly.</li>
+<li>The private fork's SSO overlay, branch patches and workspace provisioning are maintenance carried only if reuse is chosen; M6 measures them.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<p><strong>What Twenty offers.</strong> The repository <code>twenty/</code> is an open-source CRM monorepo. Its README states the product gives "the building blocks of a modern CRM (objects, views, workflows, and agents)" and lets a team extend them as code. Apps are defined as code (<code>defineObject</code>, fields, views) and published to a workspace (<code>twenty app:publish --private</code>). The stack is React (frontend), NestJS (backend), PostgreSQL, Redis and GraphQL; it self-hosts with Docker Compose. The monorepo ships the app UI (<code>packages/twenty-front</code>), the server (<code>packages/twenty-server</code>), shared UI, emails, a CLI, an app SDK, a client SDK and a Zapier integration. Workspaces, metadata/object definitions, roles and instance/workspace migrations are first-class (<code>twenty/CLAUDE.md</code>). Sources: <code>twenty/README.md</code>, <code>twenty/CLAUDE.md</code>, <code>twenty/packages/</code>.</p>
+<p><strong>What the private fork adds.</strong> The programme's checkout is a Twenty fork on a private branch with an SSO image overlay; its exact behaviour is <code>unverified</code> until M1. A provisioned tenant admin must be admin from first login (M6.4), so workspace provisioning is a known operational cost.</p>
+<p><strong>What growth offers.</strong> <code>growth/</code> is a standalone <strong>private Twenty app</strong> built over the published Twenty SDKs — <em>not</em> a fork of the monorepo — and a BFF over the Autonomy Control Service (<code>growth/README.md</code>). It renders the autonomy-governance surface inside Twenty: effective autonomy, the tenant-editable capability matrix, policy history, and the approval queue and lifecycle (the five Waves). Its 20+ <code>/s/growth/*</code> logic functions under <code>logic-functions/{control,sales}/</code> are the only browser-to-control-plane path, covering policy, approvals, overrides, commands, audit, the four Level-3 sales capabilities and CRM reads/writes (opportunities, tasks, timeline). It also carries edge caller identity, per-tenant licence tokens and contract bearer-stripping. Sources: <code>growth/README.md</code>, <code>growth/CLAUDE.md</code>, <code>growth/src/</code>.</p>
+<p><strong>The native conveyor CRM option.</strong> A simple CRM can live in conveyor's own database and actions: the CRM facts the sales and marketing flows actually use — growth today reads and writes opportunities, tasks and a timeline — as conveyor aggregates, Rust actions in the registry, RLS per tenant, with approvals, documents, search and boards reused. It removes the Twenty fork, SSO overlay, workspace provisioning and upstream merge; it costs the build and the data migration, and it removes growth's Twenty host (see Consequences). Which facts are actually used is unmeasured for merqi until M1.</p>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong>Upstream Twenty + thin overlay</strong> — least fork maintenance; provisioning and SSO still carried.</li>
+<li><strong>Keep and deepen the fork</strong> — more control; deliberate patch carriage and merge cost.</li>
+<li><strong>Native conveyor CRM</strong> — fewest dependencies; highest build/migration cost and a growth-host move.</li>
+<li><strong>Defer to M6 with measured cost</strong> — chosen: M1 facts + M2 pricing + M6 decision with an approver.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/briefs/M1-as-is-analysis.md</code> (the facts used)</li>
+<li><code>docs/plans/merqi/M0/briefs/M2-target-architecture.md</code> (option pricing)</li>
+<li><code>docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md</code> (the decision)</li>
+<li><code>docs/plans/merqi/M0/reuse-and-dependency-map.md</code> §3</li>
+<li><code>docs/plans/merqi/M0/decisions/DECISION-REGISTER.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/decisions/D3-twenty-and-growth.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

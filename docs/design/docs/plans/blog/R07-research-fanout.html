@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>R07 — Research fans out per claim · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/R07-research-fanout.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="r07--research-fans-out-per-claim">R07 — Research fans out per claim</h1>
+<p>Unit: #1979 (phase 3). Baseline: <code>main@78f0eb1ff11d13edd3cb672ec0c59980b05c2e47</code>, measured 2026-12-09. Depends on B03 (hard) and B08 (hard).</p>
+<h2 id="context">Context</h2>
+<p>R07 owns the research half of BLOG-SPEC §15 step 2 and the §4/§5 evidence discipline as a fan-out: a deterministic plan partitions the brief into at most eight research items, one researcher agent runs per item with its own question and only its own candidate sources, and the collected outputs merge into one dossier reference. It replaces the single researcher that today reads the whole brief in one context. The eight <code>research.*</code> operations are B03's contract; R07 binds their schemas to the researcher and does not implement them.</p>
+<h2 id="current-state">Current state</h2>
+<ul>
+<li>There is no <code>blog.research</code> workflow key. <code>crates/workflow/src/blog.rs:31</code> declares only <code>blog.divergent_authoring</code>; <code>crates/workflow/src/blog_review.rs:36</code> declares <code>blog.review</code>.</li>
+<li><code>crates/actions/src/blog_start.rs:62</code> declares <code>CLAIM_BATCH_CAP = 3</code>, enforced at <code>:460-478</code>; above it <code>blog.start</code> refuses. A commission can therefore request at most three claim batches.</li>
+<li><code>seed/processes/workflows/catalogue.yaml:79</code> seeds only <code>blog.divergent_authoring</code>. There is no research row and no review row.</li>
+<li>No <code>blog.research_plan</code> action exists; nothing partitions a brief into research items, and nothing bounds how many questions one researcher run would carry.</li>
+<li>The eight <code>research.*</code> actions are B03's target contract (<code>crates/actions/src/integrations/research_evidence.rs</code>, to create). At this baseline no <code>research.*</code> action is registered; the Python CLI in the homepage repository (<code>scripts/research.py:179</code> web, <code>:216</code> media, <code>:262</code> book, <code>:309</code> papers) is the only implementation, and it is run by hand over the whole brief.</li>
+<li><code>blog.dossier_merge</code> exists at <code>crates/actions/src/blog/mod.rs:309-380</code> and stores a content-addressed document only; stable ids follow from the reference, not from a row key.</li>
+<li>B08's loop carries a count, not an item: <code>crates/workflow/src/engine.rs:71</code> <code>NodeOutcome::LoopItems(u32)</code>; <code>crates/workflow/src/scheduler.rs:306-320</code> resolves items to a count. <code>loops.&lt;id&gt;.item</code> does not exist yet.</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<ul>
+<li>New builtin action <code>blog.research_plan</code>: input <code>{brief, questions, sources, artefacts, max_items}</code>; output <code>{items, count}</code>. Each item is <code>{item_id, question, candidate_source_ids, candidate_artefact_ids}</code>. The partition uses a stable sort by question order then source id, and returns at most eight items; identical input called twice returns byte-identical items with no clock or map-order input. A brief that cannot be grouped into eight items without dropping a question returns <code>NEEDS-SPLIT {questions}</code> naming the unplaced ones.</li>
+<li>New workflow <code>blog.research</code>: action node <code>research_plan</code> → loop <code>items</code> (<code>items = {{steps.research_plan.output.items}}</code>, <code>max_iterations = 8</code>) → body node <code>researcher</code>, one <code>blog-researcher</code> agent bound to <code>{{loops.items.item}}</code> → <code>Done</code> → <code>research_compose</code> action → one <code>blog.dossier_merge</code> over <code>{{nodes.research_compose.output.research}}</code>. The composer exists because the loop collects the agent's raw <code>{"output": "&lt;JSON text&gt;"}</code> rows; it parses and flattens them into the <code>[ResearchRef]</code> the merge action's schema accepts, refusing a malformed item with its iteration index. The merge runs once, after the loop.</li>
+<li>The researcher's tool array names exactly the eight B03 actions: <code>research.repo_snapshot</code>, <code>research.repo_read</code>, <code>research.book_query</code>, <code>research.media_search</code>, <code>research.media_transcript</code>, <code>research.papers_search</code>, <code>research.web_capture</code>, <code>research.artifact_lookup</code>. The implemented schemas are permissive <code>{"type":"object"}</code> stubs, because the workflow crate cannot depend on <code>conveyor-actions</code>; the name gate is proven, the argument guidance is not. A shared schema source is an open question below. The agent's tool array is the surface; R07.4 pins which gate refuses an action outside it, and the Open questions section names the capability record as the undecided half. A typed <code>unavailable</code> from a B03 action is recorded as an open question, never replaced with a substitute source.</li>
+<li><code>CLAIM_BATCH_CAP = 8</code> at <code>crates/actions/src/blog_start.rs:63</code> with the check at <code>:460-478</code> matching. Nine returns <code>NEEDS-SPLIT {requested, cap: 8}</code> and starts no run.</li>
+<li>Seed <code>blog.research</code> as a published row in <code>seed/processes/workflows/catalogue.yaml</code> beside <code>:79</code>, with a drift test comparing the seeded graph to the workflow builder.</li>
+<li>The merge runs once, after the loop: N partial merges would produce N dossiers and no later step could reconcile them. The content-addressed reference makes the merge idempotent — R07.3's "same dossier id" holds without typed rows; R09 later makes the row and document write atomic.</li>
+</ul>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li><strong>Determinism is contractual.</strong> R11 replays a run byte-identically. Any <code>HashMap</code> iteration order, timestamp or random id in the partition or item ordering breaks that replay. The partition must be a stable sort over an ordered structure, and the test compares two calls.</li>
+<li><strong>An agent's tool list is not a gate.</strong> Declaring eight schemas on the agent describes intent; the refusing gate is the registry permission filter before dispatch. The test must assert which gate refused <code>action-not-found</code>, not merely that an unlisted call failed somewhere.</li>
+<li><strong>"At most eight" includes one.</strong> A one-item plan is legal and must run as a one-item loop, not fall through a special path that skips a guard.</li>
+<li><strong>Merging inside the loop is the tempting error.</strong> It produces one dossier per researcher, each with a different id, and the workflow then has no single reference to hand to the authoring stage. The loop collects; the merge happens once.</li>
+<li><strong>Serial cost is real.</strong> Eight researchers are eight sequential agent runs on a serial engine (B08). The gain is context isolation — one question, one source set — not throughput; the plan does not claim parallel research.</li>
+<li><strong>The cap raise is a ceiling, not a quality policy.</strong> <code>claim_batches = 8</code> permits a larger commission; it does not license eight thin researchers. Above eight the answer is a typed split, never truncation and never silent grouping at <code>blog.start</code>.</li>
+<li><strong>The dossier seam is document-only today.</strong> <code>blog/mod.rs:309-380</code> stores a document; R07 must not claim typed rows or cross-article queries. R09 owns the rows.</li>
+<li><strong>B03 availability is a dependency, not an assumption.</strong> If B03's <code>media_transcript</code> ships as a typed <code>unavailable</code>, the researcher records an open question; it must not fabricate a transcript or cite a summary (B03's rejected substitutes).</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Kind</th>
+<th>Input → output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blog.research_plan</code></td>
+<td>builtin action (to create)</td>
+<td>brief + questions + sources + artefacts → at most eight items, or <code>NEEDS-SPLIT</code></td>
+</tr>
+<tr>
+<td><code>blog.research</code></td>
+<td>workflow (to create, seeded)</td>
+<td>plan → loop of researchers → one merge</td>
+</tr>
+<tr>
+<td><code>blog-researcher</code></td>
+<td>agent (to create)</td>
+<td>one item (question + its candidate ids) → evidence output; narrow profile</td>
+</tr>
+<tr>
+<td><code>CLAIM_BATCH_CAP</code></td>
+<td>constant change</td>
+<td><code>crates/actions/src/blog_start.rs:62</code> 3 → 8, with <code>:460-478</code></td>
+</tr>
+<tr>
+<td><code>blog.research_compose</code></td>
+<td>builtin action (to create)</td>
+<td>the loop's collected <code>{"output": "&lt;JSON text&gt;"}</code> rows → the flattened <code>[ResearchRef]</code> the merge consumes; <code>invalid_research_item</code> names the iteration</td>
+</tr>
+<tr>
+<td><code>blog.dossier_merge</code></td>
+<td>builtin action (reuse)</td>
+<td>composed research refs → one content-addressed dossier reference</td>
+</tr>
+<tr>
+<td><code>tool_permitted</code></td>
+<td>platform change</td>
+<td>the executor's resolved-surface predicate, extracted from <code>drive</code> and used for every model-named tool; R07.4 tests it against the researcher's real <code>tools</code> array</td>
+</tr>
+<tr>
+<td><code>ready_nodes</code></td>
+<td>platform change</td>
+<td>a body→loop back-edge is not an entry condition, so a condition-entered loop (the R06 and R07 graphs) becomes ready; test <code>foreach_outputs.rs::a_condition_entered_loop_becomes_ready</code></td>
+</tr>
+<tr>
+<td><code>catalogue.yaml</code></td>
+<td>seed (change)</td>
+<td>a published <code>blog.research</code> row beside <code>:79</code>; drift test</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/blog_evidence.rs</code></td>
+<td>test (to create)</td>
+<td>R07.1, R07.3, R07.4, R07.5</td>
+</tr>
+<tr>
+<td><code>crates/workflow/tests/blog_fanout.rs</code></td>
+<td>test (to create)</td>
+<td>R07.2</td>
+</tr>
+</tbody>
+</table>
+<p>The eight <code>research.*</code> action implementations are B03's and are referenced here, not restated. B08's foreach binding is referenced, not restated. No parallel node is added.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: Research fans out per claim
+
+  @verify=R07.1
+  Scenario: The plan partitions deterministically
+    Given a brief with eight sources and three artefacts
+    When blog.research_plan runs twice
+    Then it returns the same at most eight items, each naming a question and candidate source ids
+
+  @verify=R07.2
+  Scenario: Each item binds its own researcher
+    Given a research plan with four items
+    When blog.research runs
+    Then four researcher agent rows exist and each input carries its own item and no other item&#39;s sources
+
+  @verify=R07.3
+  Scenario: Collected evidence merges once
+    Given the collected research outputs
+    When blog.dossier_merge runs twice on the same reference
+    Then stable ids are assigned and both calls return the same dossier id
+
+  @verify=R07.4
+  Scenario: The tool gate is pinned
+    Given a researcher naming an action outside research.* or a capability without it
+    When the agent calls the tool
+    Then the call is refused with action-not-found and the refusing gate is asserted
+
+  @verify=R07.5
+  Scenario: Above the claim cap is a typed split
+    Given claim_batches is nine and the cap is eight
+    When blog.start runs
+    Then it returns NEEDS-SPLIT and starts no run</code></pre>
+<p>Verify: R07.1 — <code>crates/actions/tests/blog_evidence.rs::research_plan_partitions_deterministically</code> (to create) Verify: R07.2 — <code>crates/workflow/tests/blog_fanout.rs::each_item_binds_its_researcher</code> (to create) Verify: R07.3 — <code>crates/actions/tests/blog_evidence.rs::collected_evidence_merges_once</code> (to create) Verify: R07.4 — <code>crates/actions/tests/blog_evidence.rs::researcher_tool_gate_refuses</code> (to create) Verify: R07.5 — <code>crates/actions/tests/blog_evidence.rs::claim_cap_split</code> (to create)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Type</th>
+<th>What R07 needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B03</td>
+<td>hard</td>
+<td>the eight <code>research.*</code> actions and their typed <code>unavailable</code> semantics</td>
+</tr>
+<tr>
+<td>B08</td>
+<td>hard</td>
+<td>foreach binding; the loop cannot give each researcher its item without it</td>
+</tr>
+<tr>
+<td>B04</td>
+<td>soft</td>
+<td>the dossier and per-claim addressing the merge writes into</td>
+</tr>
+<tr>
+<td>B05</td>
+<td>downstream</td>
+<td>authoring consumes the merged dossier; R07 runs before it</td>
+</tr>
+<tr>
+<td>R09</td>
+<td>soft</td>
+<td>typed rows and atomic row+document merge; R07's idempotence holds either way</td>
+</tr>
+<tr>
+<td>R11</td>
+<td>downstream</td>
+<td>the variable-N run exercises eight research items</td>
+</tr>
+<tr>
+<td>#1979</td>
+<td>unit</td>
+<td>this plan is a slice of the phase-3 delivery unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Implementing the eight <code>research.*</code> actions (B03).</li>
+<li>Typed evidence tables, row/document parity and cross-article queries (R09).</li>
+<li>Parallel research; the engine is serial and this plan does not add concurrency.</li>
+<li>The literature provider itself; a missing provider stays a typed <code>unavailable</code>.</li>
+<li>Authoring, synthesis and the framing count (R06/B05).</li>
+<li>Review, convergence and certification (R08/B06).</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>Partition granularity.</strong> When two questions share every source, are they one item or two? The grouping rule must be fixed by the test, because it decides the item count and therefore the number of researcher runs.</li>
+<li><strong><code>claim_batches</code> versus research items.</strong> Is <code>claim_batches</code> in <code>blog.start</code> the same count as the research plan's item count, or a separate commission field? The cap at <code>blog_start.rs:62</code> reads as the former; the mapping to <code>max_items</code> must be explicit.</li>
+<li><strong>Which gate refuses an unlisted tool — resolved.</strong> The executor's resolved-surface predicate (<code>crates/actions/src/workflow/agent.rs::tool_permitted</code>) is the one gate before dispatch; the registry is the second, after dispatch. R07.4 now tests the executor predicate against the researcher node's real <code>tools</code> array.</li>
+<li><strong>Two caps or one.</strong> Does the action enforce <code>max_items &lt;= 8</code> on its own input, or only <code>blog.start</code> enforce the cap? Two authorities for one bound invite drift.</li>
+<li><strong>Merge reference ordering.</strong> Does the merge reference include the ordered item outputs, so a reordered plan changes the id, or a set, so it does not? Stable ids depend on the answer.</li>
+<li><strong>Closed tool schemas.</strong> The researcher's eight tools carry permissive <code>{"type":"object"}</code> stubs today. The name gate refuses an unlisted action, but a malformed argument reaches the action's own closed schema instead of being refused at the agent boundary. A shared schema source both crates can depend on would close it; it is not in this lane.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/R07-research-fanout.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

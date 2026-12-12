@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — S16 (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="b48624c53fe14a58b65df3d0aa7866f5a3ca028962b7c8993d5fa717bda009ba" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26622-e3d5-7f83-8a0c-6b9f92837086" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b48624c53fe14a58b65df3d0aa7866f5a3ca028962b7c8993d5fa717bda009ba</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26622-e3d5-7f83-8a0c-6b9f92837086</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — S16 Inference Ledger and Prompt Audit (retrospective, 2026-11-28)</h1>
+<h2>Outcome vs acceptance</h2>
+<p>The outcome is a queryable cost record. Against the manifest's six requirements, five are proved at the snapshot and the sixth — field-for-field capture — is proved against the router's schema through a stub transport rather than a live provider. The retrospective level is compliant for the record set because the pack supplies the lifecycle and the receipt is green on every check the manifest can run, with the unproved half named here rather than absorbed.</p>
+<h2>Evidence</h2>
+<p><code>acceptance/programme/S16.toml</code> with its seventeen checks, the receipt <code>docs/evidence/rework/S16.json</code> at the pinned snapshot, the three table definitions with row-level security forced, and the five test targets the slice plan names. The live-router rehearsal's absence is itself evidenced: the test exists, is marked ignored and has not been run.</p>
+<h2>Open items</h2>
+<p>The live-router rehearsal, which needs a router token and a real provider response. The two prune schedule rows the ninety-day retention needs, which S17 carries. The <code>unknown</code> cache bucket's separation in any downstream aggregate, which is a report rule rather than a schema one and therefore has no check yet.</p>
+<h2>Decision</h2>
+<p>Close the record set as compliant and keep the project closed, with the three open items carried into the tranche-7 review's risk section. The decision is a record decision: it asserts that the lifecycle now exists and is proved, and it explicitly does not assert that live capture has been demonstrated.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Inference ledger and prompt audit · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — Metrics, metering and maturity (T11) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="73dfb5926595ea0401cf35143f1182048f18afd1fe3bddf2a47c0c99b6563d38" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>73dfb5926595ea0401cf35143f1182048f18afd1fe3bddf2a47c0c99b6563d38</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — Metrics, metering and maturity (T11)</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>The programme owner</strong> — authorises tranches; needs maturity and gate evidence that cannot be inflated.</li>
+<li><strong>The SRO / programme manager</strong> — runs tranche reviews; needs benefits realised versus planned from rows.</li>
+<li><strong>The BCM</strong> — owns benefits B1–B6; needs every benefit measured or honestly reported unmeasured.</li>
+<li><strong>The tenant operator</strong> — reads metering at every level and the Metering console screen.</li>
+<li><strong>The platform operator</strong> — reconciles conveyor metering with <code>billing_service</code> and owns the incident it may open.</li>
+<li><strong>The assurance reviewer</strong> — audits gates; needs a gate that never refused to be visible.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the programme owner, I want a C0–C5 level to move only when recorded evidence crosses the threshold version in force, so that a maturity claim is measured and attributable.</li>
+<li>As the SRO, I want benefits realised versus planned, tranche gate outcomes and benefit-at-risk computed from the MSP rows, so that a tranche review reads the record and not a stored opinion.</li>
+<li>As the BCM, I want a benefit whose baseline is null reported <code>unmeasured</code> with its id, so that a missing measurement is never read as zero.</li>
+<li>As the tenant operator, I want metering at tenant, department, programme, project and job level with run, step and call drill-down, so that every call is attributable or sits in its own unattributed bucket.</li>
+<li>As the platform operator, I want the conveyor's tenant-period total reconciled with <code>billing_service</code>, any difference opening an incident card carrying both figures and the delta, so that no difference is silently adjusted.</li>
+<li>As an assurance reviewer, I want every gate key measured over the configured window and any gate with no refusal listed as never-refused, so that a rubber stamp cannot read as health.</li>
+<li>As a console reader, I want the Metering screen to render the snapshot's live <code>measure.inference</code> aggregates, so that no fixture roll-up stands in for the platform's own numbers.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>
+<p>@verify=T11.1
+Scenario: Every metric and metering level recomputes from its rows
+Given inference_call, run and approval rows spanning two projects and two departments
+When the flow, cost, governance and knowledge metrics and the five metering levels are read
+Then every figure equals its source rows, an unattributed call sits in its own bucket, and the read writes no metric row</p>
+</li>
+<li>
+<p>@verify=T11.2
+Scenario: A run drill-down sums to its call rows
+Given one run with recorded steps and inference calls
+When its drill-down is read
+Then the steps and calls are returned and their spend sums to the run total</p>
+</li>
+<li>
+<p>@verify=T11.3
+Scenario: Reconciliation is exact or opens an incident
+Given the conveyor's metering and billing_service's roll-up for one tenant and period
+When reconciliation runs
+Then equal totals are recorded as reconciled with no incident, a difference opens an incident card carrying both totals and the delta, and an unreachable billing_service is unavailable with its upstream reason rather than a zero</p>
+</li>
+<li>
+<p>@verify=T11.4
+Scenario: A maturity level moves only on a threshold crossing
+Given a tenant whose evidence does not meet the next level's recorded threshold
+When the level is recomputed on the same evidence
+Then it does not move; when the evidence crosses the threshold it moves and the result names the threshold version it used</p>
+</li>
+<li>
+<p>@verify=T11.5
+Scenario: Threshold configuration is tenant-isolated
+Given two tenants each with a threshold configuration
+When one tenant reads its configuration and recomputes its level
+Then the other tenant's rows are invisible and its level is unchanged</p>
+</li>
+<li>
+<p>@verify=T11.6
+Scenario: A gate that never refused is flagged
+Given a gate key with recorded approvals and no rejecting approval_decision in the window
+When governance metrics are read
+Then the gate is listed as never-refused with its approval count, and one rejecting decision clears the flag</p>
+</li>
+<li>
+<p>@verify=T11.7
+Scenario: MSP programme metrics recompute and an unmeasured baseline is named
+Given benefit profiles with targets, transitions with post-measurements, and one profile with a null baseline
+When the programme metric is read
+Then realised-versus-planned equals the transition rows over the profile targets, the null-baseline benefit is reported unmeasured with its id, the benefit-at-risk count follows the benefit_link edges, and reading writes no row</p>
+</li>
+<li>
+<p>@verify=T11.8
+Scenario: The Metering screen renders the live aggregates
+Given the published snapshot carries measure.inference by caller and by model
+When the design console's metering screen is opened
+Then it renders the live caller and model rows, the cache-hit total and the snapshot's cost note, and no fixture number appears</p>
+</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li>T11.1 — <code>cargo test -p conveyor-actions --test metrics every_metering_level_sums_to_its_children</code> and <code>cargo test -p conveyor-actions --test metrics flow_recomputes_and_knowledge_rates_are_null_without_rows</code> and <code>cargo test -p conveyor-actions --test metrics rework_rate_is_a_read_time_ratio_over_runs_and_approvals</code></li>
+<li>T11.2 — <code>cargo test -p conveyor-actions --test metrics the_run_drilldown_sums_to_the_call_rows</code></li>
+<li>T11.3 — <code>cargo test -p conveyor-actions --test metrics reconciliation_is_exact_or_opens_an_incident</code> and <code>cargo test -p conveyor-actions --test metrics an_unpriced_period_refuses_an_exact_reconciliation</code> and <code>cargo test -p conveyor-actions --test metrics a_malformed_billing_rollup_is_refused_not_read_as_zero</code></li>
+<li>T11.4 — <code>cargo test -p conveyor-actions --test metrics a_level_moves_only_when_the_evidence_crosses_the_recorded_threshold</code></li>
+<li>T11.5 — <code>cargo test -p conveyor-store --test rls_domain metric_thresholds_are_tenant_isolated</code></li>
+<li>T11.6 — <code>cargo test -p conveyor-actions --test metrics a_gate_with_no_refusal_is_flagged_and_one_refusal_clears_it</code></li>
+<li>T11.7 — <code>cargo test -p conveyor-actions --test metrics realised_versus_planned_recomputes_and_an_unmeasured_baseline_is_not_zero</code> and <code>cargo test -p conveyor-actions --test metrics a_dependency_slip_names_the_benefits_it_puts_at_risk</code></li>
+<li>T11.8 — <code>node docs/design/scripts/check-v2.cjs</code> and <code>node docs/design/scripts/check-console.cjs</code></li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/SPEC_V2.md</code> §12 T11 row; §7.5, §11.9, §15.1 D37, D50, D52.</li>
+<li>Units: #84 — the metrics/metering engine (PR #404); #458 — the Metering console reads the live aggregates.</li>
+<li>Record: the seed's T11 row (<code>tranche: 1</code>, <code>status: closed</code>, <code>measured_status: built</code>, <code>depends_on: [P0]</code>).</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed from the spec row and the two units on 2026-11-28 for standard v4. The engine's recorded pass is at <code>0dc1eb8</code> (#84's Evidence at completion); the console unit is #458.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Metrics, metering and maturity · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

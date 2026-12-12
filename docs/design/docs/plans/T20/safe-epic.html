@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — SAFe epic · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/safe-epic.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--safe-epic">T20 — SAFe epic</h1>
+<h2 id="epic">Epic</h2>
+<p><strong>Hypothesis.</strong> If every seat is a <code>position</code> with a parent, an authority set and a holder, and the four charts, the RACI assignment and the escalation path are all read from that one graph, then the organisation gains a command structure it can compute — who may decide, where an escalation resolves and which seat is accountable — so authority and accountability stop living in prose that can drift from the seats actually held.</p>
+<p><strong>Outcome.</strong> The plan §1 T20 gate in nine clauses: a programme and a project each render their chart from the one graph; a seat resolves <code>accept</code> to the lowest ancestor holding it or refuses <code>409 no_authority_in_chain</code>; a second <code>A</code> is <code>409 accountable_exists</code>; one seat as both <code>R</code> and <code>A</code> is <code>422 dual_control_same_holder</code>, with a sole-holder exception; a benefit resolves to its accountable seat; the implementer cannot accept its own work package; a lapsed delegation stops resolving; a note to a vacant seat is <code>409 position_vacant</code> and no note moves a card.</p>
+<p><strong>Non-goals.</strong> A second role store; a replacement of <code>job_authority</code>; a change to <code>organisation_layer</code>, tenancy or the compiled role matrix; a chat; a second frontend; RACI letters as gates. The full not-claimed list is plan §11, restated below.</p>
+<h2 id="live-record-and-state">Live record and state</h2>
+<p>The live <code>development_projects</code> row is <code>01a249bc-6380-7de8-bf09-8367397aa880</code> — active, programme <code>nonagentic</code>, programme stage <code>capability</code>, ADM phase G. The seed row <code>T20</code> names tranche 10 and this project's plan. Measured 2026-12-07 (<code>docs/plans/T20/evidence.md</code>): all seven units are merged on <code>origin/main</code> — U1 #1130 (PR #1133, 2026-12-01), U2 #1136 (PR #1164, 2026-12-01), U3 #1141 (PR #1150, 2026-12-01), U4 #1169 (PR #1294, 2026-12-02), U5 #1182 (PR #1323, 2026-12-03), U6 #1183 (PR #1353, 2026-12-03), U7 #1194 (PR #1309, 2026-12-02). The plan's §8 snapshot is superseded.</p>
+<p>This epic is a supporting document outside the 17 expected outputs (artifact register); it claims no live category, artefact id, review or approval.</p>
+<h2 id="features">Features</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Feature</th>
+<th>Unit</th>
+<th>Benefit hypothesis</th>
+<th>Acceptance (plan §8)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>Seats and the chain of command are one graph</td>
+<td>U1</td>
+<td>If a seat carries scope, parent and holder in one table with two chains, then every chart is a projection of the same graph, so a chart cannot drift from the seats that exist</td>
+<td>U1 — a project seat parented to a work-package seat is <code>422 position_scope_violation</code>; a loop is <code>422 position_cycle</code>; a vacant seat cannot decide (<code>409 position_vacant</code>)</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Authority resolves at the gate; escalation is computed</td>
+<td>U2</td>
+<td>If <code>precheck</code> resolves position grant → meta-role default → compiled scope and a grant can withhold but never add, then authority is seat-scoped without a second role store, and escalation is a walk of the chain, not a quoted list</td>
+<td>U2 — a grant withholds an action the meta-role allows and cannot add one (<code>409 authority_escalation_denied</code>); escalation lands on the lowest holder or refuses</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>RACI: exactly one <code>A</code>, and <code>R ≠ A</code></td>
+<td>U3</td>
+<td>If RACI letters attach to seats with one partial unique index and an action refusal, then every subject names one accountable seat and separation of duties generalises from <code>implementer_id</code></td>
+<td>U3 — the second <code>A</code> is <code>409 accountable_exists</code>; <code>R</code> alone is <code>422 responsible_required</code>; one holder as both letters is <code>422 dual_control_same_holder</code></td>
+</tr>
+<tr>
+<td>F4</td>
+<td>The benefit's accountable seat and the sole-holder rule</td>
+<td>U7</td>
+<td>If a benefit resolves through the RACI <code>A</code> or the change chain's <code>approve</code> class, then a benefit can name the seat that owns it while a tenant with one active human member stays operable</td>
+<td>U7 — a benefit resolves via the <code>A</code> or the <code>approve</code> class; the sole-holder case carries both letters on two seats; a vacant seat is <code>409 position_vacant</code>, none is <code>409 no_authority_in_chain</code></td>
+</tr>
+<tr>
+<td>F5</td>
+<td>Structured collaboration and the three queues</td>
+<td>U4</td>
+<td>If a note addresses a seat, a thread resolves into a card or an approval, and the queues are computed predicates over existing card rows, then collaboration informs the work without deciding it and a queue cannot disagree with the board</td>
+<td>U4 — a note to a vacant seat is <code>409 position_vacant</code>; a thread never decides; a consultation writes a <code>C</code> row or is refused</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>The chart, RACI matrix and seat destinations</td>
+<td>U5</td>
+<td>If the three destinations render from <code>positions.chart</code> in <code>apps/web</code> and the walk, then a person sees the chain, the authority and the resolved escalation where the work happens</td>
+<td>U5 — each spec asserts empty, error, happy and one refusal; the chart's node is a URL</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>Registration and programme acceptance</td>
+<td>U6</td>
+<td>If the project registers in the seed and T12 re-runs with the chart, then the acceptance names the accountable seat per benefit and the spec and programme cannot disagree</td>
+<td>U6 — <code>seed/programme.json</code> is unchanged by T20's own actions; T12 re-runs with the chart and names the accountable seat per benefit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="enablers">Enablers</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Enabler</th>
+<th>Serves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1</td>
+<td>Migration <code>0119</code> applied — <code>position</code>, <code>position_authority</code>, <code>position_delegation</code>; the line and change chains; <code>chain_of_command</code></td>
+<td>F1, F2, F4</td>
+</tr>
+<tr>
+<td>E2</td>
+<td>Migration <code>0121</code> applied — <code>raci_assignment</code> and <code>uq_raci_accountable</code> (exactly one <code>A</code>)</td>
+<td>F3, F4</td>
+</tr>
+<tr>
+<td>E3</td>
+<td>Migration <code>0122</code> applied in U4 — <code>collaboration_request</code>, <code>message_thread</code> and the <code>message</code> seat-addressing columns; forward-only, ledger row 122 recorded</td>
+<td>F5</td>
+</tr>
+<tr>
+<td>E4</td>
+<td>The resolver at <code>precheck</code> — position grant → <code>job_authority</code> meta-role default → <code>Scope::granted_to</code> → refuse; a grant withholds, never adds</td>
+<td>F2, F4, F7</td>
+</tr>
+<tr>
+<td>E5</td>
+<td>The computed queues — <code>position_queue</code>, <code>working_set</code>, <code>team_queue</code> as recursive reads, never stored</td>
+<td>F5, F7</td>
+</tr>
+</tbody>
+</table>
+<p>All three migrations carry their ledger rows in <code>crates/store/src/migrate.rs</code> (119, 121, 122); application on the live Postgres is <strong>to record</strong> (<code>evidence.md</code>). No other migration is claimed here.</p>
+<h2 id="wsjf">WSJF</h2>
+<p>The score is computed from four typed integer inputs; the score itself is never stored. The inputs below are <strong>estimated</strong> from the plan for ranking, not measured: no live WSJF record asserts them, and the ranking is re-taken when a delivery session records the inputs.</p>
+<table>
+<thead>
+<tr>
+<th>Epic</th>
+<th style="text-align: right;">Business value</th>
+<th style="text-align: right;">Time criticality</th>
+<th style="text-align: right;">Risk reduction</th>
+<th style="text-align: right;">Job size</th>
+<th style="text-align: right;">Computed (estimated)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20 — org charts, the chain of command and RACI</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">(8 + 5 + 8) / 8 = <strong>2.6</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Business value 8</strong> — the chain of command is the substrate for benefit accountability (U7) and dual control (U3); it enables the value, it does not itself deliver revenue.</li>
+<li><strong>Time criticality 5</strong> — no external date is named; the tranche-10 review and T12's acceptance consume U5 and U6, and all seven units have landed.</li>
+<li><strong>Risk reduction 8</strong> — retires prose escalation, a second <code>A</code> on a subject and an implementer accepting its own work; plan §10 names the remaining drift classes.</li>
+<li><strong>Job size 8</strong> — seven units, all now merged; U5's three routes across two frontends were the largest residual.</li>
+</ul>
+<h2 id="pi-objectives--tranche-10-pi">PI objectives — tranche 10 PI</h2>
+<p>The seed names T20's tranche (10) and no programme-increment length; the PI cadence is <strong>to record</strong> (SPEC §8.3 scopes a PI to the tranche and T10 supplies the cadence rows). The committed set is taken at PI planning; the state column is the measured unit status, not a commitment or approval.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Objective</th>
+<th>Unit</th>
+<th>State (measured)</th>
+<th>Demo evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PI-1</td>
+<td>A programme and a project each render their chart from one position graph</td>
+<td>U1</td>
+<td>delivered (#1130)</td>
+<td><code>422 position_scope_violation</code>, <code>422 position_cycle</code>, <code>409 position_vacant</code></td>
+</tr>
+<tr>
+<td>PI-2</td>
+<td>Authority resolves down the chain; a grant withholds, never adds; escalation lands or refuses</td>
+<td>U2</td>
+<td>delivered (#1136)</td>
+<td><code>409 authority_escalation_denied</code>; escalation lands or <code>409 no_authority_in_chain</code></td>
+</tr>
+<tr>
+<td>PI-3</td>
+<td>Exactly one <code>A</code> per subject; <code>R ≠ A</code>; both letters only through the sole-holder exception</td>
+<td>U3</td>
+<td>delivered (#1141)</td>
+<td><code>409 accountable_exists</code>, <code>422 responsible_required</code>, <code>422 dual_control_same_holder</code></td>
+</tr>
+<tr>
+<td>PI-4</td>
+<td>Collaboration is structured; the queues are computed reads; no note moves a card</td>
+<td>U4</td>
+<td>delivered (#1169, PR #1294)</td>
+<td><code>409 position_vacant</code>; a thread never decides; a consultation writes <code>C</code> or is refused</td>
+</tr>
+<tr>
+<td>PI-5</td>
+<td>A benefit resolves to its accountable seat; the sole-holder rule holds</td>
+<td>U7</td>
+<td>delivered (#1194, PR #1309)</td>
+<td>plan §8 U7 scenarios</td>
+</tr>
+<tr>
+<td>PI-6</td>
+<td>The chart, matrix and seat destinations render and refuse as specified</td>
+<td>U5</td>
+<td>delivered (#1182, PR #1323)</td>
+<td>Playwright: empty, error, happy, one refusal; the node is a URL</td>
+</tr>
+<tr>
+<td>PI-7</td>
+<td>Registration and T12's acceptance name the accountable seat per benefit</td>
+<td>U6</td>
+<td>delivered (#1183, PR #1353)</td>
+<td><code>seed/programme.json</code> unchanged by T20; T12 re-run recorded in the tranche review</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<p>The gate is plan §1's nine clauses; the per-unit proof shape is plan §9 (U1's migration applied forward-only on real Postgres; U2's refusal proved through HTTP; U3's three refusals as three scenarios; U4's note cannot move a card; U5 proved with Playwright; U6 records T12's re-run in the tranche review). The measured record (<code>evidence.md</code>) shows all seven units merged (#1130, #1136, #1141, #1169, #1182, #1183, #1194); their per-unit evidence locations are in that register, while the pass results remain to record. Nothing beyond that measured merge state is claimed.</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Artefact</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>depends-on (seed)</td>
+<td>T0, T1, T2, T9, T10, T19, P0</td>
+<td>model and contracts, plan spine, decision ladder, artefact repository, cadence and benefit profiles, approval primitive, programme gate</td>
+</tr>
+<tr>
+<td>related</td>
+<td>T12</td>
+<td>the organisation-loop acceptance re-runs with the chart in place</td>
+</tr>
+<tr>
+<td>delivered by</td>
+<td>#1130 (U1), #1136 (U2), #1141 (U3), #1169 (U4), #1182 (U5), #1183 (U6), #1194 (U7)</td>
+<td>all merged on <code>origin/main</code>, measured 2026-12-07 (<code>evidence.md</code>)</td>
+</tr>
+<tr>
+<td>remaining (results, not units)</td>
+<td>per-unit pass results, the live-Postgres apply, U2's HTTP proof, Playwright runs, the tranche-review copy and <code>docs/evidence/t20/</code></td>
+<td>all to record (<code>evidence.md</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inspect--adapt">Inspect &amp; adapt</h2>
+<p>The retro reads what the gate makes observable — refusals by code (<code>409 no_authority_in_chain</code>, <code>409 accountable_exists</code>, <code>422 dual_control_same_holder</code>), any chart read outside <code>positions.chart</code>, any lapsed delegation that still resolves, and T12's accountable-seat re-run — plus the PI's ROAM risks and confidence votes once recorded. Baselines and targets are to record; this draft claims no measured result.</p>
+<h2 id="not-claimed-plan-11">Not claimed (plan §11)</h2>
+<ul>
+<li>No change to <code>organisation_layer</code>, to tenancy, or to the compiled role matrix.</li>
+<li>No replacement of <code>job_authority</code>; a position grant is a refinement.</li>
+<li>No new decision store, no chat, no second frontend.</li>
+<li>No claim that RACI letters are gates: only an <code>approval</code> row decides.</li>
+</ul>
+<p>Nor does this epic claim delivered results beyond the measured unit state above, WSJF inputs as measured, a PI cadence the seed does not name, or any review, approval, artefact id or publication not yet recorded.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/T20-org-charts-and-chain-of-command.md</code> (§1 gate, §6 actions, §7 UI, §8 units, §9 acceptance, §10 risks, §11 not claimed)</li>
+<li>Brief: <code>docs/plans/T20/project-brief.md</code></li>
+<li>Artefact register: <code>docs/plans/T20/artifact-register.md</code></li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §4.7, §4.2, §6.6, §6.7, §10.3–§10.5, §12 T20, §15.1 D70–D76; §8.3 PI planning</li>
+<li>Seed: <code>seed/programme.json</code> <code>T20</code> (tranche 10)</li>
+<li>Live row: <code>development_projects</code> <code>01a249bc-6380-7de8-bf09-8367397aa880</code></li>
+<li>Owner direction: issue #1070 (2026-11-30)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/safe-epic.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

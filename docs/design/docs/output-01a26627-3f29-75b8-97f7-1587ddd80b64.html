@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Closure review — S12 (retrospective, 2026-11-30) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="13c2bd56754dfb97befd3f2d20b3d97c7391bef30a0d6592dcc85b474d662c66" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26627-5905-730a-bf24-87852b63ef79" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>13c2bd56754dfb97befd3f2d20b3d97c7391bef30a0d6592dcc85b474d662c66</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26627-5905-730a-bf24-87852b63ef79</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Closure Review — S12 UI Build-out (retrospective, 2026-11-28)</h1>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance criterion</th><th>Evidence</th><th>Result</th></tr></thead><tbody>
+<tr><td>A1: the 22 declared screens exist as routes with their screen modules and spec files</td><td>22 routes and modules; 52 spec files at <code>9ef678e0f</code>, 22 for the declared rows including <code>eval-run.spec.ts</code></td><td>pass</td></tr>
+<tr><td>A2: every screen spec asserts its empty, error and happy state</td><td>the per-spec read at <code>9ef678e0f</code>: the <code>ea03b188a</code> audit's three happy-path-only specs, six missing an empty state, two missing a rendered refusal and the unspecced eval-run screen are all repaired by #965 (PR #973)</td><td>pass</td></tr>
+<tr><td>A3: the coverage table has no orphan</td><td><code>check-parity.py --require-native</code>: <code>2d7b93c56a07</code> signed, 1300 rows, native map present</td><td>pass</td></tr>
+<tr><td>A4: writes go through the action invocation path</td><td><code>apps/web/src/api.rs</code> is the only write path; the specs assert the requests</td><td>pass</td></tr>
+<tr><td>A5: the suite runs on the real binary; no test is skipped to make the gate green</td><td><code>apps/web/playwright.config.ts</code>; the four empty-state tests that need a second principal are dev-auth-gated, and the gate command runs dev auth</td><td>pass</td></tr>
+</tbody></table>
+<p>The gate is measured at <code>9ef678e0f</code> on main, #965's merge; the pinned <code>5389ef2b6</code> snapshot branched before it, so its registry still shows the closure packages open — the factory's acts and the execution's re-snapshot carry the repair into the record.</p>
+<h2>Evidence</h2>
+<p><code>apps/web/e2e/</code> at <code>9ef678e0f</code>: the twelve specs #965 repaired or added (board, prompt-audit, eval-audit, shell-login, cockpit, benchmarks, improvement, eval-interop, process-map, copilot, inference-usage and the new <code>eval-run.spec.ts</code>); <code>scripts/check-parity.py --require-native</code>, re-run green on the branch tree and unchanged by the test-only merge; <code>acceptance/programme/S12.toml</code>; and this pack's nine documents and seven artefacts at the pinned snapshot.</p>
+<h2>Open items</h2>
+<p>None in code. The record's two closure packages (<code>closed_without_closure_review</code>, <code>closure_outputs_undeclared</code>) clear at the factory's steps 3 (declare), 8 (publish) and 11 (decide by a distinct approver); the tranche authorisation (#755) is the programme review's separate act.</p>
+<h2>Decision</h2>
+<p>Close the record on the met gate (A1–A5): the gate's state half, deferred while #965 was open, is repaired at <code>9ef678e0f</code> and the coverage half stands. The receipt is green only once the factory's closure acts are recorded and the closure gate is decided by a distinct approver; this review claims no tranche authority.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI build-out · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

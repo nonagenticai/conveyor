@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Design — S13 Process Engine, Judge, Map and Care-Bus (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="9870edebc782e35bdba7d84637e840acd149b84d2cfb80e2a106e6c8c3bda385" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9870edebc782e35bdba7d84637e840acd149b84d2cfb80e2a106e6c8c3bda385</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Design — S13 Process Engine, Judge, Map and Care-Bus (retrospective, 2026-11-29)</h1>
+<h2>Context and boundary</h2>
+<p>In scope are the three migrations, the process and SOP publish validation, the step executor with agent, computed, gate and call kinds, the judge with its reject and outage ladder, the run tree's root-only live index and depth bound, <code>crates/bus</code> with the relay and dead-letter stream, the computed set that absorbs <code>conveyor.start</code>, <code>wip.pull</code> and <code>err.card</code>, the 280-process default catalogue, and the 348-row dispositions ledger. Out of scope are data migration D7, the map and stage editor beyond…</p>
+<p>The boundary is the member's own product surface and the record rows this rework writes; no other project's files are touched.</p>
+<h2>Aggregates, tables and actions</h2>
+<p>The design is the delivered one: the member's product surfaces named in the SoAW, the register and WBS rows the factory writes, and the actions the acceptance manifest exercises. The acceptance checks are: S13-project; S13-baseline; S13-charter; S13-closure-outputs; S13-contract; S13-review; S13-closure-gate; S13-waivers; S13-pi-cadence; S13-pi-plan; S13-pi-objectives; S13-lessons; S13-wsjf; S13-demo-credits; S13-product; S13-artefact-standard; S13-rework.</p>
+<h2>Decisions</h2>
+<p>S13 delivers the process executor: ordered steps of kind agent, computed, gate and call, each with its SOP and inspection; a judge that reruns a rejected output with the reason at most twice and then blocks, while an outage waits; a run tree with one live root per card, one live child per (parent, step) and depth at most 3; the care-bus with groups, a dead-letter stream and replay from Postgres; the 280-process default catalogue; and the 348-row dispositions ledger with no delta. It also commits the retained workflow engine as the tool-sequence executor and records the unshipped workflow catal…</p>
+<p>The Phase-G review level is <code>compliant</code>: This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The packages it answers are named here. <code>closed_without_closure_review:S13</code> is resolved by the closure and closure-review outputs this pack publishes. <code>std-pmp-change-control-s13:S13</code>, <code>std-pmp-project-baseline-s13:S13</code>, <code>std-pmp-project-registers-s13:S13</code> and <code>std-pmp-project-wbs-s13:S13</code> resolve from the pack's baseline, registers, cha…</p>
+<h2>Acceptance</h2>
+<p>The gate is the plan's §7 block: the process limb with the gate parked and resumed and a coach child on the parent's card; the judge's accept, reject with the reason, two-reject BLOCK and outage wait; the run tree's root refusal, child allowance, depth refusal and cascade cancel; the bus's duplicate idempotency, <code>FLUSHALL</code> re-delivery and dead-letter; the 280-process catalogue; the 348-row ledger with no <code>delta:</code> row; and the Postgres-only limb with Redis stopped. The record-side gate is the 17 checks in <code>acceptance/programme/S13.toml</code>.</p>
+<h2>Architecture artefacts</h2>
+<ul>
+<li>Stakeholder Map — S13 Process Engine (Phase A)</li>
+<li>Driver/Goal/Objective Catalog — S13 Process Engine (Phase A)</li>
+<li>Requirements Catalog — S13 Process Engine (Phase A)</li>
+<li>Solution Concept Diagram — S13 Process Engine (Phase A)</li>
+<li>Business Capability Map — S13 Process Engine (Phase B)</li>
+<li>Data Entity/Data Component Catalog — S13 Process Engine (Phase C)</li>
+<li>Technology Standards Catalog — S13 Process Engine (Phase D)</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

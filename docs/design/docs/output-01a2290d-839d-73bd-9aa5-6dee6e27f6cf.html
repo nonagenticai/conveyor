@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — S06c (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="8446bfc5dce91862d7b2e782082afbdcbc68bc5812b74c1d1af66f83d327fde2" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8446bfc5dce91862d7b2e782082afbdcbc68bc5812b74c1d1af66f83d327fde2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — S06c MCP Tasks (retrospective, 2026-11-28)</h1>
+<h2>Outcome</h2>
+<p>An MCP client that declares the task extension drives a long-running project as a durable task: it calls <code>projects.execute</code>, receives a task, polls <code>tasks/get</code> through a project waiting on an approval, answers with <code>tasks/update</code> and reads a terminal result — with no Python service in the path and no new table.</p>
+<h2>Boundary</h2>
+<p>S06c owns the task mapping over <code>/mcp</code>. It does not own the agent's client-side task support against external MCP servers, the decommissioning of <code>mcp_server</code>, SSE or push delivery, a progress percentage, or any new table.</p>
+<h2>Reuse sources</h2>
+<p>The rmcp 3.9.0 transport and the action registry (S04); the <code>app_user(kind='agent')</code> bearer (S06b); the <code>run</code>, <code>approval</code> and <code>approval_decision</code> tables with the <code>runs.*</code> and <code>approvals.list|decide</code> actions (S06); and the <code>runs.cancel</code> state machine. Migration 0023 adds two indexes and nothing else.</p>
+<h2>Inception units</h2>
+<p>Four: the Phase A set (stakeholders, drivers, requirements, concept), the Phase B capability map, the Phase C data entities and the Phase D standards. Each is one authored artefact in this pack.</p>
+<h2>Dependencies</h2>
+<p>S04 supplies the registry and transport, S05 the project and card actions, S06 the run and approval state machines, and S06b the licence principal. S13 populates the task status message; the agent's own task support is a separate plan.</p>
+<h2>Acceptance</h2>
+<p><code>acceptance/programme/S06c.toml</code> at the pinned snapshot. The gate is the task round trip through a project that waits on an approval, and the compiled-registry assertion is the one that cannot be faked by a serialised flag.</p>
+<h2>Capabilities</h2>
+<p>Two: durable execution (start a project and stop listening) and deferred answer (resolve a blocked project through the same protocol). Both reuse the run and approval state machines; neither adds a surface.</p>
+<h2>Plan</h2>
+<p>The work is complete and the record is being supplied retrospectively. The operative order was migration, contract, surface, parity; the remaining work is none in this project, and the push and percentage requests are new units rather than defects here.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>MCP tasks — a long-running project asks for input · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

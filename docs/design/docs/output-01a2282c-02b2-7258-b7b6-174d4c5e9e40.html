@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — S06 Control Plane (retrospective, 2026-11-27) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="290d6edcdda1d53bdf5555b420ac3e7c2e54185e41621a95f321b3b63691efb2" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>290d6edcdda1d53bdf5555b420ac3e7c2e54185e41621a95f321b3b63691efb2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories</h1>
+<h2>Personas</h2>
+<p>The tenant user works cards, runs and approvals; the operator watches the run queue and engages the andon; the approver decides in the cockpit and its decision shows the decider kind; the agent acts through the same action path and is distinguishable from a person.</p>
+<h2>Stories</h2>
+<p>As a tenant user, I want one conditional claim per card with a monotonic fence, so that two workers never own the same card. As an approver, I want one <code>approvals.decide</code> path shared by web and Telegram, so that every decision records who decided and through which channel. As an operator, I want an andon that pauses the poller and refuses <code>runs.create</code>, so that an incident stops work without a second switch. As a tenant user, I want one message plus N delivery rows per notification with a bounded retry, so that a failed channel is retried and never silently dropped.</p>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">@verify=s06-us-1
+Scenario: a second claim on the same card is refused, not serialised
+  Given a card claimed with a claim fence
+  When a second worker claims it before the lease ends
+  Then the claim is refused and the fence is unchanged
+
+@verify=s06-us-2
+Scenario: the dual-control approval decides once and records the decider kind
+  Given an approval requiring two decisions
+  When the first decision approves and the second approves
+  Then the approval is approved once, and decided_by_kind distinguishes a rule from a person
+
+@verify=s06-us-3
+Scenario: engaging the andon refuses new runs
+  Given the andon is engaged
+  When a caller creates a run
+  Then the run is refused and the poller is paused
+
+@verify=s06-us-4
+Scenario: a failed delivery is retried and the message is not duplicated
+  Given a message with two delivery rows, one failing
+  When the failing delivery is retried
+  Then it is retried within the bound and the message row is not duplicated
+</code></pre>
+<h2>Verify</h2>
+<p>The scenarios are the slice gate in <code>acceptance/programme/S06.toml</code>: the six <code>conveyor-api</code> gate binaries (<code>golden_path</code>, <code>claim_race</code>, <code>approval_dual</code>, <code>notifications</code>, <code>sse_control</code>, <code>channel_inbound</code>) and the four <code>conveyor-server</code> ones (<code>run_retry</code>, <code>approval_expire</code>, <code>andon</code>, <code>delivery_retry</code>). At the 2026-11-27 snapshot no run is recorded; this rework reconstructs the lifecycle record and records that rather than claiming a pass.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#4 — S06 — one shared decision boundary; Telegram sender identity</li>
+<li>#604 — bug: the multicast approval test times out at 10 s under full-suite load</li>
+<li>#952 — programme: tranche 8 — S06d, S13, S19 packs, readiness and S13's workflow catalogue</li>
+<li>#1197 — governance: the sole-holder waiver — a one-human tenant decides its own gates, recorded (S06)</li>
+<li>#1198 — approvals: the sole-holder waiver is visible and settable in the app and the walk (S06 UI)</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a2282c-02b2-7258-b7b6-174d4c5e9e40.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of S06 — Control plane — claims, runs, approvals, andon, comms and notifications; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Control plane — claims, runs, approvals, andon, comms and notifications · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S14 — Independent deployment · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/slices/S14-cutover.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s14--independent-deployment">S14 — Independent deployment</h1>
+<p>Programme project: S14 · issues #8, #29</p>
+<h2 id="1-objective">1. Objective</h2>
+<p>The new conveyor is deployed on its own repository, namespace, database and roles, secret, ingress host and identity realm; seeded; a fresh tenant runs the required new-product processes; the native acceptance map passes; one real <code>agent</code> task over <code>/mcp</code> passes against the deployed service; and the new service's own rollback is tested.</p>
+<p>The old fr / requirements_management / Planka services are <strong>separate systems</strong>. They may run concurrently with the new conveyor, and no change to, inactivity of, or equivalence with them is a precondition, a step or a gate of this slice. The owner scope correction of 2026-11-10 is authoritative (<code>docs/evidence/2026-11-10-plan-audit.md</code> §Scope correction); SPEC D1, D7, D13 and D16 are read through it.</p>
+<h2 id="2-starting-state--preconditions-are-executable-not-asserted">2. Starting state — preconditions are executable, not asserted</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Precondition</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>S13 closed: the native engine, the process catalogue and the retained regression fixtures exist</td>
+<td><code>test -s docs/evidence/S13-ENGINE.md &amp;&amp; test -s docs/evidence/S13-PROCESS.md</code>; <code>cargo test -p conveyor-workflow --test trace_diff</code></td>
+</tr>
+<tr>
+<td>P2</td>
+<td>S06b closed: the local agent-task evidence exists</td>
+<td><code>test -s docs/evidence/S06b-agent-task.md</code> with a <code>run_id</code>, a project id, one decided approval and the imported tool keys (<code>projects.create</code>, not <code>tool.*</code>)</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>the contract and its native map</td>
+<td><code>python3 scripts/check-parity.py --require-native</code>; the signed contract under <code>parity/</code> (its human summary is <code>parity/SUMMARY.md</code>) is the capability input; <code>parity/native.tsv</code> is the acceptance gate; every <code>used</code> id carries an <code>action:</code> / <code>test:</code> / <code>replacement:</code> / <code>dropped:</code> disposition. Historical <code>probe:</code> entries are provenance, never the gate</td>
+</tr>
+<tr>
+<td>P4</td>
+<td>the new product's setup is installable (W6)</td>
+<td>the install path publishes the process definitions, routing/matrix bindings, capability-agent configuration, knowledge bindings/credentials and schedules, tenant-scoped and versioned; a fresh tenant runs without test-only SQL. Check: <code>cargo test -p conveyor-store --test process_seed</code> and <code>cargo test -p conveyor-actions --test process_catalogue</code>; a second apply inserts nothing</td>
+</tr>
+<tr>
+<td>P5</td>
+<td>port 8930 free</td>
+<td><code>lsof -nP -iTCP:8930 -sTCP:LISTEN</code> → empty; in-cluster: <code>kubectl get svc -A -o json | jq -r '.items[].spec.ports[]?.port' | grep -x 8930</code> → empty</td>
+</tr>
+<tr>
+<td>P6</td>
+<td>the new service's own recovery target exists</td>
+<td>the deployment records its <code>CONVEYOR_GIT_SHA</code> and image digest (<code>kubectl -n conveyor get deploy conveyor -o jsonpath='{.spec.template.spec.containers[0].image}'</code>), and the previous image/config pair is known. A release receipt is produced by §6 step 11, not assumed here</td>
+</tr>
+</tbody>
+</table>
+<p>⚠️ P2 is the <strong>local</strong> S06b evidence. The <strong>live</strong> <code>agent</code> task against the deployed conveyor is S14's gate (§7), not its precondition.</p>
+<p>⚠️ P2 proves S06b's tool contract, not the one live at deployment time. Before step 12, import the deployed <code>/mcp</code> tool list into a scratch tenant and compare its op keys and schemas against S06b's evidence. A difference is a recorded decision, never a silent pass: a renamed tool or a changed schema strands the agent platform just as surely as a 500.</p>
+<h2 id="3-scope">3. Scope</h2>
+<p><strong>IN:</strong> repository and CI; namespace/service/database/roles/PgBouncer/secret; image automation; the new ingress host; the new identity realm and clients; the licence; <code>migrate --seed</code> and the W6 install path; the new product's process rehearsals; the native acceptance; a separate <code>agent</code> connection to <code>/mcp</code>; coexistence verification; the new service's own rollback.</p>
+<p><strong>OUT:</strong> any change to, inactivity of, copy of, or removal of fr, requirements_management, Planka or n8n; data migration (D7 — the conveyor starts empty); the old card ledger; old-flow re-authoring; the old <code>mcp_server</code> and the agent's existing registration; <code>licenses</code>/<code>billing</code>; <code>kata-n8n</code>.</p>
+<h2 id="4-source-material">4. Source material</h2>
+<table>
+<thead>
+<tr>
+<th>path</th>
+<th>read this</th>
+<th>carry</th>
+<th>do not carry</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SPEC.md</code> §3 D1/D7/D8/D13/D16/D19, §4.5, §8 S14, §9</td>
+<td>the identity and tenancy rules, the D19 seam, the slice's acceptance</td>
+<td>the values in §5 and the gates in §7</td>
+<td>the old-system ordering language in D8/§9; the 2026-11-10 scope correction governs</td>
+</tr>
+<tr>
+<td><code>docs/evidence/2026-11-10-plan-audit.md</code> §Scope correction, §W6, §V2, §V3, §V4</td>
+<td>the coexistence rule, repeatable setup, native behavioural acceptance, independent deployment, the release receipt</td>
+<td>the acceptance shape</td>
+<td>replacement assumptions</td>
+</tr>
+<tr>
+<td><code>acceptance/native.toml</code>, <code>scripts/acceptance.py</code>, <code>.github/workflows/acceptance.yml</code></td>
+<td>the native harness (#8, PR #483)</td>
+<td>the executable contexts and probes</td>
+<td>a <code>docs/cutover/</code> tree (never committed)</td>
+</tr>
+<tr>
+<td><code>parity/native.tsv</code>, <code>scripts/check-parity.py</code>, <code>parity/SUMMARY.md</code></td>
+<td>the native map and the signed contract</td>
+<td>the gate and the capability input</td>
+<td>historical <code>probe:</code> entries as a gate</td>
+</tr>
+<tr>
+<td>the new product's tests and UI (<code>crates/*/tests</code>, <code>apps/web</code>)</td>
+<td>the V2 workflow checks in §5</td>
+<td>the commands</td>
+<td>old-system equivalence</td>
+</tr>
+<tr>
+<td>the deployment repository's service shapes</td>
+<td>the namespace, deployment, service, network policy, secret, PgBouncer, image automation and ingress shapes</td>
+<td>the shapes, consumed unchanged</td>
+<td>editing the archetype from this repo</td>
+</tr>
+<tr>
+<td>the historical source maps</td>
+<td>product provenance and regression fixtures</td>
+<td>the evidence classes</td>
+<td>"no traffic" as proof; the 218-item census as a launch checklist</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-deliverables--fixed-values-and-the-workflow-table">5. Deliverables — fixed values and the workflow table</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>repo</td>
+<td><code>nonagenticai/conveyor</code> (the archived prior repo keeps its historical name; it is not this service)</td>
+</tr>
+<tr>
+<td>namespace / service</td>
+<td><code>conveyor</code> / <code>conveyor.conveyor.svc.cluster.local:8930</code></td>
+</tr>
+<tr>
+<td>host (D16)</td>
+<td><code>conveyor.nonagentic.ai</code> — a <strong>new</strong> host; the old fr host keeps its old app and is not re-pointed</td>
+</tr>
+<tr>
+<td>DB</td>
+<td><code>conveyor</code>; <code>conveyor_migrate</code> owns the schema; <code>conveyor_runtime</code> is <code>NOSUPERUSER NOBYPASSRLS</code></td>
+</tr>
+<tr>
+<td>URLs</td>
+<td><code>DATABASE_URL</code> → PgBouncer; <code>DATABASE_MIGRATE_URL</code> → the primary</td>
+</tr>
+<tr>
+<td>PgBouncer</td>
+<td><code>conveyor = host=&lt;primary&gt; port=5432 dbname=conveyor pool_size=12</code></td>
+</tr>
+<tr>
+<td>Keycloak (D13)</td>
+<td>realm <code>conveyor</code>; <code>conveyor-web</code> public PKCE; <code>conveyor-backend</code> confidential service account</td>
+</tr>
+<tr>
+<td>licence</td>
+<td><code>app_key=conveyor</code>; the active-licence read is synced into <code>app_licence</code></td>
+</tr>
+<tr>
+<td>ingress</td>
+<td>the new host's VirtualService, the cloudflared app host, DNS ensured; the app does its own OIDC</td>
+</tr>
+<tr>
+<td>agent seam (D19)</td>
+<td><code>https://conveyor.nonagentic.ai/mcp</code> (in-cluster <code>conveyor.conveyor.svc.cluster.local:8930/mcp</code>); <code>Authorization: Bearer &lt;tenant licence&gt;</code> resolves <code>app_user(kind='agent')</code>; the decision records <code>decided_by_kind='agent'</code>; tools `projects.create</td>
+</tr>
+<tr>
+<td>andon</td>
+<td>the <code>andon.engage</code> / <code>andon.release</code> actions; the engine reads <code>andon_state</code></td>
+</tr>
+<tr>
+<td>port</td>
+<td><strong>8930</strong> (never 8000)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Evidence tree (in-tree):</strong> <code>acceptance/native.toml</code>, <code>scripts/acceptance.py</code>, <code>.github/workflows/acceptance.yml</code>; <code>parity/native.tsv</code>, <code>scripts/check-parity.py</code>; and one <code>docs/evidence/RELEASE-&lt;sha&gt;.md</code>. There is no <code>docs/cutover/</code> tree; a receipt that is not in-tree is recorded as unmet, never asserted.</p>
+<h3 id="the-required-new-product-workflows-v2s-shape">The required new-product workflows (V2's shape)</h3>
+<p>Every row carries a real executable check. A missing required check, zero selected tests, or an unexpected status fails the gate.</p>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Native surface</th>
+<th>Setup</th>
+<th>Expected effects</th>
+<th>Executable check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fresh-tenant setup (W6)</td>
+<td>catalogue + install path</td>
+<td>new tenant; <code>migrate --seed</code>; the install path; no hand-written SQL</td>
+<td>the 70 type files / 280 processes / 350 SOPs, capability agents, routing, schedules; a second run inserts nothing and creates no version 2</td>
+<td><code>cargo test -p conveyor-store --test process_seed</code>; <code>cargo test -p conveyor-actions --test process_catalogue</code></td>
+</tr>
+<tr>
+<td>Card intake → active → <code>waiting_approval</code> → done</td>
+<td><code>projects.create</code>, <code>cards.*</code>, <code>runs.create</code></td>
+<td>board, lane, card type and process installed</td>
+<td>card, root run, approval and terminal states; run <code>succeeded</code>; one activity row</td>
+<td><code>cargo test -p conveyor-api --test golden_path the_golden_path_claim_run_gate_approve_finish_and_move_to_done</code></td>
+</tr>
+<tr>
+<td>Process gate → approval → resume → terminal</td>
+<td>process + SOP + capability agent</td>
+<td>a published process with a gate</td>
+<td>the gate parks; the approval resumes; a terminal result and a judge record</td>
+<td><code>cargo test -p conveyor-api --test mcp_tasks mcp_tasks_lifecycle_is_the_run_lifecycle</code>; <code>cargo test -p conveyor-server --test process_gate</code>; <code>cargo test -p conveyor-server --test process_step</code></td>
+</tr>
+<tr>
+<td>Cancellation and restart/retry</td>
+<td><code>runs.cancel</code>, the job lease</td>
+<td>a live run and worker</td>
+<td>cancel cascades; a restart/retry makes no duplicate paid call and no overlapping effect</td>
+<td><code>cargo test -p conveyor-actions --test process_cancel</code>; <code>cargo test -p conveyor-server --test run_retry</code>; <code>cargo test -p conveyor-api --test jobs_lease_two_workers</code></td>
+</tr>
+<tr>
+<td>Real agent <code>/mcp</code> lifecycle</td>
+<td><code>/mcp</code> + MCP tasks</td>
+<td>a separate agent connection and a tenant licence</td>
+<td>import names the operations; <code>decided_by_kind='agent'</code>; the approval is answered; completion and closing; a cross-tenant licence is refused with zero mutations</td>
+<td><code>cargo test -p conveyor-api --test mcp_agent one_licence_principal_task_creates_reads_decides_and_closes</code>; <code>cargo test -p conveyor-api --test machine_login</code></td>
+</tr>
+<tr>
+<td>Tenant and role refusals</td>
+<td>the action API and <code>/mcp</code></td>
+<td>two tenants and two roles</td>
+<td><code>401</code>/<code>403</code>/<code>-32602</code> with no row written</td>
+<td><code>cargo test -p conveyor-api --test active_tenant</code>; <code>cargo test -p conveyor-api --test machine_login</code></td>
+</tr>
+<tr>
+<td>Search relevance</td>
+<td>the search surface</td>
+<td>a seeded corpus</td>
+<td>the relevance eval beats its baseline</td>
+<td><code>cargo test -p conveyor-api --test search_eval -- --ignored</code></td>
+</tr>
+<tr>
+<td>Required browser flows</td>
+<td>the web UI</td>
+<td>the deployed app and the OIDC test user; dev-auth disabled</td>
+<td>the required screens and refusals work with real OIDC</td>
+<td><code>npx playwright install chromium</code>; <code>BASE_URL="$BASE" npx playwright test -c apps/web/playwright.config.ts</code></td>
+</tr>
+<tr>
+<td>Health and auth surfaces</td>
+<td>the app</td>
+<td>the deployed service</td>
+<td><code>/health</code> 200, <code>/health/ready</code> 200, <code>/design/</code> 200, <code>/mcp</code> 401, <code>/api/me</code> 401</td>
+<td><code>python3 scripts/acceptance.py --sha "$(git rev-parse HEAD)" --base-url "$BASE"</code></td>
+</tr>
+<tr>
+<td>Coexistence</td>
+<td>the new deployment and the old services</td>
+<td>both running</td>
+<td>the new namespace/service/database/roles/host/secret are distinct; the old host and its records are unchanged; nothing waits on the old services</td>
+<td><code>kubectl -n conveyor get deploy,svc</code>; the database/role assertion; the acceptance probes; the old host still answers its own health check (assert presence, never absence)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-build-order">6. Build order</h2>
+<ol type="1">
+<li><strong>Repository and CI.</strong> The repository exists and its CI builds the image; the pipeline runs <code>checks</code>, the image build and the deploy trigger. Check: the run for the current head is green and the image digest is pinned.</li>
+<li><strong>Database and roles</strong>, direct on the primary: <code>conveyor_migrate</code> owns the schema; <code>conveyor_runtime</code> is <code>NOSUPERUSER NOBYPASSRLS</code>; the database is new and owned by the migrator. New database, new user — never another service's role (D1).</li>
+<li><strong>Deploy shape.</strong> Namespace, deployment, service, network policy, secret, the migrator as an explicit pre-rollout step, the PgBouncer stanza and the image automation. The cross-namespace policies for the MCP call are present; a missing one is a silent refusal. Check: <code>kubectl -n conveyor get networkpolicy,deploy,svc</code>.</li>
+<li><strong>Ingress.</strong> The new host's VirtualService and cloudflared entry; the app does its own OIDC; the host is <strong>not</strong> added to the ext_authz required-host allowlist. Check: <code>curl -sf https://conveyor.nonagentic.ai/health</code>.</li>
+<li><strong>Identity and licence.</strong> The realm and both clients; the app row; the tenant licence; one <code>app_licence</code> sync; one Keycloak test user with a membership (the browser suite logs in with real OIDC; dev-auth is refused). Check: the realm reads back and the active licence is present.</li>
+<li><strong>Seed and install.</strong> <code>migrate --seed</code>, idempotent, no hand-written SQL: the default catalogue (70 type files / 280 processes / 350 SOPs), the routing/matrix bindings, the capability agents, the knowledge bindings and the schedules; one tenant; the first <code>super_admin</code> from its Keycloak <code>sub</code>; the licence sync. No operational data (D7). Check: the second apply inserts nothing.</li>
+<li><strong>Fresh-tenant end-to-end.</strong> Drive one card intake → active → <code>waiting_approval</code> → done on the new app with native actions only; prove new identities, routes and data ownership. Record the card, run, approval and one 204.</li>
+<li><strong>Native acceptance.</strong> Run <code>acceptance/native.toml</code> and every §5 check. Historical payloads may be regression fixtures; they are not a launch census (V2).</li>
+<li><strong>Process lifecycle.</strong> A process → gate → approval → resume → terminal result; cancellation and restart/retry (V3). Do not compare against old flows.</li>
+<li><strong>New-service rollback drill, timed (≤ 15 min).</strong> Record the previous image and configuration and the conveyor database recovery point; redeploy the previous image/configuration, restore the conveyor database if needed, <code>kubectl -n conveyor rollout status deploy/conveyor</code>, a health check and one native/agent check. A drill that needs a code change fails. The old services are not a rollback target.</li>
+<li><strong>Release receipt (V4).</strong> Record the SHA and toolchain, the executed test counts, the workspace checks, the served-spec lock check, the production UI build and browser results, the native acceptance and the real-dependency results at that one revision, in <code>docs/evidence/RELEASE-&lt;sha&gt;.md</code>.</li>
+<li><strong>Agent integration.</strong> Add a <strong>separate</strong> new-conveyor connection to <code>agent</code>; do not change the old registration. Import the deployed <code>/mcp</code> tool list, use the tenant licence, complete a question, an approval and a completion, and check a cross-tenant refusal. The old <code>mcp_server</code> and the agent's other backends are untouched (D19).</li>
+<li><strong>Coexistence verification.</strong> The new host and the old host are both live; identities, routes, registrations and data ownership are distinct; nothing in the new service waits on the old services.</li>
+<li><strong>Runbook.</strong> The new service's image/configuration/database recovery, with the check that proves it runnable. No data migration in either direction.</li>
+</ol>
+<h2 id="7-gate">7. Gate</h2>
+<pre class="bash"><code>set -euo pipefail
+# Export before running; nothing here hard-codes a credential or a host.
+#   export BASE=https://conveyor.nonagentic.ai
+#   export TOK=&lt;super_admin bearer&gt;              CARD=&lt;a seeded active card id&gt;
+#   export E2E_USER=&lt;the Keycloak test user&gt;     E2E_PASS=&lt;its password&gt;
+
+# 1. The release receipt for the exact revision under test (V4).
+sha=$(git rev-parse HEAD)
+test -s &quot;docs/evidence/RELEASE-$sha.md&quot;
+
+# 2. The native harness and the native acceptance map.
+test -s acceptance/native.toml
+python3 scripts/acceptance.py --self-test
+python3 scripts/acceptance.py --sha &quot;$sha&quot; --base-url &quot;$BASE&quot;
+python3 scripts/check-parity.py --require-native     # parity/native.tsv is the gate
+
+# 3. The V2 workflow checks in §5, including the workspace, the browser suite and search.
+cargo test --workspace
+npx playwright install chromium
+BASE_URL=&quot;$BASE&quot; npx playwright test -c apps/web/playwright.config.ts
+cargo test -p conveyor-api --test search_eval -- --ignored
+
+# 4. The new app is alive; its auth surfaces refuse correctly.
+test &quot;$(curl -s -o /dev/null -w &#39;%{http_code}&#39; &quot;$BASE/health&quot;)&quot; = 200
+test &quot;$(curl -s -o /dev/null -w &#39;%{http_code}&#39; &quot;$BASE/health/ready&quot;)&quot; = 200
+test &quot;$(curl -s -o /dev/null -w &#39;%{http_code}&#39; &quot;$BASE/mcp&quot;)&quot; = 401
+test &quot;$(curl -s -o /dev/null -w &#39;%{http_code}&#39; &quot;$BASE/api/me&quot;)&quot; = 401
+
+# 5. Andon on the new app (S06 §5.2).
+test &quot;$(curl -s -o /tmp/andon-engage.json -w &#39;%{http_code}&#39; -X POST &quot;$BASE/api/actions/andon.engage/invocations&quot; \
+      -H &quot;content-type: application/json&quot; -H &quot;authorization: Bearer $TOK&quot; \
+      -d &#39;{&quot;input&quot;:{&quot;reason&quot;:&quot;release gate&quot;}}&#39;)&quot; = 200 &amp;&amp; jq -e . /tmp/andon-engage.json &gt;/dev/null
+test &quot;$(curl -s -o /dev/null -w &#39;%{http_code}&#39; -X POST &quot;$BASE/api/actions/runs.create/invocations&quot; \
+      -H &quot;content-type: application/json&quot; -H &quot;authorization: Bearer $TOK&quot; -d &quot;{\&quot;input\&quot;:{\&quot;card_id\&quot;:\&quot;$CARD\&quot;}}&quot;)&quot; = 409
+test &quot;$(curl -s -o /tmp/andon-release.json -w &#39;%{http_code}&#39; -X POST &quot;$BASE/api/actions/andon.release/invocations&quot; \
+      -H &quot;content-type: application/json&quot; -H &quot;authorization: Bearer $TOK&quot; -d &#39;{&quot;input&quot;:{}}&#39;)&quot; = 200 &amp;&amp; jq -e . /tmp/andon-release.json &gt;/dev/null
+
+# 6. Coexistence: the new service exists with its own identity; the old host still serves its own app.
+kubectl -n conveyor get deploy,svc
+test -n &quot;$(kubectl -n conveyor get deploy conveyor -o name)&quot;
+curl -s -o /dev/null -w &#39;%{http_code}\n&#39; https://fr.nonagentic.ai/health   # the old host is not this service&#39;s gate
+
+# 7. The new-service rollback drill receipt (step 10) is present and timed ≤ 15 min.
+test -s docs/evidence/S14-rollback-&lt;date&gt;.md &amp;&amp; grep -qE &#39;^minutes: ([0-9]|1[0-5])$&#39; docs/evidence/S14-rollback-&lt;date&gt;.md</code></pre>
+<p>The gate never asserts the old services' absence, inactivity or non-reachability. A historical reachability sample is provenance; the native map is what decides acceptance.</p>
+<h2 id="8-traps">8. Traps</h2>
+<ol type="1">
+<li><strong>The archived repository owns the old name.</strong> If the name is ever re-created, the archived repo is renamed rather than deleted; history is not forfeited.</li>
+<li><strong>The old host keeps the old app.</strong> <code>fr.nonagentic.ai</code> is not re-pointed; the new host is additive. Re-pointing early is split-brain, not coexistence.</li>
+<li><strong>Stranding the agent platform.</strong> D19 replaces the shared HMAC channel with a licence bearer on the conveyor's own <code>/mcp</code>. The tool surface and the task contract are versioned like an external API; a renamed tool or a changed schema is a recorded decision.</li>
+<li><strong>No data migration (D7).</strong> The conveyor starts empty; old records are not copied, and a produced record is not migrated back.</li>
+<li><strong>Rollback is the new service's own</strong> image, configuration and database recovery — never the old system's restoration.</li>
+<li><strong>The old services are independent.</strong> No inactivity, equivalence or reachability check gates this slice; the old services may keep running indefinitely.</li>
+<li><strong>Historical <code>probe:</code> acceptances are provenance.</strong> They are not the acceptance gate; the native map is.</li>
+<li><strong>The ext_authz allowlist is an enumeration</strong> — the conveyor host is not added to <code>AUTH_REQUIRED_HOSTS</code>.</li>
+</ol>
+<h2 id="9-decisions-closed-here">9. Decisions closed here</h2>
+<ol type="1">
+<li>The archived prior repository is renamed, never deleted; the operator authorises.</li>
+<li>There is no warm window and no drop point of no return: coexistence is indefinite.</li>
+<li>Deployment is host-parallel: the new host is additive; the old host is never re-pointed.</li>
+<li>The agent seam is D19: a tenant licence bearer on the conveyor's own <code>/mcp</code>; the old <code>mcp_server</code> and its other backends are untouched.</li>
+<li>No old data is copied; the conveyor starts empty (D7); recovery concerns its own database.</li>
+<li>The evidence is the V4 release receipt and the native harness; where a named receipt is absent, the row is unmet, never asserted.</li>
+<li>No observation window and no old-system gate; the old services are not this slice's business.</li>
+<li>The old services remain independently operable; the new service has no dependency on them.</li>
+</ol>
+<h2 id="10-open-questions">10. Open questions</h2>
+<ol type="1">
+<li><strong>Who signs the release receipt and the go decision?</strong> Default: George, in writing, after the V2 checks and the rollback drill are green.</li>
+<li><strong>Is there an observation window?</strong> Default: none; coexistence is indefinite.</li>
+<li><strong>Are the old repositories or systems changed later?</strong> Default: untouched; any change is a separate, later decision.</li>
+<li><strong>First <code>super_admin</code></strong> — default <code>georgedekker</code>'s Keycloak subject.</li>
+<li><strong>Licence minting path</strong> — the measured path: register the app, mint the tenant licence, sync the active licence into <code>app_licence</code>.</li>
+<li><strong>Data migration</strong> — out of scope; default no.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/slices/S14-cutover.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

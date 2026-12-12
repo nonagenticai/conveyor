@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — T6 Development project · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="c9eb209f379506055c30c3c1eb33e214150d17ec41777cf519b28e80ffa1786f" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>c9eb209f379506055c30c3c1eb33e214150d17ec41777cf519b28e80ffa1786f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — T6 Development project</h1>
+<h2>Claim</h2>
+<p>T6 delivered the conveyor's governed development capability: every step of a delivery is recorded on one project row, a red CI run refuses the merge, the implementer cannot decide the gates that judge it, and a deploy without a tested rollback is refused.</p>
+<h2>Evidence</h2>
+<ul>
+<li><code>crates/actions/tests/development_project.rs</code> — the six named scenarios.</li>
+<li><code>migrations/0068_development_project.sql</code> — the project and rollback schema.</li>
+<li>Merges <code>00094194</code> (PR #658) and <code>a8c22f8e</code> (PR #672); issue #80 closed.</li>
+<li><code>docs/evidence/2026-11-27-rollback-migration-boundary.md</code> — the live rollback with both digests and health checks.</li>
+</ul>
+<h2>Verification</h2>
+<p>Run <code>cargo test -p conveyor-actions --test development_project</code> at a checked-out main; the CI equivalent is the merged PRs' preflight and ci-public runs. The coverage agreement is <code>python3 scripts/build-coverage.py --check</code> at <code>7d5ef094</code>.</p>
+<h2>Links</h2>
+<ul>
+<li>Closure review: <code>docs/plans/T6/closure-review.md</code> — the decision and its outcome table.</li>
+<li>Evidence document: <code>docs/plans/T6/evidence.md</code> — the claim, the tests and the stated gap.</li>
+<li>Unit: #80 — the delivery issue, closed by the two merges.</li>
+<li>Plan: <code>docs/SPEC_V2.md</code> §12 T6 — the gate sentence this evidence answers.</li>
+</ul>
+<h2>Gap</h2>
+<p>The live rollback ran through the deployment repository, not conveyor's own deploy applier; the applier gap is another unit's scope. The rollback proof covers one migration boundary; a destructive boundary has the refusal test but no live exercise.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Development project · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

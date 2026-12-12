@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#1875 closure campaign — 2026-12-08 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/record/closure-1875/acts.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="1875-closure-campaign--2026-12-08">#1875 closure campaign — 2026-12-08</h1>
+<p>GEMBA-WALK and PLATFORM were closed through the live record chain. Each act is one <code>scripts/programme-record.py</code> call with its read-back (or one HTTP <code>approvals.decide</code> for a human decision); the input JSON is under <code>inputs/&lt;KEY&gt;/</code>; <code>transcript.jsonl</code> carries each act, its input path and its verified output.</p>
+<h2 id="result">Result</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Live after</th>
+<th>Version</th>
+<th>Closure asset</th>
+<th>Closure gate</th>
+<th>Destructive gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GEMBA-WALK</td>
+<td>closed</td>
+<td>10</td>
+<td><code>01a2543e-7ab4-7eee-837d-2cc888e87318</code></td>
+<td><code>01a2543e-7ac1-72c8-9859-683e045096cd</code> (human)</td>
+<td><code>01a2543f-7e58-7400-ab1f-3c4d6458519b</code> (human)</td>
+</tr>
+<tr>
+<td>PLATFORM</td>
+<td>closed</td>
+<td>21</td>
+<td><code>01a25440-de2f-782c-9f85-c287bb4f4447</code></td>
+<td><code>01a25440-de3c-7832-9dec-b35efa43fb33</code> (human)</td>
+<td><code>01a25441-0e81-7d89-8c51-4f496d00cab9</code> (human)</td>
+</tr>
+</tbody>
+</table>
+<p>Both closure gates were approved by the designated human approver <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), distinct from the requester (<code>fr-test</code>, <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>), through the HTTP route with <code>X-Active-Tenant: nonagentic</code>, so each decision records <code>decided_by_kind = human</code>. The destructive <code>projects.close</code> gates were approved by the same distinct approver: the admin CLI is the requester, and a same-actor decide is refused with 409 <code>the requester cannot decide their own gate</code>. That refusal is recorded for GEMBA-WALK in <code>inputs/GEMBA-WALK/20261208T060307-approvals_decide_close.json</code>; the approval was then taken by the human approver.</p>
+<h2 id="preconditions-measured-before-the-close">Preconditions measured before the close</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>GEMBA-WALK</th>
+<th>PLATFORM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>status / reopen</td>
+<td>active, reopened 2026-12-01T16:58Z</td>
+<td>active, never closed</td>
+</tr>
+<tr>
+<td>baselines</td>
+<td>scope, schedule, cost approved</td>
+<td>scope, schedule, cost approved</td>
+</tr>
+<tr>
+<td>registers</td>
+<td>risk, issue, assumption, dependency</td>
+<td>risk, issue, assumption, dependency</td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>1 accepted deliverable</td>
+<td>1 accepted deliverable</td>
+</tr>
+<tr>
+<td>charter gate</td>
+<td>approved</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>Phase-G</td>
+<td>compliant on the live delivery contract</td>
+<td>compliant</td>
+</tr>
+<tr>
+<td>closure review</td>
+<td>GW-A9 <code>01a2275d-7b31-765b-abb0-76da467e57c3</code> (11-29)</td>
+<td><code>01a223c0-f5c4-770b-a138-9f0aa69597c1</code> (11-28)</td>
+</tr>
+<tr>
+<td>tranche</td>
+<td>0, closed</td>
+<td>0, closed</td>
+</tr>
+<tr>
+<td>P0</td>
+<td>none (ledger and P0 cards)</td>
+<td>none (ledger and P0 cards)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recorded-facts-not-repaired">Recorded facts, not repaired</h2>
+<ul>
+<li>The issue's "0 open packages" is loose: the published pack generated 2026-12-07T12:37Z carries 39 open P1/P2 packages applied to PLATFORM. The close gate refuses only on open <strong>P0</strong> (the committed findings ledger plus P0 rework cards), so they did not block.</li>
+<li>The seed (<code>seed/programme.json</code>) still reads <code>active</code> for both. The design-pack gate compares the seed against the published pack ref; flipping the seed before a live pack publish would raise a P1 <code>seed_live_drift</code>. The reconciliation is therefore: a live snapshot publish (<code>docs/design/scripts/publish-data.sh</code>), then the two seed rows to <code>closed</code>. Recorded as the follow-up, not claimed as done here.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/record/closure-1875/acts.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

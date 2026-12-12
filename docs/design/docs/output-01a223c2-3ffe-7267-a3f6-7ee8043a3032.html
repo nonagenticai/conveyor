@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — UI spike — Leptos CSR vs Leptos SSR · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="fba6e74320c59ca96eb24308a996eee298705729281a624d8c5a5e0d9ec90a5d" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>fba6e74320c59ca96eb24308a996eee298705729281a624d8c5a5e0d9ec90a5d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — UI spike — Leptos CSR vs Leptos SSR</h1>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Criterion</th><th>Verify</th></tr></thead><tbody>
+<tr><td>CSR vs SSR decided on the measured numbers</td><td>16 rows in the ADR's Measured table (<code>grep -cE '^| *[1-8] ' docs/decisions/0001-ui-stack.md</code> prints 16) and a Decision naming TTI 5426 vs 5736 ms</td></tr>
+<tr><td>Both screens built twice from one component tree</td><td>board and chat each served and measured on <code>:8801</code> (CSR) and <code>:8802</code> (SSR), from one shared <code>spikes/web/shared/ui.rs</code></td></tr>
+<tr><td>Fixture deterministic and DB-free</td><td>500 cards in 10 lists; <code>card.moved</code> every 2 s with monotonic <code>id:</code>; 50-message history; 80 tokens then <code>tool_call</code> then <code>done</code>; <code>/health</code> returns <code>ok</code></td></tr>
+<tr><td>Auth proven per stack</td><td><code>node /tmp/s1-tools/auth.js http://[redacted-ip]:8801 3</code> and the same on <code>:8802</code> — 3/3 each; CSR token in memory, SSR HttpOnly <code>s1_session</code> plus CSRF</td></tr>
+<tr><td>The decision's costs named</td><td>ADR Consequences: SSE shim, bundle 790 KiB raw and 291 kB gzip-9, re-login on reload, no server binary</td></tr>
+<tr><td>Spike deleted, ADR kept</td><td><code>test ! -e spikes</code>; <code>find . -path '*spikes*'</code> prints nothing; <code>test -f docs/decisions/0001-ui-stack.md</code></td></tr>
+<tr><td><code>apps/web</code> unpopulated by S01</td><td><code>test ! -e apps/web</code> at closure; S12 populated it later</td></tr>
+<tr><td>Ports released</td><td><code>lsof -nP -iTCP:8791 -iTCP:8801 -iTCP:8802 -sTCP:LISTEN</code> prints nothing</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<p><code>docs/decisions/0001-ui-stack.md</code> — Status Accepted, 2026-11-08 — carries the 8 × 2 Measured table with the command per row, the Decision (CSR), Consequences and Revisit triggers. The register carries S01 as tranche 0, <code>status: closed</code>, <code>measured_status: built</code>, <code>issues: []</code>. The spike and its <code>RESULTS.md</code> were deleted after the ADR absorbed their table (S1-D1, CONTRACT §11). Metrics 5 (SSR) and 6 (both) were not measured, and metric 4 missed its threshold on both stacks; all three are stated in the ADR.</p>
+<h2>Repo gate</h2>
+<p>The plan §7 executable block was the gate and every condition held: 16 rows, <code>## Decision</code>, <code>## Consequences</code>, no spike, <code>apps/web</code> absent, ports free, no <code>spikes</code> trace. S01 landed no PR, and its Rust was throwaway and deleted, so no continuous compile gate covers it; the repository's preflight and PR CI remain the standing gate for what survives, which is documentation.</p>
+<h2>Merge and closure</h2>
+<p>There was no unit issue, branch or PR — the plan is the build record and the slice closed at tranche 0 on the executable gate. Closure is the decision itself: one ADR, one stack, the spike gone and <code>apps/web</code> left to S12. The revisit triggers in the ADR are how the decision comes back, not a re-plan.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan §7, §8, §9, §10; ADR <code>docs/decisions/0001-ui-stack.md</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>UI spike — Leptos CSR vs Leptos SSR · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

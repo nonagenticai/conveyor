@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of Ready — T15 Tool authoring and BYO (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="2" data-provenance-hash="bce75b7f37917915dca2f219b82052f54487df45c38922e4602f90698b3861c4" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>bce75b7f37917915dca2f219b82052f54487df45c38922e4602f90698b3861c4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of Ready — T15 Tool authoring and BYO (retrospective, 2026-11-28)</h1>
+<h2>Independent</h2>
+<p>The unit is issue #86 and its files: <code>crates/actions</code>' toolkit importer, MCP client and tool actions, the migrations that extend T13's rows, and the two test binaries. It needs no other unit's files. The real orderings are typed: T13 supplies the aggregates and broker, T6 the approval policy and service registration, P0 the programme definition, and the record marks all three closed.</p>
+<h2>Negotiable</h2>
+<p>The outcome — the four gate criteria and the design's eight scenarios — is fixed. The importer's internal shape, the exact action names, the test fixtures and the wording of the record are negotiable and were settled at delivery, not in the brief. The retrospective packing does not re-open any of them.</p>
+<h2>Valuable</h2>
+<p>The delivery maps to benefit B2 (less bespoke tooling: a tenant publishes a spec or a bound MCP subset instead of bespoke glue) and B6 (predictable delivery: the receipt, the exit and the record set). Its value is that a tenant can author tools without a platform release while publication, ceiling and audit stay under platform control.</p>
+<h2>Estimable</h2>
+<p>The baseline is <code>main@70d31773</code>, the design names every table, column and action, the two test binaries are named, and issue #86 carries the delivery scope. Every acceptance command is a test path, and the review date and owner of each risk are recorded in the register.</p>
+<h2>Small</h2>
+<p>One unit, one issue #86, one branch and one PR #666. The delivery adds columns, actions and tests to one binary — not a new service, port or control plane — and the retrospective packing is one content pack plus the readiness rows for tranche 12.</p>
+<h2>Testable</h2>
+<p>Every scenario names its test in <code>crates/actions/tests/tool_authoring.rs</code> or <code>byo_tools.rs</code>; the gate sentence is executable; the 3.1 residual is named as risk T15-R1 rather than hidden. A scenario with no test is reported as open, not marked ready.</p>
+<h2>Dependencies</h2>
+<p>T15 declares <code>needs</code> on T13, T6 and P0, all closed on the record; no blocked-by edge remains. The tranche-level ordering is the programme owner's authorisation of tranche 12, recorded by #1044, which gates execution but not the delivered build.</p>
+<h2>Notes</h2>
+<ul>
+<li>This document records no project-specific readiness rule beyond the six INVEST tests in <code>docs/plans/03-DELIVERY.md</code>.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool authoring and BYO · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

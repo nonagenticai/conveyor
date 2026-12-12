@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — Publish the SPEC_V2 studio design pack, live · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="a7d3b94e406e112eecc3edc1853f189cde646fa399bdfb32bb8339b759ea492d" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a7d3b94e406e112eecc3edc1853f189cde646fa399bdfb32bb8339b759ea492d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — Publish the SPEC_V2 studio design pack, live</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>The pack is served live: <code>https://conveyor.nonagentic.ai/design/</code> returns the studio pack from the conveyor app image, <code>/design</code> redirects to <code>/design/</code>, and <code>nonagentic.ai/design</code> 308-redirects to this site.</li>
+<li>The pack is tracked in the repository, including the System architecture page and its committed Mermaid SVG pairs, and the headless-Chrome passes are green.</li>
+<li>The signed-out pack makes zero API requests; the signed-in console sends the intake, move, comment, claim and release requests, and renders 401 and 412 rather than retrying.</li>
+<li>The image's web stage copies the generated documents and the data directory, so the console's Documents destination and data links resolve.</li>
+<li>The data gate verifies the manifest schema, every file's SHA-256 and byte length, the secret-metadata-only rule, the absence of emails and credential-shaped strings, and that <code>studio.html</code> loads the snapshot before <code>v2.js</code>; with the placeholder it reports DESIGN mode and exits 0.</li>
+<li>The conveyor's own rows are the source of truth: one programme <code>conveyor-buildout</code>, one project per current plan, the registered GitHub issues linked per project, and a deterministic full-public-except-secrets snapshot.</li>
+<li>Feedback is GitHub Discussions and Issues, reachable from the published pages.</li>
+<li>Every programme project declares <code>meta.expected_outputs</code>; the console renders expected against present per project and marks the first missing row as next. The rule is by project kind: <code>S##</code> gets <code>[project-brief]</code>; <code>T##</code> gets <code>[project-brief, analysis, architecture]</code>; <code>PLATFORM</code>, <code>SPEC-V2</code> and <code>DESIGN-PUBLISH</code> get <code>[project-brief]</code>; P0 gets its eight categories.</li>
+<li>The V2 registration is true in the design index and the programme seed, and the tranches are derived from the plan and published.</li>
+<li>The live engine proof (A5) runs against the deployed revision.</li>
+<li>A mandatory artefact whose decision nobody made is published as the fixed absent line, never invented.</li>
+<li>A generated-data gate failure on any of the above is a red check, not a warning.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>node docs/design/scripts/check-studio.cjs</code></li>
+<li><code>node docs/design/scripts/check-learning.cjs</code></li>
+<li><code>node docs/design/scripts/check-v2.cjs</code></li>
+<li><code>node docs/design/scripts/check-workbench.cjs</code></li>
+<li><code>node docs/design/scripts/check-architecture.cjs</code></li>
+<li><code>node docs/design/scripts/check-data.cjs</code></li>
+<li><code>node docs/design/scripts/check-console.cjs</code></li>
+<li><code>python3 scripts/build-programme-seed.py --check</code></li>
+<li><code>python3 scripts/build-coverage.py --check</code></li>
+<li><code>python3 scripts/check-output-standard.py</code></li>
+<li><code>python3 scripts/audit-programme-conformance.py --self-test</code></li>
+<li><code>curl -sI https://conveyor.nonagentic.ai/design</code> and <code>curl -s https://conveyor.nonagentic.ai/design/</code></li>
+<li><code>git diff --check</code></li>
+</ul>
+<h2>Results</h2>
+<p>Met at the project baseline and re-checked for this record. All eight units (#32, #33, #36, #37, #89, #97, #103, #149) are closed in the issue registry. #32 landed the pack in the repository, taught the static handler to serve a directory sub-site and published it in the image; #33, #36 and #37 made the conveyor's own rows the source of truth and published the build surface with sanitation, docs-as-HTML and feedback links; #89 made the V2 registration true in the index and the programme seed; #103 derived the tranches and published the truth; #149 added the expected-outputs rule and the project checklist; #97 proved the engine live against the deployed revision. The six Chrome passes, the console gate and the data gate are green at the counts recorded in the plan's Verification section (233, 139, 180, 119 and 146 checks plus the two gates, measured 2026-11-16). The live tenant still had no run and no approval row at closure, so the Execution room renders an honest empty queue until one starts; binary artefacts and object storage remain a separate unit. Both are stated limits, not misses.</p>
+<h2>Status</h2>
+<p>met — the eight units closed, the pack is served live and the data and console gates hold. The tranche-0 review decision (continue, pause or stop) belongs to the sponsoring group's record, not to this project.</p>
+<h2>Links</h2>
+<ul>
+<li>Plan: <code>docs/design/STUDIO-SPEC.md</code> — Verification, Two surfaces, Files and boundaries.</li>
+<li>Units: #32, #33, #36, #37, #89, #97, #103, #149.</li>
+<li>Record: the DESIGN-PUBLISH project row; benefit B4; outcome O6.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Publish the SPEC_V2 studio design pack, live · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

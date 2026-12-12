@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Solution Concept Diagram — S06d Interaction Connector Standard (Phase A) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="1c1b91f36c2b6b557e7823bab27c5b3556bf49b5ccdaa9fada02fa3989051f4c" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>1c1b91f36c2b6b557e7823bab27c5b3556bf49b5ccdaa9fada02fa3989051f4c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Solution Concept Diagram — S06d Interaction Connector Standard (Phase A)</h1>
+<h2>Metadata</h2>
+<p>Type diagram; phase A; plateau psa; version 1; status draft; owner the programme architect (conveyor-e2e); reviewer the Architecture Board; review date 2026-11-28; project S06d; tranche 8; retrospective under the standing delegation. The diagram is textual: the record's artefact action carries entries, so nodes and edges are enumerated rather than drawn.</p>
+<h2>Entries</h2>
+<p>Eight nodes and edges: the interaction apps, the binding row, the adapter, the shared command grammar, the invoke path with Authority::Channel, the multicast dispatcher, the first-response close and the policy surface. Each entry names the node's contract, and the adapter entry records that it authenticates but never authorizes.</p>
+<h2>Links</h2>
+<p>Derives from the Requirements Catalog and realizes R-1 to R-7 on one wire; the source is the plan's §2 table and §4 code map, whose route and module list is the component map. The Authority::Channel node is the seam that keeps a channel to the grant set it could actually invoke.</p>
+<h2>Document</h2>
+<p>The diagram is published as an architecture-artifact-instance by the rework factory. It deliberately shows the factory boundary: the platform adapter parses, the core authorizes, dispatches, retries and closes, so a reader sees where per-kind code is allowed to exist and where it is forbidden.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Interaction connector standard — web, Telegram, MCP first · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Choice analysis — the programme&#39;s choices, the gate metrics and the shortcut register (issue #1485) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="f9d23b42f80ea1f323a76e744581de80910bad07903c432601346b80b8c447e7" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a26631-66b7-7719-8f1e-3fd9352357ab" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f9d23b42f80ea1f323a76e744581de80910bad07903c432601346b80b8c447e7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a26631-66b7-7719-8f1e-3fd9352357ab</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Choice analysis — the programme's choices, the gate metrics and the shortcut register</h1>
+<h2>Claim</h2>
+<p>Every project's choices are analysable from one dossier, every tranche's decisions are readable in one summary, and every measured shortcut in the record has exactly one owner or a recorded determination.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Projects: 52 ({'active': 3, 'archived': 1, 'closed': 48}).</li>
+<li>Tranches: 14; tranche reviews: 16.</li>
+<li>Compliance reviews: 124, of which 3 non-conformant; active waivers: 0.</li>
+<li>Published documents the record carries: 1737.</li>
+<li>The shortcut register: <code>docs/evidence/choice-analysis/shortcut-register.json</code> — 18 findings, 11 owned by issues #853, #1478, #1547, #1555, #1556.</li>
+</ul>
+<h2>Verification</h2>
+<ul>
+<li><code>python3 -I scripts/build-choice-analysis.py --check --snapshot docs/design/data</code> — the register builds and every finding has one disposition.</li>
+<li><code>python3 -I scripts/audit-programme-conformance.py --snapshot docs/design/data --report</code> — the audit's gap register the analysis reads.</li>
+<li><code>python3 scripts/check-registers.py --snapshot docs/design/data</code> — the register checker's findings the analysis reads.</li>
+<li><code>bash scripts/ci/tests/choice_analysis.sh</code> — the unit's bound test.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>The per-project dossiers (category <code>project-dossier</code>, 52) and the per-tranche summaries (category <code>tranche-summary</code>, 14) are authored by <code>scripts/publish-choice-documents.py</code> and published by the post-deploy run.</li>
+<li>The register: <code>docs/evidence/choice-analysis/shortcut-register.json</code>.</li>
+</ul>
+<h2>Gap</h2>
+<ul>
+<li>The three benefit findings (B1 identification, B8 responsibility, B7 post) are owned by #853 and #1478; the register gate flip (#1485 P5) waits on them and is its own issue.</li>
+<li>The 66 choice documents publish after the image that carries their categories deploys.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

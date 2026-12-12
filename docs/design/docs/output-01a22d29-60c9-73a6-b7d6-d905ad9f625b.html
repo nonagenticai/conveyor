@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — T12 One organisation loop (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="2" data-provenance-hash="8059526fa1ce3d4b6759a2731fe100b1a2e5cbe830ea46411f7c983a72ad4501" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>8059526fa1ce3d4b6759a2731fe100b1a2e5cbe830ea46411f7c983a72ad4501</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — T12 One organisation loop (retrospective, 2026-11-28)</h1>
+<h2>Scenarios</h2>
+<p>P1 request → PM: a governed project with charter, WBS and baseline exists and the PM approval is refused without it. P2 PM → delivery: each card names a binding, inputs and acceptance and carries one live run. P3 delivery → coach: one coach card, one triage, one remedy, and a repeat escalates. P4 coach → kata: six Gets, an evidence set and a prediction, and a second kata is refused. P5 kata → development: a development project or a config change, with no self-approval. P6 development → deploy: lane, CI, review, merge, digest deploy, rollback and health. P7 deploy → incident: one incident card and an approved <code>ops:write</code> after a dry run. P8 incident → lesson: two refs and review promote, and a one-off stays a runbook change. P9 all audited: one <code>audit_event</code> per transition with tenant, actor kind and evidence ref. P10 within budget: an over-budget call refused before the call, with cost from the ledger. P11 architecture and benefit: a delivery project without a live contract is refused, and a benefit carries both measurements. P12 buildout under the capability.</p>
+<h2>Verify commands</h2>
+<p>The harness command is <code>cargo test -p conveyor-server --test organisation_loop</code>. The deployment probe is <code>curl -fsS https://&lt;deployed-host&gt;/health</code> at tag <code>sha-64f3d6e</code> (digest <code>sha256:84c75723…</code>, 2026-11-24T21:00:07Z). The compile verdict is the repository's GitHub-hosted preflight.</p>
+<h2>Results</h2>
+<p>The harness exists and PR #670 merged as <code>64f3d6e</code>. The record's evidence document states the loop is constructed and proven in the harness and that the acceptance is open: P7's live half was not exercised (owner ruling 2026-11-24), the rollback exercise was not run, the budget refusal observed is the inference router's rather than a conveyor-side gate, and no live benefit delta is claimed. Those four are the open items the closure review carries.</p>
+<h2>Status</h2>
+<p>The acceptance is open, and this document does not claim it met. The tranche-13 authorisation is #755's; until the tranche-12 review records continue, <code>project_in_unauthorised_tranche:T12</code> stays open and the factory may not run.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#88 — T12 — One organisation loop (the acceptance of V2)</li>
+<li>#968 — programme: tranche 13 — T12 pack, readiness and its closure record</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a22d29-60c9-73a6-b7d6-d905ad9f625b.html</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>One organisation loop · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

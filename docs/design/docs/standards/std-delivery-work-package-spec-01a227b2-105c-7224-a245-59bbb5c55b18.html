@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — Registry and ingress available · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — Registry and ingress available</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>Registry and ingress available</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>approved</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a227b2-105c-7224-a245-59bbb5c55b18:PLATFORM</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-12T06:48:40.506471+00:00 · 7c145fb41a67</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As a conveyor developer, I want pull and push the estate&#x27;s images through one registry and reach every published route through the ingress, so that an image or a route has one path to production instead of a hand-copied endpoint.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 3 row(s)</p>
+<ul>
+<li>@verify=REG.1 · the registry answers a pull · Given the estate registry at registry.example.com:5000 with its CA trusted · When an image is pulled by its repository name · Then the pull succeeds</li>
+<li>@verify=REG.2 · a hand push succeeds with the CA in place · Given the registry CA is installed on the build host · When a tagged image is pushed by hand · Then the push is accepted and the tag is listed</li>
+<li>@verify=REG.3 · a published route answers through the ingress · Given a published route on the ingress gateway · When its public URL is requested · Then the response is served through the ingress</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · the WBS node carries no depends_on; the change touches the registry host&#x27;s CA and the ingress manifests alone</li>
+<li>negotiable · met · the outcome (a pull, a push, a public answer) is fixed; the certificate layout settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the gap: one path for every image and every route</li>
+<li>estimable · met · baseline main@29dd41cc5; the files are the registry host&#x27;s CA directory and the cluster&#x27;s ingress configuration</li>
+<li>small · met · three scenarios, one registry, one ingress - one run scale</li>
+<li>testable · met · every scenario carries @verify; the checks are one pull, one hand push and one public GET</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 3 row(s)</p>
+<ul>
+<li>the-registry-answers-a-pull · open · no evidence</li>
+<li>a-hand-push-succeeds-with-the-ca-in-place · open · no evidence</li>
+<li>a-published-route-answers-through-the-ingress · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a227b2-105c-7224-a245-59bbb5c55b18:PLATFORM</code>).</p>
+    </main>
+  </body>
+</html>

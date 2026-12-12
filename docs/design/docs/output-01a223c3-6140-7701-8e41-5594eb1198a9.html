@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — Domain and schema (S03) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="7d1f5c3f11a667d7ea4e6ba23cfcdc375afb30e5d827bbafa8b5d9f7e525ae49" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>7d1f5c3f11a667d7ea4e6ba23cfcdc375afb30e5d827bbafa8b5d9f7e525ae49</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — Domain and schema (S03)</h1>
+<h2>Independent</h2>
+<p>The unit's files are one migration and two crate trees: <code>migrations/0002_domain.sql</code>, <code>crates/domain/src/{ids,catalogue,board,run,approval,governance}.rs</code>, <code>crates/store/src/{project,board,list,card,run,approval,governance,catalogue,revision,andon}.rs</code> and <code>crates/store/tests/{rls_domain,claim_race,approval_race,transitions}.rs</code>. It ships no route and no action (S04–S06), no board satellite (S05) and no channel (S06); those slices hold their files disjoint from S03's. Its only ordering constraint is the typed dependency on S02.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed — 14 aggregates, one schema, the RLS and the machines — while the implementation was settled by the five decisions the plan closes (§9): the matrix is one <code>project_type</code> row (S3-D1); <code>archived_at ⇒ list.kind='archive'</code> (S3-D2); absent entry, type or row denies (S3-D3); <code>revision.seq = governed_asset.version</code> (S3-D4); <code>approval_decision</code> is immutable, <code>andon_state</code> is one lazy row per tenant, and the claim TTL is a 900 s store parameter (S3-D5). Open question 1 (900 s against <code>agent</code>'s 600 s) carries its default and is revisited at S06.</p>
+<h2>Valuable</h2>
+<p>It removes the named gap: before S03 neither the 14 tables nor their Rust machines existed, so S04–S16 had nothing typed to call and every later slice would have invented a table. It is the substrate for S04–S06 (routes, actions and board satellites), S07 (<code>governed_asset</code>), S11/S13 (<code>run.procedure_id</code> and <code>run.workflow_id</code> arrive with their FKs) and S15 (capability columns), and it closes R8 (tenancy typed, never remembered) and R10 (the schema is SPEC §6's model, not fr's 224 migrations transcribed).</p>
+<h2>Estimable</h2>
+<p>Starting state measured: S02 shipped <code>0001_platform.sql</code> with 11 tables, <code>begin_scoped</code>, <code>conveyor_runtime</code> and <code>domain::{TenantId, Id, Version}</code>. The plan §6 gives a 13-step build order with every file named, the §7 gate block, and the proptest case count (at least 256).</p>
+<h2>Small</h2>
+<p>One migration file, two crates, four store test files and one schema review. No route, no action, no seed. The 14 tables are one migration because they are one contract, and each migration file is one transaction (data-arch §1.8).</p>
+<h2>Testable</h2>
+<p>Every property carries an executable proof: proptest (a) over archive and kind sequences and (d) over terminal runs and revision pruning, at 256 cases; claim race (b) with 32 users; approval race (c) with 16 concurrent inserts; RLS across 14 tables as <code>conveyor_runtime</code>, owner and superuser; and the §7 shell gate for the migration counts, the no-<code>CREATE TYPE</code> and the no-<code>state</code>/<code>status</code> checks. Each acceptance scenario names its command.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>blocked-by: S02 — <code>0001_platform.sql</code>, <code>begin_scoped</code>, <code>conveyor_runtime</code> and <code>domain::{TenantId, Id, Version}</code>.</li>
+<li>blocks: S04–S06 (routes, actions and board satellites sit on these machines and store modules); S07 (<code>governed_asset</code> transitions); S11/S13 (the <code>run.procedure_id</code> and <code>run.workflow_id</code> FKs land with their slices); S15 (capability columns).</li>
+<li>related: <code>02-DATA-ARCHITECTURE</code> §2.3/§2.4 (the 14 bodies, verbatim) and §4 (the claim <code>UPDATE</code>).</li>
+</ul>
+<h2>Notes</h2>
+<p>Reconstructed for standard v4 on 2026-11-28 from the S03 plan and the built tree; the plan, not an issue list, is the build record.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Domain and schema — aggregates, state machines, baseline domain migration · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="2" data-provenance-hash="c5fe488e533588fd538b6757320796f1da7c42a5c519b35cb5d7623aa8495946" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>c5fe488e533588fd538b6757320796f1da7c42a5c519b35cb5d7623aa8495946</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)</h1>
+<h2>Personas</h2>
+<p>The slice's Stakeholder Map names: Sponsoring group — tranche-4 authorisation and the retrospective disposition (engagement: decide); SRO — accountable for the boundary and the tranche's outcome (engagement: accountable); Programme architect (conveyor-e2e) — owns the slice plan, the Phase A–D set and the object-store and secret design (engagement: responsible); Architecture Board — approves the Phase A–D set and the delivery contract (engagement: approve); S03 delivery team — supplies tenant, trace_link, revision and the tenancy convention (engagement: consult). The live row is <code>closed</code> at version 10; the instrument each story is proved through is <code>acceptance/programme/S09.toml</code>.</p>
+<h2>Stories</h2>
+<ul>
+<li>As the Sponsoring group, I want bytes live in MinIO behind one authorized stream, removing the driver: bytes stored in Postgres TOAST every row and every dump.</li>
+<li>As the SRO, I want secrets are write-only and never revealed, removing the driver: a secret returned once for convenience is the whole leak.</li>
+<li>As the Programme architect (conveyor-e2e), I want every adjacent service is a declared action, removing the driver: one direct read of a neighbour's database owns its schema and its outages.</li>
+<li>As the Architecture Board, I want documents.ingest is an internal action over the strata service, removing the driver: ingestion could become a second local pipeline.</li>
+<li>As the S03 delivery team, I want repositories are references, removing the driver: cloning repositories would make the conveyor a git host.</li>
+<li>As the S04 delivery team, I want every report number is a live query, removing the driver: rolled-up metrics drift from the operational tables.</li>
+<li>As the S12 UI team, I want workers, billing and observability are read-only displays, removing the driver: worker scheduling and billing logic are other systems' authority.</li>
+<li>As the Strata and coding service owners, I want the served spec strips marked examples and asserts, removing the driver: a marked secret leaking into a published OpenAPI example.</li>
+</ul>
+<h2>Scenarios</h2>
+<p>S1 R1 A 1 MiB document keeps its bytes, hash and deletion — acceptance: upload 1 MiB, list and download: sha256 equals content_hash; delete yields GET 404 and object_store::head returns NotFound; documents_roundtrip asserts it and mc stat is only the manual cross-check (plan 7).
+S2 R2 10 MiB is the boundary and one byte more is refused — acceptance: 10,485,760 bytes accepted, 10,485,761 refused 413 application/problem+json with a stable type; documents_limits; the router's 16 MiB layer is an envelope and the action's cap remains the check (plan 7, trap 0).
+S3 R3 Rotation returns no plaintext — acceptance: rotate to version 2; GET has no plaintext, no value key and no ciphertext; secrets_never_revealed; the envelope is HKDF-SHA256 per tenant with XChaCha20-Poly1305 and key_id kek:v1 (plan 5.4, 7).
+S4 R4 The workers display is live and read-only — acceptance: the page renders live rows; a stopped service yields last-known values plus a banner and the breaker opens after five failures; externals_declared proves the declaration and the absence of writes (plan 7).
+S5 R5 Every report number equals its SQL count — acceptance: each number in the report document equals its SQL count on the same snapshot; reports_match_sql; the five sources are event, card join list, run, approval, approval_decision and delivery (plan 5.5, 7).
+S6 R6 Every external declares its timeout and only the executor calls out — acceptance: GET /api/actions shows timeout_ms on every external and zero reqwest:: usages outside the executor; externals_declared plus the registry and parity_http_mcp wire-shape tests (plan 7).
+S7 R7 Billing is display only — acceptance: no write action and no metering event in the manifest; billing.summary reads inference_call and tool_call; the display adds app_licence status, expires_at and checked_at with no arithmetic (plan 5.5, 7).
+S8 R8 0013 owns the schema with FORCE RLS — acceptance: migrations/0013_documents.sql creates document, repository, project_repository and secret with their foreign keys, indexes and FORCE ROW LEVEL SECURITY; the server binary applies migration 0013 twice and the second run is a no-op (plan 6 step 2).
+S9 R9 The one gap is named, not hidden — acceptance: the front matter lists 27 actions; 26 are registered through the S04 registry; documents.ingest is the single unregistered action because it needs a live strata_ingest target, and it is recorded as a follow-up with a live target rather than as proven code (plan 6).
+S10 R10 Every mutation writes its outbox row in its transaction — acceptance: document.created/updated/deleted/ingested, repository.created/linked and secret.created/rotated/deleted are written one per mutation in the same transaction with the payload keys of plan 5.7; no event is emitted by a read path.
+The plan of record is <code>docs/plans/slices/S09-documents-integrations.md</code>; the gate sentence is: the feature-list items are green — a 1 MiB round-trip whose sha256 equals <code>content_hash</code> with the object key gone after delete, a 10 MiB upload refused <code>413</code>, secrets never returning plaintext, the workers page rendering live rows, every report number equal to its SQL count, <code>timeout_ms</code> on every external, and billing with no write action and no metering event</p>
+<h2>Verify</h2>
+<p><code>python3 scripts/verify-project.py --project S09 --snapshot &lt;snap&gt;/data</code> runs the 17 gate checks; <code>docs/evidence/rework/S09.json</code> is the receipt it writes. The pack's facts are checked offline by <code>scripts/rework-content-check.py --project S09</code>; the live record is the snapshot the receipt cites.</p>
+<h2>Links</h2>
+<ul>
+<li>The delivery-item standard: <code>docs/SPEC_V2.md</code> §5.8 (D69) and <code>docs/plans/07-BDD-DELIVERY.md</code>.</li>
+<li>The project's units in the issue registry:
+<ul>
+<li>#156 — console: give programme outputs provenance — authors, revisions, attachments and an admin publish gate</li>
+<li>#168 — integrations: the coding jobs actions reach the live coding service — tenant header, typed inputs and the URL</li>
+<li>#183 — programme: one output standard, completeness and the next-output queue</li>
+<li>#195 — test: the bus harness accepts a runner-provided private Redis</li>
+<li>#231 — console: the programme store is operable — workspace, project class, review requests and public feedback</li>
+<li>… and 4 more in the issue registry.</li>
+</ul>
+</li>
+<li>This document's published page: <code>docs/design/docs/output-01a223f1-e084-71fb-a6fd-2c34cea850d3.html</code>.</li>
+</ul>
+<h2>Notes</h2>
+<ul>
+<li>Scope: the stories of S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display; the programme-level definition, benefits and governance sit on P0 and are not restated here.</li>
+<li>This section was added from the standard's optional set on 2026-12-04 (#1491).</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Documents, repositories, secrets, workers UI, reports/metrics, billing display · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

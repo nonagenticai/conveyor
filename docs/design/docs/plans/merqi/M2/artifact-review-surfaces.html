@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M2 — the artefact review surfaces · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M2/artifact-review-surfaces.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m2--the-artefact-review-surfaces">M2 — the artefact review surfaces</h1>
+<p>conveyor#2122 P1 asks one question of every reviewable artefact class: <strong>which read reaches it, and at which kind?</strong> The table below is the answer, and the proof is mechanical: the test <code>every_artefact_class_has_a_review_route</code> parses this table and fails on any row whose read is neither a registered action nor an existing screen file. A class with no route is a hole, not a decision.</p>
+<p>The four <code>review.artifacts</code> kinds are one cross-project <code>UNION ALL</code>: a document awaiting a publish decision, a <code>delivery-manifest</code> export, a run with an open <code>review_item</code>, and an open <code>run_annotation</code> on a run stage. A run's output artefact is the exception — it is opened from the run it belongs to through the Studio's existing artefact screen, so it has no queue row.</p>
+<table>
+<thead>
+<tr>
+<th>class</th>
+<th>read</th>
+<th>kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run review item</td>
+<td><code>review.artifacts</code></td>
+<td>run-review</td>
+</tr>
+<tr>
+<td>document awaiting publish</td>
+<td><code>review.artifacts</code></td>
+<td>document</td>
+</tr>
+<tr>
+<td>delivery manifest</td>
+<td><code>review.artifacts</code></td>
+<td>delivery-manifest</td>
+</tr>
+<tr>
+<td>run output artefact</td>
+<td><code>apps/web/src/screens/studio/artifact.rs</code> reader (existing screen)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>annotated stage</td>
+<td><code>review.artifacts</code> + <code>annotations.list</code></td>
+<td>annotation</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-decisions-each-item-carries">The decisions each item carries</h2>
+<p>A queue item is only useful if the opener has what the decision acts on. For the two document classes that is <code>document_id</code>; for a run review it is <code>run_id</code> + the <code>review_item</code> <code>item_id</code>; for an annotation it is <code>run_id</code> + the <code>run_annotation</code> <code>item_id</code> + the annotated <code>stage_id</code>. The matrix's <code>kind</code> is the discriminator the console uses to choose which of those ids it navigates by, and the queue never invents one the class does not carry.</p>
+<h2 id="filtering">Filtering</h2>
+<p><code>review.artifacts</code> is tenant-scoped on every branch, so the union never crosses a tenant. The two optional filters narrow without changing the set of classes: <code>project_id</code> keeps one project's artefacts across all four kinds, and <code>kind</code> keeps one class across every project.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M2/artifact-review-surfaces.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

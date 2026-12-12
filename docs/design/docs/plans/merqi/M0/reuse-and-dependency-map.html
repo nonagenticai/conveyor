@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Reuse and dependency map · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/reuse-and-dependency-map.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="reuse-and-dependency-map">Reuse and dependency map</h1>
+<p>Every candidate is recorded with the <strong>analysis question</strong> M1/M2 must answer before it is reused, and the constraint that applies if it is. "Measured" means the path is on <code>main@251640e2</code>; anything about the old applications is <code>unverified</code> until M1.</p>
+<h2 id="1-conveyor-surfaces-already-available">1. Conveyor surfaces already available</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>State</th>
+<th>What it gives the capability</th>
+<th>Analysis question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>analyse.*</code> — <code>analyse.app</code>, <code>analyse.brand</code>, <code>analyse.content</code>, <code>analyse.report</code>, <code>analyse.site</code>, <code>analyse.video</code></td>
+<td>measured (<code>docs/design/data/actions.json</code>)</td>
+<td>brand/ICP extraction, content and site analysis, report and video analysis</td>
+<td>which of these serve marketing/sales, and at what cost?</td>
+</tr>
+<tr>
+<td><code>media.*</code> — 14 actions incl. <code>media.generate_image</code>, <code>media.produce_video</code>, <code>media.compile_video</code>, <code>media.transcribe</code>, <code>media.ocr</code>, <code>media.render_html</code></td>
+<td>measured</td>
+<td>the executor group for rendering, audio and analysis</td>
+<td>which render paths move from the Studio stack?</td>
+</tr>
+<tr>
+<td><code>produce.script</code>, <code>produce.speech</code></td>
+<td>measured (<code>crates/actions/src/produce.rs</code>, <code>integrations/audio.rs</code>)</td>
+<td>script/storyline generation; speech synthesis</td>
+<td>does the script path cover the Studio narrative flow?</td>
+</tr>
+<tr>
+<td><code>crates/produce</code> — <code>manifest.rs</code> + sixteen blueprints under <code>blueprints/</code></td>
+<td>measured</td>
+<td>the blueprint vocabulary as data, validated against registered actions</td>
+<td>which blueprints become the marketing/sales deliverable types?</td>
+</tr>
+<tr>
+<td><code>decks.render</code></td>
+<td>measured</td>
+<td>slide decks</td>
+<td>which sales collateral becomes a deck?</td>
+</tr>
+<tr>
+<td><code>youtube.*</code> — 8 actions</td>
+<td>measured</td>
+<td>upload, privacy, retract, status</td>
+<td>which campaigns publish to YouTube?</td>
+</tr>
+<tr>
+<td><code>webscraper.*</code> — 2 actions</td>
+<td>measured</td>
+<td>site and bulk scraping</td>
+<td>target discovery and enrichment</td>
+</tr>
+<tr>
+<td>Cards, runs, procedures, approvals, documents, knowledge, memory</td>
+<td>measured (action families)</td>
+<td>the operating model the capability runs on</td>
+<td>which domain objects are cards vs new aggregates?</td>
+</tr>
+<tr>
+<td><code>inference.*</code> + the inference router</td>
+<td>measured</td>
+<td>model access, usage reporting</td>
+<td>which marketing/sales work is model-backed?</td>
+</tr>
+<tr>
+<td>Licences, billing, usage</td>
+<td>measured</td>
+<td>per-tenant gates and metering</td>
+<td>which actions are paid and must be gated?</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-w2v-studio-stack--dispositions">2. w2v Studio stack — dispositions</h2>
+<p><code>docs/plans/05-W2V-ABSORPTION.md</code> disposes of every component. The measured tree is ahead of its "missing" list:</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Disposition</th>
+<th>Evidence / remaining question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Media executor group</td>
+<td>absorbed</td>
+<td><code>apps/media</code>, #139</td>
+</tr>
+<tr>
+<td>Analysis (site, video, brand, content)</td>
+<td>absorbed</td>
+<td><code>analyse.*</code> registered</td>
+</tr>
+<tr>
+<td>Slide deck</td>
+<td>absorbed as <code>decks.render</code></td>
+<td>#161</td>
+</tr>
+<tr>
+<td>Content service / script</td>
+<td>absorbed as <code>produce.script</code></td>
+<td>#163; <code>crates/produce/src/script.rs</code></td>
+</tr>
+<tr>
+<td>Blueprint manifest + sixteen blueprints</td>
+<td><strong>present on main</strong></td>
+<td><code>crates/produce/src/manifest.rs</code>, <code>crates/produce/blueprints/</code>; 05's text predates it</td>
+</tr>
+<tr>
+<td>Orchestrator (projects, deliverables, runs, SSE, admin)</td>
+<td><strong>out</strong></td>
+<td><code>05</code> §dispositions; conveyor's runs/procedures replace it</td>
+</tr>
+<tr>
+<td>Studio frontend (wizard, run viewer, admin, licence upgrade, invite)</td>
+<td><strong>out</strong></td>
+<td>the operator app and the walk carry the flows</td>
+</tr>
+<tr>
+<td><code>produce.still</code>, <code>produce.qc</code></td>
+<td><strong>absent</strong></td>
+<td>the v1 creation and QC gap; M5A and M5B</td>
+</tr>
+<tr>
+<td><code>produce.render</code></td>
+<td><strong>absent</strong></td>
+<td>deferred to M5V (#1749) under CR-M5T-004 (D10); the video blueprints' render phases are an honest gate until then</td>
+</tr>
+<tr>
+<td>Six predecessor microservices, image/video fan-out, video-publish, app-inspection, website-redesign service</td>
+<td>out/retired</td>
+<td><code>05</code> §dispositions; the website-review/redesign <strong>blueprints</strong> (<code>website_review</code>, <code>web_design</code>, <code>web_design_v2</code>, <code>cro_audit</code>, <code>seo_audit</code>) are present and M5C converts them</td>
+</tr>
+<tr>
+<td>Per-tenant licensing and partner keys</td>
+<td>measured in the old stack</td>
+<td>must be re-expressed as conveyor licences and metering</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Answered 2026-12-04 (D2).</strong> The owner's "w2v fully in scope" is: the tools available as conveyor actions (<code>produce.still/render/qc</code> plus the absorbed <code>analyse.*</code>, <code>media.*</code>, <code>decks.*</code> and <code>produce.*</code> actions), and the <code>w2v_orchestrator</code>'s procedures converted into database-resident conveyor procedures, knowledge and artefacts — nothing hardcoded. The orchestrator service and the Studio SPA are not targets. M1 inventories the procedure set as the migration source.</p>
+<p><strong>Scoped and split 2026-12-04 (D7, D8).</strong> V1 covers text/documents, still images, audio/voice and website review/redesign, with QC, campaign performance and market research; D10 (2026-12-06) supersedes D7's video exclusion in part — video/render is in v1 through a tenant-registered external provider, with <code>produce.render</code> deferred to M5V (#1749) under CR-M5T-004. The delivery is M5A (creation), M5B (analysis) and M5C (website). D9 makes paid generation autonomous with audit and a per-programme budget.</p>
+<h2 id="3-applications">3. Applications</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>State</th>
+<th>What it gives</th>
+<th>Analysis question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sales application</td>
+<td>unverified</td>
+<td>the sales pipeline: demo, pricing, proposal, contract, onboarding</td>
+<td>which steps are real, used, and serve the objective?</td>
+</tr>
+<tr>
+<td>Marketing application</td>
+<td>unverified</td>
+<td>targeting, enrichment, engagement, value propositions, lead scoring, handover</td>
+<td>which capabilities are duplicated with the growth application?</td>
+</tr>
+<tr>
+<td>Growth application</td>
+<td>unverified</td>
+<td>Twenty objects/views/logic functions; BFF over an autonomy control service</td>
+<td>which governance surfaces are real and used, and which are already covered by conveyor's approvals/authority/RACI?</td>
+</tr>
+<tr>
+<td>CRM (open-source Twenty fork)</td>
+<td>measured checkout, private branch</td>
+<td>CRM facts, layouts, roles, SSO</td>
+<td>which CRM facts are actually used, and can native typed cards carry them?</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Disposition (D4, 2026-12-04).</strong> All four are <strong>read-only inputs</strong> to M1. Conveyor takes no runtime dependency on any of them; the old applications are left untouched operationally and are not decommissioned by this programme. Twenty and growth default to no and reopen only on a measured M1 case; the CRM facts are rebuilt as native typed cards with linked contact/company cards (D5), and the growth governance surface is measured against conveyor's existing primitives in <code>M0/autonomy-governance-coverage.md</code>.</p>
+<p>The old applications are <strong>evidence, not contracts</strong>: no behaviour parity, and every surface is classified keep/refactor/drop/reuse by M1 with a source. Their shared history includes silent cross-application failures and duplicated features, which is why the audit precedes the build.</p>
+<h2 id="4-constraints">4. Constraints</h2>
+<ul>
+<li><strong>Licensing:</strong> usage is per-tenant; paid work is gated and metered. The old policy that made video requests automatic is a recorded risk, not a default to carry. Paid generation is autonomous with audit and metered against the campaign programme's budget; crossing it needs a person (D9).</li>
+<li><strong>Identity:</strong> Keycloak principals; external components get a conveyor-issued credential.</li>
+<li><strong>Data:</strong> one service = one database = one database user; no shared credential across services.</li>
+<li><strong>Privacy:</strong> no private host, credential or repository path in published programme documents.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/reuse-and-dependency-map.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

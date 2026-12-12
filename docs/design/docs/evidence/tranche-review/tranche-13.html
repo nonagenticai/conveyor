@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche 13 — the exit and the terminating review (#1138) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-13.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-13--the-exit-and-the-terminating-review-1138">Tranche 13 — the exit and the terminating review (#1138)</h1>
+<p>Recorded live on 2026-12-02. Lane <code>issue/1138-tranche-13-review</code>; the review acts ran through the deployed pod (<code>CONVEYOR_GIT_SHA 1dac617568b666ad31da085f03c4b841bf7a57bf</code>).</p>
+<h2 id="the-record-after-the-run">The record, after the run</h2>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13</td>
+<td><strong>stopped</strong></td>
+<td><code>review_at 2026-12-02T05:17:23.283254Z</code>, version 4; review <code>01a2352f-b32a-717a-994c-8778789ef5ca</code> (<code>stop</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The review gate: approval <code>01a2352e-fe05-7041-b0a4-ee747e8b9776</code> (<code>tranches.review</code>, approve, requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> ≠ approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, decided as a <strong>rule</strong> under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>; approval version 2). The published review document is <code>01a23530-d88d-76d3-b66b-0899f91938ab</code> (<code>tranche-review</code>, project P0 <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>, unit <code>tranche-13</code>), published <code>2026-12-02T05:18:43.242278Z</code>, version 1, with the four headings (Evidence, Benefit status, Risk and issue register, Decision). The Decision line cites the review id, not the tranche row.</p>
+<h2 id="the-tranche-13-exit-this-review-consumed">The tranche-13 exit this review consumed</h2>
+<p>Snapshot <code>2540de504ae5d7ed729b22fb720cb0d6f105f5f7</code> — the tr13 factory's post-write head (<code>docs/evidence/rework/tranche-13/tranche-exit.json</code>, <code>ready: true</code>, no blocking member):</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Receipt</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T12</td>
+<td>green</td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p>The factory ran <code>check-tranche-exit.py --tranche 13</code> at that snapshot; its committed output is <code>docs/evidence/rework/tranche-13/tranche-exit.json</code> (<code>tranche-exit/v1</code>, <code>ready: true</code>). The retained snapshot itself is no longer on this box, so the committed <code>tranche-exit.json</code> and <code>T12.json</code> are the record; the review pins the factory's post-write head rather than today's head. The zero-open measure at the same snapshot: no T12 package of any severity (the <code>T12-product</code>, <code>T12-artefact-standard</code> and <code>T12-rework</code> checks all pass).</p>
+<h2 id="read-backs">Read-backs</h2>
+<ul>
+<li><code>tranches.list</code> → tranche 13 <code>stopped</code>, <code>review_at 2026-12-02T05:17:23.283254Z</code>, version 4.</li>
+<li><code>tranches.review_list</code> → review <code>01a2352f-b32a-717a-994c-8778789ef5ca</code>, decision <code>stop</code>, <code>reviewed_by 01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, <code>snapshot_sha 2540de5…</code>.</li>
+<li><code>documents.get 01a23530-d88d-76d3-b66b-0899f91938ab</code> → <code>published_at 2026-12-02T05:18:43.242278Z</code>, version 1, the four headings present.</li>
+</ul>
+<h2 id="notes">Notes</h2>
+<ul>
+<li>The approval was requested by the tenant's service actor and decided by the designated approver <code>conveyor-approver</code> with its user token. The decide route requires <code>X-Active-Tenant: nonagentic</code> because the principal holds two memberships (the first attempt answered <code>active_tenant_required</code>).</li>
+<li>0 of 8 benefits are realised: four are transitioned with no post-transition measurement (B1, B2, B5, B7) and four are baselined and not transitioned (B3, B4, B6, B8). Realisation stays with the BCM and is tracked in #853.</li>
+<li>The programme's delivery obligations do not end with this tranche: the 13 active projects close through the #302 gate, the 26 rework packages and the 127 optional-due artefacts (#1173) remain owned and dated, and the realization plan naming post-closure measurement (SPEC_V2 D62) is the condition on the programme's closure.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/tranche-13.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

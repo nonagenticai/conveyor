@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement Of Intent — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-intent" data-provenance-version="1" data-provenance-hash="095038ec20a842e3d641eae105ff1f680f10c4027b59df68f9a4491278507af7" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26900-c44f-7bbb-9255-719035d31a8e" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>statement-of-intent</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>095038ec20a842e3d641eae105ff1f680f10c4027b59df68f9a4491278507af7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26900-c44f-7bbb-9255-719035d31a8e</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Statement Of Intent — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</h1>
+<h2>Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:42:07.168062+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S04 makes one `ActionSpec` declaration the source of the manifest, operation, MCP tool and route, so HTTP and MCP cannot diverge. It replaces the 24 n8n node packages and fr's 88 capability declarations; later slices add actions, never a surface.",
+        "Measures of effectiveness": "`docs/plans/slices/S04-action-registry.md` \u00a77: all 20 actions (16 internal + 4 `fixtures.*`) behave identically over HTTP and MCP; one `spec_hash` per action equals the manifest, resolved operation and MCP tool; duplicate names, MCP collisions and out-of-charset names exit 1; schema-invalid input is RFC 9457 with populated `errors[]`; an idempotent replay returns the same status/body and writes one `action_invocation`; `--check-lock` fails on drift and a breaking ingest is refused 422. Delivery evidence records `docs/design/data/actions.json` at 527 actions and `crates/actions/tests/parity_http_mcp.rs`.",
+        "Ownership": "S04 is the owning programme project (issues #13) and the action registry is the single owner of surfaces. `assert_registry_consistent` runs in `serve`, `worker` and every test, and startup fails if the database names an action the binary lacks."
+      },
+      "created_at": "2026-12-04T05:42:03.004558+00:00",
+      "enacting_actions": [],
+      "id": "01a23f92-ec7e-782e-9536-c9e6ebf18c2c",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S04",
+      "updated_at": "2026-12-04T05:42:07.168062+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<h2>Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:42:07.168062+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S04 makes one `ActionSpec` declaration the source of the manifest, operation, MCP tool and route, so HTTP and MCP cannot diverge. It replaces the 24 n8n node packages and fr's 88 capability declarations; later slices add actions, never a surface.",
+        "Measures of effectiveness": "`docs/plans/slices/S04-action-registry.md` \u00a77: all 20 actions (16 internal + 4 `fixtures.*`) behave identically over HTTP and MCP; one `spec_hash` per action equals the manifest, resolved operation and MCP tool; duplicate names, MCP collisions and out-of-charset names exit 1; schema-invalid input is RFC 9457 with populated `errors[]`; an idempotent replay returns the same status/body and writes one `action_invocation`; `--check-lock` fails on drift and a breaking ingest is refused 422. Delivery evidence records `docs/design/data/actions.json` at 527 actions and `crates/actions/tests/parity_http_mcp.rs`.",
+        "Ownership": "S04 is the owning programme project (issues #13) and the action registry is the single owner of surfaces. `assert_registry_consistent` runs in `serve`, `worker` and every test, and startup fails if the database names an action the binary lacks."
+      },
+      "created_at": "2026-12-04T05:42:03.004558+00:00",
+      "enacting_actions": [],
+      "id": "01a23f92-ec7e-782e-9536-c9e6ebf18c2c",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S04",
+      "updated_at": "2026-12-04T05:42:07.168062+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<h2>Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:42:07.168062+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S04 makes one `ActionSpec` declaration the source of the manifest, operation, MCP tool and route, so HTTP and MCP cannot diverge. It replaces the 24 n8n node packages and fr's 88 capability declarations; later slices add actions, never a surface.",
+        "Measures of effectiveness": "`docs/plans/slices/S04-action-registry.md` \u00a77: all 20 actions (16 internal + 4 `fixtures.*`) behave identically over HTTP and MCP; one `spec_hash` per action equals the manifest, resolved operation and MCP tool; duplicate names, MCP collisions and out-of-charset names exit 1; schema-invalid input is RFC 9457 with populated `errors[]`; an idempotent replay returns the same status/body and writes one `action_invocation`; `--check-lock` fails on drift and a breaking ingest is refused 422. Delivery evidence records `docs/design/data/actions.json` at 527 actions and `crates/actions/tests/parity_http_mcp.rs`.",
+        "Ownership": "S04 is the owning programme project (issues #13) and the action registry is the single owner of surfaces. `assert_registry_consistent` runs in `serve`, `worker` and every test, and startup fails if the database names an action the binary lacks."
+      },
+      "created_at": "2026-12-04T05:42:03.004558+00:00",
+      "enacting_actions": [],
+      "id": "01a23f92-ec7e-782e-9536-c9e6ebf18c2c",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S04",
+      "updated_at": "2026-12-04T05:42:07.168062+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

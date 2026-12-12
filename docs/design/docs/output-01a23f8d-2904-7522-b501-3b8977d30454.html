@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture Analysis — PLATFORM · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="bae6ac4209d966010024db81f51a7f78330e6fcae8c35e1d8a6ca1f23643db15" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bae6ac4209d966010024db81f51a7f78330e6fcae8c35e1d8a6ca1f23643db15</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — PLATFORM</h1>
+<h2>Current state</h2>
+<p>The audit of 2026-11-10 at conveyor <code>0ace3ee</code> found the installed hooks dispatch Python/Node checks and no Rust commands, a ten-member workspace pinned to Rust 1.99.0, and CI that calls shared <code>rust-service.yml@main</code> → <code>rust-library.yml@main</code> with formatting, Clippy, tests and audit sequential inside one heavy check job. The workspace carries 164 top-level integration executables (store 40, actions 51, API 51, server 22), Postgres fixtures use a process-local <code>OnceCell</code> and mutex, and the cache API returned no saved caches while a MinIO-backed sccache step was already rolling out. Run 42680838271 measured 102.2 minutes end to end — 75.1 minutes from creation to heavy-job start, 27.1 minutes of job, 4.8 minutes of Clippy and 18.9 minutes of tests — and the 40-run snapshot had 25 cancellations, 13 failures, one queued, one running and no successes. The audit's own limits are recorded: cluster API access timed out, runner limits are desired GitOps configuration rather than verified live capacity, and branch-protection and ruleset endpoints returned HTTP 403.</p>
+<h2>Options considered</h2>
+<p>The document reviews each proposed optimisation with its trade-off: fast hooks plus CI-owned full checks; changed-crate selection, which checks a crate and its dependencies but not downstream consumers; documentation-only filtering with unknown paths treated as full validation; Swatinem/rust-cache after verifying current cache policy; already-implemented CI incremental off and reduced debug info; parallel jobs only after light-runner extraction; nextest after shared-fixture work; linker measurement before switching; and parallel frontend/Cranelift as optional nightly experiments. Its implementation sequence is ordered: establish trustworthy feedback and stop unnecessary heavy runs, make existing caches effective and resource use predictable, reduce integration-test build and database costs, then simplify the merge path once the full suite is reliable. The acceptance targets are budgets rather than predictions — warm commit hooks under 5 seconds p95, documentation-only feedback within 2 minutes, heavy-runner queue under 2 minutes p95, and warm full Rust validation initially under 15 minutes.</p>
+<h2>Risks</h2>
+<p>Queue time, not compile time, dominated the measured run (75.1 of 102.2 minutes), so the first check is to record queue time separately from execution and upload Cargo timings, test logs, sccache statistics and disk usage on failure. Cache effectiveness is unproven — installation success is not the acceptance criterion — so the first check is two runs of the same revision plus a small code edit, reporting hit/miss counts, noncacheable reasons and errors. Runner contention is a live hazard because the GitOps pool configures <code>maxRunners: 2</code>, a 4-CPU/16-GiB runner limit and 8 Cargo build jobs, and the first check is Cargo jobs 4 versus 8 against actual CPU limits and throttling. Stacked lanes and superseded revisions produced 25 cancellations in 40 runs, so same-PR supersession cancellation is retained and expensive lane validation is made explicit. Evidence must survive runner loss: pod termination evidence is collected outside the pod, and a failed or cancelled dependency fails the final gate.</p>
+<h2>Dependency map</h2>
+<p>Ownership splits the dependency edges: shared CI changes in <code>gitops-production</code>, caller rules and developer commands in <code>conveyor</code>, harness and targets in <code>conveyor</code> before shared runner selection, and the merge path in repository settings plus the shared deployment workflow. Format and cheap-check extraction depend on a light runner tier and must preserve the existing parallel Docker/check structure, while the nested duplicate secret scan is removed through a shared-workflow option that keeps the outer scan for standalone Rust library consumers. sccache verification depends on the MinIO cache, and durable Docker caching depends on a persistence strategy because the current caller leaves registry build caching disabled and its Dockerfile copies all source before compiling. Pinning only the outer caller does not freeze nested <code>@main</code> references, so the shared workflows must be versioned consistently for comparisons to be repeatable.</p>
+<p>Sources: docs/plans/development-process-speed.md</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>CI, runners and platform · conveyor output · published 2026-12-12T06:48:40.506471+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

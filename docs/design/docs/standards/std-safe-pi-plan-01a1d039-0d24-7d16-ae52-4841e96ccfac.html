@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="SAFe artefact generated from the published record." />
+    <title>Pi Plan — conveyor buildout · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Pi Plan — conveyor buildout</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>SAFe</dd></div>
+        <div><dt>Level</dt><dd>programme</dd></div>
+        <div><dt>Subject</dt><dd>conveyor buildout</dd></div>
+        <div><dt>Status</dt><dd>evidenced</dd></div>
+        <div><dt>SPEC</dt><dd>§8.2</dd></div>
+        <div><dt>Gate</dt><dd>not recorded</dd></div>
+        <div><dt>Package</dt><dd><code>std-safe-pi-plan-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-12T06:48:40.506471+00:00 · 7c145fb41a67</dd></div>
+      </dl>
+      <h2>Objectives</h2>
+<p class="std-intent">The PI objectives this plan is judged against, with their planned business value.</p>
+<p class="std-source">Source: <code>artefacts.json#/documents</code> — 14 row(s)</p>
+<ul>
+<li>PI plan — tranche 0 (retrospective)</li>
+<li>PI plan — tranche 1 (retrospective)</li>
+<li>PI plan — tranche 2 (retrospective, 2026-11-21)</li>
+<li>PI Plan — conveyor buildout, tranche 3</li>
+<li>PI Plan — conveyor buildout, tranche 4</li>
+<li>PI plan — tranche 5 (retrospective, 2026-11-24)</li>
+<li>PI plan — tranche 8 (retrospective, 2026-11-28)</li>
+<li>PI plan — tranche 7 (retrospective, 2026-11-28)</li>
+<li>PI plan — tranche 6 (retrospective, 2026-11-27)</li>
+<li>PI plan — tranche 9 (retrospective, 2026-11-28)</li>
+<li>PI plan — tranche 10 (retrospective, 2026-11-28)</li>
+<li>PI plan — tranche 11 (retrospective, 2026-11-28)</li>
+</ul><h2>Plan</h2>
+<p class="std-intent">The deliverables materialised for this increment, one per WBS node, with their project and acceptance.</p>
+<p class="std-source">Source: <code>msp.json#/wbs_nodes</code> — 111 row(s)</p>
+<ul>
+<li>The usage inventory and its evidence record <span class="std-state">accepted</span></li>
+<li>The UI-stack decision record <span class="std-state">accepted</span></li>
+<li>S02 — Skeleton: tenancy, auth, jobs and SSE on Postgres 18 <span class="std-state">accepted</span></li>
+<li>The domain and schema — aggregates, state machines, leases and the baseline domain migration <span class="std-state">accepted</span></li>
+<li>ActionSpec derive crate <span class="std-state">accepted</span></li>
+<li>Registry and spec vocabularies <span class="std-state">accepted</span></li>
+<li>The 16 internal actions <span class="std-state">open</span></li>
+<li>Invocation path with idempotency and audit <span class="std-state">open</span></li>
+<li>Store transaction helpers <span class="std-state">open</span></li>
+<li>Migration 0003 action registry <span class="std-state">open</span></li>
+<li>Manifest endpoint <span class="std-state">open</span></li>
+<li>MCP endpoint <span class="std-state">open</span></li>
+</ul><h2>WSJF order</h2>
+<p class="std-intent">The four typed inputs per candidate — business value, time criticality, risk reduction and job size — in the order the plan takes them. The score is computed, never stored.</p>
+<p class="std-source">Source: <code>wsjf_order</code> — 71 row(s)</p>
+<ul>
+<li>A destructive call without the tenant&#x27;s configured approvals is refused <span class="std-state">accepted</span></li>
+<li>Incidents are opened and triaged on the board from the operations queue <span class="std-state">accepted</span></li>
+<li>Source review and human publication gates: the drafting job cannot publish its own procedure <span class="std-state">accepted</span></li>
+<li>An approved mitigation sets mitigated_at with a read-back <span class="std-state">accepted</span></li>
+<li>Runbooks and postmortems are governed documents linked to the incident <span class="std-state">accepted</span></li>
+<li>A baseline change travels as a change request with its impact and its own gate <span class="std-state">accepted</span></li>
+<li>A bound job runs the PDDL steps; an unreviewed source never binds <span class="std-state">accepted</span></li>
+<li>RDF/OWL/Turtle imported as a strata knowledge pack bound by knowledge_pack_ref <span class="std-state">accepted</span></li>
+<li>Re-ingest versioning keeps the published row&#x27;s source and pack <span class="std-state">accepted</span></li>
+<li>Hosts are registered before use and a systemic finding opens exactly one kata <span class="std-state">accepted</span></li>
+<li>Postgres primary, backups and restore <span class="std-state">accepted</span></li>
+<li>The four write verbs are callable and read back; an undeclared verb is refused <span class="std-state">accepted</span></li>
+</ul><h2>Capacity and WIP</h2>
+<p class="std-intent">The capacity the plan is bounded by and the WIP limit it respects.</p>
+<p class="std-source">Source: <code>msp.json#/cadences</code> — 16 row(s)</p>
+<ul>
+<li>01a210c9-0d47-7473-8339-7ea7648e59e9 <span class="std-state">awaiting_approval</span></li>
+<li>01a249e3-6a82-7eb5-842b-e5ad8fe30b63 <span class="std-state">awaiting_approval</span></li>
+<li>01a1ff21-33f0-7e5a-bafc-b09b6fc73c13 <span class="std-state">awaiting_approval</span></li>
+<li>01a1ff73-df1f-78c5-8793-101de5a3dd60 <span class="std-state">awaiting_approval</span></li>
+<li>01a22b54-b5d7-7944-804f-799bbdf0a411 <span class="std-state">awaiting_approval</span></li>
+<li>01a22b97-0a26-7761-a570-2ba9601f0f27 <span class="std-state">awaiting_approval</span></li>
+<li>01a22c69-f8db-7118-bcdb-1e7a021ad599 <span class="std-state">awaiting_approval</span></li>
+<li>01a22d25-697e-780c-be60-76b0c3ddc522 <span class="std-state">awaiting_approval</span></li>
+<li>01a2004a-51f4-7482-b5f8-455a4bd371b5 <span class="std-state">awaiting_approval</span></li>
+<li>01a20280-a739-7bb9-823f-232f34b32aaa <span class="std-state">awaiting_approval</span></li>
+<li>01a202a1-dbb9-7e49-b64a-cf97c3fab095 <span class="std-state">awaiting_approval</span></li>
+<li>01a22213-eb3e-7446-a435-853a6784c02b <span class="std-state">awaiting_approval</span></li>
+</ul><h2>Evidence</h2>
+<p class="std-intent">The backlog rows, the cadence row and the approval that made this the plan.</p>
+<p class="std-source">Source: <code>artefacts.json#/documents</code> — 14 row(s)</p>
+<ul>
+<li>PI plan — tranche 0 (retrospective)</li>
+<li>PI plan — tranche 1 (retrospective)</li>
+<li>PI plan — tranche 2 (retrospective, 2026-11-21)</li>
+<li>PI Plan — conveyor buildout, tranche 3</li>
+<li>PI Plan — conveyor buildout, tranche 4</li>
+<li>PI plan — tranche 5 (retrospective, 2026-11-24)</li>
+<li>PI plan — tranche 8 (retrospective, 2026-11-28)</li>
+<li>PI plan — tranche 7 (retrospective, 2026-11-28)</li>
+<li>PI plan — tranche 6 (retrospective, 2026-11-27)</li>
+<li>PI plan — tranche 9 (retrospective, 2026-11-28)</li>
+<li>PI plan — tranche 10 (retrospective, 2026-11-28)</li>
+<li>PI plan — tranche 11 (retrospective, 2026-11-28)</li>
+</ul>
+<p class="std-source">Source: <code>msp.json#/cadences</code> — 59 row(s)</p>
+<ul>
+<li>01a1ff21-7354-7777-996b-4c8cb12f25e9 <span class="std-state">materialised</span></li>
+<li>01a1ff74-9819-72dc-a1f2-e102c73e9672 <span class="std-state">materialised</span></li>
+<li>01a22b54-cec0-7c47-811d-cb3bef2c4455 <span class="std-state">planned</span></li>
+<li>01a22b97-16da-7c3e-a1c5-a61f3d37996f <span class="std-state">planned</span></li>
+<li>01a22c6a-0576-7ac4-8806-e7d038095ba3 <span class="std-state">planned</span></li>
+<li>01a22d25-7650-7db0-b050-ff358e7eab89 <span class="std-state">planned</span></li>
+<li>01a2004a-87d8-77e9-b06a-171361548e38 <span class="std-state">materialised</span></li>
+<li>01a20280-ef3f-7aac-8fad-3840a7995847 <span class="std-state">materialised</span></li>
+<li>01a202a1-f4ee-7acc-8e57-50ac6f0417fd <span class="std-state">materialised</span></li>
+<li>01a22213-f19a-784a-a2da-7aad4577ddda <span class="std-state">materialised</span></li>
+<li>01a22860-62f6-7bae-b832-3e772f6e575b <span class="std-state">planned</span></li>
+<li>01a22792-6752-7757-800e-3f4a35c95177 <span class="std-state">materialised</span></li>
+</ul><h2>Dependencies</h2>
+<p class="std-intent">The cross-project dependencies the order is constrained by.</p>
+<p class="std-source">Source: <code>dependency_graph</code> — 176 row(s)</p>
+<ul>
+<li>M2 → M0 (untyped)</li>
+<li>S02 → S00 (needs)</li>
+<li>S03 → S02 (needs)</li>
+<li>S04 → S02 (needs)</li>
+<li>S04 → S03 (needs)</li>
+<li>S05 → S03 (needs)</li>
+<li>S05 → S04 (needs)</li>
+<li>S06 → S03 (needs)</li>
+<li>S06 → S04 (needs)</li>
+<li>S06 → S05 (needs)</li>
+<li>S06a → S04 (needs)</li>
+<li>S06a → S05 (needs)</li>
+</ul><h2>Backlog refinement</h2>
+<p class="std-intent">The refinement cadence that re-scored the backlog before this plan was taken.</p>
+<p class="std-source">Source: <code>refinement_cadence</code> — 15 row(s)</p>
+<ul>
+<li>Refinement — REF-14 (materialised) <span class="std-state">materialised</span></li>
+<li>Refinement — tranche-0 (materialised) <span class="std-state">materialised</span></li>
+<li>Refinement — tranche-1 (materialised) <span class="std-state">materialised</span></li>
+<li>Refinement — tranche-10 (materialised) <span class="std-state">materialised</span></li>
+<li>Refinement — tranche-11 (materialised) <span class="std-state">materialised</span></li>
+<li>Refinement — tranche-12 (materialised) <span class="std-state">materialised</span></li>
+<li>Refinement — tranche-13 (materialised) <span class="std-state">materialised</span></li>
+<li>Refinement — tranche-2 (materialised) <span class="std-state">materialised</span></li>
+<li>Refinement — tranche-3 (materialised) <span class="std-state">materialised</span></li>
+<li>Refinement — tranche-4 (materialised) <span class="std-state">materialised</span></li>
+<li>Refinement — tranche-5 (materialised) <span class="std-state">materialised</span></li>
+<li>Refinement — tranche-6 (materialised) <span class="std-state">materialised</span></li>
+</ul>
+    </main>
+  </body>
+</html>
