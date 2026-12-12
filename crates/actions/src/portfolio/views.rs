@@ -77,6 +77,34 @@ pub struct ProgrammeUpdateIn {
     pub shared_config: Option<Value>,
 }
 
+/// `programme_config.get` — one programme's shared configuration, by id.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProgrammeConfigIn {
+    /// The programme, resolved under the caller's tenant.
+    pub id: Uuid,
+}
+
+/// `programme_config.set` — the replacement document under the caller's `If-Match`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProgrammeConfigSetIn {
+    /// The programme, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The replacement `{values, locked}` document (migration 0070's shape; a flat object is
+    /// read as values with no locks).
+    pub shared_config: Value,
+}
+
+/// The programme's shared configuration as both `programme_config.*` actions return it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProgrammeConfigOut {
+    /// The programme.
+    pub programme_id: String,
+    /// The stored `{values, locked}` document.
+    pub shared_config: Value,
+    /// The programme row's version (the `ETag` a `set` must echo as `If-Match`).
+    pub version: i64,
+}
+
 /// `programmes.list` — no filters; the shared page envelope only.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct ProgrammeListIn {
