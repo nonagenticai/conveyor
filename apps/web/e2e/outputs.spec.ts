@@ -437,3 +437,290 @@ test("the status rail's open-items badge counts the review and publication queue
   await page.goto("/");
   await expect(page.getByTestId("open-items")).toHaveCount(0, { timeout: 30_000 });
 });
+
+// ── the workbench: hierarchy, grouping and open items ─────────────────────────────────────
+// Every arm reads the rows the server returned; nothing here is a fixture or a route mock
+// except the two that prove an absent action and a truncated source.
+
+type TreeFixture = {
+  programmeId: string;
+  programmeName: string;
+  projectId: string;
+  cardId: string;
+  otherProjectId: string;
+};
+
+let treePromise: Promise<TreeFixture> | null = null;
+
+/** A programme with two projects; the first has a work package holding a document and a spec. */
+function treeFixture(request: APIRequestContext): Promise<TreeFixture> {
+  treePromise ??= (async () => {
+    const name = unique("e2e tree programme");
+    const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
+    const project = await invoke<{ id: string; key: string }>(request, "projects.create", {
+      title: `${name} project`,
+      project_type_code: "delivery",
+      programme_id: programme.id,
+      test_row: true,
+    });
+    const other = await invoke<{ id: string }>(request, "projects.create", {
+      title: `${name} other project`,
+      project_type_code: "delivery",
+      programme_id: programme.id,
+      test_row: true,
+    });
+    const view = await getJson<{ boards: { id: string }[] }>(
+      request,
+      `/api/projects/${project.id}`,
+    );
+    const board = await getJson<{
+      board: { id: string };
+      lists: { list: { id: string; kind: string } }[];
+    }>(request, `/api/boards/${view.boards[0].id}`);
+    const intake = board.lists.find((lane) => lane.list.kind === "intake")!.list;
+    const card = await invoke<{ id: string }>(request, "cards.create", {
+      board_id: board.board.id,
+      list_id: intake.id,
+      name: `${name} card`,
+      card_type_code: "bug",
+    });
+    await invoke(request, "documents.compose", {
+      title: `${name} document`,
+      project_id: project.id,
+      card_id: card.id,
+      body: "# tree\n\nThe document the work package holds.",
+      category: "evidence",
+    });
+    await invoke(request, "wbs.create", {
+      project_id: project.id,
+      kind: "work_package",
+      title: `${name} work package`,
+      card_id: card.id,
+    });
+    await invoke(request, "cards.spec_put", {
+      card_id: card.id,
+      story_persona: "programme operator",
+      story_action: "the tree to count the work package",
+      story_benefit: "the scope rail is count-true",
+      feature: FEATURE,
+      dor: READY_DOR,
+    });
+    return {
+      programmeId: programme.id,
+      programmeName: name,
+      projectId: project.id,
+      cardId: card.id,
+      otherProjectId: other.id,
+    };
+  })();
+  return treePromise;
+}
+
+function treeNode(page: Page, key: string) {
+  return page.locator(`[data-node="${key}"]`);
+}
+
+/** The node's own row (its children's rows are nested inside the same `li`). */
+function treeRow(page: Page, key: string) {
+  return page.locator(`[data-node="${key}"] > .tree-row`);
+}
+
+// @verify=outputs-workbench-1 — the hierarchy lists programme, project and work package, and each
+// node's chip is the count of the rows under it.
+test("the tree lists programmes, projects and work packages with their counts", async ({
+  page,
+  request,
+}) => {
+  const tree = await treeFixture(request);
+  await page.goto("/outputs");
+  const programme = treeNode(page, `programme:${tree.programmeId}`);
+  await expect(programme).toBeVisible({ timeout: 40_000 });
+  await treeRow(page, `programme:${tree.programmeId}`).getByTestId("outputs-tree-toggle").click();
+  const project = treeNode(page, `project:${tree.projectId}`);
+  await expect(project).toBeVisible();
+  // Scope to the project: its WBS is read for this view (a tenant-wide read is bounded), and
+  // the node then counts the one document and the work package's own spec.
+  await treeRow(page, `project:${tree.projectId}`).getByTestId("outputs-tree-node").click();
+  await expect(
+    treeRow(page, `project:${tree.projectId}`).getByTestId("outputs-tree-count"),
+  ).toHaveText("2/2", { timeout: 40_000 });
+  await treeRow(page, `project:${tree.projectId}`).getByTestId("outputs-tree-toggle").click();
+  const wp = treeNode(page, `wp:${tree.cardId}`);
+  await expect(wp).toBeVisible();
+  await expect(treeRow(page, `wp:${tree.cardId}`).getByTestId("outputs-tree-count")).toHaveText("2/2");
+});
+
+// @verify=outputs-workbench-2 — a node selection writes the scope facets, and the register follows.
+test("selecting a node narrows the register and the URL", async ({ page, request }) => {
+  const tree = await treeFixture(request);
+  await page.goto("/outputs");
+  const programme = treeNode(page, `programme:${tree.programmeId}`);
+  await expect(programme).toBeVisible({ timeout: 40_000 });
+  await treeRow(page, `programme:${tree.programmeId}`).getByTestId("outputs-tree-toggle").click();
+  const project = treeNode(page, `project:${tree.projectId}`);
+  await expect(project).toBeVisible();
+  await treeRow(page, `project:${tree.projectId}`).getByTestId("outputs-tree-node").click();
+  await expect(page).toHaveURL(new RegExp(`project=${tree.projectId}`));
+  await expect
+    .poll(
+      async () =>
+        page
+          .getByTestId("outputs-row")
+          .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-project"))),
+      { timeout: 40_000, intervals: [250, 500, 1000] },
+    )
+    .toEqual([tree.projectId, tree.projectId]);
+
+  const wp = treeNode(page, `wp:${tree.cardId}`);
+  await expect(wp).toBeVisible();
+  await treeRow(page, `wp:${tree.cardId}`).getByTestId("outputs-tree-node").click();
+  await expect(page).toHaveURL(new RegExp(`wp=${tree.cardId}`));
+  await expect
+    .poll(
+      async () =>
+        page
+          .getByTestId("outputs-row")
+          .evaluateAll((rows) =>
+            rows.map((row) => row.getAttribute("data-kind")).sort(),
+          ),
+      { timeout: 40_000, intervals: [250, 500, 1000] },
+    )
+    .toEqual(["bdd", "document"]);
+});
+
+// @verify=outputs-workbench-3 — the WBS is read for the scope, not the tenant; an unread project
+// says so instead of drawing a zero.
+test("a project whose work packages are not loaded says so", async ({ page, request }) => {
+  const tree = await treeFixture(request);
+  await page.goto(`/outputs?project=${tree.projectId}`);
+  const other = treeNode(page, `project:${tree.otherProjectId}`);
+  await expect(other).toBeVisible({ timeout: 40_000 });
+  await expect(other.locator(':scope > [data-testid="outputs-tree-wbs-unloaded"]')).toHaveText(
+    "work packages not loaded",
+  );
+});
+
+// @verify=outputs-workbench-4 — grouping sections the visible rows by type, with a count each.
+test("grouping by type draws a header per type with its count", async ({ page, request }) => {
+  const data = await shared(request);
+  await page.goto(`/outputs?project=${data.projectId}&group=type`);
+  await expect(page.getByTestId("outputs-row").first()).toBeVisible({ timeout: 40_000 });
+  for (const label of ["Document", "ArchiMate", "UML", "BPMN", "BDD spec", "ADM"]) {
+    const group = page.locator(`tbody[data-group="${label}"]`);
+    await expect(group).toHaveCount(1);
+    const rows = await group.getByTestId("outputs-row").count();
+    await expect(group.getByTestId("outputs-group-count")).toHaveText(String(rows));
+  }
+});
+
+// @verify=outputs-workbench-5 — grouping by project survives a reload through the URL.
+test("grouping by project draws one group per project", async ({ page, request }) => {
+  const first = await shared(request);
+  const second = await fixture(request);
+  await page.goto("/outputs?group=project");
+  const firstGroup = page.locator(`tbody[data-group*="${first.projectName}"]`);
+  const secondGroup = page.locator(`tbody[data-group*="${second.projectName}"]`);
+  await expect(firstGroup).toHaveCount(1, { timeout: 40_000 });
+  await expect(secondGroup).toHaveCount(1);
+  for (const group of [firstGroup, secondGroup]) {
+    const rows = await group.getByTestId("outputs-row").count();
+    await expect(group.getByTestId("outputs-group-count")).toHaveText(String(rows));
+  }
+});
+
+// @verify=outputs-workbench-6 — the Open-items view lists the requests and the open outputs of
+// the selected scope together.
+test("requests and open outputs are listed together", async ({ page, request }) => {
+  const data = await shared(request);
+  await requestPublish(request, data.documentId);
+  await page.goto(`/outputs?view=review&project=${data.projectId}`);
+  const requestRow = page.locator(
+    `[data-testid="outputs-review-row"][data-id="${data.documentId}"]`,
+  );
+  await expect(requestRow).toBeVisible({ timeout: 40_000 });
+  const open = page.locator('[data-testid="outputs-open-row"][data-kind="bdd"]').first();
+  await expect(open).toBeVisible();
+  await expect(page.getByTestId("outputs-missing-panel")).toBeVisible();
+});
+
+// @verify=outputs-workbench-7 — an expected category with no output is named missing.
+test("a missing expected output is named as missing", async ({ page, request }) => {
+  const data = await fixture(request);
+  const view = await getJson<{ project: { version: number } }>(
+    request,
+    `/api/projects/${data.projectId}`,
+  );
+  await invoke(
+    request,
+    "projects.programme_meta",
+    { id: data.projectId, meta: { expected_outputs: ["project-brief"] } },
+    view.project.version,
+  );
+  await page.goto(`/outputs?view=review&project=${data.projectId}`);
+  const missing = page.locator('[data-testid="outputs-missing-row"]');
+  await expect(missing.first()).toBeVisible({ timeout: 40_000 });
+  await expect(missing.first()).toContainText("project-brief");
+});
+
+// @verify=outputs-workbench-8 — a write control the manifest lacks does not render.
+test("a manifest without the publish action renders no publish control", async ({
+  page,
+  request,
+  context,
+}) => {
+  const data = await shared(request);
+  const document = await invoke<{ id: string }>(request, "documents.compose", {
+    title: `${unique("e2e publish request")} document`,
+    project_id: data.projectId,
+    body: "# requested\n\nAwaiting publication.",
+    category: "evidence",
+  });
+  await requestPublish(request, document.id);
+  await context.route("**/api/actions", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions: { name: string }[] };
+    body.actions = body.actions.filter((action) => action.name !== "documents.publish");
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto(`/outputs?view=review&project=${data.projectId}`);
+  await expect(
+    page.locator(`[data-testid="outputs-review-row"][data-id="${document.id}"]`),
+  ).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByTestId("outputs-publish")).toHaveCount(0);
+});
+
+// @verify=outputs-workbench-9 — a KPI tile filters the register to what it counts.
+test("a KPI tile filters the register to what it counts", async ({ page, request }) => {
+  const data = await shared(request);
+  await page.goto(`/outputs?project=${data.projectId}`);
+  await expect(page.getByTestId("outputs-row").first()).toBeVisible({ timeout: 40_000 });
+  await page.getByTestId("outputs-tile-open").click();
+  await expect(page.getByTestId("outputs-state")).toHaveValue("open");
+  await expect
+    .poll(
+      async () => {
+        const open = await page
+          .getByTestId("outputs-row")
+          .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-open")));
+        return open.length > 0 && open.every((value) => value === "true");
+      },
+      { timeout: 40_000, intervals: [250, 500, 1000] },
+    )
+    .toBe(true);
+});
+
+// @verify=outputs-workbench-10 — a source at its read cap labels its counts as loaded.
+test("a truncated source leaves the counts labelled", async ({ page }) => {
+  await page.route(/\/api\/actions\/documents\.list\/invocations/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { output?: Record<string, unknown> };
+    if (body.output) {
+      body.output.next_cursor = "a-next-page";
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/outputs");
+  await expect(page.getByTestId("outputs-truncated")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("outputs-loaded")).toBeVisible();
+  await expect(page.getByTestId("outputs-tree-truncated")).toBeVisible();
+});
