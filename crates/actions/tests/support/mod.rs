@@ -1,8 +1,8 @@
 #![allow(dead_code)]
-//! Shared integration-test harness: an ephemeral Postgres 18, a real HTTP server and a real
+//! Shared integration-test harness: an ephemeral Postgres 19, a real HTTP server and a real
 //! external stub.
 //!
-//! CONTRACT §10: tests start their **own** `postgres:18` container on an OS-assigned port
+//! CONTRACT §10: tests start their **own** `postgres:19` container on an OS-assigned port
 //! and remove it at teardown; the compose database is never used, and a container that
 //! cannot start FAILS the test. `TEST_DATABASE_URL` (a SUPERUSER URL) short-circuits the
 //! container.
@@ -38,7 +38,7 @@ use sqlx::{AssertSqlSafe, PgPool};
 use tokio::sync::OnceCell;
 use uuid::Uuid;
 
-const IMAGE: &str = "postgres:18";
+const IMAGE: &str = "postgres:19";
 
 const ROLES_SQL: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -73,7 +73,7 @@ async fn server() -> &'static Server {
 fn image() -> String {
     match std::env::var("TEST_PG_REGISTRY") {
         Ok(registry) if !registry.trim().is_empty() => {
-            format!("{}/postgres:18", registry.trim_end_matches('/'))
+            format!("{}/postgres:19", registry.trim_end_matches('/'))
         }
         _ => IMAGE.to_owned(),
     }
@@ -535,6 +535,111 @@ pub async fn reviewer_two_id(pg: &Pg) -> Uuid {
         .expect("the second reviewer principal is seeded")
 }
 
+/// An APPROVED `documents.publish` gate for `document`, so a fixture may publish a draft (#2083).
+///
+/// `documents.publish` refuses a draft until an approval opened for exactly this document
+/// (`meta.target = "document/<id>"`) resolved approved with an approving decision. This writes
+/// the same two rows `crates/actions/tests/document_gate.rs` seeds — the approval through the
+/// store, the decision by an approver distinct from every fixture author.
+pub async fn publish_gate(pg: &Pg, tenant: TenantId, document: impl std::fmt::Display) -> Uuid {
+    let mut tx = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the publish gate");
+    let new = conveyor_store::approval::NewApproval {
+        run_id: None,
+        card_id: None,
+        project_id: None,
+        eval_id: None,
+        gate: "documents.publish".to_owned(),
+        kind: "gate".to_owned(),
+        required_decisions: 1,
+        requested_by: None,
+        expires_at: None,
+        callback_url: None,
+        correlation_id: None,
+        meta: json!({"target": format!("document/{document}")}),
+    };
+    let approval = conveyor_store::approval::insert_approval_tx(&mut tx, tenant, &new)
+        .await
+        .expect("insert the publish gate");
+    sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
+        .bind(approval.id)
+        .execute(&mut *tx)
+        .await
+        .expect("approve the publish gate");
+    sqlx::query(
+        "INSERT INTO approval_decision (approval_id, approver_id, decision, decided_by_kind)
+         VALUES ($1, $2, 'approve', 'human')",
+    )
+    .bind(approval.id)
+    .bind(publish_approver(pg).await)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the approving decision");
+    tx.commit().await.expect("commit the publish gate");
+    approval.id
+}
+
+/// The approver a publish gate's decision names.
+///
+/// `seed` only provisions `dev:reviewer` for the `dev-a` tenant, and several fixtures seed
+/// another slug; a decision is a row, not a login, so it needs an `app_user` and no membership.
+/// The upsert keeps the principal single and stable wherever it already exists.
+async fn publish_approver(pg: &Pg) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name)
+         VALUES ('dev:reviewer', 'reviewer@dev.invalid', 'Reviewer')
+         ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+         DO UPDATE SET display_name = excluded.display_name
+         RETURNING id",
+    )
+    .fetch_one(&pg.owner)
+    .await
+    .expect("the publish gate's approver principal")
+}
+
+/// Approve one document's publication through the real approval actions (#2083).
+///
+/// The request names `document/<id>` and the distinct [`REVIEWER`] decides it, exactly as a
+/// person does; the publish transition then reads that decision. A fixture that holds only the
+/// running server — no pool and no tenant id — uses this; one that holds the pool may write the
+/// row directly with [`publish_gate`]. The login must be a `dev-a` tenant principal: [`seed`]
+/// provisions [`REVIEWER`]'s membership only there.
+pub async fn approve_publish(running: &Running, login: &str, document: &str) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            login,
+            json!({
+                "gate": "documents.publish",
+                "kind": "gate",
+                "description": "Publish this output under the authoring standard",
+                "target": format!("document/{document}"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "request the publish gate: {body}");
+    let id = body["output"]["id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .expect("the publish gate id");
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            REVIEWER,
+            json!({"approval_id": id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "decide the publish gate: {body}");
+    id
+}
+
 /// The same input with `dry_run: true` — the body a dry run records.
 fn with_dry_run(mut input: Value) -> Value {
     if let Some(map) = input.as_object_mut() {
@@ -705,7 +810,6 @@ pub async fn tranche_review_document(running: &Running, login: &str, programme: 
                 "project_id": project,
                 "body": body,
                 "category": "tranche-review",
-                "publishable": true,
             }),
             None,
             None,
@@ -720,6 +824,8 @@ pub async fn tranche_review_document(running: &Running, login: &str, programme: 
     let version = composed["output"]["version"]
         .as_i64()
         .expect("the review document version");
+    // #2083: creation is never publication; the review publishes under its approving decision.
+    approve_publish(running, login, &id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -769,7 +875,6 @@ pub async fn delegation_ref(running: &Running, login: &str) -> String {
                 "project_id": p0,
                 "body": decision_body,
                 "category": "decision",
-                "publishable": true,
             }),
             None,
             None,
@@ -784,6 +889,8 @@ pub async fn delegation_ref(running: &Running, login: &str) -> String {
     let version = body["output"]["version"]
         .as_i64()
         .expect("the delegation document version");
+    // #2083: creation is never publication; the delegation publishes under its own decision.
+    approve_publish(running, login, &id).await;
     let (status, body) = running
         .invoke(
             "documents.publish",

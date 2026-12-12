@@ -1,0 +1,46 @@
+{
+  "output": {
+    "items": [
+      {
+        "release_hash": "3f9a1c7e5b2d84a6c0e9f1d3b5a7c9e2f4d6b8a0c1e3f5d7b9a2c4e6f8d0b1a3",
+        "executor_kind": "internal_agent",
+        "status": "active"
+      },
+      {
+        "release_hash": "8c4e0a2f6b1d9e3a7c5f0b8d2e4a6c1f9b7d5e3a1c8f0b2d4e6a8c0f2b4d6e8a",
+        "executor_kind": "procedure",
+        "status": "active"
+      },
+      {
+        "release_hash": "1d7b3f9e5a1c8d0b4f6e2a9c7d5b3f1e8a0c6d2b4f7e9a5c3d1b8f0e6a2c4d7b",
+        "executor_kind": "internal_agent",
+        "status": "draft"
+      },
+      {
+        "release_hash": "6a2c8e0b4d7f1a3c9e5b0d8f2a6c4e1b7d3f9a5c0e8b2d6f4a1c7e3b9d5f0a8c",
+        "executor_kind": "procedure",
+        "status": "retired"
+      },
+      {
+        "release_hash": "9e1c5a7f3b0d8e2a4c6f1b9d3e7a5c0f2b8d4e6a1c9f3b5d7e0a4c8f6b2d9e1a",
+        "executor_kind": "internal_agent",
+        "status": "active"
+      },
+      {
+        "release_hash": "4b8d2f6a0c4e9b1d5f7a3c0e8b6d2f4a1c9e7b5d3f0a8c2e6b1d9f7a5c3e0b8d",
+        "executor_kind": "procedure",
+        "status": "draft"
+      },
+      {
+        "release_hash": "c5e1a9f3b7d0c4e8a2f6b1d9c3e7a5f0b4d8e2a6c1f9b3d7e5a0c4f8b2d6e9a1",
+        "executor_kind": "internal_agent",
+        "status": "active"
+      },
+      {
+        "release_hash": "2f6b9d1a3c5e8b0d4f7a2c6e9b1d5f0a3c8e2b7d1a4c6f9e0b3d5a8c1e4f7b0d",
+        "executor_kind": "procedure",
+        "status": "active"
+      }
+    ]
+  }
+}

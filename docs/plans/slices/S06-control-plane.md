@@ -1,7 +1,7 @@
 ---
 slice: S06
 title: Control plane — claims, runs, approvals, andon, comms and notifications
-status: planned
+status: unproven
 depends_on: [S03, S04, S05]
 spec_sections: ["§4.5", "§5.6", "§5.8", "§6", "§7", "§8 S6"]
 adds_tables: [channel_binding, channel_preference, message, delivery]
@@ -173,7 +173,9 @@ At most one pending per `(run, gate)`: the partial unique index, not a handler. 
 16. `notifications.list|update`. `cargo test -p conveyor-api --test notifications`
 17. SSE: 3 topics, replay bound, keepalive. `cargo test -p conveyor-api --test sse_control`
 18. `channels.bind`/`channels.unbind` (platform-admin, audited). `cargo run -p conveyor-server -- --print-openapi | jq -e '.paths["/api/actions/channels.bind/invocations"]'`
-19. Gate (§7), clippy, served-spec lock. `rg -n 'setInterval' crates apps` empty
+19. Gate (§7), clippy, served-spec lock. `rg -n 'setInterval' crates/*/src apps/server/src` empty
+    (product source only; the apps/walk UI timers are out of scope — run receipt
+    `docs/evidence/platform-perf/no-timers-receipt.txt`)
 
 ## 7. Gate
 
@@ -187,7 +189,9 @@ cargo test -p conveyor-api --test golden_path --test claim_race --test approval_
   --test notifications --test sse_control --test channel_inbound
 cargo test -p conveyor-server --test run_retry --test approval_expire --test andon \
   --test delivery_retry
-test -z "$(rg -n 'setInterval' crates apps || true)"            # empty
+# product source only: the five apps/walk UI timers are out of scope; receipt
+# docs/evidence/platform-perf/no-timers-receipt.txt; the standing test is scripts/ci/tests/gate_text.sh
+test -z "$(rg -n 'setInterval' crates/*/src apps/server/src || true)"   # empty
 ```
 
 | # | property | proof |

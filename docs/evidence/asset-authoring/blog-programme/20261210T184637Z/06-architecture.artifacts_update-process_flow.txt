@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Publish and verify — the procedure-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1.

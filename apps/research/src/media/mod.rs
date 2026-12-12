@@ -111,6 +111,11 @@ pub struct Config {
     /// The OAuth token endpoint (`MEDIA_DISCOVERY_YOUTUBE_OAUTH_TOKEN_URL`; default
     /// `https://oauth2.googleapis.com/token`).
     pub youtube_oauth_token_url: String,
+    /// The Openverse API base (`MEDIA_DISCOVERY_OPENVERSE_API_BASE`; default
+    /// `https://api.openverse.org`). Openverse needs no credential, so `from_env` always sets this
+    /// and the adapter is registered. `None` disables it — the capture's zero-adapter baseline,
+    /// which the parity harness reproduces.
+    pub openverse_api_base: Option<String>,
 }
 
 /// A trimmed, non-empty environment value, or `None`.
@@ -177,6 +182,10 @@ impl Config {
                 .unwrap_or_else(|| "https://www.googleapis.com".to_string()),
             youtube_oauth_token_url: optional_env("MEDIA_DISCOVERY_YOUTUBE_OAUTH_TOKEN_URL")
                 .unwrap_or_else(|| "https://oauth2.googleapis.com/token".to_string()),
+            openverse_api_base: Some(
+                optional_env("MEDIA_DISCOVERY_OPENVERSE_API_BASE")
+                    .unwrap_or_else(|| "https://api.openverse.org".to_string()),
+            ),
         }
     }
 

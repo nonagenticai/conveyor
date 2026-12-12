@@ -91,3 +91,34 @@ REVOKE UPDATE, DELETE ON development_step, development_closure FROM conveyor_run
 -- once and never edited. A re-verification re-reads the row; neither UPDATE nor DELETE is granted,
 -- because either would make a stored certificate describable as something the prover never said.
 REVOKE UPDATE, DELETE ON proof FROM conveyor_runtime;
+
+-- ⚠️ Never name a table here that a migration later than the oldest `TestDb::fresh_at(N)` caller
+-- creates, unless it is a REVOKE of an existing table's grant. This file is re-applied by the
+-- partial-migration harness against a prior release's schema, so `GRANT … ON <new table>` fails
+-- 42P01 (`relation "<table>" does not exist`) in every backfill test below that migration
+-- (#1992/#2025: `app_capture` broke the 0124 and 0141 backfills this way). New tables are covered
+-- by the schema-wide GRANT at the top; a table that must stay mutable needs no line here — or,
+-- as below, the grant must be guarded by `to_regclass` so an earlier schema skips it.
+-- R09 (#1979, 0167): the typed blog evidence ledger. The schema-wide GRANT above already covers
+-- the five new tables; the explicit block keeps the names in this file so a new table cannot
+-- quietly arrive ungranted. UPDATE stays because `blog_open_question.status` is a transition
+-- ('open' -> 'resolved' | 'waived'); the other rows are written once and re-inserted with
+-- ON CONFLICT DO NOTHING. The runtime grants are re-applied after EVERY migration, including a
+-- partial migration in a test that stops before 0167, so each grant is guarded by `to_regclass`:
+-- the five tables may not exist yet at that point (conveyor#1979).
+DO $$
+DECLARE
+    evidence_table text;
+BEGIN
+    FOREACH evidence_table IN ARRAY ARRAY[
+        'blog_claim', 'blog_artefact', 'blog_open_question',
+        'blog_article_evidence', 'blog_review'
+    ] LOOP
+        IF to_regclass(format('public.%I', evidence_table)) IS NOT NULL THEN
+            EXECUTE format(
+                'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO conveyor_runtime',
+                evidence_table
+            );
+        END IF;
+    END LOOP;
+END $$;

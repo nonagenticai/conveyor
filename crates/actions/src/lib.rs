@@ -22,6 +22,8 @@ pub mod agent_surface;
 pub mod analysis;
 // #1822 U4: timecoded annotations on run stages.
 pub mod annotations;
+// W2V gap U6 (#1992): the app-review capture → critique → report family over app_capture/app_review.
+pub mod app_review;
 // T9 (SPEC_V2 §8.1, §10.3, §10.4, D63): the TOGAF ADM action family.
 pub mod architecture;
 // T17 (#87, SPEC_V2 §5.7, §10.4): the tenant asset authoring family.
@@ -161,6 +163,13 @@ pub mod spine;
 // #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.
 pub mod storyboard;
 pub mod storyboard_branches;
+// conveyor#2188: `storyboards.export` — one board rendered as CSV, EDL, FCPXML or PDF. The PDF
+// renderer is its own module so the layout can evolve without touching the format contracts.
+pub mod storyboard_export;
+// Public (doc-hidden) so the integration test that binds SBE.1.3 can assert the page layer the
+// PDF is converted from: a PDF carries glyph outlines, so its content cannot be asserted.
+#[doc(hidden)]
+pub mod storyboard_export_pdf;
 // T13 (SPEC_V2 §11.10): the job object-storage adapter — tenant-prefixed, hashed, capped.
 pub mod storage;
 pub mod storage_actions;

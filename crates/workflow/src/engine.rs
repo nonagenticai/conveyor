@@ -752,6 +752,27 @@ impl Engine {
             .map(|state| state.outputs.as_slice())
     }
 
+    /// Every completed node's recorded output, keyed by node id, as the `nodes` template root.
+    ///
+    /// Each entry is `{ "<id>": { "output": <value> } }`, so a template names
+    /// `nodes.<id>.output[.<path>]`. The map is the engine's own `outputs`, which is keyed by node
+    /// id. A loop body's ids are excluded even when the final iteration was never reset: the
+    /// collected `loops.<id>.outputs` is the body's only address, so `nodes.core` must not resolve
+    /// after the loop. An id absent from the map has not run, and the resolver refuses it
+    /// (`UnknownPath`) rather than yielding an empty value (conveyor#1979, R06).
+    pub fn completed_outputs(&self) -> Value {
+        let body_ids: std::collections::BTreeSet<&str> =
+            self.bodies.values().flatten().map(String::as_str).collect();
+        let mut nodes = serde_json::Map::with_capacity(self.outputs.len());
+        for (id, output) in &self.outputs {
+            if body_ids.contains(id.as_str()) {
+                continue;
+            }
+            nodes.insert(id.clone(), serde_json::json!({ "output": output }));
+        }
+        Value::Object(nodes)
+    }
+
     /// The ready nodes in deterministic document order.
     fn ready_nodes(&self, definition: &Definition) -> Vec<String> {
         let mut ready = Vec::new();
@@ -763,10 +784,20 @@ impl Engine {
                 continue;
             }
             if node.id != self.start {
+                // A loop is entered at the loop node; the edge that closes its cycle (a body node
+                // returning to the loop) is not an entry condition. `start_nodes` already sets that
+                // back-edge aside, and readiness must do the same or a loop preceded by a condition
+                // can never become ready (the body node is still Pending). conveyor#1979 R07.
                 let inbound: Vec<&Edge> = definition
                     .edges
                     .iter()
                     .filter(|edge| edge.to == node.id)
+                    .filter(|edge| {
+                        !self
+                            .bodies
+                            .get(edge.to.as_str())
+                            .is_some_and(|body| body.iter().any(|id| id == &edge.from))
+                    })
                     .collect();
                 if inbound.is_empty() {
                     continue;

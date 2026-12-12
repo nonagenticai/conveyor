@@ -57,12 +57,12 @@ const SERVICE: &str = "media_discovery";
 ///
 /// The conveyor does not re-model another service's answer: it validates nothing, rewrites nothing
 /// and stores nothing. A typed copy would drift the day the service adds a field.
+///
+/// The schema is therefore the empty schema `{}`, which admits **any** JSON document. It must not
+/// say `"type": "object"`: `GET /api/search/sources` and `GET /api/collections` answer a JSON
+/// array, so an object declaration would make the 2xx body violate its own declared output schema.
 fn passthrough_output() -> Schema {
-    schemars::json_schema!({
-        "type": "object",
-        "description": "The media service's document, passed through unchanged.",
-        "additionalProperties": true
-    })
+    schemars::json_schema!({})
 }
 
 /// One media operation: where the call goes and what it is allowed to do.
@@ -288,3 +288,20 @@ fn score() -> ActionSpec {
     )
 }
 inventory::submit! { ActionRegistration::new(score) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// SCH.2: the passthrough admits any JSON document. `GET /api/search/sources` and
+    /// `GET /api/collections` answer a top-level array, so the schema must carry no `type`
+    /// constraint — an empty schema `{}` admits the list the service actually returns.
+    #[test]
+    fn the_passthrough_schema_admits_a_list() {
+        assert_eq!(
+            serde_json::to_value(passthrough_output()).expect("the schema is JSON"),
+            serde_json::json!({}),
+            "an empty schema admits the array the media service returns; `type: object` does not"
+        );
+    }
+}

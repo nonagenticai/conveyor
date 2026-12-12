@@ -1,0 +1,1129 @@
+{
+ "actions": [
+  "benefits.list",
+  "benefits.transition_list",
+  "benefits.measurement_list"
+ ],
+ "measurements": [
+  {
+   "actual_value": 0.0,
+   "benefit_id": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+   "evidence": {
+    "decisions": "owner 2026-12-04: keep everything and extend; do not retire",
+    "instrument": "tools.usage",
+    "tool_call_total": 30,
+    "unjustified": 0,
+    "zero_use_toolkits": {
+     "ops": "in active use through the gated actions (restart/rollback/pods invoked today); its tool rows are the broker's equivalent",
+     "retrieval": "kept for agent knowledge retrieval (owner 2026-12-04)",
+     "scientific": "the prover surface, used through the lean4 path; no broker-tool calls in the window"
+    }
+   },
+   "id": "01a249cd-0435-7016-ad99-84499813a5f0",
+   "kind": "post",
+   "measured_at": "2026-12-06T05:22:00Z",
+   "method": "the live tool ledger (tools.usage): a toolkit is zero-use when every published version of it has 0 calls; justified means a recorded decision naming why it is kept",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "unjustified zero-use toolkits"
+  },
+  {
+   "actual_value": 0.0,
+   "benefit_id": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+   "evidence": {
+    "decision": "no outside contribution is solicited (the owner's recorded default, 2026-12-04); the reachability half is the programme's act",
+    "outside_contributions": 0,
+    "reachability": {
+     "https://conveyor.nonagentic.ai/": 200,
+     "https://conveyor.nonagentic.ai/design/": 200,
+     "https://conveyor.nonagentic.ai/design/index.html": 200
+    }
+   },
+   "id": "01a249c7-404a-7c31-816e-0cb7516f02c1",
+   "kind": "interim",
+   "measured_at": "2026-12-06T05:15:00Z",
+   "method": "merged PR authors from the GitHub issue registry; the publication trail on the programme issues",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "outside contributions"
+  },
+  {
+   "actual_value": 1.0,
+   "benefit_id": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+   "evidence": {
+    "deployed_digest": "sha256:2e576b8aeaa3fe354122ebf330e2a68282cf765f2659daaba11c99389e58a44a",
+    "development_project_id": "01a249c4-506f-71ba-bac5-bac6ad64776a",
+    "gates": {
+     "deploy": "01a249c5-f302-7424-b5ec-233272c856fa",
+     "merge": "01a249c5-ab92-76a2-ace8-c1b28aba0266",
+     "review": "01a249c5-67e4-7e4a-b7ce-9f99552c2aa7"
+    },
+    "issue_ref": "nonagenticai/conveyor#1565",
+    "live_check": 200,
+    "merge_sha": "9a49a996a0d899d2154cbbd06fd5b5643fab319a",
+    "pr_url": "https://github.com/nonagenticai/conveyor/pull/1566",
+    "rollback_plan_tested": true
+   },
+   "id": "01a249c6-a1b4-75c2-a5f8-c4aa48904f54",
+   "kind": "post",
+   "measured_at": "2026-12-06T05:14:13Z",
+   "method": "T6 development project runs reaching live verification",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "development runs"
+  },
+  {
+   "actual_value": 34.51,
+   "benefit_id": "01a24254-95b3-7965-a84b-7db46e35d455",
+   "evidence": {
+    "detected_at": "2026-12-04T18:33:40Z",
+    "incident_id": "01a24255-5f16-77b0-babe-502652edd438",
+    "note": "the 34.5 h cycle exceeds the 15 h target; the delay was the unapproved two-human gate (conveyor#1565), not the loop itself",
+    "postmortem_asset_id": "01a249bd-34a6-7f6f-aaa6-3ea2aab6ec46",
+    "resolved_at": "2026-12-06T05:04:30Z",
+    "target_hours": 15.0
+   },
+   "id": "01a249be-43e0-7fd6-b9b7-e87836dadb71",
+   "kind": "post",
+   "measured_at": "2026-12-06T05:04:30Z",
+   "method": "the incident card's detected_at to resolved_at",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "hours"
+  },
+  {
+   "actual_value": 1.0,
+   "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+   "evidence": {
+    "approval_id": "01a24268-ca98-789a-a7db-6380cea28285",
+    "counted_positions": 1,
+    "decisions_written": 1,
+    "meeting_id": "01a24269-efc6-7a65-b3f4-99f093d53f90",
+    "minutes_asset_id": "01a2426a-dc7c-7ca2-872f-ccf66dd7c86a"
+   },
+   "id": "01a2426b-4fcb-7bfc-ac2c-7378bf1e14c2",
+   "kind": "post",
+   "measured_at": "2026-12-04T18:57:30Z",
+   "method": "the T19F decision forum: a closed meeting with one accepted seat in a required department, one recorded position, and one decided agenda item resolved to an approval",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "meetings"
+  },
+  {
+   "actual_value": 10.0,
+   "benefit_id": "01a24254-95b3-7965-a84b-7db46e35d455",
+   "evidence": {
+    "note": "the plan's pre-transition reading, recorded before the T12 live run",
+    "source": "docs/plans/T12/evidence.md"
+   },
+   "id": "01a24254-aa61-79ae-83fe-5e9671069ca9",
+   "kind": "baseline",
+   "measured_at": "2026-12-04T18:00:00Z",
+   "method": "the T12 plan's pre-transition reading; source docs/plans/T12/evidence.md",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "hours"
+  },
+  {
+   "actual_value": 1.0,
+   "benefit_id": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+   "evidence": {
+    "coverage_projects": 53,
+    "disagreement": "T20 is in the seed and coverage and absent from the published programme",
+    "published_projects": 52,
+    "seed_projects": 53,
+    "snapshot": "2026-12-04T06:50:00Z"
+   },
+   "id": "01a23fcc-1517-782c-b0d6-431cc4d3258c",
+   "kind": "post",
+   "measured_at": "2026-12-04T06:50:00Z",
+   "method": "coverage.json vs seed/programme.json vs the published programme.json",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "disagreements"
+  },
+  {
+   "actual_value": 1.0,
+   "benefit_id": "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+   "evidence": {
+    "detail": {
+     "gate": "T0 manifest",
+     "stores": 1
+    },
+    "instrument": "the ownership matrix's one home",
+    "snapshot": "2026-12-04T06:50:00Z",
+    "stores": 1
+   },
+   "id": "01a23fcb-ff39-71cf-af46-6de21e723048",
+   "kind": "post",
+   "measured_at": "2026-12-04T06:50:00Z",
+   "method": "the ownership matrix's one home (T0 manifest)",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "model stores"
+  },
+  {
+   "actual_value": 0.0,
+   "benefit_id": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+   "evidence": {
+    "authors": {
+     "app/dependabot": 6,
+     "app/github-actions": 21,
+     "app/nonagenticai-claude": 254,
+     "georgiedekker": 19
+    },
+    "merged_pr_scan": 300,
+    "note": "the output-reachability half is live; no outside author has changed a published output",
+    "outside": 0,
+    "snapshot": "2026-12-04T06:50:00Z"
+   },
+   "id": "01a23fcb-f0ef-7f3e-8322-6a26528197b7",
+   "kind": "interim",
+   "measured_at": "2026-12-04T06:50:00Z",
+   "method": "merged PR authors outside the org, GitHub issue registry",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "outside contributions"
+  },
+  {
+   "actual_value": 0.0,
+   "benefit_id": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+   "evidence": {
+    "reason": "the dev.* composition family is in flight (#1420); no development run carries a live-verification receipt",
+    "runs": 0,
+    "snapshot": "2026-12-04T06:50:00Z"
+   },
+   "id": "01a23fcb-df3b-7725-99a9-296ca682d7d6",
+   "kind": "interim",
+   "measured_at": "2026-12-04T06:50:00Z",
+   "method": "count development runs carrying a live-verification receipt",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "self-development runs reaching live verification"
+  },
+  {
+   "actual_value": 30.0,
+   "benefit_id": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+   "evidence": {
+    "snapshot": "2026-12-04T06:50:00Z",
+    "tool_calls": 30,
+    "toolkits": 8,
+    "zero_use_toolkits": 4
+   },
+   "id": "01a23fcb-d05d-767e-8f85-71c39249b150",
+   "kind": "post",
+   "measured_at": "2026-12-04T06:50:00Z",
+   "method": "count(tool_call) and zero-use toolkits at the live primary",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "tool_call rows"
+  },
+  {
+   "actual_value": 1.33834586466165,
+   "benefit_id": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+   "evidence": {
+    "decisions": 890,
+    "runs": 665,
+    "snapshot": "2026-12-04T06:50:00Z",
+    "sql": "select count(*) from approval_decision / run"
+   },
+   "id": "01a23fcb-b9c5-7a43-a3c2-a36adb3e3997",
+   "kind": "post",
+   "measured_at": "2026-12-04T06:50:00Z",
+   "method": "count(approval_decision)/count(run) at the live primary",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "decisions per run"
+  },
+  {
+   "actual_value": 59.0,
+   "benefit_id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+   "evidence": {
+    "commit": "54f68ade537e5cd3fc63015c4e54ef6b94cfc706",
+    "routes_absent": 0,
+    "routes_total": 59,
+    "routes_verified": 59,
+    "run": "https://github.com/nonagenticai/conveyor/actions/runs/47209893212",
+    "target": 52
+   },
+   "id": "01a23f7d-9cb6-7cc8-83c5-d039e092f6ac",
+   "kind": "post",
+   "measured_at": "2026-12-03T21:59:39Z",
+   "method": "scripts/build-walk-coverage.py --gate=P6 --report at run 47209893212 (54f68ade): routes 59, absent 0, verified 59",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": 52.0,
+   "tranche_id": null,
+   "unit": "destinations with a passing spec"
+  },
+  {
+   "actual_value": 0.0,
+   "benefit_id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+   "evidence": {
+    "baseline_date": "2026-11-27",
+    "git_sha": "10e6531582ac698f304aec99b81ec0157caff9b8",
+    "reference": "docs/evidence/walk-coverage.json",
+    "routes_absent": 2,
+    "routes_registered": 54,
+    "routes_total": 56,
+    "routes_verified": 0
+   },
+   "id": "01a22617-9a83-718d-a911-c0945827239d",
+   "kind": "baseline",
+   "measured_at": "2026-11-27T00:00:00Z",
+   "method": "scripts/build-walk-coverage.py --check and the committed record at 2026-11-27 (git_sha 10e6531): routes_total 56, registered 54, verified 0, routes_absent 2",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "destinations with a passing spec"
+  },
+  {
+   "actual_value": 0.0,
+   "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+   "evidence": {
+    "excluded_meeting": "01a20c8a-33ac-7f2a-b02f-0d2165ef05d5",
+    "excluded_reason": "T19 live-gate drill, closed 2026-11-24: 1 attendee, 0 positions; it does not qualify as a cross-department decision meeting",
+    "other_meetings_before_2026-11-25": 1,
+    "qualifying_meetings": 0
+   },
+   "id": "01a22618-654f-7be4-a247-da5a9ddd3cb4",
+   "kind": "baseline",
+   "measured_at": "2026-11-24T23:59:59Z",
+   "method": "count of qualifying meetings before the T19F forum bindings went live; the only meeting at 2026-11-24 was T19's live-gate drill (01a20c8a-33ac-7f2a-b02f-0d2165ef05d5: 1 attendee, 0 positions), so the qualifying count is 0",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "meetings with a position per required department"
+  },
+  {
+   "actual_value": 630565.0,
+   "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+   "evidence": {
+    "detail": {
+     "demo_credited_deliverables": 15,
+     "tokens": 9458468
+    },
+    "instrument": "inference ledger total tokens / demo-credited deliverables",
+    "reference": "B7",
+    "value": 630565.0
+   },
+   "id": "01a2220c-6ab3-776c-9558-2572ea823253",
+   "kind": "baseline",
+   "measured_at": "2026-11-22T20:00:00Z",
+   "method": "inference ledger total tokens / demo-credited deliverables",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "tokens per demo-credited deliverable"
+  },
+  {
+   "actual_value": 28.0,
+   "benefit_id": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+   "evidence": {
+    "detail": {
+     "register_findings": 28,
+     "snapshot": "/tmp/conveyor-w1-526-snap"
+    },
+    "instrument": "coverage.json vs seed/programme.json vs the published checklist at the W1 snapshot",
+    "reference": "B6",
+    "value": 28.0
+   },
+   "id": "01a2220c-6365-77b6-a3c4-fa627e8156e8",
+   "kind": "baseline",
+   "measured_at": "2026-11-22T20:00:00Z",
+   "method": "coverage.json vs seed/programme.json vs the published checklist at the W1 snapshot",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "open register/coverage findings"
+  },
+  {
+   "actual_value": 1.0,
+   "benefit_id": "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+   "evidence": {
+    "detail": {
+     "gate": "T0 manifest",
+     "stores": 1
+    },
+    "instrument": "the ownership matrix's one home",
+    "reference": "B5",
+    "value": 1.0
+   },
+   "id": "01a2220c-5b28-78bf-ad4b-29e6bda2f182",
+   "kind": "baseline",
+   "measured_at": "2026-11-22T20:00:00Z",
+   "method": "the ownership matrix's one home",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "model stores"
+  },
+  {
+   "actual_value": 0.0,
+   "benefit_id": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+   "evidence": {
+    "detail": {
+     "outside_authors": 0,
+     "repo": "nonagenticai/conveyor"
+    },
+    "instrument": "merged PR authors outside the org",
+    "reference": "B4",
+    "value": 0.0
+   },
+   "id": "01a2220c-544c-7b66-8029-d844e3af5b55",
+   "kind": "baseline",
+   "measured_at": "2026-11-22T20:00:00Z",
+   "method": "merged PR authors outside the org",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "outside contributions"
+  },
+  {
+   "actual_value": 0.0,
+   "benefit_id": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+   "evidence": {
+    "detail": {
+     "T6": "absent at the head; the baseline is the honest zero"
+    },
+    "instrument": "T6 development project runs reaching live verification",
+    "reference": "B3",
+    "value": 0.0
+   },
+   "id": "01a2220c-4d75-7081-a55f-2918ab2389cc",
+   "kind": "baseline",
+   "measured_at": "2026-11-22T20:00:00Z",
+   "method": "T6 development project runs reaching live verification",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "self-development runs"
+  },
+  {
+   "actual_value": 18.0,
+   "benefit_id": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+   "evidence": {
+    "detail": {
+     "tool_calls": 18
+    },
+    "instrument": "count tool_call rows",
+    "reference": "B2",
+    "value": 18.0
+   },
+   "id": "01a2220c-461c-74a3-ae92-47122bf574ea",
+   "kind": "baseline",
+   "measured_at": "2026-11-22T20:00:00Z",
+   "method": "count tool_call rows",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "tool_call rows"
+  },
+  {
+   "actual_value": 0.15861,
+   "benefit_id": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+   "evidence": {
+    "detail": {
+     "approval_decisions": 105,
+     "runs": 662
+    },
+    "instrument": "count approval_decision / count run",
+    "reference": "B1",
+    "value": 0.15861
+   },
+   "id": "01a2220c-3fe6-7e7e-9c9a-deff86a12c3c",
+   "kind": "baseline",
+   "measured_at": "2026-11-22T20:00:00Z",
+   "method": "count approval_decision / count run",
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "target_value": null,
+   "tranche_id": null,
+   "unit": "decisions per run"
+  }
+ ],
+ "profiles": [
+  {
+   "baseline": {
+    "evidence": {
+     "note": "the plan's pre-transition reading, recorded before the T12 live run",
+     "source": "docs/plans/T12/evidence.md"
+    },
+    "measured_at": "2026-12-04T18:00:00+00:00",
+    "method": "the T12 plan's pre-transition reading; source docs/plans/T12/evidence.md",
+    "unit": "hours",
+    "value": 10.0
+   },
+   "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "capabilities": [
+    "governed delivery loop",
+    "operations incident lifecycle"
+   ],
+   "category": "programme benefit",
+   "change_ref": null,
+   "cost": "the T12 loop's operating cost: one incident lifecycle and its lesson promotion per failed deploy",
+   "description": "The loop's operational improvement: from a failed deploy to a resolved incident with a promoted lesson",
+   "financial_value": "",
+   "id": "01a24254-95b3-7965-a84b-7db46e35d455",
+   "kpis": [
+    "the loop's cycle time (detected_at to resolved_at)"
+   ],
+   "measurement_method": "the incident card's detected_at to resolved_at (the loop's cycle time); the 10.0 h baseline is the T12 plan's pre-transition reading (docs/plans/T12/evidence.md), the post is measured from the live incident card",
+   "objectives": [
+    "one governed loop from deploy failure to resolution"
+   ],
+   "observable_outcome": "the loop's deploy-failure-to-resolution cycle time falls",
+   "operational_area": "operations",
+   "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "preconditions": [
+    "the deploy-failure and incident lifecycle actions keep running at the T12 cadence"
+   ],
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "project_id": null,
+   "reference": "B-LOOP",
+   "retired_reason": "",
+   "risks": [
+    "a loop that resolves incidents without promoting the lesson would break the improvement claim"
+   ],
+   "status": "draft",
+   "target": {
+    "unit": "hours",
+    "value": 15.0
+   },
+   "version": 3
+  },
+  {
+   "baseline": {
+    "evidence": {
+     "baseline_date": "2026-11-27",
+     "git_sha": "10e6531582ac698f304aec99b81ec0157caff9b8",
+     "reference": "docs/evidence/walk-coverage.json",
+     "routes_absent": 2,
+     "routes_registered": 54,
+     "routes_total": 56,
+     "routes_verified": 0
+    },
+    "measured_at": "2026-11-27T00:00:00+00:00",
+    "method": "scripts/build-walk-coverage.py --check and the committed record at 2026-11-27 (git_sha 10e6531): routes_total 56, registered 54, verified 0, routes_absent 2",
+    "unit": "destinations with a passing spec",
+    "value": 0.0
+   },
+   "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "capabilities": [
+    "the existing action registry",
+    "the walk client at game.nonagentic.ai",
+    "the parity instrument"
+   ],
+   "category": "programme benefit",
+   "change_ref": null,
+   "cost": "one client build (GEMBA-WALK) on the existing image and service",
+   "description": "Enabling benefit: the Gemba Walk proves the action contract is UI-independent, so a future UI change is a client change and never a backend change.",
+   "financial_value": "",
+   "id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+   "kpis": [
+    "walk destinations with a passing spec (target 52)",
+    "no new table, action, event, port or read model added for the second client"
+   ],
+   "measurement_method": "scripts/build-walk-coverage.py --check at the P6 gate",
+   "objectives": [
+    "O1 One model, one store \u2014 the second client reaches the same registry with no backend change"
+   ],
+   "observable_outcome": "A second client reaches the measured P6 parity gate without adding a table, action, event, port or read model.",
+   "operational_area": "the conveyor programme",
+   "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "preconditions": [
+    "the owner signs the primacy decision at P6",
+    "the walk coverage record is green"
+   ],
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "reference": "B8",
+   "retired_reason": "",
+   "risks": "a client that needs a new backend affordance would disprove UI-independence",
+   "status": "realized",
+   "target": {
+    "unit": "destinations with a passing spec",
+    "value": 52
+   },
+   "version": 6
+  },
+  {
+   "baseline": {
+    "evidence": {
+     "excluded_meeting": "01a20c8a-33ac-7f2a-b02f-0d2165ef05d5",
+     "excluded_reason": "T19 live-gate drill, closed 2026-11-24: 1 attendee, 0 positions; it does not qualify as a cross-department decision meeting",
+     "other_meetings_before_2026-11-25": 1,
+     "qualifying_meetings": 0
+    },
+    "measured_at": "2026-11-24T23:59:59+00:00",
+    "method": "count of qualifying meetings before the T19F forum bindings went live; the only meeting at 2026-11-24 was T19's live-gate drill (01a20c8a-33ac-7f2a-b02f-0d2165ef05d5: 1 attendee, 0 positions), so the qualifying count is 0",
+    "unit": "meetings with a position per required department",
+    "value": 0.0
+   },
+   "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "capabilities": [
+    "the T19 decision forum (meetings, positions, seated decisions)",
+    "approval decisions carrying via.surface=meeting"
+   ],
+   "category": "programme benefit",
+   "change_ref": null,
+   "cost": {
+    "realization": "the T19 decision-forum tables and the meeting cadence on the existing action engine"
+   },
+   "description": "Deliberated cross-department decisions",
+   "financial_value": "",
+   "id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+   "kpis": [
+    {
+     "name": "meetings with a position per required department",
+     "value": 0
+    },
+    {
+     "name": "quorum-miss rate",
+     "value": 0
+    },
+    {
+     "name": "commitment slippage",
+     "value": 0
+    }
+   ],
+   "measurement_method": "Read-time aggregates over meeting, meeting_agenda_item, meeting_attendance, meeting_position, approval_decision and project_dependency; a metric reads rows and writes nothing.",
+   "objectives": [
+    {
+     "objective": "every cross-department decision carries a meeting record with a position per required department"
+    }
+   ],
+   "observable_outcome": "every tranche-4 cross-department decision carries a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review",
+   "operational_area": "BCM",
+   "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "preconditions": [
+    "a convened meeting with the required department seats",
+    "an approved forum policy version"
+   ],
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+   "reference": "B7",
+   "retired_reason": "",
+   "risks": [
+    {
+     "risk": "a meeting held without a required department is a quorum miss, not a decision"
+    }
+   ],
+   "status": "active",
+   "target": "every tranche-4 cross-department decision has a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review",
+   "version": 7
+  },
+  {
+   "baseline": {
+    "definition": "check-registers at /tmp/conveyor-526-reg-snap",
+    "measured_at": "2026-11-22",
+    "method": "check-registers.py against the recorded snapshot",
+    "unit": "open register findings",
+    "value": 28.0
+   },
+   "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "capabilities": [
+    "the plan spine (T1)",
+    "the programme definition (P0)"
+   ],
+   "category": "delivery",
+   "change_ref": "01a2220d-aa02-74a5-b9e2-03098fa0bdfb",
+   "cost": {
+    "realization": "no new spend; the existing programme roles and records"
+   },
+   "description": "Predictable delivery",
+   "financial_value": "",
+   "id": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+   "kpis": [
+    {
+     "name": "open register findings",
+     "value": 28.0
+    }
+   ],
+   "measurement_method": "coverage.json and seed/programme.json regenerated and checked in CI; the P0 checklist counts the published set.",
+   "objectives": [
+    {
+     "objective": "the seed, coverage and published checklist agree"
+    }
+   ],
+   "observable_outcome": "The programme plan's tranches, projects and expected outputs agree with the measured coverage and the published checklist.",
+   "operational_area": "the conveyor programme",
+   "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "preconditions": [
+    "the register and coverage instruments keep running in CI"
+   ],
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+   "reference": "B6",
+   "retired_reason": "",
+   "risks": [
+    {
+     "risk": "R2"
+    }
+   ],
+   "status": "active",
+   "target": "the seed, coverage and published checklist agree at every tranche review",
+   "version": 6
+  },
+  {
+   "baseline": {
+    "definition": "one ownership matrix home at 2026-11-22",
+    "measured_at": "2026-11-22",
+    "method": "the T0 ownership-matrix check: one home for the model",
+    "unit": "model stores",
+    "value": 1.0
+   },
+   "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "capabilities": [
+    "the T0 model and contracts"
+   ],
+   "category": "architecture",
+   "change_ref": "01a2220d-0f67-74ae-868d-e7a0600612c4",
+   "cost": {
+    "realization": "no new spend; the existing programme roles and records"
+   },
+   "description": "One model",
+   "financial_value": "",
+   "id": "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+   "kpis": [
+    {
+     "name": "model stores",
+     "value": 1.0
+    }
+   ],
+   "measurement_method": "The T0 gate test and the absorption inventory; a second store is a defect.",
+   "objectives": [
+    {
+     "objective": "the T0 gate refuses a second store"
+    }
+   ],
+   "observable_outcome": "A concept has one table and one action registry; no concept has two stores.",
+   "operational_area": "the conveyor programme",
+   "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "preconditions": [
+    "the T0 ownership matrix remains the single home for the model"
+   ],
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+   "reference": "B5",
+   "retired_reason": "",
+   "risks": [
+    {
+     "risk": "R8"
+    }
+   ],
+   "status": "realized",
+   "target": "the T0 gate exists and refuses a second store; the registry has one home",
+   "version": 7
+  },
+  {
+   "baseline": {
+    "definition": "no outside author in the merged PRs at 2026-11-22",
+    "measured_at": "2026-11-22",
+    "method": "merged PR authors from the GitHub issue registry; the publication trail on the programme issues",
+    "unit": "outside contributions",
+    "value": 0.0
+   },
+   "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "capabilities": [
+    "the public design site",
+    "the contribution path"
+   ],
+   "category": "collaboration",
+   "change_ref": "01a2220c-e221-75a7-afc0-45ae72069f12",
+   "cost": {
+    "realization": "no new spend; the existing programme roles and records"
+   },
+   "description": "Public collaboration",
+   "financial_value": "",
+   "id": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+   "kpis": [
+    {
+     "name": "outside contributions",
+     "value": 0.0
+    }
+   ],
+   "measurement_method": "The GitHub issue registry and merged PR authors; the publications are recorded on the programme issues.",
+   "objectives": [
+    {
+     "objective": "at least one outside contribution changes a published output"
+    }
+   ],
+   "observable_outcome": "An outside reader can read every published output, and an outside issue or PR changes the design.",
+   "operational_area": "the conveyor programme",
+   "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "preconditions": [
+    "the contribution path stays open to outside authors"
+   ],
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+   "reference": "B4",
+   "retired_reason": "",
+   "risks": [
+    {
+     "risk": "R9"
+    }
+   ],
+   "status": "active",
+   "target": "at least one outside contribution changes a published output; every output is reachable",
+   "version": 6
+  },
+  {
+   "baseline": {
+    "evidence": {
+     "detail": {
+      "T6": "absent at the head; the baseline is the honest zero"
+     },
+     "instrument": "T6 development project runs reaching live verification",
+     "reference": "B3",
+     "value": 0.0
+    },
+    "measured_at": "2026-11-22T20:00:00+00:00",
+    "method": "T6 development project runs reaching live verification",
+    "unit": "self-development runs",
+    "value": 0.0
+   },
+   "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "capabilities": "Development project (T6) on the PM job (T3) and the plan spine (T1)",
+   "category": "programme benefit",
+   "change_ref": null,
+   "cost": "T6's tranche-11 build plus the CI budget",
+   "description": "Self-development",
+   "financial_value": "",
+   "id": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+   "kpis": [
+    "a development run reaches live verification with a recorded rollback"
+   ],
+   "measurement_method": "The development project's run, CI and deploy records; the lane and PR are the evidence.",
+   "objectives": [
+    "O5 The conveyor develops and operates itself under its own gates"
+   ],
+   "observable_outcome": "A development project runs lane -> PR -> CI -> merge -> deploy -> live verify, with rollback, through the conveyor.",
+   "operational_area": "the conveyor programme",
+   "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "preconditions": [
+    "CI runners and the deploy path"
+   ],
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+   "reference": "B3",
+   "retired_reason": "",
+   "risks": "the CI queue or a flaky gate makes the loop unusable",
+   "status": "draft",
+   "target": "one self-development run reaches live verification on evidence; a second is repeatable",
+   "version": 2
+  },
+  {
+   "baseline": {
+    "definition": "18 tool_call rows at 2026-11-22",
+    "measured_at": "2026-11-22",
+    "method": "tool_call rows by toolkit from the call ledger at the recorded snapshot",
+    "unit": "tool_call rows",
+    "value": 18.0
+   },
+   "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "capabilities": [
+    "the tool platform",
+    "the tool_call ledger"
+   ],
+   "category": "platform",
+   "change_ref": "01a2220c-b650-7ef8-a879-b0c3d3193115",
+   "cost": {
+    "realization": "no new spend; the existing programme roles and records"
+   },
+   "description": "Less bespoke tooling",
+   "financial_value": "",
+   "id": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+   "kpis": [
+    {
+     "name": "tool_call rows",
+     "value": 18.0
+    }
+   ],
+   "measurement_method": "The tool_call ledger's per-toolkit counts, read at the tranche review; retirement is a decision.",
+   "objectives": [
+    {
+     "objective": "every service a job uses is a toolkit"
+    }
+   ],
+   "observable_outcome": "Every cluster service a job may call is a versioned, bound, audited toolkit with a ledger.",
+   "operational_area": "the conveyor programme",
+   "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "preconditions": [
+    "every tool call keeps going through the one governed path"
+   ],
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+   "reference": "B2",
+   "retired_reason": "",
+   "risks": [
+    {
+     "risk": "R4"
+    }
+   ],
+   "status": "active",
+   "target": "every service a job uses is a toolkit; a toolkit with no calls in a cycle is retired or justified",
+   "version": 6
+  },
+  {
+   "baseline": {
+    "definition": "105 approval_decision / 662 run at 2026-11-22",
+    "measured_at": "2026-11-22",
+    "method": "approval_decision rows / run rows read from the product's own tables at the recorded snapshot",
+    "unit": "decisions per run",
+    "value": 0.15861
+   },
+   "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "capabilities": [
+    "the approval and decision ledger"
+   ],
+   "category": "governance",
+   "change_ref": "01a2220d-aa02-74a5-b9e2-03098fa0bdfb",
+   "cost": {
+    "realization": "the approval path already exists"
+   },
+   "description": "Auditable decisions",
+   "financial_value": "",
+   "id": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+   "kpis": [
+    {
+     "name": "decisions per run",
+     "value": 0.15861
+    }
+   ],
+   "measurement_method": "Count decision rows per run from the action ledger.",
+   "objectives": [
+    {
+     "objective": "every choice has a decision row"
+    }
+   ],
+   "observable_outcome": "every choice has a decision row, and every decision is traceable to a policy and a person",
+   "operational_area": "the conveyor programme",
+   "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+   "preconditions": [
+    "the approval and decision ledger keeps running at the tr3 cadence"
+   ],
+   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "project_id": null,
+   "reference": "B1",
+   "retired_reason": "",
+   "risks": [
+    {
+     "risk": "R7"
+    }
+   ],
+   "status": "realized",
+   "target": "every choice has a decision row",
+   "version": 9
+  }
+ ],
+ "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+ "read_at": "2026-12-10T19:25:35Z",
+ "tenant": "nonagentic",
+ "transitions": [
+  {
+   "baseline_measured_at": "2026-11-22T20:00:00Z",
+   "benefit_id": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+   "enacted_at": "2026-11-26T00:00:00Z",
+   "evidence": {
+    "baseline": 0.15861,
+    "basis": "the baseline is the profile's measured reading; the enactment is the tranche-0 review that made the ladder the delivery path",
+    "decision": "realised: every run carries decisions; 8.4x the baseline",
+    "instrument": "count approval_decision / count run",
+    "post": 1.3383458646616542,
+    "post_reading": "890 decisions / 665 runs"
+   },
+   "id": "01a227ae-30e9-7bab-8b6a-88b1454ce122",
+   "post_measured_at": "2026-12-04T06:50:00Z",
+   "readiness": {
+    "assessed_at": "2026-11-26",
+    "basis": "the decision ladder is live: every gated action writes an approval row and the decision count is 105 over 662 runs",
+    "verdict": "ready"
+   },
+   "retired_at": null,
+   "version": 3
+  },
+  {
+   "baseline_measured_at": "2026-11-22T20:00:00Z",
+   "benefit_id": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+   "enacted_at": "2026-11-26T00:00:00Z",
+   "evidence": {
+    "baseline": 18.0,
+    "decided_at": "2026-12-06T05:22:00Z",
+    "decision": "the zero-use clause holds: every zero-use toolkit is justified (ops used through the gated actions; retrieval for agent knowledge; scientific for the prover) under the owner's 2026-12-04 keep-and-extend direction. The first clause (every service a job uses is a toolkit) remains partial: inference is reached as an action with no toolkit. Re-measure next cycle.",
+    "instrument": "tools.usage",
+    "post": 30.0,
+    "unjustified": 0,
+    "zero_use_toolkits": 3
+   },
+   "id": "01a227ae-3715-732f-b378-943bddbe6932",
+   "post_measured_at": "2026-12-06T05:22:00Z",
+   "readiness": "partial",
+   "retired_at": null,
+   "version": 4
+  },
+  {
+   "baseline_measured_at": "2026-11-22T20:00:00Z",
+   "benefit_id": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+   "enacted_at": "2026-12-06T05:03:49Z",
+   "evidence": {
+    "baseline_value": 0.0,
+    "count_definition": "the dev.* family's runs reaching live verification (chartered via dev.open); the earlier development_project row conveyor#837 was chartered through development_projects.charter before the family existed and is not counted in this KPI",
+    "development_project_id": "01a249c4-506f-71ba-bac5-bac6ad64776a",
+    "note": "the first certified self-development run: PR #1566, CI 47406147187, the three gates decided, a tested rollback plan, and health 200 at the deployed digest",
+    "post_value": 1.0
+   },
+   "id": "01a227ae-4f86-7b95-8dc0-8f1e259a4341",
+   "post_measured_at": "2026-12-06T05:14:13Z",
+   "readiness": {
+    "assessed_at": "2026-11-26",
+    "basis": "T6, the development project that proves self-development, is absent at the head; the baseline is the honest zero",
+    "verdict": "not ready"
+   },
+   "retired_at": null,
+   "version": 5
+  },
+  {
+   "baseline_measured_at": "2026-11-22T00:00:00Z",
+   "benefit_id": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+   "enacted_at": null,
+   "evidence": {
+    "baseline_value": 0.0,
+    "decided_at": "2026-12-06T05:15:00Z",
+    "decision": "no outside contribution is solicited; the reachability half is re-evidenced (the public site and the design pack return 200)",
+    "interim_value": 0.0
+   },
+   "id": "01a227ae-767c-7574-a1bc-4f703f411dc1",
+   "post_measured_at": null,
+   "readiness": "partial",
+   "retired_at": null,
+   "version": 4
+  },
+  {
+   "baseline_measured_at": "2026-11-22T20:00:00Z",
+   "benefit_id": "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+   "enacted_at": "2026-11-26T00:00:00Z",
+   "evidence": {
+    "baseline": 1.0,
+    "basis": "the baseline is the profile's measured reading; the enactment is the T0 gate's live manifest",
+    "decision": "realised: one model store, no second home",
+    "instrument": "the ownership matrix's one home",
+    "post": 1.0
+   },
+   "id": "01a227ae-a3f9-74ba-8bad-a3371eed0843",
+   "post_measured_at": "2026-12-04T06:50:00Z",
+   "readiness": {
+    "assessed_at": "2026-11-26",
+    "basis": "the T0 gate refuses a second store and the ownership matrix has one home",
+    "verdict": "ready"
+   },
+   "retired_at": null,
+   "version": 3
+  },
+  {
+   "baseline_measured_at": "2026-11-22T20:00:00Z",
+   "benefit_id": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+   "enacted_at": "2026-12-04T06:00:00Z",
+   "evidence": {
+    "baseline": 28.0,
+    "basis": "no enactment is claimed: the rework closes the findings tranche by tranche",
+    "coverage_projects": 53,
+    "decision": "not realised yet: the single disagreement is T20's missing programme row; realised when the row lands and the post reads 0",
+    "disagreement": "T20 is in the seed and coverage and absent from the published programme",
+    "instrument": "coverage.json vs seed/programme.json vs the published checklist",
+    "post": 1.0,
+    "published_projects": 52,
+    "seed_projects": 53
+   },
+   "id": "01a227ae-abb6-7b55-bb7a-2ceaecaaee5d",
+   "post_measured_at": "2026-12-04T06:50:00Z",
+   "readiness": {
+    "assessed_at": "2026-12-04",
+    "basis": "the completion review reconciles the seed, coverage and published programme; one row (T20) remains",
+    "verdict": "ready"
+   },
+   "retired_at": null,
+   "version": 3
+  },
+  {
+   "baseline_measured_at": "2026-11-24T23:59:59Z",
+   "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+   "enacted_at": "2026-11-26T00:00:00Z",
+   "evidence": {
+    "baseline_value": 0.0,
+    "meeting_id": "01a24269-efc6-7a65-b3f4-99f093d53f90",
+    "post_value": 1.0
+   },
+   "id": "01a22618-9415-7b47-9945-fec119a57b23",
+   "post_measured_at": "2026-12-04T18:57:30Z",
+   "readiness": {
+    "assessed_at": "2026-12-04",
+    "basis": "the preparation pack is published; the sitting is unscheduled by the owner's 2026-12-04 decision",
+    "verdict": "partial"
+   },
+   "retired_at": null,
+   "version": 6
+  },
+  {
+   "baseline_measured_at": "2026-11-27T00:00:00Z",
+   "benefit_id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+   "enacted_at": "2026-11-29T00:00:00Z",
+   "evidence": {
+    "baseline": {
+     "measured_at": "2026-11-27",
+     "unit": "destinations with a passing spec",
+     "value": 0
+    },
+    "baseline_value": 0,
+    "basis": "the transition is the G0 Gemba Walk deliverable (2026-11-29); the legacy UI-coupled practice retired when the walk suite became the merge gate (#1307, 2026-12-02)",
+    "commit": "54f68ade537e5cd3fc63015c4e54ef6b94cfc706",
+    "instrument": "scripts/build-walk-coverage.py --gate=P6 --report",
+    "post": {
+     "routes_absent": 0,
+     "routes_total": 59,
+     "value": 59,
+     "verified": 59
+    },
+    "post_value": 59,
+    "run": "https://github.com/nonagenticai/conveyor/actions/runs/47209893212",
+    "target": 52
+   },
+   "id": "01a23f7d-b7b7-7a82-bac5-61f15e885677",
+   "post_measured_at": "2026-12-03T21:59:39Z",
+   "readiness": {
+    "assessed_at": "2026-12-03",
+    "basis": "the walk suite's P6 gate verifies every registered destination (59 of 59) at 54f68ade, above the target of 52",
+    "verdict": "ready"
+   },
+   "retired_at": "2026-12-02T00:00:00Z",
+   "version": 2
+  },
+  {
+   "baseline_measured_at": "2026-12-04T18:00:00Z",
+   "benefit_id": "01a24254-95b3-7965-a84b-7db46e35d455",
+   "enacted_at": "2026-12-04T18:33:40Z",
+   "evidence": {
+    "baseline_value": 10.0,
+    "incident_id": "01a24255-5f16-77b0-babe-502652edd438",
+    "note": "the loop completed live; the cycle missed the 15 h target because the unapproved gate (conveyor#1565) blocked the mitigation for 34 h",
+    "post_value": 34.51
+   },
+   "id": "01a249be-4bfd-74b8-8bc5-4aaa434d58d6",
+   "post_measured_at": "2026-12-06T05:04:30Z",
+   "readiness": {},
+   "retired_at": null,
+   "version": 1
+  }
+ ],
+ "transport": "conveyor admin action invoke on deploy/conveyor (operator path)"
+}

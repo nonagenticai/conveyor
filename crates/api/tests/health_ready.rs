@@ -3,10 +3,18 @@
 //! Discovery skips a malformed approved imported row; this probe must not. The row appears
 //! after boot here, because the boot rule would refuse the process outright — the live case is
 //! a row that goes bad (or is imported) while the process is already serving.
+//!
+//! #2206 folds the registry fingerprint into the cache too, so a registry change is seen within
+//! one `FINGERPRINT_TTL` rather than at the very next probe (the accepted bounded-staleness
+//! trade). The surface contract still holds: once the fingerprint moves, the probe re-sweeps and
+//! a surface that can no longer resolve is NotReady.
 
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
 
+use std::time::{Duration, Instant};
+
+use conveyor_api::routes::health::{READINESS_TTL, fingerprint_reads};
 use serde_json::Value;
 
 /// @verify=readyfp.7
@@ -24,6 +32,11 @@ async fn readiness_resolves_the_tenant_action_surface() {
         200,
         "a tenant surface that resolves is ready"
     );
+    let old = running
+        .state
+        .readiness
+        .fingerprint_last()
+        .expect("the boot fingerprint");
 
     // A malformed approved row: external, but its spec names no path.
     sqlx::query(
@@ -37,6 +50,38 @@ async fn readiness_resolves_the_tenant_action_surface() {
     .execute(&pg.super_pool)
     .await
     .expect("insert the malformed approved row");
+
+    // Bounded staleness: the cached fingerprint is still the boot one, so this probe answers it
+    // while a refresh runs off the path (#2206). Expire the cached fingerprint so the refresh
+    // recomputes it now, rather than waiting out the real 30 s TTL. Freeze the sweep fresh for
+    // the old fingerprint so this first probe is guaranteed to answer it.
+    running.state.readiness.store_at(
+        old.clone(),
+        Instant::now() + Duration::from_secs(600),
+        Ok(()),
+    );
+    running.state.readiness.store_fingerprint_at(
+        old.clone(),
+        Instant::now() - READINESS_TTL - Duration::from_secs(1),
+    );
+    let during = reqwest::get(format!("{}/health/ready", running.base()))
+        .await
+        .expect("the readiness probe");
+    assert_eq!(
+        during.status(),
+        200,
+        "a registry change is not seen until the fingerprint TTL lapses (bounded staleness)"
+    );
+
+    // The off-path refresh picks the moved fingerprint up; the next probe re-sweeps and reports
+    // the surface that can no longer resolve.
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while running.state.readiness.fingerprint_last().as_deref() == Some(old.as_str()) {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("the fingerprint moved off the request path");
 
     let response = reqwest::get(format!("{}/health/ready", running.base()))
         .await
@@ -55,5 +100,145 @@ async fn readiness_resolves_the_tenant_action_surface() {
     assert!(
         detail.contains("probe.broken"),
         "the refusal names the action: {detail}"
+    );
+}
+
+/// Warm both readiness slots at `fingerprint` so only a registry read could change the answer.
+///
+/// The stored instant is far in the future so the entry stays fresh for the whole test even on a
+/// slow runner: freshness is `now.saturating_duration_since(at) < ttl`, which is zero when `at` is
+/// ahead of `now`, so the warm path is frozen rather than racing the real 30 s TTL.
+fn warm(running: &support::Running, fingerprint: String) {
+    let far_future = Instant::now() + Duration::from_secs(600);
+    running
+        .state
+        .readiness
+        .store_fingerprint_at(fingerprint.clone(), far_future);
+    running
+        .state
+        .readiness
+        .store_at(fingerprint, far_future, Ok(()));
+}
+
+/// Break the registry so any fingerprint recompute fails: a probe that still answers 200 must not
+/// have read it.
+async fn make_registry_unreadable(pg: &support::Pg) {
+    sqlx::query("ALTER TABLE action_registry RENAME TO action_registry_unreadable")
+        .execute(&pg.super_pool)
+        .await
+        .expect("make the registry unreadable");
+}
+
+/// @verify=RFR.1.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_warm_cache_does_not_read_the_registry_per_probe() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let fingerprint = running
+        .state
+        .readiness
+        .fingerprint_last()
+        .expect("the boot fingerprint");
+    warm(&running, fingerprint);
+
+    // With the registry unreadable, a per-probe recompute would 503; a warmed cache answers 200.
+    make_registry_unreadable(&pg).await;
+    let reads = fingerprint_reads();
+    for probe in 0..3 {
+        let response = reqwest::get(format!("{}/health/ready", running.base()))
+            .await
+            .expect("the readiness probe");
+        assert_eq!(
+            response.status(),
+            200,
+            "probe {probe}: a warm cache answers without reading the registry"
+        );
+    }
+    assert_eq!(
+        fingerprint_reads(),
+        reads,
+        "the probe recomputed the registry fingerprint on a warm cache"
+    );
+}
+
+/// @verify=RFR.1.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stale_fingerprint_is_refreshed_off_path_and_the_probe_answers_the_last_value() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    // A stale last value with a fresh sweep keyed to it: the probe must answer the last value
+    // and spawn a recompute, never compute the fingerprint inline on the request path.
+    let stale = "stale-fingerprint".to_owned();
+    running.state.readiness.store_fingerprint_at(
+        stale.clone(),
+        Instant::now() - READINESS_TTL - Duration::from_secs(1),
+    );
+    running.state.readiness.store_at(
+        stale.clone(),
+        Instant::now() + Duration::from_secs(600),
+        Ok(()),
+    );
+
+    // With the registry unreadable, an inline recompute would 503; only the last value answers 200.
+    make_registry_unreadable(&pg).await;
+    let reads = fingerprint_reads();
+
+    let response = reqwest::get(format!("{}/health/ready", running.base()))
+        .await
+        .expect("the readiness probe");
+    assert_eq!(
+        response.status(),
+        200,
+        "the probe answered the last fingerprint, not an inline recompute"
+    );
+
+    // The recompute ran off the request path (and failed against the broken registry), leaving
+    // the last value in place rather than clearing it.
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while fingerprint_reads() == reads {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("the fingerprint refresh ran off the request path");
+    assert_eq!(
+        running.state.readiness.fingerprint_last(),
+        Some(stale),
+        "a failed refresh keeps the last value"
+    );
+}
+
+/// @verify=RFR.1.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_dead_database_still_yields_the_typed_503() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    // Warm both slots so only the ping can fail: the cache must never mask a dead database.
+    let fingerprint = running
+        .state
+        .readiness
+        .fingerprint_last()
+        .expect("the boot fingerprint");
+    warm(&running, fingerprint);
+    running.state.pool.close().await;
+
+    let response = reqwest::get(format!("{}/health/ready", running.base()))
+        .await
+        .expect("the readiness probe");
+    assert_eq!(
+        response.status(),
+        503,
+        "a dead database is 503 even with a warm readiness cache"
+    );
+    let body: Value = response.json().await.expect("the problem document");
+    assert!(
+        body.get("detail").is_some() || body.get("title").is_some(),
+        "the refusal is a typed problem document: {body}"
     );
 }

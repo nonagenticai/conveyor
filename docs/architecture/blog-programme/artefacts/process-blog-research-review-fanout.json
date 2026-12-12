@@ -1,0 +1,17 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "process_key": "blog-research-review-fanout",
+  "source_key": "blog-programme-blog-research-review-fanout-v1",
+  "title": "BLOG-PROGRAMME — Research and review fan-out",
+  "xml": "processes/blog-research-review-fanout.bpmn",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "blog-programme-process-blog-research-review-fanout-v1",
+  "purpose": "The research and review lanes of the phase-3 workflow: a deterministic plan fans out to at most eight researchers and merges once; the claim map fans out to one verifier per unresolved sentence, converges to pass or fail, and certifies before publish.",
+  "links": [
+    {
+      "to": "process_application_realization",
+      "kind": "derivation"
+    }
+  ]
+}

@@ -104,6 +104,16 @@ pub struct ProcessUpdateIn {
 
 /// `processes.get` input: exactly one of `process_id` or `key`.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("oneOf" = [
+    {
+        "required": ["process_id"],
+        "properties": {"key": {"type": "null"}, "version": {"type": "null"}}
+    },
+    {
+        "required": ["key"],
+        "properties": {"process_id": {"type": "null"}}
+    }
+]))]
 pub struct ProcessGetIn {
     /// One version, by id.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -6,7 +6,7 @@
 # `<file>` is `pg_dump --schema-only --no-owner --no-privileges --no-tablespaces
 # --exclude-table=alembic_version -d inference_router` taken from the live database.
 #
-# The script starts a throwaway postgres:18, applies migrations/*.sql in order (each in one
+# The script starts a throwaway postgres:19, applies migrations/*.sql in order (each in one
 # transaction, as the sqlx migrator does), dumps it with the same options and diffs. Excluded by
 # construction: the two migration ledgers (alembic_version on the Python side, _sqlx_migrations on
 # the Rust side), owners, privileges, tablespaces and comments. A difference in any table, column,
@@ -27,7 +27,7 @@ done
 [ -f "$live" ] || { echo "missing live dump: $live" >&2; exit 1; }
 command -v docker >/dev/null || { echo "docker is required" >&2; exit 1; }
 
-image="postgres:18"
+image="postgres:19"
 container="ir-schema-diff-$$"
 cleanup() { docker rm -f "$container" >/dev/null 2>&1 || true; rm -f "$rust_dump"; }
 rust_dump=""

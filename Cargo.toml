@@ -11,6 +11,8 @@
 resolver = "3"
 members = [
     "crates/*",
+    # The dependency-free proof leaf, stated explicitly for the Rust→Lean extractor (#2311).
+    "crates/proof-core",
     "apps/*",
 ]
 # The Gemba Walk is a plain-ESM static sub-site (apps/walk, SPEC §6.1), not a Cargo app; a
@@ -85,8 +87,8 @@ tower-http = { version = "0.7.1", features = ["trace"] }
 uuid = { version = "1.28.0", features = ["v7", "v5", "serde"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
-metrics = "0.24.6"
-metrics-exporter-prometheus = { version = "0.18.3", default-features = false }
+metrics = "0.25.1"
+metrics-exporter-prometheus = { version = "0.19.0", default-features = false }
 jsonwebtoken = { version = "12.0.0", features = ["aws_lc_rs"] }
 reqwest = { version = "0.13.5", default-features = false, features = [
     "rustls",

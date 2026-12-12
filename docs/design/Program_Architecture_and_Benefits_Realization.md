@@ -136,43 +136,54 @@ certification or full conformance; what is claimed is testable: the artefacts an
 organisation uses are rows, the process runs, and a deviation is a decision record rather than a
 silent fork.
 
-## 5. The buildout under its own capability — measured 2026-12-10
+## 5. The buildout under its own capability — measured 2026-12-11
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from the served public snapshot of the live programme at **2026-12-10T15:22Z**, served by the
-deployment carrying git sha `7742597751` (the deployed tree's highest migration is 163; the
-record's generated stamp is 2026-12-10T09:33Z). The command, the transport and the sha256 of the
-four served source projections are committed in
-`docs/evidence/study-snapshot-2026-12-10-p2126/figures.json`; no count below is typed from memory.
-This is the re-measure on 2026-12-10, answering the daily freshness check (#1708): #1977 put the
+from the served public snapshot of the live programme at **2026-12-11T21:46Z**, served by the
+deployment carrying git sha `d6b669f44` (the record's generated stamp is 2026-12-11T21:03Z; the
+deployed tree carries migrations through 0168, `uml class sequence artifacts`). The command, the
+transport and the sha256 of the four served source projections are committed in
+`docs/evidence/study-snapshot-2026-12-11-p2320/figures.json`; no count below is typed from memory.
+This is the re-measure on 2026-12-11, answering the daily freshness check (#1708): #1977 put the
 five guide-paired plans and their source document on the record (against the 15:12Z measure,
 documents moved 1,785→1,859, governed assets 277→283 and approved plan assets 1→6), the 19:29Z
 republish then published two rendered T20 architecture artefacts (documents 1,859→1,861), #2033
 published the four categorised plan documents against the four standard categories (documents
-1,861→1,865; no other cited figure moved), and #2126 re-measured after the live probe host
+1,861→1,865; no other cited figure moved), #2126 re-measured after the live probe host
 `CONVEYOR-1921-SRE-GRANT-PROBE` was retired with its receipt (projects 56→55, active 5→4, streams'
-unassigned 1→0; every other cited figure unchanged).
+unassigned 1→0), #2142 re-measured after `M2` and `WEBSITE-PROSPECTS` were registered and the
+record was republished (projects 55→57, active 4→5 with one paused, documents 1,865→1,872,
+governed assets 283→289, contracts 268→269, streams' unassigned 0→2), #2282 re-measured after
+the T0 project brief `T0 — Model and contracts` was published (documents 1,872→1,873) and five
+B1/B2/B4/B5/B6 baseline measurement rows were added (measurements 22→27; every other cited
+figure unchanged), and #2320 re-measured after the record was republished as the day's merges
+landed and `CODING-DRILL` was registered (documents 1,873→2,131, projects 57→58, active 5→6,
+projects without a live contract 4→5, streams' unassigned 2→3; every other cited figure unchanged).
 
-- **The programme carries 55 projects**: 49 closed, 4 active, 1 archived and 1 draft
+- **The programme carries 58 projects**: 49 closed, 6 active, 1 paused (`M2`, under the owner's
+  2026-12-10 merqi pause), 1 archived and 1 draft
   (`BLOG-PROGRAMME`, registered 2026-12-06; `CONVEYOR-1921-SRE-GRANT-PROBE`, the live probe host,
-  retired with its receipt, #2082). 48 are declared at ADM phase G and 6 at Preliminary;
-  `BLOG-PROGRAMME` carries neither yet. The programme stage is the CHECK-constrained
-  `project.programme_stage` — delivery 26, capability 22, definition 6, and `BLOG-PROGRAMME`
-  unset; the 0142 repair removed the last legacy `meta.plateau` keys, so no project carries one.
+  retired with its receipt, #2082); `CODING-DRILL` is the newest active project. 48 are declared
+  at ADM phase G, 6 at Preliminary and 1 at phase A (`M2`); `BLOG-PROGRAMME`,
+  `WEBSITE-PROSPECTS` and `CODING-DRILL` carry neither yet. The programme stage is the
+  CHECK-constrained `project.programme_stage` — delivery 26, capability 22, definition 6, and
+  4 unset (`BLOG-PROGRAMME`, `WEBSITE-PROSPECTS`, `M2`, `CODING-DRILL`); the 0142 repair removed
+  the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
-  `closure-review` closure outputs. 1,865 of 1,865 documents are published.
+  `closure-review` closure outputs. 2,131 of 2,131 documents are published.
 - **The 17 live tranches (numbers 0–16) are 14 closed and 3 planned.** Sixteen tranche reviews
   record 13 `continue`, 1 `pause`, 1 `stop` and the terminal `close`. The committed seed carries
-  the same 17 tranches and 54 projects; the record now carries 55 (the seed plus `BLOG-PROGRAMME`,
-  draft). This study measures the record, not the seed.
+  the same 17 tranches and 55 projects; the record now carries 58 (the seed minus `M5T`, not yet
+  registered live, plus `BLOG-PROGRAMME`, `CODING-DRILL`, `M2` and `WEBSITE-PROSPECTS`). This
+  study measures the record, not the seed.
 - **The benefit profiles are live.** Nine profiles (4 active, 3 realized, 2 draft), 12
-  benefits-map links, 22 measurements and 9 transitions; the realization projection reads 4
+  benefits-map links, 27 measurements and 9 transitions; the realization projection reads 4
   `transitioned`, 1 `baselined` and 4 `realised`. The unmeasured-baseline rule still refuses a
   claim without a reading; the record now carries both measured baselines and post-transition
   readings.
-- **268 architecture contracts: 150 live and 118 superseded.** 52 of the 55 projects carry a live
-  contract; M0, S06a and BLOG-PROGRAMME do not. 124 compliance
-  reviews cover 51 of the 150 live contracts, so **99 live contracts carry no compliance review** —
+- **269 architecture contracts: 151 live and 118 superseded.** 53 of the 58 projects carry a live
+  contract; M0, S06a, BLOG-PROGRAMME, CODING-DRILL and WEBSITE-PROSPECTS do not. 124 compliance
+  reviews cover 51 of the 151 live contracts, so **100 live contracts carry no compliance review** —
   the Phase-G gap the #526 rework lane tracks.
 - **The six-kind register is live**: 154 risks (141 open, 10 archived, 3 mitigated), 134 issues
   (93 open, 21 accepted, 19 closed, 1 cancelled), 123 benefits, 118 assumptions, 112 dependencies
@@ -190,7 +201,8 @@ unassigned 1→0; every other cited figure unchanged).
   categories are in scope for the coverage gate (86 categories, **76** in scope), so the plan
   population is gated, not merely audited.
 - **Streams, iterations and benefit dependencies are measured, not assumed.** The stream × tranche
-  matrix (0140) reports **5 streams, 85 cells, 17 tranches and 0 unassigned projects**; the
+  matrix (0140) reports **5 streams, 85 cells, 17 tranches and 3 unassigned projects**
+  (`CODING-DRILL`, `M2`, `WEBSITE-PROSPECTS`); the
   architecture iterations (0141) carry **165** rows with
   **1,760** focus cells, and the benefit dependency edges (0136) number **4**. The public snapshot
   now carries all three
@@ -210,9 +222,15 @@ iteration focus matrix. #1594 was the first re-measure; #1637, the #1708 first-r
 register repair (#1943) and the 2026-12-09 landings; #2019 was the evening's parallel measure;
 #1977 was the 2026-12-10 re-measure after the five guide-paired plan assets and their source
 document went live, #2033 was that day's re-measure after the four categorised plan documents went
-live (documents 1,861→1,865) and their four categories joined the in-scope set, and #2126 is this
-one, re-measured after the live probe host's retirement (projects 56→55, streams' unassigned 1→0),
-with the mapping below.
+live (documents 1,861→1,865) and their four categories joined the in-scope set, #2126 re-measured
+after the live probe host's retirement (projects 56→55, streams' unassigned 1→0), #2142
+re-measured after `M2` and `WEBSITE-PROSPECTS` were registered and the record was republished
+(projects 55→57, active 4→5 with one paused, documents 1,865→1,872, contracts 268→269, streams'
+unassigned 0→2), #2282 re-measured after the T0 project brief was published and five baseline
+measurement rows were added (documents 1,872→1,873, measurements 22→27), and #2320 is this one,
+re-measured after the record was republished as the day's merges landed and `CODING-DRILL` was
+registered (documents 1,873→2,131, projects 57→58, active 5→6, projects without a live contract
+4→5, streams' unassigned 2→3), with the mapping below.
 
 ### 5.1 Decision forums — where MSP, TOGAF and SAFe meet
 
@@ -331,8 +349,11 @@ make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-10-p2126/` — the measured figures behind §5, the command,
+- `docs/evidence/study-snapshot-2026-12-11-p2320/` — the measured figures behind §5, the command,
   the transport and the sha256 of the source projections (the prior measures are
+  `docs/evidence/study-snapshot-2026-12-11-p2282/`,
+  `docs/evidence/study-snapshot-2026-12-10-p2142/`,
+  `docs/evidence/study-snapshot-2026-12-10-p2126/`,
   `docs/evidence/study-snapshot-2026-12-10-p2033/` and `docs/evidence/study-snapshot-2026-12-10/`).
 - The units that built the layer: #216 (the rigour layer), #81/T9 (the ADM capability), #82/T10
   (tranches and benefits), #84/T11 (metrics, metering and maturity), #302 (closure gate), #303

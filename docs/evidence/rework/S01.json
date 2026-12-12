@@ -34,16 +34,16 @@
     {
       "check": "closure_outputs",
       "description": "the declared closure outputs are declared and published",
-      "detail": "the project declares no closure_outputs",
+      "detail": "1 closure outputs published",
       "id": "S01-closure-outputs",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a1ff2e-7974-74cd-be6d-377e3c0071a4 approved by board decision 01a1ff2f-c76b-7bfe-b71a-a39294a95644 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a23cf6-2646-7ddd-aa2c-4e3f2204da3a approved by board decision 01a23cf6-3a24-791c-a01b-4434b1424097 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "S01-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a1ff32-159a-7028-a2d2-b4bcc1ce9eef (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a2420e-0619-7a8f-9083-bb2819f7022b (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
       "id": "S01-review",
       "kind": "snapshot",
       "result": "pass",
@@ -128,59 +128,44 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: closure_outputs_undeclared:S01, mandatory_artefacts:S01, std-pmp-project-registers-s01:S01, std-togaf-architecture-artifact-s01:S01",
+      "detail": "no open standard artefact package for this project",
       "id": "S01-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): closure_outputs_undeclared:S01 (P1), mandatory_artefacts:S01 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "S01-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S01-closure-outputs' did not pass; the gate check 'S01-artefact-standard' did not pass; the gate check 'S01-rework' did not pass",
+      "detail": "gate discharged by executable checks: S01-project, S01-baseline, S01-charter, S01-closure-outputs, S01-contract, S01-review, S01-closure-gate, S01-waivers, S01-decision-record, S01-pi-cadence, S01-wsjf, S01-demo-credits, S01-product, S01-artefact-standard, S01-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "S01-closure-outputs (P0): the project declares no closure_outputs",
-    "S01-artefact-standard (P1): 4 mandatory artefact package(s) open: closure_outputs_undeclared:S01, mandatory_artefacts:S01, std-pmp-project-registers-s01:S01, std-togaf-architecture-artifact-s01:S01",
-    "S01-rework (P0): 2 unresolved P0/P1 package(s): closure_outputs_undeclared:S01 (P1), mandatory_artefacts:S01 (P1)",
-    "gate (P0): the gate check 'S01-closure-outputs' did not pass; the gate check 'S01-artefact-standard' did not pass; the gate check 'S01-rework' did not pass",
-    "closed-on-red (P0): the project is closed on a red manifest"
-  ],
+  "failures": [],
   "gate": "The decision record states what is observable and marks the rest not recoverable; the project re-closes through the one gate.",
-  "generated_at": "2026-11-29T08:02:01.759037+00:00",
+  "generated_at": "2026-12-11T05:44:31.696946+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S01.toml",
   "name": "UI spike \u2014 Leptos CSR vs Leptos SSR",
   "project": "S01",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T21:46:42.497739+00:00",
-    "git_sha": "453978fc0785d03dc70969755f8d641aed261fab",
+    "generated_at": "2026-12-10T19:55:38.892775+00:00",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

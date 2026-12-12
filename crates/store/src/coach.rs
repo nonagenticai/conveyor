@@ -45,6 +45,155 @@ pub const REMEDY_CLASSES: [&str; 6] = ["retry", "move", "repull", "block", "ask"
 /// The interruption states a queue filter may name (the migration's CHECK, verbatim).
 pub const INTERRUPTION_STATES: [&str; 4] = ["open", "remedied", "escalated", "closed"];
 
+/// One cell of the coach's class→remedy matrix (T4-AM-01; SPEC_V2 §6.2).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RemedyCell {
+    /// The class's derived remedy: what the coach does when the caller names none.
+    Default,
+    /// A lawful bounded remedy the caller may name for this class.
+    Allowed,
+    /// A remedy that contradicts the class; the action refuses it, naming the cell.
+    Refused,
+}
+
+/// T4-AM-01's 5×6 class→remedy matrix, cell by cell.
+///
+/// Rows follow [`TRIAGE_CLASSES`]; columns follow [`REMEDY_CLASSES`]. Every cell is classified
+/// — none is left unclassified — and the matrix is the single source of the class-derived
+/// default the action uses. The reading recorded here follows SPEC_V2 §6.2:
+///
+/// * the class-specific instrument (`retry` for a transient fault, `repull` for a job defect,
+///   `block` for a conveyor defect) is that class's `Default` and is `Refused` for every other
+///   class — the coach never applies one fault's instrument to a different class;
+/// * `move` is a bounded card placement, not an action on the fault, so it is `Allowed` for
+///   every class;
+/// * `ask` (a human decides) and `note` (record only) never act, so they are `Allowed` for
+///   every class, and `ask`/`note` are the `Default` of `project_decision`/`external`.
+pub const REMEDY_MATRIX: [[RemedyCell; 6]; 5] = [
+    // transient:          retry,          move,           repull,           block,          ask,           note
+    [
+        RemedyCell::Default,
+        RemedyCell::Allowed,
+        RemedyCell::Refused,
+        RemedyCell::Refused,
+        RemedyCell::Allowed,
+        RemedyCell::Allowed,
+    ],
+    // conveyor_defect:
+    [
+        RemedyCell::Refused,
+        RemedyCell::Allowed,
+        RemedyCell::Refused,
+        RemedyCell::Default,
+        RemedyCell::Allowed,
+        RemedyCell::Allowed,
+    ],
+    // job_defect:
+    [
+        RemedyCell::Refused,
+        RemedyCell::Allowed,
+        RemedyCell::Default,
+        RemedyCell::Refused,
+        RemedyCell::Allowed,
+        RemedyCell::Allowed,
+    ],
+    // project_decision:
+    [
+        RemedyCell::Refused,
+        RemedyCell::Allowed,
+        RemedyCell::Refused,
+        RemedyCell::Refused,
+        RemedyCell::Default,
+        RemedyCell::Allowed,
+    ],
+    // external:
+    [
+        RemedyCell::Refused,
+        RemedyCell::Allowed,
+        RemedyCell::Refused,
+        RemedyCell::Refused,
+        RemedyCell::Allowed,
+        RemedyCell::Default,
+    ],
+];
+
+/// The matrix cell for one (triage class, remedy) pair, or `None` for a foreign term.
+pub fn remedy_matrix_cell(triage_class: &str, remedy_class: &str) -> Option<RemedyCell> {
+    let row = TRIAGE_CLASSES
+        .iter()
+        .position(|class| *class == triage_class)?;
+    let column = REMEDY_CLASSES
+        .iter()
+        .position(|remedy| *remedy == remedy_class)?;
+    Some(REMEDY_MATRIX[row][column])
+}
+
+/// The class-derived default: the one `Default` cell in the class's matrix row.
+pub fn matrix_default(triage_class: &str) -> Option<&'static str> {
+    let row = TRIAGE_CLASSES
+        .iter()
+        .position(|class| *class == triage_class)?;
+    REMEDY_CLASSES
+        .iter()
+        .enumerate()
+        .find(|(column, _)| REMEDY_MATRIX[row][*column] == RemedyCell::Default)
+        .map(|(_, remedy)| *remedy)
+}
+
+/// Why a remedy request did not resolve to a lawful remedy (T4-AM-01; SPEC_V2 §6.2).
+#[derive(Clone, Debug, PartialEq)]
+pub enum RemedyResolution {
+    /// The named remedy is a refused cell of the matrix; the action refuses it, naming the cell.
+    Refused {
+        /// The triage class whose row refuses the remedy.
+        triage_class: String,
+        /// The remedy the caller named.
+        remedy_class: String,
+    },
+    /// The triage is below the confidence floor and the named remedy is not the human ask.
+    BelowFloor {
+        /// The configured floor, so the refusal can name it.
+        floor: f64,
+    },
+}
+
+/// Resolve the one remedy a triage carries, applying the matrix and the confidence floor —
+/// the only two gates after the closed-set validation (T4-AM-01; SPEC_V2 §6.2).
+///
+/// `Ok(remedy)` is the remedy class to apply: the matrix default when the caller names none,
+/// the named `Default` or `Allowed` cell when it names one, or the human `ask` below the floor.
+pub fn resolve_remedy(
+    triage_class: &str,
+    named: Option<&str>,
+    confidence: f64,
+    floor: f64,
+) -> Result<&'static str, RemedyResolution> {
+    // Below the floor the coach asks a human, never acts; a named action is refused with the
+    // floor named (the T4 gate: confidence is a gate, not a hint).
+    if confidence < floor {
+        return match named {
+            None | Some("ask") => Ok("ask"),
+            Some(_) => Err(RemedyResolution::BelowFloor { floor }),
+        };
+    }
+    let refused = |remedy: &str| RemedyResolution::Refused {
+        triage_class: triage_class.to_owned(),
+        remedy_class: remedy.to_owned(),
+    };
+    match named {
+        None => matrix_default(triage_class).ok_or_else(|| refused("")),
+        Some(remedy) => match remedy_matrix_cell(triage_class, remedy) {
+            Some(RemedyCell::Refused) | None => Err(refused(remedy)),
+            Some(RemedyCell::Default | RemedyCell::Allowed) => REMEDY_CLASSES
+                .iter()
+                .copied()
+                .find(|known| *known == remedy)
+                .ok_or_else(|| refused(remedy)),
+        },
+    }
+}
+
 /// One interruption, as stored.
 #[derive(Clone, Debug, Serialize)]
 pub struct CoachInterruption {
@@ -139,6 +288,13 @@ pub enum CoachStoreError {
         /// Which field.
         what: &'static str,
     },
+    /// A concurrent writer already holds the one open interruption for this signature.
+    /// `uq_coach_interruption_open` is the enforcement; this is its typed outcome.
+    #[error("the open interruption for signature {signature:?} already exists")]
+    Duplicate {
+        /// The repeat key both writers raced on.
+        signature: String,
+    },
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -232,7 +388,21 @@ pub async fn insert_interruption_tx(
         .bind(&new.signature_parts)
         .bind(new.window_ends_at)
         .fetch_one(&mut *conn)
-        .await?;
+        .await
+        .map_err(|error| match error {
+            // `uq_coach_interruption_open`: a concurrent writer already holds the one open
+            // interruption for this signature. The race's loser gets the typed duplicate, not
+            // a database error (T4 P1.3, #2091).
+            sqlx::Error::Database(database)
+                if database.code().as_deref() == Some("23505")
+                    && database.constraint() == Some("uq_coach_interruption_open") =>
+            {
+                CoachStoreError::Duplicate {
+                    signature: new.signature.clone(),
+                }
+            }
+            error => CoachStoreError::Database(error),
+        })?;
     CoachInterruption::try_from(row)
 }
 

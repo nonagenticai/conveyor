@@ -255,11 +255,7 @@ impl Fixture {
         assert_eq!(status, 200, "validate: {validated}");
         assert_eq!(validated["valid"], true, "{validated}");
         let (status, pending) = self
-            .invoke(
-                "tool_authoring.publish",
-                "dev:alice",
-                json!({"draft_id": draft_id}),
-            )
+            .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
             .await;
         assert_eq!(status, 200, "publish: {pending}");
         let approval_id = pending["approval_id"].as_str().expect("gate").to_owned();
@@ -273,7 +269,7 @@ impl Fixture {
         assert_eq!(status, 200, "decide: {decided}");
         let (status, published) = self
             .invoke(
-                "tool_authoring.publish",
+                "tools.publish",
                 "dev:alice",
                 json!({"draft_id": draft_id, "approval_id": approval_id}),
             )

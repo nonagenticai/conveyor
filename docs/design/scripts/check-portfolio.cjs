@@ -287,6 +287,7 @@ for (const [needle, label] of [
   ["deliveryTrancheTimeline(", "the portfolio level draws the tranche chain"],
   ["trancheTimelineRows(", "the tranche rows come from the tranche chain"],
   ["projectDeliveryRows(", "the project level draws WBS and card activity"],
+  ["programmeTimelineRows(", "the programme producer is wired into the page"],
   ["model.delivery.state", "the project tree renders the delivery state"],
   ["Delivery", "the Portfolio table has a Delivery column"],
   ["Product procedures (T16)", "the procedure catalogue is labelled as product content"],

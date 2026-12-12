@@ -1110,7 +1110,7 @@ fn authoring_panel(
                     <button class="btn small" on:click=verb("tool_authoring.validate")>"Validate"</button>
                     <button class="btn small" on:click=verb("tool_authoring.test")>"Test"</button>
                     <button class="btn small" on:click=verb("tool_authoring.review")>"Review"</button>
-                    <button class="btn small" on:click=verb("tool_authoring.publish")>"Publish"</button>
+                    <button class="btn small" on:click=verb("tools.publish")>"Publish"</button>
                     <button class="btn small" on:click=verb("tool_authoring.promote")>"Promote"</button>
                 </div>
                 {move || response.get().map(|out| view! {

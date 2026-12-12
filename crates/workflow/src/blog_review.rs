@@ -13,29 +13,53 @@
 //! * `blog-fixer` — the failing beat only, from `blog.dossier_slice`; `blog.review_fix` returns the
 //!   changed beats so the scope is enforced, not merely described.
 //!
-//! The review is wired as an **explicit bounded chain**, not an unbounded loop:
+//! R08 (#1979) replaces the single `verifier` node with a bounded fan-out: one fresh
+//! `blog-fact-verifier` per unresolved sentence, a deterministic `blog.review_converge` that reduces
+//! the collected verdicts to one pass/fail, and a `certify` that consumes that verdict. The review
+//! is still an **explicit bounded chain**, and the fixer bound is unchanged:
 //!
 //! ```text
-//! check → claim_map → editor → certify → fix.1 → recheck.1 → fix.2 → recheck.2 → fix.3 → recheck.3
+//! check → claim_map → review_plan → [sentences: verify] → converge → editor → certify
+//!       → fix.1 → recheck.1 → fix.2 → recheck.2 → fix.3 → recheck.3
 //! ```
 //!
+//! * `blog.review_plan` filters the claim map to its `unresolved` sentences (a `failed` sentence is
+//!   not re-verified — it fails the gate) and refuses above [`SENTENCE_CAP`] rather than truncating.
+//! * the loop `sentences` runs one fresh `verify` node per item and collects `loops.sentences.outputs`;
+//!   a claim map with nothing unresolved is a zero-iteration loop and the review proceeds.
+//! * `blog.review_converge` turns the claim map and the verdicts into `{ok, failing, resolved}`; an
+//!   open-question candidate fails, and any failed verdict fails the article.
 //! * `certify` (`blog.review_certify`) refuses the authoring run certifying its own draft
-//!   (`request_verdict` → `SameRun`) and refuses a verdict without a quote (`validate_verdict`).
+//!   (`request_verdict` → `SameRun`), refuses a verdict without a quote (`validate_verdict`), and
+//!   refuses a draft whose convergence result is not `ok`.
 //! * exactly three `fix`/`recheck` pairs exist; there is no fourth attempt node, and
 //!   `blog.review_recheck` (`RecheckLoop`) returns `Terminal` after the third failing attempt.
 //!
 //! The engine, not the editor, transitions the run. B01 publishes this document; it is disjoint
 //! from B05's `crate::blog` and the seeded catalogue.
 
-use serde_json::json;
+use conveyor_blog::{Candidate, ClaimState, SentenceMapping};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
 use crate::blog::{AgentDefinition, AgentProfile, NARROW, WIDE};
-use crate::definition::{AGENT_ACTION, Definition, Edge, Node, NodeKindTag, SCHEMA_VERSION};
+use crate::definition::{
+    AGENT_ACTION, Definition, Edge, EdgeWhen, Node, NodeKindTag, Predicate, SCHEMA_VERSION,
+};
 
 /// The review workflow key.
 pub const WORKFLOW_KEY: &str = "blog.review";
 /// The re-check bound: `blog.check` + the editor run at most this many times for one article.
 pub const MAX_ATTEMPTS: i32 = 3;
+/// The sentence ceiling: at most this many unresolved sentences are verified in one review run
+/// (also the loop's `max_iterations`). Above it the plan refuses; it never truncates.
+pub const SENTENCE_CAP: u32 = 12;
+
+/// The `BLOG-SPEC` §13 checklist version a certification records: the B06 amendment date (the
+/// `RESEARCH_SINCE` boundary). `blog.review_certify` defaults to it; a caller may name a later
+/// checklist (`ReviewCertifyIn::checklist_version`) when §13 changes.
+pub const CHECKLIST_VERSION: &str = "2026-12-07";
 
 /// The editor's system instruction (a fresh run; it sees only the article and the row rubric).
 pub const EDITOR_SYSTEM: &str = "You are a fresh blog editor. Judge only rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return PASS, FAIL or UNVERIFIABLE, and quote the exact sentence you judged. A verdict without a quotation is refused. Never edit the article and never move run state.";
@@ -43,6 +67,245 @@ pub const EDITOR_SYSTEM: &str = "You are a fresh blog editor. Judge only rows 3 
 pub const VERIFIER_SYSTEM: &str = "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence whose only candidate is an open question is a failed assertion, not a pass. Quote the sentence and the artefact you relied on. Never edit the article.";
 /// The fixer's system instruction.
 pub const FIXER_SYSTEM: &str = "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself.";
+/// The fact-verifier's user prompt: exactly one sentence and its own candidate rows, and exactly
+/// one JSON verdict object with the fields [`VerifierVerdict`] deserialises.
+pub const VERIFIER_USER: &str = "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence; a sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable; no other value is accepted.";
+
+// ── the deterministic plan (`blog.review_plan`) ───────────────────────────────────────────────
+
+/// `blog.review_plan` input: the claim map's sentences.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewPlanIn {
+    /// The claim map's per-sentence join, in document order.
+    pub sentences: Vec<SentenceMapping>,
+}
+
+/// One verifier item: one unresolved sentence and only its candidate rows.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ReviewItem {
+    /// Deterministic item id (`sentence-1` … `sentence-N`).
+    pub id: String,
+    /// The exact unresolved sentence (the quoted span).
+    pub text: String,
+    /// The candidate rows the verifier may consider for this sentence only.
+    pub candidates: Vec<Candidate>,
+    /// `candidates` rendered as one scalar for the prompt (a template cannot embed an array into
+    /// a longer string).
+    pub candidates_text: String,
+}
+
+/// The plan result: a bounded plan, or a typed refusal above the ceiling.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ReviewPlanResult {
+    /// The plan to run; each item is verified by its own fresh verifier.
+    Plan {
+        /// At most [`SENTENCE_CAP`] items, in claim-map (document) order.
+        items: Vec<ReviewItem>,
+        /// `items.len()`.
+        count: usize,
+    },
+    /// More unresolved sentences than the ceiling; no verifier starts and nothing is truncated.
+    NeedsSplit {
+        /// The sentences that could not be placed.
+        sentences: Vec<String>,
+    },
+}
+
+impl ReviewPlanResult {
+    /// `true` iff a plan was produced.
+    pub fn is_plan(&self) -> bool {
+        matches!(self, Self::Plan { .. })
+    }
+}
+
+/// Render one candidate row as a stable one-line string.
+fn candidate_text(candidate: &Candidate) -> String {
+    match candidate.kind.as_str() {
+        "open_question" => format!("open_question: {}", candidate.text),
+        _ => match (&candidate.id, &candidate.date) {
+            (Some(id), Some(date)) => {
+                format!("artefact {id} (dated {date}): {}", candidate.text)
+            }
+            (Some(id), None) => format!("artefact {id}: {}", candidate.text),
+            (None, _) => format!("artefact: {}", candidate.text),
+        },
+    }
+}
+
+/// Build the bounded, deterministic verifier plan from the claim map.
+///
+/// Only `unresolved` sentences are planned: a `failed` sentence (the only candidate is an open
+/// question) is not re-verified and a `resolved` sentence needs no verifier. Identical input
+/// returns identical items in document order. Above [`SENTENCE_CAP`] the plan is a typed
+/// `needs_split` naming every sentence that would have been dropped — never a truncation.
+pub fn review_plan(input: &ReviewPlanIn) -> ReviewPlanResult {
+    let unresolved: Vec<&SentenceMapping> = input
+        .sentences
+        .iter()
+        .filter(|sentence| sentence.state == ClaimState::Unresolved)
+        .collect();
+
+    if unresolved.len() > SENTENCE_CAP as usize {
+        return ReviewPlanResult::NeedsSplit {
+            sentences: unresolved[SENTENCE_CAP as usize..]
+                .iter()
+                .map(|sentence| sentence.text.clone())
+                .collect(),
+        };
+    }
+
+    let items: Vec<ReviewItem> = unresolved
+        .iter()
+        .enumerate()
+        .map(|(index, sentence)| ReviewItem {
+            id: format!("sentence-{}", index + 1),
+            text: sentence.text.clone(),
+            candidates: sentence.candidates.clone(),
+            candidates_text: sentence
+                .candidates
+                .iter()
+                .map(candidate_text)
+                .collect::<Vec<_>>()
+                .join("; "),
+        })
+        .collect();
+
+    ReviewPlanResult::Plan {
+        count: items.len(),
+        items,
+    }
+}
+
+// ── the deterministic convergence (`blog.review_converge`) ────────────────────────────────────
+
+/// One collected verifier verdict, as the model returns it (`{"verdict": "...", ...}`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct VerifierVerdict {
+    /// The sentence the verifier judged (the quoted span); informational — convergence pairs by
+    /// iteration order.
+    #[serde(default)]
+    pub sentence: String,
+    /// `pass`/`supported` clears the sentence; anything else (including `unverifiable`) fails it.
+    pub verdict: String,
+    /// Why the verifier decided as it did.
+    #[serde(default)]
+    pub reason: String,
+    /// The dated artefact the verifier relied on, when it names one.
+    #[serde(default)]
+    pub artefact: Option<String>,
+}
+
+/// One sentence that failed the fact gate.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct FailingSentence {
+    /// The exact sentence span.
+    pub sentence: String,
+    /// Why it failed.
+    pub reason: String,
+}
+
+/// `blog.review_converge` input: the claim map's sentences and the loop's collected verdicts.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewConvergeIn {
+    /// The claim map's per-sentence join, in document order.
+    pub sentences: Vec<SentenceMapping>,
+    /// The collected loop outputs, in iteration order; each is `{"output": "<JSON text>"}`.
+    #[serde(default)]
+    pub verdicts: Vec<Value>,
+}
+
+/// The convergence result: data only, never a state transition.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ReviewConvergeOut {
+    /// `true` iff no sentence failed.
+    pub ok: bool,
+    /// Every failed sentence, in claim-map order.
+    pub failing: Vec<FailingSentence>,
+    /// Sentences that resolved (a dossier artefact, or a passing verifier verdict).
+    pub resolved: usize,
+}
+
+/// Whether a verifier verdict clears its sentence.
+fn verdict_passes(verdict: &str) -> bool {
+    matches!(
+        verdict.trim().to_ascii_lowercase().as_str(),
+        "pass" | "passed" | "supported" | "resolved" | "ok" | "true"
+    )
+}
+
+/// Parse one collected verdict: `{"output": "<JSON text>"}` or a bare verdict object.
+fn parse_verifier_verdict(value: &Value) -> Result<VerifierVerdict, String> {
+    let inner = value.get("output").unwrap_or(value);
+    let parsed = match inner {
+        Value::String(text) => serde_json::from_str::<VerifierVerdict>(text),
+        other => serde_json::from_value::<VerifierVerdict>(other.clone()),
+    };
+    parsed.map_err(|error| format!("the verifier verdict did not parse: {error}"))
+}
+
+/// Reduce the claim map and the collected verdicts to one pass/fail.
+///
+/// Deterministic: the same input returns the same result. A `failed` sentence (only candidate is
+/// an open question) fails without a verifier. An `unresolved` sentence fails when its verdict is
+/// missing, malformed, or not a pass. All other sentences pass.
+pub fn review_converge(input: &ReviewConvergeIn) -> ReviewConvergeOut {
+    let mut failing = Vec::new();
+    let mut resolved = 0usize;
+
+    for sentence in &input.sentences {
+        match sentence.state {
+            ClaimState::Resolved => resolved += 1,
+            ClaimState::Failed => failing.push(FailingSentence {
+                sentence: sentence.text.clone(),
+                reason: sentence
+                    .reason
+                    .clone()
+                    .unwrap_or_else(|| "the only candidate is an open question".to_owned()),
+            }),
+            ClaimState::Unresolved => {}
+        }
+    }
+
+    let unresolved: Vec<&SentenceMapping> = input
+        .sentences
+        .iter()
+        .filter(|sentence| sentence.state == ClaimState::Unresolved)
+        .collect();
+
+    for (index, sentence) in unresolved.iter().enumerate() {
+        let Some(value) = input.verdicts.get(index) else {
+            failing.push(FailingSentence {
+                sentence: sentence.text.clone(),
+                reason: "no verdict was recorded for this sentence".to_owned(),
+            });
+            continue;
+        };
+        match parse_verifier_verdict(value) {
+            Ok(verdict) if verdict_passes(&verdict.verdict) => resolved += 1,
+            Ok(verdict) => failing.push(FailingSentence {
+                sentence: sentence.text.clone(),
+                reason: if verdict.reason.trim().is_empty() {
+                    format!("the verifier returned '{}'", verdict.verdict.trim())
+                } else {
+                    verdict.reason
+                },
+            }),
+            Err(detail) => failing.push(FailingSentence {
+                sentence: sentence.text.clone(),
+                reason: detail,
+            }),
+        }
+    }
+
+    ReviewConvergeOut {
+        ok: failing.is_empty(),
+        failing,
+        resolved,
+    }
+}
 
 /// The three agents B06 owns.
 pub fn agents() -> [AgentDefinition; 3] {
@@ -111,16 +374,31 @@ pub fn review_definition() -> Definition {
                 "dossier_toml": "{{run.inputs.dossier_toml}}"
             }),
         ),
-        // Row 5's escalation: a fresh verifier decides each unresolved conveyor sentence from the
-        // claim map, with its exact span and the candidate dossier rows, before the editor judges.
+        // R08: the deterministic plan filters the claim map to its unresolved sentences. A claim
+        // map with nothing unresolved is a zero-item plan and the review proceeds to the editor; a
+        // claim map above the ceiling is a typed split, so no verifier starts on a truncated set.
+        action_node(
+            "review_plan",
+            "blog.review_plan",
+            json!({"sentences": "{{steps.2.output.sentences}}"}),
+        ),
+        condition_node("review.ok", "{{steps.3.output.kind}}", json!("plan")),
+        loop_node("sentences", "{{steps.3.output.items}}", SENTENCE_CAP),
+        // One fresh verifier per unresolved sentence, bound to that sentence and its candidates
+        // only. The loop collects `loops.sentences.outputs`.
         agent_node(
-            "verifier",
-            agent_input(
-                WIDE,
-                VERIFIER_SYSTEM,
-                "Unresolved sentences and candidate rows: {{steps.2.output.sentences}}. Decide each and quote the sentence and the artefact you relied on.",
-            ),
+            "verify",
+            agent_input(WIDE, VERIFIER_SYSTEM, VERIFIER_USER),
             WIDE,
+        ),
+        // One deterministic authority reduces the claim map and the collected verdicts to pass/fail.
+        action_node(
+            "converge",
+            "blog.review_converge",
+            json!({
+                "sentences": "{{steps.2.output.sentences}}",
+                "verdicts": "{{loops.sentences.outputs}}"
+            }),
         ),
         agent_node(
             "editor",
@@ -131,54 +409,84 @@ pub fn review_definition() -> Definition {
             ),
             WIDE,
         ),
-        // B06.8: the authoring run cannot certify its own draft; a verdict needs its quote.
+        // B06.8: the authoring run cannot certify its own draft; a verdict needs its quote. R08:
+        // certify also consumes `blog.review_converge`; a non-`ok` convergence can never certify.
         action_node(
             "certify",
             "blog.review_certify",
             json!({
                 "writer_run": "{{run.inputs.writer_run}}",
                 "verifier_run": "{{run.id}}",
-                "verdict": "{{steps.4.output.output}}"
+                // After a variable-length loop the step positions shift, so every later reference
+                // is by node id (and the fixer chain's ids are dot-free for exactly that reason).
+                "verdict": "{{nodes.editor.output.output}}",
+                "convergence": "{{nodes.converge.output}}",
+                // R09.7: the pass row records the exact dossier bytes it certified. The action
+                // falls back to the run's own `inputs.dossier_toml`; this keeps the certified
+                // bytes on the input so a run that carries them still has them at the gate.
+                "dossier_toml": "{{run.inputs.dossier_toml}}"
             }),
         ),
         // B06.4: exactly three bounded fix → apply → recheck triples — no loop, no fourth attempt.
-        fixer_node("fix.1", 1, "{{steps.4.output.output}}"),
-        apply_node("apply.1", "{{steps.6.output.output}}"),
+        fixer_node("fix1", 1, "{{nodes.editor.output.output}}"),
+        apply_node("apply1", "{{nodes.fix1.output.output}}"),
         action_node(
-            "recheck.1",
+            "recheck1",
             "blog.review_recheck",
-            json!({"state": {}, "attempt": "{{steps.6.output.output}}"}),
+            json!({"state": {}, "attempt": "{{nodes.fix1.output.output}}"}),
         ),
-        fixer_node("fix.2", 2, "{{steps.4.output.output}}"),
-        apply_node("apply.2", "{{steps.9.output.output}}"),
+        fixer_node("fix2", 2, "{{nodes.editor.output.output}}"),
+        apply_node("apply2", "{{nodes.fix2.output.output}}"),
         action_node(
-            "recheck.2",
+            "recheck2",
             "blog.review_recheck",
-            json!({"state": "{{steps.8.output.state}}", "attempt": "{{steps.9.output.output}}"}),
+            json!({
+                "state": "{{nodes.recheck1.output.state}}",
+                "attempt": "{{nodes.fix2.output.output}}"
+            }),
         ),
-        fixer_node("fix.3", 3, "{{steps.4.output.output}}"),
-        apply_node("apply.3", "{{steps.12.output.output}}"),
+        fixer_node("fix3", 3, "{{nodes.editor.output.output}}"),
+        apply_node("apply3", "{{nodes.fix3.output.output}}"),
         action_node(
-            "recheck.3",
+            "recheck3",
             "blog.review_recheck",
-            json!({"state": "{{steps.11.output.state}}", "attempt": "{{steps.12.output.output}}"}),
+            json!({
+                "state": "{{nodes.recheck2.output.state}}",
+                "attempt": "{{nodes.fix3.output.output}}"
+            }),
+        ),
+        // A typed split is a terminal refusal: the run ends `Failed`, never `Succeeded` with a
+        // Pending editor and certify. The node input carries the plan's dropped sentences.
+        action_node(
+            "split_refuse",
+            "blog.split_refuse",
+            json!({
+                "kind": "{{steps.3.output.kind}}",
+                "sentences": "{{steps.3.output.sentences}}"
+            }),
         ),
     ];
 
     let edges = vec![
         edge("check", "claim_map"),
-        edge("claim_map", "verifier"),
-        edge("verifier", "editor"),
+        edge("claim_map", "review_plan"),
+        edge("review_plan", "review.ok"),
+        branch("review.ok", "sentences", EdgeWhen::True),
+        branch("review.ok", "split_refuse", EdgeWhen::False),
+        branch("sentences", "verify", EdgeWhen::Each),
+        edge("verify", "sentences"),
+        branch("sentences", "converge", EdgeWhen::Done),
+        edge("converge", "editor"),
         edge("editor", "certify"),
-        edge("certify", "fix.1"),
-        edge("fix.1", "apply.1"),
-        edge("apply.1", "recheck.1"),
-        edge("recheck.1", "fix.2"),
-        edge("fix.2", "apply.2"),
-        edge("apply.2", "recheck.2"),
-        edge("recheck.2", "fix.3"),
-        edge("fix.3", "apply.3"),
-        edge("apply.3", "recheck.3"),
+        edge("certify", "fix1"),
+        edge("fix1", "apply1"),
+        edge("apply1", "recheck1"),
+        edge("recheck1", "fix2"),
+        edge("fix2", "apply2"),
+        edge("apply2", "recheck2"),
+        edge("recheck2", "fix3"),
+        edge("fix3", "apply3"),
+        edge("apply3", "recheck3"),
     ];
 
     Definition {
@@ -232,10 +540,59 @@ fn apply_node(id: &str, request: &str) -> Node {
     )
 }
 
+fn loop_node(id: &str, items: &str, max_iterations: u32) -> Node {
+    Node {
+        id: id.to_owned(),
+        kind: NodeKindTag::Loop,
+        action: None,
+        input_template: None,
+        on_error: None,
+        max_attempts: None,
+        timeout_ms: None,
+        procedure_key: None,
+        inputs: None,
+        predicate: None,
+        items: Some(json!(items)),
+        max_iterations: Some(max_iterations),
+        gate_kind: None,
+        scenario_keys: Vec::new(),
+    }
+}
+
+fn condition_node(id: &str, left: &str, right: serde_json::Value) -> Node {
+    Node {
+        id: id.to_owned(),
+        kind: NodeKindTag::Condition,
+        action: None,
+        input_template: None,
+        on_error: None,
+        max_attempts: None,
+        timeout_ms: None,
+        procedure_key: None,
+        inputs: None,
+        predicate: Some(Predicate::Eq {
+            left: json!(left),
+            right,
+        }),
+        items: None,
+        max_iterations: None,
+        gate_kind: None,
+        scenario_keys: Vec::new(),
+    }
+}
+
 fn edge(from: &str, to: &str) -> Edge {
     Edge {
         from: from.to_owned(),
         to: to.to_owned(),
         when: None,
+    }
+}
+
+fn branch(from: &str, to: &str, when: EdgeWhen) -> Edge {
+    Edge {
+        from: from.to_owned(),
+        to: to.to_owned(),
+        when: Some(when),
     }
 }

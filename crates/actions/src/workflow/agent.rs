@@ -269,6 +269,16 @@ async fn agent_run(
     ))
 }
 
+/// Whether a model-named tool is on the executor's resolved surface.
+///
+/// This is the one gate between a tool call the model invents and an invocation: `allowed` is
+/// built once from the bound capability's `allowed_actions` (or the unbound step's `tools`), and a
+/// name outside it is answered `action-not-found` and fed back to the model (CONTRACT §17), never
+/// dispatched. Extracted so a test can prove the refusal without a model stub.
+pub fn tool_permitted(allowed: &[String], name: &str) -> bool {
+    allowed.iter().any(|allowed_name| allowed_name == name)
+}
+
 /// Resolve the step input for an `agent.run` node (CONTRACT §17: the step executor, not the loop).
 ///
 /// **A bound run is resolved from its row first, and the row is authoritative.** When the run
@@ -1005,7 +1015,7 @@ pub(crate) async fn drive(
                 plan = agent.apply(Reply::Model(reply));
             }
             Plan::CallTool(call) => {
-                let reply = if allowed.iter().any(|name| name == &call.name) {
+                let reply = if tool_permitted(&allowed, &call.name) {
                     let index = agent.tool_calls();
                     // A projected bound tool goes through the one broker action; an ordinary
                     // registry action keeps its own name. The map was resolved once, before the

@@ -381,6 +381,18 @@ pub fn client() -> Result<conveyor_ops::Client, ActionError> {
     conveyor_ops::Client::from_env().map_err(refusal)
 }
 
+/// Map a CI-config failure: a missing platform token is its own typed refusal.
+///
+/// `ops.ci_status` reads GitHub with `CONVEYOR_CI_TOKEN` and never opens a service base URL,
+/// so the generic "no base URL is configured for service \"ops\"" detail would be untrue and
+/// send the operator looking for an endpoint that does not exist.
+pub fn ci_refusal(error: OpsError) -> ActionError {
+    match error {
+        OpsError::Unconfigured => ActionError::ci_unconfigured(),
+        other => refusal(other),
+    }
+}
+
 /// Map a client failure onto the action surface: `503` unconfigured, the API's own status when it
 /// answered, `502` for a transport failure.
 pub fn refusal(error: OpsError) -> ActionError {

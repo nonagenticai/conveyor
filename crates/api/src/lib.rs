@@ -467,9 +467,18 @@ mod tests {
         // #1819 adds the internal `media.captions`: 781 -> 782. #1804 adds the eight internal
         // storyboard actions (`storyboards.*` seven and `vo_lines.set`): 782 -> 790,
         // 754 internal + 36 external.
+        // Main adds nine internal actions above #1804 (`produce.walkthrough`, `produce.speech`,
+        // `media.mux_video`, `media.generate_deck`, `youtube.token_import`, `youtube.consent_url`
+        // and `storyboards.fork|merge|branches|diff`): 790 -> 856, and #2030 adds the internal
+        // `service_endpoint.test`: 856 -> 857; #1976 adds the internal `decks.animate`: 857 -> 858;
+        // main's later lanes take it to 860. #1992 (W2V gap U6) adds the three internal
+        // `app_review.*` actions: 860 -> 863, and #1811 renames the old `tool_authoring.publish`
+        // gate to the internal `tools.publish` (net 0). #1979 (R09) adds the seven internal
+        // `blog.*` actions: 863 -> 870; #2188 adds the internal `storyboards.export` read:
+        // 870 -> 871; #2122 adds the internal `review.artifacts` read: 871 -> 872.
         assert_eq!(
             registry.len(),
-            858,
+            872,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

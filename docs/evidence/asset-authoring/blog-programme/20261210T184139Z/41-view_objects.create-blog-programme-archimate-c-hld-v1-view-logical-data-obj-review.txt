@@ -1,0 +1,3 @@
+# obj-review on BLOG-PROGRAMME — Logical data
+
+Action `view_objects.create`.

@@ -30,7 +30,7 @@ fi
 
 if [ -z "${MEDIA_DISCOVERY_DATABASE_URL:-}" ]; then
     pg=$(docker run -d --rm -e POSTGRES_PASSWORD=postgres \
-        -p 127.0.0.1::5432 postgres:18 -c fsync=off)
+        -p 127.0.0.1::5432 postgres:19 -c fsync=off)
     trap 'docker rm -f "$pg" >/dev/null 2>&1 || true' EXIT
     for _ in $(seq 1 60); do
         docker exec "$pg" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break

@@ -6,6 +6,7 @@
 //! renders its planned state and names the action, and every server refusal is shown verbatim.
 
 pub mod artifact;
+pub mod blueprints;
 pub mod captions;
 pub mod decks;
 pub mod design;

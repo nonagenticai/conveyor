@@ -1,0 +1,3 @@
+# Publish the blog-research-review-fanout procedure
+
+Action `procedures.publish` with approval 01a26147-4456-71b2-8343-abf0ad345aa0.

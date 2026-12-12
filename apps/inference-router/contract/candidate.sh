@@ -91,10 +91,10 @@ remove_all
 
 docker network create "$net" >/dev/null
 
-echo "==> postgres:18 (published on loopback)"
+echo "==> postgres:19 (published on loopback)"
 docker run -d --name "$pg" --network "$net" -p 127.0.0.1::5432 \
     -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=oracle -e POSTGRES_DB=inference_router \
-    postgres:18 >/dev/null
+    postgres:19 >/dev/null
 pg_port="$(docker port "$pg" 5432/tcp | head -1 | sed 's/.*://')"
 
 echo "==> redis:8.10.1-alpine (the cost bus)"

@@ -34,16 +34,16 @@
     {
       "check": "closure_outputs",
       "description": "the declared closure outputs are declared and published",
-      "detail": "the project declares no closure_outputs",
+      "detail": "2 closure outputs published",
       "id": "P0-closure-outputs",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a1fdd2-5041-7f80-8032-3305751d498c approved by board decision 01a1fdd2-74eb-7fe3-a424-cdf02d021931 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a23cf4-16b0-71c3-89af-1b1986f6d4de approved by board decision 01a23cf4-2945-7649-8df0-b7f9edf8d614 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "P0-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a1fdd7-8227-7441-8f43-385bd3e186fa (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "review 01a2420d-f6ef-7a68-89b3-0c9a5a393121 (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
       "id": "P0-review",
       "kind": "snapshot",
       "result": "pass",
@@ -79,10 +79,10 @@
     {
       "check": "benefit_baseline",
       "description": "the programme's six benefit baselines are measured",
-      "detail": "benefit 01a1e9de-4e4f-757e-a8c8-bf3522e5adcf baseline is missing evidence",
+      "detail": "9 benefit baselines are measured",
       "id": "P0-benefit-baseline",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
@@ -151,60 +151,44 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "13 mandatory artefact package(s) open: closure_outputs_undeclared:P0, programme_outputs:P0, std-pmp-project-brief-p0:P0, std-togaf-benefits-diagram-p0:P0, std-togaf-candidate-solutions-p0:P0, std-togaf-project-context-diagram-p0:P0, std-pmp-closure-review-p0:P0, std-pmp-project-registers-p0:P0, +5 more",
+      "detail": "no open standard artefact package for this project",
       "id": "P0-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "6 unresolved P0/P1 package(s): closure_outputs_undeclared:P0 (P1), programme_outputs:P0 (P1), std-pmp-project-brief-p0:P0 (P1), std-togaf-benefits-diagram-p0:P0 (P1), std-togaf-candidate-solutions-p0:P0 (P1), std-togaf-project-context-diagram-p0:P0 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "P0-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'P0-closure-outputs' did not pass; the gate check 'P0-benefit-baseline' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
+      "detail": "gate discharged by executable checks: P0-project, P0-baseline, P0-charter, P0-closure-outputs, P0-contract, P0-review, P0-closure-gate, P0-waivers, P0-benefit-baseline, P0-pi-cadence, P0-wsjf, P0-demo-credits, P0-lessons, P0-pi-plan, P0-pi-objectives, P0-product, P0-artefact-standard, P0-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "P0-closure-outputs (P0): the project declares no closure_outputs",
-    "P0-benefit-baseline (P1): benefit 01a1e9de-4e4f-757e-a8c8-bf3522e5adcf baseline is missing evidence",
-    "P0-artefact-standard (P1): 13 mandatory artefact package(s) open: closure_outputs_undeclared:P0, programme_outputs:P0, std-pmp-project-brief-p0:P0, std-togaf-benefits-diagram-p0:P0, std-togaf-candidate-solutions-p0:P0, std-togaf-project-context-diagram-p0:P0, std-pmp-closure-review-p0:P0, std-pmp-project-registers-p0:P0, +5 more",
-    "P0-rework (P0): 6 unresolved P0/P1 package(s): closure_outputs_undeclared:P0 (P1), programme_outputs:P0 (P1), std-pmp-project-brief-p0:P0 (P1), std-togaf-benefits-diagram-p0:P0 (P1), std-togaf-candidate-solutions-p0:P0 (P1), std-togaf-project-context-diagram-p0:P0 (P1)",
-    "gate (P0): the gate check 'P0-closure-outputs' did not pass; the gate check 'P0-benefit-baseline' did not pass; the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
-    "closed-on-red (P0): the project is closed on a red manifest"
-  ],
+  "failures": [],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-11-29T08:01:56.562614+00:00",
+  "generated_at": "2026-12-11T06:26:23.649279+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
   "project": "P0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T21:46:42.497739+00:00",
-    "git_sha": "453978fc0785d03dc70969755f8d641aed261fab",
-    "path": "docs/design/data"
+    "generated_at": "2026-12-11T05:55:45.792196+00:00",
+    "git_sha": "ce94b75bbac798118fb4886ef47fda3da7d30188",
+    "path": "retained-snapshot/ce94b75bbac798118fb4886ef47fda3da7d30188"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

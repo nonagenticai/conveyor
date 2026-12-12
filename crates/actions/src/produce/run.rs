@@ -1,0 +1,341 @@
+#![forbid(unsafe_code)]
+//! `produce.run` — compile a committed blueprint into a published workflow and start a run from
+//! it (conveyor#2064, P5; owner decision 2026-12-10).
+//!
+//! The sixteen blueprints are data: an ordered phase list whose phases name registered actions
+//! (plan 04 §2). `produce.blueprints` serves them; this action makes them **runnable** through the
+//! one workflow engine the repository already has (`S13`), never a second scheduler or a DAG
+//! interpreter:
+//!
+//! 1. the committed blueprint is loaded and validated against the live registry;
+//! 2. `conveyor_produce::define::build` turns its phases into serial `action` nodes — one stable
+//!    definition per blueprint, with each empty-param phase reading its input from
+//!    `{{ run.inputs.phases.<id> }}` so a repeat call reuses the published workflow;
+//! 3. `conveyor_workflow::validate_publish` is applied against live facts (the registry's actions
+//!    and idempotency, the tenant's published procedure keys and gate codes) — this action is the
+//!    first caller outside the workflow crate, so a document the engine cannot execute is refused
+//!    here, before a run row exists;
+//! 4. the workflow keyed `produce.<blueprint>` is found-or-created under a per-key advisory lock
+//!    and published;
+//! 5. `start_published_tx` starts the run through the same path `workflow_runs.start` uses, with
+//!    the caller's phase inputs as run inputs.
+//!
+//! **What this action is not.** It does not author a blueprint's parameter defaults and does not
+//! implement the M5A–M5C flows those flows need; the committed `params` stay `{}` and the caller
+//! supplies each phase's input. A phase whose input is wrong is refused by that phase's own action
+//! with its own typed error on the step — never a fabricated success.
+//!
+//! **Run scoping.** `project_id` is required; `card_id` is optional. A card-less run is
+//! project-scoped, so the partial unique index `uq_run_project_live` (migration 0023) permits one
+//! live run per project and a second concurrent start is a 409. That is the store's rule, surfaced
+//! here rather than hidden.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use conveyor_domain::process::ActionFacts;
+use conveyor_produce::{define, manifest};
+use conveyor_store as store;
+use conveyor_store::workflow::WorkflowStoreError;
+use conveyor_workflow::definition::{PublishError, PublishFacts, validate_publish};
+
+use crate::control::RunOut;
+use crate::invoke::{ActionError, HandlerCtx};
+use crate::workflow::{
+    WORKFLOW_CREATED, WORKFLOW_PUBLISHED, emit_workflow_event, invalid, workflow_error,
+};
+
+/// The action name, exactly as the registry declares it.
+pub const ACTION: &str = "produce.run";
+
+/// The cap on the gate/procedure scan a publish check performs; the same bound the process
+/// publisher uses (`crates/actions/src/process/processes.rs`).
+const GATE_SCAN_LIMIT: i64 = 500;
+const PROCEDURE_SCAN_LIMIT: i64 = 200;
+
+/// What the caller asks for.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RunIn {
+    /// The blueprint key (`course`, `lesson`, …), as `produce.blueprints` reports it.
+    pub blueprint: String,
+    /// The project the run belongs to.
+    pub project_id: Uuid,
+    /// The card the run executes, when it is card-scoped. Absent means project-scoped.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_id: Option<Uuid>,
+    /// The input for each phase keyed by phase id. Every phase whose committed params are empty
+    /// needs one; a key naming no phase is refused.
+    #[serde(default)]
+    pub phases: BTreeMap<String, Value>,
+}
+
+/// The typed refusal for a stage that names an action this build does not register.
+///
+/// Both the manifest-load path (a blueprint phase naming an unknown action) and the publish
+/// path (`PublishError::UnknownAction`) build this one refusal, so the stage and the action are
+/// named identically whichever check catches it — and before any run exists to dispatch.
+pub fn stage_action_unknown(node: &str, action: &str) -> ActionError {
+    invalid(
+        "definition",
+        "produce.stage_action_unknown",
+        format!("stage {node:?} names action {action:?}, which this build does not register"),
+    )
+}
+
+/// The typed refusal for a blueprint whose committed phase names an action this build does not
+/// register — the same mapping `produce.run` applies to the loaded manifest's unresolved rows.
+pub fn unresolved_refusal(
+    unresolved: &[manifest::UnresolvedPhase],
+    blueprint: &str,
+) -> Option<ActionError> {
+    unresolved
+        .iter()
+        .find(|row| row.blueprint == blueprint)
+        .map(|row| stage_action_unknown(&row.phase, &row.action))
+}
+
+/// Load the committed blueprints against `names` and return the named one, refusing with the
+/// typed stage refusal when its committed phases name an action `names` does not serve.
+///
+/// This is the whole of `produce.run`'s load-and-refuse path, extracted so the refusal is proved
+/// through the handler's own code: call it with a registry that omits a phase's action and the
+/// refusal names that stage and that action.
+pub fn load_blueprint(names: &[&str], key: &str) -> Result<manifest::Blueprint, ActionError> {
+    let loaded = manifest::load_all(names).map_err(|error| match error {
+        // A committed phase naming an action this build does not register is the stage
+        // refusal, not an internal fault: name the stage and the action.
+        manifest::ManifestError::UnknownAction {
+            blueprint: _,
+            phase,
+            action,
+        } => stage_action_unknown(&phase, &action),
+        other => {
+            // A manifest that does not load is a build defect; keep the refusal honest and loud.
+            tracing::error!(%other, action = ACTION, "load the committed blueprints");
+            ActionError::internal()
+        }
+    })?;
+
+    let blueprint = loaded
+        .blueprints
+        .iter()
+        .find(|blueprint| blueprint.key == key)
+        .cloned()
+        .ok_or_else(|| {
+            invalid(
+                "blueprint",
+                "produce.blueprint_unknown",
+                format!("no committed blueprint has key {key:?}"),
+            )
+        })?;
+
+    if let Some(error) = unresolved_refusal(&loaded.unresolved, &blueprint.key) {
+        return Err(error);
+    }
+    Ok(blueprint)
+}
+
+/// Compile one blueprint into a published workflow and start a run from it.
+#[crate::action(
+    name = "produce.run",
+    version = 1,
+    kind = "internal",
+    scopes = ["workflows:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn produce_run(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunIn,
+) -> Result<crate::spec::HandlerOutput<RunOut>, ActionError> {
+    let names = crate::registry::registry().names();
+    let blueprint = load_blueprint(&names, &input.blueprint)?;
+
+    let definition = define::build(&blueprint, &input.phases).map_err(define_error)?;
+    let document = serde_json::to_value(&definition).map_err(|error| {
+        tracing::error!(%error, action = ACTION, "serialise the workflow definition");
+        ActionError::internal()
+    })?;
+
+    // The facts `validate_publish` needs from the live tenant. A definition made only of `action`
+    // nodes consults the registry, but the two other slices are gathered anyway: the day the
+    // builder emits a procedure or gate node, the check is already honest.
+    let actions: Vec<ActionFacts> = crate::registry::registry()
+        .iter()
+        .map(|spec| ActionFacts {
+            name: spec.name.to_string(),
+            idempotent: spec.idempotent,
+        })
+        .collect();
+    let gates: Vec<String> = store::catalogue::list_entries_tx(
+        &mut *tx,
+        ctx.tenant,
+        Some("gate"),
+        false,
+        GATE_SCAN_LIMIT,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, action = ACTION, "read the tenant's gate codes");
+        ActionError::internal()
+    })?
+    .into_iter()
+    .map(|entry| entry.code.to_string())
+    .collect();
+    let procedures: Vec<String> = store::procedure::list_sops_tx(
+        &mut *tx,
+        ctx.tenant,
+        Some("published"),
+        None,
+        PROCEDURE_SCAN_LIMIT,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, action = ACTION, "read the tenant's published procedure keys");
+        ActionError::internal()
+    })?
+    .into_iter()
+    .map(|sop| sop.key)
+    .collect();
+
+    validate_publish(
+        &definition,
+        &PublishFacts {
+            actions: &actions,
+            procedures: &procedures,
+            gates: &gates,
+        },
+    )
+    .map_err(|error| match error {
+        PublishError::UnknownAction { node, action } => stage_action_unknown(&node, &action),
+        other => invalid(
+            "definition",
+            "produce.definition_invalid",
+            format!("the compiled blueprint is not a publishable workflow: {other}"),
+        ),
+    })?;
+
+    let key = format!("produce.{}", blueprint.key);
+    // Two callers racing to publish the same blueprint would both compute the same next version;
+    // a transaction cannot retry after the constraint error, so serialise the find-or-create.
+    store::workflow::workflow::lock_key_tx(&mut *tx, ctx.tenant, &key)
+        .await
+        .map_err(|error| workflow_error(error, ACTION))?;
+
+    let workflow = match store::workflow::workflow::get_published_by_key_tx(
+        &mut *tx, ctx.tenant, &key,
+    )
+    .await
+    {
+        Ok(published) if published.definition == document => published,
+        Ok(_) => publish_new(&mut *tx, &ctx, &blueprint, &key, &document).await?,
+        Err(WorkflowStoreError::NotFound) => {
+            publish_new(&mut *tx, &ctx, &blueprint, &key, &document).await?
+        }
+        Err(error) => return Err(workflow_error(error, ACTION)),
+    };
+
+    let inputs = define::run_inputs(&input.phases);
+    let (run, _etag) = crate::workflow::runs::start_published_tx(
+        &mut *tx,
+        &ctx,
+        &workflow,
+        input.project_id,
+        input.card_id,
+        inputs,
+        None,
+        None,
+    )
+    .await?;
+
+    Ok(crate::spec::HandlerOutput::created(run))
+}
+
+/// Create and publish the blueprint's workflow: a draft at the next version, then a publish that
+/// freezes its revision. Both events land in the same transaction as the row.
+async fn publish_new(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    blueprint: &manifest::Blueprint,
+    key: &str,
+    document: &Value,
+) -> Result<store::workflow::workflow::WorkflowRecord, ActionError> {
+    let draft = store::workflow::workflow::create_draft_tx(
+        &mut *tx,
+        ctx.tenant,
+        store::workflow::workflow::NewWorkflow {
+            key: key.to_owned(),
+            title: blueprint.title.clone(),
+            definition: Some(document.clone()),
+        },
+    )
+    .await
+    .map_err(|error| workflow_error(error, ACTION))?;
+
+    emit_workflow_event(
+        &mut *tx,
+        ctx,
+        WORKFLOW_CREATED,
+        draft.id,
+        serde_json::json!({"id": draft.id, "key": draft.key, "version": draft.version}),
+    )
+    .await?;
+
+    let outcome = store::workflow::workflow::publish_tx(
+        &mut *tx,
+        ctx.tenant,
+        draft.id,
+        None,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| workflow_error(error, ACTION))?;
+
+    emit_workflow_event(
+        &mut *tx,
+        ctx,
+        WORKFLOW_PUBLISHED,
+        outcome.workflow.id,
+        serde_json::json!({
+            "id": outcome.workflow.id,
+            "key": outcome.workflow.key,
+            "version": outcome.workflow.version,
+            "revision_id": outcome.revision_id,
+            "content_hash": outcome.content_hash,
+        }),
+    )
+    .await?;
+
+    Ok(outcome.workflow)
+}
+
+/// A compile refusal as a 422 on the field the caller can fix.
+fn define_error(error: define::DefineError) -> ActionError {
+    use define::DefineError as E;
+    match error {
+        E::NoPhases { .. } => invalid("blueprint", "produce.blueprint_empty", error.to_string()),
+        E::UnsafePhaseId { .. } => {
+            invalid("blueprint", "produce.phase_id_unsafe", error.to_string())
+        }
+        E::PhaseInputMissing { .. } => {
+            invalid("phases", "produce.phase_input_missing", error.to_string())
+        }
+        E::PhaseInputUnknown { .. } => {
+            invalid("phases", "produce.phase_input_unknown", error.to_string())
+        }
+        E::PhaseInputNotAccepted { .. } => invalid(
+            "phases",
+            "produce.phase_input_not_accepted",
+            error.to_string(),
+        ),
+    }
+}

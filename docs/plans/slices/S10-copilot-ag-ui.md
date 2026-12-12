@@ -1,7 +1,7 @@
 ---
 slice: S10
 title: Copilot / AG-UI — one action surface, proposals, conversations
-status: planned
+status: unproven
 depends_on: [S02, S03, S04, S06]
 spec_sections: ["§5.5", "§5.7", "§5.8", "§8 S10", "§11 R3", "§3 D14/D17"]
 adds_tables: [conversation, conversation_turn]
@@ -55,9 +55,9 @@ pins each payload shape; the *names* are no longer open.
 ```
 migrations/0011_copilot.sql
 crates/domain/src/copilot.rs · crates/store/src/copilot.rs
-crates/actions/src/{agent_surface,external/inference}.rs
+crates/actions/src/{agent_surface,integrations/inference}.rs
 crates/api/src/copilot/{mod,conversations,turns,proposal,agui}.rs
-crates/store/src/jobs/kind/copilot.rs
+crates/store/src/jobs.rs
 crates/api/tests/{copilot_session,copilot_surface,copilot_replay,copilot_turn,copilot_proposal,copilot_approve,copilot_reap,agui_parity}.rs   # copilot_replay = replay of a recorded proposal/approval sequence (§7 d)
 crates/actions/tests/copilot_coverage.rs
 ```

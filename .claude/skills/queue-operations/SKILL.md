@@ -19,7 +19,9 @@ python3 scripts/ci/pr_state.py <pr> --wait 600      # one bounded wait: 0 clean,
 
 `--wait` is the whole of a session's CI supervision: it re-checks while every blocker is
 `PENDING`/`ABSENT`, prints one report, and stops at the 10-minute cap. Never wrap it in a shell
-loop; never add `gh run watch` beside it.
+loop; never add `gh run watch` beside it. When the wait and the triage together would flood this
+context, dispatch `conveyor-ship` with the PR number; it runs the single `--wait` and returns
+CLEAN, FAILED, BLOCKED or DEADLINE plus the first error.
 
 It is read-only (GET calls only) and fetches the ruleset — never hard-code the required set:
 `gh api repos/nonagenticai/conveyor/rulesets` (ruleset **27178695**, `main`). It prints state,

@@ -39,6 +39,8 @@ A hook refused you — that is the control working. The full catalog with the ex
 | `Refused: a shell loop that sleeps on gh` / `Refused: this waits on nothing` / `… its N time` | `Monitor` with an until-condition, `run_in_background: true`, or one bounded check; a justified repeat states `THRASH_OVERRIDE="why"` |
 | `GATE BUSY: both build slots held; waited Ns` (exit 75) | not a red gate: hand off or wait on a condition; never retry in a loop |
 | waiting on a PR's checks | `python3 scripts/ci/pr_state.py <pr> --wait 600` — one bounded check (0/1/124), then leave; never a `gh pr checks` loop |
+| `Refused: git push carries unfinished commits` | run `bash scripts/ci/push-check.sh`, finish or squash the named commits; `dispatch conveyor-git-doctor` if the cause is unclear |
+| `[rejected]` / non-fast-forward | fetch and resume the same branch, never force |
 
 ## Services outside this repository
 
@@ -76,6 +78,7 @@ this repository does not reach the cluster (conveyor#803).
 | The delivery-item standard: one story, Gherkin `@verify` per scenario, INVEST DoR, per-scenario DoD | `bdd-delivery` |
 | Charter, advance, gate and close a delivery unit as a `development_project` row | `delivery-unit` |
 | Reconcile issue/PR/CI facts into the unit record; never invent the live digest | `programme-sync` |
+| Commit and push mechanics on a lane; the failure table and its recovery route | `conveyor-git` |
 
 A delivery is one issue, one lane and one unit row: `delivery-unit` owns the row,
 `issue-deliver` owns the git/PR mechanics inside it, and `programme-sync` repairs the row from
@@ -97,6 +100,10 @@ and it returns `DONE` / `BLOCKED` / `NEEDS-SPLIT` — never a fix it was not ask
 |---|---|
 | Is this issue still unclaimed, before any branch exists — or what does a claim refusal mean? | `conveyor-scout` |
 | What did one declared gate return at this SHA, and what is the exit code? | `conveyor-gate` |
+| What did one bounded wait return for this PR, and what is the first real error? | `conveyor-ship` |
+| A commit or push failed and the cause is not in the table — what is the one safe next command? | `conveyor-git-doctor` |
+
+Every dispatch names a type the session already lists; a call with a missing or unknown type never runs (48 measured in the corpus — a wasted turn). A type created during a session resolves at the next session's start, so use `general-purpose` with the same card until then.
 
 The table and `.claude/agents/` are checked against each other in both directions
 (`scripts/check-skills.py`): an installed agent with no row is invisible, and a row with no agent

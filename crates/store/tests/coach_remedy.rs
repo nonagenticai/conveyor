@@ -1,9 +1,13 @@
-//! The coach's `move` remedy and the lane kinds it may enter (SPEC_V2 §6.2; conveyor#935).
+//! The coach's remedies: the T4-AM-01 class→remedy matrix, the confidence floor and the `move`
+//! remedy's lane kinds (SPEC_V2 §6.2; conveyor#935, #2091).
 //!
-//! The remedy applies its effect with its own UPDATE, not through `cards.move`, so it owes the
-//! `done`-lane rule itself: `done` and `archive` are gate outcomes — a card reaches `done` only
-//! through an approved `card_done` gate — and a raw placement there would bypass the gate the
-//! coach exists to protect. A working lane stays a legal destination.
+//! The matrix is data (`REMEDY_MATRIX`): every (triage class, remedy) cell is classified
+//! `Default`, `Allowed` or `Refused`, the resolver refuses every refused cell by name, and the
+//! class-derived default is the row's one `Default` cell. The remedy applies its effect with
+//! its own UPDATE, not through `cards.move`, so it owes the `done`-lane rule itself: `done` and
+//! `archive` are gate outcomes — a card reaches `done` only through an approved `card_done`
+//! gate — and a raw placement there would bypass the gate the coach exists to protect. A
+//! working lane stays a legal destination.
 //!
 //! `cargo test -p conveyor-store --test coach_remedy`.
 
@@ -132,4 +136,142 @@ async fn a_move_remedy_cannot_target_a_done_or_archive_lane() {
         placed, waiting,
         "the refused moves left the card where the control move put it"
     );
+}
+
+/// `@verify=COACH.1` — T4-AM-01's 5×6 matrix is enforced in code: every cell is classified,
+/// every `Refused` cell is refused by name, every `Default`/`Allowed` cell proceeds, and no
+/// matrix refused cell is left unrefused.
+#[test]
+fn refused_matrix_cell_is_refused_in_code() {
+    use conveyor_store::coach::{
+        REMEDY_CLASSES, REMEDY_MATRIX, RemedyCell, RemedyResolution, TRIAGE_CLASSES,
+        remedy_matrix_cell, resolve_remedy,
+    };
+
+    assert_eq!(
+        REMEDY_MATRIX.len(),
+        TRIAGE_CLASSES.len(),
+        "one matrix row per triage class"
+    );
+    let mut refused = 0;
+    for (row, triage) in TRIAGE_CLASSES.iter().enumerate() {
+        assert_eq!(
+            REMEDY_MATRIX[row].len(),
+            REMEDY_CLASSES.len(),
+            "{triage}: one matrix column per remedy"
+        );
+        let defaults: Vec<&str> = REMEDY_CLASSES
+            .iter()
+            .enumerate()
+            .filter(|(column, _)| REMEDY_MATRIX[row][*column] == RemedyCell::Default)
+            .map(|(_, remedy)| *remedy)
+            .collect();
+        assert_eq!(
+            defaults.len(),
+            1,
+            "{triage} must have exactly one default cell: {defaults:?}"
+        );
+        for remedy in REMEDY_CLASSES {
+            let cell = remedy_matrix_cell(triage, remedy)
+                .unwrap_or_else(|| panic!("({triage}, {remedy}) is a closed pair"));
+            match cell {
+                RemedyCell::Refused => {
+                    refused += 1;
+                    assert_eq!(
+                        resolve_remedy(triage, Some(remedy), 1.0, 0.7),
+                        Err(RemedyResolution::Refused {
+                            triage_class: (*triage).to_owned(),
+                            remedy_class: (*remedy).to_owned(),
+                        }),
+                        "the refused ({triage}, {remedy}) cell must be refused in code"
+                    );
+                }
+                RemedyCell::Default | RemedyCell::Allowed => {
+                    assert_eq!(
+                        resolve_remedy(triage, Some(remedy), 1.0, 0.7),
+                        Ok(remedy),
+                        "the {cell:?} ({triage}, {remedy}) cell must proceed"
+                    );
+                }
+            }
+        }
+    }
+    assert!(
+        refused > 0,
+        "a matrix that refuses nothing enforces nothing"
+    );
+    // The class-specific instrument is refused outside its own class.
+    for (triage, instrument) in [
+        ("transient", "block"),
+        ("transient", "repull"),
+        ("conveyor_defect", "retry"),
+        ("conveyor_defect", "repull"),
+        ("job_defect", "retry"),
+        ("job_defect", "block"),
+        ("project_decision", "retry"),
+        ("project_decision", "repull"),
+        ("project_decision", "block"),
+        ("external", "retry"),
+        ("external", "repull"),
+        ("external", "block"),
+    ] {
+        assert!(
+            matches!(
+                resolve_remedy(triage, Some(instrument), 1.0, 0.7),
+                Err(RemedyResolution::Refused { .. })
+            ),
+            "({triage}, {instrument}) is a refused cell"
+        );
+    }
+}
+
+/// `@verify=COACH.2` — the class-derived default and the confidence floor are the only
+/// fallbacks: a default cell and an allowed cell proceed, and a below-floor triage is refused
+/// naming the floor.
+#[test]
+fn class_derived_default_and_confidence_floor() {
+    use conveyor_store::coach::{RemedyResolution, matrix_default, resolve_remedy};
+
+    let defaults = [
+        ("transient", "retry"),
+        ("conveyor_defect", "block"),
+        ("job_defect", "repull"),
+        ("project_decision", "ask"),
+        ("external", "note"),
+    ];
+    for (class, expected) in defaults {
+        assert_eq!(
+            matrix_default(class),
+            Some(expected),
+            "{class}'s default cell"
+        );
+        assert_eq!(
+            resolve_remedy(class, None, 1.0, 0.7),
+            Ok(expected),
+            "{class} derives its default"
+        );
+        assert_eq!(
+            resolve_remedy(class, Some("note"), 1.0, 0.7),
+            Ok("note"),
+            "{class}: an allowed cell proceeds"
+        );
+    }
+
+    for (class, _) in defaults {
+        assert_eq!(
+            resolve_remedy(class, None, 0.5, 0.7),
+            Ok("ask"),
+            "{class}: below the floor the coach asks"
+        );
+        assert_eq!(
+            resolve_remedy(class, Some("ask"), 0.5, 0.7),
+            Ok("ask"),
+            "{class}: the human ask is lawful below the floor"
+        );
+        assert_eq!(
+            resolve_remedy(class, Some("retry"), 0.5, 0.7),
+            Err(RemedyResolution::BelowFloor { floor: 0.7 }),
+            "{class}: a below-floor action is refused naming the floor"
+        );
+    }
 }

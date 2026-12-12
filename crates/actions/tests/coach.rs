@@ -847,6 +847,72 @@ async fn a_duplicate_remedy_is_refused() {
     );
 }
 
+/// `@verify=COACH.3` — two concurrent evaluations of the same signature yield exactly one open
+/// interruption, and the loser meets `uq_coach_interruption_open` as a typed duplicate, never a
+/// database error.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn coach_concurrent_signature() {
+    use chrono::{Duration, Utc};
+    use conveyor_store::begin_scoped;
+    use conveyor_store::coach::{CoachStoreError, NewInterruption, insert_interruption_tx};
+
+    let (pg, running, seeded) = fixture().await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "concurrent signature").await;
+    let card = Uuid::parse_str(&card).expect("card id");
+    let tenant = seeded.tenant;
+
+    let signature = format!("board_event|concurrent|{}", Uuid::new_v4());
+    let new = || NewInterruption {
+        coach_card_id: card,
+        interrupted_card_id: card,
+        failed_run_id: None,
+        trigger_kind: "board_event".to_owned(),
+        signature: signature.clone(),
+        signature_parts: json!({ "trigger_kind": "board_event" }),
+        window_ends_at: Utc::now() + Duration::hours(1),
+    };
+
+    // Two independent transactions insert the same signature. The second blocks on the partial
+    // unique index until the first commits, then meets it.
+    let mut winner = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("the winner's scope");
+    let loser = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("the loser's scope");
+    let first = insert_interruption_tx(&mut winner, tenant, &new())
+        .await
+        .expect("the first insert wins");
+    let second_new = new();
+    let pending = tokio::spawn(async move {
+        let mut loser = loser;
+        let result = insert_interruption_tx(&mut loser, tenant, &second_new).await;
+        (result, loser)
+    });
+    winner.commit().await.expect("commit the winner");
+    let (second, loser) = pending.await.expect("the loser's task");
+    match second {
+        Err(CoachStoreError::Duplicate { signature: refused }) => {
+            assert_eq!(refused, signature, "the duplicate names the signature");
+        }
+        other => panic!("the loser must be a typed duplicate, not {other:?}"),
+    }
+    loser.rollback().await.expect("roll back the loser");
+
+    let open: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM coach_interruption
+          WHERE tenant_id = $1 AND signature = $2 AND closed_at IS NULL",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&signature)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the open count");
+    assert_eq!(open, 1, "exactly one open interruption for the signature");
+    assert_eq!(first.signature, signature);
+}
+
 // ── P1.2 — the closed sets refuse ──────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -869,6 +935,46 @@ async fn an_out_of_set_triage_or_remedy_is_refused() {
     let (status, body) = remedy(&running, interruption, Some("explode")).await;
     assert_eq!(status, 422, "an out-of-set remedy is refused: {body}");
     assert_eq!(remedy_count(&pg, &seeded, interruption).await, 0);
+}
+
+/// Action-side coverage for the same matrix cell as COACH.1 (not a second `@verify` binding):
+/// a refused cell is a typed refusal naming the cell, no remedy is written, and the class's
+/// default still proceeds.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_matrix_cell_is_refused_by_the_action() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "matrix refusal").await;
+    let run = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    err_card(&pg, &seeded, &run).await;
+    let (interruption, _, _, _, _) = interruption_row(&pg, &seeded, &card).await;
+    let (status, body) = triage(&running, interruption, "conveyor_defect", 0.9).await;
+    assert_eq!(status, 200, "{body}");
+
+    // `retry` is the transient class's instrument: for a conveyor defect it is a refused cell.
+    let (status, body) = remedy(&running, interruption, Some("retry")).await;
+    assert_eq!(status, 409, "a refused matrix cell is refused: {body}");
+    assert_eq!(
+        body["type"], "coach.remedy_refused",
+        "the refusal is typed: {body}"
+    );
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("conveyor_defect") && detail.contains("retry")),
+        "the refusal names the cell: {body}"
+    );
+    assert_eq!(
+        remedy_count(&pg, &seeded, interruption).await,
+        0,
+        "the refused cell wrote no remedy"
+    );
+
+    // The class's default cell proceeds, so the interruption still carries its one remedy.
+    let (status, body) = remedy(&running, interruption, Some("block")).await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(text(output(&body), "remedy_class"), "block");
 }
 
 /// The narrative guard: `coach.triage` refuses a blank diagnosis. With the closed-set and

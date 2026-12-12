@@ -28,9 +28,10 @@ on:
 
 concurrency:
   group: walk-${{ github.ref }}
-  # Never cancel a merge-group run: the queue may rebuild the same PR ref, and a cancelled
-  # required check is worse than a late one (the same rule web.yml records).
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'merge_group' }}
+  # Never cancel a run for main: its image job is what deploys. An in-flight merge_group run MAY
+  # be cancelled: a same-ref predecessor that is merely queued blocks its successor forever
+  # (measured 2026-12-11, pr-2136), and a newer run on an identical ref is its replacement.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -175,7 +176,14 @@ jobs:
     # and peers). The suite runs whenever classify says walk; `walk-gate` checks the census
     # BEFORE judging the suite, so the census's own failure is what a reader sees.
     needs: [classify]
-    runs-on: ubuntu-latest
+    # Pin the image Playwright supports. `ubuntu-latest` now resolves to ubuntu-26.04
+    # (resolute), whose archive intermittently omits the font/xfont packages
+    # `npx playwright install --with-deps chromium` needs, so the install exits 100 and the
+    # required walk-gate fails a walk PR — measured 2026-12-10, runs 48652149458 (PR #2177)
+    # and 48652127148, while run 48644671353 reached the same packages on the same image.
+    # ubuntu-24.04 (noble) carries every --with-deps package, so the font coverage is kept.
+    # Revisit when 24.04 retires (#2202's open question).
+    runs-on: ubuntu-24.04
     # NOT CI-RUNNABLE HERE: crates/walk-game/e2e/workstation.world.spec.ts is a full-profile
     # interaction proof that times out on SwiftShader. Its evidence is a local GPU Chrome run,
     # and CI wiring is blocked on a GPU Playwright host (owner infrastructure: a Tailnet-bridged
@@ -286,6 +294,12 @@ jobs:
         run: |
           set -euo pipefail
           cd apps/walk
+          # packages.microsoft.com returns 403 for this runner's noble InRelease (run
+          # 48750403967), which aborts `playwright install --with-deps` at apt (exit 100)
+          # before any test runs. Chromium comes from the Playwright CDN and its system
+          # deps from the distro mirrors, not that feed, so drop it and refresh first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list
+          sudo apt-get update
           npx playwright install --with-deps chromium
 
       - name: the walk Playwright suite

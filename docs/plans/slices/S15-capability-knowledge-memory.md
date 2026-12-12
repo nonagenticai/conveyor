@@ -325,8 +325,8 @@ no action references them yet, which is why the lock did not move.
   the strata client and the live registry (steps 7 and 12), not this document.
 - `capabilities.bind_knowledge` — upsert on `(capability, pack, version)`, `knowledge.bound`
   appended in the same transaction (topic `capability:<id>`, aggregate `capability`).
-- `capability_agents.create|update|list|get` — the spec is configuration (§17): caps `1..=20` /
-  `1..=300`, `model_ref`, `prompt_ref` grammar and `allowed_actions` grammar/duplicates are refused
+- `capability_agents.create|update|list|get` — the spec is configuration (§17): caps `1..=32` /
+  `1..=1200`, `model_ref`, `prompt_ref` grammar and `allowed_actions` grammar/duplicates are refused
   by `domain::capability` as `422`s naming the field; registration of an `allowed_actions` entry
   and `prompt_ref` resolvability stay **readiness** concerns (step 12). `update` is a patch behind
   `If-Match` (`404` missing / `412` stale-with-`current` / `409 illegal_transition`); an explicit

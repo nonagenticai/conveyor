@@ -14,6 +14,8 @@ use uuid::Uuid;
 
 /// @verify=mig157.2 — the edge still refuses a plaintext destination.
 /// @verify=bug0157.3 — the widened table check did not widen what a tenant may write.
+/// @verify=CONN.P1.2 — every deployment-only key and an unknown key are refused, and `llm`
+/// still lands as `inference`.
 ///
 /// The table's check widens in `0163_tenant_service_endpoint_http_carry.sql` to carry the
 /// record's legacy in-cluster `http` row (#1991); the action's validation is what keeps every NEW
@@ -159,7 +161,7 @@ async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_canno
     let rows = body["output"]["services"]
         .as_array()
         .expect("the services array");
-    assert_eq!(rows.len(), 6, "six tenant-registrable services");
+    assert_eq!(rows.len(), 8, "eight tenant-registrable services");
     assert_eq!(rows[0]["service"], "inference");
     assert_eq!(rows[0]["source"], "tenant");
     assert_eq!(rows[0]["resolved_url"], "https://router.example/v1");
@@ -169,6 +171,17 @@ async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_canno
         rows[1]["platform_default_url"],
         "https://api.nonagentic.ai/tts/"
     );
+    assert_eq!(rows[5]["service"], "vlm");
+    assert_eq!(rows[6]["service"], "ocr");
+    assert_eq!(rows[7]["service"], "laya");
+    for row in rows {
+        for field in ["service", "source", "credential_present"] {
+            assert!(
+                row.get(field).is_some(),
+                "every row names its {field}: {row}"
+            );
+        }
+    }
 
     // A member cannot register, and nothing moves.
     let (status, body) = running
@@ -195,16 +208,12 @@ async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_canno
         "the member's write landed"
     );
 
-    // Validation: an unknown key, a deployment-only key, an http URL, a credential embedded in
-    // the URL and an unknown field are all refused before any write.
+    // Validation: an unknown key, every deployment-only key, an http URL, a credential embedded
+    // in the URL and an unknown field are all refused before any write.
     for (input, code) in [
         (
             json!({"service": "gpt", "destination_url": "https://router.example/v1"}),
             "unknown_service",
-        ),
-        (
-            json!({"service": "webscraper", "destination_url": "https://router.example/v1"}),
-            "not_registrable",
         ),
         (
             json!({"service": "tts", "destination_url": "http://router.example/v1"}),
@@ -224,6 +233,30 @@ async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_canno
             .await;
         assert_eq!(status, 422, "{body}");
         assert_eq!(body["errors"][0]["code"], code, "{body}");
+    }
+    for deployment_only in [
+        "webscraper",
+        "media_discovery",
+        "lean4",
+        "scientific",
+        "coding",
+        "strata_rag",
+    ] {
+        let (status, body) = running
+            .invoke(
+                "service_endpoint.set",
+                "dev:alice",
+                json!({"service": deployment_only, "destination_url": "https://router.example/v1"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "{body}");
+        assert_eq!(
+            body["errors"][0]["code"], "not_registrable",
+            "{deployment_only} is deployment-only: {body}"
+        );
     }
 
     // Delete resets the destination and removes the sealed credential.
@@ -259,4 +292,246 @@ async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_canno
     .await
     .expect("count the deleted credential");
     assert_eq!(sealed, 0, "the sealed credential survived the delete");
+}
+
+/// @verify=CONN.P1.1 — vlm and ocr join the registrable vocabulary beside the six.
+///
+/// Each is a normal BYO row: the tenant's own `https`, its sealed `<service>.token`, its closed
+/// `model` setting, and no platform hint (no verified public route at the baseline, #2106).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn vlm_and_ocr_are_registrable() {
+    let pg = support::Pg::fresh().await;
+    let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::unset_env("CONVEYOR_EXTERNAL_VLM_URL");
+    support::unset_env("CONVEYOR_EXTERNAL_OCR_URL");
+    let running = support::Running::start(&pg).await;
+
+    for (service, destination, model) in [
+        ("vlm", "https://vlm.byo.example/v1", "qwen2.5-vl"),
+        ("ocr", "https://ocr.byo.example/v1", "tesseract-5"),
+    ] {
+        let secret = format!("tok-{service}-secret");
+        let (status, body) = running
+            .invoke(
+                "service_endpoint.set",
+                "dev:alice",
+                json!({
+                    "service": service,
+                    "destination_url": destination,
+                    "credential": secret,
+                    "settings": {"model": model},
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["output"]["service"], service);
+        assert_eq!(body["output"]["source"], "tenant");
+        assert_eq!(body["output"]["credential_present"], true);
+
+        let (status, body) = running
+            .invoke(
+                "service_endpoint.get",
+                "dev:alice",
+                json!({"service": service}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["output"]["source"], "tenant");
+        assert_eq!(body["output"]["resolved_url"], destination);
+        assert_eq!(body["output"]["credential_present"], true);
+        assert_eq!(body["output"]["settings"], json!({"model": model}));
+        assert_eq!(
+            body["output"]["platform_default_url"],
+            json!(null),
+            "{service} advertises no platform hint until its route is verified"
+        );
+        assert!(
+            !body.to_string().contains(&secret),
+            "the response leaked the {service} credential: {body}"
+        );
+    }
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.list",
+            "dev:alice",
+            json!({}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let rows = body["output"]["services"]
+        .as_array()
+        .expect("the services array");
+    let keys: Vec<&str> = rows
+        .iter()
+        .filter_map(|row| row["service"].as_str())
+        .collect();
+    assert_eq!(
+        keys,
+        vec![
+            "inference",
+            "tts",
+            "asr",
+            "image_gen",
+            "video_gen",
+            "vlm",
+            "ocr",
+            "laya"
+        ],
+        "the list returns every registrable service in vocabulary order"
+    );
+    let vlm = rows
+        .iter()
+        .find(|row| row["service"] == "vlm")
+        .expect("vlm is listed");
+    assert_eq!(vlm["source"], "tenant");
+    assert_eq!(vlm["resolved_url"], "https://vlm.byo.example/v1");
+    assert_eq!(vlm["credential_present"], true);
+    assert_eq!(vlm["settings"], json!({"model": "qwen2.5-vl"}));
+    let ocr = rows
+        .iter()
+        .find(|row| row["service"] == "ocr")
+        .expect("ocr is listed");
+    assert_eq!(ocr["source"], "tenant");
+    assert_eq!(ocr["resolved_url"], "https://ocr.byo.example/v1");
+    assert_eq!(ocr["credential_present"], true);
+    assert_eq!(ocr["settings"], json!({"model": "tesseract-5"}));
+    assert!(
+        !body.to_string().contains("tok-vlm-secret")
+            && !body.to_string().contains("tok-ocr-secret"),
+        "the list leaked a credential: {body}"
+    );
+}
+
+/// @verify=CONN.P2.1 — the video destination carries its provider dialect and model.
+///
+/// The dialect is mapping data over the one submit/poll transport (M5T §8): the registration
+/// only stores it, and an unknown dialect is refused by the field error naming the key with
+/// nothing written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_video_dialect_and_model_round_trip() {
+    let pg = support::Pg::fresh().await;
+    let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            json!({
+                "service": "video_gen",
+                "destination_url": "https://video.provider.example/v1",
+                "credential": "tok-video-secret",
+                "settings": {"provider": "runway", "model": "gen-3"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["service"], "video_gen");
+    assert_eq!(body["output"]["source"], "tenant");
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.get",
+            "dev:alice",
+            json!({"service": "video_gen"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["output"]["settings"],
+        json!({"provider": "runway", "model": "gen-3"}),
+        "the dialect and model round-trip with the destination"
+    );
+    assert_eq!(
+        body["output"]["platform_default_url"],
+        json!(null),
+        "video_gen advertises no platform hint"
+    );
+    assert!(
+        !body.to_string().contains("tok-video-secret"),
+        "the response leaked the credential: {body}"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.list",
+            "dev:alice",
+            json!({}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let video = body["output"]["services"]
+        .as_array()
+        .expect("the list carries the services")
+        .iter()
+        .find(|row| row["service"] == "video_gen")
+        .expect("video_gen is listed");
+    assert_eq!(
+        video["settings"],
+        json!({"provider": "runway", "model": "gen-3"})
+    );
+
+    // An unknown provider is refused by the field error naming the key; nothing is written.
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            json!({
+                "service": "video_gen",
+                "destination_url": "https://video.provider.example/v1",
+                "settings": {"provider": "kling-pro", "model": "v9"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    let errors = body["errors"].as_array().expect("a field error list");
+    assert!(
+        errors.iter().any(|error| {
+            error["field"] == "settings.provider"
+                && error["code"] == "invalid_setting"
+                && error["detail"]
+                    .as_str()
+                    .is_some_and(|detail| detail.contains("provider") && detail.contains("runway"))
+        }),
+        "the unknown dialect is refused by name with the closed set: {body}"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.get",
+            "dev:alice",
+            json!({"service": "video_gen"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["output"]["settings"],
+        json!({"provider": "runway", "model": "gen-3"}),
+        "the refused write left the stored dialect unchanged"
+    );
 }

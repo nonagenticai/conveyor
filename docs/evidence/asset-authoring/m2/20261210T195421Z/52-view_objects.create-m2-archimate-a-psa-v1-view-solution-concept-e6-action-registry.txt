@@ -1,0 +1,3 @@
+# e6-action-registry on M2 — Solution concept
+
+Action `view_objects.create`.

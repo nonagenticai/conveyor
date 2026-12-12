@@ -1,20 +1,21 @@
-//! B05 (#1717) — divergent authoring: three fixed framings, a fresh judge, one gated draft.
+//! B05 (#1717) — divergent authoring; R06 (#1979) lifts it to a 1..=5 framing loop.
 //!
-//! This module is the pure half of B05. The workflow document, the three deterministic tools and
-//! the three agent definitions live here, with no I/O; `crates/actions` registers the tools as
-//! read-only builtins and the workflow is seeded as the published `blog.divergent_authoring`.
+//! This module is the pure half. The workflow document, the deterministic tools and the agent
+//! definitions live here, with no I/O; `crates/actions` registers the tools as read-only builtins
+//! and the workflow is seeded as the published `blog.divergent_authoring`.
 //!
-//! The shape is deliberately **three fixed slots** (`core.a`, `core.b`, `core.c`), not a loop:
-//! `NodeOutcome::LoopItems(u32)` carries a count and cannot bind an iteration to a framing, so a
-//! loop would repeat one framing three times and fake divergence. `blog.framings_plan` returns a
-//! terminal `NEEDS-SPLIT` when a commission asks for more than [`FRAMING_CAP`]; it never drops a
-//! requested framing silently.
+//! B08's `foreach` binding lets the framings fan out into one loop (`cores`) whose body is a single
+//! writer node (`core`). `blog.framings_plan` returns 1..=5 seeds and a terminal `NEEDS-SPLIT` above
+//! [`FRAMING_CAP`]; it never drops a requested framing silently. `blog.cores_compose` is the one
+//! honest budget gate: the N-core judge prompt is refused `prompt_over_budget` before a judge run
+//! starts, rather than truncated or surfaced at the model provider.
 //!
 //! The two structural rules the prose used to state are deterministic here:
 //! * a selected core's `transfer` beat must name a boundary (`boundary` present and in the beat),
 //!   else [`check_merge_plan`] disqualifies it `boundary_missing`;
 //! * a selected core's `frontier` beat must state a falsifier for the claim, else it is
 //!   disqualified `falsifier_missing`.
+//!   A slot named in the merge plan that no collected core carries is `slot_unknown`.
 //!   If no selected core qualifies, the verdict is `no_qualifying_core` and no draft is produced.
 
 use std::collections::BTreeMap;
@@ -29,8 +30,8 @@ use crate::definition::{
 
 /// The published workflow key.
 pub const WORKFLOW_KEY: &str = "blog.divergent_authoring";
-/// The v1 framing ceiling. Lifts only with B08's `foreach`.
-pub const FRAMING_CAP: u32 = 3;
+/// The framing ceiling. The loop's `max_iterations` and the plan's cap share this value.
+pub const FRAMING_CAP: u32 = 5;
 /// The beats a framing writer may write (1, 3, 4, 6).
 pub const CORE_BEATS: [&str; 4] = ["claim", "transfer", "mechanism", "frontier"];
 /// The seven beats of the argument shape, in order.
@@ -59,6 +60,9 @@ pub const MAX_QUESTIONS: usize = 5;
 pub const MAX_ANSWER_WORDS: usize = 60;
 /// The prompt refusal code (mirrors `crates/domain/src/prompt.rs`).
 pub const PROMPT_OVER_BUDGET: &str = "prompt_over_budget";
+/// The character budget the composed judge prompt must fit (open question 2 of R06: distinct from
+/// the writer-prompt budget; the refusal code is shared, the value is not).
+pub const JUDGE_PROMPT_BUDGET: usize = 48_000;
 
 /// The narrow authoring profile (writers): 8 turns, 20 tool calls, 300 s.
 pub const NARROW: AgentProfile = AgentProfile {
@@ -73,8 +77,9 @@ pub const WIDE: AgentProfile = AgentProfile {
     timeout_ms: 1_200_000,
 };
 
-/// The three fixed framings (slot, framing id, what the writer argues from).
-pub const FRAMINGS: [(&str, &str, &str); 3] = [
+/// The five framings (slot, framing id, what the writer argues from), in deterministic order.
+/// A commission requesting N framings takes the first N.
+pub const FRAMINGS: [(&str, &str, &str); 5] = [
     (
         "A",
         "constraint-first",
@@ -90,14 +95,26 @@ pub const FRAMINGS: [(&str, &str, &str); 3] = [
         "measured-mechanism",
         "Argue from a mechanism in code plus the measurement that shows it working.",
     ),
+    (
+        "D",
+        "contrarian-case",
+        "Argue from the strongest objection to the prevailing claim, then state precisely what survives it.",
+    ),
+    (
+        "E",
+        "decision-trajectory",
+        "Argue from the sequence of choices an operator faces and why each decision follows the one before it.",
+    ),
 ];
 
 /// The writer's system instruction.
 pub const WRITER_SYSTEM: &str = "You are a blog argument writer. Write only the argumentative core: the claim, the transfer (naming explicitly what does not transfer), the mechanism, and the frontier (naming the observation that would prove the claim wrong). Do not write the classical, evidence or action beats, and do not write a questions block. Use only the dossier slices you are given.";
 /// The judge's system instruction (a fresh run; it sees only the cores and the rubric).
-pub const JUDGE_SYSTEM: &str = "You are a fresh argument judge. You see three argument cores and the rubric, and no writer conversation. Rank the cores, score each rubric axis, record disqualifications, and assign every beat one through seven to a slot or a dossier slice.";
+pub const JUDGE_SYSTEM: &str = "You are a fresh argument judge. You see the argument cores and the rubric, and no writer conversation. Rank the cores, score each rubric axis, record disqualifications, and assign every beat one through seven to a slot or a dossier slice.";
 /// The synthesiser's system instruction.
 pub const SYNTHESISER_SYSTEM: &str = "You are a blog synthesiser. From the merge plan, the winning core and the remaining slices, write one article with the seven beats in fixed order, then a questions section of three to five Q&A pairs, each answer at most sixty words. The claim beat is the manifest claim verbatim.";
+/// The rubric guidance the composer prepends to every judge prompt.
+pub const JUDGE_RUBRIC: &str = "Score each axis 0-10: falsifiable claim, named boundary, evidence coverage, audience fit, retrieval headings.";
 
 /// One agent's cap profile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -154,7 +171,7 @@ pub struct Commission {
     pub audience: String,
     /// The word target.
     pub word_target: u32,
-    /// Framings requested; v1 always pays three (the open-question default).
+    /// Framings requested; 1..=[`FRAMING_CAP`].
     #[serde(default = "default_framings")]
     pub requested_framings: u32,
 }
@@ -175,22 +192,25 @@ pub struct FramingsPlanIn {
     pub beat_slices: BTreeMap<String, String>,
 }
 
-/// One fixed framing seed.
+/// One framing seed: its slot, the framing id and what the writer argues from.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct FramingSlot {
-    /// `A`, `B` or `C`.
+    /// `A`..`E`.
     pub slot: String,
-    /// `constraint-first`, `practitioner-lesson` or `measured-mechanism`.
-    pub framing: String,
+    /// `constraint-first`, `practitioner-lesson`, `measured-mechanism`, `contrarian-case` or
+    /// `decision-trajectory`.
+    pub framing_id: String,
     /// What the writer argues from.
-    pub guidance: String,
+    pub argument_from: String,
 }
 
 /// The resolved plan.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct FramingsPlan {
-    /// The three fixed slots.
-    pub slots: Vec<FramingSlot>,
+    /// The 1..=5 seeds the loop writes, in deterministic order.
+    pub seeds: Vec<FramingSlot>,
+    /// How many framings the plan diverges into (`seeds.len()`); one for a one-framing commission.
+    pub divergence_slots: usize,
     /// The beat-to-slice map. The four core beats are mandatory; `classical`/`evidence`/`action`
     /// are carried for the synthesiser when supplied.
     pub beat_slices: BTreeMap<String, String>,
@@ -202,7 +222,7 @@ pub struct FramingsPlan {
 pub enum FramingsPlanResult {
     /// The plan to run.
     Plan { plan: FramingsPlan },
-    /// A fourth framing was requested; no agent starts.
+    /// More than [`FRAMING_CAP`] framings were requested; no agent starts.
     NeedsSplit { requested: u32, cap: u32 },
     /// A core beat has no slice row.
     MissingSlice { beat: String },
@@ -219,7 +239,7 @@ impl FramingsPlanResult {
     }
 }
 
-/// Resolve the three fixed framings and the beat-to-slice map.
+/// Resolve 1..=[`FRAMING_CAP`] framing seeds and the beat-to-slice map.
 pub fn framings_plan(input: &FramingsPlanIn) -> FramingsPlanResult {
     if input.commission.requested_framings > FRAMING_CAP {
         return FramingsPlanResult::NeedsSplit {
@@ -240,16 +260,20 @@ pub fn framings_plan(input: &FramingsPlanIn) -> FramingsPlanResult {
             };
         }
     }
+    let count = input.commission.requested_framings.max(1) as usize;
+    let seeds: Vec<FramingSlot> = FRAMINGS
+        .iter()
+        .take(count)
+        .map(|(slot, framing_id, argument_from)| FramingSlot {
+            slot: (*slot).to_owned(),
+            framing_id: (*framing_id).to_owned(),
+            argument_from: (*argument_from).to_owned(),
+        })
+        .collect();
     FramingsPlanResult::Plan {
         plan: FramingsPlan {
-            slots: FRAMINGS
-                .iter()
-                .map(|(slot, framing, guidance)| FramingSlot {
-                    slot: (*slot).to_owned(),
-                    framing: (*framing).to_owned(),
-                    guidance: (*guidance).to_owned(),
-                })
-                .collect(),
+            divergence_slots: seeds.len(),
+            seeds,
             beat_slices,
         },
     }
@@ -269,7 +293,7 @@ pub struct CoreSection {
 /// One framing's argumentative core: only claim, transfer, mechanism and frontier.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct ArgumentCore {
-    /// The slot that wrote it (`A`/`B`/`C`).
+    /// The slot that wrote it (`A`..`E`).
     pub slot: String,
     /// The framing id.
     pub framing: String,
@@ -322,7 +346,7 @@ pub struct AxisScores {
 pub struct Disqualification {
     /// The slot.
     pub slot: String,
-    /// `boundary_missing` or `falsifier_missing`.
+    /// `boundary_missing`, `falsifier_missing` or `slot_unknown`.
     pub reason: String,
 }
 
@@ -348,7 +372,7 @@ pub struct BeatAssignment {
 /// The judge's verdict document.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Judgement {
-    /// The ranking of A/B/C.
+    /// The ranking of the slots the commission asked for.
     pub ranking: Vec<String>,
     /// One five-axis score per slot.
     pub scores: BTreeMap<String, AxisScores>,
@@ -356,7 +380,7 @@ pub struct Judgement {
     pub disqualifications: Vec<Disqualification>,
     /// Every beat 1..=7 assigned to a slot or a slice.
     pub merge_plan: Vec<BeatAssignment>,
-    /// Notes reconciling the three cores.
+    /// Notes reconciling the cores.
     pub reconciliation_notes: String,
 }
 
@@ -403,7 +427,7 @@ pub struct MergeGuardResult {
     pub ok: bool,
     /// The verdict.
     pub verdict: MergeVerdict,
-    /// The distinct disqualification reasons (`boundary_missing`, `falsifier_missing`).
+    /// The distinct disqualification reasons (`boundary_missing`, `falsifier_missing`, `slot_unknown`).
     pub reasons: Vec<String>,
     /// Every selected core the guard disqualified.
     pub disqualifications: Vec<Disqualification>,
@@ -414,6 +438,9 @@ pub struct MergeGuardResult {
 }
 
 /// Check the merge plan: every beat assigned, every selected core bounded and falsifiable.
+///
+/// The slot vocabulary is derived from the collected `cores`, never a fixed list: a plan naming a
+/// slot no core carries is `slot_unknown`, so an A/B/C-only guard cannot pass an unranked slot.
 pub fn check_merge_plan(judgement: &Judgement, cores: &[ArgumentCore]) -> MergeGuardResult {
     let beat_unassigned: Vec<String> = DRAFT_BEATS
         .iter()
@@ -430,16 +457,22 @@ pub fn check_merge_plan(judgement: &Judgement, cores: &[ArgumentCore]) -> MergeG
         })
         .collect();
 
+    let vocabulary: Vec<&str> = cores.iter().map(|core| core.slot.as_str()).collect();
+
     let mut disqualifications = Vec::new();
     let mut qualifying_slots = Vec::new();
     for slot in &selected {
-        let Some(core) = cores.iter().find(|core| core.slot == *slot) else {
+        if !vocabulary.contains(slot) {
             disqualifications.push(Disqualification {
                 slot: (*slot).to_owned(),
-                reason: "core_missing".to_owned(),
+                reason: "slot_unknown".to_owned(),
             });
             continue;
-        };
+        }
+        let core = cores
+            .iter()
+            .find(|core| core.slot == *slot)
+            .expect("vocabulary membership implies a core");
         if !names_boundary(core) {
             disqualifications.push(Disqualification {
                 slot: (*slot).to_owned(),
@@ -655,7 +688,7 @@ pub fn render_writer_prompt(
     Ok(prompt)
 }
 
-/// Render the fresh judge's prompt: the three cores and the rubric, no writer conversation.
+/// Render the fresh judge's prompt: every core and the rubric, no writer conversation.
 pub fn render_judge_prompt(cores: &[ArgumentCore], rubric: &str) -> String {
     let mut prompt = String::new();
     prompt.push_str("## Rubric axes\n");
@@ -673,23 +706,44 @@ pub fn render_judge_prompt(cores: &[ArgumentCore], rubric: &str) -> String {
     prompt
 }
 
+/// Compose the judge prompt from every collected core, in iteration order, under a character
+/// budget. An over-budget prompt is refused [`PROMPT_OVER_BUDGET`], never truncated: dropping a
+/// core would quietly reintroduce a fixed slot cap.
+pub fn compose_cores(
+    cores: &[ArgumentCore],
+    rubric: &str,
+    budget_chars: usize,
+) -> Result<String, PromptRefusal> {
+    let prompt = render_judge_prompt(cores, rubric);
+    let measured = prompt.chars().count();
+    if measured > budget_chars {
+        return Err(PromptRefusal {
+            code: PROMPT_OVER_BUDGET.to_owned(),
+            measured,
+            limit: budget_chars,
+        });
+    }
+    Ok(prompt)
+}
+
 // ── the workflow document ──────────────────────────────────────────────────────────────────
 
-/// The core writers' user prompts. Each carries its slot's own guidance, so the three prompts
-/// differ in substance, not just in the slot label.
-pub const WRITER_USER_A: &str = "Framing A (constraint-first). Argue from the governing constraint: the process holds the controls, the resource bound, the licence boundary. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core.";
-/// See [`WRITER_USER_A`]; slot B argues from a dated defect.
-pub const WRITER_USER_B: &str = "Framing B (practitioner-lesson). Argue from a dated defect or measurement, generalised to a class of error and the rule that prevents the class. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core.";
-/// See [`WRITER_USER_A`]; slot C argues from a measured mechanism.
-pub const WRITER_USER_C: &str = "Framing C (measured-mechanism). Argue from a mechanism in code plus the measurement that shows it working. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core.";
+/// The loop body writer's user prompt: it binds its own seed (`loops.cores.item`) plus the four
+/// core-beat slice ids the framings plan resolved.
+pub const WRITER_USER: &str = "Framing {{loops.cores.item.slot}} ({{loops.cores.item.framing_id}}). {{loops.cores.item.argument_from}} Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core.";
 
 /// The `blog.divergent_authoring` workflow.
 ///
-/// The guards are real engine `condition` nodes, not unconditional edges: `framings.ok` continues
-/// only when the plan's `kind` is `plan`, and `merge.ok` continues only when the merge guard
-/// returned `ok: true`. Each false branch routes to the `shape.guard` join, which also waits on
-/// `synthesise`; a false guard leaves the synthesiser Pending, so the join is never ready and the
-/// run ends with no writer/judge/synthesiser child and no draft.
+/// `framings` (position 1, before the loop) resolves the plan. `framings.ok` gates the one loop
+/// `cores`, whose body `core` is a single writer run; the loop collects `loops.cores.outputs`.
+/// `cores_compose` bounds the N-core judge prompt under [`JUDGE_PROMPT_BUDGET`], and every node
+/// after the loop is addressed by id (`nodes.<id>.output`), never by a loop-dependent position.
+///
+/// `merge.ok` continues the synthesiser only when the merge guard returned `ok: true`; the false
+/// branch routes to the terminal `merge_refuse` node (`blog.split_refuse`, `merge_disqualified`),
+/// so a disqualified plan ends `Failed` rather than `Succeeded` with a Pending synthesiser and
+/// shape guard. A false `framings.ok` (a split or a missing slice) routes to the sibling
+/// `split_refuse` terminal for the same reason.
 pub fn divergent_authoring_definition() -> Definition {
     let node_timeout =
         |profile: AgentProfile| profile.timeout_ms.min(crate::definition::MAX_TIMEOUT_MS);
@@ -717,53 +771,48 @@ pub fn divergent_authoring_definition() -> Definition {
             }),
         ),
         condition_node("framings.ok", "{{steps.1.output.kind}}", json!("plan")),
+        loop_node("cores", "{{steps.1.output.plan.seeds}}", FRAMING_CAP),
         agent_node(
-            "core.a",
-            agent_input(NARROW, WRITER_SYSTEM, WRITER_USER_A),
+            "core",
+            agent_input(NARROW, WRITER_SYSTEM, WRITER_USER),
             node_timeout(NARROW),
         ),
-        agent_node(
-            "core.b",
-            agent_input(NARROW, WRITER_SYSTEM, WRITER_USER_B),
-            node_timeout(NARROW),
-        ),
-        agent_node(
-            "core.c",
-            agent_input(NARROW, WRITER_SYSTEM, WRITER_USER_C),
-            node_timeout(NARROW),
+        action_node(
+            "cores_compose",
+            "blog.cores_compose",
+            json!({
+                "cores": "{{loops.cores.outputs}}",
+                "rubric": JUDGE_RUBRIC
+            }),
         ),
         agent_node(
             "judge",
-            agent_input(
-                WIDE,
-                JUDGE_SYSTEM,
-                "Cores A/B/C: {{steps.3.output.output}} | {{steps.4.output.output}} | {{steps.5.output.output}}. Rank them, score the five axes, and assign every beat one to seven.",
-            ),
+            agent_input(WIDE, JUDGE_SYSTEM, "{{nodes.cores_compose.output.prompt}}"),
             node_timeout(WIDE),
         ),
         action_node(
-            "merge.guard",
+            "merge_guard",
             "blog.check_merge_plan",
             json!({
-                "judgement": "{{steps.6.output.output}}",
-                "cores": ["{{steps.3.output.output}}", "{{steps.4.output.output}}", "{{steps.5.output.output}}"]
+                "judgement": "{{nodes.judge.output.output}}",
+                "cores": "{{loops.cores.outputs}}"
             }),
         ),
-        condition_node("merge.ok", "{{steps.7.output.ok}}", json!(true)),
+        condition_node("merge.ok", "{{nodes.merge_guard.output.ok}}", json!(true)),
         agent_node(
             "synthesise",
             agent_input(
                 WIDE,
                 SYNTHESISER_SYSTEM,
-                "Merge plan: {{steps.6.output.output}}. Selected cores: {{steps.3.output.output}} | {{steps.4.output.output}} | {{steps.5.output.output}}. Slices: classical {{steps.1.output.plan.beat_slices.classical}}, evidence {{steps.1.output.plan.beat_slices.evidence}}, action {{steps.1.output.plan.beat_slices.action}}. Write the one article.",
+                "Merge plan: {{nodes.judge.output.output}}. Cores: {{nodes.cores_compose.output.prompt}}. Slices: classical {{steps.1.output.plan.beat_slices.classical}}, evidence {{steps.1.output.plan.beat_slices.evidence}}, action {{steps.1.output.plan.beat_slices.action}}. Write the one article.",
             ),
             node_timeout(WIDE),
         ),
         action_node(
-            "shape.guard",
+            "shape_guard",
             "blog.check_shape",
             json!({
-                "draft": "{{steps.9.output.output}}",
+                "draft": "{{nodes.synthesise.output.output}}",
                 "manifest_claim": "{{run.inputs.claim}}"
             }),
         ),
@@ -772,24 +821,48 @@ pub fn divergent_authoring_definition() -> Definition {
             "blog.render",
             json!({
                 "contract": "{{run.inputs.contract}}",
-                "draft": "{{steps.9.output.output}}"
+                "draft": "{{nodes.synthesise.output.output}}"
+            }),
+        ),
+        // A frozen or split framings plan is a terminal refusal: the run ends `Failed`, never
+        // `Succeeded` with a Pending synthesiser and shape guard. The node input carries the
+        // plan's requested count and the cap it exceeded.
+        action_node(
+            "split_refuse",
+            "blog.split_refuse",
+            json!({
+                "kind": "{{steps.1.output.kind}}",
+                "requested": "{{steps.1.output.requested}}",
+                "cap": "{{steps.1.output.cap}}"
+            }),
+        ),
+        // A disqualified merge plan is a terminal refusal too: `merge.ok` false routes here, so the
+        // run ends Failed rather than Succeeded with a Pending synthesiser and shape guard. The
+        // detail is the whole merge-guard result.
+        action_node(
+            "merge_refuse",
+            "blog.split_refuse",
+            json!({
+                "code": "merge_disqualified",
+                "detail": "{{nodes.merge_guard.output}}"
             }),
         ),
     ];
 
     let edges = vec![
         edge("framings", "framings.ok"),
-        branch("framings.ok", "core.a", EdgeWhen::True),
-        branch("framings.ok", "shape.guard", EdgeWhen::False),
-        edge("core.a", "core.b"),
-        edge("core.b", "core.c"),
-        edge("core.c", "judge"),
-        edge("judge", "merge.guard"),
-        edge("merge.guard", "merge.ok"),
+        branch("framings.ok", "cores", EdgeWhen::True),
+        branch("framings.ok", "split_refuse", EdgeWhen::False),
+        branch("cores", "core", EdgeWhen::Each),
+        edge("core", "cores"),
+        branch("cores", "cores_compose", EdgeWhen::Done),
+        edge("cores_compose", "judge"),
+        edge("judge", "merge_guard"),
+        edge("merge_guard", "merge.ok"),
         branch("merge.ok", "synthesise", EdgeWhen::True),
-        branch("merge.ok", "shape.guard", EdgeWhen::False),
+        branch("merge.ok", "merge_refuse", EdgeWhen::False),
         edge("synthesise", "render"),
-        edge("render", "shape.guard"),
+        edge("render", "shape_guard"),
     ];
 
     Definition {
@@ -797,16 +870,6 @@ pub fn divergent_authoring_definition() -> Definition {
         nodes,
         edges,
     }
-}
-
-/// The three core nodes (A, B, C) the workflow declares, in order.
-pub fn core_node_ids(definition: &Definition) -> Vec<String> {
-    definition
-        .nodes
-        .iter()
-        .filter(|node| node.id.starts_with("core."))
-        .map(|node| node.id.clone())
-        .collect()
 }
 
 fn action_node(id: &str, action: &str, input: serde_json::Value) -> Node {
@@ -823,6 +886,25 @@ fn action_node(id: &str, action: &str, input: serde_json::Value) -> Node {
         predicate: None,
         items: None,
         max_iterations: None,
+        gate_kind: None,
+        scenario_keys: Vec::new(),
+    }
+}
+
+fn loop_node(id: &str, items: &str, max_iterations: u32) -> Node {
+    Node {
+        id: id.to_owned(),
+        kind: NodeKindTag::Loop,
+        action: None,
+        input_template: None,
+        on_error: None,
+        max_attempts: None,
+        timeout_ms: None,
+        procedure_key: None,
+        inputs: None,
+        predicate: None,
+        items: Some(json!(items)),
+        max_iterations: Some(max_iterations),
         gate_kind: None,
         scenario_keys: Vec::new(),
     }

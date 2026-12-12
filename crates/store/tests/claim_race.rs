@@ -247,3 +247,81 @@ async fn thirty_two_users_race_one_card_and_exactly_one_wins() {
         "a distinct user cannot claim a card under a live lease, even at its current version"
     );
 }
+
+/// T4 P3.1 (#2091): 32 distinct `app_users` race one **live** lease. The holder is among the
+/// racers, so its same-assignee arm is the only grant the store may return; the other 31 are
+/// refused by the live lease, and the fence is monotonic with respect to the live lease's grant.
+#[tokio::test]
+async fn thirty_two_app_users_race_one_live_lease() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "claim-live-lease").await;
+    let tenant = TenantId::from_uuid(seed.tenant).expect("non-nil");
+
+    // ── the live lease: one claim by the fixture's user at the card's initial version ──────
+    let mut tx = begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope the live claim");
+    let live = claim_card_tx(&mut tx, tenant, seed.card, seed.user, 900, Version::INITIAL)
+        .await
+        .expect("the live claim statement runs")
+        .expect("the live claim is granted");
+    tx.commit().await.expect("commit the live claim");
+
+    // ── 32 distinct app_users, the live lease's holder included ────────────────────────────
+    let mut users = vec![seed.user];
+    for racer in 0..31 {
+        let user: Uuid =
+            sqlx::query_scalar("INSERT INTO app_user (display_name) VALUES ($1) RETURNING id")
+                .bind(format!("live-racer-{racer}"))
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("seed a racing app_user");
+        users.push(user);
+    }
+
+    // ── all 32 race the live lease at its current version ─────────────────────────────────
+    let current = live.version;
+    let mut racers = JoinSet::new();
+    for user in users.iter().copied() {
+        let pool = db.runtime.clone();
+        let card = seed.card;
+        racers.spawn(async move {
+            let mut tx = begin_scoped(&pool, tenant).await.expect("scope the claim");
+            let granted = claim_card_tx(&mut tx, tenant, card, user, 900, current)
+                .await
+                .expect("the claim statement runs");
+            tx.commit().await.expect("commit the claim");
+            (user, granted)
+        });
+    }
+    let mut winners = Vec::new();
+    let mut refusals = 0usize;
+    while let Some(joined) = racers.join_next().await {
+        let (user, granted) = joined.expect("a racer must not panic");
+        match granted {
+            Some(granted) => winners.push((user, granted)),
+            None => refusals += 1,
+        }
+    }
+    assert_eq!(
+        winners.len(),
+        1,
+        "exactly one grant is returned under a live lease"
+    );
+    assert_eq!(
+        winners[0].0, seed.user,
+        "only the live lease's holder may renew; the same-assignee arm is the one grant"
+    );
+    assert_eq!(refusals, 31, "the 31 distinct strangers are refused");
+    let renewed = winners[0].1;
+    assert_eq!(
+        renewed.claim_fence,
+        live.claim_fence + 1,
+        "the fence is monotonic: one bump per grant"
+    );
+    assert_eq!(
+        renewed.version.get(),
+        live.version.get() + 1,
+        "one version bump per grant"
+    );
+}

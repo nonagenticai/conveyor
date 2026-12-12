@@ -2974,7 +2974,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "tool_authoring.validate"
         | "tool_authoring.test"
         | "tool_authoring.review"
-        | "tool_authoring.publish" => {
+        | "tools.publish" => {
             let draft = seed_tool_draft(pg, ctx).await;
             ctx.push(sample.name, draft);
         }
@@ -4056,6 +4056,8 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             // v1-outputs-1: a published output is rendered from its text body, so the success
             // sample publishes a text row; a bytes-backed row is refused at publish.
             let id = seed_document_history(pg, ctx).await;
+            // #2083: the publish transition reads an approved gate for exactly this document.
+            seed_publish_gate(pg, ctx, id).await;
             ctx.push(sample.name, id);
         }
         "documents.request_publish" => {
@@ -4715,12 +4717,17 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("annotations.dismiss", json!({}), None),
         plain("annotations.list", json!({}), None),
         plain("annotations.update", json!({}), None),
+        plain("app_review.capture", json!({}), None),
+        plain("app_review.report", json!({}), None),
+        plain("app_review.start", json!({}), None),
         plain("blog.check", json!({}), None),
         plain("blog.check_merge_plan", json!({}), None),
         plain("blog.check_shape", json!({}), None),
         plain("blog.claim_map", json!({}), None),
+        plain("blog.claims_query", json!({}), None),
         plain("blog.commission_check", json!({}), None),
         plain("blog.contract_check", json!({}), None),
+        plain("blog.cores_compose", json!({}), None),
         plain("blog.dossier_export", json!({}), None),
         plain("blog.dossier_merge", json!({}), None),
         plain("blog.dossier_slice", json!({}), None),
@@ -4733,11 +4740,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("blog.pr_status", json!({}), None),
         plain("blog.publish", json!({}), None),
         plain("blog.render", json!({}), None),
+        plain("blog.research_compose", json!({}), None),
+        plain("blog.research_plan", json!({}), None),
         plain("blog.review_certify", json!({}), None),
+        plain("blog.review_converge", json!({}), None),
         plain("blog.review_fix", json!({}), None),
+        plain("blog.review_plan", json!({}), None),
         plain("blog.review_recheck", json!({}), None),
         plain("blog.rq", json!({}), None),
         plain("blog.spec_bundle", json!({}), None),
+        plain("blog.split_refuse", json!({}), None),
         plain("blog.start", json!({}), None),
         plain("blog.verify_retrieval", json!({}), None),
         plain("blog.vocabulary_load", json!({}), None),
@@ -4792,6 +4804,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("pi_risks.get", json!({}), None),
         plain("pi_risks.list", json!({}), None),
         plain("pi_risks.update", json!({}), None),
+        plain("produce.blueprints", json!({}), None),
+        plain("produce.run", json!({}), None),
         plain("produce.walkthrough", json!({}), None),
         plain("research.artifact_lookup", json!({}), None),
         plain("research.book_query", json!({}), None),
@@ -4801,11 +4815,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("research.repo_read", json!({}), None),
         plain("research.repo_snapshot", json!({}), None),
         plain("research.web_capture", json!({}), None),
+        plain("review.artifacts", json!({}), None),
         plain("review.reject", json!({}), None),
         plain("review.waive", json!({}), None),
         plain("service_endpoint.test", json!({}), None),
         plain("storyboards.branches", json!({}), None),
         plain("storyboards.diff", json!({}), None),
+        plain("storyboards.export", json!({}), None),
         plain("storyboards.fork", json!({}), None),
         plain("storyboards.merge", json!({}), None),
         plain("strategic_themes.create", json!({}), None),
@@ -8481,9 +8497,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         },
         // The default policy opens one human gate; round B opens one for its own fresh draft.
         {
-            let mut sample = plain("tool_authoring.publish", json!({}), None);
-            sample.input =
-                Box::new(|ctx: &Ctx| json!({"draft_id": ctx.pop("tool_authoring.publish")}));
+            let mut sample = plain("tools.publish", json!({}), None);
+            sample.input = Box::new(|ctx: &Ctx| json!({"draft_id": ctx.pop("tools.publish")}));
             sample.prepare = true;
             expecting(sample, 200)
         },
@@ -11390,6 +11405,40 @@ async fn seed_site_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     .await
     .expect("seed a page");
     id
+}
+
+/// The approved `documents.publish` gate the sample's transition reads (#2083): the gate is for
+/// exactly this document (`meta.target = "document/<id>"`) and carries one approving decision by
+/// the fixture's second principal, so the admin who publishes is not the approver.
+///
+/// This fixture does not run `support::seed` (its tenant is built by hand), so the gate is
+/// written here rather than through the shared helper.
+async fn seed_publish_gate(pg: &support::Pg, ctx: &Ctx, document: Uuid) {
+    let gate = Uuid::now_v7();
+    scoped(pg, ctx, async |conn| {
+        sqlx::query(
+            "INSERT INTO approval (id, tenant_id, gate, kind, status, required_decisions, meta)
+             VALUES ($1, $2, 'documents.publish', 'gate', 'approved', 1, $3)",
+        )
+        .bind(gate)
+        .bind(ctx.tenant_id)
+        .bind(json!({"target": format!("document/{document}")}))
+        .execute(&mut *conn)
+        .await
+        .expect("seed the publish gate");
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+             VALUES ($1, $2, $3, 'approve', 'human')",
+        )
+        .bind(ctx.tenant_id)
+        .bind(gate)
+        .bind(ctx.bob_user)
+        .execute(&mut *conn)
+        .await
+        .expect("seed the approving decision");
+    })
+    .await;
 }
 
 /// A text output at version 1 plus its `created` revision: the history samples' fixture.

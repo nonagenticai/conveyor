@@ -175,6 +175,25 @@ pub async fn get_published_by_key_tx(
         .ok_or(WorkflowStoreError::NotFound)
 }
 
+/// Serialise find-or-create for one key inside the caller's transaction (conveyor#2064).
+///
+/// Two callers racing to publish the same key both compute the same next version, and
+/// [`create_draft_tx`] documents the conflict as the caller's retry. A transaction cannot retry
+/// after a unique violation without a savepoint, so the executor takes this transaction-scoped
+/// advisory lock before it reads and writes. It releases at commit or rollback and never leaks.
+pub async fn lock_key_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+) -> Result<(), WorkflowStoreError> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))")
+        .bind(tenant.as_uuid().to_string())
+        .bind(key)
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
 /// Every published workflow key in the tenant — a process `call` step may target one (the
 /// workflow engine is retained as the tool-call-sequence executor, owner 2026-11-09).
 pub async fn published_keys_tx(

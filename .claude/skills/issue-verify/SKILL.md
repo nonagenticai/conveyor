@@ -40,6 +40,7 @@ enters this context. Run it inline when the answer is already known to be short.
 
 - Check `main` first: if main is red on the same job, this issue is the messenger — record it, do
   not "fix" someone else's red.
+- When main is red on the scheduled acceptance harness, load `conveyor-acceptance` — it states what that red run proves and what it does not.
 - Otherwise **run the exact failing test locally through `cargo-guard.py` first**. Never push a fix
   for a red test you have not run. Then push the same branch — a second run is legitimate.
 - Red twice → `status:blocked`, a plain `Blocker: #N` line, an owned dated register row or coach
@@ -76,6 +77,8 @@ A green CI check is not the DoD. If an item cannot be met, do not merge: hand of
   blocker waiting cannot clear (a failed context, a conflict, an UNMERGEABLE queue entry) or `124`
   at the deadline. `Monitor` with an until-loop is the fallback for a condition it does not report
   (a deployed digest, a `/health`).
+- Dispatch `conveyor-ship` with the PR number when the wait is long or the failure log is large;
+  it performs the one bounded wait and returns the verdict without the log entering this context.
 - Never `gh pr checks` in a shell loop, never `gh run watch`, never a bare `sleep`.
 - After the check: merge (via `issue-deliver`) or hand off. Both are complete outcomes.
 

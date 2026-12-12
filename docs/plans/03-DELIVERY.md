@@ -161,6 +161,14 @@ to the measured shape (tables/actions/modules) and runs
 prerequisite · every CARRIED-BY-#9 part re-checked on merged main · one PR `Closes #N` MERGED,
 issue closed, branch deleted.
 
+**Closure** — the owner ruling of 2026-12-11: a closure review carrying **any** open item is not a
+closure. An item deferred to a later tranche, named as a follow-up, or left with an owner is still
+open; the project stays open until it is delivered at full scope. Two arms enforce it:
+`scripts/ci/tests/closure_reviews.sh` refuses the record (the eleven 2026-12-11 reopen-debt keys are
+frozen and may only shrink), and `projects.close_request` / `projects.close` refuse
+`409 closure_open_items_present` when the project's published `closure-review` document still records
+one. `## Open items` reads as closed only when empty or exactly `none`, `no open items`, or `None.`.
+
 The `design-pack` job runs `python3 scripts/build-coverage.py --check`. A failure naming `a
 non-built project has no open unit` means the slice that just closed still carries a curated row:
 update its `scripts/v2-slice-artefacts.json` entry to the measured shape and re-run the check.
@@ -383,6 +391,10 @@ gate.
 
 - Commit freely on the issue branch (commits are free; branch pushes run no CI — the workflow
   triggers on `pull_request` and `push: main` only).
+- A push carries a **completed** slice whose own check exited 0 at that HEAD; the claim marker is
+  the only push before the work. A push is never a checkpoint, and pushing to "see CI" is banned —
+  branch pushes run no CI. A pushed branch you will not resume is named, with the next step, in the
+  handoff.
 - Run the diff-scoped pre-PR gate `bash scripts/ci/gate-affected.sh` at the exact head before any
   PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
   only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at

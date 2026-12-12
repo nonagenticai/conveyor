@@ -52,6 +52,7 @@ fn call<'a>(
     }
 }
 
+/// @verify=RESC.2
 #[tokio::test]
 async fn insert_list_and_aggregate() {
     let db = support::TestDb::fresh().await;

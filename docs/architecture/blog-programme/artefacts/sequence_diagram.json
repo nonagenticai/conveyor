@@ -1,0 +1,32 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "artifact_type_key": "sequence_diagram",
+  "authoring_key": "blog-programme-sequence_diagram-v1",
+  "model": "models/c_hld-fanout.uml.json",
+  "view": "view-fanout-sequences",
+  "title": "BLOG-PROGRAMME — Research and review fan-out (sequence)",
+  "purpose": "One ordered interaction carrying both phase-3 shapes: research plan → one researcher per item → composer → one dossier merge, then claim map → one verifier per unresolved sentence → converge → certify. The standard carries the sequence_diagram key, so the sequence model is bound to its approved sequence_diagram row.",
+  "scope": "BLOG-PROGRAMME — the fan-out and convergence half of the article workflow (R07, R08).",
+  "stakeholders": [
+    "The programme office",
+    "the blog programme owner",
+    "the editors"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Sequence",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "process_flow",
+      "kind": "derivation"
+    },
+    {
+      "to": "application_use_case",
+      "kind": "realization"
+    }
+  ]
+}

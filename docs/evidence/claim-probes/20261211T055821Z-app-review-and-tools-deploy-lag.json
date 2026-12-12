@@ -1,0 +1,43 @@
+{
+  "actions": {
+    "app_review.capture": {
+      "landed": "74bfaba01d 2026-12-11T01:23:26+00:00 (#2025)",
+      "source": "crates/actions/src/app_review.rs:196",
+      "source_effect": "write"
+    },
+    "app_review.report": {
+      "landed": "74bfaba01d 2026-12-11T01:23:26+00:00 (#2025)",
+      "source": "crates/actions/src/app_review.rs:321",
+      "source_effect": "read"
+    },
+    "app_review.start": {
+      "landed": "74bfaba01d 2026-12-11T01:23:26+00:00 (#2025)",
+      "source": "crates/actions/src/app_review.rs:268",
+      "source_effect": "write"
+    },
+    "tools.publish": {
+      "landed": "8cf248e62e 2026-12-11T03:16:23+00:00 (#2130)",
+      "source": "crates/actions/src/tool_authoring.rs:1593",
+      "source_effect": "write"
+    }
+  },
+  "deployed_image": "ghcr.io/nonagenticai/conveyor:latest@sha256:e08ffda7124921e65fec6f8a9695c9424fad944cde21dff4a16d1d996087d2c2",
+  "deployed_manifest": {
+    "actions_served": 858,
+    "probed_at": "2026-12-10T22:13:51+00:00",
+    "receipt": "docs/evidence/claim-probes/20261210T221351Z-produce-blueprints-run.json"
+  },
+  "deploy_lag": {
+    "commit": "13f753351c6ccabad51df08aceb2dff241734da0",
+    "merged_at": "2026-12-10T19:04:56+00:00",
+    "subject": "produce: the blueprints are served, executable and reachable from every content client (#2128)"
+  },
+  "measured_at": "2026-12-11T05:58:21+00:00",
+  "method": "deploy-lag proof by revision: each action landed on main after the deployed image was built, and the deployed manifest probe at 2026-12-10T22:13:51Z recorded 858 served actions before any of them landed; no live invocation is possible against the deployed image.",
+  "reason": "the deployed manifest predates the action; re-probe after the next deploy",
+  "source_registry": {
+    "actions": 863,
+    "path": "docs/design/data/actions.json"
+  },
+  "verdict": "MISSING"
+}

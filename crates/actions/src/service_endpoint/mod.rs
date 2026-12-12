@@ -214,7 +214,8 @@ fn platform_url(found: &Service) -> Option<String> {
 ///
 /// `None` means "leave the stored settings untouched". Every unknown or malformed key is
 /// refused by name with a 422, so a typo is a visible refusal rather than a silent no-op
-/// (conveyor#2030, CR-M5T-008).
+/// (conveyor#2030, CR-M5T-008). A key that declares a closed value set (the video provider
+/// dialect, conveyor#2106) accepts only its listed values and refuses anything else by name.
 fn settings_input(found: &Service, raw: Option<Value>) -> Result<Option<Value>, ActionError> {
     let Some(value) = raw else {
         return Ok(None);
@@ -240,8 +241,23 @@ fn settings_input(found: &Service, raw: Option<Value>) -> Result<Option<Value>, 
             });
             continue;
         }
+        let closed_values = found
+            .setting_values
+            .iter()
+            .find(|(setting, _)| *setting == key.as_str())
+            .map(|(_, values)| *values);
         match value {
-            Value::String(text) if !text.trim().is_empty() && text.chars().count() <= 200 => {}
+            Value::String(text) if !text.trim().is_empty() && text.chars().count() <= 200 => {
+                if let Some(values) = closed_values
+                    && !values.contains(&text.as_str())
+                {
+                    errors.push(FieldError {
+                        field: format!("settings.{key}"),
+                        code: "invalid_setting".to_owned(),
+                        detail: format!("{key:?} must be one of [{}]", values.join(", ")),
+                    });
+                }
+            }
             _ => errors.push(FieldError {
                 field: format!("settings.{key}"),
                 code: "invalid_setting".to_owned(),
@@ -721,6 +737,27 @@ mod tests {
             .errors[0]
                 .code,
             "unknown_setting"
+        );
+
+        // The video provider dialect is a closed value set (conveyor#2106): a listed dialect
+        // round-trips and anything else is refused by name.
+        let video = registrable("video_gen").expect("video_gen is registrable");
+        assert_eq!(
+            settings_input(video, Some(json!({"provider": "runway", "model": "gen-3"})))
+                .expect("runway is a video provider dialect"),
+            Some(json!({"provider": "runway", "model": "gen-3"}))
+        );
+        let unknown_provider = settings_input(video, Some(json!({"provider": "kling-pro"})))
+            .expect_err("kling-pro is not a listed video provider dialect");
+        assert_eq!(unknown_provider.errors[0].field, "settings.provider");
+        assert_eq!(unknown_provider.errors[0].code, "invalid_setting");
+        assert!(
+            unknown_provider.errors[0].detail.contains("provider"),
+            "the refusal names the key"
+        );
+        assert!(
+            unknown_provider.errors[0].detail.contains("runway"),
+            "the refusal lists the closed set"
         );
     }
 }

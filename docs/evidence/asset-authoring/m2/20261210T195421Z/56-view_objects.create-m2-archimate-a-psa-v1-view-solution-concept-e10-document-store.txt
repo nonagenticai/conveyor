@@ -1,0 +1,3 @@
+# e10-document-store on M2 — Solution concept
+
+Action `view_objects.create`.

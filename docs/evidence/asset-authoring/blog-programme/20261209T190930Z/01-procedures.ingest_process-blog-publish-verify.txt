@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Publish and verify
+
+Action `procedures.ingest_process` from processes/blog-publish-verify.bpmn (7697d7c5ee2a). The source lands as a governed sop_source asset.

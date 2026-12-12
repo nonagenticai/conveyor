@@ -2,14 +2,14 @@
 # conveyor#1485 — the choice analysis, bound to executed checks.
 #
 # The unit's scenarios and where this test witnesses them:
-#   @verify=CHA.1  a dossier is authored for every project from the record (56 plans, each with the
+#   @verify=CHA.1  a dossier is authored for every project from the record (57 plans, each with the
 #                 Why / What was delivered / Outcome / Links headings), and a project without a
 #                 decision record is named as such rather than omitted (the seeder's fixture)
 #   @verify=CHA.2  a summary is authored for every tranche (17 plans), its Metrics naming the
 #                 review rows it counts (the seeder's fixture and the plan built from the pack)
 #   @verify=SPF.3  the choice-analysis pins follow the installed snapshot's dossier and tranche
 #                 counts; the pin moves only with the pack that carries them (#1781)
-#   @verify=choice-dossier.1  the installed pack carries 56 dossiers and 17 tranche summaries, and
+#   @verify=choice-dossier.1  the installed pack carries 57 dossiers and 17 tranche summaries, and
 #                 the analysis's pinned counts agree with the live record (#1960)
 #   @verify=choice-dossier.2  a pack whose dossier count differs from the pin is refused with the
 #                 counts and the pin's expectation named, never a silent grep exit (#1960)
@@ -96,12 +96,13 @@ if ! printf '%s\n' "$output" \
 fi
 [ -z "$(ls -A "$fixture/homepage/design")" ]
 
-# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 56 dossiers and 17 summaries.
+# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 57 dossiers and 17 summaries.
 # The 2026-12-06 refresh added M0/T20 and tranches 14–16; the 2026-12-07 publish added
 # DESIGN-PUBLISH; the 2026-12-09 snapshot adds CONVEYOR-1921-SRE-GRANT-PROBE (the #1921 live
-# probe) and carries M5T (#1725), taking the dossiers from 55 to 56. The pins follow the
+# probe) and carries M5T (#1725), taking the dossiers from 55 to 56; the 2026-12-10 record added
+# M2 (#2104) and WEBSITE-PROSPECTS (57 projects), taking them from 56 to 57. The pins follow the
 # record, never the reverse.
-expected_dossiers=56
+expected_dossiers=57
 expected_summaries=17
 
 check_plan_counts() {

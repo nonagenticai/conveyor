@@ -54,7 +54,7 @@ async function setControl(page: Page, testId: string, value: string): Promise<vo
 // UI's cached lock stale; the server's 409 is shown verbatim and the screen re-reads. The
 // version is then finalised and its author is visible after the reload.
 // @verify=t15-review-panel-board
-test("panel_board_edit_reorder_approve", async ({ page, request }) => {
+test("@verify=M5A-ST-5.2 panel_board_edit_reorder_approve", async ({ page, request }) => {
   test.setTimeout(120_000);
   const stamp = Date.now();
 
@@ -361,4 +361,138 @@ test("vo_editor_audition_and_feedback_becomes_a_case", async ({ page, request })
   // The 2.5 attempt is behind us: whatever the save did, it never stored an out-of-range rate.
   expect((await lines()).every((line) => (line.speed ?? 0) <= 2)).toBe(true);
   await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+// ── #2064 P7: branches ──────────────────────────────────────────────────────────────────────
+
+type BranchBoard = {
+  id: string;
+  key: string;
+  title: string;
+  lock_version: number;
+  scenes: { title: string; panels: { id: string; action_description: string }[] }[];
+};
+
+type Branch = {
+  id: string;
+  name: string;
+  head_storyboard_id: string;
+  merged_into_storyboard_id?: string | null;
+};
+
+/** The whole row-set with one description everywhere: `storyboards.update` replaces the set. */
+function replacementScenes(board: BranchBoard, description: string) {
+  return board.scenes.map((scene) => ({
+    title: scene.title,
+    synopsis: "e2e branches",
+    panels: scene.panels.map((panel) => ({
+      id: panel.id,
+      action_description: description,
+    })),
+  }));
+}
+
+async function branchBoard(request: Parameters<typeof invoke>[0], id: string): Promise<BranchBoard> {
+  return invoke<BranchBoard>(request, "storyboards.get", { id });
+}
+
+// @verify=PRB.7.1 conveyor#2064: the storyboard screen forks, lists, diffs and merges a branch
+// through the four actions #1953 landed.
+test("@verify=PRB.7.1 the branches panel forks, lists, diffs and merges", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const stamp = Date.now();
+  const created = await invoke<BranchBoard>(request, "storyboards.create", {
+    key: `e2e-branch-${stamp}`,
+    title: `e2e branch ${stamp}`,
+    scenes: [
+      {
+        title: "Scene 1",
+        synopsis: "e2e branches",
+        panels: [{ action_description: `branch fixture ${stamp}` }],
+      },
+    ],
+  });
+
+  await page.goto(`/storyboards/${created.id}`);
+  const panel = page.getByTestId("storyboard-branches");
+  await expect(panel, "the branches panel is rendered").toBeVisible();
+
+  const name = `cut ${stamp}`;
+  await page.getByTestId("storyboard-branch-name").fill(name);
+  await page.getByTestId("storyboard-branch-fork").click();
+  await expect(page.getByTestId("storyboard-branches-notice")).toContainText("Branch forked.");
+
+  const row = page.getByTestId("storyboard-branch-row").filter({ hasText: name }).first();
+  await expect(row, "the fork is listed").toBeVisible();
+  const branchId = (await row.locator("td").nth(1).innerText()).trim();
+  expect(branchId, "the branch row carries its id").toMatch(/^[0-9a-f-]{36}$/);
+
+  // Diff against its base: nothing changed, so the result is clean with zero counts.
+  await page.getByTestId("storyboard-branch-id").fill(branchId);
+  await page.getByTestId("storyboard-branch-diff").click();
+  const diff = page.getByTestId("storyboard-branch-diff-result");
+  await expect(diff).toContainText("clean true");
+  await expect(diff).toContainText("added 0");
+  await expect(diff).toContainText("changed 0");
+  await expect(diff).toContainText("removed 0");
+
+  // Merge back into this board: a clean merge answers 201 with the merge record.
+  await page.getByTestId("storyboard-branch-merge").click();
+  await expect(page.getByTestId("storyboard-branches-notice")).toContainText("Merged.");
+  await expect(page.getByTestId("storyboard-branch-merge-result")).toContainText("merged");
+});
+
+// @verify=PRB.7.2 conveyor#2064: a conflicting merge is the server's typed refusal, on screen.
+test("@verify=PRB.7.2 a conflicting merge shows the typed refusal", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const stamp = Date.now();
+  const created = await invoke<BranchBoard>(request, "storyboards.create", {
+    key: `e2e-conflict-${stamp}`,
+    title: `e2e conflict ${stamp}`,
+    scenes: [
+      {
+        title: "Scene 1",
+        synopsis: "e2e conflict",
+        panels: [{ action_description: `conflict fixture ${stamp}` }],
+      },
+    ],
+  });
+
+  // Fork through the API so the fixture controls the two edits that make the conflict.
+  const branch = await invoke<Branch>(request, "storyboards.fork", {
+    storyboard_id: created.id,
+    name: `conflicting ${stamp}`,
+  });
+
+  const head = await branchBoard(request, branch.head_storyboard_id);
+  await invoke(
+    request,
+    "storyboards.update",
+    { id: head.id, scenes: replacementScenes(head, `branch edit ${stamp}`) },
+    head.lock_version,
+  );
+  const root = await branchBoard(request, created.id);
+  await invoke(
+    request,
+    "storyboards.update",
+    { id: root.id, scenes: replacementScenes(root, `root edit ${stamp}`) },
+    root.lock_version,
+  );
+
+  await page.goto(`/storyboards/${created.id}`);
+  await expect(page.getByTestId("storyboard-branches")).toBeVisible();
+  await page.getByTestId("storyboard-branch-id").fill(branch.id);
+  await page.getByTestId("storyboard-branch-merge").click();
+
+  const notice = page.getByTestId("storyboard-branches-notice");
+  await expect(notice).toBeVisible({ timeout: 30_000 });
+  await expect(notice).toContainText(/conflict/i);
+  await expect(notice).not.toContainText("Merged.");
+  // Only the server's 409 envelope carries the conflicting panel; the fallback copy is
+  // "conflict: the merge was refused", so these two assertions prove the record path.
+  await expect(notice).not.toContainText("the merge was refused");
+  // Scene and panel positions are 0-based in the store (`insert_scene_set_tx`), so the
+  // fixture's single panel conflicts at scene 0 panel 0.
+  await expect(notice).toContainText("scene 0 panel 0");
+  await expect(page.getByTestId("storyboard-branch-merge-result")).toBeHidden();
 });

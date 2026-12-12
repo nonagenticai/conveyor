@@ -466,7 +466,7 @@ agent platform is down (`run.external_ref` stays as a historical column).
   passes it as the `agent.run` step input. **`agent.run` is a pure loop and never queries configuration itself.** A
   step input may lower a cap but may not raise it above the row, and the row may not exceed this section's ceiling.
 - **Caps are hard, validated, and typed.** Defaults/maxima: 8/32 turns, 20/50 tool calls, 1200 s (owner ruling 2026-11-29; 300 s before; the turn ceiling raised from 20 to 32 by owner ruling 2026-12-10), agent→agent depth 0.
-  `capability_agents.create|update` refuses `max_iterations > 20` or `timeout_secs > 1200`; the executor fails typed
+  `capability_agents.create|update` refuses `max_iterations > 32` or `timeout_secs > 1200`; the executor fails typed
   (`agent.turn_limit`, `agent.tool_limit`, `agent.timeout`) — never silent truncation.
 - **Scope is the intersection (model-driven executor).** An action outside `allowed_actions ∩ principal scopes` is
   refused **before** execution (`action-not-found` — corrected 2026-11-09 by owner ruling: S04-D6's non-disclosure wins, because a distinct
@@ -615,6 +615,13 @@ grade, compare, display. There is no Python in the product, no external runner a
   or prompt differ — **not the pipeline, which is what is being compared** — or when either run is a control
   that missed. Missing pairs are reported (`missing_in_one`), never silently dropped; a differing model is
   disclosed, not refused.
+
+  A benchmark run may declare its verdict metric before it starts: `verdict_metric = graded | all_cases`
+  (default `graded`, declared only on a candidate started with `baseline_run_id`, and `all_cases` is refused
+  over a subset). `all_cases` pairs every suite instance: `resolved` is the grader's `resolved`; any other
+  terminal outcome — including a producer `no_attempt` from the run's own turn/tool/attempt limits — is
+  unresolved; only a grader `infra_error` is excluded and reported. The graded pairing (CONTRACT §19's existing
+  one) is unchanged and remains the default (owner 2026-12-11).
 - **One driver.** `benchmark.run.poll` is the only writer of a run's progress — it starts up to `concurrency`
   cases, polls running sandbox Jobs, captures logs, grades and finalises, then re-enqueues the next tick as a
   new job (`max_attempts = 1`, per-tick dedupe key). `benchmark.reap` fails a run whose

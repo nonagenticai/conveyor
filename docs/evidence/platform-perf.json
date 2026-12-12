@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "repo": "nonagenticai/conveyor",
+  "baseline": "main@f823ff9baa1206eebb9a04cbdad31b553ac1199b",
+  "measured_at": "2026-12-10",
+  "budgets": {
+    "heavy-queue": {
+      "name": "heavy-runner queue p95",
+      "limit_s": 120,
+      "statistic": "nearest-rank p95 of per-job queue time (started_at - created_at)",
+      "window": "2026-12-06..2026-12-10",
+      "samples": [
+        {"run_id": 47665916569, "job": "checks-shard (1)", "event": "pull_request", "queue_s": 2, "date": "2026-12-06"},
+        {"run_id": 47665916569, "job": "checks-shard (2)", "event": "pull_request", "queue_s": 2, "date": "2026-12-06"},
+        {"run_id": 47665916569, "job": "checks-shard (3)", "event": "pull_request", "queue_s": 2, "date": "2026-12-06"},
+        {"run_id": 47665916569, "job": "checks-shard (4)", "event": "pull_request", "queue_s": 2, "date": "2026-12-06"},
+        {"run_id": 48553890253, "job": "checks-shard (1)", "event": "pull_request", "queue_s": 3, "date": "2026-12-10"},
+        {"run_id": 48553890253, "job": "checks-shard (2)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48553890253, "job": "checks-shard (3)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48553890253, "job": "checks-shard (4)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48563368604, "job": "checks-shard (1)", "event": "pull_request", "queue_s": 39, "date": "2026-12-10"},
+        {"run_id": 48563368604, "job": "checks-shard (2)", "event": "pull_request", "queue_s": 45, "date": "2026-12-10"},
+        {"run_id": 48563368604, "job": "checks-shard (3)", "event": "pull_request", "queue_s": 46, "date": "2026-12-10"},
+        {"run_id": 48563368604, "job": "checks-shard (4)", "event": "pull_request", "queue_s": 41, "date": "2026-12-10"},
+        {"run_id": 48579886075, "job": "checks-shard (1)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48579886075, "job": "checks-shard (2)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48579886075, "job": "checks-shard (3)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48579886075, "job": "checks-shard (4)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48580194872, "job": "checks-merge", "event": "merge_group", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48582196420, "job": "checks-shard (1)", "event": "pull_request", "queue_s": 3, "date": "2026-12-10"},
+        {"run_id": 48582196420, "job": "checks-shard (2)", "event": "pull_request", "queue_s": 3, "date": "2026-12-10"},
+        {"run_id": 48582196420, "job": "checks-shard (3)", "event": "pull_request", "queue_s": 3, "date": "2026-12-10"},
+        {"run_id": 48582196420, "job": "checks-shard (4)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48582369704, "job": "checks-merge", "event": "merge_group", "queue_s": 3, "date": "2026-12-10"},
+        {"run_id": 48592597969, "job": "checks-shard (1)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48592597969, "job": "checks-shard (2)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48592597969, "job": "checks-shard (3)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48592597969, "job": "checks-shard (4)", "event": "pull_request", "queue_s": 1, "date": "2026-12-10"},
+        {"run_id": 48592962729, "job": "checks-shard (1)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48592962729, "job": "checks-shard (2)", "event": "pull_request", "queue_s": 3, "date": "2026-12-10"},
+        {"run_id": 48592962729, "job": "checks-shard (3)", "event": "pull_request", "queue_s": 3, "date": "2026-12-10"},
+        {"run_id": 48592962729, "job": "checks-shard (4)", "event": "pull_request", "queue_s": 3, "date": "2026-12-10"},
+        {"run_id": 48593005480, "job": "checks-merge", "event": "merge_group", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48595314363, "job": "checks-merge", "event": "merge_group", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48612640089, "job": "checks-shard (4)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48613181855, "job": "checks-shard (2)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"},
+        {"run_id": 48613181855, "job": "checks-shard (4)", "event": "pull_request", "queue_s": 2, "date": "2026-12-10"}
+      ]
+    },
+    "warm-full": {
+      "name": "warm full validation (shard 1)",
+      "limit_s": 900,
+      "best": {
+        "run_id": 48592597969,
+        "shard": 1,
+        "duration_s": 1472,
+        "full_s": 1912,
+        "date": "2026-12-10",
+        "note": "the best shard-1 job in the measured window; 24m32s against the 15-minute budget is a recorded miss (the previous 19m33s baseline is superseded by this window)"
+      },
+      "runs": [
+        {"run_id": 48592597969, "date": "2026-12-10", "shard1_s": 1472, "full_s": 1912},
+        {"run_id": 48592962729, "date": "2026-12-10", "shard1_s": 1657, "full_s": 1845},
+        {"run_id": 48582196420, "date": "2026-12-10", "shard1_s": 1950, "full_s": 2005},
+        {"run_id": 48579886075, "date": "2026-12-10", "shard1_s": 1920},
+        {"run_id": 48563368604, "date": "2026-12-10", "shard1_s": 1989},
+        {"run_id": 48553890253, "date": "2026-12-10", "shard1_s": 2009}
+      ]
+    },
+    "docs-only": {
+      "name": "docs-only PR feedback",
+      "limit_s": 120,
+      "best": {
+        "run_id": 46264563681,
+        "first_required_check": "checks",
+        "duration_s": 176,
+        "date": "2026-11-29",
+        "note": "elapsed from the run's created_at to the first completed required check; 2m56s against the 2-minute budget is a recorded miss"
+      },
+      "samples": [
+        {"run_id": 46264563681, "date": "2026-11-29", "duration_s": 176, "first_required_check": "checks", "class_path": "docs/design/data only"},
+        {"run_id": 46261322680, "date": "2026-11-29", "duration_s": 178, "first_required_check": "checks", "class_path": "docs/design/data only"},
+        {"run_id": 46402929589, "date": "2026-11-30", "duration_s": 402, "first_required_check": "checks", "class_path": "docs/design/data only"}
+      ]
+    }
+  },
+  "evidence": {
+    "cache": {
+      "mechanism": "Swatinem/rust-cache v2.9.3 (d1527c8f) with shared key 'checks'; preflight restores the cache a push-to-main ci run saved and never saves",
+      "sccache": {
+        "state": "absent",
+        "evidence": "the public preflight is nonagenticai/ci-workflows/.github/workflows/rust-preflight.yml@d2ae87a4; its job has no sccache step, and ci-public.yml carries none either (a public repo has no estate object-store sccache)"
+      },
+      "docker": {
+        "state": "absent",
+        "evidence": "preflight builds no image; ci-public.yml's image job has no cache-to/cache-from at main@f823ff9b"
+      },
+      "save": "restore-only in preflight: save-if is main-only, and both runs below log 'save-if: false'; the entry was saved by a push-to-main ci run",
+      "runs": [
+        {
+          "run_id": 48615637516,
+          "workflow": "preflight.yml",
+          "job": "preflight / preflight",
+          "date": "2026-12-10",
+          "restore": "hit",
+          "log": "Restoring cache ... Cache restored successfully; save-if: false"
+        },
+        {
+          "run_id": 48616271953,
+          "workflow": "preflight.yml",
+          "job": "preflight / preflight",
+          "date": "2026-12-10",
+          "restore": "hit",
+          "log": "Restoring cache ... Cache restored successfully; save-if: false"
+        }
+      ]
+    },
+    "database": {
+      "image": "postgres:19",
+      "image_source": ".github/workflows/ci-public.yml checks-shard and checks-merge env: PG_IMAGE: postgres:19 (the test harnesses short-circuit their own container on TEST_DATABASE_URL)",
+      "service": {
+        "start": "docker run -d --rm --name ci-pg --shm-size=1g -p 127.0.0.1:5432:5432 $PG_IMAGE -c fsync=off -c max_connections=300",
+        "readiness": "docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres (retried up to 60 s)",
+        "teardown": "docker run --rm: the container and its data go at job end; the disk account step re-reads PGDATA/WAL before and on failure",
+        "run_id": 48595314363,
+        "job": "checks-merge",
+        "date": "2026-12-10"
+      },
+      "cross_process_guard": {
+        "mechanism": "retry of XX000 'tuple concurrently updated' in scripts/db-roles.sql for the shared pg_authid role rows and the built-in ts_match_vq pg_proc row; a per-process tokio mutex serialises setup inside one process",
+        "advisory_lock": "no cross-process advisory lock: PostgreSQL advisory locks are DATABASE-LOCAL and the role rows are shared across every test database (apps/server/tests/common/mod.rs:47-56); the retry is the measured guard",
+        "source": "scripts/db-roles.sql:21, apps/server/tests/common/mod.rs:47-56"
+      }
+    },
+    "concurrency": {
+      "nextest": {
+        "version": "0.9.150",
+        "partition": "count:N/4 (four shards, by test case)",
+        "test_threads": "NEXTEST_TEST_THREADS=4 (checks-shard env; matches the four vCPU of a GitHub-hosted runner)",
+        "groups": "serial-redis-loss (max-threads = 1, binary(bus_delivery)) and serial-browser-cdp in .config/nextest.toml",
+        "source": ".config/nextest.toml, .github/workflows/ci-public.yml",
+        "run_id": 48592597969,
+        "date": "2026-12-10"
+      },
+      "classifier": {
+        "job": "classify",
+        "outputs": ["docs_only", "generated_only", "image_needed", "edited_only"],
+        "final_gate": "checks",
+        "final_gate_needs": ["classify", "checks-fast", "checks-shard", "checks-merge", "evidence-ratchet", "delivery-governance", "pr-contract", "lean-model", "lint", "no-private-refs"],
+        "verdict": {
+          "run_id": 48595314363,
+          "event": "merge_group",
+          "conclusion": "success",
+          "date": "2026-12-10"
+        }
+      }
+    },
+    "gate_text": {
+      "no_timers": {
+        "scope": "rg -n 'setInterval' crates/*/src apps/server/src",
+        "receipt": "docs/evidence/platform-perf/no-timers-receipt.txt",
+        "date": "2026-12-10"
+      },
+      "rbuild": {
+        "files": ["docs/plans/slices/S19-eval-builder.md", "docs/plans/slices/S20-eval-hillclimb.md"],
+        "route": ".github/workflows/preflight.yml"
+      }
+    }
+  },
+  "findings": [
+    {
+      "id": "postgres18-harness-fallback",
+      "kind": "database-image-pin",
+      "statement": "the per-binary test harness fallback image is postgres:18 (apps/server/tests/common/mod.rs and crates/actions/tests/support/mod.rs); CI never uses it because TEST_DATABASE_URL is set and the workflow pins PG_IMAGE: postgres:19. Recorded as a finding, never as the expected image."
+    },
+    {
+      "id": "sccache-absent-public",
+      "kind": "cache-mechanism",
+      "statement": "no sccache in the public preflight or ci-public workflows; the dependency cache is Swatinem/rust-cache. The estate's object-store sccache belongs to the private archetype and is deliberately absent from a public repo."
+    }
+  ]
+}

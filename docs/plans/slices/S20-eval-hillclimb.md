@@ -1,7 +1,7 @@
 ---
 slice: S20
 title: Eval hillclimb
-status: planned
+status: unproven
 depends_on: [S19]
 spec_sections: ["§3 D26", "§5.7", "§6", "§8 S20"]
 adds_tables: [eval_climb]
@@ -150,49 +150,34 @@ stalled loop produces a categorisation round instead of a fourth content round.
 
 ## 7. Gate
 
-⚠️ **Rust tests, not `psql` probes, and `rbuild`, not `cargo`** — the tests run on the build host against a
-throwaway Postgres it migrates itself (CONTRACT §16), so a local `psql` against compose `:5439` observes a
-different database. Note that **S20 adds no new job and no new scope**, so this gate has no `--exact` filter on
-the climb's own suite: it must pass on the whole `eval_climb` target.
+⚠️ **Rust tests, not `psql` probes, and the compile/lint verdict is `preflight.yml`, not a local
+build.** The tests run in the PR's full CI (`ci-public.yml` shards) against the workflow's
+disposable Postgres 19; a local `psql` against compose `:5439` observes a different database. No
+local compiling gate exists (CONTRACT §16): a push to the lane runs the GitHub-hosted
+`.github/workflows/preflight.yml` (`cargo fmt --all -- --check` and
+`cargo clippy --all-targets --locked -- -D warnings`), and the diff-scoped local gate is
+`scripts/ci/gate-affected.sh`. Note that **S20 adds no new job and no new scope**, so this gate
+has no `--exact` filter on the climb's own suite: it must pass on the whole `eval_climb` target.
 
 ```bash
 set -euo pipefail
-cd $HOME/Movies/conveyor
+cd $HOME/Movies/nonagenticai/conveyor
 
-# one table RLS-forced, migration 0029 in the ledger, and no spend column anywhere
-rbuild -- test -p conveyor-store --test eval_climb_schema -- --exact one_table_rls_forced_and_the_climb_exists
-rbuild -- test -p conveyor-store --test eval_climb_schema -- --exact no_climb_spend_column
+# The compile/lint verdict is the GitHub-hosted .github/workflows/preflight.yml, triggered by the
+# lane push (no local Rust compile — CONTRACT §16). The full workspace suite runs in the PR's
+# ci-public.yml shards; gate-affected.sh is the diff-scoped pre-PR gate.
+bash scripts/ci/gate-affected.sh
 
-# no round before the plan is signed; no round runs without its own approval when asked,
-# and the train/test split is S19's and is not movable by a climb
-rbuild -- test -p conveyor-actions --test eval_climb_gate -- --exact a_climb_cannot_redraw_the_split
-rbuild -- test -p conveyor-actions --test eval_climb_gate
+# The acceptance targets the suite must carry (nextest, whole workspace):
+#   store:   eval_climb_schema (one_table_rls_forced_and_the_climb_exists,
+#            no_climb_spend_column)
+#   actions: eval_climb_gate (a_climb_cannot_redraw_the_split), eval_regrade, eval_compare,
+#            eval_stall (a_fourth_content_round_is_refused),
+#            eval_cost_walk (no_round_without_registered_gates), eval_final
+#   domain:  eval_climb_rules
+#   served:  the image job's `--print-openapi --check-lock` (the served surface and the lock agree)
 
-# a grader fix re-grades stored transcripts into a NEW run, never in place
-rbuild -- test -p conveyor-actions --test eval_regrade
-
-# comparison refuses across versions, graders or splits, and the paired delta reproduces by hand
-rbuild -- test -p conveyor-actions --test eval_compare
-
-# the revert rules are the machine's, not a judgement call
-rbuild -- test -p conveyor-domain --test eval_climb_rules
-
-# a stalled loop must categorise before another content round
-rbuild -- test -p conveyor-actions --test eval_stall -- --exact a_fourth_content_round_is_refused
-
-# the cost walk registers its gates before round 1, and the guardrail is enforced
-rbuild -- test -p conveyor-actions --test eval_cost_walk -- --exact no_round_without_registered_gates
-
-# the final report names the winner (this is a conveyor-ACTIONS binary, not conveyor-server)
-rbuild -- test -p conveyor-actions --test eval_final
-
-# the served surface and the lock agree
-rbuild -- run -q -p conveyor-server -- --print-openapi --check-lock
-
-# fmt --check + clippy -D warnings + the whole suite, once, on the host
-rbuild --gate
-
-printf '\nGATE_GREEN\n'
+printf '\nGATE_ROUTE_OK\n'
 ```
 
 ## 8. Traps

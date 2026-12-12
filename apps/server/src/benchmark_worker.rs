@@ -182,6 +182,21 @@ pub async fn poll_with(
                 // The producer's budget bounds the run: a case that spent every attempt is written
                 // `no_attempt` here, so a broken arm cannot hold the run live for ever.
                 if case.attempts >= store::benchmark::MAX_PRODUCE_ATTEMPTS {
+                    // The producer job's last_error is the only surviving retryable cause: keep
+                    // it on the case note so a withheld case names why the last attempt failed.
+                    let producer_history = store::jobs::by_dedupe(
+                        &mut tx,
+                        tenant,
+                        conveyor_actions::benchmark::runs::PRODUCE_KIND,
+                        &format!("benchmark:produce:{}", case.id),
+                    )
+                    .await
+                    .map_err(db)?;
+                    let last_error = producer_history.iter().find_map(|job| {
+                        job.last_error
+                            .as_deref()
+                            .filter(|error| !error.trim().is_empty())
+                    });
                     store::benchmark::record_produced_tx(
                         &mut tx,
                         tenant,
@@ -189,7 +204,7 @@ pub async fn poll_with(
                         "no_attempt",
                         None,
                         None,
-                        "the producer attempt budget is spent",
+                        &attempt_cap_note(last_error),
                     )
                     .await
                     .map_err(store_failure)?;
@@ -566,6 +581,18 @@ fn statuses_json(statuses: &TestStatuses) -> Value {
     json!({ "success": statuses.success, "failure": statuses.failure })
 }
 
+/// The note written on a case whose producer attempts are spent (#2184).
+///
+/// The producer job's own `last_error` is the only place its last retryable cause survives;
+/// without it every withheld case reads "budget spent" even when the job named, say, a 300 s
+/// session-ready timeout.
+pub fn attempt_cap_note(last_error: Option<&str>) -> String {
+    match last_error.map(str::trim).filter(|error| !error.is_empty()) {
+        Some(error) => format!("the producer attempt budget is spent; last attempt: {error}"),
+        None => "the producer attempt budget is spent".to_owned(),
+    }
+}
+
 /// The patch a produced case is graded with.
 ///
 /// `to_grade` only carries a case whose producer recorded `ok`, so a missing patch is a driver
@@ -646,7 +673,30 @@ fn sha256_hex(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::produced_patch;
+    use super::{attempt_cap_note, produced_patch};
+
+    #[test]
+    fn attempt_cap_note_without_a_producer_error_keeps_the_base() {
+        // No producer history, or one whose last_error is blank: the note stays the fixed
+        // sentence, never a dangling "last attempt: ".
+        for absent in [None, Some(""), Some("   \n")] {
+            assert_eq!(
+                attempt_cap_note(absent),
+                "the producer attempt budget is spent",
+                "unexpected note for {absent:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_attempt_cap_note_keeps_the_last_retryable_cause() {
+        // #2184: measured on a live run, withheld cases carried only "budget spent" while
+        // their producer jobs' last_error named the real cause.
+        let error = "the case session is not ready: the sandbox did not become ready within 300s";
+        let note = attempt_cap_note(Some(error));
+        assert!(note.contains("attempt budget"), "{note}");
+        assert!(note.contains(error), "{note}");
+    }
 
     #[test]
     fn the_baseline_produced_patch_is_graded() {

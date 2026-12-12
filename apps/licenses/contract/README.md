@@ -20,7 +20,7 @@ It is the live database's truth, not `models.py`'s: the Python service builds a 
 SQLAlchemy's `create_all` and its migration runner stamps pending files without replaying them, so
 a fresh Python database and production genuinely diverge.
 
-`schema-diff.sh` starts a throwaway `postgres:18.6`, applies `../migrations/*.sql` in order, dumps
+`schema-diff.sh` starts a throwaway `postgres:19`, applies `../migrations/*.sql` in order, dumps
 it with the same options and diffs the two. `CHECK` expressions are compared as token streams: the
 same `IN (...)` predicate deparses with different, semantically irrelevant parenthesisation and
 redundant casts depending on how it was parsed. Every other line is compared verbatim.

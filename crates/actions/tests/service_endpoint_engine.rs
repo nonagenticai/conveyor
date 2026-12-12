@@ -138,6 +138,8 @@ fn completion(content: &str) -> Value {
     json!({"choices": [{"finish_reason": "stop", "message": {"content": content}}]})
 }
 
+/// @verify=CONN.P3.1 — the tenant row beats the environment and the platform hint, and the
+/// credential order (run alias, then tenant token, then the action secret) holds.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_tenant_row_wins_and_the_credential_order_holds() {
     support::init_s09_env();

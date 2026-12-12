@@ -1,38 +1,194 @@
 #!/usr/bin/env bash
-# closure_reviews.sh — the record-only closures carry a merged closure review (#1780; #1876
-# adds S18).
+# closure_reviews.sh — a closure review carries NO open item (#1780; #2242).
 #
 #   bash scripts/ci/tests/closure_reviews.sh
+#   bash scripts/ci/tests/closure_reviews.sh --self-test
 #
-# The ten reviews were authored on the unmerged issue/1429-project-closures lane and never
-# reached main; #1780 merges them so each record-only closure has an artifact the repository can
-# show. #1876 authors S18's review (its closure waited on #12) and adds it here, so every
-# record-only closure has its closed set. This fixture keeps them present, titled and carrying
-# their open items — a closure whose review loses its open items is not terminal, so its absence
-# is a red here, not a silent state.
-set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
-
+# Owner ruling 2026-12-11: a closure review carrying ANY open item is not a closure. An item
+# deferred to a later tranche, named as a follow-up, or left with an owner is still open; the
+# project stays open until it is delivered at full scope.
+#
+# The eleven record-only closures below were closed under the old rule and still carry their open
+# items. They are recorded as REOPEN DEBT, not as closures: the list may only shrink, a new review
+# with an open item fails, and a listed key whose review is now clean must leave the list.
 # @verify=CLOSURE-RECERT.1
+# @verify=closure.1
+# #2284: the delivered reopen-debt closures (S05, S06, S18, S19, T18) and the shrunken debt list.
+# @verify=DEBT.1
+# @verify=DEBT.2
+# @verify=DEBT.3
+# @verify=DEBT.4
+# @verify=DEBT.6
+set -euo pipefail
+
 dir=docs/evidence/standards-authoring/closure-review
 expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
+# Reopen debt: closed under the old rule, not a closure under the 2026-12-11 ruling. This list is
+# an explicit literal ON PURPOSE: it must be decoupled from `expected`, or a review newly added to
+# `expected` would also be classified as debt and its open items would never red the gate.
+# It is FROZEN at the eleven keys of the ruling. A key in the debt list that is not in the frozen
+# set reds the gate, so the exemption cannot grow; a cleaned review must leave the list (and then
+# the debt-list hash below fails, which is the deliberate re-baseline prompt).
+DEBT_AT_RULING="S14 S15 S17 S18 S21 T17 T19F"
+DEBT_AT_RULING_SHA="4c84c83a64924fa2a76367051ed31cd6858f693409d2ee3e0e65457dd74713f1"
+UNCLOSED_LEGACY="$DEBT_AT_RULING"
+
+open_items() { # file — the body of '## Open items', blank lines and HTML comments removed
+  awk '
+    /^## Open items/ {inside=1; next}
+    inside && /^## / {exit}
+    inside {print}
+  ' "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | grep -v -e '^$' -e '^<!--' || true
+}
+
+is_none() { # body — an empty section or an explicit None. is the no-open-items state
+  [ -z "$1" ] || printf '%s\n' "$1" | grep -qiE '^(none|no open items)[.]?$'
+}
 
 fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1" >&2; fail=1; }
 
+check_reviews() { # root expected legacy frozen
+  local root="$1" keys="$2" legacy="$3" frozen="${4:-$3}" key file body
+  for key in $keys; do
+    file="$root/$key.md"
+    if [ ! -s "$file" ]; then bad "$key.md is missing or empty"; continue; fi
+    head -1 "$file" | grep -q '^# Closure Review' || bad "$key.md does not open with '# Closure Review'"
+    grep -q '^## Open items' "$file" || { bad "$key.md has no '## Open items' section"; continue; }
+    body="$(open_items "$file")"
+    if is_none "$body"; then
+      continue
+    fi
+    case " $legacy " in
+      *" $key "*)
+        case " $frozen " in
+          *" $key "*)
+            echo "NOT A CLOSURE (2026-12-11 ruling): $key carries open items; it is reopen debt, not a closure." >&2
+            ;;
+          *)
+            bad "$key is listed as reopen debt but is not in the frozen 2026-12-11 set — the exemption may not grow"
+            ;;
+        esac
+        ;;
+      *)
+        bad "$key.md carries an open item — that is not a closure (owner ruling 2026-12-11)"
+        ;;
+    esac
+  done
+  # The debt list may only shrink.
+  for key in $legacy; do
+    [ -f "$root/$key.md" ] || continue
+    if is_none "$(open_items "$root/$key.md")"; then
+      bad "$key is listed as reopen debt but now carries no open item — remove it from UNCLOSED_LEGACY"
+    fi
+  done
+}
+
+self_test() { # a fixture review with an open item fails; an explicit None. passes
+  local here; here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+  # #2306: the ledger parser must agree with is_none — None. is ZERO items, not one.
+  # @verify=NONE.1 — the parser's fixture proves None. is zero items and a list is one item.
+  # @verify=NONE.2 — this harness self-test is the witness for both directions.
+  # @verify=NONE.3 — the committed-ledger check stays green beside this witness.
+  if ! python3 -I "$here/scripts/closure-open-items.py" --self-test; then
+    echo "FAIL: self-test — the carrier-ledger parser treats None. as an open item" >&2
+    return 1
+  fi
+  local tmp; tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' RETURN
+  printf '# Closure Review — A\n\n## Open items\n\n1. missing evidence\n' >"$tmp/A.md"
+  printf '# Closure Review — B\n\n## Open items\n\nNone.\n' >"$tmp/B.md"
+  printf '# Closure Review — C\n\n## Open items\n\n1. a new review still open\n' >"$tmp/C.md"
+  local before="$fail"
+
+  # The production wiring: keys and the debt list are different sets. A is debt (warn only),
+  # C is new and open — it must red, or the debt exemption would swallow every future review.
+  fail=0
+  check_reviews "$tmp" "A C" "A" >/dev/null 2>&1
+  [ "$fail" -eq 1 ] || {
+    echo "FAIL: self-test — a new review with an open item did not red the gate" >&2
+    return 1
+  }
+  fail=0
+  check_reviews "$tmp" "A" "A" "A" >/dev/null 2>&1
+  [ "$fail" -eq 0 ] || {
+    echo "FAIL: self-test — a listed legacy review's open item should warn, not red" >&2
+    return 1
+  }
+  # The exemption may not grow: a key added to both `expected` and the debt list, but not in the
+  # frozen set, still reds.
+  fail=0
+  check_reviews "$tmp" "A C" "A C" "A" >/dev/null 2>&1
+  [ "$fail" -eq 1 ] || {
+    echo "FAIL: self-test — a debt-list key outside the frozen set did not red the gate" >&2
+    return 1
+  }
+  fail=0
+  check_reviews "$tmp" "B" "" >/dev/null 2>&1
+  [ "$fail" -eq 0 ] || {
+    echo "FAIL: self-test — an explicit None. did not pass" >&2
+    return 1
+  }
+  fail="$before"
+  echo "ok: closure.1 an open item reds a new review; a listed legacy review warns; None. passes"
+}
+
+if [ "${1:-}" = "--self-test" ]; then
+  self_test
+  exit "$fail"
+fi
+
+cd "$(git rev-parse --show-toplevel)"
 actual="$(git ls-files "$dir" | sed -n "s|^$dir/||p" | sed 's/\.md$//' | sort | tr '\n' ' ' | sed 's/ $//')"
 [ "$actual" = "$expected" ] && ok "every closure review is tracked" \
   || bad "expected '$expected', got '$actual'"
 
-for key in $expected; do
-  file="$dir/$key.md"
-  if [ ! -s "$file" ]; then bad "$key.md is missing or empty"; continue; fi
-  head -1 "$file" | grep -q '^# Closure Review' || bad "$key.md does not open with '# Closure Review'"
-  grep -q '^## Open items' "$file" || bad "$key.md has no '## Open items' section"
-done
+check_reviews "$dir" "$expected" "$UNCLOSED_LEGACY" "$DEBT_AT_RULING"
+
+# The frozen baseline is hashed: an edit to it must be a deliberate re-baseline, not a quiet way
+# to widen the exemption. The shrink path re-baselines this hash on purpose.
+debt_sha="$(python3 -c 'import hashlib,sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest())' "$DEBT_AT_RULING")"
+[ "$debt_sha" = "$DEBT_AT_RULING_SHA" ] \
+  || bad "the frozen reopen-debt baseline changed (sha256 $debt_sha) — the exemption may not grow; re-baseline deliberately"
+
+# #2088: a review is terminal only when each open item is carried by the carrier ledger
+# (`issue:<n>`, `decision:<id>` or `historical:<reason>`). Section presence alone is not a
+# carrier; the checker compares the ledger row's item text with the published review.
+ledger=docs/evidence/closure-open-items.json
+# @verify=GUARD.2 — every open item of a fully carried review resolves, and the check exits zero.
+# @verify=GUARD.3 — the committed ledger seeds every published closure review with open items.
+if [ ! -s "$ledger" ]; then
+  bad "the carrier ledger $ledger is missing or empty"
+elif ! python3 scripts/closure-open-items.py --check --seed "$ledger"; then
+  bad "the carrier ledger does not carry every published closure review's open items"
+fi
+
+# The negative arm: remove one carrier entry and the check must fail, naming the review.
+# @verify=GUARD.1 — an uncarried item is refused, naming the review and the item.
+# @verify=GUARD.4 — the closure test reds on a review whose carrier map is missing an entry.
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/closure-carriers.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+review="$(python3 - "$ledger" "$tmp/holed.json" <<'PY'
+import json
+import sys
+
+seed = json.load(open(sys.argv[1], encoding="utf-8"))
+row = next(row for row in seed["reviews"] if row["items"])
+del row["items"][0]["carrier"]
+json.dump(seed, open(sys.argv[2], "w", encoding="utf-8"), indent=2)
+print(row["review"])
+PY
+)"
+if python3 scripts/closure-open-items.py --check --seed "$tmp/holed.json" >"$tmp/out" 2>&1; then
+  bad "a ledger row with a removed carrier passed the check"
+elif grep -qF "$review" "$tmp/out"; then
+  ok "a removed carrier is refused, naming $review"
+else
+  bad "the removed-carrier refusal did not name $review"
+fi
 
 if [ "$fail" -eq 0 ]; then
-  echo "closure reviews: every review is present, titled and carries its open items"
+  echo "closure reviews: every new review carries no open item, the reopen debt is named, and every open item has a carrier"
 fi
 exit "$fail"

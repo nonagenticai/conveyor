@@ -36,7 +36,7 @@ up)
     docker inspect "$PG_CONTAINER" >/dev/null 2>&1 || \
         docker run -d --name "$PG_CONTAINER" --network "$NETWORK" \
             -e POSTGRES_PASSWORD="$DB_PASS" -e POSTGRES_USER="$DB_USER" \
-            -p "127.0.0.1:$PG_PORT:5432" postgres:18 >/dev/null
+            -p "127.0.0.1:$PG_PORT:5432" postgres:19 >/dev/null
     docker inspect "$REDIS_CONTAINER" >/dev/null 2>&1 || \
         docker run -d --name "$REDIS_CONTAINER" --network "$NETWORK" \
             -p "127.0.0.1:$REDIS_PORT:6379" library/redis:8.10.1-alpine >/dev/null

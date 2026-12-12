@@ -45,10 +45,18 @@ DATA=(
   "python3 -I scripts/model-artefacts.py --coverage --check"
   # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
   "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
+  # #2099: every SPEC-V2 §15.2 open question this slice decides (#6, #14, #15, #16, #18, #20,
+  # #21) and D61–D63 carry a recorded decision in docs/evidence/spec-v2-decisions.json, the
+  # ledger's question set equals the document's, and no ADR row reads "proposed" only. A missing
+  # or mismatched decision is refused naming the question; the negative fixtures run in-script.
+  "python3 -I scripts/ci/tests/spec_v2_open_questions.py"
   # #1987: the corpus finish line — every approved diagram row is backed or authored+evidenced,
   # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
   # self-test above proves the refusal's negative arm.
   "python3 -I scripts/model-artefacts.py --coverage --complete"
+  # #2163: the merged contract states the bound the binary enforces (32), the S15 plan names the
+  # widened caps, and the S18 evidence file carries the measured probe receipts.
+  "bash scripts/ci/tests/ceiling_docs.sh"
   # #1633: P0's standing notation findings are asserted over the committed models (the
   # profile check does not police layer-skipping serving, parallel edges, row layers or the
   # pinned motivation edges of the two principle views), and the two live scenarios assert
@@ -76,10 +84,20 @@ DATA=(
   "bash scripts/ci/tests/t20_artefact_pack.sh"
   # #1737: a process-backed head is current only when it verifies; a retired journal row is not resumed.
   "bash scripts/ci/tests/model_artefacts_stale_process.sh"
+  # #2011: a placed-view rebuild is destructive — it refuses without an approval, the delete
+  # carries the approval id into the journal, and the live proof's receipt is asserted.
+  "bash scripts/ci/tests/model_artefacts_destructive_view.sh"
   # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
   "bash scripts/ci/tests/prepush_actionlint.sh"
+  # conveyor#2316: §9's verification assets stay safe and byte-exact — the smoke profile's
+  # read-only, bounded shape and the checked-in golden-byte manifest's offline integrity.
+  "bash load/tests/smoke_contract.sh"
+  "bash scripts/ci/tests/golden_bytes.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
   "bash scripts/ci/tests/acceptance_pages.sh"
+  # #1 instrument defect (measured 2026-12-10, main 75fd451e): a duplicate context is judged on
+  # its latest run, so the merge-queue run's successes cannot mask the later push run's reds.
+  "bash scripts/ci/tests/acceptance_contexts.sh"
   # #1939: the queue gate's disk budget — the floor and account at the gate boundary, and
   # check 2b's cache-compatible whole-workspace nextest build filtered to the affected packages.
   "bash scripts/ci/tests/merge_gate_budget.sh"
@@ -213,6 +231,8 @@ DATA=(
   # #1987: the live backing's committed receipts (the operator path cannot run in CI), tagged
   # T20LIVE.1-4 so the PR contract binds every scenario of the unit.
   "bash scripts/ci/tests/t20_live_evidence.sh"
+  # #1811: the publication gate's policy row follows the action to tools.publish (carrier proof).
+  "bash scripts/ci/tests/tools_publish_gate.sh"
   # #1769: the YAML swap keeps unsafe-libyaml (RUSTSEC-2024-0449) out of the lock, never ignored.
   "bash scripts/ci/tests/yaml_lock.sh"
   "bash scripts/ci/tests/design_pack.sh"
@@ -227,9 +247,19 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #2285: the database-derived data bundle — verified install, refusals, the no-input carry and
+  # the --data-only producer — plus the PACK_DATA_REF materialisation order.
+  "bash scripts/ci/tests/design_pack_data.sh"
   # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
   # walk/publish scope and the sanctioned publisher dispatch.
   "bash scripts/ci/tests/pre_merge_validation.sh"
+  # #2201: the served-spec lock writer — one shared command that CI and both local gates call.
+  # The fixture proves a stale lock is refused with the named operation, a write regenerates from
+  # a provided binary without a compile, and the workflow carries no inline lock command.
+  "bash scripts/ci/tests/served_spec_lock.sh"
+  # #2012: the stale-entitlement refusal names the sanctioned resync route, and the runbook
+  # documents the job, its schedule and the manual trigger with every cited path present.
+  "bash scripts/ci/tests/licence_resync_runbook.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -240,6 +270,10 @@ DATA=(
   # mutation test proves each check fails by naming its page.
   "node docs/design/scripts/check-seo.cjs"
   "bash scripts/ci/tests/design_page_seo.sh"
+  # #2165: the studio screens' offline half — the probe records exercised controls and their
+  # API outcomes, the verifier proves only from one or a declared snapshot, the static
+  # destinations are labelled, meetings reads the tenant, and the toast-only controls are gone.
+  "bash scripts/ci/tests/screen_truth.sh"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
@@ -247,11 +281,18 @@ DATA=(
   # #1754: the CI timing step's parse — a raw timestamp yields the true wait, a quoted, null
   # or unreadable one yields no number, and the step runs the same helper the fixture does.
   "bash scripts/ci/tests/ci_timing.sh"
-  # #1780: the ten record-only closures' reviews are on main, titled and carrying their open
-  # items — a closure whose review loses them is not terminal.
+  # #1780/#2242: a closure review carries NO open item (owner ruling 2026-12-11). The eleven
+  # record-only closures are listed as reopen debt, not as closures; the list may only shrink.
   "bash scripts/ci/tests/closure_reviews.sh"
+  # #2150: the T0 project brief carries the output standard's eight headings, its cited paths
+  # resolve, and its committed live receipt shows the published row and the live output page.
+  "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
+  # #2303: the publish matrix's concurrency key is unique per row. Three rows share the
+  # `conveyor-research` package; a package-keyed group cancelled one of them and made run
+  # 48864673091 read `cancelled` while three checks shards failed.
+  "bash scripts/ci/tests/publish_matrix_concurrency.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
   # Verify, and the read-only live re-probe (a named SKIP without the documented kubectl access).
   "bash scripts/ci/tests/scientific_cutover.sh"
@@ -486,6 +527,17 @@ run_parallel_list() {
 
 build_pack() {
   [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
+  # PACK_DATA_REF — the publish dispatch's `data_ref` (#2285) — installs the database-derived
+  # bundle between the carried ref's fetch and the source-derived build. The fetch runs here
+  # (rather than inside build-design-pack.sh) so the installer layers the bundle on exactly the
+  # ref it read; --no-fetch then builds without a second network read. Push and schedule runs
+  # carry no PACK_DATA_REF and keep the byte-identical single-build path.
+  if [ -n "${PACK_DATA_REF:-}" ]; then
+    bash scripts/ci/fetch-design-pack.sh
+    bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"
+    bash scripts/ci/build-design-pack.sh --no-fetch
+    return 0
+  fi
   bash scripts/ci/build-design-pack.sh
 }
 

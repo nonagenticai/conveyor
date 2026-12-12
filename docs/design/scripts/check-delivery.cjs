@@ -712,6 +712,305 @@ if (
   bad("DELIVVIEW.5 the gantt line or legend does not use the snapshot clock");
 }
 
+// #2144 @verify=DELIVGATE.1 the programme producer adds the schedule-baseline marker and the
+// Delivery drill-down; the fixture carries neither, so deleting the producer fails this check.
+const producerRows = [
+  { id: "p-1", kind: "project", name: "Project one", href: null, markers: [] },
+  { group: true, id: "g-1", label: "Group" },
+  {
+    id: "p-2",
+    kind: "project",
+    name: "Project two",
+    href: null,
+    markers: [{ at: 1, kind: "review", label: "existing" }],
+  },
+];
+const producerMsp = {
+  project_baselines: [
+    { project_id: "p-1", kind: "schedule", taken_at: "2026-11-21T00:00:00Z" },
+    { project_id: "p-1", kind: "cost", taken_at: "2026-11-22T00:00:00Z" },
+    { project_id: "p-2", kind: "schedule", taken_at: "not-a-date" },
+  ],
+};
+const deliveryProducerRows = D.programmeTimelineRows(producerRows, producerMsp, {
+  delivery: true,
+});
+const produced = deliveryProducerRows.find((row) => row.id === "p-1");
+const producedTwo = deliveryProducerRows.find((row) => row.id === "p-2");
+const publicProducerRows = D.programmeTimelineRows(producerRows, producerMsp, {});
+const producedPublic = publicProducerRows.find((row) => row.id === "p-1");
+const scheduleMarker =
+  produced &&
+  produced.markers.find(
+    (marker) =>
+      marker.kind === "baseline" &&
+      marker.at === Date.parse("2026-11-21T00:00:00Z"),
+  );
+if (
+  produced &&
+  produced.href === "#delivery/project/p-1" &&
+  produced.wording === "record" &&
+  scheduleMarker &&
+  produced.markers.length === 1 &&
+  producedTwo &&
+  producedTwo.markers.length === 1 &&
+  producedTwo.markers[0].kind === "review" &&
+  deliveryProducerRows[1].group === true &&
+  producedPublic &&
+  producedPublic.href === "#projects/p-1" &&
+  producedPublic.markers.length === 0
+) {
+  ok("DELIVGATE.1 the producer adds the schedule marker and drill-down; a cost/undated baseline adds nothing");
+} else {
+  bad("DELIVGATE.1 the programme producer does not add the expected marker, link or public behaviour");
+}
+
+// @verify=DELIVGATE.2 the tranche rows carry the live projects, an Unassigned row and the
+// reconciliation disagreement as a warning.
+const reconcileIndex = new Map([
+  [
+    "a",
+    {
+      id: "a",
+      tranche: 0,
+      state: "completed",
+      status: "closed",
+      start: Date.parse("2026-11-13T00:00:00Z"),
+      end: Date.parse("2026-11-18T00:00:00Z"),
+    },
+  ],
+  [
+    "b",
+    {
+      id: "b",
+      tranche: 14,
+      state: "in_progress",
+      status: "active",
+      start: Date.parse("2026-12-06T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+  [
+    "c",
+    {
+      id: "c",
+      tranche: 14,
+      state: "in_progress",
+      status: "active",
+      start: Date.parse("2026-12-07T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+  [
+    "d",
+    {
+      id: "d",
+      key: "DRAFT-PROJ",
+      tranche: null,
+      state: "in_progress",
+      status: "draft",
+      start: Date.parse("2026-12-06T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+  [
+    "e",
+    {
+      id: "e",
+      key: "ACTIVE-PROJ",
+      tranche: null,
+      state: "in_progress",
+      status: "active",
+      start: Date.parse("2026-12-08T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+]);
+const reconcileMsp = {
+  tranches: [
+    { number: 0, state: "closed", created_at: "2026-11-17T00:00:00Z" },
+    { number: 14, state: "planned", created_at: "2026-12-06T00:00:00Z" },
+  ],
+  tranche_reconciliation: [
+    {
+      number: 0,
+      declared_state: "closed",
+      flags: [],
+      projects: { total: 1, closed: 1, active: 0, archived: 0 },
+      review: { decided_at: "2026-11-18T00:00:00Z", decision: "continue" },
+    },
+    {
+      number: 14,
+      declared_state: "planned",
+      flags: ["review_missing"],
+      projects: { total: 1, closed: 0, active: 1, archived: 0 },
+      review: null,
+    },
+  ],
+};
+const reconciledRows = D.trancheTimelineRows(
+  {},
+  reconcileMsp,
+  reconcileIndex,
+  pinnedClock,
+);
+const tranche14 = reconciledRows.find((row) => row.id === "tranche-14");
+const unassigned = reconciledRows.find((row) => row.id === "tranche-unassigned");
+const totalProjects = reconciledRows.reduce((sum, row) => sum + Number(row.total || 0), 0);
+if (
+  reconciledRows.length === 3 &&
+  tranche14 &&
+  tranche14.total === 2 &&
+  tranche14.warnings.some((warning) =>
+    /reconciliation says 1 project \(1 active\); 2 live \(2 active\)/.test(warning),
+  ) &&
+  unassigned &&
+  unassigned.total === 2 &&
+  /no tranche/.test(unassigned.sub) &&
+  unassigned.sub.includes("DRAFT-PROJ") &&
+  unassigned.sub.includes("ACTIVE-PROJ") &&
+  totalProjects === 5
+) {
+  ok("DELIVGATE.2 the tranche row carries the live count, the Unassigned row names its projects and the disagreement is named");
+} else {
+  bad("DELIVGATE.2 the tranche rows do not reconcile with the live project set (or the warning is missing)");
+}
+
+// @verify=DELIVGATE.3 the vertical line's left offset is the snapshot clock's offset in the
+// domain, not the reader's wall clock. The check runs hours after the pinned 08:00Z, so a
+// Date.now() mutant lands on a different offset and fails.
+const clockRow = {
+  id: "open",
+  name: "open",
+  sub: "",
+  status: "active",
+  state: "in_progress",
+  start: Date.parse("2026-12-01T00:00:00Z"),
+  end: pinnedClock,
+  done: 0,
+  total: 1,
+};
+const clockHtml = D.gantt([clockRow], { clock: pinnedClock });
+const fromMatch = clockHtml.match(/data-from="(-?\d+)"/);
+const toMatch = clockHtml.match(/data-to="(-?\d+)"/);
+const leftMatch = clockHtml.match(/class="gantt-now" style="left:([0-9.]+)%"/);
+const from = fromMatch ? Number(fromMatch[1]) : NaN;
+const to = toMatch ? Number(toMatch[1]) : NaN;
+const left = leftMatch ? Number(leftMatch[1]) : NaN;
+const expectedLeft = ((pinnedClock - from) / (to - from)) * 100;
+if (
+  Number.isFinite(from) &&
+  Number.isFinite(to) &&
+  Number.isFinite(left) &&
+  Math.abs(left - expectedLeft) <= 0.01 &&
+  clockRow.end === pinnedClock &&
+  clockHtml.includes("snapshot clock · 10 Dec 2026")
+) {
+  ok("DELIVGATE.3 the line's left offset is the snapshot clock's offset, not the wall clock");
+} else {
+  bad(
+    `DELIVGATE.3 the clock line is at ${left}%, expected ${expectedLeft}% of the domain`,
+  );
+}
+
+// @verify=DELIVGATE.4 the live portfolio is deployment-gated: this offline suite cannot reach the
+// network. After the merge and serving deploy, the probe is
+//   curl -s -o /dev/null -w '%{http_code}' https://conveyor.nonagentic.ai/design/studio.html
+// and the browser check confirms the 17 tranche rows, the Unassigned row and the live project
+// total.
+
+// @verify=RECONPAUSE.3 live: after a snapshot publish carrying #2253, tranche 14 reports
+// `active: 2` of `total: 2` and the Delivery portfolio shows no reconciliation-mismatch warning
+// for it. The offline suite cannot fetch the served snapshot; the live Verify is the msp.json
+// read and the browser check.
+
+// @verify=RECONPAUSE.2 the reconciliation warning is about a real mismatch: the engine now counts
+// a paused or draft project as in flight, so equal buckets clear it; a genuine difference warns.
+const reconPauseIndex = new Map([
+  [
+    "ra",
+    {
+      id: "ra",
+      tranche: 14,
+      state: "in_progress",
+      start: Date.parse("2026-12-06T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+  [
+    "rb",
+    {
+      id: "rb",
+      tranche: 14,
+      state: "in_progress",
+      start: Date.parse("2026-12-06T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+  [
+    "rc",
+    {
+      id: "rc",
+      tranche: 15,
+      state: "in_progress",
+      start: Date.parse("2026-12-06T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+  [
+    "rd",
+    {
+      id: "rd",
+      tranche: 15,
+      state: "in_progress",
+      start: Date.parse("2026-12-07T00:00:00Z"),
+      end: pinnedClock,
+    },
+  ],
+]);
+const reconPauseMsp = {
+  tranches: [
+    { number: 14, state: "planned", created_at: "2026-12-06T00:00:00Z" },
+    { number: 15, state: "planned", created_at: "2026-12-06T00:00:00Z" },
+  ],
+  tranche_reconciliation: [
+    {
+      number: 14,
+      declared_state: "planned",
+      flags: [],
+      projects: { total: 2, active: 2, paused: 1, draft: 0, closed: 0, archived: 0 },
+      review: null,
+    },
+    {
+      number: 15,
+      declared_state: "planned",
+      flags: [],
+      projects: { total: 1, active: 1, paused: 0, draft: 0, closed: 0, archived: 0 },
+      review: null,
+    },
+  ],
+};
+const reconPauseRows = D.trancheTimelineRows(
+  {},
+  reconPauseMsp,
+  reconPauseIndex,
+  pinnedClock,
+);
+const agreeing = reconPauseRows.find((row) => row.id === "tranche-14");
+const differing = reconPauseRows.find((row) => row.id === "tranche-15");
+if (
+  agreeing &&
+  !agreeing.warnings.some((warning) => warning.startsWith("reconciliation says")) &&
+  differing &&
+  differing.warnings.some((warning) =>
+    /reconciliation says 1 project \(1 active\); 2 live \(2 active\)/.test(warning),
+  )
+) {
+  ok("RECONPAUSE.2 equal in-flight buckets clear the warning; a real difference still warns");
+} else {
+  bad("RECONPAUSE.2 the reconciliation warning does not track the real mismatch");
+}
+
 // @verify=DELIVVIEW.6 the served page is deployment-gated: this offline suite cannot reach the
 // network. The post-merge probe is
 //   curl -s -o /dev/null -w '%{http_code}' https://conveyor.nonagentic.ai/design/studio.html

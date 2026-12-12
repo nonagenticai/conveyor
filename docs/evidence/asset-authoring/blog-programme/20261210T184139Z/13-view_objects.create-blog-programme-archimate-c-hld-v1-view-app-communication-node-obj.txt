@@ -1,0 +1,3 @@
+# node-obj on BLOG-PROGRAMME — Application communication
+
+Action `view_objects.create`.

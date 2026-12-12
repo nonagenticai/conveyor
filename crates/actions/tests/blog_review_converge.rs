@@ -1,0 +1,177 @@
+//! R08 (#1979) — the deterministic convergence: any failed sentence fails the article, and an
+//! all-resolved set (including the empty set) passes.
+//!
+//! These are pure tests over `conveyor_workflow::blog_review::review_converge`; R08.1 and R08.4
+//! drive the workflow in `crates/workflow/tests/blog_fanout.rs`.
+
+use conveyor_blog::{Candidate, ClaimMapResult, ClaimState, SentenceMapping};
+use conveyor_workflow::blog_review::{ReviewConvergeIn, ReviewConvergeOut, review_converge};
+use serde_json::json;
+
+fn unresolved(index: usize) -> SentenceMapping {
+    SentenceMapping {
+        text: format!("claim sentence {index}"),
+        state: ClaimState::Unresolved,
+        claim_id: None,
+        artefact: None,
+        candidates: vec![Candidate {
+            kind: "artefact".to_owned(),
+            id: Some(format!("c{index:012}")),
+            text: format!("supporting artefact {index}"),
+            date: Some("2026-12-06".to_owned()),
+        }],
+        reason: None,
+    }
+}
+
+fn resolved(index: usize) -> SentenceMapping {
+    SentenceMapping {
+        text: format!("resolved sentence {index}"),
+        state: ClaimState::Resolved,
+        claim_id: Some(format!("c{index:012}")),
+        artefact: None,
+        candidates: Vec::new(),
+        reason: None,
+    }
+}
+
+fn open_question(index: usize) -> SentenceMapping {
+    SentenceMapping {
+        text: format!("open-question sentence {index}"),
+        state: ClaimState::Failed,
+        claim_id: None,
+        artefact: None,
+        candidates: vec![Candidate {
+            kind: "open_question".to_owned(),
+            id: None,
+            text: "is this settled?".to_owned(),
+            date: None,
+        }],
+        reason: Some("answered_from_open_question".to_owned()),
+    }
+}
+
+/// One collected verdict, as the loop records it: `{"output": "<JSON text>"}`.
+fn verdict(sentence: &str, verdict: &str, reason: &str) -> serde_json::Value {
+    json!({
+        "output": serde_json::to_string(&json!({
+            "sentence": sentence,
+            "verdict": verdict,
+            "reason": reason,
+        }))
+        .expect("the verdict serialises"),
+    })
+}
+
+fn converge(
+    sentences: Vec<SentenceMapping>,
+    verdicts: Vec<serde_json::Value>,
+) -> ReviewConvergeOut {
+    let input = ReviewConvergeIn {
+        sentences,
+        verdicts,
+    };
+    let first = review_converge(&input);
+    let second = review_converge(&input);
+    assert_eq!(first, second, "convergence is deterministic");
+    first
+}
+
+/// @verify=R08.2
+#[test]
+fn converge_fails_on_one_failed() {
+    // Six unresolved verdicts, one of them failed.
+    let sentences: Vec<SentenceMapping> = (1..=6).map(unresolved).collect();
+    let verdicts: Vec<serde_json::Value> = sentences
+        .iter()
+        .enumerate()
+        .map(|(index, sentence)| {
+            if index == 3 {
+                verdict(&sentence.text, "fail", "no dated artefact supports it")
+            } else {
+                verdict(&sentence.text, "pass", "")
+            }
+        })
+        .collect();
+
+    let out = converge(sentences.clone(), verdicts);
+    assert!(!out.ok, "one failed verdict fails the article");
+    assert_eq!(out.failing.len(), 1, "{:?}", out.failing);
+    assert_eq!(
+        out.failing[0].sentence, sentences[3].text,
+        "the failing sentence is named"
+    );
+    assert_eq!(out.failing[0].reason, "no dated artefact supports it");
+    assert_eq!(out.resolved, 5);
+
+    // A sentence whose only candidate is an open question is failed — even when a verdict claims
+    // it passed.
+    let mut with_question: Vec<SentenceMapping> = (1..=6).map(unresolved).collect();
+    with_question.push(open_question(7));
+    let mut verdicts: Vec<serde_json::Value> = with_question
+        .iter()
+        .filter(|sentence| sentence.state == ClaimState::Unresolved)
+        .map(|sentence| verdict(&sentence.text, "pass", ""))
+        .collect();
+    // The verifier's own "pass" on the open-question sentence never arrives (the plan excludes
+    // failed sentences); if one did, the claim map still fails it.
+    verdicts.push(verdict("open-question sentence 7", "pass", ""));
+    let out = converge(with_question, verdicts);
+    assert!(!out.ok, "an open-question-only sentence fails");
+    assert!(
+        out.failing
+            .iter()
+            .any(|failing| failing.sentence == "open-question sentence 7"),
+        "the open-question sentence is named: {:?}",
+        out.failing
+    );
+
+    // A missing verdict fails rather than silently passing.
+    let out = converge(vec![unresolved(1)], Vec::new());
+    assert!(!out.ok);
+    assert_eq!(out.failing[0].sentence, "claim sentence 1");
+}
+
+/// @verify=R08.3
+#[test]
+fn converge_passes_all_resolved() {
+    let mut sentences: Vec<SentenceMapping> = (1..=6).map(unresolved).collect();
+    sentences.push(resolved(7));
+    let verdicts: Vec<serde_json::Value> = sentences
+        .iter()
+        .filter(|sentence| sentence.state == ClaimState::Unresolved)
+        .map(|sentence| verdict(&sentence.text, "supported", ""))
+        .collect();
+
+    let out = converge(sentences, verdicts);
+    assert!(out.ok, "{:?}", out.failing);
+    assert!(out.failing.is_empty());
+    assert_eq!(
+        out.resolved, 7,
+        "six verifier passes plus one dossier artefact"
+    );
+
+    // The empty set is the happy path: a clean draft with nothing unresolved passes.
+    let out = converge(Vec::new(), Vec::new());
+    assert!(out.ok, "an empty claim map converges to pass");
+    assert!(out.failing.is_empty());
+    assert_eq!(out.resolved, 0);
+}
+
+/// The claim map's own shape is the fixture contract: only `unresolved` sentences are verified.
+#[test]
+fn only_unresolved_sentences_carry_verdicts() {
+    let map = ClaimMapResult {
+        slug: "r08".to_owned(),
+        sentences: vec![unresolved(1), resolved(2), open_question(3)],
+        slice_claim_ids: Vec::new(),
+    };
+    assert_eq!(
+        map.sentences
+            .iter()
+            .filter(|sentence| sentence.state == ClaimState::Unresolved)
+            .count(),
+        1,
+        "one unresolved sentence needs one verifier"
+    );
+}

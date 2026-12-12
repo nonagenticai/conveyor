@@ -1,7 +1,7 @@
 ---
 slice: S19
 title: Eval builder
-status: planned
+status: unproven
 depends_on: [S02, S03, S04, S06, S09, S10, S11, S16]
 spec_sections: ["§3 D25", "§5.2", "§5.7", "§6", "§8 S19", "§9"]
 adds_tables:
@@ -234,68 +234,41 @@ audit reproduces.
 
 ## 7. Gate
 
-⚠️ **Rust tests, not `psql` probes, and `rbuild`, not `cargo`.** Since 2026-11-09 the tests run on the build host
-against a throwaway Postgres it creates and migrates itself (CONTRACT §16), so a local `psql` against compose
-`:5439` observes a different database and proves nothing; "ten tables RLS-forced" and "0026 in the ledger" are
-therefore ordinary `#[test]`s. `cargo` refuses on this machine — every line is `rbuild -- <args>`, and the last is
-`rbuild --gate` (`fmt --check && clippy && test --locked`).
+⚠️ **Rust tests, not `psql` probes, and the compile/lint verdict is `preflight.yml`, not a local
+build.** The tests run in the PR's full CI (`ci-public.yml` shards) against the workflow's
+disposable Postgres 19; a local `psql` against compose `:5439` observes a different database and
+proves nothing. No local compiling gate exists (CONTRACT §16): a push to the lane runs the
+GitHub-hosted `.github/workflows/preflight.yml` (`cargo fmt --all -- --check` and
+`cargo clippy --all-targets --locked -- -D warnings`), and the diff-scoped local gate is
+`scripts/ci/gate-affected.sh`. `~/.claude/scripts/cargo-guard.py` on m4 gives interactive feedback
+only and is never the verdict.
 
 ```bash
 set -euo pipefail
-cd $HOME/Movies/conveyor
+cd $HOME/Movies/nonagenticai/conveyor
 
-# libtest exits 0 on a filter that selects zero tests (v1-s19-1): list the exact name before running it.
-one_test() { # <test name> <rbuild test args...>
-  local name="$1"; shift
-  local n
-  n=$(rbuild -- test "$@" -- --list --exact "$name" | grep -c ': test$' || true)
-  test "$n" -eq 1 || { echo "zero-match filter: $name (matched $n)" >&2; exit 1; }
-}
+# The compile/lint verdict is the GitHub-hosted .github/workflows/preflight.yml, triggered by the
+# lane push (no local Rust compile — CONTRACT §16). The full workspace suite runs in the PR's
+# ci-public.yml shards; gate-affected.sh is the diff-scoped pre-PR gate.
+bash scripts/ci/gate-affected.sh
 
-# 1. ten tables RLS-forced, migration 0026 in the LEDGER (not the migrate log line, which says nothing)
-rbuild -- test -p conveyor-store --test eval_schema -- --exact ten_tables_rls_forced_and_0026_applied
+# The acceptance targets the suite must carry (nextest, whole workspace; the shard invocation's
+# --no-tests=fail keeps a zero-match filter red):
+#   store:   eval_schema (ten_tables_rls_forced_and_0026_applied), eval_signoff_idx
+#            (a_second_pending_signoff_is_refused), eval_slot, eval_constraints
+#            (no_eval_table_has_a_cost_column)
+#   actions: eval_signoff_gate, registry
+#            (no_eval_signoff_or_answer_key_action_is_machine_reachable)
+#   domain:  eval_isolation (subject_input_carries_no_expected_bytes)
+#   api:     eval_heldout (an_agent_reads_the_instrument_but_never_the_held_out_half)
+#   server:  eval_controls
+#   served:  the image job's `--print-openapi --check-lock` (the served surface and the lock agree)
 
-# 2. the sign-off index exists AND is the guarantee (not a check-then-insert)
-rbuild -- test -p conveyor-store --test eval_signoff_idx -- --exact a_second_pending_signoff_is_refused
-
-# 3. no run without both sign-offs; the refusal names the missing gate; an edit voids the sign-off
-rbuild -- test -p conveyor-actions --test eval_signoff_gate
-
-# 4. the answer key never reaches the subject
-rbuild -- test -p conveyor-domain --test eval_isolation -- --exact subject_input_carries_no_expected_bytes
-
-# 5. the held-out wall is access, not a prompt
-one_test an_agent_reads_the_instrument_but_never_the_held_out_half -p conveyor-api --test eval_heldout
-rbuild -- test -p conveyor-api --test eval_heldout -- --exact an_agent_reads_the_instrument_but_never_the_held_out_half
-
-# 6. a failed attempt cannot occupy the (case,rep) slot
-rbuild -- test -p conveyor-store --test eval_slot
-
-# 7. cost is derived, never stored — a NEGATIVE column count, asserted in Rust so it can go red
-rbuild -- test -p conveyor-store --test eval_constraints -- --exact no_eval_table_has_a_cost_column
-
-# 8. oracle ≈100%, null ≈0%, an induced error is a classified attempt, the judge fails its three negatives
-rbuild -- test -p conveyor-server --test eval_controls
-
-# 9. the variant grammar, the grade-object shape, and the label length are database invariants
-rbuild -- test -p conveyor-store --test eval_constraints
-
-# 10. no answer-key or sign-off action is machine-reachable (the shipped test name is `_machine_reachable`)
-one_test no_eval_signoff_or_answer_key_action_is_machine_reachable -p conveyor-actions --test registry
-rbuild -- test -p conveyor-actions --test registry -- --exact no_eval_signoff_or_answer_key_action_is_machine_reachable
-
-# 11. the served surface and the lock agree (the repo's own checker, not a hand-rolled count)
-rbuild -- run -q -p conveyor-server -- --print-openapi --check-lock
-
-# 12. fmt --check + clippy -D warnings + the whole suite, once, on the host
-rbuild --gate
-
-printf '\nGATE_GREEN\n'
+printf '\nGATE_ROUTE_OK\n'
 ```
 
-⛔ `rbuild --gate` signals by exit code, not by `GATE_GREEN`; the `printf` is last only so a truncated log is
-distinguishable from a finished gate. It takes the host's repo lock — a second run exits **75** and names the
-owner, so a red gate and a busy host are not confused.
+A libtest filter that selects zero tests exits 0; nextest's `--no-tests=fail` (the shard
+invocation) is what keeps a renamed target visible, so silence is not a pass.
 
 ## 8. Traps
 

@@ -23,7 +23,9 @@ def find(predicate: str) -> int:
 
 
 login = find("- name: log in to ghcr.io for the cache export (main only)")
-build = find("- name: build")
+# Exact, not a prefix: `- name: build the conveyor binary for the served-spec lock` (#2201)
+# precedes the image job's step and would otherwise capture the finder.
+build = next((i for i, line in enumerate(lines) if line.strip() == "- name: build"), -1)
 if login < 0:
     raise SystemExit("FAIL: the image job has no ghcr login step")
 if build < 0:

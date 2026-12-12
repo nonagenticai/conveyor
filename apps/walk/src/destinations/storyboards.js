@@ -235,5 +235,55 @@ async function detail(ctx, id) {
     section.append(lineTable);
   }
 
+  // conveyor#2064 P7: the branch list the API carries (#1953); fork/diff/merge stay the console's.
+  if (ctx.hasAction("storyboards.branches")) {
+    section.append(el("h2", { text: "Branches" }));
+    try {
+      const result = await ctx.api.invoke("storyboards.branches", { storyboard_id: id });
+      const branches = rows(result.output);
+      if (branches.length === 0) {
+        section.append(
+          el("p", {
+            class: "field-hint",
+            text: "No branch has been forked from this version. Fork, diff and merge are the console's (screens/storyboard_review.rs).",
+          }),
+        );
+      } else {
+        const table = el("table", { class: "table", "data-testid": "storyboard-branches" });
+        table.append(
+          el(
+            "thead",
+            {},
+            el(
+              "tr",
+              {},
+              el("th", { text: "Name" }),
+              el("th", { text: "Id" }),
+              el("th", { text: "Head" }),
+              el("th", { text: "Merged into" }),
+            ),
+          ),
+        );
+        const tbody = el("tbody");
+        for (const branch of branches) {
+          tbody.append(
+            el(
+              "tr",
+              { "data-testid": "storyboard-branch-row" },
+              el("td", { text: text(branch, "name") }),
+              el("td", { class: "mono", text: text(branch, "id") }),
+              el("td", { class: "mono", text: text(branch, "head_storyboard_id") }),
+              el("td", { text: text(branch, "merged_into_storyboard_id") }),
+            ),
+          );
+        }
+        table.append(tbody);
+        section.append(table);
+      }
+    } catch (error) {
+      section.append(ctx.shell.problemPanel(error));
+    }
+  }
+
   return { element: section, title: "Storyboard review" };
 }

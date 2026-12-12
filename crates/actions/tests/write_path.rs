@@ -449,6 +449,178 @@ async fn programme_meta_is_the_programme_write_path() {
     assert_eq!(error_code(&body), "meta_key_not_programme", "{body}");
 }
 
+// #2191: the programme write path is also the placement path. A project with a tranche but no
+// programme id (the live M2 defect) is placed through the programme's own `portfolio:write`
+// authority; the portfolio follows the programme. The general edit still cannot move it.
+// @verify=DELIVPLACE.1 the action sets the programme and its portfolio, and refuses an empty or
+// unknown-programme request.
+#[tokio::test]
+async fn programme_meta_places_a_project() {
+    let (_pg, running, _seeded) = fixture().await;
+    // The programme sits in a portfolio DISTINCT from the tenant default, where a standalone
+    // project is created: the placement's portfolio assertion is only meaningful if the two
+    // differ before the call.
+    let (status, portfolio_body) = running
+        .invoke(
+            "portfolios.create",
+            TOKEN,
+            json!({"key": "placement", "name": "Placement portfolio"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{portfolio_body}");
+    let placement_portfolio = text(output(&portfolio_body), "id");
+    let (status, programme_body) = running
+        .invoke(
+            "programmes.create",
+            TOKEN,
+            json!({"name": "Placement programme", "portfolio_id": placement_portfolio}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{programme_body}");
+    let programme = text(output(&programme_body), "id");
+    let project = create_project(&running, "Unplaced", None).await;
+    let (status, body) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let version = output(&body)["project"]["version"]
+        .as_i64()
+        .expect("version");
+    let etag = format!("\"{version}\"");
+    let pre_portfolio = text(&output(&body)["project"], "portfolio_id");
+    assert_ne!(
+        pre_portfolio, placement_portfolio,
+        "the standalone project must start in the default portfolio, not the programme's"
+    );
+    let (status, programme_body) = running
+        .invoke(
+            "programmes.get",
+            TOKEN,
+            json!({"id": programme}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{programme_body}");
+    let portfolio = text(output(&programme_body), "portfolio_id");
+    assert_eq!(portfolio, placement_portfolio, "{programme_body}");
+
+    let (status, body) = running
+        .invoke(
+            "projects.programme_meta",
+            TOKEN,
+            json!({"id": project, "programme_id": programme}),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["programme_id"], json!(programme));
+    assert_eq!(
+        text(&output(&body)["project"], "portfolio_id"),
+        portfolio,
+        "{body}"
+    );
+
+    // A call that names neither meta nor a programme is refused, not treated as a no-op.
+    let (status, body) = running
+        .invoke(
+            "projects.programme_meta",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(error_code(&body), "required", "{body}");
+
+    // A programme outside the tenant is not a placement target. The action resolves the
+    // programme before the row's version guard, so this call carries the current etag to let
+    // the tenant-scoped lookup be what answers the 404.
+    let (status, body) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let placed_version = output(&body)["project"]["version"]
+        .as_i64()
+        .expect("version");
+    let placed_etag = format!("\"{placed_version}\"");
+    let (status, body) = running
+        .invoke(
+            "projects.programme_meta",
+            TOKEN,
+            json!({"id": project, "programme_id": Uuid::new_v4()}),
+            Some(&placed_etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+}
+
+// @verify=DELIVPLACE.2 a stale If-Match writes nothing: the programme exists and the row's
+// version guard refuses the update.
+#[tokio::test]
+async fn programme_meta_stale_if_match() {
+    let (_pg, running, _seeded) = fixture().await;
+    let programme = create_programme(&running, "Stale placement").await;
+    let project = create_project(&running, "Unmoved", None).await;
+    let (status, body) = running
+        .invoke(
+            "projects.programme_meta",
+            TOKEN,
+            json!({"id": project, "programme_id": programme}),
+            Some("\"999\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 412, "{body}");
+    assert_eq!(error_code(&body), "precondition-failed", "{body}");
+    let (status, body) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["programme_id"], Value::Null);
+    assert_eq!(output(&body)["project"]["version"], json!(1));
+}
+
+// @verify=DELIVPLACE.3 live: M2 was placed through projects.programme_meta with a branch binary;
+// the served programme.json carries version 4 and the Delivery portfolio shows tranche 14 total 2.
+// The offline suite cannot reach the network; the live Verify is the action invoke + the served
+// msp.json read.
+
 // ── B. contract requester identity ───────────────────────────────────────────────────────
 
 #[tokio::test]

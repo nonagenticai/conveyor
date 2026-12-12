@@ -11,8 +11,11 @@
 //! * `\{{` emits a literal `{{`. No other escape exists.
 //! * A path that exists and holds `null` resolves to `null`. Absent is an error; null is a value.
 //!
-//! Roots: `run`, `steps`, `card`, `process`. `steps.<n>` addresses an earlier step's output and refuses
-//! `n >= position` — a step cannot read a step that has not run, which is also what makes the trace linear.
+//! Roots: `run`, `steps`, `card`, `board`, `process`, `loops`, `nodes`. `steps.<n>` addresses an
+//! earlier step's output and refuses `n >= position` — a step cannot read a step that has not run,
+//! which is also what makes the trace linear. `nodes.<id>.output` addresses a completed node by its
+//! id (not its recorded position): an id that has not run is a typed [`TemplateError::UnknownPath`],
+//! never an empty value, because a loop's iteration count makes every later position unknown.
 
 use std::fmt;
 
@@ -37,6 +40,10 @@ pub struct TemplateCtx {
     /// resolved (conveyor#1720, B08.1/B08.2). Empty outside a loop body, so a reference from
     /// outside one resolves to nothing rather than to the wrong iteration.
     pub loops: Value,
+    /// `nodes.<id>.output` — a completed node's recorded output, keyed by the node id in the
+    /// document. Empty (or missing a key) when that node has not run; a reference to such an id is
+    /// a typed refusal ([`TemplateError::UnknownPath`]), never an empty value (conveyor#1979, R06).
+    pub nodes: Value,
     /// The position of the step being resolved (1-based). `steps.<n>` requires `n < position`.
     pub position: usize,
 }
@@ -234,6 +241,7 @@ fn lookup(path: &str, ctx: &TemplateCtx, pointer: &str) -> Result<Value, Templat
         "board" => ctx.board.clone(),
         "process" => ctx.process.clone(),
         "loops" => ctx.loops.clone(),
+        "nodes" => ctx.nodes.clone(),
         other => {
             return Err(TemplateError::UnknownRoot {
                 pointer: pointer.to_owned(),
@@ -370,6 +378,22 @@ pub fn validate_template(template: &Value, position: usize) -> Result<(), Templa
         let root = segments.next().unwrap_or_default();
         match root {
             "run" | "card" | "board" | "process" | "loops" => {}
+            "nodes" => {
+                // `nodes.<id>` addresses a completed node's recorded output. The static check
+                // cannot know which ids exist, but it can refuse a reference with no id at all and
+                // a field other than `output` — the only key the map carries.
+                let Some(id) = segments.next() else {
+                    return Err(TemplateError::UnknownPath { pointer });
+                };
+                if id.is_empty() {
+                    return Err(TemplateError::UnknownPath { pointer });
+                }
+                if let Some(field) = segments.next()
+                    && field != "output"
+                {
+                    return Err(TemplateError::UnknownPath { pointer });
+                }
+            }
             "steps" => {
                 let Some(raw) = segments.next() else {
                     return Err(TemplateError::UnknownPath { pointer });
@@ -418,6 +442,7 @@ mod tests {
             board: json!({"lists": {"intake": "lane-intake", "active": "lane-active"}}),
             process: json!({"key": "dev-phase", "version": 2}),
             loops: json!({"loop-a": {"item": {"id": "x"}, "outputs": [1, 2]}}),
+            nodes: json!({"cores_compose": {"output": {"prompt": "P"}}}),
             position: 2,
         }
     }
@@ -458,6 +483,13 @@ mod tests {
             matches!(error, TemplateError::UnknownPath { .. }),
             "{error}"
         );
+    }
+
+    #[test]
+    fn nodes_static_check_refuses_a_missing_id_and_an_unknown_field() {
+        assert!(validate_template(&json!("{{nodes.judge.output}}"), 1).is_ok());
+        assert!(validate_template(&json!("{{nodes}}"), 1).is_err());
+        assert!(validate_template(&json!("{{nodes.judge.nonsense}}"), 1).is_err());
     }
 
     #[test]
@@ -529,5 +561,24 @@ mod tests {
         )
         .expect("resolves");
         assert_eq!(out, json!({"ids": ["card-1", 1], "when": 2}));
+    }
+
+    #[test]
+    fn a_completed_node_resolves_by_id() {
+        // conveyor#1979 / R06: the post-loop chain names completed nodes by id, not by position,
+        // because each loop iteration records fresh positions.
+        let out = resolve(&json!("{{ nodes.cores_compose.output.prompt }}"), &ctx())
+            .expect("a completed node resolves");
+        assert_eq!(out, json!("P"));
+    }
+
+    #[test]
+    fn a_node_that_has_not_run_is_refused_not_empty() {
+        let error = resolve(&json!("{{ nodes.judge.output.output }}"), &ctx())
+            .expect_err("an id that has not run is a typed refusal");
+        assert!(
+            matches!(error, TemplateError::UnknownPath { .. }),
+            "{error}"
+        );
     }
 }

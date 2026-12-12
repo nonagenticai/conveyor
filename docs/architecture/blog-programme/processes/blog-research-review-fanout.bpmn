@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://nonagentic.ai/blog">
+  <process id="blog-research-review-fanout" name="Research and review fan-out" isExecutable="false">
+    <laneSet id="lanes">
+      <lane id="lane-research" name="Research">
+        <flowNodeRef>start</flowNodeRef>
+        <flowNodeRef>research_plan</flowNodeRef>
+        <flowNodeRef>plan_gate</flowNodeRef>
+        <flowNodeRef>research_loop</flowNodeRef>
+        <flowNodeRef>research_compose</flowNodeRef>
+        <flowNodeRef>dossier_merge</flowNodeRef>
+        <flowNodeRef>split</flowNodeRef>
+      </lane>
+      <lane id="lane-review" name="Review">
+        <flowNodeRef>claim_map</flowNodeRef>
+        <flowNodeRef>review_loop</flowNodeRef>
+        <flowNodeRef>review_converge</flowNodeRef>
+        <flowNodeRef>certify_gate</flowNodeRef>
+        <flowNodeRef>review_certify</flowNodeRef>
+        <flowNodeRef>publish_prepare</flowNodeRef>
+        <flowNodeRef>publish</flowNodeRef>
+        <flowNodeRef>done</flowNodeRef>
+        <flowNodeRef>fail</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="start" name="A commission with questions and candidate sources" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="research_plan" />
+    <serviceTask id="research_plan" name="Partition the brief into at most eight research items" />
+    <sequenceFlow id="f2" sourceRef="research_plan" targetRef="plan_gate" />
+    <exclusiveGateway id="plan_gate" name="Plan has at most eight items?" />
+    <sequenceFlow id="f3" name="yes" sourceRef="plan_gate" targetRef="research_loop" />
+    <sequenceFlow id="f4" name="no" sourceRef="plan_gate" targetRef="split" />
+    <subProcess id="research_loop" name="One researcher per item (serial)" />
+    <sequenceFlow id="f5" sourceRef="research_loop" targetRef="research_compose" />
+    <serviceTask id="research_compose" name="Flatten the collected researcher outputs" />
+    <sequenceFlow id="f6" sourceRef="research_compose" targetRef="dossier_merge" />
+    <serviceTask id="dossier_merge" name="Merge once into one dossier (rows and document in one transaction)" />
+    <sequenceFlow id="f7" sourceRef="dossier_merge" targetRef="claim_map" />
+    <serviceTask id="claim_map" name="Map the claims to sentences; keep the unresolved set" />
+    <sequenceFlow id="f8" sourceRef="claim_map" targetRef="review_loop" />
+    <subProcess id="review_loop" name="One verifier per unresolved sentence (serial)" />
+    <sequenceFlow id="f9" sourceRef="review_loop" targetRef="review_converge" />
+    <serviceTask id="review_converge" name="Converge N verdicts to pass or fail" />
+    <sequenceFlow id="f10" sourceRef="review_converge" targetRef="certify_gate" />
+    <exclusiveGateway id="certify_gate" name="Converged pass?" />
+    <sequenceFlow id="f11" name="pass" sourceRef="certify_gate" targetRef="review_certify" />
+    <sequenceFlow id="f15" name="fail" sourceRef="certify_gate" targetRef="fail" />
+    <serviceTask id="review_certify" name="Certify; write one blog_review row" />
+    <sequenceFlow id="f12" sourceRef="review_certify" targetRef="publish_prepare" />
+    <userTask id="publish_prepare" name="Prepare publish; write article evidence only after a pass" />
+    <sequenceFlow id="f13" sourceRef="publish_prepare" targetRef="publish" />
+    <serviceTask id="publish" name="Publish: open one branch and one PR" />
+    <sequenceFlow id="f14" sourceRef="publish" targetRef="done" />
+    <endEvent id="done" name="Dossier merged and article certified" />
+    <endEvent id="split" name="NEEDS-SPLIT: returned to commissioning" />
+    <endEvent id="fail" name="A failed sentence returns the draft to the fixer" />
+  </process>
+</definitions>

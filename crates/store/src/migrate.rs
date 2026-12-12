@@ -704,6 +704,29 @@ mod tests {
                 // conveyor#2042 P1: the turn ceiling is the estate's 32
                 // (0164_capability_max_iterations_32.sql; 0161-0163 are on main).
                 (164, "capability max iterations 32".to_owned()),
+                // #1992 W2V gap U6: a mobile-app screen capture bound to one store document and
+                // the running -> complete review that scores it (0165_app_review.sql; renumbered
+                // from 0164 after conveyor#2042 took 0164 on main).
+                (165, "app review".to_owned()),
+                // #1811: the publication gate's approval_policy row moves from the old key
+                // `tool_authoring.publish` to the documented `tools.publish`
+                // (0166_tools_publish_gate.sql; renumbered from 0164 behind main's
+                // 0164_capability_max_iterations_32 and 0165_app_review set; the ledger
+                // is gapless, so no buffer number is possible).
+                (166, "tools publish gate".to_owned()),
+                // #1979 R09: the typed evidence ledger — blog_claim, blog_artefact,
+                // blog_open_question, blog_article_evidence and blog_review, each tenant-RLS'd
+                // with a dossier identity in its unique key (0167_blog_evidence.sql; renumbered
+                // from 0165 above main's 0165_app_review and 0166_tools_publish_gate at the
+                // 2026-12-11 merge).
+                (167, "blog evidence".to_owned()),
+                // conveyor#2014: the UML class and sequence diagram types, non-mandatory at
+                // C/HLD, backfilled for every existing tenant (0168_uml_class_sequence_artifacts.sql).
+                (168, "uml class sequence artifacts".to_owned()),
+                // conveyor#2312: a published tool version may carry the action's 1,200 s budget;
+                // 0055's CHECK capped it at 300 and refused a default-step image_gen call
+                // (0169_tool_timeout_bound.sql).
+                (169, "tool timeout bound".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

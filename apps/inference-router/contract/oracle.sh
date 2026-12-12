@@ -113,11 +113,11 @@ docker pull "$image" >/dev/null
 remove_all
 docker network create "$net" >/dev/null
 
-echo "==> postgres:18"
+echo "==> postgres:19"
 # NO --tmpfs: masking /var/lib/postgresql makes the upstream entrypoint loop (measured in S9a).
 docker run -d --name "$pg" --network "$net" \
     -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=oracle -e POSTGRES_DB=inference_router \
-    postgres:18 >/dev/null
+    postgres:19 >/dev/null
 
 echo "==> redis:8.10.1-alpine (the cost bus)"
 docker run -d --name "$redis" --network "$net" library/redis:8.10.1-alpine >/dev/null

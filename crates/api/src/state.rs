@@ -60,6 +60,9 @@ impl AppState {
         let fingerprint = crate::routes::health::action_registry_fingerprint(&pool)
             .await
             .unwrap_or_default();
+        // Seed both slots with the boot fingerprint so the first probe answers from the cache
+        // rather than recomputing the per-tenant reads inside a probe budget (#2206).
+        readiness.store_fingerprint(fingerprint.clone());
         readiness.store(
             fingerprint,
             crate::routes::health::action_surface(&pool).await,

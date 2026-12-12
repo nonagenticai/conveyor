@@ -4,12 +4,13 @@
 One checked-in manifest (`acceptance/native.toml`) and one command that refuses to call a
 release reachable on partial evidence:
 
-  * **contexts** — every required CI context must be present on the commit under test and
+  * **contexts** — every required CI context's LATEST check run on the commit under test must
     conclude a declared `conclusion` (defaulting to `success`), or one of the row's
     `conclusions` where the same context legitimately differs by ref (`dco` is
-    pull_request-only: `success` on a PR sha, `skipped` on a main push); the repository's own
-    required-check authority (ruleset, else branch protection) must not name a context the
-    manifest omits;
+    pull_request-only: `success` on a PR sha, `skipped` on a main push); an absent or
+    unfinished run is red, never a pass, and an earlier success never masks a later failure;
+    the repository's own required-check authority (ruleset, else branch protection) must not
+    name a context the manifest omits;
   * **probes** — every declared surface must answer its declared status; 404/422/5xx are never
     "reachable", and a 401 counts only where the manifest declares it (e.g. `/mcp`);
   * **commands** — each executable check runs and must select at least one test. Zero-selected
@@ -149,8 +150,51 @@ def context_conclusions(row: dict) -> set[str]:
     return {str(value) for value in declared}
 
 
+def latest_check_run(runs: list[dict]) -> dict | None:
+    """The latest run of one context, or None when the context has no run at all.
+
+    A sha can carry the same context more than once: a merge-queue run and a push run both land
+    on one commit. The latest attempt (by `started_at`, then `completed_at`, then id) decides;
+    the earlier ones are history, never an alternative result.
+    """
+    if not runs:
+        return None
+    return max(
+        runs,
+        key=lambda run: (
+            str(run.get("started_at") or run.get("completed_at") or ""),
+            str(run.get("completed_at") or ""),
+            int(run.get("id") or 0),
+        ),
+    )
+
+
+def context_verdict(row: dict, found: list[dict]) -> tuple[bool, str]:
+    """Judge one context from its runs alone: the latest run decides, and pending is never a pass.
+
+    "Any success wins" was the false green measured 2026-12-10 on `75fd451e`: the merge-queue
+    run's `checks`, `image` and `design-pack` successes masked the later push run's failures on
+    the same sha. An absent context is red; a run that has not completed is pending and red.
+    """
+    name = row["name"]
+    expected = context_conclusions(row)
+    expected_display = next(iter(expected)) if len(expected) == 1 else sorted(expected)
+    latest = latest_check_run(found)
+    if latest is None:
+        return False, f"{name!r} has no check run"
+    conclusion = latest.get("conclusion")
+    if latest.get("status") != "completed" or conclusion is None:
+        return False, f"{name!r} is {latest.get('status') or 'pending'}, not completed"
+    if conclusion not in expected:
+        return False, (
+            f"{name!r} concluded {conclusion!r}, expected {expected_display!r} "
+            f"(latest of {len(found)} run(s))"
+        )
+    return True, f"{name!r} is {conclusion}"
+
+
 def check_contexts(manifest: dict, repo: str, sha: str) -> bool:
-    """Every manifest context is success on the sha; the authority names nothing omitted."""
+    """Every manifest context's latest run passes; the authority names nothing omitted."""
     passed = True
     try:
         checks = commit_check_runs(repo, sha)
@@ -163,19 +207,12 @@ def check_contexts(manifest: dict, repo: str, sha: str) -> bool:
         by_name.setdefault(check.get("name") or "", []).append(check)
     declared = {row["name"] for row in manifest["contexts"]}
     for row in manifest["contexts"]:
-        name = row["name"]
-        expected = context_conclusions(row)
-        expected_display = next(iter(expected)) if len(expected) == 1 else sorted(expected)
-        found = by_name.get(name) or []
-        conclusions = {check.get("conclusion") for check in found}
-        if not found:
-            fail(f"contexts: {name!r} has no check run on {sha[:12]}")
-            passed = False
-        elif not (expected & conclusions):
-            fail(f"contexts: {name!r} on {sha[:12]} concluded {sorted(c for c in conclusions if c)}, expected {expected_display!r}")
-            passed = False
+        ok_run, verdict = context_verdict(row, by_name.get(row["name"]) or [])
+        if ok_run:
+            ok(f"contexts: {verdict}")
         else:
-            ok(f"contexts: {name!r} is {', '.join(sorted(expected & conclusions))}")
+            fail(f"contexts: {verdict} on {sha[:12]}")
+            passed = False
     omitted = sorted(authority - declared)
     if omitted:
         fail(f"contexts: the repository requires {omitted} but the manifest does not declare them")
@@ -442,6 +479,48 @@ def self_test() -> int:
     expect(
         "failure" not in context_conclusions({"name": "dco", "conclusions": ["success", "skipped"]}),
         "a declared conclusion set still refuses a failure",
+    )
+    queue_then_push = [
+        {"name": "checks", "status": "completed", "conclusion": "success", "id": 101,
+         "started_at": "2026-12-10T19:20:00Z", "completed_at": "2026-12-10T19:21:00Z"},
+        {"name": "checks", "status": "completed", "conclusion": "failure", "id": 202,
+         "started_at": "2026-12-10T21:50:00Z", "completed_at": "2026-12-10T21:52:00Z"},
+    ]
+    expect(
+        not context_verdict({"name": "checks"}, queue_then_push)[0],
+        "a duplicate context is judged on its latest run: an earlier success cannot mask a later failure",
+    )
+    expect(
+        not context_verdict({"name": "checks"}, list(reversed(queue_then_push)))[0],
+        "the latest run is chosen by its timestamps, not by the order the API returned",
+    )
+    rerun_after_red = [
+        {"name": "checks", "status": "completed", "conclusion": "failure", "id": 101,
+         "started_at": "2026-12-10T19:20:00Z", "completed_at": "2026-12-10T19:21:00Z"},
+        {"name": "checks", "status": "completed", "conclusion": "success", "id": 202,
+         "started_at": "2026-12-10T21:50:00Z", "completed_at": "2026-12-10T21:52:00Z"},
+    ]
+    expect(
+        context_verdict({"name": "checks"}, rerun_after_red)[0],
+        "a later re-run success replaces the earlier failure",
+    )
+    expect(
+        not context_verdict({"name": "checks"},
+                            [{"name": "checks", "status": "in_progress", "conclusion": None,
+                              "started_at": "2026-12-10T21:50:00Z", "completed_at": None}])[0],
+        "an unfinished latest run is pending, never a pass",
+    )
+    expect(
+        not context_verdict({"name": "checks"}, [])[0],
+        "an absent context has no run and is red",
+    )
+    expect(
+        context_verdict({"name": "dco", "conclusions": ["success", "skipped"]},
+                        [{"name": "dco", "status": "completed", "conclusion": "success",
+                          "started_at": "2026-12-10T19:26:00Z"},
+                         {"name": "dco", "status": "completed", "conclusion": "skipped",
+                          "started_at": "2026-12-10T20:39:00Z"}])[0],
+        "a declared conclusion set is judged on the latest run only",
     )
 
     def paged(pages: dict) -> object:

@@ -80,6 +80,16 @@ pub struct ProcedureUpdateIn {
 
 /// `procedures.get` input: exactly one of `procedure_id` or `key`.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("oneOf" = [
+    {
+        "required": ["procedure_id"],
+        "properties": {"key": {"type": "null"}, "version": {"type": "null"}}
+    },
+    {
+        "required": ["key"],
+        "properties": {"procedure_id": {"type": "null"}}
+    }
+]))]
 pub struct ProcedureGetIn {
     /// One version, by id.
     #[serde(default, skip_serializing_if = "Option::is_none")]

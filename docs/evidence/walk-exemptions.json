@@ -4,7 +4,7 @@
   {
    "surface": "actions.available",
    "disposition": "plan",
-   "reason": "§9's S4 row names /boards and /card/:card_id; the walk's card record sheet adopts the record-actions read when S4 lands",
+   "reason": "\u00a79's S4 row names /boards and /card/:card_id; the walk's card record sheet adopts the record-actions read when S4 lands",
    "signer": "conveyor#1452 delivery author",
    "expires": "2027-03-04"
   },
@@ -74,7 +74,7 @@
   {
    "surface": "architecture.artifacts_entries",
    "disposition": "plan",
-   "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
+   "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
@@ -95,7 +95,7 @@
   {
    "surface": "architecture.artifacts_links",
    "disposition": "plan",
-   "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
+   "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
@@ -123,14 +123,14 @@
   {
    "surface": "architecture.board_get",
    "disposition": "plan",
-   "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders the board read",
+   "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders the board read",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "architecture.repository_search",
    "disposition": "plan",
-   "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders repository search",
+   "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders repository search",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
@@ -249,7 +249,7 @@
   {
    "surface": "cards.comment",
    "disposition": "exempt",
-   "reason": "web-only: commenting is the board's affordance; the walk hosts no board (§13 out of scope)",
+   "reason": "web-only: commenting is the board's affordance; the walk hosts no board (\u00a713 out of scope)",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
@@ -298,7 +298,7 @@
   {
    "surface": "decisions.list",
    "disposition": "plan",
-   "reason": "§4.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
+   "reason": "\u00a74.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
@@ -403,112 +403,112 @@
   {
    "surface": "eval_audits.get",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the audit detail lands with its tab",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the audit detail lands with its tab",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_climbs.compare",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_climbs.get",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_climbs.list",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_climbs.round",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room; the climb write lands with the destination's climb list",
+   "reason": "room-level plan: \u00a74.2 names the /evals room; the climb write lands with the destination's climb list",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_climbs.stop",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room; the climb write lands with the destination's climb list",
+   "reason": "room-level plan: \u00a74.2 names the /evals room; the climb write lands with the destination's climb list",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_findings.decide",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room; the audit findings decision lands with its audit tab",
+   "reason": "room-level plan: \u00a74.2 names the /evals room; the audit findings decision lands with its audit tab",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_metrics.create",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_metrics.delete",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_metrics.update",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_results.get",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the result reads land with the run detail",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result reads land with the run detail",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_results.label",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the result labelling lands with the run detail",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result labelling lands with the run detail",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_results.list",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the result reads land with the run detail",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result reads land with the run detail",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_versions.get",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the version reads land with the New version control",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the version reads land with the New version control",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "eval_versions.list",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room and its reads; the version reads land with the New version control",
+   "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the version reads land with the New version control",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "evals.update",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /evals room; the eval update lands with the destination",
+   "reason": "room-level plan: \u00a74.2 names the /evals room; the eval update lands with the destination",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
@@ -522,16 +522,23 @@
   {
    "surface": "jobs.list",
    "disposition": "plan",
-   "reason": "§4.2 Organisation names jobs.* as a read family; the /jobs room renders the catalogue, releases and bindings",
+   "reason": "\u00a74.2 Organisation names jobs.* as a read family; the /jobs room renders the catalogue, releases and bindings",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "jobs.retry",
    "disposition": "plan",
-   "reason": "room-level plan: §4.2 names the /jobs room and jobs.* reads; the retry write lands with the room",
+   "reason": "room-level plan: \u00a74.2 names the /jobs room and jobs.* reads; the retry write lands with the room",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "media.captions",
+   "disposition": "plan",
+   "reason": "web-first: the Studio Captions pane drives media.captions on a stored audio document (conveyor#1823); the walk's captions station names the action and its submit form remains the console's (conveyor#2064)",
+   "signer": "conveyor#1823 delivery author",
+   "expires": "2027-03-08"
   },
   {
    "surface": "messages.list",
@@ -599,23 +606,37 @@
   {
    "surface": "ops.host_logs",
    "disposition": "plan",
-   "reason": "§4.2's Operations measured state names the Basement −3 host reads (host_status, host_logs, host_restart_unit)",
+   "reason": "\u00a74.2's Operations measured state names the Basement \u22123 host reads (host_status, host_logs, host_restart_unit)",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "procedures.get",
    "disposition": "plan",
-   "reason": "§4.2 Procedures & authoring names procedures.* as a read family",
+   "reason": "\u00a74.2 Procedures & authoring names procedures.* as a read family",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "procedures.review_source",
    "disposition": "plan",
-   "reason": "§4.2 Procedures & authoring names procedures.* as a write family",
+   "reason": "\u00a74.2 Procedures & authoring names procedures.* as a write family",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "produce.blueprints",
+   "disposition": "exempt",
+   "reason": "app-only: the production catalogue is read by the console's Blueprints pane (apps/web/src/screens/studio/blueprints.rs) and listed by the game client's mirror; the action is driven by client code, not a walk corpus step",
+   "signer": "conveyor#2064 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "produce.run",
+   "disposition": "exempt",
+   "reason": "app-only: starting a run from a blueprint is the console Blueprints pane's control (#2064 P6); the game client lists the catalogue and names the console as the start form's home",
+   "signer": "conveyor#2064 delivery author",
+   "expires": "2027-03-10"
   },
   {
    "surface": "produce.speech",
@@ -772,6 +793,13 @@
    "expires": "2027-03-10"
   },
   {
+   "surface": "storyboards.export",
+   "disposition": "exempt",
+   "reason": "web-only: the export is a file download from the console's storyboard screen; the walk's storyboards destination lists and opens boards and carries no file download",
+   "signer": "conveyor#2188 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
    "surface": "storyboards.fork",
    "disposition": "exempt",
    "reason": "web-only: the storyboard branch surface (fork, three-way diff, merge) is driven from the studio's typed action sheet; the walk renders no storyboard artefact",
@@ -823,14 +851,14 @@
   {
    "surface": "tool_bindings.create",
    "disposition": "plan",
-   "reason": "§4.2 Organisation names tool_bindings.* as a write family",
+   "reason": "\u00a74.2 Organisation names tool_bindings.* as a write family",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
   {
    "surface": "tools.get",
    "disposition": "plan",
-   "reason": "§4.2 Organisation names tools.* as a read family",
+   "reason": "\u00a74.2 Organisation names tools.* as a read family",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
   },
@@ -926,11 +954,67 @@
    "expires": "2027-03-04"
   },
   {
-   "surface": "media.captions",
-   "disposition": "plan",
-   "reason": "web-first: the Studio Captions pane drives media.captions on a stored audio document (conveyor#1823); the walk renders no caption station yet",
-   "signer": "conveyor#1823 delivery author",
-   "expires": "2027-03-08"
+   "surface": "blog.claims_query",
+   "disposition": "exempt",
+   "reason": "agent-facing ledger read: cross-article claim query; no walk route",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.cores_compose",
+   "disposition": "exempt",
+   "reason": "workflow-internal: composes the N framing cores for the judge",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.research_compose",
+   "disposition": "exempt",
+   "reason": "workflow-internal: flattens the research loop's collected agent outputs",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.research_plan",
+   "disposition": "exempt",
+   "reason": "workflow-internal: partitions a commission brief; no walk route or UI",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.review_converge",
+   "disposition": "exempt",
+   "reason": "workflow-internal: reduces per-sentence verdicts",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.review_plan",
+   "disposition": "exempt",
+   "reason": "workflow-internal: filters the claim map to unresolved sentences",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.split_refuse",
+   "disposition": "exempt",
+   "reason": "workflow-internal: the terminal typed refusal for a split plan",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "review.request",
+   "disposition": "exempt",
+   "reason": "web-only: the run-detail review pane (conveyor#2112) is the console's request surface; the walk's review destination is read-only (#2122)",
+   "signer": "conveyor#2112 delivery author",
+   "expires": "2027-06-11"
+  },
+  {
+   "surface": "annotations.apply",
+   "disposition": "exempt",
+   "reason": "web-only: the /review screen's annotation decision (conveyor#2122); the walk hosts no run-stage review surface",
+   "signer": "conveyor#2122 delivery author",
+   "expires": "2027-06-11"
   }
  ]
 }

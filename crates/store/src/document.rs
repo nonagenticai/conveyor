@@ -457,6 +457,37 @@ pub async fn published_document_provenance_tx(
     Ok(rows)
 }
 
+/// The published text bodies of one project's documents in one category, newest first.
+///
+/// The close gate reads this for `closure-review`: a review that still records an open item is not
+/// a closure (owner ruling 2026-12-11). Publication is `published_at IS NOT NULL AND status =
+/// 'active'`, the same predicate the output gate uses — a draft review does not govern a close. A
+/// row whose bytes live in the object store has no body and is not returned; the close gate cannot
+/// parse a review it cannot read, and inventing a clean answer for it would be worse.
+pub async fn published_bodies_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    category: &str,
+) -> Result<Vec<(Uuid, String, String)>, DocumentStoreError> {
+    let rows: Vec<(Uuid, String, String)> = sqlx::query_as(
+        "SELECT id, title, body FROM document
+          WHERE tenant_id = $1
+            AND project_id = $2
+            AND category = $3
+            AND published_at IS NOT NULL
+            AND status = 'active'
+            AND body IS NOT NULL
+          ORDER BY updated_at DESC, id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(category)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 /// Every published, active output a public reader can serve, oldest first.
 ///
 /// This is the publish path's read: the filter is the publication decision (`published_at IS NOT
@@ -794,6 +825,11 @@ pub async fn card_project_tx(
 ///
 /// The history rows (`revision`) record content, not the public bit; the state change is an
 /// outbox event plus these columns. Published rows therefore keep their content version.
+///
+/// `gate` is the approving approval the publish was decided by (`documents.publish`); `Some`
+/// merges its id into `meta.gate` in the same UPDATE as the public bit, so the row can never be
+/// public without naming the decision that put it there. `None` (an unpublish) leaves `meta`
+/// untouched. Compose never calls this (#2083): a composed row is always a draft.
 pub async fn set_publishable_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -801,6 +837,7 @@ pub async fn set_publishable_tx(
     expected_version: Version,
     publish: bool,
     actor: Uuid,
+    gate: Option<Uuid>,
 ) -> Result<DocumentRecord, DocumentStoreError> {
     let current = lock_document_tx(&mut *conn, tenant, id).await?;
     if current.version != expected_version {
@@ -814,6 +851,14 @@ pub async fn set_publishable_tx(
                 published_at = CASE WHEN $3 THEN now() ELSE NULL END,
                 published_by = CASE WHEN $3 THEN $4 ELSE NULL END,
                 publish_requested_at = NULL,
+                meta = CASE
+                         WHEN $5::text IS NULL THEN meta
+                         ELSE jsonb_set(
+                             coalesce(meta, '{{}}'::jsonb),
+                             '{{gate}}',
+                             to_jsonb($5::text),
+                             true)
+                       END,
                 updated_at = now()
           WHERE tenant_id = $1 AND id = $2
           RETURNING {DOCUMENT_COLUMNS}"
@@ -823,6 +868,7 @@ pub async fn set_publishable_tx(
         .bind(id)
         .bind(publish)
         .bind(actor)
+        .bind(gate.map(|id| id.to_string()))
         .fetch_one(&mut *conn)
         .await?;
     Ok(row.into())

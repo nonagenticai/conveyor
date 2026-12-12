@@ -172,11 +172,18 @@ use serde_json::{Value, json};
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
-/// family joined at the 2026-12-09 merge. Main's 851 at `fa258e3ec8` plus #1802's five internal
-/// actions (`produce.walkthrough`, `produce.speech`, `media.mux_video`, `media.generate_deck`,
-/// `youtube.token_import`) make 856; #2030 adds the internal `service_endpoint.test` and #1976
-/// adds the internal `decks.animate`. The merged head: **858 actions, 821 internal + 37 external**.
-const EXPECTED: [&str; 858] = [
+/// family joined at the 2026-12-09 merge. #2030 adds the internal `service_endpoint.test` at the
+/// 2026-12-10 merge; main's later lanes add #1953's four internal
+/// (`storyboards.fork|branches|diff|merge`), #1802's five internal (`produce.walkthrough`,
+/// `media.mux_video`, `media.generate_deck`, `youtube.consent_url`, `youtube.token_import`) and
+/// #1976's internal `decks.animate`, and #1811 renames the old `tool_authoring.publish` gate to
+/// the internal `tools.publish`. #1992 adds the three internal `app_review.*` actions
+/// (`capture`, `start`, `report`), and #1979 (R09) adds seven internal blog actions
+/// (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|review_plan|
+/// review_converge`). #2188 adds the internal `storyboards.export` read; #2122 adds the
+/// internal `review.artifacts` read. The merged head:
+/// **872 actions, 835 internal + 37 external**.
+const EXPECTED: [&str; 872] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -199,6 +206,9 @@ const EXPECTED: [&str; 858] = [
     "annotations.dismiss",
     "annotations.list",
     "annotations.update",
+    "app_review.capture",
+    "app_review.report",
+    "app_review.start",
     "approval_policies.get",
     "approval_policies.list",
     "approval_policies.set",
@@ -294,8 +304,10 @@ const EXPECTED: [&str; 858] = [
     "blog.check_merge_plan",
     "blog.check_shape",
     "blog.claim_map",
+    "blog.claims_query",
     "blog.commission_check",
     "blog.contract_check",
+    "blog.cores_compose",
     "blog.dossier_export",
     "blog.dossier_merge",
     "blog.dossier_slice",
@@ -308,11 +320,16 @@ const EXPECTED: [&str; 858] = [
     "blog.pr_status",
     "blog.publish",
     "blog.render",
+    "blog.research_compose",
+    "blog.research_plan",
     "blog.review_certify",
+    "blog.review_converge",
     "blog.review_fix",
+    "blog.review_plan",
     "blog.review_recheck",
     "blog.rq",
     "blog.spec_bundle",
+    "blog.split_refuse",
     "blog.start",
     "blog.verify_retrieval",
     "blog.vocabulary_load",
@@ -761,10 +778,12 @@ const EXPECTED: [&str; 858] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.blueprints",
     "produce.brief",
     "produce.deliver",
     "produce.qc",
     "produce.redesign",
+    "produce.run",
     "produce.script",
     "produce.speech",
     "produce.still",
@@ -868,6 +887,7 @@ const EXPECTED: [&str; 858] = [
     "retrieval.query",
     "retros.close",
     "retros.record_findings",
+    "review.artifacts",
     "review.dismiss",
     "review.inbox",
     "review.reject",
@@ -921,6 +941,7 @@ const EXPECTED: [&str; 858] = [
     "storyboards.branches",
     "storyboards.create",
     "storyboards.diff",
+    "storyboards.export",
     "storyboards.fork",
     "storyboards.get",
     "storyboards.list",
@@ -947,7 +968,6 @@ const EXPECTED: [&str; 858] = [
     "tenants.update_settings",
     "tool_authoring.draft",
     "tool_authoring.promote",
-    "tool_authoring.publish",
     "tool_authoring.review",
     "tool_authoring.test",
     "tool_authoring.validate",
@@ -967,6 +987,7 @@ const EXPECTED: [&str; 858] = [
     "tools.get",
     "tools.list",
     "tools.probe",
+    "tools.publish",
     "tools.resume",
     "tools.retire",
     "tools.usage",
@@ -1037,6 +1058,8 @@ const EXPECTED: [&str; 858] = [
     "youtube.upload",
 ];
 
+// @verify=PRB.4.1 conveyor#2064: the registry is exactly the declared set, and the grounding
+// self-test proves the action map grounds every served action.
 // @verify=endpoint-registry-mirror
 // @verify=DECKMOTION.8
 #[test]
@@ -1176,16 +1199,18 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`)
-    // on top of main's nine internal ops/models/blog/captions actions: 746 -> 754 internal,
-    // 36 external; 782 -> 790 total.
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joined at the 2026-12-09 merge. Main's 851 actions (814 internal + 37 external) plus
-    // #1802's five internal actions make 856; #2030 adds the internal service_endpoint.test and
-    // #1976 adds the internal decks.animate at the 2026-12-10 merge.
-    // Merged head: 821 internal + 37 external = 858.
-    assert_eq!((internal, external), (821, 37));
+    // joined at the 2026-12-09 merge. #2030 adds the internal service_endpoint.test at the
+    // 2026-12-10 merge; #1953/#1802 add nine internal actions (storyboards.fork|branches|diff|
+    // merge, produce.walkthrough, media.mux_video|generate_deck, youtube.consent_url|
+    // token_import), #1976 adds the internal decks.animate and #1811 renames the old
+    // tool_authoring.publish gate to the internal tools.publish. Main's later lanes reach 823
+    // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
+    // #1979 (R09) adds seven internal blog actions; #2188 adds the internal `storyboards.export`
+    // read and #2122 the internal `review.artifacts` read: 835 internal + 37 external = 872.
+    assert_eq!((internal, external), (835, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1194,6 +1219,7 @@ fn the_registry_is_exactly_the_declared_set() {
     );
 }
 
+// @verify=ANA.P1.2
 #[test]
 fn the_analysis_family_is_the_nine_declared_verbs() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -1700,7 +1726,8 @@ fn committed_action_dump_matches_the_registry() {
 ///
 /// Regression measured at the post-merge head: every input to `registers.list` was refused
 /// 422 ("the input does not match the action schema"), which blocked the promotion replay and
-/// every check that reads the register.
+/// every check that reads the register. The harness always sends a scope; a bare `{}` is
+/// refused by the same rule the handler enforces (see `registers_list_schema_names_exactly_one_scope`).
 #[test]
 fn registers_list_accepts_its_filters() {
     let spec = registry()
@@ -1708,7 +1735,7 @@ fn registers_list_accepts_its_filters() {
         .expect("registers.list is registered");
     let schema = spec.input_schema();
     for input in [
-        json!({}),
+        json!({"project_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac"}),
         json!({"programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac"}),
     ] {
         let errors = validate_input(&schema, &input);
@@ -1794,5 +1821,419 @@ fn journal_inputs_match_their_action_schemas() {
         "{} recorded inputs are refused by their action schema:\n{}",
         refused.len(),
         refused.join("\n")
+    );
+}
+
+// ── schema/handler agreement: the input-contracts unit ─────────────────────────────────────
+//
+// Measured 2026-12-10 by the read-proof sweep (`docs/evidence/claims.json`): the sweep
+// synthesises an input from each action's own served schema, and these handlers refused it
+// 422 because the schema did not state a rule the handler enforces. The schema is the
+// published contract; each test asserts it now carries the same rule as the handler.
+
+fn input_schema_of(action: &str) -> Value {
+    registry()
+        .get(action)
+        .unwrap_or_else(|| panic!("{action} is registered"))
+        .input_schema()
+}
+
+// @verify=IC.1.1 conveyor#2192: the annotations.list schema names its one-of selector.
+#[test]
+fn annotations_list_schema_names_its_one_root() {
+    let schema = input_schema_of("annotations.list");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "an unscoped annotations.list must be refused by the schema, not only the handler"
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"run_step_id": "00000000-0000-0000-0000-000000000001"})
+        )
+        .is_empty()
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"run_id": "00000000-0000-0000-0000-000000000002"})
+        )
+        .is_empty()
+    );
+}
+
+// @verify=IC.1.2 conveyor#2192: the meetings.type_get schema names id or key.
+#[test]
+fn meetings_type_get_schema_names_id_or_key() {
+    let schema = input_schema_of("meetings.type_get");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "meetings.type_get with neither id nor key must be refused by the schema"
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"id": "00000000-0000-0000-0000-000000000001"})
+        )
+        .is_empty()
+    );
+    assert!(validate_input(&schema, &json!({"key": "delivery"})).is_empty());
+}
+
+// @verify=IC.2.1 conveyor#2192: the metrics.usage schema carries the metering vocabulary.
+#[test]
+fn metrics_usage_level_is_the_closed_metering_vocabulary() {
+    let schema = input_schema_of("metrics.usage");
+    for level in [
+        "tenant",
+        "department",
+        "programme",
+        "project",
+        "job",
+        "run",
+        "step",
+        "call",
+    ] {
+        assert!(
+            validate_input(&schema, &json!({"level": level})).is_empty(),
+            "{level} is a metering level the handler parses, so the schema must accept it"
+        );
+    }
+    assert!(
+        !validate_input(&schema, &json!({"level": "verify-claims"})).is_empty(),
+        "an unknown level must be refused by the schema, not only by the handler"
+    );
+}
+
+// @verify=IC.2.2 conveyor#2192: the job_authorities.get schema carries the §6.7 role vocabulary.
+#[test]
+fn job_authorities_get_meta_role_is_the_closed_vocabulary() {
+    let schema = input_schema_of("job_authorities.get");
+    for role in ["pm", "coach", "kata", "delivery", "ops"] {
+        assert!(
+            validate_input(&schema, &json!({"meta_role": role})).is_empty(),
+            "{role} is a §6.7 meta-role, so the schema must accept it"
+        );
+    }
+    assert!(
+        !validate_input(&schema, &json!({"meta_role": "verify-claims"})).is_empty(),
+        "an unknown meta-role must be refused by the schema, not only by the handler"
+    );
+}
+
+// @verify=IC.2.3 conveyor#2192: the positions.chart schema carries the scope-kind vocabulary.
+#[test]
+fn analyse_content_schema_requires_at_least_one_page() {
+    let schema = input_schema_of("analyse.content");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "an analyse.content with no document_ids must be refused by the schema"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"document_ids": []})).is_empty(),
+        "an empty page list must be refused by the schema, not only by the handler"
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"document_ids": ["00000000-0000-0000-0000-000000000001"]})
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn benefits_measurement_list_schema_requires_a_scope() {
+    let schema = input_schema_of("benefits.measurement_list");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "a measurement_list with neither benefit_id nor programme_id must be refused by the schema"
+    );
+    let benefit = "00000000-0000-0000-0000-000000000001";
+    let programme = "00000000-0000-0000-0000-000000000002";
+    assert!(validate_input(&schema, &json!({"benefit_id": benefit})).is_empty());
+    assert!(validate_input(&schema, &json!({"programme_id": programme})).is_empty());
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"benefit_id": benefit, "programme_id": programme})
+        )
+        .is_empty(),
+        "the handler accepts a programme read narrowed to one benefit"
+    );
+}
+
+#[test]
+fn blog_dossier_validate_schema_requires_document_or_toml() {
+    let schema = input_schema_of("blog.dossier_validate");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "a dossier_validate with no dossier must be refused by the schema"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"dossier": {}})).is_empty(),
+        "a DossierRef with neither document_id nor toml must be refused by the schema"
+    );
+    assert!(validate_input(&schema, &json!({"dossier": {"toml": "title = \"x\""}})).is_empty());
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"dossier": {"document_id": "00000000-0000-0000-0000-000000000001"}})
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn blog_metrics_schema_requires_a_blog_scope() {
+    let schema = input_schema_of("blog.metrics");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "a tenant-wide blog.metrics must be refused by the schema, not only by the handler"
+    );
+    for field in ["project_id", "programme_id", "tranche_id"] {
+        assert!(
+            validate_input(
+                &schema,
+                &json!({field: "00000000-0000-0000-0000-000000000001"})
+            )
+            .is_empty(),
+            "{field} is a scope the handler accepts, so the schema must accept it"
+        );
+    }
+}
+
+#[test]
+fn capabilities_get_schema_names_exactly_one_selector() {
+    let schema = input_schema_of("capabilities.get");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "capabilities.get with neither capability_id nor code must be refused by the schema"
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"capability_id": "00000000-0000-0000-0000-000000000001"})
+        )
+        .is_empty()
+    );
+    assert!(validate_input(&schema, &json!({"code": "CAP-1"})).is_empty());
+    assert!(
+        !validate_input(
+            &schema,
+            &json!({
+                "capability_id": "00000000-0000-0000-0000-000000000001",
+                "code": "CAP-1"
+            })
+        )
+        .is_empty(),
+        "the handler refuses both selectors, so the schema must too"
+    );
+}
+
+#[test]
+fn metrics_job_schema_requires_job_or_run() {
+    let schema = input_schema_of("metrics.job");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "metrics.job with neither job_binding_id nor run_id must be refused by the schema"
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"job_binding_id": "00000000-0000-0000-0000-000000000001"})
+        )
+        .is_empty()
+    );
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"run_id": "00000000-0000-0000-0000-000000000002"})
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn procedures_get_schema_names_exactly_one_selector() {
+    let schema = input_schema_of("procedures.get");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "procedures.get with neither procedure_id nor key must be refused by the schema"
+    );
+    let id = "00000000-0000-0000-0000-000000000001";
+    assert!(validate_input(&schema, &json!({"procedure_id": id})).is_empty());
+    assert!(validate_input(&schema, &json!({"key": "delivery"})).is_empty());
+    assert!(validate_input(&schema, &json!({"key": "delivery", "version": 2})).is_empty());
+    assert!(
+        !validate_input(&schema, &json!({"procedure_id": id, "version": 2})).is_empty(),
+        "the handler refuses an exact version with an id, so the schema must too"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"procedure_id": id, "key": "delivery"})).is_empty(),
+        "the handler refuses both selectors, so the schema must too"
+    );
+}
+
+#[test]
+fn process_maps_get_schema_names_id_or_key_with_project_type() {
+    let schema = input_schema_of("process_maps.get");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "process_maps.get with neither map_id nor key must be refused by the schema"
+    );
+    let map = "00000000-0000-0000-0000-000000000001";
+    let project_type = "00000000-0000-0000-0000-000000000002";
+    assert!(validate_input(&schema, &json!({"map_id": map})).is_empty());
+    assert!(
+        validate_input(
+            &schema,
+            &json!({"key": "delivery", "project_type_id": project_type})
+        )
+        .is_empty()
+    );
+    assert!(
+        !validate_input(&schema, &json!({"key": "delivery"})).is_empty(),
+        "the handler requires project_type_id with a key, so the schema must too"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"map_id": map, "version": 2})).is_empty(),
+        "the handler refuses an exact version with an id, so the schema must too"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"map_id": map, "key": "delivery"})).is_empty(),
+        "the handler refuses both selectors, so the schema must too"
+    );
+}
+
+#[test]
+fn processes_get_schema_names_exactly_one_selector() {
+    let schema = input_schema_of("processes.get");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "processes.get with neither process_id nor key must be refused by the schema"
+    );
+    let id = "00000000-0000-0000-0000-000000000001";
+    assert!(validate_input(&schema, &json!({"process_id": id})).is_empty());
+    assert!(validate_input(&schema, &json!({"key": "delivery"})).is_empty());
+    assert!(validate_input(&schema, &json!({"key": "delivery", "version": 2})).is_empty());
+    assert!(
+        !validate_input(&schema, &json!({"process_id": id, "version": 2})).is_empty(),
+        "the handler refuses an exact version with an id, so the schema must too"
+    );
+    assert!(
+        !validate_input(&schema, &json!({"process_id": id, "key": "delivery"})).is_empty(),
+        "the handler refuses both selectors, so the schema must too"
+    );
+}
+
+#[test]
+fn registers_list_schema_names_exactly_one_scope() {
+    let schema = input_schema_of("registers.list");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "a register list with neither project_id nor programme_id must be refused by the schema"
+    );
+    let project = "00000000-0000-0000-0000-000000000001";
+    let programme = "00000000-0000-0000-0000-000000000002";
+    assert!(validate_input(&schema, &json!({"project_id": project})).is_empty());
+    assert!(validate_input(&schema, &json!({"programme_id": programme})).is_empty());
+    assert!(
+        !validate_input(
+            &schema,
+            &json!({"project_id": project, "programme_id": programme})
+        )
+        .is_empty(),
+        "the handler refuses a project and a programme scope together, so the schema must too"
+    );
+}
+
+#[test]
+fn trace_links_view_schema_names_exactly_one_root() {
+    let schema = input_schema_of("trace_links.view");
+    assert!(
+        !validate_input(&schema, &json!({})).is_empty(),
+        "trace_links.view with neither requirement_id nor run_id must be refused by the schema"
+    );
+    let requirement = "00000000-0000-0000-0000-000000000001";
+    let run = "00000000-0000-0000-0000-000000000002";
+    assert!(validate_input(&schema, &json!({"requirement_id": requirement})).is_empty());
+    assert!(validate_input(&schema, &json!({"run_id": run})).is_empty());
+    assert!(
+        !validate_input(
+            &schema,
+            &json!({"requirement_id": requirement, "run_id": run})
+        )
+        .is_empty(),
+        "the handler refuses both roots, so the schema must too"
+    );
+}
+
+#[test]
+fn inference_usage_report_group_by_is_the_closed_vocabulary() {
+    let schema = input_schema_of("inference_usage.report");
+    for group in [
+        "day",
+        "model",
+        "caller_kind",
+        "cache_status",
+        "prompt_sha",
+        "project",
+        "department",
+        "programme",
+        "job",
+        "run",
+        "step",
+    ] {
+        assert!(
+            validate_input(
+                &schema,
+                &json!({
+                    "since": "2026-01-01T00:00:00Z",
+                    "until": "2026-02-01T00:00:00Z",
+                    "group_by": group
+                })
+            )
+            .is_empty(),
+            "{group} is a usage dimension the handler parses, so the schema must accept it"
+        );
+    }
+    assert!(
+        !validate_input(
+            &schema,
+            &json!({
+                "since": "2026-01-01T00:00:00Z",
+                "until": "2026-02-01T00:00:00Z",
+                "group_by": "verify-claims"
+            })
+        )
+        .is_empty(),
+        "an unknown dimension must be refused by the schema, not only by the handler"
+    );
+}
+
+#[test]
+fn positions_chart_scope_kind_is_the_closed_vocabulary() {
+    let schema = input_schema_of("positions.chart");
+    for kind in [
+        "tenant",
+        "department",
+        "portfolio",
+        "value_stream",
+        "programme",
+        "tranche",
+        "project",
+        "team",
+        "work_package",
+        "capability",
+    ] {
+        assert!(
+            validate_input(&schema, &json!({"scope_kind": kind})).is_empty(),
+            "{kind} is a scope the handler parses, so the schema must accept it"
+        );
+    }
+    assert!(
+        !validate_input(&schema, &json!({"scope_kind": "verify-claims"})).is_empty(),
+        "an unknown scope kind must be refused by the schema, not only by the handler"
     );
 }

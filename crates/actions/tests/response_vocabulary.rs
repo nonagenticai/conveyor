@@ -2,7 +2,8 @@
 //!
 //! The measured gap (#1493): the earned auto-merge and auto-publication policy documents are
 //! stored as an approval decision's `via` and carry the internal gate name
-//! (`development_projects.merge_gate`, `tool_authoring.publish`) as their `action`. The spec's
+//! (`development_projects.merge_gate`) as their `action` (#1811 renamed the publication gate to
+//! the public action name `tools.publish`). The spec's
 //! development vocabulary is `review` / `merge` / `deploy` (SPEC_V2 §10.4, §12 T6/D34); the
 //! `dev.*` gate responses that restore it are response-vocab.1's subject. This file is the guard:
 //!
@@ -11,7 +12,8 @@
 //!   `String::from(CONST)` and a nested expression are all seen;
 //! - resolve a `*_GATE` identifier through the same file's constants, or through the crate-wide
 //!   names whose every declared value is an internal key (`PUBLISH_GATE` is ambiguous between
-//!   `tool_authoring.` and `processes.`, and both are policy keys, so the name still resolves);
+//!   the public `tools.publish` and the internal `processes.publish`, so a cross-file reference
+//!   still resolves fail-closed);
 //! - fail when a field's value contains an internal policy key (a `development_projects.`,
 //!   `tool_authoring.` or `processes.` dotted name);
 //! - every exception is an allowlist entry with its reason and its expected site count, so a new
@@ -35,32 +37,16 @@ type FileConsts = HashMap<String, String>;
 type PolicyNames = HashMap<String, Option<String>>;
 
 /// The measured exceptions: (file, field, key, expected sites, reason). `key` is the constant
-/// name, or `literal:<value>` for a bare string. The two policy documents are the audit record of
-/// the gate a rule resolved; the approvals screen reads `via.channel` (#285), not `via.action` as
-/// the spec vocabulary. `registered_by` records the action's own name.
-const ALLOWED: [(&str, &str, &str, usize, &str); 3] = [
-    (
-        "development.rs",
-        "action",
-        "MERGE_GATE",
-        1,
-        "the earned auto-merge decision stores the gate the rule resolved in `via.action`; `via` is the audit record and the approvals screen reads `via.channel` (#285), not this field as the spec vocabulary",
-    ),
-    (
-        "tool_authoring.rs",
-        "action",
-        "PUBLISH_GATE",
-        1,
-        "the earned auto-publication decision stores the gate the rule resolved in `via.action`; `via` is the audit record and the approvals screen reads `via.channel` (#285), not this field as the spec vocabulary",
-    ),
-    (
-        "tool_authoring.rs",
-        "registered_by",
-        "literal:tool_authoring.publish",
-        1,
-        "the tool draft's `meta.registered_by` records the action's own registered name, not a gate policy key",
-    ),
-];
+/// name, or `literal:<value>` for a bare string. The policy document is the audit record of the
+/// gate a rule resolved; the approvals screen reads `via.channel` (#285), not `via.action` as the
+/// spec vocabulary.
+const ALLOWED: [(&str, &str, &str, usize, &str); 1] = [(
+    "development.rs",
+    "action",
+    "MERGE_GATE",
+    1,
+    "the earned auto-merge decision stores the gate the rule resolved in `via.action`; `via` is the audit record and the approvals screen reads `via.channel` (#285), not this field as the spec vocabulary",
+)];
 
 /// The response fields built directly from the approval row's gate: (file, expected sites,
 /// reason). `DevelopmentGateOut.gate` and `ApprovalOut.gate` carry the recorded gate, which by
@@ -678,15 +664,7 @@ fn the_measured_policy_echoes_are_allowlisted_with_a_reason() {
         .collect();
     assert_eq!(
         measured,
-        vec![
-            ("development.rs", "action", "MERGE_GATE"),
-            ("tool_authoring.rs", "action", "PUBLISH_GATE"),
-            (
-                "tool_authoring.rs",
-                "registered_by",
-                "literal:tool_authoring.publish"
-            ),
-        ],
+        vec![("development.rs", "action", "MERGE_GATE")],
         "the measured class changed; re-measure and update the allowlist with a reason"
     );
 }

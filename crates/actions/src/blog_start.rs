@@ -59,8 +59,9 @@ pub const BLOG_PROJECT_TYPE: &str = "blog_article";
 pub const BLOG_DOING_PROCESS: &str = "blog_article.DOING";
 /// The fixed argument shape the workflow carries.
 pub const SEVEN_BEAT_SHAPE: &str = "seven_beat";
-/// The most claim batches the fixed shape accepts (the plan's `claim_batches > 3` split rule).
-pub const CLAIM_BATCH_CAP: u32 = 3;
+/// The most claim batches the fixed shape accepts (R07 raised this from 3 to 8; above it
+/// `blog.start` returns `NEEDS-SPLIT`, never truncation).
+pub const CLAIM_BATCH_CAP: u32 = 8;
 /// The project meta member that carries the row-level binding.
 pub const PROJECT_BINDING: &str = "blog";
 /// The card meta member naming the backlog row (the card-level mirror of the binding).

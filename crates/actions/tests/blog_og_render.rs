@@ -275,6 +275,119 @@ async fn fourth_line_refused_or_removed() {
     );
 }
 
+/// @verify=R10.1 — a re-introduced fourth line is caught.
+///
+/// The fourth-line branch was deleted (R04) because the 60-character cap makes it unreachable: a
+/// title needs at least 63 characters to greedy-wrap to four 30-character lines (1/29/1/29 plus
+/// the three break spaces). This guard exercises the real wrap through `compose_card` across
+/// titles at and below the cap — including one-character words and a word longer than the wrap
+/// width — and asserts the card never lays out a fourth line. It pins the cap (60) and the line
+/// limit (3), so changing either, or reintroducing a branch that emits or refuses a fourth line,
+/// turns it red.
+#[test]
+fn fourth_line_reintroduction_is_caught() {
+    use conveyor_actions::blog::og::{OgRenderIn, TITLE_MAX_CHARS, TITLE_MAX_LINES, compose_card};
+
+    assert_eq!(TITLE_MAX_CHARS, 60, "the guard pins the 60-character cap");
+    assert_eq!(TITLE_MAX_LINES, 3, "the guard pins the three-line limit");
+
+    fn input(title: &str) -> OgRenderIn {
+        OgRenderIn {
+            title: title.to_owned(),
+            claim: "A reviewed article about a real, measured thing.".to_owned(),
+            series: "Lineage".to_owned(),
+            audience: "engineers".to_owned(),
+            og_slug: "lineage-article".to_owned(),
+            template: None,
+        }
+    }
+
+    // Every title is within the cap; the word shapes sweep the wrap boundary.
+    let titles = [
+        // Thirty one-character words: 30 letters + 29 spaces = 59 characters.
+        vec!["a"; 30].join(" "),
+        // A word longer than the 30-character wrap width keeps its own line.
+        format!("{} tail", "x".repeat(45)),
+        // A word exactly at the wrap width, then a near-width word: 30 + 1 + 29 = 60.
+        format!("{} {}", "x".repeat(30), "y".repeat(29)),
+        // Four words summing to exactly 60 characters: the most lines the cap can force.
+        format!(
+            "{} {} {} {}",
+            "x".repeat(15),
+            "x".repeat(15),
+            "x".repeat(15),
+            "x".repeat(12)
+        ),
+    ];
+
+    for title in &titles {
+        assert!(
+            title.chars().count() <= TITLE_MAX_CHARS,
+            "{title:?} is within the cap"
+        );
+        let card = compose_card(&input(title))
+            .unwrap_or_else(|error| panic!("{title:?}: {}", error.detail));
+        assert!(
+            card.title_lines.len() <= TITLE_MAX_LINES,
+            "{title:?} => {:?}",
+            card.title_lines
+        );
+        let rendered = card.svg.matches("font-weight=\"bold\"").count();
+        assert_eq!(
+            rendered,
+            card.title_lines.len(),
+            "the card emits one title <text> per line: {title:?}"
+        );
+        assert!(
+            rendered <= TITLE_MAX_LINES,
+            "{title:?} must never emit a fourth line"
+        );
+        assert!(
+            card.title_lines.iter().all(|line| !line.trim().is_empty()),
+            "{title:?} => {:?}",
+            card.title_lines
+        );
+    }
+
+    // The shortest title that greedy-wraps to four lines uncapped is 63 characters, so the cap —
+    // not a fourth-line branch — refuses it.
+    let four_lines_uncapped = format!("{} {} {} {}", "x", "x".repeat(29), "x", "x".repeat(29));
+    assert_eq!(four_lines_uncapped.chars().count(), 63);
+    let error = compose_card(&input(&four_lines_uncapped)).expect_err("over the cap");
+    assert!(
+        error
+            .errors
+            .iter()
+            .any(|error| error.code == "title_too_long"),
+        "the cap refuses the four-line title: {error:?}"
+    );
+    assert!(
+        !error
+            .errors
+            .iter()
+            .any(|error| error.code == "title_too_many_lines"),
+        "the fourth-line branch is deleted: {error:?}"
+    );
+
+    // The cap is exactly 60: a 60-character title renders, a 61-character title is refused.
+    let at_cap = "x".repeat(60);
+    let card = compose_card(&input(&at_cap)).expect("60 characters renders");
+    assert!(
+        card.title_lines.len() <= TITLE_MAX_LINES,
+        "{:?}",
+        card.title_lines
+    );
+    let over_cap = "x".repeat(61);
+    let error = compose_card(&input(&over_cap)).expect_err("61 is over the cap");
+    assert!(
+        error
+            .errors
+            .iter()
+            .any(|error| error.code == "title_too_long"),
+        "the cap is exactly 60: {error:?}"
+    );
+}
+
 /// @verify=R04.4 — the 60-character cap is still enforced.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn title_cap_enforced() {

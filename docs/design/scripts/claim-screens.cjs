@@ -5,7 +5,9 @@
  * Signs in to the operator console as the designated approver (the password is read from
  * PASSWORD_FILE at run time and never printed), visits every destination named in SCREENS, and
  * writes one evidence record per screen: the API calls it made, whether rows came back, the
- * ribbon the page rendered, console errors and a screenshot.
+ * ribbon the page rendered, the controls it exercised (each safe control clicked, its API
+ * outcome and any failure), whether the page declares a published snapshot, console errors and a
+ * screenshot.
  *
  * This is the behavioural half of a screen claim. `verify-claims.py --record screen:<key>` reads
  * the JSON this writes; a screen with no API read is not "live", whatever its ribbon says.
@@ -51,6 +53,91 @@ if (SCREENS.length === 0) {
 fs.mkdirSync(OUT, { recursive: true });
 
 const password = fs.readFileSync(PASSWORD_FILE, "utf8").trim();
+
+// A control that only writes is never clicked against a live tenant. The probe exercises the
+// controls a signed-in caller's manifest carries that are safe by construction: view switches,
+// filters, row selections and read loaders. Everything else (publish, archive, claim, approve,
+// cancel, create…) is observed as present, never triggered.
+const SAFE_CONTROLS = [
+  "tab",
+  "adm-type",
+  "dept",
+  "project-select",
+  "run-open",
+  "console-card",
+  "output-read",
+  "programme-load-boards",
+  "run-refresh",
+  "meeting",
+];
+const MAX_CONTROLS = 6;
+
+async function exerciseControls(page) {
+  const present = await page.evaluate(
+    () => [...document.querySelectorAll("[data-v2]")].filter((el) => el.offsetParent !== null).length,
+  );
+  const failures = [];
+  const exercised = [];
+  const attempted = new Set();
+  let apiCalls = 0;
+  let apiOk = 0;
+  for (let i = 0; i < MAX_CONTROLS; i += 1) {
+    const candidate = await page.evaluate(
+      ({ safe, attempted }) => {
+        for (const el of document.querySelectorAll("[data-v2]")) {
+          if (el.offsetParent === null || el.disabled) continue;
+          const kind = el.dataset.v2;
+          if (!safe.includes(kind)) continue;
+          const label = (el.textContent || "").trim().slice(0, 60);
+          const key = kind + "|" + label;
+          if (attempted.includes(key)) continue;
+          return { key, kind, label };
+        }
+        return null;
+      },
+      { safe: SAFE_CONTROLS, attempted: [...attempted] },
+    );
+    if (!candidate) break;
+    attempted.add(candidate.key);
+    const handle = await page.evaluateHandle(
+      ({ kind, label }) =>
+        [...document.querySelectorAll('[data-v2="' + kind + '"]')].find(
+          (el) =>
+            (el.textContent || "").trim().slice(0, 60) === label &&
+            el.offsetParent !== null &&
+            !el.disabled,
+        ) || null,
+      { kind: candidate.kind, label: candidate.label },
+    );
+    const element = handle.asElement();
+    if (!element) continue;
+    const seen = [];
+    const onResponse = (response) => {
+      if (response.url().includes("/api/")) seen.push(response.status());
+    };
+    page.on("response", onResponse);
+    let threw = null;
+    try {
+      await element.click({ timeout: 3000 });
+      await page.waitForTimeout(700);
+    } catch (error) {
+      threw = String(error && error.message ? error.message : error);
+    }
+    page.off("response", onResponse);
+    const ok = seen.filter((status) => status >= 200 && status < 300).length;
+    const bad = seen.filter((status) => status >= 400).length;
+    apiCalls += seen.length;
+    apiOk += ok;
+    if (threw) {
+      failures.push({ control: candidate.kind, label: candidate.label, error: threw });
+    } else if (bad) {
+      failures.push({ control: candidate.kind, label: candidate.label, error: `API ${bad} non-2xx` });
+    } else {
+      exercised.push({ control: candidate.kind, label: candidate.label, api_calls: seen.length });
+    }
+  }
+  return { present, count: attempted.size, api_calls: apiCalls, api_ok: apiOk, exercised, failures };
+}
 
 async function signIn(page) {
   // `load`, then the console's own chip: the chip is inserted by console.js after it fetches
@@ -102,8 +189,16 @@ async function signIn(page) {
             : "none";
       const rows = (body.match(/<tr\b/g) || []).length;
       const snapshotPresent = await page.evaluate(() => window.CONVEYOR_SNAPSHOT != null);
+      // A page that renders a published snapshot, not the live record, marks it visibly with
+      // `data-source="snapshot"`; the probe reads the declaration, never the prose.
+      const snapshotDeclared = await page.evaluate(
+        () => !!document.querySelector('[data-source="snapshot"]'),
+      );
       const shot = path.join(OUT, `${key.replace(/[^\w.-]/g, "_")}.png`);
       await page.screenshot({ path: shot, fullPage: false });
+      // The load evidence is captured above; the controls are exercised after it so the API
+      // count and rows describe the destination's own load, not the probe's clicks.
+      const controlsExercised = await exerciseControls(page);
       page.off("response", onResponse);
       page.off("pageerror", onError);
       records.push({
@@ -114,6 +209,8 @@ async function signIn(page) {
         rows,
         ribbon,
         snapshot_present: snapshotPresent,
+        snapshot_declared: snapshotDeclared,
+        controls_exercised: controlsExercised,
         errors,
         screenshot: shot,
       });

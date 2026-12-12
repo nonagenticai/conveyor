@@ -14,6 +14,11 @@
 //! `produce.rs`: the transport owns its own timeout and error mapping, which is the one reason
 //! this file is on the no-reqwest allowlist (`crates/api/tests/externals_declared.rs`).
 //!
+//! **The destination.** Resolved tenant row → `CONVEYOR_EXTERNAL_ASR_URL` → `unconfigured`
+//! (conveyor#2064), the same order every M5T tool uses: a tenant that registered its own
+//! transcription host must be answered from that host, and an absent destination is a typed
+//! refusal rather than a guess. The deployment default is the second leg only.
+//!
 //! **The licence credential.** The ASR host's gate resolves the tenant from the token itself and
 //! refuses an anonymous call: it reads the credential from `X-Tenant-Id: Bearer <token>` first
 //! and `Authorization` second (#410, measured 2026-11-19). The tenant's sealed `licence.token` is
@@ -393,7 +398,19 @@ async fn media_captions(
     let token =
         bearer_from_secret(opened).ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
 
-    let base = service_url(SERVICE).ok_or_else(|| ActionError::unconfigured(SERVICE))?;
+    // The destination resolves tenant row → `CONVEYOR_EXTERNAL_ASR_URL` → `unconfigured`, the
+    // same order every M5T tool uses (M5T §Outcome): a tenant that registered its own transcription
+    // host in `/settings/services` must not be answered from the deployment's default, and a
+    // missing destination is a visible refusal rather than a guess.
+    let registered = store::tenant_service_endpoint::destination(&mut *tx, ctx.tenant, SERVICE)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = ACTION, "read the tenant ASR destination");
+            ActionError::internal()
+        })?;
+    let base = registered
+        .or_else(|| service_url(SERVICE))
+        .ok_or_else(|| ActionError::unconfigured(SERVICE))?;
     let content_type = loaded.content_type.clone();
     let part = reqwest::multipart::Part::bytes(loaded.bytes)
         .file_name("upload")

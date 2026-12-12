@@ -26,7 +26,7 @@ is supplied at capture time and is never stored in this tree.
 
 ```sh
 export ORACLE_REGISTRY=<private-registry-host:port>   # the pinned image is not public
-./oracle.sh                      # boots postgres:18 + redis + the stub + the pinned image
+./oracle.sh                      # boots postgres:19 + redis + the stub + the pinned image
 ./oracle.sh --capture            # ... and runs capture-goldens.sh against it
 ./oracle.sh --down               # remove everything (a non---keep run does this itself)
 ```

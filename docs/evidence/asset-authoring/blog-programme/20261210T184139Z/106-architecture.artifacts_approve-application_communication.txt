@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Application communication — approval
+
+Action `architecture.artifacts_approve` at If-Match 2. The reviewer is the tenant's `conveyor-approver` seat acting under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3.

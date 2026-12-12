@@ -937,6 +937,16 @@ pub struct RegisterUpdateIn {
 
 /// `registers.list`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("oneOf" = [
+    {
+        "required": ["project_id"],
+        "properties": {"programme_id": {"type": "null"}}
+    },
+    {
+        "required": ["programme_id"],
+        "properties": {"project_id": {"type": "null"}}
+    }
+]))]
 pub struct RegisterListIn {
     /// The project whose register is read; exactly one of this and `programme_id` is set.
     #[serde(default)]
@@ -1621,6 +1631,10 @@ pub struct BenefitMeasurementOut {
 
 /// `benefits.measurement_list`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("anyOf" = [
+    {"required": ["benefit_id"]},
+    {"required": ["programme_id"]}
+]))]
 pub struct BenefitMeasurementListIn {
     /// The benefit whose readings are read; a programme read may narrow to one benefit.
     pub benefit_id: Option<Uuid>,
@@ -4984,12 +4998,14 @@ async fn cadences_approve_plan(
         crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, reference).await?;
     }
     let existing = match kind {
-        DecisionKind::Approve => {
+        // Unreachable for rework/delegate: this action's parser constructs only approve and
+        // reject. The arms keep the vocabulary exhaustive; a delegation counts as an approval.
+        DecisionKind::Approve | DecisionKind::Delegate => {
             store::spine::pi_plan_human_approval_tx(&mut *tx, ctx.tenant, input.cadence_id)
                 .await
                 .map_err(|error| spine_error(error, ctx.action))?
         }
-        DecisionKind::Reject => None,
+        DecisionKind::Reject | DecisionKind::Rework => None,
     };
     if let Some(existing) = existing {
         let record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, existing)
@@ -5030,8 +5046,8 @@ async fn cadences_approve_plan(
             .await
             .map_err(|error| plan_approval_error(error, ctx.action))?;
     let state = match kind {
-        DecisionKind::Approve => store::spine::CADENCE_AWAITING_APPROVAL,
-        DecisionKind::Reject => store::spine::CADENCE_REJECTED,
+        DecisionKind::Approve | DecisionKind::Delegate => store::spine::CADENCE_AWAITING_APPROVAL,
+        DecisionKind::Reject | DecisionKind::Rework => store::spine::CADENCE_REJECTED,
     };
     store::spine::set_pi_cadence_approval_state_tx(&mut *tx, ctx.tenant, input.cadence_id, state)
         .await
@@ -5045,8 +5061,8 @@ async fn cadences_approve_plan(
     )
     .await?;
     let recorded = match kind {
-        DecisionKind::Approve => "approve",
-        DecisionKind::Reject => "reject",
+        DecisionKind::Approve | DecisionKind::Delegate => "approve",
+        DecisionKind::Reject | DecisionKind::Rework => "reject",
     };
     Ok(HandlerOutput::ok(plan_approval_out(
         input.cadence_id,

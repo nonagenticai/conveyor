@@ -161,6 +161,7 @@ pub async fn execute_node(
         // A body node inside a loop resolves `loops.<id>.item`/`.outputs`; outside one the
         // namespace is empty, so a stray reference resolves to nothing, never a wrong iteration.
         loops: json!({}),
+        nodes: serde_json::json!({}),
         position: usize::try_from(next).unwrap_or(usize::MAX),
     };
     let depth = context

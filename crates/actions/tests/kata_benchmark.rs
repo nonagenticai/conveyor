@@ -75,6 +75,19 @@ async fn graded_run(
     resolved: usize,
     agent: Uuid,
 ) -> Uuid {
+    graded_run_with(pg, seeded, suite, arm, resolved, agent, &json!({})).await
+}
+
+/// As [`graded_run`], but the run declares `options` (e.g. a verdict metric).
+async fn graded_run_with(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    suite: Uuid,
+    arm: &str,
+    resolved: usize,
+    agent: Uuid,
+    options: &Value,
+) -> Uuid {
     let ids: Vec<String> = IDS.iter().map(|id| (*id).to_owned()).collect();
     let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
         .await
@@ -90,7 +103,7 @@ async fn graded_run(
             process_id: None,
             subject_version: None,
             label: "kata benchmark arm",
-            options: &json!({}),
+            options,
             instance_ids: &ids,
         },
     )
@@ -449,6 +462,248 @@ async fn an_inconclusive_verdict_is_flat_and_never_reverts() {
         output(&measured)["revert"],
         json!(null),
         "an inconclusive result is not a regression: nothing is reverted"
+    );
+    running.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_promoted_conveyor_baseline_is_accepted() {
+    // @verify=KATAARM.1 — a conveyor-arm (promoted) baseline is accepted and recorded.
+    // The suite's promoted baseline is a conveyor run (the trend and screen read it); the store
+    // must accept it as the measurement's baseline side, not only a `baseline`-arm run.
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let seed_sha = "a".repeat(64);
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let baseline = graded_run(&pg, &anchor.seeded, suite, "conveyor", 0, agent).await;
+    // S18DEF.4: the conveyor baseline must be the suite's promoted run.
+    let mut tx = store::begin_scoped(&pg.owner, anchor.seeded.tenant)
+        .await
+        .expect("scope the promotion");
+    store::benchmark::promote_baseline_tx(&mut tx, anchor.seeded.tenant, suite, baseline)
+        .await
+        .expect("promote the baseline");
+    tx.commit().await.expect("commit the promotion");
+    let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 8, agent).await;
+    record_verdict(
+        &pg,
+        &anchor.seeded,
+        candidate,
+        baseline,
+        "keep",
+        "p = 0.0078 with a positive delta (8 candidate-only vs 0)",
+    )
+    .await;
+
+    let running = support::Running::start(&pg).await;
+    let kata = proposed_kata(
+        &running,
+        &anchor,
+        suite,
+        &seed_sha,
+        "benchmark-promoted-baseline",
+    )
+    .await;
+    let (status, measured) = running
+        .invoke(
+            "kata.measure",
+            anchor.token,
+            json!({"kata_id": kata, "candidate_run_id": candidate, "baseline_run_id": baseline}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{measured}");
+    assert_eq!(
+        output(&measured)["measurement"]["verdict"],
+        "improved",
+        "{measured}"
+    );
+    running.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_control_baseline_is_refused() {
+    // @verify=KATAARM.2 — a control (gold) arm offered as the baseline is refused, naming the arm.
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let seed_sha = "a".repeat(64);
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let gold = graded_run(&pg, &anchor.seeded, suite, "gold", 0, agent).await;
+    let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 8, agent).await;
+
+    let running = support::Running::start(&pg).await;
+    let kata = proposed_kata(
+        &running,
+        &anchor,
+        suite,
+        &seed_sha,
+        "benchmark-control-baseline",
+    )
+    .await;
+    let (status, refused) = running
+        .invoke(
+            "kata.measure",
+            anchor.token,
+            json!({"kata_id": kata, "candidate_run_id": candidate, "baseline_run_id": gold}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert!(
+        refused["errors"][0]["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("neither the promoted conveyor run"),
+        "the refusal names the arm: {refused}"
+    );
+    running.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_conveyor_baseline_that_is_not_promoted_is_refused() {
+    // @verify=S18DEF.4 — a conveyor run that is not the suite's promoted baseline is refused.
+    // Before #2257 any conveyor run was accepted as the baseline side, so a measurement could
+    // name a pair nobody promoted while the trend and screen read the promoted one.
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let seed_sha = "a".repeat(64);
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let promoted = graded_run(&pg, &anchor.seeded, suite, "conveyor", 0, agent).await;
+    let mut tx = store::begin_scoped(&pg.owner, anchor.seeded.tenant)
+        .await
+        .expect("scope the promotion");
+    store::benchmark::promote_baseline_tx(&mut tx, anchor.seeded.tenant, suite, promoted)
+        .await
+        .expect("promote the baseline");
+    tx.commit().await.expect("commit the promotion");
+    // A second conveyor run that nobody promoted is offered as the baseline.
+    let unpromoted = graded_run(&pg, &anchor.seeded, suite, "conveyor", 1, agent).await;
+    let candidate = graded_run(&pg, &anchor.seeded, suite, "conveyor", 8, agent).await;
+    record_verdict(
+        &pg,
+        &anchor.seeded,
+        candidate,
+        unpromoted,
+        "keep",
+        "p = 0.0078 with a positive delta (7 candidate-only vs 0)",
+    )
+    .await;
+
+    let running = support::Running::start(&pg).await;
+    let kata = proposed_kata(
+        &running,
+        &anchor,
+        suite,
+        &seed_sha,
+        "benchmark-unpromoted-baseline",
+    )
+    .await;
+    let (status, refused) = running
+        .invoke(
+            "kata.measure",
+            anchor.token,
+            json!({"kata_id": kata, "candidate_run_id": candidate, "baseline_run_id": unpromoted}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    // `kata.measure`'s typed refusals answer with a flat `detail` (not the 422 `errors` array).
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("not the suite's promoted run"),
+        "the refusal names the rule: {refused}"
+    );
+    assert!(
+        detail.contains(&promoted.to_string()),
+        "the refusal names the promoted run: {refused}"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=S18COV.5 (#2274) — a candidate declared `all_cases` measures the full-suite pairing.
+///
+/// The candidate resolves all eight and the baseline none. The measurement's metric is the
+/// all-cases score (a_resolved/cases), its delta, and the all-cases p; `comparison` carries both
+/// the graded and the all-cases views.
+#[tokio::test]
+async fn an_all_cases_candidate_measures_the_all_cases_pairing() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let seed_sha = "a".repeat(64);
+    let (suite, agent) = suite_and_agent(&pg, &anchor, "kata-bench", &seed_sha).await;
+    let candidate = graded_run_with(
+        &pg,
+        &anchor.seeded,
+        suite,
+        "conveyor",
+        8,
+        agent,
+        &json!({"verdict_metric": "all_cases"}),
+    )
+    .await;
+    let baseline = graded_run(&pg, &anchor.seeded, suite, "baseline", 0, agent).await;
+    record_verdict(
+        &pg,
+        &anchor.seeded,
+        candidate,
+        baseline,
+        "keep",
+        "all_cases p = 0.0078 with a positive delta (8 candidate-only vs 0; graded p = 0.0078)",
+    )
+    .await;
+
+    let running = support::Running::start(&pg).await;
+    let kata = proposed_kata(&running, &anchor, suite, &seed_sha, "benchmark-all-cases").await;
+    let (status, measured) = running
+        .invoke(
+            "kata.measure",
+            anchor.token,
+            json!({"kata_id": kata, "candidate_run_id": candidate, "baseline_run_id": baseline}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{measured}");
+    let measurement = &output(&measured)["measurement"];
+    assert_eq!(
+        measurement["metric_key"], "resolved_rate_all_cases",
+        "{measured}"
+    );
+    assert_eq!(measurement["verdict"], "improved", "{measured}");
+    // The all-cases score is a_resolved/cases = 8/8, delta +1.0, on the all-cases p. The view
+    // flattens the row and the result, so the counts/scores are the row's own fields.
+    assert_eq!(measurement["candidate_cases"], json!(8), "{measured}");
+    assert_eq!(measurement["candidate_score"], json!(1.0), "{measured}");
+    assert_eq!(measurement["baseline_cases"], json!(8), "{measured}");
+    assert_eq!(measurement["baseline_score"], json!(0.0), "{measured}");
+    assert_eq!(measurement["delta"], json!(1.0), "{measured}");
+    // Both views are present: the all-cases pairing and the graded one.
+    assert_eq!(
+        measurement["comparison"]["all_cases"]["cases"],
+        json!(8),
+        "{measured}"
+    );
+    assert_eq!(
+        measurement["comparison"]["all_cases"]["a_only"],
+        json!(8),
+        "{measured}"
+    );
+    assert_eq!(
+        measurement["comparison"]["all_cases"]["p_value"],
+        json!(0.0078125),
+        "{measured}"
+    );
+    assert_eq!(
+        measurement["comparison"]["p_value"],
+        json!(0.0078125),
+        "{measured}"
     );
     running.shutdown().await;
 }

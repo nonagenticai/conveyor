@@ -1,7 +1,7 @@
 //! Shared integration-test harness: an ephemeral Postgres 18 and a fresh database per test.
 //!
 //! The estate's test-DB standard, as `apps/licenses/tests/common` established it:
-//! - `TEST_DATABASE_URL` (a superuser URL) short-circuits; otherwise one throwaway `postgres:18`
+//! - `TEST_DATABASE_URL` (a superuser URL) short-circuits; otherwise one throwaway `postgres:19`
 //!   container per test binary on an OS-assigned host port.
 //! - Every test gets a FRESH database on that server.
 //! - A container that cannot start FAILS the test; it never skips.
@@ -19,7 +19,7 @@ use sqlx::postgres::PgPoolOptions;
 use sqlx::{AssertSqlSafe, PgPool};
 use tokio::sync::OnceCell;
 
-const IMAGE: &str = "postgres:18";
+const IMAGE: &str = "postgres:19";
 
 /// `pid + SystemTime::as_nanos()` is not unique on its own — cargo runs tests on parallel threads
 /// and the kernel clock ticks coarsely, so two can read the same nanosecond.
@@ -59,7 +59,7 @@ async fn server() -> &'static Server {
 fn image() -> String {
     match std::env::var("TEST_PG_REGISTRY") {
         Ok(registry) if !registry.trim().is_empty() => {
-            format!("{}/postgres:18", registry.trim_end_matches('/'))
+            format!("{}/postgres:19", registry.trim_end_matches('/'))
         }
         _ => IMAGE.to_owned(),
     }
@@ -307,6 +307,9 @@ pub fn media_config() -> conveyor_research::media::Config {
         youtube_oauth_refresh_token: None,
         youtube_api_base: "https://www.googleapis.com".to_string(),
         youtube_oauth_token_url: "https://oauth2.googleapis.com/token".to_string(),
+        // No Openverse base: the reference capture ran with zero adapters, so the pinned
+        // `search_sources` / `search_no_sources` goldens still replay their empty shapes.
+        openverse_api_base: None,
     }
 }
 

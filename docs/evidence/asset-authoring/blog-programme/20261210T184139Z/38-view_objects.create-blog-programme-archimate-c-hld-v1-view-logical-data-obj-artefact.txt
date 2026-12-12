@@ -1,0 +1,3 @@
+# obj-artefact on BLOG-PROGRAMME — Logical data
+
+Action `view_objects.create`.

@@ -19,6 +19,9 @@
 pub mod capture;
 pub mod manifest;
 pub mod script;
+// #2064 (P5): the pure phase→workflow-definition compiler. The action in `conveyor-actions` owns
+// the transaction, the publish facts and the run start; this module owns the document shape.
+pub mod define;
 // #1725 P7 (S8): the production core — the brief, the storyboard and the composed still. Pure
 // modules: the actions in `conveyor-actions` own the model and the render queue.
 pub mod brief;

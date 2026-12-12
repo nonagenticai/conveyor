@@ -1,11 +1,12 @@
 //! Per-tenant content service endpoints (M5T P6) — where each service's calls go.
 //!
 //! One row per tenant-registrable service (`inference`, `tts`, `asr`, `image_gen`, `video_gen`,
-//! `laya`). The destination is ordinary configuration and is shown; the credential is
-//! write-only. Saving with a blank credential leaves the sealed `<service>.token` untouched, so a
-//! tenant can change the address without re-entering the secret. "Use platform default" removes
-//! the tenant row and its sealed credential together. The server enforces the role
-//! (`tenants:write`); this screen only puts the form in front of it.
+//! `vlm`, `ocr`, `laya`). The destination is ordinary configuration and is shown; the credential
+//! is write-only. Saving with a blank credential leaves the sealed `<service>.token` untouched,
+//! so a tenant can change the address without re-entering the secret. `video_gen` also carries
+//! its provider dialect and model (conveyor#2106). "Use platform default" removes the tenant row
+//! and its sealed credential together. The server enforces the role (`tenants:write`); this
+//! screen only puts the form in front of it.
 
 use leptos::prelude::*;
 use serde::Deserialize;
@@ -99,6 +100,8 @@ fn service_label(service: &str) -> String {
         "asr" => "Transcription",
         "image_gen" => "Image generation",
         "video_gen" => "Video generation",
+        "vlm" => "Vision",
+        "ocr" => "OCR",
         "laya" => "Laya",
         other => other,
     }
@@ -181,6 +184,9 @@ fn EndpointEditor(
     let probe = RwSignal::new(Option::<ProbeResult>::None);
     let defines_voice = service == "tts";
     let defines_model = service != "laya";
+    // The video destination names its provider dialect (conveyor#2106); the server refuses a
+    // value outside the closed set by name, so the input lists the accepted values.
+    let defines_provider = service == "video_gen";
     let initial_setting = |key: &str| {
         stored_settings
             .as_ref()
@@ -189,6 +195,7 @@ fn EndpointEditor(
             .unwrap_or_default()
             .to_owned()
     };
+    let provider = RwSignal::new(initial_setting("provider"));
     let voice = RwSignal::new(initial_setting("voice"));
     let model = RwSignal::new(initial_setting("model"));
 
@@ -202,6 +209,12 @@ fn EndpointEditor(
             let url = destination.get_untracked().trim().to_owned();
             let secret = credential.get_untracked();
             let mut settings = serde_json::Map::new();
+            if defines_provider {
+                let value = provider.get_untracked();
+                if !value.trim().is_empty() {
+                    settings.insert("provider".to_owned(), Value::String(value));
+                }
+            }
             if defines_voice {
                 let value = voice.get_untracked();
                 if !value.trim().is_empty() {
@@ -394,6 +407,28 @@ fn EndpointEditor(
                         on:input=move |event| credential.set(input_value(&event))
                     />
                 </div>
+                {defines_provider.then(|| view! {
+                    <div class="field">
+                        <label for=format!("service-{service}-provider")>"Provider"</label>
+                        <input
+                            id=format!("service-{service}-provider")
+                            data-testid="setting-provider"
+                            type="text"
+                            autocomplete="off"
+                            list="video-provider-dialects"
+                            placeholder="kling, runway, veo, sora or seedance"
+                            prop:value=move || provider.get()
+                            on:input=move |event| provider.set(input_value(&event))
+                        />
+                        <datalist id="video-provider-dialects">
+                            <option value="kling"></option>
+                            <option value="runway"></option>
+                            <option value="veo"></option>
+                            <option value="sora"></option>
+                            <option value="seedance"></option>
+                        </datalist>
+                    </div>
+                })}
                 {defines_voice.then(|| view! {
                     <div class="field">
                         <label for=format!("service-{service}-voice")>"Voice"</label>

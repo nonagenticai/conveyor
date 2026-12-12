@@ -1,0 +1,19 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "M2",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "m2-solution_concept-v1",
+  "model": "models/solution_concept.archimate.json",
+  "view": "view-solution-concept",
+  "title": "M2 — Solution concept",
+  "purpose": "The elements of the content capability on the one conveyor fabric and how each keeps a single scheduler, run store and provider store.",
+  "scope": "§PSA solution concept of the M2 capability design (merqi/M2 pack); the live solution_concept entries E1–E16.",
+  "stakeholders": [],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Merqi content capability — application and business",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

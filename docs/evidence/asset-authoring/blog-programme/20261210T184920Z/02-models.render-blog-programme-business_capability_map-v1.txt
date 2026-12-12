@@ -1,0 +1,3 @@
+# Verify render BLOG-PROGRAMME — Business capability map
+
+Action `models.render` as the verification probe.

@@ -5,7 +5,7 @@
 //! probe that checks Postgres, through the runtime pool.
 
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use axum::Json;
@@ -31,15 +31,32 @@ pub const READINESS_TTL: Duration = Duration::from_secs(30);
 /// probe try again (#1971).
 pub const SWEEP_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// How long a computed action-registry fingerprint answers before it is refreshed off-path.
+///
+/// The fingerprint is one scoped transaction per active tenant; on the compute node those reads
+/// cross the site uplink, so six tenants cost ~26 round-trips and the probe blew its 1 s kubelet
+/// deadline, the replica flapped NotReady and the Deployment sat `Available=False` (#2206). The
+/// probe now answers from this slot and the fingerprint is recomputed off the request path. The
+/// trade is **bounded staleness**: a registry change is seen within one TTL, not immediately.
+/// That is safe because the sweep stays keyed by the fingerprint — the moment the fingerprint
+/// moves, the next probe re-sweeps, so a surface that goes bad is still NotReady within one TTL.
+pub const FINGERPRINT_TTL: Duration = READINESS_TTL;
+
 /// The action-surface sweep's result, cached per process and keyed by the registry fingerprint.
 ///
 /// A cache entry is the answer only while the approved action registry is unchanged: a row
 /// approved, imported or retired moves the fingerprint and the probe re-sweeps, so a surface
 /// that goes bad at runtime is still reported NotReady (#1465's contract).
+///
+/// The fingerprint itself is cached in a second slot with its own single-flight refresh (#2206):
+/// the probe answers from the last value and recomputes off the request path, so the per-tenant
+/// reads never sit inside the probe's budget.
 #[derive(Debug, Default)]
 pub struct ReadinessCache {
     inner: Mutex<Option<CachedSweep>>,
     refreshing: AtomicBool,
+    fingerprint: Mutex<Option<CachedFingerprint>>,
+    fingerprint_refreshing: AtomicBool,
 }
 
 #[derive(Clone, Debug)]
@@ -47,6 +64,12 @@ struct CachedSweep {
     fingerprint: String,
     at: Instant,
     result: Result<(), String>,
+}
+
+#[derive(Clone, Debug)]
+struct CachedFingerprint {
+    value: String,
+    at: Instant,
 }
 
 impl ReadinessCache {
@@ -124,6 +147,63 @@ impl ReadinessCache {
     pub fn end_refresh(&self) {
         self.refreshing.store(false, Ordering::SeqCst);
     }
+
+    /// Record a freshly computed registry fingerprint.
+    pub fn store_fingerprint(&self, value: String) {
+        self.store_fingerprint_at(value, Instant::now());
+    }
+
+    /// Record a fingerprint at a chosen instant (the test seam for the TTL boundary).
+    #[doc(hidden)]
+    pub fn store_fingerprint_at(&self, value: String, at: Instant) {
+        if let Ok(mut guard) = self.fingerprint.lock() {
+            *guard = Some(CachedFingerprint { value, at });
+        }
+    }
+
+    /// The cached fingerprint while it is younger than `ttl` at `now`.
+    ///
+    /// A stale entry returns `None`; the last value is still available through
+    /// [`fingerprint_last`](Self::fingerprint_last) so the probe can answer it while a refresh
+    /// runs off the request path.
+    pub fn fingerprint_fresh(&self, now: Instant, ttl: Duration) -> Option<String> {
+        let guard = self.fingerprint.lock().ok()?;
+        match guard.as_ref() {
+            Some(cached) if now.saturating_duration_since(cached.at) < ttl => {
+                Some(cached.value.clone())
+            }
+            _ => None,
+        }
+    }
+
+    /// The last fingerprint regardless of age — the answer while a refresh runs.
+    pub fn fingerprint_last(&self) -> Option<String> {
+        let guard = self.fingerprint.lock().ok()?;
+        guard.as_ref().map(|cached| cached.value.clone())
+    }
+
+    /// Claim the single fingerprint-refresh slot: true for exactly one caller per stale window.
+    pub fn begin_fingerprint_refresh(&self) -> bool {
+        !self.fingerprint_refreshing.swap(true, Ordering::SeqCst)
+    }
+
+    /// Release the fingerprint-refresh slot after the recompute (success or failure).
+    pub fn end_fingerprint_refresh(&self) {
+        self.fingerprint_refreshing.store(false, Ordering::SeqCst);
+    }
+}
+
+/// How many times the registry fingerprint has been recomputed in this process.
+///
+/// A test seam (#2206): a warm-cache probe must not move it, and a stale fingerprint must move
+/// it from the off-path refresh rather than the request. It is a process-wide counter, honest
+/// only because a test owns the process (`nextest` runs one test per process).
+static FINGERPRINT_READS: AtomicUsize = AtomicUsize::new(0);
+
+/// The number of registry-fingerprint recomputes so far (the #2206 test seam).
+#[doc(hidden)]
+pub fn fingerprint_reads() -> usize {
+    FINGERPRINT_READS.load(Ordering::SeqCst)
 }
 
 /// A cheap change signal for the approved action registry.
@@ -133,6 +213,7 @@ impl ReadinessCache {
 /// runtime is NotReady at the next probe. The query is an aggregate over a small table and
 /// never reads a snapshot document.
 pub(crate) async fn action_registry_fingerprint(pool: &sqlx::PgPool) -> Result<String, String> {
+    FINGERPRINT_READS.fetch_add(1, Ordering::SeqCst);
     // The table is FORCE RLS: a pooled read without the tenant GUC sees no rows at all, so the
     // fingerprint is taken per active tenant in the same scoped transaction the sweep uses.
     let tenants = conveyor_store::tenants::active_ids(pool)
@@ -245,14 +326,32 @@ pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiErr
         tracing::warn!(error = %error, "readiness probe failed");
         return Err(ApiError::service_unavailable("database is not ready"));
     }
-    let fingerprint = match action_registry_fingerprint(&state.pool).await {
-        Ok(fingerprint) => fingerprint,
-        Err(error) => {
-            tracing::warn!(error = %error, "readiness: the action registry is not readable");
-            return Err(ApiError::service_unavailable(
-                "the action registry is not readable",
-            ));
-        }
+    // The fingerprint is cached with its own TTL and refreshed off the request path (#2206): on a
+    // warm cache the probe reads no registry at all; on a stale cache it answers the last value
+    // and a single spawned refresh recomputes it. Only a boot with no value computes it inline.
+    let fingerprint = match state
+        .readiness
+        .fingerprint_fresh(Instant::now(), FINGERPRINT_TTL)
+    {
+        Some(fingerprint) => fingerprint,
+        None => match state.readiness.fingerprint_last() {
+            Some(last) => {
+                spawn_fingerprint_refresh(&state);
+                last
+            }
+            None => match action_registry_fingerprint(&state.pool).await {
+                Ok(fingerprint) => {
+                    state.readiness.store_fingerprint(fingerprint.clone());
+                    fingerprint
+                }
+                Err(error) => {
+                    tracing::warn!(error = %error, "readiness: the action registry is not readable");
+                    return Err(ApiError::service_unavailable(
+                        "the action registry is not readable",
+                    ));
+                }
+            },
+        },
     };
     if let Some(result) = state.readiness.fresh(&fingerprint) {
         return answer(result);
@@ -326,6 +425,41 @@ pub struct RefreshSlot(pub std::sync::Arc<ReadinessCache>);
 impl Drop for RefreshSlot {
     fn drop(&mut self) {
         self.0.end_refresh();
+    }
+}
+
+/// Start one off-path registry-fingerprint recompute, if none is already running.
+///
+/// Single-flight: a burst of stale probes spawns exactly one recompute, and the guard releases
+/// the slot however the task ends — success, failure, panic, cancellation or the timeout.
+fn spawn_fingerprint_refresh(state: &AppState) {
+    if !state.readiness.begin_fingerprint_refresh() {
+        return;
+    }
+    let pool = state.pool.clone();
+    let readiness = std::sync::Arc::clone(&state.readiness);
+    tokio::spawn(async move {
+        let _slot = FingerprintRefreshSlot(std::sync::Arc::clone(&readiness));
+        match tokio::time::timeout(SWEEP_TIMEOUT, action_registry_fingerprint(&pool)).await {
+            Ok(Ok(fingerprint)) => readiness.store_fingerprint(fingerprint),
+            Ok(Err(error)) => {
+                tracing::warn!(error = %error, "readiness: the fingerprint refresh failed")
+            }
+            Err(_) => tracing::warn!(
+                "readiness: the fingerprint refresh did not finish within {} s",
+                SWEEP_TIMEOUT.as_secs()
+            ),
+        }
+    });
+}
+
+/// Releases the fingerprint-refresh slot however the spawned recompute ends.
+#[doc(hidden)]
+pub struct FingerprintRefreshSlot(pub std::sync::Arc<ReadinessCache>);
+
+impl Drop for FingerprintRefreshSlot {
+    fn drop(&mut self) {
+        self.0.end_fingerprint_refresh();
     }
 }
 

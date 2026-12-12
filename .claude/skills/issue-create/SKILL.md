@@ -164,6 +164,9 @@ live register, not a plan's status label, decides whether the project is propose
    every part of the plan covered by an issue. If two issues for one plan cannot merge
    independently, merge them into one before reporting.
 
+When delivery starts, the work is `issue-deliver` — load it for the branch, PR and merge
+mechanics; this card ends at a DoR-green issue.
+
 ## Do not
 
 - Create an issue for work whose branch/PR/commit already exists.

@@ -282,8 +282,17 @@ impl std::fmt::Debug for UploadRequest {
     }
 }
 
-/// The token endpoint and the three Data API calls, behind one trait so actions and the worker
-/// depend on the contract and not on the network.
+/// One video's provider-reported state. The live acceptance proof reads it after a privacy change
+/// and after a retraction, so "holds the requested privacy" and "absent" are provider facts and
+/// never inferred from a 2xx.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VideoState {
+    /// The visibility the provider reports: `public`, `unlisted` or `private`.
+    pub privacy: String,
+}
+
+/// The token endpoint and the Data API calls, behind one trait so actions and the worker depend
+/// on the contract and not on the network.
 pub trait YouTubeProvider: Send + Sync {
     /// Exchange an authorization code for a token set.
     fn exchange_code<'a>(
@@ -320,10 +329,18 @@ pub trait YouTubeProvider: Send + Sync {
     /// Delete one video (`videos.delete`). A video the account no longer has is a success: the
     /// caller asked for it to be gone, and it is.
     fn retract<'a>(&'a self, access_token: &'a str, video_id: &'a str) -> ProviderFuture<'a, ()>;
+
+    /// Read one video's visibility (`videos.list` with `part=status`). `None` means the account
+    /// does not hold the video — the live proof's evidence that a retraction happened.
+    fn video_state<'a>(
+        &'a self,
+        access_token: &'a str,
+        video_id: &'a str,
+    ) -> ProviderFuture<'a, Option<VideoState>>;
 }
 
-/// The production provider, a zero-sized handle over a process-wide HTTP client.
-static GOOGLE: GoogleTokenProvider = GoogleTokenProvider;
+/// The production provider, a handle over a process-wide HTTP client and the public endpoints.
+static GOOGLE: GoogleTokenProvider = GoogleTokenProvider::PRODUCTION;
 
 /// The installed provider, if a test installed one. Set once, before the first invocation.
 static INSTALLED: OnceLock<Box<dyn YouTubeProvider>> = OnceLock::new();

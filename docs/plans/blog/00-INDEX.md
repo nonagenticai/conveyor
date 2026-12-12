@@ -74,6 +74,25 @@ end.
 | R04 | `R04-defects.md` | Phase-1 defects: slice ids and the OG fourth line | B05, B07 |
 | R05 | `R05-integration.md` | End-to-end deterministic run and artefacts | R01, R02, R03, B07 |
 
+## Phase 3 — fan-out, convergence and typed evidence
+
+The six phase-3 plans lift the v1 ceilings B05 and B02 named (B08's `foreach` landed 2026-12-07),
+give research and review one isolated step per claim and per sentence, and move the evidence ledger
+from a document-only store to the five typed tables B04 designed.
+
+- Unit: #1979
+- Baseline: `main@78f0eb1ff11d13edd3cb672ec0c59980b05c2e47`, measured 2026-12-09
+- Depends on: PR #1959 (phase-2 lane) merging before the lane is based on main
+
+| Plan | File | Area | Depends on |
+|---|---|---|---|
+| R06 | `R06-framings-fanout.md` | N-framing divergence by `foreach`, collected cores, bounded judge prompt | B05, B08 |
+| R07 | `R07-research-fanout.md` | Per-claim research plan and `blog.research` workflow | B03, B04, B08 |
+| R08 | `R08-review-convergence.md` | One verifier per unresolved sentence and deterministic convergence | B06, B08 |
+| R09 | `R09-typed-evidence.md` | Five typed tables, rows authoritative, evidence at the gate | B04, B06, B07 |
+| R10 | `R10-defects.md` | OG reintroduction guard and publish plan validation | R01, B07 |
+| R11 | `R11-integration.md` | Variable-N deterministic run, model and studio | R06, R07, R08, R09 |
+
 ## Plan template (every B## file)
 
 1. `## Context` — the spec sections owned, and what the area is for. One paragraph.

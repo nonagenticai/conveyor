@@ -1,3 +1,5 @@
+//! @verify=P9.2.2
+//!
 //! `youtube.upload` — the worker half of #182 slice B.
 //!
 //! The action's enqueue is asserted in `crates/actions/tests/youtube.rs`; this binary runs the job
@@ -19,8 +21,8 @@ use std::sync::{Mutex, Once, OnceLock};
 use chrono::{DateTime, Utc};
 use conveyor_actions::integrations::objects::{Objects, key_for};
 use conveyor_actions::youtube::{
-    CLIENT_SECRET, ProviderFuture, REFRESH_SECRET, TokenSet, UploadRequest, YouTubeError,
-    YouTubeProvider, install_provider,
+    CLIENT_SECRET, ProviderFuture, REFRESH_SECRET, TokenSet, UploadRequest, VideoState,
+    YouTubeError, YouTubeProvider, install_provider,
 };
 use conveyor_domain::TenantId;
 use conveyor_server::worker;
@@ -110,6 +112,17 @@ impl YouTubeProvider for StubProvider {
 
     fn retract<'a>(&'a self, _access_token: &'a str, _video_id: &'a str) -> ProviderFuture<'a, ()> {
         Box::pin(async move { Ok(()) })
+    }
+
+    fn video_state<'a>(
+        &'a self,
+        _access_token: &'a str,
+        video_id: &'a str,
+    ) -> ProviderFuture<'a, Option<VideoState>> {
+        let state = (video_id == STUB_VIDEO).then(|| VideoState {
+            privacy: "unlisted".into(),
+        });
+        Box::pin(async move { Ok(state) })
     }
 }
 

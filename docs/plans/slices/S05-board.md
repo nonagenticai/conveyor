@@ -1,7 +1,7 @@
 ---
 slice: S05
 title: Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE
-status: planned
+status: unproven
 depends_on: [S03, S04]
 spec_sections: ["§2", "§5.3", "§6", "§7", "§8 S5"]
 adds_tables: [board_membership, label, card_label, comment, task_list, task, custom_field, custom_field_value, webhook_subscription]

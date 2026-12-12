@@ -8,6 +8,10 @@ of that list. A hand-written description that differs in case or spelling is a r
 shard, far from the migration that caused it. This checker makes the mismatch a one-second local
 failure and `scripts/ci/gate-affected.sh` runs it before every push.
 
+R09 (#1979) adds the second half: the typed evidence ledger's five tables must be named in
+`scripts/grants-runtime.sql`, because the migrator re-applies that file and a table it does not
+name (or the schema-wide GRANT does not cover) is invisible to `conveyor_runtime`.
+
     python3 scripts/check-migration-ledger.py --check
     python3 scripts/check-migration-ledger.py --self-test
 """
@@ -22,8 +26,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER = ROOT / "crates" / "store" / "src" / "migrate.rs"
 MIGRATIONS = ROOT / "migrations"
+GRANTS = ROOT / "scripts" / "grants-runtime.sql"
 LEDGER_FN = "fn embedded_migrations_are_exactly_the_s0_set()"
 ENTRY = re.compile(r'\((\d+),\s*"([^"]+)"\.to_owned\(\)\)')
+
+# R09.3: the five tables 0167_blog_evidence.sql creates.
+BLOG_EVIDENCE_TABLES = (
+    "blog_claim",
+    "blog_artefact",
+    "blog_open_question",
+    "blog_article_evidence",
+    "blog_review",
+)
 
 
 def ledger_entries(text: str) -> list[tuple[int, str]]:
@@ -66,6 +80,15 @@ def compare(
     return failures
 
 
+def grant_failures(text: str) -> list[str]:
+    """Return one failure per typed-evidence table the runtime grants do not name."""
+    return [
+        f"scripts/grants-runtime.sql does not name {table}"
+        for table in BLOG_EVIDENCE_TABLES
+        if table not in text
+    ]
+
+
 def self_test() -> int:
     cases = [
         ("matching", [(1, "platform")], {1: "platform"}, 0),
@@ -87,7 +110,9 @@ def self_test() -> int:
         ' assert_eq!(vec![(1, "platform".to_owned())], "x"); }'
     )
     assert ledger_entries(sample) == [(1, "platform")], "the ledger parser drifted"
-    print(f"check-migration-ledger: self-test OK ({len(cases) + 1} checks)")
+    assert grant_failures(", ".join(BLOG_EVIDENCE_TABLES)) == [], "the grant parser drifted"
+    assert grant_failures("blog_claim") != [], "an unnamed table must be a failure"
+    print(f"check-migration-ledger: self-test OK ({len(cases) + 3} checks)")
     return 0
 
 
@@ -104,6 +129,7 @@ def main() -> int:
     entries = ledger_entries(LEDGER.read_text(encoding="utf-8"))
     files = migration_files(MIGRATIONS)
     failures = compare(entries, files)
+    failures += grant_failures(GRANTS.read_text(encoding="utf-8"))
     for failure in failures:
         print(f"FAIL: {failure}")
     if failures:
@@ -113,6 +139,9 @@ def main() -> int:
         )
         return 1
     print(f"check-migration-ledger: {len(files)} migrations match the ledger")
+    print(
+        "check-migration-ledger: the five blog evidence tables are named in the runtime grants"
+    )
     return 0
 
 

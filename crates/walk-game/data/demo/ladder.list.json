@@ -1,0 +1,54 @@
+{
+  "output": {
+    "items": [
+      {
+        "kind": "gate",
+        "rung": 2,
+        "question": "Does S06 close with the andon release path exercised end to end?",
+        "answer": "Approved — release path exercised on 2026-11-28."
+      },
+      {
+        "kind": "scope",
+        "rung": 1,
+        "question": "Is the Telegram connector in scope for T3 or deferred to the interaction standard?",
+        "answer": "Deferred — interaction standard owns it."
+      },
+      {
+        "kind": "design",
+        "rung": 2,
+        "question": "Does the walk read the same contract as the operator app with no client-side programme store?",
+        "answer": "Approved — no programme store is retained."
+      },
+      {
+        "kind": "change",
+        "rung": 3,
+        "question": "May the M0 baseline absorb the merqui repository consolidation without a rebaseline?",
+        "answer": "Refused — rebaseline through change control."
+      },
+      {
+        "kind": "risk",
+        "rung": 2,
+        "question": "Do we accept the nine-floor Bevy scope at 75 to 121 person-weeks?",
+        "answer": "Approved — target, not a claim."
+      },
+      {
+        "kind": "priority",
+        "rung": 1,
+        "question": "Does the eval builder precede the hillclimb in tranche 6?",
+        "answer": "Yes — builder first, hillclimb follows."
+      },
+      {
+        "kind": "budget",
+        "rung": 3,
+        "question": "Is the extra ARC rust-xl runner funded for the preflight loop this quarter?",
+        "answer": "Approved — within the platform budget."
+      },
+      {
+        "kind": "gate",
+        "rung": 4,
+        "question": "Does the Board accept tranche 8 with two forward-evidence projects still open?",
+        "answer": "Approved — forward evidence accepted."
+      }
+    ]
+  }
+}

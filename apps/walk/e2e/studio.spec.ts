@@ -1,8 +1,21 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { paneSlugsFrom } from "../src/panes.js";
 
 // The Studio destination (conveyor#1814): the plan gate when no pane action is granted, the
-// six-pane overview, the transcript pane's documents.list read, and the refusal panel.
-// The pane submit forms are the console's; the walk proves the destination and its read.
+// pane overview the console's PANES table declares (#2064), the transcript pane's
+// documents.list read, and the refusal panel. The pane submit forms are the console's; the walk
+// proves the destination and its read.
+
+// The console's table, read at test time: a hand-kept copy here passed when the console dropped
+// a pane (conveyor#2185).
+const CONSOLE_SHELL = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../web/src/screens/studio/shell.rs",
+);
 
 type Json = { output: unknown };
 
@@ -18,6 +31,10 @@ function json(route: any, body: unknown) {
 const PANE_ACTIONS = [
   "produce.speech",
   "media.transcribe",
+  "media.captions",
+  "music.register",
+  "music.list",
+  "music.attach",
   "media.record_browser",
   "media.run_gherkin",
   "produce.redesign",
@@ -26,6 +43,9 @@ const PANE_ACTIONS = [
   "media.compile_video",
   "media.thumbnail",
   "media.probe_video",
+  "review.inbox",
+  "produce.blueprints",
+  "produce.run",
 ];
 
 /** Keep exactly the pane actions named in `keep` in the role-filtered manifest. */
@@ -60,14 +80,39 @@ test("without any pane action the studio is the plan gate naming them", async ({
   await expect(page.getByText(/produce\.speech, media\.transcribe/)).toBeVisible();
 });
 
-test("the overview lists the six panes and marks the ungranted ones unavailable", async ({ page }) => {
-  await grant(page, ["produce.speech", "media.transcribe"]);
+// @verify=PPG.1.1 conveyor#2185: the walk's Studio lists every pane the console's PANES table
+// declares — read from shell.rs, not a hand-kept subset — so a pane dropped on either side fails.
+// @verify=PPG.1.3 conveyor#2185: the scenario's second Then, the captions pane opens in the walk.
+test("the overview lists every pane the console offers and marks the ungranted ones unavailable", async ({ page }) => {
+  await grant(page, ["produce.speech", "media.transcribe", "media.captions", "review.inbox", "produce.blueprints"]);
   await page.goto("/studio");
   const overview = page.getByTestId("studio-overview");
   await expect(overview).toContainText("Voice");
   await expect(overview).toContainText("produce.speech");
-  await expect(page.getByTestId("studio-tab-voice")).toBeVisible();
+  // Parity is measured against the console's own table: every slug it declares renders as a tab,
+  // and no extra tab appears. Dropping a pane in shell.rs shortens this set; dropping one in
+  // studio.js leaves a declared slug with no tab — both fail here.
+  const consolePanes = paneSlugsFrom(readFileSync(CONSOLE_SHELL, "utf8"));
+  expect(consolePanes.length).toBeGreaterThanOrEqual(10);
+  for (const slug of consolePanes) {
+    await expect(page.getByTestId(`studio-tab-${slug}`)).toBeVisible();
+  }
+  await expect(page.getByTestId(/^studio-tab-/)).toHaveCount(consolePanes.length);
   await expect(page.getByTestId("studio-tab-decks")).toContainText("Decks (unavailable)");
+  await expect(page.getByTestId("studio-tab-reviews")).toContainText("Reviews");
+  // The scenario's second Then: the captions pane itself opens in the game client.
+  await page.goto("/studio/captions");
+  await expect(page.getByRole("heading", { name: "Captions", level: 1 })).toBeVisible();
+  await expect(page.getByText(/media.captions/)).toBeVisible();
+});
+
+test("a granted captions pane opens", async ({ page }) => {
+  await grant(page, ["media.captions"]);
+  await page.goto("/studio/captions");
+  // The pane's own h1 names it; the generic panel below repeats the label as an h2, so the
+  // assertion names the level rather than matching both headings under strict mode.
+  await expect(page.getByRole("heading", { name: "Captions", level: 1 })).toBeVisible();
+  await expect(page.getByText(/media.captions/)).toBeVisible();
 });
 
 test("transcribe reads documents.list and renders the selector; a refusal is shown verbatim", async ({
@@ -93,4 +138,30 @@ test("transcribe reads documents.list and renders the selector; a refusal is sho
   await page.goto("/studio/transcribe");
   await expect(page.getByRole("alert")).toContainText("forbidden");
   await expect(page.getByRole("alert")).toContainText("documents.list is not granted");
+});
+
+// conveyor#2064 P6: the walk's Blueprints pane reads the committed catalogue.
+test("the blueprints pane reads produce.blueprints and lists the blueprint's phases", async ({ page }) => {
+  await grant(page, ["produce.blueprints"]);
+  await page.route("**/api/actions/produce.blueprints/invocations", (route: any) =>
+    json(route, {
+      blueprints: [
+        {
+          key: "course",
+          title: "A multi-lesson course",
+          family: "production",
+          phases: [
+            { id: "outline", action: "produce.script", params: {} },
+            { id: "thumbnail", action: "media.thumbnail", params: {} },
+          ],
+        },
+      ],
+      unresolved: [],
+    }),
+  );
+  await page.goto("/studio/blueprints");
+  const table = page.getByTestId("studio-blueprints");
+  await expect(table, "the catalogue is rendered").toBeVisible();
+  await expect(table).toContainText("course");
+  await expect(table).toContainText("outline → produce.script");
 });

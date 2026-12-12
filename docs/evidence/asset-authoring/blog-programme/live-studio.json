@@ -1,0 +1,38 @@
+{
+  "captured_at": "2026-12-10T18:56:04Z",
+  "captured_from": "conveyor.nonagentic.ai/design/docs",
+  "documents": [
+    {
+      "id": "01a26144-3c22-71ea-90fb-9a58fa3f5562",
+      "url": "https://conveyor.nonagentic.ai/design/docs/output-01a26144-3c22-71ea-90fb-9a58fa3f5562.html",
+      "http": 200,
+      "bytes": 2793,
+      "sha256": "d4bba3248c055f800e1086ccafddf8a6349613b45cb8e09644cd155201646f3f",
+      "title": "BLOG-PROGRAMME — Application communication — rendered svg · conveyor documents"
+    },
+    {
+      "id": "01a26144-6af8-7687-b716-45bc52e91f54",
+      "url": "https://conveyor.nonagentic.ai/design/docs/output-01a26144-6af8-7687-b716-45bc52e91f54.html",
+      "http": 200,
+      "bytes": 2754,
+      "sha256": "accc6409b46d6b84c71fb6568475c7ecddabe67962311b1a538ef3c51c666076",
+      "title": "BLOG-PROGRAMME — Logical data — rendered svg · conveyor documents"
+    },
+    {
+      "id": "01a26147-e63d-717f-a801-c82d5de2f150",
+      "url": "https://conveyor.nonagentic.ai/design/docs/output-01a26147-e63d-717f-a801-c82d5de2f150.html",
+      "http": 200,
+      "bytes": 4139,
+      "sha256": "483c010c000fd2e4538e6cd18eb80ddad6d4b6e14057f5ad301679d00d356d6e",
+      "title": "BLOG-PROGRAMME — Publish and verify — step table · conveyor documents"
+    },
+    {
+      "id": "01a26149-88b0-751c-99b9-81db35c863b3",
+      "url": "https://conveyor.nonagentic.ai/design/docs/output-01a26149-88b0-751c-99b9-81db35c863b3.html",
+      "http": 200,
+      "bytes": 4903,
+      "sha256": "0b4f576b349ed6b53099473712ae7bb7eca7d1b15d15948c6d5802f7693d9f5f",
+      "title": "BLOG-PROGRAMME — Research and review fan-out — step table · conveyor documents"
+    }
+  ]
+}

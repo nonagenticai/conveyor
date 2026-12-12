@@ -18,7 +18,7 @@
 //!   into something the eval cannot measure fails here, loudly, before any database starts.
 //!
 //! - [`full_text_beats_the_ilike_floor`] — `#[ignore]`d because it starts its own
-//!   `postgres:18` container: it seeds the 128 assets into one tenant, asks the real served
+//!   `postgres:19` container: it seeds the 128 assets into one tenant, asks the real served
 //!   action for the top 5 on every query, and compares it against a raw-SQL floor that
 //!   requires **every** whitespace term to appear as a case-insensitive substring of
 //!   `key || ' ' || title || ' ' || body`. It prints a per-intent recall@5 / MRR table and
@@ -352,7 +352,7 @@ async fn insert_asset(
 }
 
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "starts its own postgres:18 container and seeds 128 rows; run with --ignored"]
+#[ignore = "starts its own postgres:19 container and seeds 128 rows; run with --ignored"]
 async fn full_text_beats_the_ilike_floor() {
     let corpus = load(CORPUS_PATH);
     let queries = load(QUERIES_PATH);

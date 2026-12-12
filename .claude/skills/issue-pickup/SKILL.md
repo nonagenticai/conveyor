@@ -133,6 +133,11 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 3. `git fetch origin && git log --oneline origin/issue/N-* ^origin/main`; work in a worktree.
 4. Push to the **same** branch. Never create a second branch or PR for the same issue.
 
+When the claim is yours, the delivery half is `issue-deliver` — load it for the branch, PR and
+merge mechanics; this card ends at the claim. The commit and push contract — the three sanctioned
+push events, `scripts/ci/push-check.sh` before every delivery push, and the failure table — is
+`conveyor-git`.
+
 ### Adoption — an in-flight branch or an abandoned claim
 
 - **An issue that predates its branch** (`lane/*`, `slice/*`): record that branch in the `## Claim`
@@ -152,4 +157,4 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
   content contract; the comment on the issue names the gaps, and the label comes off by itself
   once the body is complete.
 - Rename or force-push a live branch.
-- End without a handoff comment if you stop before merge.
+- End without a handoff comment if you stop before merge, and load `conveyor-lane-handoff` for the five-line form.

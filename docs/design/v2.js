@@ -1,7 +1,9 @@
 /* SPEC_V2 pack — the organisational operating model.
-   Local interaction study only: every record below is a fixture and this file calls no backend.
-   The live console reads and writes the real rows behind these screens; `?design=1` keeps this
-   study, and a signed-out direct hash is a sign-in gate (docs/design/README.md). */
+   Primary data source: the app-served snapshot (`data/snapshot.js`, the tenant rows the platform
+   publishes). When a snapshot is loaded every destination reads those rows; the fixture records
+   below are the explicit offline fallback for a clean checkout with no snapshot. This file calls
+   no backend. The live console reads and writes the real rows behind these screens; `?design=1`
+   keeps this study, and a signed-out direct hash is a sign-in gate (docs/design/README.md). */
 "use strict";
 window.installV2 = function (api, enterprise) {
   const {
@@ -206,6 +208,34 @@ window.installV2 = function (api, enterprise) {
     loadingAll: false,
     adm: consoleAdmState(),
     proc: null,
+    meetings: { items: [], loaded: false, loading: false, error: null, detail: {}, detailLoading: null },
+    // #2165 slice 2: the delivery destination reads the tenant's own development units and the
+    // programme's metrics. `error` is kept so the page can say the live read was refused rather
+    // than render an empty tenant.
+    delivery: { units: [], metrics: null, loaded: false, loading: false, error: null },
+    // #2165 slice 3: the control and metering destinations read the tenant's own live rows when
+    // signed in — the runtime's leases, the boards' cards, the seats' working sets, and the
+    // usage/inference roll-ups. `error` is kept so the page says a read was refused rather than
+    // drawing a fixture; the typed "unconfigured" refusal is kept apart from a real failure.
+    control: {
+      leases: null,
+      seats: [],
+      seatsError: null,
+      cards: [],
+      working: [],
+      ci: null,
+      loaded: false,
+      loading: false,
+      error: null,
+    },
+    metering: {
+      usage: null,
+      inference: null,
+      billing: null,
+      loaded: false,
+      loading: false,
+      error: null,
+    },
   };
   const consoleIssueUrl = (number) =>
     `https://github.com/nonagenticai/conveyor/issues/${encodeURIComponent(number)}`;
@@ -215,6 +245,25 @@ window.installV2 = function (api, enterprise) {
     (error && (error.detail || error.message)) || "The request failed.";
   const consoleRank = (key) =>
     /^S/.test(String(key)) ? 0 : /^T/.test(String(key)) ? 1 : 2;
+  // #2165 slice 3: one read's outcome — its output as `{ out }` or its refusal as `{ error }`.
+  // The page renders the first as rows and the second as an honest line; a refused read never
+  // becomes an empty table or a zero. Takes the `C.action(...)` promise so the coverage
+  // instrument still sees the literal action each page reads.
+  const consoleRead = (call) =>
+    call.then((out) => ({ out })).catch((error) => ({ error }));
+  // A typed "this service is not configured for this origin" refusal — ADR 0021 decision 3: a
+  // capability the server does not expose is an honest gate, not a page error and never a fixture.
+  const consoleUnconfigured = (error) => {
+    const problem = error && error.problem;
+    const code = problem && (problem.code || problem.type);
+    return code === "action-service-unconfigured" || code === "internal_action";
+  };
+  // The rows a read answered with: the ledgers' `rows`, a page's `items`, or a bare array.
+  const consoleRows = (value) => {
+    if (Array.isArray(value.rows)) return value.rows;
+    if (Array.isArray(value.items)) return value.items;
+    return Array.isArray(value) ? value : [];
+  };
 
   function consoleReset() {
     cs.loaded = false;
@@ -239,6 +288,26 @@ window.installV2 = function (api, enterprise) {
     cs.loadingAll = false;
     cs.adm = consoleAdmState();
     cs.proc = null;
+    cs.delivery = { units: [], metrics: null, loaded: false, loading: false, error: null };
+    cs.control = {
+      leases: null,
+      seats: [],
+      seatsError: null,
+      cards: [],
+      working: [],
+      ci: null,
+      loaded: false,
+      loading: false,
+      error: null,
+    };
+    cs.metering = {
+      usage: null,
+      inference: null,
+      billing: null,
+      loaded: false,
+      loading: false,
+      error: null,
+    };
   }
 
   async function consoleLoad() {
@@ -345,6 +414,175 @@ window.installV2 = function (api, enterprise) {
     return [...cs.projects].sort(
       (a, b) => consoleRank(a.key) - consoleRank(b.key) || String(a.key).localeCompare(String(b.key)),
     );
+  }
+
+  // #2165: the meetings destination reads the tenant's own rows. `meetings.list` fills the room
+  // list; selecting a row reads `meetings.get` for its agenda, attendance, positions and
+  // instruments. There is no fixture behind this page — an empty tenant is an honest empty state.
+  async function consoleLoadMeetings() {
+    if (!consoleOn() || cs.meetings.loading || cs.meetings.loaded) return;
+    cs.meetings.loading = true;
+    cs.meetings.error = null;
+    try {
+      const page = await C.action("meetings.list", { limit: 50 });
+      cs.meetings.items = list(page.items);
+      cs.meetings.loaded = true;
+    } catch (error) {
+      cs.meetings.error = error;
+    } finally {
+      cs.meetings.loading = false;
+      render();
+    }
+  }
+
+  async function consoleLoadMeeting(id) {
+    if (!consoleOn() || !id || cs.meetings.detail[id] || cs.meetings.detailLoading === id) return;
+    cs.meetings.detailLoading = id;
+    try {
+      cs.meetings.detail[id] = await C.action("meetings.get", { meeting_id: id });
+    } catch (error) {
+      cs.meetings.detail[id] = { error };
+    } finally {
+      cs.meetings.detailLoading = null;
+      render();
+    }
+  }
+
+  // #2165 slice 2: the delivery destination reads the tenant's own units and the programme's
+  // metrics. `development_projects.list` returns the bare unit array; `metrics.programme` needs
+  // the programme id, so the loader reads the programme first when the page has not. A failed
+  // read is kept on `cs.delivery.error` and the page says so rather than drawing a fixture.
+  async function consoleLoadDelivery() {
+    if (!consoleOn() || cs.delivery.loading || cs.delivery.loaded) return;
+    cs.delivery.loading = true;
+    cs.delivery.error = null;
+    try {
+      const unitOut = await C.action("development_projects.list", { limit: 200 });
+      cs.delivery.units = list(unitOut && unitOut.items ? unitOut.items : unitOut);
+      let programmeId =
+        (cs.msp && cs.msp.programme && cs.msp.programme.id) ||
+        (cs.programme && cs.programme.id) ||
+        null;
+      if (!programmeId) {
+        try {
+          const page = await C.action("programmes.list", { page: { limit: 10 } });
+          const first = list(page.items)[0] || null;
+          if (first && !cs.programme) cs.programme = first;
+          programmeId = first ? first.id : null;
+        } catch (_) {
+          programmeId = null;
+        }
+      }
+      if (programmeId) {
+        try {
+          cs.delivery.metrics = await C.action("metrics.programme", {
+            programme_id: programmeId,
+          });
+        } catch (error) {
+          cs.delivery.metrics = null;
+          cs.delivery.metricsError = error;
+        }
+      }
+      cs.delivery.loaded = true;
+    } catch (error) {
+      cs.delivery.error = error;
+    } finally {
+      cs.delivery.loading = false;
+      render();
+    }
+  }
+
+  // #2165 slice 3: signed in, the control destination reads the tenant's live in-flight work —
+  // the runtime's leases (`workers.leases`), each board's cards (`cards.list`) and each seat's
+  // working set (`queues.working_set`). `cards.list` and `queues.working_set` take an id, so the
+  // page sources boards from the console's own project load and seats from `positions.list`,
+  // exactly as the delivery loader sources its programme. `ops.ci_status` is probed once; its
+  // typed "unconfigured" refusal is shown as an honest line, never an error or a fixture. A
+  // refused read is kept on the state and named on the page.
+  async function consoleLoadControl() {
+    if (!consoleOn() || cs.control.loading || cs.control.loaded) return;
+    cs.control.loading = true;
+    cs.control.error = null;
+    try {
+      if (!cs.loaded && !cs.loading && !cs.error) await consoleLoad();
+      const [leases, seats] = await Promise.all([
+        consoleRead(C.action("workers.leases", { limit: 50 })),
+        consoleRead(C.action("positions.list", {})),
+      ]);
+      cs.control.leases = leases;
+      if (seats.error) cs.control.seatsError = seats.error;
+      else cs.control.seats = list(seats.out);
+      // A board id is the only input `cards.list` takes; the console's project load caches each
+      // project's board. Load the boards once, then read each board's cards through the action.
+      await consoleLoadAllBoards();
+      const boards = [];
+      for (const project of consoleProjects()) {
+        const board = (cs.byProject[project.id] || {}).board;
+        if (board && board.id) boards.push(board);
+      }
+      cs.control.cards = await Promise.all(
+        boards.map((board) =>
+          consoleRead(
+            C.action("cards.list", { board_id: board.id, page: { limit: 50 } }),
+          ).then((result) => ({ board, ...result })),
+        ),
+      );
+      cs.control.working = await Promise.all(
+        list(cs.control.seats)
+          .slice(0, 25)
+          .map((seat) =>
+            consoleRead(C.action("queues.working_set", { position_id: seat.id })).then(
+              (result) => ({ seat, ...result }),
+            ),
+          ),
+      );
+      cs.control.ci = await consoleRead(C.action("ops.ci_status", {}));
+      cs.control.loaded = true;
+    } catch (error) {
+      cs.control.error = error;
+    } finally {
+      cs.control.loading = false;
+      render();
+    }
+  }
+
+  // #2165 slice 3: signed in, metering reads the tenant's usage roll-up (`metrics.usage`), the
+  // inference report (`inference_usage.report`) and the billing roll-up (`billing.rollup`).
+  // Metrics and inference are the store's own rows; the billing shim is a separate service, and
+  // its typed "unconfigured" refusal is a named line, not a failure of this page.
+  async function consoleLoadMetering() {
+    if (!consoleOn() || cs.metering.loading || cs.metering.loaded) return;
+    cs.metering.loading = true;
+    cs.metering.error = null;
+    try {
+      const until = new Date();
+      const since = new Date(until.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const [usage, inference, billing] = await Promise.all([
+        consoleRead(C.action("metrics.usage", { level: "tenant" })),
+        consoleRead(
+          C.action("inference_usage.report", {
+            since: since.toISOString(),
+            until: until.toISOString(),
+            group_by: "model",
+          }),
+        ),
+        consoleRead(
+          C.action("billing.rollup", {
+            since: since.toISOString().slice(0, 10),
+            until: until.toISOString().slice(0, 10),
+          }),
+        ),
+      ]);
+      cs.metering.usage = usage;
+      cs.metering.inference = inference;
+      cs.metering.billing = billing;
+      cs.metering.loaded = true;
+    } catch (error) {
+      cs.metering.error = error;
+    } finally {
+      cs.metering.loading = false;
+      render();
+    }
   }
 
   function consoleSelected() {
@@ -949,36 +1187,12 @@ window.installV2 = function (api, enterprise) {
     const rows = view
       ? D.trancheRows(deliveryMembers, view.artefacts, data.work ? data.work.progress : null)
       : l1.grouped || [...l1.programmes, ...l1.standalone];
-    // #2065: at the Delivery programme level a project row drills into the Delivery project level,
-    // and a schedule baseline the record took is a marker on that project's own track. The public
-    // Portfolio page keeps its existing links and no markers.
-    const baselineByProject = new Map();
-    if (options.delivery) {
-      list(data.msp ? data.msp.project_baselines : null)
-        .filter((row) => String(row.kind || "") === "schedule")
-        .forEach((row) => {
-          const at = Date.parse(row.taken_at || "");
-          if (!Number.isFinite(at)) return;
-          const markers = baselineByProject.get(row.project_id) || [];
-          markers.push({ at, kind: "baseline", label: "schedule baseline taken" });
-          baselineByProject.set(row.project_id, markers);
-        });
-    }
-    const linked = rows.map((row) =>
-      row.group
-        ? row
-        : {
-            ...row,
-            href:
-              row.kind === "programme"
-                ? `#portfolio/${row.id}`
-                : options.delivery
-                  ? `#delivery/project/${row.id}`
-                  : `#projects/${row.id}`,
-            markers: [...list(row.markers), ...(baselineByProject.get(row.id) || [])],
-            wording: options.delivery ? "record" : row.wording,
-          },
-    );
+    // #2065/#2144: the producer is pure and tested in delivery.js — the schedule-baseline marker,
+    // the Delivery drill-down and the record wording. The public Portfolio page keeps its links
+    // and no markers.
+    const linked = D.programmeTimelineRows(rows, data.msp, {
+      delivery: Boolean(options.delivery),
+    });
     const totals = D.summary(linked);
     const projects = [...index.values()];
     const projectFlight = projects.filter((row) => row.state !== "completed").length;
@@ -1482,8 +1696,10 @@ window.installV2 = function (api, enterprise) {
   const msp = () => (cs.msp = cs.msp || MSP0());
   const mspProjectOf = (rows) =>
     list(rows).find((p) => p.key === "P0") || list(rows)[0] || null;
-  const mspSource = () => {
-    if (consoleOn()) return Object.assign({ readOnly: false, live: true }, msp());
+  // The published programme snapshot, readable whether or not the console is signed in. Signed
+  // in, `mspSource` reads the store; when that read is refused the page falls back here and says
+  // so, instead of drawing an empty tenant over a snapshot it actually has.
+  const mspSnapshotSource = () => {
     const M = ((live || {}).msp || {});
     const projects = snapshotProjects();
     return {
@@ -1505,6 +1721,10 @@ window.installV2 = function (api, enterprise) {
       dependencies: list(M.project_dependencies),
       inFlight: [],
     };
+  };
+  const mspSource = () => {
+    if (consoleOn()) return Object.assign({ readOnly: false, live: true }, msp());
+    return mspSnapshotSource();
   };
   const mspError = () => {
     const m = msp();
@@ -2046,24 +2266,37 @@ window.installV2 = function (api, enterprise) {
     )}</div></div>`;
   }
   const MSP_TABS = ["Definition", "Dossier", "Benefits map & profiles", "Tranches & reviews", "Benefits realization", "Stakeholders"];
+  function mspBodyFor(tab, source) {
+    return tab === "Definition"
+      ? mspDefinition(source)
+      : tab === "Dossier"
+        ? mspDossier(source)
+        : tab === "Benefits map & profiles"
+          ? mspBenefits(source)
+          : tab === "Tranches & reviews"
+            ? mspTranches(source)
+            : tab === "Benefits realization"
+              ? mspRealization(source)
+              : mspStakeholders(source);
+  }
   function mspDefinitionBody(tab) {
-    const source = mspSource();
-    if (consoleOn() && !msp().loaded && !msp().error) {
+    // Signed in, a refused read keeps the published snapshot (when the pack carries one) and
+    // says so; an empty tenant must not be drawn over rows the page actually has.
+    if (consoleOn() && msp().error) {
+      const refused = note(
+        `<strong>Live read refused</strong> · ${E(consoleError(msp().error))}. ${
+          live && live.msp
+            ? "Showing the published snapshot instead; no fixture stands in for the live rows."
+            : "No published snapshot is available on this page."
+        }`,
+        "bad",
+      );
+      return live && live.msp ? refused + mspBodyFor(tab, mspSnapshotSource()) : refused;
+    }
+    if (consoleOn() && !msp().loaded) {
       return note("Loading the programme store…");
     }
-    return (
-      tab === "Definition"
-        ? mspDefinition(source)
-        : tab === "Dossier"
-          ? mspDossier(source)
-          : tab === "Benefits map & profiles"
-            ? mspBenefits(source)
-            : tab === "Tranches & reviews"
-              ? mspTranches(source)
-              : tab === "Benefits realization"
-                ? mspRealization(source)
-                : mspStakeholders(source)
-    );
+    return mspBodyFor(tab, mspSource());
   }
   function programmeDefinitionLive() {
     if (!msp().loaded && !msp().loading) consoleLoadMsp();
@@ -2094,6 +2327,12 @@ window.installV2 = function (api, enterprise) {
           consoleOn() ? "API · no snapshot" : liveSrc
         }</span></div>`
       : ribbon(scope, false);
+  // A destination that renders a published snapshot, not the live record, says so where a reader
+  // and the screen probe can both see it. `data-source="snapshot"` is the machine-readable mark;
+  // the words are what a person reads. The claim-screens probe records this as the screen's
+  // declared source in place of an exercised control.
+  const snapshotStatement = (scope) =>
+    `<div class="v2-ribbon" role="note" data-source="snapshot"><strong>PUBLISHED SNAPSHOT</strong><span>${scope}</span><span class="v2-src">published at build · not a live API read</span></div>`;
   const runTone = (status) =>
     status === "succeeded"
       ? "green"
@@ -5871,7 +6110,9 @@ window.installV2 = function (api, enterprise) {
     const active = countStatus("active");
     const draft = countStatus("draft");
     const archived = countStatus("archived");
-    const planned = rows.filter((row) => row.planned).length;
+    const trancheRows = rows.filter((row) => row.id !== "tranche-unassigned");
+    const unassignedRow = rows.find((row) => row.id === "tranche-unassigned") || null;
+    const planned = trancheRows.filter((row) => row.planned).length;
     const warned = rows.filter((row) => list(row.warnings).length).length;
     const verifiedTier =
       assessment && assessment.tiers ? assessment.tiers.verified : null;
@@ -5880,11 +6121,15 @@ window.installV2 = function (api, enterprise) {
         ? "verified NOT MEASURED"
         : `${verifiedTier.count == null ? "?" : Number(verifiedTier.count)} verified`;
     const noPlan = !assessment || !assessment.plan || !assessment.plan.baseline;
-    const summary = `<div class="delivery-summary"><span><b>${rows.length}</b> tranches</span><span><b>${
-      rows.length - planned
-    }</b> closed</span><span><b>${planned}</b> planned</span><span><b>${
-      projects.length
-    }</b> projects</span><span><b>${closed}</b> closed</span>${
+    const summary = `<div class="delivery-summary"><span><b>${
+      trancheRows.length
+    }</b> tranches</span><span><b>${
+      trancheRows.length - planned
+    }</b> closed</span><span><b>${planned}</b> planned</span>${
+      unassignedRow
+        ? `<span><b>${unassignedRow.total}</b> unassigned</span>`
+        : ""
+    }<span><b>${projects.length}</b> projects</span><span><b>${closed}</b> closed</span>${
       active ? `<span><b>${active}</b> active</span>` : ""
     }${draft ? `<span><b>${draft}</b> draft</span>` : ""}${
       archived ? `<span><b>${archived}</b> archived</span>` : ""
@@ -5901,17 +6146,198 @@ window.installV2 = function (api, enterprise) {
         tall: true,
         emptyNote: "No tranche is published in the snapshot.",
       })}${note(
-        `One row per MSP tranche. The bar is the observed activity of the tranche's projects, open to the snapshot clock while a member is open; a planned tranche with no activity is drawn dotted from its creation to the snapshot clock. ◆ marks the recorded authorisation and review decision. ${
+        `One row per MSP tranche; a project the record leaves outside every tranche is drawn in the Unassigned row rather than silently dropped. The bar is the observed activity of the tranche's projects, open to the snapshot clock while a member is open; a planned tranche with no activity is drawn dotted from its creation to the snapshot clock. ◆ marks the recorded authorisation and review decision. ${
           noPlan
             ? "The record carries no planned dates, so no bar is a plan; "
             : ""
-        }a tranche declared closed while its projects are still active is named as the contradiction it is.`,
+        }a tranche declared closed while its projects are still active, and a reconciliation that disagrees with the live project set, are named as the contradictions they are.`,
       )}`,
-      `<span class="console-live">${rows.length} tranches</span>`,
+      `<span class="console-live">${trancheRows.length} tranches${
+        unassignedRow ? ` + ${unassignedRow.total} unassigned` : ""
+      }</span>`,
     );
   }
 
+  const deliveryWhen = (value) => {
+    const at = Date.parse(value || "");
+    return Number.isFinite(at) ? new Date(at).toISOString().slice(0, 10) : "—";
+  };
+  const deliveryStatusTone = (status) => {
+    const value = String(status || "").toLowerCase();
+    if (
+      ["verified", "live", "merged", "deployed", "closed", "chartered", "realised", "on_track"].includes(
+        value,
+      )
+    ) {
+      return "green";
+    }
+    if (["in_progress", "active", "planned", "at_risk"].includes(value)) return "amber";
+    if (value === "refused" || value === "failed") return "bad";
+    return "";
+  };
+  // #2165 slice 2: signed in, the delivery destination reads the tenant's own development units
+  // (`development_projects.list`) and the programme's benefit/risk/tranche/gate metrics
+  // (`metrics.programme`); signed out it keeps the published snapshot (`publicDeliveryPage`).
+  function deliveryLiveBody(level, id) {
+    const d = cs.delivery;
+    if (!d.loaded && d.loading) return note("Reading the delivery units and programme metrics…");
+    if (d.error) {
+      return note(
+        `<strong>Live read refused</strong> · ${E(
+          consoleError(d.error),
+        )}. No fixture stands in for the live rows.`,
+        "bad",
+      );
+    }
+    const wanted = level === "project" ? String(id || "") : "";
+    const units = list(d.units).filter(
+      (unit) => !wanted || unit.project_id === wanted || unit.project_key === wanted || unit.id === wanted,
+    );
+    const m = d.metrics;
+    const unitRows = units
+      .map((unit) => {
+        const ref = String(unit.issue_ref || "");
+        const number = (ref.match(/#(\d+)$/) || [])[1] || null;
+        const issue = number
+          ? `<a class="mono" href="${E(
+              consoleIssueUrl(number),
+            )}" target="_blank" rel="noopener">#${E(number)}</a>`
+          : "—";
+        return `<tr><td><strong>${E(
+          unit.project_key || short(unit.project_id || "", 8),
+        )}</strong></td><td><small class="mono">${E(unit.repo || "—")}</small></td><td><small class="mono">${E(
+          unit.lane || "—",
+        )}</small></td><td>${issue}</td><td>${B(
+          unit.status || "—",
+          deliveryStatusTone(unit.status),
+        )}</td><td><small>${E(unit.latest_step || "—")}</small></td><td><small>${E(
+          deliveryWhen(unit.latest_step_at || unit.created_at),
+        )}</small></td></tr>`;
+      })
+      .join("");
+    const unitsPanel = panel(
+      "Development units",
+      units.length
+        ? `${table(
+            ["Unit", "Repository", "Lane", "Issue", "Status", "Latest step", "When"],
+            unitRows,
+          )}${note(
+            "One row per development project: the tenant's own unit record. A unit with no latest step has not recorded one yet.",
+          )}`
+        : note("The tenant has no development unit for this selection yet."),
+      units.length ? B(`${units.length} units`) : "",
+    );
+    let metricsPanel;
+    if (!m) {
+      metricsPanel = panel(
+        "Programme metrics",
+        d.metricsError
+          ? note(
+              `<strong>metrics.programme read refused</strong> · ${E(
+                consoleError(d.metricsError),
+              )}`,
+              "bad",
+            )
+          : note(
+              "No programme is registered in this tenant, so no programme metric is measured.",
+            ),
+      );
+    } else {
+      const ratio =
+        m.benefit_ratio == null ? "—" : `${Math.round(Number(m.benefit_ratio) * 100)}%`;
+      const benefitRows = list(m.benefits)
+        .map(
+          (b) =>
+            `<tr><td class="mono">${E(b.reference || "—")}</td><td>${B(
+              b.status || "—",
+              deliveryStatusTone(b.evaluation_status || b.status),
+            )}</td><td><small>${E(b.baseline_state || "—")}</small></td><td><small>${E(
+              b.evaluation_status || "—",
+            )}</small></td><td>${b.realised ? B("realised", "green") : "—"}</td><td><small>${E(
+              b.variance == null ? "—" : String(b.variance),
+            )}</small></td></tr>`,
+        )
+        .join("");
+      const riskRows = list(m.risks)
+        .map(
+          (r) =>
+            `<tr><td class="mono">${E(r.code || r.id || "—")}</td><td><strong>${E(
+              r.title || "—",
+            )}</strong></td><td><small>${E(r.severity || "—")}</small></td><td>${B(
+              r.status || "—",
+              r.status === "closed" ? "green" : r.overdue ? "bad" : "amber",
+            )}</td><td>${r.overdue ? B("overdue", "bad") : "—"}</td></tr>`,
+        )
+        .join("");
+      const gateRows = list(m.gates)
+        .map(
+          (g) =>
+            `<tr><td class="mono">${E(g.gate || "—")}</td><td>${E(
+              String(g.approved),
+            )}</td><td>${E(String(g.rejected))}</td><td>${E(String(g.decided))}</td><td>${E(
+              String(g.with_evidence),
+            )}</td><td>${g.never_refused ? B("never refused", "amber") : B("refusals recorded", "green")}</td></tr>`,
+        )
+        .join("");
+      const trancheChips = list(m.tranches)
+        .map(
+          (t) =>
+            `<span class="rail-chip"><b>T${E(String(t.number))}</b> ${E(t.state || "—")}${
+              t.decision ? " · " + E(t.decision) : ""
+            }</span>`,
+        )
+        .join("");
+      metricsPanel = panel(
+        "Programme metrics",
+        `${kv([
+          ["Benefits realised / planned", `${E(String(m.realised))} / ${E(String(m.planned))}`],
+          ["Benefit ratio", ratio],
+          ["Risks overdue", E(String(m.risks_overdue == null ? 0 : m.risks_overdue))],
+          [
+            "Gates never refused",
+            list(m.never_refused).length ? E(list(m.never_refused).join(", ")) : "—",
+          ],
+        ])}${
+          benefitRows
+            ? table(
+                ["Benefit", "Status", "Baseline", "Evaluation", "Realised", "Variance"],
+                benefitRows,
+              )
+            : ""
+        }${riskRows ? table(["Risk", "Title", "Severity", "Status", "Review"], riskRows) : ""}${
+          gateRows
+            ? table(
+                ["Gate", "Approved", "Rejected", "Decided", "With evidence", "Health"],
+                gateRows,
+              )
+            : ""
+        }${
+          trancheChips ? `<div class="rail-chips">${trancheChips}</div>` : ""
+        }${note(
+          "Read from metrics.programme: the benefit, risk, tranche and gate health the store computes. A metric the store does not carry is shown as —, never as zero.",
+        )}`,
+        B(`${E(String(m.realised))}/${E(String(m.planned))} benefits`),
+      );
+    }
+    return `${metricsPanel}${unitsPanel}`;
+  }
   function publicDeliveryPage(level, id) {
+    // Signed in, the page reads the tenant's own units and metrics; signed out it keeps the
+    // published snapshot below.
+    if (consoleOn()) {
+      if (!cs.delivery.loaded && !cs.delivery.loading && !cs.delivery.error) {
+        consoleLoadDelivery();
+      }
+      return `<div class="page enterprise">${heading(
+        "Delivery",
+        "The tenant's own development units and the programme's benefit, risk, tranche and gate metrics — read from the store. A fact the page cannot read is NOT MEASURED, never zero.",
+        "",
+        "PROGRAMME / DELIVERY",
+      )}${consoleRibbon(
+        "The development units and the programme metrics are the store's own rows.",
+        true,
+      )}${deliveryLevels(level)}${deliveryLiveBody(level, id)}</div>`;
+    }
     const D = deliveryPack();
     const data = deliveryData();
     const assessment = assessmentRecord();
@@ -5965,6 +6391,210 @@ window.installV2 = function (api, enterprise) {
       "",
       "PROGRAMME / DELIVERY",
     )}${deliveryLevels(level)}${panel("What is proven", `${assessmentBody}${reading}`)}${picker}${body}</div>`;
+  }
+
+  // #2165 slice 3: signed out, Build control keeps the published `docs/control.json` snapshot the
+  // design-pack publish writes, and says so. Signed in, it reads the tenant's live in-flight work
+  // — `workers.leases`, each board's `cards.list`, each seat's `queues.working_set` — and probes
+  // `ops.ci_status`, whose typed "unconfigured" refusal is an honest line, never an error and
+  // never a fixture. A refused read is named; no fixture stands in for a live row.
+  function controlPage() {
+    if (!consoleOn()) {
+      return `${snapshotStatement(
+        "Build control is the published docs/control.json snapshot, written by the design-pack publish from the GitHub API.",
+      )}${window.ControlPack.page(api)}`;
+    }
+    if (!cs.control.loaded && !cs.control.loading && !cs.control.error) consoleLoadControl();
+    const head = `${heading(
+      "Build control",
+      "The build's live in-flight work, read from the tenant's own store: the runtime's leases, the boards' cards and the seats' working sets. A read this page cannot make is named, never drawn as zero or a fixture; a capability the origin is not configured for is an honest gap.",
+      "",
+      "PROGRAMME / BUILD CONTROL",
+    )}${consoleRibbon(
+      "workers.leases, cards.list and queues.working_set are the store's own rows; ops.ci_status is probed for the build's CI.",
+      true,
+    )}`;
+    if (cs.control.error) {
+      return `<div class="page enterprise">${head}${note(
+        `<strong>Live read refused</strong> · ${E(
+          consoleError(cs.control.error),
+        )}. No fixture stands in for the live rows.`,
+        "bad",
+      )}</div>`;
+    }
+    if (!cs.control.loaded && cs.control.loading) {
+      return `<div class="page enterprise">${head}${note(
+        "Reading the tenant's leases, boards and seats…",
+      )}</div>`;
+    }
+    // Runtime — the jobs a worker holds right now, and the build of the process answering.
+    const leases = cs.control.leases;
+    const build = leases && leases.out && leases.out.build ? leases.out.build : {};
+    const leaseRows =
+      leases && leases.out
+        ? consoleRows(leases.out).map(
+            (row) =>
+              `<tr><td><small class="mono">${E(short(row.id || "", 12))}</small></td><td>${E(
+                row.kind || "—",
+              )}</td><td>${E(row.status || "—")}</td><td>${E(
+                `${row.attempts == null ? "?" : row.attempts}/${
+                  row.max_attempts == null ? "?" : row.max_attempts
+                }`,
+              )}</td><td><small>${E(row.lease_until || "—")}</small></td><td><small>${E(
+                row.runner
+                  ? `${row.runner.image || "—"} · ${row.runner.job_name || "—"} · ${
+                      row.runner.status || "—"
+                    }`
+                  : "—",
+              )}</small></td></tr>`,
+          )
+        : [];
+    const runtimePanel = panel(
+      "Application runtime",
+      `${
+        leases && leases.error && consoleUnconfigured(leases.error)
+          ? note(
+              `<strong>workers.leases · not configured</strong> · this origin serves no runtime read. An honest gap, not a zero.`,
+            )
+          : leases && leases.error
+            ? note(
+                `<strong>workers.leases read refused</strong> · ${E(
+                  consoleError(leases.error),
+                )}. No fixture stands in for the live leases.`,
+                "bad",
+              )
+            : leaseRows.length
+              ? table(
+                  ["Job", "Kind", "Status", "Attempts", "Lease until", "Runner"],
+                  leaseRows,
+                )
+              : `<p class="muted">No live lease. This is the empty state, not an error.</p>`
+      }<p class="muted">Build <span class="mono">${E(
+        build.git_sha || "not stamped",
+      )}</span> · ${E(build.build_time || "—")}. Read from workers.leases: the jobs holding a live lease and the identity of the process answering.</p>`,
+    );
+    // Seats — each working set is the tenant's cards for one seat.
+    const workingRows = (cs.control.working || []).flatMap((entry) => {
+      if (entry.error) return [];
+      return consoleRows(entry.out).map(
+        (row) =>
+          `<tr><td>${E((entry.seat && (entry.seat.title || short(entry.seat.id || "", 8))) || "—")}</td><td><strong>${E(
+            row.card_name || "—",
+          )}</strong></td><td>${E(row.list_kind || "—")}</td><td>${
+            row.leased ? B("leased", "green") : "—"
+          }</td><td>${E(row.run_status || "—")}</td></tr>`,
+      );
+    });
+    const seatFailures = (cs.control.working || []).filter((entry) => entry.error);
+    const workingPanel = panel(
+      "Seat working sets",
+      `${consoleRows(cs.control.seats).length
+        ? workingRows.length
+          ? table(["Seat", "Card", "Lane", "Lease", "Run"], workingRows)
+          : `<p class="muted">No leased or live-run card on any seat. This is the empty state, not an error.</p>`
+        : cs.control.seatsError
+          ? note(
+              `<strong>positions.list read refused</strong> · ${E(
+                consoleError(cs.control.seatsError),
+              )}; the seat working sets cannot be read without a seat id. No fixture is used.`,
+              "bad",
+            )
+          : `<p class="muted">No seat is registered in this tenant, so no working set is read.</p>`
+      }${
+        seatFailures.length
+          ? note(
+              `<strong>queues.working_set refused</strong> · ${E(
+                consoleError(seatFailures[0].error),
+              )} (${seatFailures.length} seat${seatFailures.length === 1 ? "" : "s"}). No fixture is used.`,
+              "bad",
+            )
+          : ""
+      }${note(
+        "Read from queues.working_set per seat: the queue, leased or live-run only. A seat with no leased card is an honest empty row.",
+      )}`,
+    );
+    // Boards — each board's active cards.
+    const boardBlocks = (cs.control.cards || []).map((entry) => {
+      const name = entry.board && entry.board.name ? entry.board.name : "Board";
+      if (entry.error && consoleUnconfigured(entry.error)) {
+        return panel(
+          `${E(name)}`,
+          note(
+            `<strong>cards.list · not configured</strong> · this origin serves no board read. An honest gap, not a zero.`,
+          ),
+        );
+      }
+      if (entry.error) {
+        return panel(
+          `${E(name)}`,
+          note(
+            `<strong>cards.list read refused</strong> · ${E(
+              consoleError(entry.error),
+            )}. No fixture stands in for the live cards.`,
+            "bad",
+          ),
+        );
+      }
+      const rows = consoleRows(entry.out).map(
+        (card) =>
+          `<tr><td><strong>${E(card.name || "—")}</strong></td><td>${E(
+            card.card_type_code || "—",
+          )}</td><td>${card.assignee_id ? B("assigned", "amber") : "—"}</td><td>${E(
+            card.due_at || "—",
+          )}</td></tr>`,
+      );
+      return panel(
+        `${E(name)} <span class="mono muted" style="margin-left:8px">${rows.length}</span>`,
+        rows.length
+          ? table(["Card", "Type", "Assignment", "Due"], rows)
+          : `<p class="muted">No active card on this board. This is the empty state, not an error.</p>`,
+      );
+    });
+    const boardsPanel = panel(
+      "In-flight cards",
+      `${
+        boardBlocks.length
+          ? boardBlocks.join("")
+          : `<p class="muted">No board is loaded in this session, so no board's cards are read. This is not an error.</p>`
+      }${note(
+        "Read from cards.list per board: one page of a board's active cards. A board with no card is an honest empty row.",
+      )}`,
+    );
+    // CI — the build's own check status; unconfigured is an honest line, not an error.
+    const ci = cs.control.ci;
+    const ciPanel = panel(
+      "Build CI",
+      `${
+        ci && ci.error && consoleUnconfigured(ci.error)
+          ? note(
+              "<strong>ops.ci_status · not configured</strong> · this origin serves no cluster CI credential, so there is no run to show. This is an honest gap, never an error or a fixture.",
+            )
+          : ci && ci.error
+            ? note(
+                `<strong>ops.ci_status read refused</strong> · ${E(
+                  consoleError(ci.error),
+                )}. No fixture stands in for the live runs.`,
+                "bad",
+              )
+            : (() => {
+                const runs = ci && ci.out ? consoleRows(ci.out) : [];
+                return runs.length
+                  ? table(
+                      ["Run", "Branch", "State"],
+                      runs.map(
+                        (run) =>
+                          `<tr><td>${E(run.name || run.id || "—")}</td><td>${E(
+                            run.head_branch || run.branch || "—",
+                          )}</td><td>${E(run.state || run.conclusion || run.status || "—")}</td></tr>`,
+                      ),
+                    )
+                  : `<p class="muted">No run in this read. This is the empty state, not an error.</p>`;
+              })()
+      }${note(
+        "Read from ops.ci_status: the build's own check runs, dispatched under the worker's identity. The ops reads carry the cluster credential; its absence is the one honest gate this page shows.",
+      )}`,
+    );
+    return `<div class="page enterprise">${head}${runtimePanel}${workingPanel}${boardsPanel}${ciPanel}</div>`;
   }
 
   /* ------------------------------------------------ Programme definition (MSP) */
@@ -7034,7 +7664,9 @@ window.installV2 = function (api, enterprise) {
       "The programme measured against its own plans: every project's status with evidence, its tranche, its units and its gap; every screen's real-versus-proposed state.",
       `${route("Portfolio", "portfolio", "", "projects")}${route("Plan & WBS", "plan", "", "board")}`,
       "PLAN",
-    )}<div class="v2-ribbon live" role="note"><strong>MEASURED</strong><span>Every status is derived from the slice frontmatter, the migrations, the compiled registry dump and this pack; <span class="mono">check-coverage.cjs</span> is the gate.</span><span class="v2-src">docs/design/data/coverage.json</span></div>${summary}${tabs(["Programme", "Screens", "Actions"], tab, "validation")}${content}</div>`;
+    )}${snapshotStatement(
+      "Every status is derived from the slice frontmatter, the migrations, the compiled registry dump and this pack, published as <span class='mono'>docs/design/data/coverage.json</span>; <span class='mono'>check-coverage.cjs</span> is the gate.",
+    )}${summary}${tabs(["Programme", "Screens", "Actions"], tab, "validation")}${content}</div>`;
   }
 
   /* ------------------------------------------------------------------ Plan */
@@ -8587,7 +9219,7 @@ window.installV2 = function (api, enterprise) {
         `<tr class="${i.id === inc.id ? "selected" : ""}"><td><button class="e-project-link" data-v2="incident" data-id="${i.id}"><span><strong>${E(i.id)} · ${E(i.service)}</strong><small>${E(i.symptom)}</small></span></button></td><td>${B(i.severity, i.severity === "sev1" ? "bad" : "amber")}</td><td>${E(i.detected)}</td><td>${E(i.resolved || "—")}</td><td>${B(i.state, i.state === "Closed" ? "green" : "amber")}</td></tr>`
       ).join("");
       content =
-        `<div class="v2-split"><div>${panel("Incidents", `${table(["Incident", "Severity", "Detected", "Resolved", "State"], [rows])}`, button("Open an incident card", "gate", "", "small", "plus"))}</div><div>${panel(E(inc.id) + " · " + E(inc.service), `${kv([["Severity", `${B(inc.severity, inc.severity === "sev1" ? "bad" : "amber")} · laya confidence 0.86`], ["Detected", E(inc.detected)], ["Mitigated", E(inc.mitigated)], ["Resolved", E(inc.resolved)], ["State", B(inc.state, "amber")], ["Symptom", E(inc.symptom)], ["Runbook", `<span class="mono">${E(inc.runbook)}</span>`], ["Evidence", "run RUN-158 · logs · read-back checks"]])}${note("Severity and runbook selection are laya decisions over the configured option sets; below threshold escalates to on-call. A person can also open an incident.")}${route("Open the runbook", "operations", "small", "run")}`)}</div></div>`;
+        `<div class="v2-split"><div>${panel("Incidents", `${table(["Incident", "Severity", "Detected", "Resolved", "State"], [rows])}`)}</div><div>${panel(E(inc.id) + " · " + E(inc.service), `${kv([["Severity", `${B(inc.severity, inc.severity === "sev1" ? "bad" : "amber")} · laya confidence 0.86`], ["Detected", E(inc.detected)], ["Mitigated", E(inc.mitigated)], ["Resolved", E(inc.resolved)], ["State", B(inc.state, "amber")], ["Symptom", E(inc.symptom)], ["Runbook", `<span class="mono">${E(inc.runbook)}</span>`], ["Evidence", "run RUN-158 · logs · read-back checks"]])}${note("Severity and runbook selection are laya decisions over the configured option sets; below threshold escalates to on-call. A person can also open an incident.")}${route("Open the runbook", "operations", "small", "run")}`)}</div></div>`;
     } else if (tab === "On-call") {
       content =
         panel("On-call and escalation", `${flow([["Alert", "detect"], ["Laya triage", "severity + runbook"], ["On-call", "human"], ["Break-glass", "tenant-configured"], ["Post-hoc review", "mandatory"]])}${kv([["Default autonomy", "human approval"], ["Break-glass", "incident commander · tenant-configured · post-hoc review"], ["Escalation", "card → parent WBS → PM → programme; coach can escalate to a human"], ["Pages", "still a human decision"]] )}${note("The full write set ships in v1; autonomy is configuration, not a reduced feature. A destructive action without the tenant's configured approvals is refused.")}`) +
@@ -8597,7 +9229,7 @@ window.installV2 = function (api, enterprise) {
         `<tr class="${r.id === rb.id ? "selected" : ""}"><td><button class="e-project-link" data-v2="runbook" data-id="${r.id}"><span><strong>${E(r.id)}</strong><small>${E(r.name)}</small></span></button></td><td>${E(r.read)}</td><td>${E(r.write)}</td><td>${B(r.gate, "amber")}</td></tr>`
       ).join("");
       content =
-        `<div class="v2-split"><div>${panel("Runbooks", `${table(["Runbook", "Read", "Write", "Gate"], [rows])}`, button("Dry-run the selected runbook", "dry-run", "", "small", "replay"))}</div><div>${panel(E(rb.name), `${kv([["Read verbs", E(rb.read)], ["Write verb", E(rb.write)], ["Effect class", "destructive"], ["Gate", E(rb.gate)], ["Service account", "namespace-scoped · never cluster-admin"], ["Audit", "one tool_call row + one audit event"]])}${button("Request the destructive write", "destructive", "", "small", "shield")}${button("Execute without approval", "blocked", 'data-msg="403 ops:write required · dry-run + dual-control approval + read-back"', "small", "close")}${v.review === "dry-run" ? note("<strong>Dry-run passed</strong> · read-back checks declared. The write still needs the tenant's configured approvals.", "ok") : ""}`)}</div></div>`;
+        `<div class="v2-split"><div>${panel("Runbooks", `${table(["Runbook", "Read", "Write", "Gate"], [rows])}`, button("Dry-run the selected runbook", "dry-run", "", "small", "replay"))}</div><div>${panel(E(rb.name), `${kv([["Read verbs", E(rb.read)], ["Write verb", E(rb.write)], ["Effect class", "destructive"], ["Gate", E(rb.gate)], ["Service account", "namespace-scoped · never cluster-admin"], ["Audit", "one tool_call row + one audit event"]])}${v.review === "dry-run" ? note("<strong>Dry-run passed</strong> · read-back checks declared. The write still needs the tenant's configured approvals.", "ok") : ""}`)}</div></div>`;
     } else if (tab === "Read & write") {
       content =
         panel("Kubernetes and git verbs", `${table(["Verb", "Effect class", "Gate"], [["pods · deployments · events · logs · metrics · Flux status · git/CI status", "read", "none · audit only"], ["rollout restart", "destructive", "dry-run + dual control + read-back"], ["scale", "destructive", "dry-run + dual control + read-back"], ["rollback", "destructive", "dry-run + dual control + read-back"], ["feature-flag flip", "destructive", "dry-run + dual control + read-back"], ["PR / branch / merge", "write | destructive", "job authority · merge gate"]] .map((r) => `<tr><td>${E(r[0])}</td><td>${effects(r[1].split(" | "))}</td><td>${E(r[2])}</td></tr>`))}${note("The ops connector uses a namespace-scoped service account, never cluster-admin. The action registry declares every verb; the tool version carries the effect class, not the HTTP method.")}`, B("read-first", "green"));
@@ -8676,6 +9308,9 @@ window.installV2 = function (api, enterprise) {
   // snapshot is loaded, and a snapshot without the section says so rather than borrowing a
   // fixture number (#458).
   function metering() {
+    // #2165 slice 3: signed in, the tenant's own usage and inference rows; signed out the
+    // published snapshot (the design study's fixture rows stand only where no snapshot is loaded).
+    if (consoleOn()) return meteringConsole();
     if (live) return meteringLive();
     const tab = v.tab.metering || "Roll-ups";
     const levels = ["tenant", "department", "programme", "project", "job", "run", "step", "call"];
@@ -8779,6 +9414,137 @@ window.installV2 = function (api, enterprise) {
     )}${ruled}</div>`;
   }
 
+  // #2165 slice 3: the signed-in Metering destination reads the tenant's own rows. `metrics.usage`
+  // gives the tenant roll-up, `inference_usage.report` the per-model calls and derived cost, and
+  // `billing.rollup` the charging system's figure. Each read reports its own refusal; a read the
+  // service is not configured for says so in one honest line, never an error and never a fixture.
+  function meteringConsole() {
+    if (!cs.metering.loaded && !cs.metering.loading && !cs.metering.error) consoleLoadMetering();
+    const num = (value) =>
+      value == null || value === "" ? "—" : Number(value).toLocaleString("en-US");
+    const usd = (value) => {
+      const n = Number(value);
+      return value == null || !Number.isFinite(n) ? "—" : "$" + n.toFixed(n > 0 && n < 0.01 ? 4 : 2);
+    };
+    const readNote = (label, read) => {
+      if (!read) return note(`Reading <span class="mono">${label}</span>…`);
+      if (read.error && consoleUnconfigured(read.error)) {
+        return note(
+          `<strong>${E(label)} · not configured</strong> · this origin serves no service for it, so there is no figure to read. This is an honest gap, not a zero.`,
+        );
+      }
+      if (read.error) {
+        return note(
+          `<strong>${E(label)} read refused</strong> · ${E(
+            consoleError(read.error),
+          )}. No fixture stands in for the live rows.`,
+          "bad",
+        );
+      }
+      return "";
+    };
+    const usage = cs.metering.usage;
+    const usageRows = usage && usage.out
+      ? consoleRows(usage.out).map(
+          (row) =>
+            `<tr><td>${E(row.key || "—")}</td><td>${E(num(row.calls))}</td><td>${E(
+              num(row.tool_calls),
+            )}</td><td>${E(num(row.tokens))}</td><td>${E(usd(row.cost_usd))}</td><td>${E(
+              num(row.runs),
+            )}</td><td>${E(num(row.participant_hours))}</td></tr>`,
+        )
+      : [];
+    const usagePanel = panel(
+      "Usage by tenant",
+      `${readNote("metrics.usage", usage)}${
+        usageRows.length
+          ? table(
+              [
+                "Key",
+                "Calls",
+                "Tool calls",
+                "Tokens",
+                "Cost",
+                "Runs",
+                "Participant hours",
+              ],
+              usageRows,
+            )
+          : usage && usage.out
+            ? `<p class="muted">No usage row in this tenant. This is the empty state, not an error.</p>`
+            : ""
+      }${note(
+        "Read from metrics.usage at level=tenant: the store's own derived roll-up over inference_call and tool_call. Cost is derived at read time (D52); an absent figure is —, never a claimed zero.",
+      )}`,
+    );
+    const inference = cs.metering.inference;
+    const inferenceRows = inference && inference.out
+      ? consoleRows(inference.out).map(
+          (row) =>
+            `<tr><td>${E(row.bucket || row.model || "unknown")}</td><td>${E(
+              num(row.calls),
+            )}</td><td>${E(num(row.prompt_tokens))}</td><td>${E(
+              num(row.completion_tokens),
+            )}</td><td>${E(usd(row.cost_usd))}</td><td>${E(num(row.priced_calls))}</td><td>${E(
+              num(row.unpriced_calls),
+            )}</td><td>${E(num(row.hit_ratio))}</td></tr>`,
+        )
+      : [];
+    const inferencePanel = panel(
+      "Inference by model",
+      `${readNote("inference_usage.report", inference)}${
+        inferenceRows.length
+          ? table(
+              [
+                "Model",
+                "Calls",
+                "Prompt tokens",
+                "Completion tokens",
+                "Cost",
+                "Priced calls",
+                "Unpriced calls",
+                "Hit ratio",
+              ],
+              inferenceRows,
+            )
+          : inference && inference.out
+            ? `<p class="muted">No inference call in this 30-day window. This is the empty state, not an error.</p>`
+            : ""
+      }${note(
+        "Read from inference_usage.report over the last 30 days, grouped by model: the ledger's own calls and tokens with the derived cost. An unpriced call is counted, never rendered as free.",
+      )}`,
+    );
+    const billing = cs.metering.billing;
+    const billingPanel = panel(
+      "Billing roll-up",
+      `${readNote("billing.rollup", billing)}${
+        billing && billing.out
+          ? `<p class="muted">The billing shim answered its roll-up for the same 30-day window; reconcile it with the ledger above.</p>`
+          : ""
+      }${note(
+        "billing_service remains the charging system (SPEC §12 T11). The conveyor's metering reconciles to it; a divergence opens an incident, never a silent difference.",
+      )}`,
+    );
+    return `<div class="page enterprise">${heading(
+      "Metering",
+      "The tenant's own usage roll-up, inference report and billing roll-up — read from the store. A read this page cannot make is named, never drawn as a zero or a fixture.",
+      `${route("Portfolio", "portfolio", "", "layers")}${route("Usage", "usage", "", "chart")}`,
+      "MEASURE & IMPROVE",
+    )}${consoleRibbon(
+      "The usage roll-up and the inference report are the store's own rows; the billing roll-up is a separate service.",
+      true,
+    )}${
+      cs.metering.error
+        ? note(
+            `<strong>Live read refused</strong> · ${E(
+              consoleError(cs.metering.error),
+            )}. No fixture stands in for the live rows.`,
+            "bad",
+          )
+        : `${usagePanel}${inferencePanel}${billingPanel}`
+    }</div>`;
+  }
+
   /* ------------------------------------------------------------------ Contribute */
   // The public path into the programme. It reads the issue registry at publish and writes
   // nothing; a claim and a design report both happen on GitHub.
@@ -8873,9 +9639,8 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       "Start with design feedback, review the proposal, or take an accepted unit of work; a small fix can go straight to a pull request. Claims and code live on GitHub.",
       `${route("Projects", "projects", "", "projects")}`,
       "PORTFOLIO & PLAN",
-    )}${consoleRibbon(
-      "Issue status is a published snapshot, not a live claim lock. Verify the issue, branch and PR on GitHub before starting; this page writes nothing.",
-      registry.length > 0,
+    )}${snapshotStatement(
+      "Issue status, labels and readiness are a published snapshot fetched at build, not a live claim lock. Verify the issue, branch and PR on GitHub before starting; this page writes nothing.",
     )}${summary}${startHere}${
       panels.join("") ||
       note(
@@ -8884,141 +9649,131 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     }${protocol}</div>`;
   }
 
-  // T19: the decision forum. A meeting is a card, never a chat; the record is rows — agenda,
-  // attendance, positions and the linked approval's decision rows. This page is the design
-  // study's reference for the real `/meetings` destination (SPEC_V2 §6.8, D66).
+  // T19 / #2165: the decision forum, read live. A meeting is a card, never a chat; the rows are
+  // the tenant's own — `meetings.list` for the room, `meetings.get` for a selected meeting's
+  // agenda, seats, positions and instruments. No fixture stands in: an empty tenant is empty.
   function meetingsPage() {
-    const agenda = [
-      ["1", "approval", "The tranche-4 exit review", "baselines, benefit status", "sponsoring group", "decision"],
-      ["2", "register_item", "Risk: the only Postgres standby", "the register row, the last restore", "operations, architecture", "action"],
-      ["3", "asset", "Waiver: the T9 contract is unapproved", "the waiver, the compliance review", "architecture", "commitment"],
-      ["4", "cadence", "PI planning: the next increment", "the backlog by WSJF, capacity", "programme, engineering", "information"],
-    ];
-    const seats = [
-      ["chair", "governance_body · Architecture Board", "accepted"],
-      ["member", "job_binding · Enterprise architect", "accepted"],
-      ["member", "app_user · Head of operations", "accepted"],
-      ["observer", "job_binding · Audit", "tentative"],
-    ];
-    const positions = [
-      ["Enterprise architect", "approve", "The evidence is complete; the dissent is the standby risk."],
-      ["Head of operations", "approve_with_conditions", "Condition: the restore drill is booked before exit."],
-      ["Audit (observer)", "request_evidence", "Recorded, never counted."],
-    ];
+    const signed = consoleOn();
+    if (signed && !cs.meetings.loaded && !cs.meetings.loading && !cs.meetings.error) {
+      consoleLoadMeetings();
+    }
+    const meetings = signed ? cs.meetings.items : [];
+    const selectedId =
+      v.meeting && meetings.some((m) => m.id === v.meeting)
+        ? v.meeting
+        : (meetings[0] && meetings[0].id) || null;
+    if (signed && selectedId && !cs.meetings.detail[selectedId]) consoleLoadMeeting(selectedId);
+    const detail = selectedId ? cs.meetings.detail[selectedId] : null;
+    const val = (value) => (value == null ? "—" : value);
+
+    const listPanel = !signed
+      ? note(
+          "Sign in to read this tenant's meetings. This destination calls <span class='mono'>meetings.list</span> and <span class='mono'>meetings.get</span>; the design study renders no fixture here.",
+          "ok",
+        )
+      : cs.meetings.error
+        ? note(
+            `The tenant's meetings could not be read: ${E(
+              (cs.meetings.error && cs.meetings.error.message) || cs.meetings.error,
+            )}.`,
+            "bad",
+          )
+        : !cs.meetings.loaded
+          ? note("Reading this tenant's meetings…")
+          : meetings.length
+            ? panel(
+                "The room",
+                table(
+                  ["Meeting", "Forum", "Rule", "Status", "Opens", "Decision window"],
+                  meetings.map(
+                    (m) =>
+                      `<tr class="${m.id === selectedId ? "selected" : ""}"><td><button type="button" class="btn small" data-v2="meeting" data-id="${E(m.id)}">${E(m.card_name)}</button></td><td>${E(m.meeting_type_name)} <small>v${E(m.meeting_type_version)}</small></td><td>${E(m.decision_rule)}</td><td>${B(m.status, m.status === "closed" ? "green" : m.status === "live" ? "amber" : "")}</td><td><small>${E(short(m.opens_at, 19) || "—")}</small></td><td><small>${E(short(m.decision_window_end, 19) || "—")}</small></td></tr>`,
+                  ),
+                ),
+                B(`${meetings.length} meeting${meetings.length === 1 ? "" : "s"}`, "green"),
+              )
+            : note(
+                "No meetings in this tenant. A meeting is scheduled from a card; when one exists its rows come from <span class='mono'>meetings.list</span>.",
+                "ok",
+              );
+
+    const detailPanel = !detail
+      ? ""
+      : detail.error
+        ? note(
+            `The selected meeting could not be read: ${E(
+              (detail.error && detail.error.message) || detail.error,
+            )}.`,
+            "bad",
+          )
+        : (() => {
+            const m = detail.meeting || {};
+            const t = detail.meeting_type || {};
+            const i = detail.instruments || {};
+            const agendaRows = list(detail.agenda).map(
+              (a) =>
+                `<tr><td class="mono">${E(a.sequence)}</td><td>${E(a.resolved_kind)} <small class="mono">${E(short(a.resolved_id, 8))}</small></td><td><small>${list(a.participating_departments).length} dept</small></td><td>${a.outcome ? B(a.outcome, "green") : B("open", "amber")}</td><td><small>${E(short(a.closed_at, 19) || "—")}</small></td></tr>`,
+            );
+            const seatRows = list(detail.attendance).map(
+              (s) =>
+                `<tr><td>${E(s.seat)}</td><td>${E(s.participant_kind)} <small class="mono">${E(short(s.participant_id, 8))}</small></td><td>${B(s.invitation_state, s.invitation_state === "accepted" ? "green" : "amber")}</td><td>${E(s.response_state)}</td></tr>`,
+            );
+            const positionRows = list(detail.positions).map(
+              (p) =>
+                `<tr><td>${E(p.participant_kind)} <small class="mono">${E(short(p.participant_id, 8))}</small></td><td>${B(p.stance, p.stance === "approve" || p.stance === "approve_with_conditions" ? "green" : p.stance === "reject" ? "bad" : "amber")}</td><td><small>${E(p.rationale)}</small></td></tr>`,
+            );
+            return `<div class="grid two">${panel(
+              "The room · agenda",
+              agendaRows.length
+                ? table(["#", "Resolved", "Departments", "Outcome", "Closed"], agendaRows)
+                : note("This meeting has no agenda item yet."),
+            )}${panel(
+              "Seats",
+              seatRows.length
+                ? table(["Seat", "Participant", "Invited", "Response"], seatRows)
+                : note("No seat has been invited yet."),
+            )}</div><div class="grid two">${panel(
+              "Positions — the live rows",
+              positionRows.length
+                ? table(["Participant", "Stance", "Rationale"], positionRows)
+                : note("No position has been recorded yet."),
+            )}${panel(
+              "The outcome arithmetic",
+              kv([
+                ["Decisions", E(val(i.decisions))],
+                ["Agenda items", E(val(i.items))],
+                ["Open items", E(val(i.open_items))],
+                ["Decision latency (s)", E(val(i.decision_latency_seconds))],
+                ["Agenda conversion", E(val(i.agenda_conversion))],
+                ["Quorum-miss rate", E(val(i.quorum_miss_rate))],
+                ["Commitment slippage", E(val(i.commitment_slippage))],
+                ["Action closure", E(val(i.action_closure))],
+                ["Participant hours", E(val(i.participant_hours))],
+                ["Person-hours / decision", E(val(i.person_hours_per_decision))],
+                ["Decisions / meeting", E(val(i.decisions_per_meeting))],
+              ]),
+            )}</div>${panel(
+              "Policy · " + E(t.name || t.key || m.meeting_type || "meeting type"),
+              kv([
+                ["Key", `<span class="mono">${E(t.key || t.name || "—")}</span>`],
+                ["Version", E(val(t.version == null ? m.meeting_type_version : t.version))],
+                ["Decision rule", E(t.decision_rule || m.decision_rule || "—")],
+                ["Quorum", E(val(t.quorum))],
+                ["Evidence minimum", E(val(t.evidence_minimum))],
+                ["Allowed outcomes", E(list(t.allowed_outcomes).join(" · ") || "—")],
+                ["Purpose", E(t.purpose || "—")],
+              ]),
+            )}`;
+          })();
+
     return `<div class="page enterprise">${heading(
       "Meetings",
-      "The decision forum: agenda items resolve existing approvals, seats record typed positions, and the outcome is arithmetic over both.",
+      "The decision forum, read from this tenant: agenda items resolve existing approvals, seats record typed positions, and the outcome is arithmetic over both.",
       route("Portfolio", "portfolio", "", "layers"),
       "PORTFOLIO &amp; PLAN",
     )}${note(
       "A meeting is a card, never a chat. Its DoD is every agenda item closed with an outcome and the minutes published. The LLM drafts the pre-read and the minutes; it never selects an item, decides, infers a position or marks attendance.",
-    )}<div class="grid two">${panel(
-      "The room",
-      table(
-        ["#", "Resolved", "Item", "Evidence", "Departments", "Outcome"],
-        agenda.map(
-          (row) =>
-            `<tr>${row.map((cell, i) => `<td>${i === 0 ? `<span class="mono">${E(cell)}</span>` : E(cell)}</td>`).join("")}</tr>`,
-        ),
-      ),
-    )}${panel(
-      "Seats",
-      table(
-        ["Seat", "Participant", "Response"],
-        seats.map(
-          (row) =>
-            `<tr><td>${E(row[0])}</td><td>${E(row[1])}</td><td>${E(row[2])}</td></tr>`,
-        ),
-      ),
-    )}</div><div class="grid two">${panel(
-      "Positions — the live rows",
-      table(
-        ["Participant", "Stance", "Rationale"],
-        positions.map(
-          (row) =>
-            `<tr><td>${E(row[0])}</td><td>${E(row[1])}</td><td>${E(row[2])}</td></tr>`,
-        ),
-      ) +
-        note(
-          "One live position per participant per item; a changed stance supersedes the old row. An observer's position is kept and never counted. Every qualifying seat becomes one <span class='mono'>approval_decision</span> row with <span class='mono'>via='meeting'</span>.",
-        ),
-    )}${panel(
-      "The outcome arithmetic",
-      flow([
-        ["Quorum &amp; required departments", "missing · inquorate"],
-        ["The meeting's rule", "unanimous · majority · chair"],
-        ["The approval's policy", "dual control · evidence · P4"],
-        ["The stricter result wins", "rows, dissent and minutes"],
-      ]) + kv([
-        ["Agenda conversion", "75% — three of four items decided"],
-        ["Quorum-miss rate", "0% — every required department seated"],
-        ["Decision latency", "36 minutes from open to the first decision"],
-        ["Commitment slippage", "0 — the condition is due before exit"],
-        ["Action closure", "one action card, open"],
-        ["Person-hours per decision", "1.5 — four seats × 1.2 h ÷ 3 decisions"],
-        ["Decisions per meeting", "3"],
-      ]),
-    )}</div>${panel(
-      "The framework forums",
-      table(
-        ["Framework", "Procedure", "Convener", "Agenda sources", "Rule"],
-        [
-          ["MSP", "programme board", "sponsoring group / SRO", "register, benefit-at-risk, tranche decisions", "chair"],
-          ["MSP", "tranche review", "sponsoring group", "baselines, benefit status, risk register", "unanimous or chair"],
-          ["TOGAF", "Architecture Board sitting", "governance_body", "contracts, compliance, waivers, change requests", "majority"],
-          ["SAFe", "PI planning", "programme manager", "backlog by WSJF, capacity", "majority"],
-          ["SAFe", "inspect &amp; adapt", "coach", "retro findings, lessons, kata candidates", "majority"],
-        ].map(
-          (row) =>
-            `<tr>${row.map((cell) => `<td>${E(cell)}</td>`).join("")}</tr>`,
-        ),
-      ) +
-        note(
-          "The same <span class='mono'>meeting_type</span> mechanism serves all three frameworks. A forum whose instances produce no decision over a cadence cycle is flagged and retired.",
-        ),
-    )}<div class="grid two">${panel(
-      "Forum policies",
-      table(
-        ["Key", "Version", "Decision rule", "Quorum", "Evidence minimum", "Status"],
-        [
-          ["architecture_board", "v3", "majority", "4", "2", "active"],
-          ["programme_board", "v2", "chair", "3", "1", "active"],
-          ["pi_planning", "v1", "majority", "3", "0", "active"],
-        ].map(
-          (row) =>
-            `<tr>${row.map((cell) => `<td>${E(cell)}</td>`).join("")}</tr>`,
-        ),
-      ) +
-        note(
-          "A policy change is a new version through the authoring route; in-flight meetings keep the version they pinned.",
-        ),
-    )}${panel(
-      "Board sitting",
-      kv([
-        ["Policy", "architecture_board · v3 — majority, quorum 4"],
-        ["Linked approval", "APR-014 — the T9 contract is unapproved"],
-        ["Subject", "the T9 interface contract, contract version 2"],
-        ["Seats", "chair · enterprise architect · head of operations · audit (observer)"],
-      ]) +
-        note(
-          "Every qualifying seat writes one <span class='mono'>approval_decision</span> with <span class='mono'>via='meeting'</span>; an observer's position is kept and never counted.",
-        ),
-    )}</div>${panel(
-      "Cadence",
-      table(
-        ["Cadence row", "Meeting type", "Next occurrence", "Materialises"],
-        [
-          ["Architecture Board — monthly", "architecture_board v3", "2026-12-03 14:00 UTC", "one meeting"],
-          ["PI planning — quarterly", "pi_planning v1", "2026-12-07 09:00 UTC", "one meeting"],
-        ].map(
-          (row) =>
-            `<tr>${row.map((cell) => `<td>${E(cell)}</td>`).join("")}</tr>`,
-        ),
-      ) +
-        note(
-          "A cadence row names its <span class='mono'>meeting_type</span>; <span class='mono'>cadences.materialise</span> materialises exactly one meeting for that occurrence.",
-        ),
-    )}</div>`;
+    )}${listPanel}${detailPanel}</div>`;
   }
 
   /* ------------------------------------------------------------------ standards
@@ -9345,11 +10100,15 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     // The architecture map is a design-study destination, not a V2 aggregate: it
     // draws the spec and the destination map. Its markup lives in architecture.js.
     architecture: () => window.ArchitecturePack.page(api),
-    // The tracked Markdown (spec, plans, evidence, decisions) rendered at build time.
-    documents: () => window.DocsPack.page(api),
+    // The tracked Markdown (spec, plans, evidence, decisions) rendered at build time. It reads no
+    // live API: it is a published snapshot, and says so (#2165).
+    documents: () =>
+      snapshotStatement(
+        "The tracked Markdown (spec, plans, evidence, decisions) is rendered and published at build; this destination reads no live API.",
+      ) + window.DocsPack.page(api),
     // #1568: the build's live queue, WIP, claims, holds and terminal check states, measured by
     // the design-pack publish into docs/control.json. Public: the owner reads it signed out.
-    control: () => window.ControlPack.page(api),
+    control: controlPage,
     // V1 surfaces retained, with a banner that points at the V2 destination.
     overview: wrapLegacy(
       legacy.overview,
@@ -9559,6 +10318,11 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
           cs.runsLoaded = false;
           consoleLoadRuns();
         }
+        break;
+      case "meeting":
+        // #2165: selecting a row reads that meeting's detail; the page loads it on render.
+        v.meeting = d.id;
+        render();
         break;
       case "approval-approve":
         consoleApprovalDecide(d.id, "approve");
@@ -9876,9 +10640,6 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         render();
         toast("Dry-run passed · read-back checks declared; approval still required");
         break;
-      case "destructive":
-        toast("Approval requested · dry-run + dual control + audit event; the write is not executed");
-        break;
       case "postmortem":
         toast("Postmortem gate opened · blameless and evidence-linked");
         break;
@@ -10097,12 +10858,6 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
             ? "Andon released by George · person · Web"
             : "Andon cord pulled · new starts refused; record kept",
         );
-        break;
-      case "gate":
-        toast("Human gate recorded · decided_by_kind = person · via Web");
-        break;
-      case "blocked":
-        toast(d.msg || "Refused by the local design fixture");
         break;
       case "msp-programme-edit":
         mspDialog("programme", "Edit programme", msp().programme || {}, mspSource());

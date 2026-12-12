@@ -1,8 +1,8 @@
-//! Shared integration-test harness: an ephemeral Postgres 18 and per-test databases.
+//! Shared integration-test harness: an ephemeral Postgres 19 and per-test databases.
 //!
 //! CONTRACT §10 / the estate's test-DB standard:
 //! - `TEST_DATABASE_URL` (a SUPERUSER URL) short-circuits; otherwise one throwaway
-//!   `postgres:18` container per test binary on an OS-assigned host port.
+//!   `postgres:19` container per test binary on an OS-assigned host port.
 //! - Every test gets a FRESH database on that server.
 //! - A container that cannot start FAILS the test; it never skips.
 //! - The compose database is never used, and `DATABASE_URL` is deliberately not consulted.
@@ -21,7 +21,7 @@ use sqlx::{AssertSqlSafe, PgPool};
 use tokio::sync::OnceCell;
 
 /// The image a test container runs.
-const IMAGE: &str = "postgres:18";
+const IMAGE: &str = "postgres:19";
 
 /// `scripts/db-roles.sql`, read from the workspace. It is embedded in the TEST binary only:
 /// the dev passwords must not be linked into the service image, so `conveyor-store` does not
@@ -71,13 +71,13 @@ async fn server() -> &'static Server {
 fn image() -> String {
     match std::env::var("TEST_PG_REGISTRY") {
         Ok(registry) if !registry.trim().is_empty() => {
-            format!("{}/postgres:18", registry.trim_end_matches('/'))
+            format!("{}/postgres:19", registry.trim_end_matches('/'))
         }
         _ => IMAGE.to_owned(),
     }
 }
 
-/// Start one throwaway Postgres 18 and return its admin URL.
+/// Start one throwaway Postgres 19 and return its admin URL.
 async fn start_container() -> String {
     let image = image();
     let name = format!("conveyor-test-{}", uuid::Uuid::now_v7().simple());

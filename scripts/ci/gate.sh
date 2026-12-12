@@ -91,6 +91,13 @@ if ! python3 .claude/hooks/tests/test-guards.py >"$guard_log" 2>&1; then
 fi
 tail -1 "$guard_log"; rm -f "$guard_log"
 
+# The CI speed budgets and platform evidence (#2097): one committed ledger, checked here. A
+# budget with no measurement, a stale evidence row, a non-19 database pin or a retired `rbuild`
+# gate line fails the gate that claims to mirror CI.
+echo "==> platform perf budgets and evidence"
+python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json
+bash scripts/ci/tests/gate_text.sh
+
 need cargo "install Rust from https://rustup.rs"
 
 # Check the guard's floor before any service starts: this is the cheapest guarded command
@@ -165,6 +172,12 @@ fi
 echo "==> cargo nextest"
 guard_run nextest run --no-tests=fail --color never --locked
 guard_run test --doc --locked
+
+# One source with CI's `checks-fast` and gate-affected.sh (#2201): the served-spec lock is
+# regenerated from the built binary and a stale committed file is refused with the named operation.
+echo "==> served-spec lock"
+guard_run build --locked -q -p conveyor-server --bin conveyor
+bash scripts/ci/served-spec-lock.sh --binary "$TARGET/debug/conveyor" --check
 
 echo "==> egress allowlist (S09 property f)"
 python3 scripts/check-egress.py --check

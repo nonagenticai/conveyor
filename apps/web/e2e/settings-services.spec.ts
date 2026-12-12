@@ -2,9 +2,10 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 
 import { invoke } from "./helpers";
 
-// Screen — services (M5T P6). One row per tenant-registrable content service. The destination
-// is ordinary configuration and is shown; the credential is write-only end to end, so the
-// screen reads the server's `credential_present` badge and never the secret itself.
+// Screen — services (M5T P6, conveyor#2106). One row per tenant-registrable content service.
+// The destination is ordinary configuration and is shown; the credential is write-only end to
+// end, so the screen reads the server's `credential_present` badge and never the secret itself.
+// `video_gen` also carries its provider dialect and model beside the destination.
 
 type ServiceRow = {
   service: string;
@@ -15,7 +16,16 @@ type ServiceRow = {
   settings?: Record<string, string> | null;
 };
 
-const REGISTRABLE = ["inference", "tts", "asr", "image_gen", "video_gen", "laya"];
+const REGISTRABLE = [
+  "inference",
+  "tts",
+  "asr",
+  "image_gen",
+  "video_gen",
+  "vlm",
+  "ocr",
+  "laya",
+];
 const SECRET = "e2e-credential-must-never-be-rendered";
 const PROBE_STATES = [
   "reachable",
@@ -44,16 +54,20 @@ function shownUrl(item: ServiceRow): string {
   return item.resolved_url || item.platform_default_url || "unconfigured";
 }
 
+// @verify=CONN.P5.1 — the screen renders one row per registrable service (eight), with the
+// server's source, destination and credential badge; video_gen offers provider and model inputs
+// and no credential is rendered back.
 test("every registrable service is one row showing its server-reported source and destination", async ({
   page,
   request,
 }) => {
   const listed = await listRows(request);
   expect(listed.map((item) => item.service)).toEqual(REGISTRABLE);
+  expect(REGISTRABLE).toHaveLength(8);
 
   await page.goto("/settings/services");
   await expect(page.getByRole("heading", { name: "Services" })).toBeVisible();
-  await expect(page.getByTestId("service-row")).toHaveCount(listed.length);
+  await expect(page.getByTestId("service-row")).toHaveCount(REGISTRABLE.length);
   await expect(page.locator(".problem")).toHaveCount(0);
 
   for (const item of listed) {
@@ -68,6 +82,17 @@ test("every registrable service is one row showing its server-reported source an
     if (item.platform_default_url) {
       await expect(element.getByTestId("platform-hint")).toContainText(item.platform_default_url);
     }
+  }
+
+  // The video row offers the dialect and model inputs; vlm and ocr are ordinary rows with the
+  // model input and no platform hint (no verified public route at the baseline).
+  const video = row(page, "video_gen");
+  await expect(video.getByTestId("setting-provider")).toBeVisible();
+  await expect(video.getByTestId("setting-model")).toBeVisible();
+  for (const service of ["vlm", "ocr"]) {
+    const element = row(page, service);
+    await expect(element.getByTestId("setting-model")).toBeVisible();
+    await expect(element.getByTestId("platform-hint")).toHaveCount(0);
   }
 });
 
@@ -116,6 +141,45 @@ test("a set URL and credential show the tenant source and a credential badge, an
   await expect(element.getByTestId("credential-badge")).toHaveText("no credential set");
   await expect(element).not.toContainText(SECRET);
   await expect(page.getByText(SECRET, { exact: true })).toHaveCount(0);
+
+  // CONN.P2.1/CONN.P5.1: the video destination carries its provider dialect and model, and an
+  // unknown dialect is refused by name (the screen surfaces the server's field error).
+  const video = row(page, "video_gen");
+  await expect(video).toBeVisible();
+  const videoUrl = "https://video.e2e.example/v1";
+  await video.getByTestId("destination").fill(videoUrl);
+  await video.getByTestId("credential").fill(SECRET);
+  await video.getByTestId("setting-provider").fill("runway");
+  await video.getByTestId("setting-model").fill("gen-3");
+  await video.getByTestId("save").click();
+  await expect
+    .poll(async () => (await listRows(request)).find((item) => item.service === "video_gen"))
+    .toMatchObject({
+      source: "tenant",
+      resolved_url: videoUrl,
+      credential_present: true,
+      settings: { provider: "runway", model: "gen-3" },
+    });
+  await expect(video.getByTestId("settings")).toContainText("provider=runway");
+  await expect(video.getByTestId("settings")).toContainText("model=gen-3");
+  await expect(video.getByTestId("credential-badge")).toHaveText("credential set");
+  await expect(video).not.toContainText(SECRET);
+  await expect(page.getByText(SECRET, { exact: true })).toHaveCount(0);
+
+  await video.getByTestId("setting-provider").fill("kling-pro");
+  await video.getByTestId("save").click();
+  await expect(page.getByTestId("notice")).toContainText("settings.provider");
+  await expect
+    .poll(async () => (await listRows(request)).find((item) => item.service === "video_gen")?.settings)
+    .toMatchObject({ provider: "runway" });
+
+  await video.getByTestId("reset").click();
+  await expect
+    .poll(async () => (await listRows(request)).find((item) => item.service === "video_gen"))
+    .toMatchObject({ credential_present: false });
+  expect((await listRows(request)).find((item) => item.service === "video_gen")!.source).not.toBe(
+    "tenant",
+  );
 });
 
 // @verify=CONN.8 — the tenant proves, tunes and clears the connection from the screen.

@@ -260,7 +260,9 @@ async fn the_two_tiers_read_the_same_stack_differently() {
     register(&pg, "estate-up", "http", &up_url, None).await;
     register(&pg, "estate-down", "http", &down_url, None).await;
 
-    // The tenant tier: the app and the counts, never the estate's names.
+    // The tenant tier: the app and the counts, never the estate's names. `dependencies` is
+    // required by the declared output schema (#2164), so the tenant body carries an empty list
+    // rather than omitting the member.
     let outcome = invoke(
         &pg.runtime,
         registry(),
@@ -272,8 +274,9 @@ async fn the_two_tiers_read_the_same_stack_differently() {
     let output = &outcome.body["output"];
     assert_eq!(output["tier"], "tenant");
     assert_eq!(output["app"]["status"], "up");
-    assert!(
-        output["dependencies"]["dependencies"].is_null(),
+    assert_eq!(
+        output["dependencies"]["dependencies"],
+        json!([]),
         "the tenant tier never sees the estate rows: {}",
         output["dependencies"]
     );

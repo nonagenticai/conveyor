@@ -1,0 +1,3 @@
+# Verify render M2 — Solution concept
+
+Action `models.render` as the verification probe.

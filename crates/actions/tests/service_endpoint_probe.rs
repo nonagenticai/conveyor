@@ -3,7 +3,8 @@
 //! CONN.1/2 probe a live stub and assert the typed result, the bearer, the one bounded request
 //! and that nothing is written; CONN.3 proves the closed settings round-trip; CONN.5 proves a
 //! credential clear keeps the destination; CONN.6 proves the SSRF address classes and that a
-//! redirect is not followed; CONN.9 is the gated live probe of the cluster GPU services.
+//! redirect is not followed; the gated live test proves P2.2/P3.2/P5.2 for the cluster GPU
+//! services (vlm/ocr only where their route is verified).
 //!
 //! The stub is a loopback server, so the tests set the transport's test-only
 //! `CONVEYOR_PROBE_ALLOW_LOOPBACK` hatch; the refusal itself is proved with the hatch unset and
@@ -77,6 +78,8 @@ async fn stub(status: StatusCode) -> (String, Observed) {
 
 /// @verify=CONN.1 — a registered service is probed once with the credential as the bearer, and the
 /// credential is never echoed.
+/// @verify=CONN.P4.1 — the probe is one bounded GET and its typed result never carries the
+/// credential.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_registered_service_is_probed_and_the_credential_is_never_echoed() {
     let _serial = SERIAL.lock().await;
@@ -308,6 +311,8 @@ async fn presets_round_trip_and_unknown_keys_are_refused() {
 }
 
 /// @verify=CONN.5 — clearing the credential keeps the destination; a conflicting write is a 422.
+/// @verify=CONN.P4.2 — the credential is gone and the destination still resolves from the tenant
+/// row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn clearing_the_credential_keeps_the_endpoint() {
     let _serial = SERIAL.lock().await;
@@ -490,24 +495,76 @@ async fn loopback_link_local_and_metadata_targets_are_refused_and_redirects_are_
     support::unset_env(LAYA_URL);
 }
 
-/// @verify=CONN.9 — the cluster GPU services are probed live through the registered path.
+/// Register one service on the platform route with the live token and probe it once.
+async fn register_and_probe(running: &support::Running, service: &str, url: &str, token: &str) {
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            json!({"service": service, "destination_url": url, "credential": token}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "registering {service}: {body}");
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.test",
+            "dev:alice",
+            json!({"service": service}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "probing {service}: {body}");
+    eprintln!("CONN.P3.2 live {service}: {}", body["output"]);
+    assert!(
+        body["output"]["http_status"].is_number(),
+        "the registered {service} route answered: {body}"
+    );
+    assert!(
+        body["output"]["state"] != "destination_not_allowed"
+            && body["output"]["state"] != "unreachable",
+        "the registered {service} route is live: {body}"
+    );
+    assert!(
+        !body.to_string().contains(token),
+        "the probe never echoes the credential: {body}"
+    );
+}
+
+/// @verify=CONN.P2.2 @verify=CONN.P3.2 @verify=CONN.P5.2 — the cluster GPU services are probed
+/// live through the registered path, `vlm`/`ocr` included where their route is verified.
 ///
 /// Gated: runs only with `CONVEYOR_LIVE_GPU=1` and a platform credential in
-/// `CONVEYOR_GPU_PROBE_TOKEN`; otherwise it records NOT-RUN by returning, and the PR carries
-/// the measured state of the unauthenticated routes plus the exact command. It never writes to
-/// a cluster service: only a bounded `GET` is made.
+/// `CONVEYOR_GPU_PROBE_TOKEN`; otherwise it records NOT-RUN with the exact command. The
+/// baseline measures no verified public `vlm`/`ocr` route (the gateway answers its catch-all
+/// 401 and `/vlm/health`/`/ocr/health` are 404), so their leg is gated again by
+/// `CONVEYOR_LIVE_GPU_VLM_OCR=1` and records NOT-RUN until they answer. `video_gen` has no
+/// designated external provider: its leg records NOT-RUN with the measured `unconfigured`
+/// state. It never writes to a cluster service: only a bounded `GET` is made.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn live_probe_of_the_cluster_gpu_services() {
     if std::env::var("CONVEYOR_LIVE_GPU").as_deref() != Ok("1") {
-        eprintln!("CONN.9 NOT-RUN: CONVEYOR_LIVE_GPU is not 1 (see the PR's live receipt)");
+        eprintln!(
+            "CONN.P2.2/CONN.P3.2/CONN.P5.2 NOT-RUN: CONVEYOR_LIVE_GPU is not 1. Run: \
+             CONVEYOR_LIVE_GPU=1 CONVEYOR_GPU_PROBE_TOKEN=<platform token> \
+             ~/.claude/scripts/cargo-guard.py test -p conveyor-actions --test service_endpoint_probe \
+             live_probe_of_the_cluster_gpu_services"
+        );
         return;
     }
     let token = match std::env::var("CONVEYOR_GPU_PROBE_TOKEN") {
         Ok(token) if !token.trim().is_empty() => token,
         _ => {
             eprintln!(
-                "CONN.9 NOT-RUN: CONVEYOR_GPU_PROBE_TOKEN is not set; the platform routes \
-                 answer 401 without a credential"
+                "CONN.P2.2/CONN.P3.2/CONN.P5.2 NOT-RUN: CONVEYOR_GPU_PROBE_TOKEN is not set; the \
+                 platform routes answer 401 without a credential. Run: \
+                 CONVEYOR_LIVE_GPU=1 CONVEYOR_GPU_PROBE_TOKEN=<platform token> \
+                 ~/.claude/scripts/cargo-guard.py test -p conveyor-actions --test service_endpoint_probe \
+                 live_probe_of_the_cluster_gpu_services"
             );
             return;
         }
@@ -522,46 +579,49 @@ async fn live_probe_of_the_cluster_gpu_services() {
         ("asr", "https://api.nonagentic.ai/asr/"),
         ("image_gen", "https://api.nonagentic.ai/image-gen/"),
     ] {
-        let (status, body) = running
-            .invoke(
-                "service_endpoint.set",
-                "dev:alice",
-                json!({"service": service, "destination_url": url, "credential": token}),
-                None,
-                None,
-                None,
-            )
-            .await;
-        assert_eq!(status, 200, "registering {service}: {body}");
-        let (status, body) = running
-            .invoke(
-                "service_endpoint.test",
-                "dev:alice",
-                json!({"service": service}),
-                None,
-                None,
-                None,
-            )
-            .await;
-        assert_eq!(status, 200, "probing {service}: {body}");
-        eprintln!("CONN.9 live {service}: {}", body["output"]);
-        assert!(
-            body["output"]["http_status"].is_number(),
-            "the registered {service} route answered: {body}"
-        );
-        assert!(
-            body["output"]["state"] != "destination_not_allowed"
-                && body["output"]["state"] != "unreachable",
-            "the registered {service} route is live: {body}"
-        );
-        assert!(
-            !body.to_string().contains(&token),
-            "the probe never echoes the credential: {body}"
+        register_and_probe(&running, service, url, &token).await;
+    }
+
+    // vlm and ocr have no verified public route at the baseline: the gateway answers its
+    // catch-all 401 and `/vlm/health` + `/ocr/health` are 404. Record NOT-RUN with the exact
+    // command rather than claim a route that does not answer.
+    if std::env::var("CONVEYOR_LIVE_GPU_VLM_OCR").as_deref() == Ok("1") {
+        for (service, url) in [
+            ("vlm", "https://api.nonagentic.ai/vlm/"),
+            ("ocr", "https://api.nonagentic.ai/ocr/"),
+        ] {
+            register_and_probe(&running, service, url, &token).await;
+        }
+    } else {
+        eprintln!(
+            "CONN.P3.2 NOT-RUN: api.nonagentic.ai/vlm and /ocr carry no verified public route at \
+             the baseline (catch-all 401; /vlm/health and /ocr/health are 404). Run: \
+             CONVEYOR_LIVE_GPU=1 CONVEYOR_GPU_PROBE_TOKEN=<platform token> \
+             CONVEYOR_LIVE_GPU_VLM_OCR=1 ~/.claude/scripts/cargo-guard.py test -p \
+             conveyor-actions --test service_endpoint_probe live_probe_of_the_cluster_gpu_services"
         );
     }
 
-    // video_gen has no local service: the measured blocked state is `unconfigured`.
+    // video_gen has no local service and no designated external provider: the live leg stays
+    // blocked with evidence, and the measured state is `unconfigured`, never a fake pass.
     support::unset_env("CONVEYOR_EXTERNAL_VIDEO_GEN_URL");
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.get",
+            "dev:alice",
+            json!({"service": "video_gen"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["source"], "unconfigured");
+    assert_eq!(
+        body["output"]["platform_default_url"],
+        json!(null),
+        "video_gen records no platform hint: {body}"
+    );
     let (status, body) = running
         .invoke(
             "service_endpoint.test",
@@ -576,5 +636,11 @@ async fn live_probe_of_the_cluster_gpu_services() {
     assert_eq!(
         body["output"]["state"], "unconfigured",
         "video_gen is blocked with the measured reason: {body}"
+    );
+    eprintln!(
+        "CONN.P2.2 NOT-RUN: no external video provider is designated; the measured state is \
+         `unconfigured`. Run: CONVEYOR_LIVE_GPU=1 CONVEYOR_GPU_PROBE_TOKEN=<platform token> \
+         ~/.claude/scripts/cargo-guard.py test -p conveyor-actions --test service_endpoint_probe \
+         live_probe_of_the_cluster_gpu_services"
     );
 }

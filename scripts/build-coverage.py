@@ -34,6 +34,7 @@ coverage reads it without ever writing it back.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import pathlib
 import re
@@ -41,6 +42,8 @@ import sys
 
 STATUSES = ("built", "partial", "planned", "absent", "proposed", "archived", "standing", "unproven")
 SCREEN_STATUSES = ("live", "mixed", "proposed", "legacy", "unproven")
+# The ledger's own default; `claims.json` carries the authoritative value and build() reads it.
+EVIDENCE_WINDOW_DAYS = 30
 
 # A declared module absorbed under another name. The evidence is the code that carries it;
 # the gate verifies every path exists.
@@ -58,9 +61,12 @@ SLICE_EVIDENCE = {
     # main, which turned `design-pack` red on every branch (measured 2026-11-17).
     "P0": {
         "status": "built",
+        # Evidence is the tracked source, never its render: `build-docs.py` writes the HTML into
+        # the gitignored `docs/design/docs/`, so citing the page reds the checker (and the
+        # `--self-test` ahead of it) on any checkout where the pack has not been built —
+        # measured 2026-12-11.
         "evidence": [
             "docs/plans/P0-programme-definition.md",
-            "docs/design/docs/plans/P0-programme-definition.html",
             "seed/programme.json",
         ],
         "gap": None,
@@ -70,11 +76,12 @@ SLICE_EVIDENCE = {
         # definition set is published; it declares no tables/actions/modules of its own. The row
         # was `planned` only because the closed unit left it with no open unit — measured
         # 2026-12-06 when the M5T registration refreshed the design pack.
+        # Evidence is the tracked source, never its render (see P0): the gitignored page
+        # `docs/design/docs/plans/merqi/M0-programme-registration.html` is a build output.
         "status": "built",
         "evidence": [
             "docs/plans/merqi/M0-programme-registration.md",
             "docs/plans/merqi/M0/projects-dossier.md",
-            "docs/design/docs/plans/merqi/M0-programme-registration.html",
         ],
         "gap": None,
     },
@@ -206,6 +213,27 @@ SCREEN_OVERRIDES = {
         "gap": None,
     },
 }
+
+# The production app's contract for a design-pack screen: the route the console serves, the
+# screen module that implements it, and the Playwright spec that drives it. A row here is not a
+# status: `screen_contract` resolves every leg against the tree. A design-pack page is a study
+# (SPEC_V2 §10.5.3) and may render the published snapshot while the production screen reads the
+# record; the live UI is `apps/web`. A row is added only with all three legs resolving, and the
+# probe rule remains for every other `live` claim — no screen is live without a route and a spec.
+SCREEN_APP_CONTRACTS = {
+    "meetings": {
+        "route": "/meetings",
+        "module": "apps/web/src/screens/meetings.rs",
+        "spec": "apps/web/e2e/meetings.spec.ts",
+    },
+}
+
+# The module must show a real panel, not a fixture: at least one manifest-gated control and one
+# action call (a literal GET is a read too). A module with no marker is a static mock and cannot
+# carry a live claim.
+APP_ACTION_WIRING = re.compile(
+    r"has_action\(|manifest_actions\(|\.invoke\(|read_rows\(|client\.get\("
+)
 
 FRONT = re.compile(r"^---\n(.*?)\n---\n", re.S)
 CREATE_TABLE = re.compile(
@@ -388,38 +416,163 @@ def titles_map(text: str) -> dict[str, str]:
     return titles
 
 
-def claim_proofs(root: pathlib.Path) -> dict[str, dict]:
-    """The claim ledger's observations, by id. No ledger means no proof for anything.
+def claim_proofs(root: pathlib.Path) -> tuple[dict[str, dict], int]:
+    """The claim ledger's observations by id, and the ledger's evidence window.
 
-    The direction is one-way: `docs/evidence/claims.json` records what an agent observed, and a
-    delivered status (`live`, `built`) survives only on a `PROVEN` row. A status can therefore be
-    lost here by a missing probe, never gained by a committed file.
+    No ledger means no proof for anything. The direction is one-way:
+    `docs/evidence/claims.json` records what an agent observed, and a delivered status
+    (`live`, `built`) survives only on a `PROVEN` row whose probe is inside the window. A status
+    can therefore be lost here by a missing or stale probe, never gained by a committed file.
     """
     path = root / "docs" / "evidence" / "claims.json"
     if not path.exists():
-        return {}
+        return {}, EVIDENCE_WINDOW_DAYS
     try:
         document = json.loads(read(path))
     except (json.JSONDecodeError, OSError):
-        return {}
-    return {
+        return {}, EVIDENCE_WINDOW_DAYS
+    try:
+        window = int(document.get("evidence_window_days", EVIDENCE_WINDOW_DAYS))
+    except (TypeError, ValueError):
+        window = EVIDENCE_WINDOW_DAYS
+    proofs = {
         row["id"]: row
         for row in document.get("rows", [])
         if isinstance(row, dict) and row.get("id")
     }
+    return proofs, window
 
 
-def proven(proofs: dict[str, dict], row_id: str, claimed: str) -> tuple[str, str | None, str]:
-    """Return `(status, gap, proof)` for a claim the record would otherwise call delivered."""
+def proven(
+    proofs: dict[str, dict],
+    row_id: str,
+    claimed: str,
+    *,
+    window: int = EVIDENCE_WINDOW_DAYS,
+    now: dt.datetime | None = None,
+) -> tuple[str, str | None, str]:
+    """Return `(status, gap, proof)` for a claim the record would otherwise call delivered.
+
+    The proof is the probe's own timestamp, so it ages out on the date it ran, not on the date
+    the row was recorded: a green 2026-11-29 receipt recorded today is no younger for it. A
+    `PROVEN` row outside the window is published `unproven` with the age, so a delivered status
+    never outlives its evidence.
+    """
     row = proofs.get(row_id) or {}
     verdict = row.get("verdict")
-    if verdict == "PROVEN":
-        return claimed, None, "PROVEN"
-    reason = row.get("reason") or "no probe recorded"
-    return "unproven", f"not proven live: {reason}", verdict or "NONE"
+    if verdict != "PROVEN":
+        reason = row.get("reason") or "no probe recorded"
+        return "unproven", f"not proven live: {reason}", verdict or "NONE"
+    recorded = (row.get("evidence") or {}).get("recorded_at")
+    try:
+        at = dt.datetime.fromisoformat(str(recorded).replace("Z", "+00:00"))
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=dt.timezone.utc)
+    except (TypeError, ValueError):
+        return (
+            "unproven",
+            "not proven live: the PROVEN row carries no valid recorded_at",
+            verdict,
+        )
+    now = now or dt.datetime.now(dt.timezone.utc)
+    age = (now - at).days
+    if age > window:
+        return (
+            "unproven",
+            f"not proven live: the probe is {age} days old (window {window}); re-probe",
+            verdict,
+        )
+    return claimed, None, "PROVEN"
 
 
-def screens(root: pathlib.Path, proofs: dict[str, dict] | None = None) -> tuple[list[dict], list[dict]]:
+DISPOSITION_REASON = re.compile(r'output: "(.*?)"; gate: (.*)', re.S)
+
+
+def zero_measured_disposition(
+    claim: dict | None, open_units: list[int]
+) -> tuple[str, str]:
+    """The explicit disposition a project that measures nothing owes (#2167 P3).
+
+    A project with open work is behavioural and names its unit; a project whose plan declares
+    no executable acceptance is document-only and names the governed output and gate the claim
+    ledger recorded; anything else is unproven and says so. No zero-measured project is left
+    `built` on a document's assertion.
+    """
+    if open_units:
+        units = ", ".join(f"#{number}" for number in open_units)
+        return (
+            "planned",
+            f"behavioural; open unit {units}; no tables, actions or modules measured",
+        )
+    claim = claim or {}
+    match = DISPOSITION_REASON.search(claim.get("reason") or "")
+    if claim.get("verdict") == "HONEST-EMPTY" and match:
+        gate = match.group(2).strip().rstrip(".")
+        return (
+            "unproven",
+            f'document-only; output: "{match.group(1)}"; gate: {gate}; '
+            "gate pending (#2083); no tables, actions or modules measured",
+        )
+    if claim.get("probe"):
+        return (
+            "unproven",
+            f'behavioural; plan declares acceptance in "{claim.get("plan", "the plan")}"; '
+            "no execution receipt; no tables, actions or modules measured",
+        )
+    return (
+        "unproven",
+        "no disposition recorded; no tables, actions or modules measured; add a behavioural "
+        "unit or a document-only output and gate",
+    )
+
+
+def screen_contract(root: pathlib.Path, contract: dict) -> tuple[bool, list[str], str]:
+    """Resolve a screen's production contract: route, action-wired module, tested by a spec.
+
+    Returns `(ok, evidence, missing)`. Every leg is a read of the tree, never an assertion about
+    it: the route literal must be declared in `apps/web/src/app.rs`, the screen module must carry
+    a real read/write path (`has_action`, `manifest_actions`, `.invoke`, `read_rows` or a literal
+    `client.get`), and the Playwright spec must contain a test that references the route literal.
+    The evidence is the three file paths, because `check-coverage.cjs` resolves every evidence
+    entry; a failed leg names the missing element and never yields a live claim.
+    """
+    route = contract["route"]
+    app = root / "apps/web" / "src" / "app.rs"
+    app_text = read(app) if app.exists() else ""
+    if f'path!("{route}")' not in app_text:
+        return False, [], f"apps/web/src/app.rs has no route {route!r}"
+    evidence = ["apps/web/src/app.rs"]
+    module = root / contract["module"]
+    module_text = read(module) if module.exists() else ""
+    if not module_text:
+        return False, evidence, f"{contract['module']} is absent"
+    if not APP_ACTION_WIRING.search(module_text):
+        return False, evidence, (
+            f"{contract['module']} has no action wiring "
+            "(has_action/manifest_actions/invoke/read_rows/client.get)"
+        )
+    evidence.append(contract["module"])
+    spec = root / contract["spec"]
+    spec_text = read(spec) if spec.exists() else ""
+    if not spec_text:
+        return False, evidence, f"{contract['spec']} is absent"
+    # The route literal needs a boundary so `/plan` does not match `/platform`; the same rule as
+    # `build-v2-coverage.py:destination_verdict`.
+    matched = bool(
+        re.search(re.escape(route) + r"""(?=["'/?]|$)""", spec_text)
+    ) and "test(" in spec_text
+    if not matched:
+        return False, evidence, f"{contract['spec']} has no test referencing {route!r}"
+    evidence.append(contract["spec"])
+    return True, evidence, ""
+
+
+def screens(
+    root: pathlib.Path,
+    proofs: dict[str, dict] | None = None,
+    window: int = EVIDENCE_WINDOW_DAYS,
+    apply_proofs: bool = True,
+) -> tuple[list[dict], list[dict]]:
     proofs = proofs or {}
     text = read(root / "docs" / "design" / "v2.js")
     pages = page_map(text)
@@ -443,8 +596,24 @@ def screens(root: pathlib.Path, proofs: dict[str, dict] | None = None) -> tuple[
         if status not in SCREEN_STATUSES:
             raise SystemExit(f"coverage: screen {key} has unknown status {status}")
         proof = "NONE"
-        if status == "live":
-            status, gap, proof = proven(proofs, f"screen:{key}", status)
+        if apply_proofs and status == "live":
+            contract = SCREEN_APP_CONTRACTS.get(key)
+            if contract is not None:
+                contract_ok, contract_evidence, contract_missing = screen_contract(root, contract)
+            else:
+                contract_ok, contract_evidence, contract_missing = False, [], ""
+            if contract_ok:
+                # The production route, action-wired module and tested spec are the live proof;
+                # the design pack stays cited as design evidence.
+                evidence = contract_evidence + evidence
+                proof = "REAL-APP"
+            else:
+                status, gap, proof = proven(proofs, f"screen:{key}", status, window=window)
+                if contract is not None and status == "unproven":
+                    gap = (
+                        "not proven live: the real-app contract is incomplete — "
+                        f"{contract_missing}"
+                    )
         rows.append(
             {
                 "key": key,
@@ -731,7 +900,13 @@ def tranches(projects: list[dict]) -> tuple[dict[str, int], list[list[str]]]:
     return level, cycles
 
 
-def build(root: pathlib.Path) -> dict:
+def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
+    """The measured coverage record, with the claim ledger's proof rule applied by default.
+
+    `apply_proofs=False` stops before the proof rule and returns the static measurement; the
+    claim ledger reads those statuses as `claimed_status`, so a downgrade stays visible beside
+    the verdict that caused it.
+    """
     seed = json.loads(read(root / "seed" / "programme.json"))
     registry_path = root / "docs" / "design" / "data" / "issues.json"
     registry = {issue["number"]: issue for issue in json.loads(read(registry_path))["issues"]}
@@ -836,13 +1011,37 @@ def build(root: pathlib.Path) -> dict:
 
     # The proof rule runs after the dependency edges are computed: `blocked_by` asks whether the
     # dependency delivered, which is the measured fact, not the proof state of this record.
-    proofs = claim_proofs(root)
+    proofs: dict[str, dict] = {}
+    window = EVIDENCE_WINDOW_DAYS
     for row in rows:
         row["proof"] = "NONE"
-        if row["status"] == "built":
-            row["status"], row["gap"], row["proof"] = proven(proofs, f"project:{row['key']}", "built")
+    if apply_proofs:
+        proofs, window = claim_proofs(root)
+        for row in rows:
+            if row["status"] == "built":
+                row["status"], row["gap"], row["proof"] = proven(
+                    proofs, f"project:{row['key']}", "built", window=window
+                )
 
-    page_rows, invoked = screens(root, proofs)
+    # A project that measures no tables, actions or modules does not earn `built` from a
+    # committed document: it carries the disposition the record supports (#2167 P3) —
+    # behavioural with its open unit, document-only with the output and gate its plan declares,
+    # or archived. `standing` and `archived` rows already name their disposition in the gap.
+    for row in rows:
+        if any(total for _, total in row["measured"].values()):
+            continue
+        if row["status"] in ("archived", "standing"):
+            continue
+        open_units = [
+            number
+            for number in row["units"]["numbers"]
+            if (registry.get(number) or {}).get("state") == "OPEN"
+        ]
+        row["status"], row["gap"] = zero_measured_disposition(
+            proofs.get(f"project:{row['key']}"), open_units
+        )
+
+    page_rows, invoked = screens(root, proofs, window, apply_proofs)
     action_names = {item["name"] for item in invoked}
     summary_projects = {
         "total": len(rows),
@@ -880,8 +1079,22 @@ def build(root: pathlib.Path) -> dict:
     }
 
 
+def measured_statuses(root: pathlib.Path) -> dict[str, str]:
+    """Every screen and project's status before the proof rule, keyed by claim id.
+
+    The claim ledger records these as `claimed_status`. That is the claim the static record makes
+    (`built` from a plan's declared artefacts, `live` from a page), so a project the ledger
+    downgrades shows `claimed_status: built` beside `verdict: UNPROVEN` — the downgrade and its
+    cause, rather than a row that only says `unproven`.
+    """
+    document = build(root, apply_proofs=False)
+    statuses = {f"screen:{row['key']}": row["status"] for row in document["screens"]}
+    statuses.update({f"project:{row['key']}": row["status"] for row in document["projects"]})
+    return statuses
+
+
 def self_test() -> None:
-    """The live-attachment union and its orphan control, on fixtures (no files, no network)."""
+    """The live-attachment union, the orphan control, and the probe window, on fixtures."""
     project = {"key": "T99", "meta": {"issues": [1]}}
     registry = {
         1: {"state": "CLOSED", "labels": [{"name": "T99"}]},
@@ -897,7 +1110,82 @@ def self_test() -> None:
 
     orphan = units({"key": "T98", "meta": {"issues": [1]}}, registry)
     assert orphan["numbers"] == [1] and orphan["open"] == 0, orphan
-    print("build-coverage: self-test OK — the seed+label union, and the orphan control")
+
+    claim = {"verdict": "HONEST-EMPTY", "reason": 'empty; output: "The output"; gate: signed off'}
+    status, gap = zero_measured_disposition(claim, [])
+    assert status == "unproven" and gap.startswith("document-only"), gap
+    assert '"The output"' in gap and "signed off" in gap and "gate pending (#2083)" in gap, gap
+    status, gap = zero_measured_disposition(
+        {"verdict": "UNPROVEN", "probe": "cargo test -p conveyor-domain", "plan": "S03.md"}, []
+    )
+    assert status == "unproven" and gap.startswith("behavioural") and "S03.md" in gap, gap
+    status, gap = zero_measured_disposition(claim, [1725])
+    assert status == "planned" and "behavioural" in gap and "#1725" in gap, gap
+    status, gap = zero_measured_disposition({"verdict": "UNPROVEN"}, [])
+    assert status == "unproven" and gap.startswith("no disposition recorded"), gap
+
+    # The real-app screen contract: three legs, each independently required. A module with no
+    # wiring is a mock; a spec that never names the route does not prove it.
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        for relative in ("apps/web/src/screens", "apps/web/e2e"):
+            (root / relative).mkdir(parents=True)
+        app = root / "apps/web/src/app.rs"
+        module = root / "apps/web/src/screens/alpha.rs"
+        spec = root / "apps/web/e2e/alpha.spec.ts"
+        contract = {
+            "route": "/alpha",
+            "module": "apps/web/src/screens/alpha.rs",
+            "spec": "apps/web/e2e/alpha.spec.ts",
+        }
+        app.write_text('<Route path=path!("/alpha") view=Alpha/>\n')
+        module.write_text(
+            'let can = ctx.has_action("alpha.list");\n'
+            'let rows = client.invoke("alpha.list", input, options).await?;\n'
+        )
+        spec.write_text('test("alpha", async ({ page }) => { await page.goto("/alpha"); });\n')
+        ok, evidence, missing = screen_contract(root, contract)
+        assert ok and not missing, (ok, evidence, missing)
+        assert any("apps/web/src/screens/alpha.rs" in line for line in evidence), evidence
+
+        app.write_text("")
+        assert screen_contract(root, contract)[0] is False, "a contract without its route is not live"
+        assert "route" in screen_contract(root, contract)[2], screen_contract(root, contract)
+
+        app.write_text('<Route path=path!("/alpha") view=Alpha/>\n')
+        module.write_text("// a static mock\n")
+        assert screen_contract(root, contract)[0] is False, (
+            "a module with no action wiring is a mock, not a live panel"
+        )
+
+        module.write_text('let can = ctx.has_action("alpha.list");\n')
+        spec.write_text('test("alpha", async ({ page }) => { await page.goto("/alphabet"); });\n')
+        assert screen_contract(root, contract)[0] is False, (
+            "a spec that never names the route does not prove it"
+        )
+
+    now = dt.datetime(2026, 12, 10, tzinfo=dt.timezone.utc)
+    fresh = {
+        "id": "project:X",
+        "verdict": "PROVEN",
+        "evidence": {"sha256": "0" * 64, "recorded_at": "2026-12-09T10:00:00+00:00"},
+    }
+    assert proven({fresh["id"]: fresh}, "project:X", "built", window=30, now=now) == (
+        "built",
+        None,
+        "PROVEN",
+    )
+    stale = {**fresh, "evidence": {**fresh["evidence"], "recorded_at": "2026-11-01T10:00:00+00:00"}}
+    status, gap, proof = proven({stale["id"]: stale}, "project:X", "built", window=30, now=now)
+    assert status == "unproven" and "re-probe" in (gap or "") and proof == "PROVEN", (status, gap)
+    missing = proven({}, "project:X", "built", window=30, now=now)
+    assert missing == ("unproven", "not proven live: no probe recorded", "NONE"), missing
+    print(
+        "build-coverage: self-test OK — the seed+label union, the orphan control, "
+        "the zero-measured disposition, the real-app screen contract and the probe window"
+    )
 
 
 def main() -> None:
@@ -911,7 +1199,7 @@ def main() -> None:
     parser.add_argument(
         "--self-test",
         action="store_true",
-        help="assert the seed+label unit union on fixtures and exit",
+        help="assert the seed+label union, the orphan control and the real-app screen contract on fixtures and exit",
     )
     args = parser.parse_args()
     if args.self_test:

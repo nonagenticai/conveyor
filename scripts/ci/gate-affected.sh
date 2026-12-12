@@ -20,8 +20,8 @@
 #      live ledger and sqlx refuses a changed one, so the built image could never start;
 #   4. a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
 #      → clean -p, retry once;
-#   5. fmt, cargo metadata --locked, the migration-ledger check, git diff --check, check-docs,
-#      collect_units.
+#   5. fmt, cargo metadata --locked, the migration-ledger check, the perf-budget ledger and the
+#      gate-text test, git diff --check, check-docs, collect_units.
 # Exit 0 = the PR may open. Anything else names the check and the file.
 #
 # ⛔ It does not replace scripts/ci/gate.sh. That is the full gate; this is the shard for the
@@ -441,6 +441,27 @@ else
   fi
 fi
 
+# ── 1c. the served-spec lock matches the document the built binary emits ─────────────────────
+# CI's `checks-fast` job regenerates the lock from the built binary and fails when the committed
+# file differs (#1396). Before this check a schema change passed the local gate and reded only in
+# CI (the 2026-11-30 shape; #2164/#2173 and #2192/#2197 needed a local build). The same script and
+# flags run on both sides — scripts/ci/served-spec-lock.sh is the one source.
+SPEC_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
+  grep -E '^(crates/(actions|api)/|apps/server/|served-spec\.lock\.json$)' || true)"
+if [ -n "$SPEC_SURFACE" ]; then
+  echo "check 1c: served-spec lock — $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' ')"
+  if [ "${CARGO_RUN[0]}" != "$GUARD" ]; then
+    echo "REFUSED check 1c: cargo-guard.py is required to build the lock writer; install it or use gate.sh"
+    failed=1
+  elif run_guarded build --locked -q -p conveyor-server --bin conveyor; then
+    bash scripts/ci/served-spec-lock.sh --binary "$TARGET/debug/conveyor" --check || failed=1
+  else
+    failed=1
+  fi
+else
+  echo "check 1c: skipped — the diff changes no served-spec source"
+fi
+
 # ── 2. a changed constant's old value still expected by a test ───────────────────────────────
 CONSTS="$(git diff "$BASE...$HEAD" --unified=0 -- 'crates/**/*.rs' 'apps/**/*.rs' | changed_consts)"
 if [ -n "$CONSTS" ]; then
@@ -555,6 +576,15 @@ fi
 echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
 echo "check 5: cargo metadata --locked"; cargo metadata --locked --format-version 1 >/dev/null || failed=1
 echo "check 5: migration ledger"; python3 scripts/check-migration-ledger.py --check || failed=1
+# The CI speed budgets and platform evidence (#2097): the same ledger and gate-text check the
+# full gate runs, so a stale or unmeasured row cannot ride into a PR. Skipped in a fixture or
+# sandbox tree that does not carry the checker (`--self-test`, the selection fixtures).
+if [ -f scripts/ci/perf-budgets.py ]; then
+  echo "check 5: perf budgets + platform evidence"; python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json || failed=1
+  echo "check 5: gate text"; bash scripts/ci/tests/gate_text.sh || failed=1
+else
+  echo "check 5: perf budgets + gate text — skipped (no scripts/ci/perf-budgets.py)"
+fi
 # The skill/agent set is source (#2017): a diff under `.claude/skills|agents` must pass the skill
 # contract check, or a skill could drift silently — the checker used to be wired to nothing, and
 # its first wired run found an installed skill with no Roles row.
@@ -602,8 +632,38 @@ echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-tes
 echo "check 5: release-fetch retry"; python3 scripts/ci/check-release-fetch.py --self-test || failed=1
 echo "check 5: release-fetch retry (618)"; bash scripts/ci/tests/release_fetch_retry.sh || failed=1
 
+# The queue's own mechanisms (#2101): the pinned toolchain, the retrying distribution install, the
+# failure classifier, the healer's closed table and the served-spec lock. Each is offline and
+# sub-second, and each fails on the code path it guards, so a regression in the queue's repair
+# machinery is caught by the same gate that guards everything else rather than by a live merge.
+if [ -f scripts/ci/tests/install-tool.sh ]; then
+  echo "check 5: pinned toolchain"; bash scripts/ci/tests/install-tool.sh >/dev/null 2>&1 || failed=1
+fi
+if [ -f scripts/ci/tests/apt-install.sh ]; then
+  echo "check 5: retrying apt install"; bash scripts/ci/tests/apt-install.sh >/dev/null 2>&1 || failed=1
+fi
+# ⛔ A failure here must name itself. These ran with their output discarded, and on run 48587050396
+# the gate refused with `check 5: served-spec-lock` as its last line and nothing to say which of the
+# three failed or why — the three pass in the identical tree locally, so the difference is the
+# runner's environment. `TMPDIR` is pointed inside the checkout because the runner's `/tmp` is
+# trusted for neither exec nor a sticky bit, and the tests write stub executables into it.
+tmp_for_tests="$PWD/.gate-tmp"
+mkdir -p "$tmp_for_tests"
+for t in queue-alarm queue-heal served-spec-lock; do
+  if [ -f "scripts/ci/tests/$t.py" ]; then
+    echo "check 5: $t"
+    if ! TMPDIR="$tmp_for_tests" python3 -I "scripts/ci/tests/$t.py" >"$tmp_for_tests/$t.log" 2>&1; then
+      echo "check 5: $t FAILED — last 20 lines of its output:"
+      tail -20 "$tmp_for_tests/$t.log"
+      failed=1
+    fi
+  fi
+done
+rm -rf "$tmp_for_tests"
+
 if [ "$failed" -ne 0 ]; then
   echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
   exit 1
 fi
+bash scripts/ci/gate-stamp.sh
 echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"

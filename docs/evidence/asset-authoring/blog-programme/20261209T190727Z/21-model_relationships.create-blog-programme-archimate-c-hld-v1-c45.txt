@@ -1,0 +1,3 @@
+# Relationship c45 (association)
+
+Action `model_relationships.create` in model 01a24d36-3046-77c6-b243-e3f25241fc7b. Source docs/architecture/blog-programme/models/c_hld.archimate.json.

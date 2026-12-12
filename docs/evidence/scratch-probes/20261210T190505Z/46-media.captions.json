@@ -1,0 +1,18 @@
+{
+  "action": "media.captions",
+  "approval": "none",
+  "approval_id": null,
+  "class": "spend",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": null,
+  "mode": "residual",
+  "note": null,
+  "proven": false,
+  "read_back": null,
+  "residual": "the prerequisite the scratch tenant lacks: media.captions opens the tenant's sealed `licence.token` for the ASR service (crates/actions/src/captions.rs) and refuses 503 `action-service-unlicensed` when it is absent \u2014 measured \"tenant 01a26140-c077-7792-9a9f-5e71bf388c6a has no sealed licence.token; the licence-gated service refuses an unauthenticated call, so nothing was sent\"; a scratch tenant has no licence to mint",
+  "setup": [],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

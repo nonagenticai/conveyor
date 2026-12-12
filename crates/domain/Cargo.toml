@@ -8,6 +8,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# The dependency-free decision function (`Step::requires`) the proof extractor translates.
+conveyor-proof-core = { path = "../proof-core" }
 # `timestamptz` and `numeric` in the aggregates' value types. This is a type dependency
 # only: the crate still performs no IO, and `sqlx` is not a dependency (CONTRACT §1).
 chrono = { workspace = true }

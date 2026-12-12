@@ -11,9 +11,11 @@ use conveyor_blog::{
     ArticleSections, Attempt, ClaimMapInput, ClaimState, Decision, EditorVerdict, FixerRequest,
     RecheckLoop, Row, Verdict, apply_fixer, changed_beats, claim_map, request_verdict,
 };
-use conveyor_workflow::blog_review::{agent_node_ids, review_definition};
+use conveyor_workflow::blog_review::{
+    ReviewPlanIn, SENTENCE_CAP, agent_node_ids, review_definition, review_plan,
+};
 use conveyor_workflow::definition::{Definition, NodeKindTag};
-use conveyor_workflow::engine::{Engine, RunStatus};
+use conveyor_workflow::engine::{Engine, NodeOutcome, RunStatus};
 
 fn article_sections() -> ArticleSections {
     let mut beats = std::collections::BTreeMap::new();
@@ -80,7 +82,7 @@ fn drive(writer_run: &str, verifier_run: &str) -> Driven {
                 Err(_) => engine.refused(&definition, &id, "self_certification_refused"),
             }
             .expect("the engine advances the certify node"),
-            id if id.starts_with("apply.") => {
+            id if id.starts_with("apply") => {
                 let sections = article_sections();
                 let request = FixerRequest {
                     failing_beat: "transfer".to_string(),
@@ -91,7 +93,7 @@ fn drive(writer_run: &str, verifier_run: &str) -> Driven {
                 fix_scope_ok &= changed_beats(&sections, &next) == vec!["transfer".to_string()];
                 engine.succeeded(&definition, id, None).expect("advance")
             }
-            id if id.starts_with("recheck.") => {
+            id if id.starts_with("recheck") => {
                 loop_state
                     .record(Attempt::StillFailing {
                         verdict: Verdict::Fail,
@@ -101,6 +103,14 @@ fn drive(writer_run: &str, verifier_run: &str) -> Driven {
                 last_decision = Some(loop_state.decision());
                 engine.succeeded(&definition, id, None).expect("advance")
             }
+            // A clean draft: the plan routes into the loop, which has no unresolved sentence and
+            // therefore zero iterations; the `done` edge still fires.
+            "review.ok" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(true)))
+                .expect("advance"),
+            "sentences" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::LoopItems(Vec::new())))
+                .expect("advance"),
             _ => engine.succeeded(&definition, &id, None).expect("advance"),
         }
     }
@@ -114,7 +124,7 @@ fn b06_8_writer_cannot_certify_through_the_workflow() {
     assert_eq!(same.status, RunStatus::Failed, "{:?}", same.emitted);
     assert!(same.emitted.contains(&"certify".to_string()));
     assert!(
-        !same.emitted.iter().any(|id| id.starts_with("fix.")),
+        !same.emitted.iter().any(|id| id.starts_with("fix")),
         "a refused certification stops before any fix: {:?}",
         same.emitted
     );
@@ -122,7 +132,7 @@ fn b06_8_writer_cannot_certify_through_the_workflow() {
     // A fresh run passes the certify node and reaches the bounded correction chain.
     let fresh = drive("run-authoring-1", "run-editor-2");
     assert!(fresh.emitted.contains(&"certify".to_string()));
-    assert!(fresh.emitted.iter().any(|id| id == "fix.1"));
+    assert!(fresh.emitted.iter().any(|id| id == "fix1"));
 }
 
 /// @verify=B06.4 — the re-check is bounded at three attempts, and no fourth is planned.
@@ -136,7 +146,7 @@ fn b06_4_recheck_is_bounded_through_the_workflow() {
         driven
             .emitted
             .iter()
-            .filter(|id| id.starts_with("recheck."))
+            .filter(|id| id.starts_with("recheck"))
             .count(),
         3,
         "{:?}",
@@ -163,19 +173,22 @@ fn b06_4_recheck_is_bounded_through_the_workflow() {
     }
 
     // No fourth attempt exists in the graph, and there is no unbounded loop node.
-    for forbidden in ["fix.4", "apply.4", "recheck.4"] {
+    for forbidden in ["fix4", "apply4", "recheck4"] {
         assert!(
             definition.node(forbidden).is_none(),
             "a fourth attempt node {forbidden} must not exist"
         );
     }
-    assert!(
-        !definition
-            .nodes
-            .iter()
-            .any(|node| node.kind == NodeKindTag::Loop),
-        "the bound is structural, not an unbounded loop node"
-    );
+    // R08 adds exactly one loop — the per-sentence verifier fan-out, capped at SENTENCE_CAP. The
+    // fixer bound stays structural: there is still no fix/apply/recheck loop and no fourth attempt.
+    let loops: Vec<_> = definition
+        .nodes
+        .iter()
+        .filter(|node| node.kind == NodeKindTag::Loop)
+        .collect();
+    assert_eq!(loops.len(), 1, "only the sentence loop exists");
+    assert_eq!(loops[0].id, "sentences");
+    assert_eq!(loops[0].max_iterations, Some(SENTENCE_CAP));
 }
 
 /// The gate nodes are wired to the review-gate actions, and the editor/fixer nodes are agents.
@@ -190,46 +203,61 @@ fn the_review_graph_wires_the_gate_actions() {
     };
     assert_eq!(action_of("check"), "blog.check");
     assert_eq!(action_of("claim_map"), "blog.claim_map");
+    assert_eq!(action_of("review_plan"), "blog.review_plan");
+    assert_eq!(action_of("converge"), "blog.review_converge");
     assert_eq!(action_of("certify"), "blog.review_certify");
     for attempt in 1..=3 {
-        assert_eq!(action_of(&format!("apply.{attempt}")), "blog.review_fix");
+        assert_eq!(action_of(&format!("apply{attempt}")), "blog.review_fix");
         assert_eq!(
-            action_of(&format!("recheck.{attempt}")),
+            action_of(&format!("recheck{attempt}")),
             "blog.review_recheck"
         );
     }
     assert_eq!(
         agent_node_ids(&definition),
         vec![
-            "verifier".to_string(),
+            "verify".to_string(),
             "editor".to_string(),
-            "fix.1".to_string(),
-            "fix.2".to_string(),
-            "fix.3".to_string()
+            "fix1".to_string(),
+            "fix2".to_string(),
+            "fix3".to_string()
         ]
     );
 
-    // The row-5 escalation has a real home: a `blog-fact-verifier` node sits after `claim_map` and
-    // is fed by its `sentences` output, and the claim map really produces an unresolved sentence
-    // with candidate rows for it to decide.
-    let verifier = definition
-        .node("verifier")
+    // The row-5 escalation has a real home: the deterministic `review_plan` filters the claim
+    // map's sentences, and one fresh `verify` node sits inside the `sentences` loop bound to its
+    // own item only. The claim map really produces an unresolved sentence with candidate rows.
+    let plan_node = definition
+        .node("review_plan")
+        .expect("the review plan is in the graph");
+    let plan_input = serde_json::to_string(&plan_node.input_template).expect("input json");
+    assert!(
+        plan_input.contains("steps.2.output.sentences"),
+        "review_plan consumes the claim map's sentences: {plan_input}"
+    );
+    let verify = definition
+        .node("verify")
         .expect("the fact-verifier node is in the graph");
     assert_eq!(
-        verifier.action.as_deref(),
+        verify.action.as_deref(),
         Some(conveyor_workflow::AGENT_ACTION)
     );
-    let verifier_input = serde_json::to_string(&verifier.input_template).expect("input json");
+    let verify_input = serde_json::to_string(&verify.input_template).expect("input json");
     assert!(
-        verifier_input.contains("steps.2.output.sentences"),
-        "the verifier consumes the claim map's sentences: {verifier_input}"
+        verify_input.contains("loops.sentences.item.text")
+            && verify_input.contains("loops.sentences.item.candidates_text"),
+        "the verifier binds exactly one sentence and its candidates: {verify_input}"
     );
     assert!(
         definition
             .edges
             .iter()
-            .any(|edge| edge.from == "claim_map" && edge.to == "verifier"),
-        "claim_map feeds the verifier"
+            .any(|edge| edge.from == "claim_map" && edge.to == "review_plan")
+            && definition
+                .edges
+                .iter()
+                .any(|edge| edge.from == "review_plan" && edge.to == "review.ok"),
+        "claim_map feeds the deterministic review plan"
     );
     let dossier = r#"
 [meta]
@@ -263,6 +291,13 @@ date = "2026-12-06"
             .any(|sentence| sentence.state == ClaimState::Unresolved),
         "the claim map produces an unresolved sentence for the verifier"
     );
+    let plan = review_plan(&ReviewPlanIn {
+        sentences: map.sentences.clone(),
+    });
+    assert!(
+        plan.is_plan(),
+        "the unresolved sentence yields a one-item verifier plan: {plan:?}"
+    );
 
     // The editor and fixer are distinct agent nodes; the writer never runs the editor.
     let editor = EditorVerdict {
@@ -273,4 +308,67 @@ date = "2026-12-06"
     };
     assert!(conveyor_blog::validate_verdict(&editor).is_ok());
     let _ = Definition::encode(&definition).expect("the definition encodes");
+}
+
+/// Drive the review graph along the split branch: the plan is a typed `needs_split`, so
+/// `review.ok` is false and the graph reaches the terminal refusal node.
+fn drive_split() -> (Vec<String>, RunStatus) {
+    let definition = review_definition();
+    let mut engine = Engine::new(&definition).expect("the review graph has one start");
+    let mut emitted = Vec::new();
+    loop {
+        let advance = engine.advance(&definition);
+        if advance.status.is_terminal() {
+            return (emitted, advance.status);
+        }
+        let Some(step) = advance.steps.first() else {
+            return (emitted, advance.status);
+        };
+        let id = step.node_id.clone();
+        emitted.push(id.clone());
+        match id.as_str() {
+            "review.ok" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(false)))
+                .expect("advance"),
+            "split_refuse" => engine
+                .failed(&definition, &id, "needs_split")
+                .expect("advance"),
+            _ => engine.succeeded(&definition, &id, None).expect("advance"),
+        }
+    }
+}
+
+/// A split plan is a terminal refusal: the run ends Failed, never Succeeded with no review.
+#[test]
+fn an_above_cap_plan_fails_the_run_and_never_reaches_the_editor() {
+    let (emitted, status) = drive_split();
+    assert_eq!(status, RunStatus::Failed, "{emitted:?}");
+    assert!(
+        emitted.contains(&"split_refuse".to_string()),
+        "the split reaches the terminal refusal node: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "editor"),
+        "no editor runs on a split: {emitted:?}"
+    );
+    assert!(
+        !emitted.iter().any(|id| id == "certify"),
+        "nothing is certified on a split: {emitted:?}"
+    );
+}
+
+/// A true plan still runs the reviewer; the split branch is not taken.
+#[test]
+fn a_true_plan_still_runs_the_reviewer() {
+    let driven = drive("run-authoring-1", "run-editor-2");
+    assert!(
+        driven.emitted.iter().any(|id| id == "editor"),
+        "the reviewer runs on a true plan: {:?}",
+        driven.emitted
+    );
+    assert!(
+        !driven.emitted.iter().any(|id| id == "split_refuse"),
+        "a true plan never reaches the refusal node: {:?}",
+        driven.emitted
+    );
 }

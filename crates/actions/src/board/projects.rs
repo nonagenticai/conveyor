@@ -632,6 +632,11 @@ async fn projects_close_request(
             ),
         ));
     }
+    // Fail fast: a review that still carries an open item cannot become a closure, so the request
+    // refuses before a gate opens or a draft asset is written (owner ruling 2026-12-11). The close
+    // gate calls the same check, so a review edited after the request is caught there too.
+    crate::programme::assert_closure_reviews_carry_no_open_items(&mut *tx, ctx.tenant, project.id)
+        .await?;
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, input.delegation_ref).await?;
     let since = crate::programme::reopened_at(&project);
     let mut superseded_gate: Option<Uuid> = None;
@@ -1205,6 +1210,8 @@ async fn projects_update(
         project_type_code: input.project_type_code,
         repo_url: input.repo_url,
         programme_stage: input.programme_stage,
+        programme_id: None,
+        portfolio_id: None,
         meta,
     };
     let updated = store::project::update_project_tx(
@@ -1268,30 +1275,38 @@ async fn projects_programme_meta(
     input: ProjectProgrammeMetaIn,
 ) -> Result<HandlerOutput<ProjectView>, ActionError> {
     let action = "projects.programme_meta";
-    let serde_json::Value::Object(extra) = input.meta else {
-        return Err(invalid("meta", "invalid_value", "meta must be an object"));
+    // #2191: the call may merge programme-owned meta, place the project under a programme, or
+    // both. A placement is programme work, so it rides the same `portfolio:write` action rather
+    // than the general edit (`projects.update`) whose write scope is narrower.
+    let meta_extra = match input.meta.as_ref() {
+        None => None,
+        Some(serde_json::Value::Object(extra)) if extra.is_empty() => None,
+        Some(serde_json::Value::Object(extra)) => Some(extra),
+        Some(_) => return Err(invalid("meta", "invalid_value", "meta must be an object")),
     };
-    if extra.is_empty() {
+    if meta_extra.is_none() && input.programme_id.is_none() {
         return Err(invalid(
             "meta",
             "required",
-            "supply at least one programme-owned key",
+            "supply at least one programme-owned key or a programme_id",
         ));
     }
-    if extra.contains_key("plateau") {
-        return Err(invalid(
-            "plateau",
-            "meta_key_retired",
-            "the programme stage is the project.programme_stage column; meta.plateau was \
-             removed in 0137",
-        ));
-    }
-    if let Some(key) = extra.keys().find(|key| !is_programme_meta(key)) {
-        return Err(invalid(
-            "meta",
-            "meta_key_not_programme",
-            format!("`{key}` is not programme-owned; edit it through projects.update"),
-        ));
+    if let Some(extra) = meta_extra {
+        if extra.contains_key("plateau") {
+            return Err(invalid(
+                "plateau",
+                "meta_key_retired",
+                "the programme stage is the project.programme_stage column; meta.plateau was \
+                 removed in 0137",
+            ));
+        }
+        if let Some(key) = extra.keys().find(|key| !is_programme_meta(key)) {
+            return Err(invalid(
+                "meta",
+                "meta_key_not_programme",
+                format!("`{key}` is not programme-owned; edit it through projects.update"),
+            ));
+        }
     }
     let project = load_project(tx, ctx.tenant, input.id).await?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
@@ -1302,11 +1317,38 @@ async fn projects_programme_meta(
         action,
         serde_json::to_value(project_view(&project, &boards)).unwrap_or(serde_json::Value::Null),
     )?;
-    let mut merged = project.meta.clone();
-    if let serde_json::Value::Object(target) = &mut merged {
-        for (key, value) in extra {
-            target.insert(key, value);
+    // A placement names a programme in this tenant; its portfolio is the programme's portfolio.
+    let placement = match input.programme_id {
+        Some(programme_id) => {
+            let record = store::portfolio::get_programme_tx(&mut *tx, ctx.tenant, programme_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "read programme for placement");
+                    ActionError::internal()
+                })?;
+            Some(record.ok_or_else(|| ActionError::resource_not_found("programme"))?)
         }
+        None => None,
+    };
+    let meta = if let Some(extra) = meta_extra {
+        let mut merged = project.meta.clone();
+        if let serde_json::Value::Object(target) = &mut merged {
+            for (key, value) in extra {
+                target.insert(key.clone(), value.clone());
+            }
+        }
+        Some(merged)
+    } else {
+        None
+    };
+    let mut changed = Vec::new();
+    if meta.is_some() {
+        changed.push("meta");
+    }
+    if placement.is_some() {
+        changed.push("programme_id");
+        // The portfolio moves with the programme, so the event names both columns.
+        changed.push("portfolio_id");
     }
     let patch = ProjectPatch {
         name: None,
@@ -1315,7 +1357,9 @@ async fn projects_programme_meta(
         project_type_code: None,
         repo_url: None,
         programme_stage: None,
-        meta: Some(merged),
+        programme_id: placement.as_ref().map(|programme| programme.id),
+        portfolio_id: placement.as_ref().map(|programme| programme.portfolio_id),
+        meta,
     };
     let updated = store::project::update_project_tx(
         &mut *tx, ctx.tenant, input.id, expected, &patch,
@@ -1342,7 +1386,7 @@ async fn projects_programme_meta(
         event_type: "project.updated".to_owned(),
         aggregate_type: "project".to_owned(),
         aggregate_id: updated.id,
-        payload: serde_json::json!({"id": updated.id, "changed": ["meta"]}),
+        payload: serde_json::json!({"id": updated.id, "changed": changed}),
         correlation_id: None,
         causation_id: None,
     };

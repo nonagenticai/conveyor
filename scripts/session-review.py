@@ -10,10 +10,12 @@ tested.
   python3 scripts/session-review.py --since 2026-12-01 # sessions touched on/after a date
   python3 scripts/session-review.py --json | jq .
   python3 scripts/session-review.py --self-test        # fixture transcripts; no host data
+  python3 scripts/session-review.py --inventory        # every declared card, zeros included
 
 Tables: hook refusals, skill loads, agent dispatches, wait shapes, repeat-command runaways, the
-top tool errors that are not refusals, and how the sessions ended. A transcript line is parsed
-only when it carries a tool use or result, which keeps a 7.6 GB corpus at ~20 s.
+top tool errors that are not refusals, how the sessions ended, and the push/commit behaviour
+(delivery pushes vs failed pushes, force pushes, placeholder commit subjects). A transcript line
+is parsed only when it carries a tool use or result, which keeps a 7.6 GB corpus at ~20 s.
 
 What the numbers never prove: a refusal is not a mistake (the guard working is the point), and
 "handoff present" is a string, not a delivered unit.
@@ -33,6 +35,9 @@ import time
 from pathlib import Path
 
 DEFAULT_ROOT = os.path.expanduser("~/.claude/projects/*conveyor*")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_SKILLS = REPO_ROOT / ".claude" / "skills"
+DEFAULT_AGENTS = REPO_ROOT / ".claude" / "agents"
 POLL = re.compile(r"\bfor\s+\w+\s+in\s+\$\(\s*(?:/usr/bin/)?seq\b")
 SLEEP_FILLER = re.compile(r"^\s*sleep\s+\d+\s*;\s*(?:echo|true|date)\b")
 UNTIL = re.compile(r"\buntil\b.*\bdo\s+sleep\b")
@@ -68,6 +73,18 @@ FOLLOW_UP = {
     "masked-exit": (re.compile(r"threw the exit code away"), re.compile(r"pipefail|PIPESTATUS")),
     "bare-cargo": (re.compile(r"compiles locally"), re.compile(r"cargo-guard")),
 }
+# `--commands` push/commit table (#2242). Counting is on the whitespace-collapsed Bash command.
+# A `git push` that appears only inside a quoted heredoc BODY is not stripped here -- the
+# instrument has no shell parser, so such a literal counts; that over-count is accepted and
+# documented rather than guessed at.
+PUSH_CMD = re.compile(r"\bgit\s+push\b")
+COMMIT_CMD = re.compile(r"\bgit\s+commit\b(?!-)")
+FORCE_PUSH = re.compile(r"--force(?:-with-lease)?\b")
+WIP_SUBJECT = re.compile(
+    r"(?:-m\s+|--message[=\s]+)[\"']?"
+    r"(?:(?:wip|tmp|temp|partial|checkpoint)\b|(?:fixup!|amend!))",
+    re.I,
+)
 
 
 def normalize(text: str, limit: int = 110) -> str:
@@ -105,6 +122,7 @@ def analyse(files: list[str]) -> dict:
     gate_sessions: set = set()
     followed: collections.Counter = collections.Counter()
     refusal_after: dict[str, int] = {name: 0 for name in FOLLOW_UP}
+    push_rows: list[dict] = []
 
     for path in files:
         session = os.path.basename(path)[:8]
@@ -112,6 +130,10 @@ def analyse(files: list[str]) -> dict:
         last_tool = ("", "")
         handoff = False
         pending_refusal: str | None = None
+        push = push_err = commit = commit_err = 0
+        force_push = wip_subject = 0
+        pending: dict[str, list[str]] = {}
+        last_bash_kinds: list[str] = []
         with open(path, encoding="utf-8", errors="replace") as handle:
             for line in handle:
                 if '"tool_use"' not in line and '"tool_result"' not in line:
@@ -147,6 +169,21 @@ def analyse(files: list[str]) -> dict:
                                 r"\s+", " ", str(payload.get("command") or "").strip()
                             )
                             per_command[command] += 1
+                            bash_kinds: list[str] = []
+                            if PUSH_CMD.search(command):
+                                push += 1
+                                bash_kinds.append("push")
+                                if FORCE_PUSH.search(command):
+                                    force_push += 1
+                            if COMMIT_CMD.search(command):
+                                commit += 1
+                                bash_kinds.append("commit")
+                                if WIP_SUBJECT.search(command):
+                                    wip_subject += 1
+                            tool_id = block.get("id")
+                            if tool_id is not None and bash_kinds:
+                                pending[str(tool_id)] = bash_kinds
+                            last_bash_kinds = bash_kinds
                             for label, pattern in COMMAND_FAMILIES.items():
                                 hits = len(pattern.findall(command))
                                 if hits:
@@ -184,6 +221,21 @@ def analyse(files: list[str]) -> dict:
                         code = EXIT_CODE.search(text)
                         if code:
                             exit_codes[code.group(1)] += 1
+                        # Pair a push/commit tool_use with its result (#2242). Prefer the
+                        # explicit tool_use_id; a result without one falls back to the last
+                        # Bash call and consumes it, so one result is never counted twice.
+                        result_id = block.get("tool_use_id")
+                        if result_id is not None:
+                            result_kinds = pending.pop(str(result_id), [])
+                        else:
+                            result_kinds = last_bash_kinds
+                            last_bash_kinds = []
+                        if block.get("is_error"):
+                            for kind in result_kinds:
+                                if kind == "push":
+                                    push_err += 1
+                                elif kind == "commit":
+                                    commit_err += 1
                         if not block.get("is_error"):
                             continue
                         if HOOK_MARK.search(text):
@@ -200,6 +252,16 @@ def analyse(files: list[str]) -> dict:
         if per_command:
             command, count = per_command.most_common(1)[0]
             runs.append((count, session, command))
+        if push or push_err or commit or commit_err or force_push or wip_subject:
+            push_rows.append({
+                "session": session,
+                "push": push,
+                "push_err": push_err,
+                "commit": commit,
+                "commit_err": commit_err,
+                "force": force_push,
+                "wip": wip_subject,
+            })
         handoff_sessions += 1 if handoff else 0
         if last_tool[0] == "Bash" and (
             POLL.search(last_tool[1]) or SLEEP_FILLER.match(last_tool[1])
@@ -209,6 +271,16 @@ def analyse(files: list[str]) -> dict:
             endings["closed on other work"] += 1
 
     runs.sort(reverse=True)
+    push_rows.sort(key=lambda row: row["session"])
+    push_totals = {
+        "push": sum(row["push"] for row in push_rows),
+        "push_err": sum(row["push_err"] for row in push_rows),
+        "push_error_sessions": sum(1 for row in push_rows if row["push_err"]),
+        "commit": sum(row["commit"] for row in push_rows),
+        "commit_err": sum(row["commit_err"] for row in push_rows),
+        "wip_subject": sum(row["wip"] for row in push_rows),
+        "force_push": sum(row["force"] for row in push_rows),
+    }
     return {
         "files": len(files),
         "bash_calls": bash_calls,
@@ -247,7 +319,50 @@ def analyse(files: list[str]) -> dict:
                 if refusal_after[name]
             ],
         },
+        "push_commit": {"sessions": push_rows, "totals": push_totals},
     }
+
+
+def inventory(data: dict, skills_dir: str, agents_dir: str) -> dict:
+    """Join observed loads to the cards this repo declares, zeros included.
+
+    Top-N tables show only what fired, which makes an unloaded card indistinguishable from a
+    working one. This table lists every declared skill and agent so the next review can say
+    whether a card's reachability moved. Names observed but not declared here (the estate's
+    global skills and agents) are reported separately, never dropped.
+    """
+    skills = dict(data["skills"])
+    agents = dict(data["agents"])
+    declared_skills = sorted(path.parent.name for path in Path(skills_dir).glob("*/SKILL.md"))
+    declared_agents = sorted(path.stem for path in Path(agents_dir).glob("*.md"))
+    return {
+        "skills": [
+            {"name": name, "loads": skills.get(name, 0)} for name in declared_skills
+        ],
+        "agents": [
+            {"name": name, "dispatches": agents.get(name, 0)} for name in declared_agents
+        ],
+        "unknown_dispatches": agents.get("?", 0),
+        "not_declared": sorted(
+            name
+            for name in set(skills) | set(agents)
+            if name != "?"
+            and name not in declared_skills
+            and name not in declared_agents
+        ),
+    }
+
+
+def print_inventory(inv: dict) -> None:
+    print("\n== SKILL INVENTORY (declared in this repo)")
+    for row in inv["skills"]:
+        print(f"  {row['loads']:6d}  {row['name']}")
+    print("\n== AGENT INVENTORY (declared in this repo)")
+    for row in inv["agents"]:
+        print(f"  {row['dispatches']:6d}  {row['name']}")
+    print(f"\n  unknown subagent_type dispatches: {inv['unknown_dispatches']}")
+    if inv["not_declared"]:
+        print(f"  observed but not declared here: {', '.join(inv['not_declared'])}")
 
 
 def print_report(data: dict, commands: bool = False) -> None:
@@ -274,10 +389,10 @@ def print_report(data: dict, commands: bool = False) -> None:
             print("  " + line)
 
     if commands:
-        print_commands(data["commands"])
+        print_commands(data["commands"], data["push_commit"])
 
 
-def print_commands(commands: dict) -> None:
+def print_commands(commands: dict, push_commit: dict) -> None:
     print("\n== COMMAND FAMILIES")
     for row in commands["families"]:
         print(f"  {row['count']:6d}  {row['sessions']:3d} sess  {row['family']}")
@@ -291,6 +406,16 @@ def print_commands(commands: dict) -> None:
               f"{row['next_command_sanctioned']:5d} followed ({rate:.0f}%)")
     print(f"\n== LOCAL GATE\n  {commands['sessions_without_gate']} of the sessions ran no "
           f"`gate-affected.sh` ({commands['gate_sessions']} did)")
+    print("\n== PUSH / COMMIT")
+    for row in push_commit["sessions"]:
+        print(f"  {row['session']}  push={row['push']} push_err={row['push_err']} "
+              f"commit={row['commit']} commit_err={row['commit_err']} "
+              f"force={row['force']} wip={row['wip']}")
+    totals = push_commit["totals"]
+    print(f"  push {totals['push']} total, {totals['push_err']} errors, "
+          f"{totals['push_error_sessions']} sessions with an error; "
+          f"commits {totals['commit']}, {totals['commit_err']} errors, "
+          f"{totals['wip_subject']} wip subjects, {totals['force_push']} force pushes")
 
 
 def self_test() -> int:
@@ -339,9 +464,20 @@ def self_test() -> int:
                  "input": {"command": "bash scripts/ci/gate-affected.sh"}}
             ]}},
         ]
+        # A malformed dispatch (no subagent_type) must count as unknown, never vanish.
+        lines += [
+            {"message": {"content": [{"type": "tool_use", "name": "Agent", "input": {}}]}},
+        ]
         path.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
         data = analyse([str(path)])
         follows = {row["refusal"]: row for row in data["commands"]["follow_through"]}
+        skills_dir = Path(tmp) / "skills"
+        (skills_dir / "issue-pickup").mkdir(parents=True)
+        (skills_dir / "issue-pickup" / "SKILL.md").write_text("fixture\n", encoding="utf-8")
+        (skills_dir / "unloaded").mkdir()
+        (skills_dir / "unloaded" / "SKILL.md").write_text("fixture\n", encoding="utf-8")
+        inv = inventory(data, str(skills_dir), str(Path(tmp) / "agents"))
+        zero = {row["name"]: row["loads"] for row in inv["skills"]}
         checks = {
             "files": data["files"] == 1,
             "bash": data["bash_calls"] == 12,
@@ -359,6 +495,8 @@ def self_test() -> int:
             "no_gate": data["commands"]["sessions_without_gate"] == 0,
             "follow_bare_cargo": follows["bare-cargo"]["next_command_sanctioned"] == 0,
             "follow_masked_exit": follows["masked-exit"]["next_command_sanctioned"] == 1,
+            "inventory_zero": zero == {"issue-pickup": 1, "unloaded": 0},
+            "inventory_unknown": inv["unknown_dispatches"] == 1,
         }
         failed = [name for name, passed in checks.items() if not passed]
         if failed:
@@ -380,6 +518,15 @@ def main() -> int:
         help="also print command families, non-zero exit codes, refusal follow-through and "
              "the sessions with no local gate run",
     )
+    parser.add_argument(
+        "--inventory", action="store_true",
+        help="list every skill and agent this repository declares with its observed count, "
+             "zeros included, plus the malformed (no subagent_type) dispatches",
+    )
+    parser.add_argument("--skills-dir", default=str(DEFAULT_SKILLS),
+                        help="skills inventory root (default: this repository's)")
+    parser.add_argument("--agents-dir", default=str(DEFAULT_AGENTS),
+                        help="agents inventory root (default: this repository's)")
     args = parser.parse_args()
 
     if args.self_test:
@@ -390,10 +537,14 @@ def main() -> int:
         print(f"session-review: no transcripts under {args.root}", file=sys.stderr)
         return 1
     data = analyse(files)
+    if args.inventory:
+        data["inventory"] = inventory(data, args.skills_dir, args.agents_dir)
     if args.json:
         print(json.dumps(data, indent=2))
     else:
         print_report(data, commands=args.commands)
+        if args.inventory:
+            print_inventory(data["inventory"])
     return 0
 
 

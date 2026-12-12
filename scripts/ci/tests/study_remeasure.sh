@@ -14,6 +14,9 @@ bad() { echo "FAIL: $1"; fail=1; }
 # @verify=study-snapshot-sections
 # @verify=REMEASURE.3
 # @verify=PROBE.1 — the derivation/parity over a served snapshot (#2126).
+# @verify=PROBE2.1 — the derivation/parity over a served snapshot (#2142).
+# @verify=STUDY11.1 — the derivation/parity over the 2026-12-11 served snapshot (#2282).
+# @verify=STUDY12.1 — the derivation/parity over the 2026-12-11T21:03Z served snapshot (#2320).
 if log="$(bash scripts/ci/tests/check_study_freshness.sh 2>&1)"; then
   ok "the freshness fixture reads and compares the three sections"
 else
@@ -57,6 +60,9 @@ fi
 # the page reds here — the page↔evidence consistency the freshness checker does not read.
 # @verify=REMEASURE3.2
 # @verify=PROBE.2 — the page states the newest evidence's figures (#2126).
+# @verify=PROBE2.2 — the page states the newest evidence's figures (#2142).
+# @verify=STUDY11.2 — the page states the newest evidence's figures (#2282).
+# @verify=STUDY12.2 — the page states the newest evidence's figures (#2320).
 PAGE="docs/design/Program_Architecture_and_Benefits_Realization.md"
 if [ -n "$LATEST" ] && [ -f "$PAGE" ]; then
   documents="$(jq -r '.figures.artefacts.documents' "$figures")"
@@ -137,6 +143,9 @@ fi
 
 # @verify=REMEASURE.4
 # @verify=PROBE.3 — the live parity is the --live run the acceptance workflow runs (#2126).
+# @verify=PROBE2.3 — the live parity is the --live run the acceptance workflow runs (#2142).
+# @verify=STUDY11.3 — the live parity is the --live run the acceptance workflow runs (#2282).
+# @verify=STUDY12.3 — the live parity is the --live run the acceptance workflow runs (#2320).
 if grep -qF 'check-study-freshness.py --live' .github/workflows/acceptance.yml; then
   ok "the acceptance workflow runs the live study freshness step"
 else
