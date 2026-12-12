@@ -195,7 +195,7 @@ use serde_json::{Value, json};
 /// `benefits.baseline|close|transition`, `capabilities.design|publish`) — eight internal and
 /// one external — at this merge. At the merged head: **913 actions, 875 internal + 38
 /// external**.
-const EXPECTED: [&str; 913] = [
+const EXPECTED: [&str; 920] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -309,7 +309,10 @@ const EXPECTED: [&str; 913] = [
     "benefits.list",
     "benefits.measure",
     "benefits.measurement_list",
+    "benefits.realization_plan",
+    "benefits.report",
     "benefits.retire",
+    "benefits.strategy",
     "benefits.transition",
     "benefits.transition_list",
     "benefits.transition_upsert",
@@ -361,8 +364,12 @@ const EXPECTED: [&str; 913] = [
     "cadences.credit_demo",
     "cadences.credit_list",
     "cadences.delete",
+    "cadences.demo",
     "cadences.list",
     "cadences.materialise",
+    "cadences.plan",
+    "cadences.refine",
+    "cadences.retro",
     "cadences.update",
     "capabilities.bind_knowledge",
     "capabilities.design",
@@ -1270,7 +1277,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913.
-    assert_eq!((internal, external), (875, 38));
+    assert_eq!((internal, external), (882, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -2111,6 +2118,39 @@ fn analyse_content_schema_requires_at_least_one_page() {
         )
         .is_empty()
     );
+}
+
+// @verify=CAD.6 conveyor#2276: the seven cadence-cycle and MSP-track verbs are registered and
+// projected on both transports with the same input schema.
+#[test]
+fn the_seven_cadence_and_benefit_verbs_are_registered_and_projected() {
+    let registry = assert_registry_consistent().expect("the compiled registry is consistent");
+    for name in [
+        "cadences.plan",
+        "cadences.demo",
+        "cadences.retro",
+        "cadences.refine",
+        "benefits.strategy",
+        "benefits.realization_plan",
+        "benefits.report",
+    ] {
+        let spec = registry
+            .get(name)
+            .unwrap_or_else(|| panic!("{name} is registered"));
+        assert_eq!(spec.kind, ActionKind::Internal, "{name} is internal");
+        let operation = operation_json(spec);
+        let tool = conveyor_actions::mcp::tool_json(spec);
+        assert_eq!(
+            operation["requestBody"]["content"]["application/json"]["schema"]["properties"]["input"],
+            spec.input_schema(),
+            "{name}'s HTTP operation carries the spec's input schema"
+        );
+        assert_eq!(
+            tool["inputSchema"],
+            spec.input_schema(),
+            "{name}'s MCP tool carries the same input schema"
+        );
+    }
 }
 
 #[test]

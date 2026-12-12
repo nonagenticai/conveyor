@@ -177,6 +177,27 @@
    "expires": "2027-03-06"
   },
   {
+   "surface": "benefits.realization_plan",
+   "disposition": "exempt",
+   "reason": "programme governance: the cadence cycle and the MSP benefit track are the programme office's audited verbs; the walk renders programme rows as reads and exercises no cadence or benefit write",
+   "signer": "conveyor#2276 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "benefits.report",
+   "disposition": "exempt",
+   "reason": "programme governance: the cadence cycle and the MSP benefit track are the programme office's audited verbs; the walk renders programme rows as reads and exercises no cadence or benefit write",
+   "signer": "conveyor#2276 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "benefits.strategy",
+   "disposition": "exempt",
+   "reason": "programme governance: the cadence cycle and the MSP benefit track are the programme office's audited verbs; the walk renders programme rows as reads and exercises no cadence or benefit write",
+   "signer": "conveyor#2276 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
    "surface": "benefits.transition_list",
    "disposition": "plan",
    "reason": "web-first: the studio's benefits-map and transition surface; the walk's portfolio wing adopts it with the programme destination",
@@ -226,6 +247,13 @@
    "expires": "2027-03-06"
   },
   {
+   "surface": "cadences.demo",
+   "disposition": "exempt",
+   "reason": "programme governance: the cadence cycle and the MSP benefit track are the programme office's audited verbs; the walk renders programme rows as reads and exercises no cadence or benefit write",
+   "signer": "conveyor#2276 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
    "surface": "cadences.list",
    "disposition": "plan",
    "reason": "web-first: the studio's programme-cadence surface; the walk's portfolio wing adopts it with the portfolio destination",
@@ -238,6 +266,27 @@
    "reason": "web-first: the studio's programme-cadence surface; the walk's portfolio wing adopts it with the portfolio destination",
    "signer": "conveyor#1702 delivery author",
    "expires": "2027-03-06"
+  },
+  {
+   "surface": "cadences.plan",
+   "disposition": "exempt",
+   "reason": "programme governance: the cadence cycle and the MSP benefit track are the programme office's audited verbs; the walk renders programme rows as reads and exercises no cadence or benefit write",
+   "signer": "conveyor#2276 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "cadences.refine",
+   "disposition": "exempt",
+   "reason": "programme governance: the cadence cycle and the MSP benefit track are the programme office's audited verbs; the walk renders programme rows as reads and exercises no cadence or benefit write",
+   "signer": "conveyor#2276 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "cadences.retro",
+   "disposition": "exempt",
+   "reason": "programme governance: the cadence cycle and the MSP benefit track are the programme office's audited verbs; the walk renders programme rows as reads and exercises no cadence or benefit write",
+   "signer": "conveyor#2276 delivery author",
+   "expires": "2027-03-12"
   },
   {
    "surface": "cadences.update",
