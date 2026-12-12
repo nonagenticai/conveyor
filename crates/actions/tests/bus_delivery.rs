@@ -72,7 +72,7 @@ async fn publish_raw(stream: &str, raw: &str) -> String {
 async fn two_consumers_of_one_group_carry_the_same_envelope() {
     let (bus, tenant, stream) = fixture().await;
     let sent = envelope(tenant, None);
-    let entry = bus.publish(&stream, &sent).await.expect("XADD");
+    let entry = bus.publish(&stream, &sent, None).await.expect("XADD");
 
     let first = bus
         .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
@@ -111,7 +111,7 @@ async fn two_consumers_of_one_group_carry_the_same_envelope() {
 async fn an_unacked_entry_is_reclaimed_and_only_an_ack_clears_it() {
     let (bus, tenant, stream) = fixture().await;
     let sent = envelope(tenant, None);
-    let entry = bus.publish(&stream, &sent).await.expect("XADD");
+    let entry = bus.publish(&stream, &sent, None).await.expect("XADD");
 
     let read = bus
         .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
@@ -168,7 +168,7 @@ async fn an_unacked_entry_is_reclaimed_and_only_an_ack_clears_it() {
 async fn five_deliveries_dead_letter_the_envelope_and_its_reason() {
     let (bus, tenant, stream) = fixture().await;
     let sent = envelope(tenant, None);
-    let entry = bus.publish(&stream, &sent).await.expect("XADD");
+    let entry = bus.publish(&stream, &sent, None).await.expect("XADD");
 
     let first = bus
         .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
@@ -259,7 +259,7 @@ async fn a_large_job_round_trips_intact() {
         "the payload is genuinely large: {size} bytes"
     );
 
-    let entry = bus.publish(&stream, &sent).await.expect("XADD");
+    let entry = bus.publish(&stream, &sent, None).await.expect("XADD");
     let read = bus
         .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
         .await
@@ -444,7 +444,7 @@ async fn a_flushall_replays_from_postgres_without_a_double_outcome() {
             job: Some(event.payload.clone()),
             payload: event.payload.clone(),
         };
-        let entry = bus.publish(&stream, &envelope).await.expect("XADD");
+        let entry = bus.publish(&stream, &envelope, None).await.expect("XADD");
         conveyor_store::bus::mark_published_tx(&mut tx, seeded.tenant, event.id, &entry)
             .await
             .expect("mark published");
@@ -641,9 +641,15 @@ async fn a_poison_entry_does_not_hide_the_batch() {
     let (bus, tenant, stream) = fixture().await;
     let first = envelope(tenant, None);
     let second = envelope(tenant, None);
-    let first_entry = bus.publish(&stream, &first).await.expect("XADD first");
+    let first_entry = bus
+        .publish(&stream, &first, None)
+        .await
+        .expect("XADD first");
     let poison_entry = publish_raw(&stream, "this is not an envelope").await;
-    let second_entry = bus.publish(&stream, &second).await.expect("XADD second");
+    let second_entry = bus
+        .publish(&stream, &second, None)
+        .await
+        .expect("XADD second");
 
     let batch = bus
         .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
@@ -709,7 +715,7 @@ async fn a_batch_reads_delivery_counts_in_one_pass() {
     let mut entries = Vec::new();
     for _ in 0..10 {
         entries.push(
-            bus.publish(&stream, &envelope(tenant, None))
+            bus.publish(&stream, &envelope(tenant, None), None)
                 .await
                 .expect("XADD"),
         );
@@ -760,7 +766,7 @@ async fn a_batch_reads_delivery_counts_in_one_pass() {
         .await
         .expect("XACK");
     let never_read = bus
-        .publish(&stream, &envelope(tenant, None))
+        .publish(&stream, &envelope(tenant, None), None)
         .await
         .expect("XADD");
     let asked = vec![ids[0].clone(), never_read.clone(), ids[1].clone()];
@@ -798,7 +804,7 @@ async fn a_batch_acks_every_handled_entry_at_once() {
     let mut entries = Vec::new();
     for _ in 0..10 {
         entries.push(
-            bus.publish(&stream, &envelope(tenant, None))
+            bus.publish(&stream, &envelope(tenant, None), None)
                 .await
                 .expect("XADD"),
         );
@@ -874,7 +880,10 @@ async fn a_batch_acks_every_handled_entry_at_once() {
 async fn the_ceiling_still_dead_letters_in_a_batch() {
     let (bus, tenant, stream) = fixture().await;
     let doomed = envelope(tenant, None);
-    let doomed_entry = bus.publish(&stream, &doomed).await.expect("XADD doomed");
+    let doomed_entry = bus
+        .publish(&stream, &doomed, None)
+        .await
+        .expect("XADD doomed");
 
     // The first read is delivery 1; each idle claim is one more, up to the ceiling.
     let read = bus
@@ -899,7 +908,10 @@ async fn the_ceiling_still_dead_letters_in_a_batch() {
 
     // A healthy entry arrives after it and is read once, so the next claim's batch holds both.
     let healthy = envelope(tenant, None);
-    let healthy_entry = bus.publish(&stream, &healthy).await.expect("XADD healthy");
+    let healthy_entry = bus
+        .publish(&stream, &healthy, None)
+        .await
+        .expect("XADD healthy");
     let read = bus
         .read_group(&stream, GROUP_PROCESS, "process-c", 10, None)
         .await

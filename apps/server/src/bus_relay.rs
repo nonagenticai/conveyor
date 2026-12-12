@@ -22,9 +22,10 @@
 //! table. The payload always gains `event_type` and `aggregate_id`, which the envelope itself
 //! does not carry.
 
+use std::sync::Arc;
 use std::time::Duration;
 
-use conveyor_bus::{Bus, Envelope, GROUP_PROCESS, TOPIC_WORK_REQUESTED, stream_for};
+use conveyor_bus::{Bus, Envelope, GROUP_PROCESS, Mirror, TOPIC_WORK_REQUESTED, stream_for};
 use conveyor_domain::TenantId;
 use conveyor_store as store;
 use conveyor_store::EventRow;
@@ -67,6 +68,19 @@ pub fn redis_url() -> Option<String> {
         .filter(|url| !url.is_empty())
 }
 
+/// `CONVEYOR_BUS_CONSOLE_MIRROR` — the console mirror is a diagnostic, so it is **off unless a
+/// deployment turns it on** (`1/true/yes/on`, case-insensitive). Read through this one helper so
+/// every caller agrees about whether the mirror exists.
+pub fn console_mirror_enabled() -> bool {
+    match std::env::var("CONVEYOR_BUS_CONSOLE_MIRROR") {
+        Ok(value) => matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        ),
+        Err(_) => false,
+    }
+}
+
 /// Why one relay pass stopped.
 #[derive(Debug, thiserror::Error)]
 pub enum RelayError {
@@ -91,16 +105,17 @@ pub fn spawn(pool: PgPool, doorbell: watch::Receiver<i64>) {
         );
         return;
     };
+    let mirror = console_mirror_enabled();
     tokio::spawn(async move {
         tokio::select! {
-            () = run(pool, url, doorbell) => {},
+            () = run(pool, url, doorbell, mirror) => {},
             () = shutdown::signal() => tracing::info!("bus relay stopped"),
         }
     });
 }
 
 /// Connect, drain, reconnect — forever. `select!` in [`spawn`] is what ends it.
-async fn run(pool: PgPool, url: String, mut doorbell: watch::Receiver<i64>) {
+async fn run(pool: PgPool, url: String, mut doorbell: watch::Receiver<i64>, console_mirror: bool) {
     loop {
         let bus = match Bus::connect(&url).await {
             Ok(bus) => bus,
@@ -111,9 +126,15 @@ async fn run(pool: PgPool, url: String, mut doorbell: watch::Receiver<i64>) {
             }
         };
         tracing::info!("bus relay connected");
+        // One mirror per connection: a reconnected bus gets a mirror on its new connection, and the
+        // old drain task ends when its queue's sender is dropped. Off (`None`) by default.
+        let mirror = console_mirror.then(|| Mirror::start(&bus));
+        if mirror.is_some() {
+            tracing::info!("the bus console mirror is on: bus:<tenant>:console");
+        }
         loop {
             wake(&mut doorbell).await;
-            match drain(&pool, &bus).await {
+            match drain(&pool, &bus, mirror.as_ref()).await {
                 Ok(0) => {}
                 Ok(published) => tracing::info!(published, "bus relay published"),
                 // A database failure is not a reason to drop Redis: retry the read.
@@ -146,17 +167,26 @@ async fn wake(doorbell: &mut watch::Receiver<i64>) {
 }
 
 /// One pass over every active tenant. Returns how many envelopes were published.
-async fn drain(pool: &PgPool, bus: &Bus) -> Result<usize, RelayError> {
+async fn drain(
+    pool: &PgPool,
+    bus: &Bus,
+    mirror: Option<&Arc<Mirror>>,
+) -> Result<usize, RelayError> {
     let mut published = 0;
     for tenant in store::tenants::active_ids(pool).await? {
-        published += drain_tenant(pool, bus, tenant).await?;
+        published += drain_tenant(pool, bus, tenant, mirror).await?;
     }
     Ok(published)
 }
 
 /// Drain one tenant in pages. A full page means there may be more, so the read repeats; a short
 /// page is the end of the backlog.
-async fn drain_tenant(pool: &PgPool, bus: &Bus, tenant: TenantId) -> Result<usize, RelayError> {
+async fn drain_tenant(
+    pool: &PgPool,
+    bus: &Bus,
+    tenant: TenantId,
+    mirror: Option<&Arc<Mirror>>,
+) -> Result<usize, RelayError> {
     let stream = stream_for(tenant.as_uuid(), GROUP_PROCESS);
     let mut published = 0;
     loop {
@@ -169,7 +199,7 @@ async fn drain_tenant(pool: &PgPool, bus: &Bus, tenant: TenantId) -> Result<usiz
         let full_page = i64::try_from(rows.len()).unwrap_or(RELAY_PAGE) >= RELAY_PAGE;
         for row in &rows {
             let envelope = envelope(row);
-            let stream_id = bus.publish(&stream, &envelope).await?;
+            let stream_id = bus.publish(&stream, &envelope, mirror).await?;
             store::bus::mark_published_tx(&mut tx, tenant, row.id, &stream_id).await?;
         }
         tx.commit().await?;

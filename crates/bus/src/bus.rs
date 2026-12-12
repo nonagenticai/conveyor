@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use redis::aio::MultiplexedConnection;
 use redis::streams::{
@@ -6,7 +7,7 @@ use redis::streams::{
 };
 use thiserror::Error;
 
-use crate::{DEAD_STREAM, Envelope};
+use crate::{DEAD_STREAM, Envelope, Mirror};
 
 /// The `XPENDING` page size [`Bus::deliveries_for`] scans with.
 const PENDING_PAGE: usize = 1000;
@@ -92,7 +93,17 @@ impl Bus {
     /// The stream is created by the `XADD` if it does not exist, and no `MAXLEN` is applied: the
     /// `event` row is the record and an over-long stream is an operational fact (an ack that never
     /// happened), not something this method may silently truncate.
-    pub async fn publish(&self, stream: &str, envelope: &Envelope) -> Result<String, BusError> {
+    ///
+    /// `mirror` is the optional console mirror: after a successful `XADD` the envelope is offered to
+    /// it with a non-blocking send. The offer is **lossy and ignored** — a full queue, a dead drain
+    /// task or no mirror at all (`None`) cannot change this method's result or delay it. The mirror
+    /// is off unless the deployment constructs one.
+    pub async fn publish(
+        &self,
+        stream: &str,
+        envelope: &Envelope,
+        mirror: Option<&Arc<Mirror>>,
+    ) -> Result<String, BusError> {
         let json = serde_json::to_string(envelope).map_err(|source| BusError::Serialise {
             stream: stream.to_owned(),
             source,
@@ -105,7 +116,16 @@ impl Bus {
             .arg(json)
             .query_async(&mut conn)
             .await?;
+        if let Some(mirror) = mirror {
+            mirror.offer(envelope);
+        }
         Ok(id)
+    }
+
+    /// A clone of the multiplexed connection, for a task (the console mirror) that shares this
+    /// bus's Redis without a second handshake.
+    pub(crate) fn connection(&self) -> MultiplexedConnection {
+        self.conn.clone()
     }
 
     /// `FLUSHALL` — the Redis-loss rehearsal.

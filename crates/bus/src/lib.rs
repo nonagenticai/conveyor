@@ -19,9 +19,11 @@
 
 mod bus;
 mod envelope;
+mod mirror;
 
 pub use bus::{Batch, Bus, BusError, Poison};
 pub use envelope::Envelope;
+pub use mirror::{MIRROR_CAPACITY, Mirror};
 
 /// The consumer group that executes process steps.
 pub const GROUP_PROCESS: &str = "process";
@@ -62,12 +64,23 @@ pub fn stream_for(tenant: uuid::Uuid, group: &str) -> String {
     format!("bus:{tenant}:{group}")
 }
 
+/// The pub/sub channel a mirrored envelope is published to for `tenant`: `bus:<tenant>:console`.
+///
+/// The console mirror is lossy (no consumer group, no ack), so this channel tails live traffic; the
+/// stream named by [`stream_for`] and the `event` row remain the durable record. One channel per
+/// tenant keeps a subscriber to one tenant from seeing another's envelopes.
+pub fn console_channel(tenant: uuid::Uuid) -> String {
+    format!("bus:{tenant}:console")
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
     use uuid::Uuid;
 
-    use super::{Envelope, GROUP_PROCESS, GROUP_TOOL, TOPIC_WORK_REQUESTED, stream_for};
+    use super::{
+        Envelope, GROUP_PROCESS, GROUP_TOOL, TOPIC_WORK_REQUESTED, console_channel, stream_for,
+    };
 
     #[test]
     fn the_stream_name_is_the_tenant_then_the_group() {
@@ -77,6 +90,15 @@ mod tests {
             format!("bus:{tenant}:process")
         );
         assert_eq!(stream_for(tenant, GROUP_TOOL), format!("bus:{tenant}:tool"));
+    }
+
+    /// The mirror channel is per tenant. Pub/sub channels and stream keys are separate Redis
+    /// namespaces, so this spelling may coincide with a stream whose group is literally `console`
+    /// without either operation seeing the other.
+    #[test]
+    fn the_console_channel_is_the_tenant_then_console() {
+        let tenant = Uuid::now_v7();
+        assert_eq!(console_channel(tenant), format!("bus:{tenant}:console"));
     }
 
     /// The envelope is a wire format: a renamed or added field breaks every consumer, and the
