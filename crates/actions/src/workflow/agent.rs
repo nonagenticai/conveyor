@@ -813,6 +813,15 @@ async fn read_boundary(
             tracing::error!(%error, run = %run_id, "agent.run: read the run boundary");
             ActionError::internal()
         })?;
+    // conveyor#2359 P6: the overdue sweep's liveness beat, written at the agent loop top. The
+    // UPDATE is a no-op for a run that is not `running` (and for a benchmark producer, whose
+    // id names no row), so it never resets a waiting or terminal run's sweep clock.
+    store::run::touch_run_progress_tx(&mut tx, tenant, run_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, run = %run_id, "agent.run: record the progress beat");
+            ActionError::internal()
+        })?;
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, run = %run_id, "agent.run: commit the boundary read");
         ActionError::internal()
