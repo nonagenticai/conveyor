@@ -189,7 +189,7 @@ fn call_document(run_id: Uuid) -> Value {
     json!({
         "run_id": run_id,
         "tool": "coding.jobs.create",
-        "input": {"kind": "test", "input": {"files": []}}
+        "input": {"kind": "test", "input": {}}
     })
 }
 
