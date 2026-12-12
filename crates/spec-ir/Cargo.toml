@@ -1,0 +1,23 @@
+[package]
+name = "conveyor-spec-ir"
+description = "Deterministic spec IR (v1) over the committed Gherkin feature files."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+conveyor-domain = { path = "../domain" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+clap = { workspace = true }
+
+[lib]
+name = "conveyor_spec_ir"
+path = "src/lib.rs"
+
+[[bin]]
+name = "spec-ir"
+path = "src/main.rs"
