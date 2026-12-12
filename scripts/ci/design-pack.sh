@@ -239,6 +239,9 @@ DATA=(
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
   "bash scripts/ci/tests/design_pack_cap.sh"
+  # #2343 (this unit): a failing surface check cannot leave a child alive past the launcher;
+  # the two checkers that skipped cleanup on failure now close the browser/server there.
+  "bash scripts/ci/tests/design_pack_surfaces.sh"
   # #1579: the delivery record carries the unit corpus, one contract baseline and one rule.
   "bash scripts/ci/tests/delivery_record.sh"
   # #1318/#1364: the gap ledger's test — a fresh tree builds and passes, a tracked ledger is
@@ -434,6 +437,30 @@ run_list() {
   echo "==> [$((SECONDS - start))s] $label list complete ($# command(s))"
 }
 
+# dp_reap_worker_groups — kill any process still alive in a worker's process group. A surface
+# checker that exits without reaping what it started (an HTTP server, a browser driver, a
+# browser helper) leaves that process alive in the worker's group; because a non-interactive
+# shell keeps background jobs in its own group, the survivor outlives the step and the runner
+# then sits in "Complete job" until the job timeout, hiding the real step failure. Measured
+# 2026-12-12 (run 48911390407): the surfaces step failed in 1m53s, "Complete job" then hung for
+# 26m34s and the run was cancelled at the 30-minute cap. Every worker therefore runs in its own
+# process group (job control is enabled only around the launch) and its group is TERM/KILLed
+# after the worker exits and on EXIT/INT/TERM. List, so an interrupted run reaps every group.
+DP_WORKER_GROUPS=()
+dp_reap_worker_groups() {
+  local g
+  [ "${#DP_WORKER_GROUPS[@]}" -gt 0 ] || return 0
+  for g in "${DP_WORKER_GROUPS[@]}"; do
+    [ -n "$g" ] && kill -TERM -- "-$g" 2>/dev/null || true
+  done
+  # A process that ignores TERM (a wedged browser) must still not outlive the step.
+  sleep 0.2
+  for g in "${DP_WORKER_GROUPS[@]}"; do
+    [ -n "$g" ] && kill -KILL -- "-$g" 2>/dev/null || true
+  done
+  DP_WORKER_GROUPS=()
+}
+
 # run_parallel_list — bounded concurrent scheduler for INDEPENDENT checks (the surfaces list,
 # #1895). The DATA list stays on the serial `run_list`: several of its commands write shared
 # outputs ($RUNNER_TEMP/conformance, the docs/design/data snapshot), so two workers would race.
@@ -459,10 +486,17 @@ run_parallel_list() {
   local tmpdir; tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-par.XXXXXX")"
   local start=$SECONDS active=0 i=0
   local -a pids=()
+  DP_WORKER_GROUPS=()
+  # Reap on every exit path (normal, error, SIGINT/SIGTERM from the runner). Removed once the
+  # pool has drained and its groups have been reaped below.
+  trap dp_reap_worker_groups EXIT INT TERM
 
   # launch IDX — one worker in its own subshell; output and status go to files keyed by index.
+  # `set -m` makes the subshell a process-group leader ($! is its PGID), so everything it starts
+  # shares a group that can be killed without reaching any other session's processes.
   launch() {
     local idx="$1"
+    set -m
     (
       c="${cmds[$idx]}"; s=$SECONDS; rc=0; e=0
       echo "==> $c"
@@ -472,7 +506,10 @@ run_parallel_list() {
       printf '%s\n' "$rc" >"$tmpdir/rc.$idx"
       printf '%s\n' "$e" >"$tmpdir/el.$idx"
     ) >"$tmpdir/out.$idx" 2>&1 &
-    pids+=("$!")
+    local pid=$!
+    set +m
+    pids+=("$pid")
+    DP_WORKER_GROUPS+=("$pid")
     active=$((active + 1))
   }
 
@@ -494,6 +531,11 @@ run_parallel_list() {
     launch "$i"; i=$((i + 1))
   done
   while [ "$active" -gt 0 ]; do wait_one; done
+
+  # Every worker has exited. Kill any process it left behind in its group, then drop the trap so
+  # a later command in this shell is never signalled by a stale group id.
+  dp_reap_worker_groups
+  trap - EXIT INT TERM
 
   # Replay each command's captured output in list order (auditable, never interleaved), then a
   # compact summary, then the consolidated failure block last.
