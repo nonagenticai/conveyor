@@ -786,7 +786,13 @@ async fn the_narrative_row_calls_produce_speech() {
         .start_run(
             &card,
             "merqi.process.narrative",
-            json!({"brief": "a narration brief for the run", "target_duration_ms": 3000}),
+            json!({
+                "brief": "a narration brief for the run",
+                "target_duration_ms": 3000,
+                // produce.speech is an external model-host call: the engine refuses a spend
+                // action before it runs unless the run declares its cost budget.
+                "limits": {"cost_budget_usd": 5.0},
+            }),
         )
         .await;
 
@@ -797,11 +803,21 @@ async fn the_narrative_row_calls_produce_speech() {
             .unwrap_or_else(|failure| panic!("step {position}: {failure}"));
     }
 
-    assert_eq!(stub.calls(), vec!["script", "speech"]);
     let (status, script, error) = fixture.step_row(run, 1).await;
-    assert_eq!(status, "succeeded", "{error:?}");
+    assert_eq!(
+        status,
+        "succeeded",
+        "the narrative row's script step: {error:?} (calls: {:?})",
+        stub.calls()
+    );
     let (status, speech, error) = fixture.step_row(run, 2).await;
-    assert_eq!(status, "succeeded", "{error:?}");
+    assert_eq!(
+        status,
+        "succeeded",
+        "the narrative row's speech step: {error:?} (calls: {:?})",
+        stub.calls()
+    );
+    assert_eq!(stub.calls(), vec!["script", "speech"]);
     assert_eq!(
         speech["document"]["status"], "active",
         "the produced audio is the step's artefact: {speech}"
