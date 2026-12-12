@@ -1428,6 +1428,209 @@ pub async fn reap_dead_runs_tx(
     Ok(rows)
 }
 
+/// The wall-clock cap a run with no bound capability agent falls back to.
+///
+/// `conveyor_workflow::agent::DEFAULT_TIMEOUT_MS` is 300 000 ms, the contract's own default; the
+/// store cannot import the workflow crate, so the value is restated here and held equal by the
+/// `run_overdue` test's 300-second default case.
+pub const DEFAULT_AGENT_CAP_SECS: i32 = 300;
+
+/// One run failed by [`reap_overdue_runs_tx`].
+#[derive(Clone, Debug)]
+pub struct OverdueRun {
+    /// The run now `failed` with `error_class = 'overdue'`.
+    pub run_id: Uuid,
+    /// The failure text written on the row: it names the node position, the pending `tool_call`
+    /// ids and resume tokens, and the pending approvals (conveyor#2359 P6).
+    pub error_message: String,
+}
+
+/// One row of the sweep's candidate read: the beat, the cap, and the node position.
+#[derive(sqlx::FromRow)]
+struct OverdueCandidate {
+    id: Uuid,
+    workflow_step_id: Option<Uuid>,
+    run_step_position: Option<i32>,
+    cap_secs: i32,
+    progress_at: DateTime<Utc>,
+}
+
+/// Record that a live run's agent loop reached the top of an iteration.
+///
+/// This is the liveness beat [`reap_overdue_runs_tx`] reads. The predicate makes it a no-op for
+/// a run that is not `running` (a benchmark producer has no row at all), so calling it
+/// unconditionally at the loop boundary never resets a waiting run's sweep clock.
+pub async fn touch_run_progress_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<(), RunStoreError> {
+    sqlx::query(
+        "UPDATE run
+            SET progress_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND status = 'running'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Fail every card-scoped `running` run whose agent loop has stopped beating.
+///
+/// Distinct from [`reap_dead_runs_tx`]: that sweep keys on a dead `run.execute` job. This one
+/// keys on `run.progress_at`, the beat [`touch_run_progress_tx`] writes at every agent-loop
+/// iteration, and fails a run whose beat is older than **twice its agent cap** — the cap is the
+/// bound capability agent's `timeout_secs` (the same wall clock the loop enforces), falling back
+/// to [`DEFAULT_AGENT_CAP_SECS`] when the run names no agent. A healthy loop can never exceed its
+/// cap, so a beat older than 2× is a loop that stopped, not a slow call.
+///
+/// Only `running` runs are swept: a run in `waiting_approval` is waiting on a person, not
+/// progress, and the S06 trap-10 exclusions apply — a card-less project execution is long-lived by
+/// design, and a run with a NULL `progress_at` (never driven by the agent loop, e.g. a
+/// `process.step`-driven process run) has no beat to be overdue.
+///
+/// The failure **names what the run still owes**: the workflow node and `run_step` position, the
+/// pending `tool_call` ids with their resume tokens, and the pending approval ids. It never
+/// deletes a resume token, voids an approval, or touches an idempotency row: the orphaned pending
+/// rows remain as audit, and a resume against the now-failed run answers `run_not_live`. Each
+/// failed run's attempt is recorded in its card's memory in the same transaction (S21 step 6), as
+/// the dead-run reap does. The caller emits `run.failed` and enqueues `err.card`.
+pub async fn reap_overdue_runs_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<OverdueRun>, RunStoreError> {
+    // The beat and the cap travel together so the write guard can re-check the same predicate:
+    // a loop that beat between this read and the UPDATE makes the update match zero rows.
+    let candidates: Vec<OverdueCandidate> = sqlx::query_as(
+        "SELECT r.id,
+                    r.workflow_step_id,
+                    rs.position AS run_step_position,
+                    COALESCE(ca.timeout_secs, $2) AS cap_secs,
+                    r.progress_at
+               FROM run r
+               LEFT JOIN capability_agent ca
+                      ON ca.tenant_id = r.tenant_id AND ca.id = r.capability_agent_id
+               LEFT JOIN LATERAL (
+                    SELECT max(position) AS position
+                      FROM run_step
+                     WHERE tenant_id = r.tenant_id AND run_id = r.id
+               ) rs ON true
+              WHERE r.tenant_id = $1
+                AND r.status = 'running'
+                AND r.card_id IS NOT NULL
+                AND r.progress_at IS NOT NULL
+                AND r.progress_at < now() - make_interval(secs => 2 * COALESCE(ca.timeout_secs, $2))
+              ORDER BY r.progress_at, r.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(DEFAULT_AGENT_CAP_SECS)
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let mut overdue = Vec::with_capacity(candidates.len());
+    for candidate in candidates {
+        let run_id = candidate.id;
+        let tool_calls: Vec<(Uuid, Option<String>)> = sqlx::query_as(
+            "SELECT id, resume_token
+               FROM tool_call
+              WHERE tenant_id = $1 AND run_id = $2 AND status = 'pending'
+              ORDER BY created_at, id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        let approvals: Vec<(Uuid,)> = sqlx::query_as(
+            "SELECT id
+               FROM approval
+              WHERE tenant_id = $1 AND run_id = $2 AND status = 'pending'
+              ORDER BY created_at, id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        let approvals: Vec<Uuid> = approvals.into_iter().map(|(id,)| id).collect();
+        let error_message = overdue_message(
+            candidate.progress_at,
+            candidate.cap_secs,
+            candidate.workflow_step_id,
+            candidate.run_step_position,
+            &tool_calls,
+            &approvals,
+        );
+        let updated = sqlx::query(
+            "UPDATE run
+                SET status = 'failed',
+                    error_class = 'overdue',
+                    error_message = $3,
+                    version = version + 1,
+                    updated_at = now(),
+                    finished_at = coalesce(finished_at, now())
+              WHERE tenant_id = $1 AND id = $2
+                AND status = 'running'
+                AND progress_at < now() - make_interval(secs => 2 * $4)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .bind(&error_message)
+        .bind(candidate.cap_secs)
+        .execute(&mut *conn)
+        .await?;
+        if updated.rows_affected() == 0 {
+            // The loop beat (or the status moved) between the read and the write; it is not
+            // overdue, and the guard preserved that rather than racing the sweep.
+            continue;
+        }
+        record_run_memory_for_id_tx(conn, tenant, run_id).await?;
+        overdue.push(OverdueRun {
+            run_id,
+            error_message,
+        });
+    }
+    Ok(overdue)
+}
+
+/// The failure text: every piece of work the stalled run still owes, in a fixed order.
+fn overdue_message(
+    progress_at: DateTime<Utc>,
+    cap_secs: i32,
+    workflow_step_id: Option<Uuid>,
+    run_step_position: Option<i32>,
+    tool_calls: &[(Uuid, Option<String>)],
+    approvals: &[Uuid],
+) -> String {
+    let node = workflow_step_id
+        .map(|id| id.to_string())
+        .unwrap_or_else(|| "none".to_owned());
+    let position = run_step_position
+        .map(|position| position.to_string())
+        .unwrap_or_else(|| "none".to_owned());
+    let call_ids = tool_calls
+        .iter()
+        .map(|(id, _)| id.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    let tokens = tool_calls
+        .iter()
+        .filter_map(|(_, token)| token.clone())
+        .collect::<Vec<_>>()
+        .join(",");
+    let approval_ids = approvals
+        .iter()
+        .map(Uuid::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    format!(
+        "overdue: no agent-loop progress since {progress_at} (cap {cap_secs}s, deadline {}s); \
+         node workflow_step_id={node} run_step_position={position}; \
+         pending tool_calls=[{call_ids}] resume_tokens=[{tokens}] approvals=[{approval_ids}]",
+        i64::from(cap_secs) * 2
+    )
+}
+
 // ── presence (D78, conveyor#1259 P2) ──────────────────────────────────────────────────────
 
 /// The tenant's default long-running threshold, when `tenant.settings` names none.

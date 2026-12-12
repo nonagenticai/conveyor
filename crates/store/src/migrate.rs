@@ -750,6 +750,9 @@ mod tests {
                 // conveyor#2359 P8: a repeatedly refused credential alias is quarantined
                 // (0176_tool_credential_health.sql).
                 (176, "tool credential health".to_owned()),
+                // conveyor#2359 P6: the agent loop's liveness beat, read by the run-level
+                // overdue sweep (0177_run_progress_overdue.sql; 0175 stays reserved for P7).
+                (177, "run progress overdue".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
