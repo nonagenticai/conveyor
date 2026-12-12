@@ -311,6 +311,9 @@ jobs:
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 
+      - name: checks-merge test profile carries no debug info
+        run: bash scripts/ci/tests/checks_merge_profile.sh
+
       # The closure record's own controls are source, so CI runs them: the carrier ledger and
       # the frozen reopen-debt list (#2088), T13's unit ledger (TOOL.6), the duplicate-group claim
       # record (T9) and the T9 live-proof judges with their committed receipts (T9).
@@ -1051,6 +1054,11 @@ jobs:
     timeout-minutes: 120
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
+      # ⛔ The `test` profile does not inherit an env override aimed at `dev`: nextest builds every
+      # test binary with `[profile.dev] debug = 1` (Cargo.toml:251) unless this is set, and the
+      # gate's workspace-wide build then exhausted the runner disk — check-runs 150793238270 and
+      # 150748616309 both died `No space left on device`; `checks-shard` carried this pair since #1868.
+      CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_BUILD_JOBS: "4"
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
       REDIS_URL: redis://127.0.0.1:6379/

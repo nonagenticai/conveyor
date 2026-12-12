@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "0f87d1128498388af0f9c194358c85bab7026b35db40bdde99d8a6a74998b304",
+    "GET /api/actions": "4bb933a3b2fbac51818e7a877b1e7153d3164465b122c6e54b14e7d401ebd869",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -914,6 +914,8 @@
     "POST /api/actions/wbs.get/invocations": "40a2936676694aabf9ebdf8c19b957ca7fb9cf4b7e9ce34878f5b3011e80f39d",
     "POST /api/actions/wbs.list/invocations": "fe899924b3ac1893d4590c08949d5edafc6f4b36d7b2adb60b671b303b2260f7",
     "POST /api/actions/wbs.update/invocations": "85edc3786b7623ab16777f6b24673490cc35f89fc0cc89b4e5c9fdf279077b56",
+    "POST /api/actions/webdesign.redesign/invocations": "610c4a993a15486e7df467ed3b0b35c708c9fbb6c330cb2c7ce2208197e689ee",
+    "POST /api/actions/webdesign.refine/invocations": "cfb6e9acd7b39fb6993267f56220125963328a19d9424e21cec3dce82e1c3d2f",
     "POST /api/actions/webhooks.create/invocations": "cff7cc688ec6db37de4d39ad4904803e31c300125179713eaa0da67b84635a09",
     "POST /api/actions/webhooks.delete/invocations": "cd4e46888dc97f1fe344d7e89351708b21bb4fab5d14a6b52fdf8611c8d1bfcc",
     "POST /api/actions/webhooks.test/invocations": "415df0eee24cf70ad62b6bb1479bfa4b8e7ff2f2582d71fe7f6177228d7179a7",
