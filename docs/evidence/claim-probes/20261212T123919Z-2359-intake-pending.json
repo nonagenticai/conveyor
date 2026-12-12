@@ -1,0 +1,14 @@
+{
+ "actions": {
+  "run.gate": {
+   "reason": "declared by conveyor#2359 after the 10:28 intake sweep; the local scenario tests pass but no probe has run against a deployed build serving it - the next sweep intakes it",
+   "source": "#2359 (issue/2359-adoption-set)",
+   "verdict": "UNPROVEN"
+  },
+  "tools.progress": {
+   "reason": "declared by conveyor#2359 after the 10:28 intake sweep; the local scenario tests pass but no probe has run against a deployed build serving it - the next sweep intakes it",
+   "source": "#2359 (issue/2359-adoption-set)",
+   "verdict": "UNPROVEN"
+  }
+ }
+}

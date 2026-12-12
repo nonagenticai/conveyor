@@ -56,7 +56,7 @@ use conveyor_api::Config;
 use conveyor_auth::licence::LicenceSyncClient;
 use conveyor_auth::{ChannelAuthority, Role};
 use conveyor_bus::{
-    Bus, Envelope, GROUP_PROCESS, MAX_DELIVERIES, TOPIC_WORK_REQUESTED, stream_for,
+    Batch, Bus, Envelope, GROUP_PROCESS, MAX_DELIVERIES, Poison, TOPIC_WORK_REQUESTED, stream_for,
 };
 use conveyor_domain::quality::{self, QualityScore, RubricInput};
 use conveyor_domain::{Delivery, ListKind, RunStatus, TenantId};
@@ -1254,12 +1254,15 @@ async fn run_resume(
         })
 }
 
-/// `run.reap` — fail every run whose driving `run.execute` job died.
+/// `run.reap` — fail every run whose driving `run.execute` job died, and every card-scoped
+/// `running` run whose agent loop stopped beating (conveyor#2359 P6).
 ///
-/// The store closes the runs in the caller's transaction and returns `(run_id, job_id)`;
-/// this handler reads each run's attempt for the payload and announces `run.failed` with
-/// `error_class='crashed'` (S06 §7 property c). A run is only here because no live job
-/// remains, so the announcement cannot race a retry that would start it again.
+/// The store closes the runs in the caller's transaction; this handler announces `run.failed`
+/// with `error_class='crashed'` for a dead job (S06 §7 property c) and `error_class='overdue'`
+/// for a stalled loop, then enqueues `err.card` for each. A crashed run is only here because no
+/// live job remains, so its announcement cannot race a retry that would start it again; an
+/// overdue run's write is guarded on the same progress predicate, so a beat between the read and
+/// the write leaves it running.
 async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
     let reaped = store::run::reap_dead_runs_tx(&mut tx, tenant)
@@ -1290,6 +1293,42 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
         // The estate's old `err.card` error trigger, now a run.failed consumer: the enqueue is
         // idempotent per run, so the several paths that can fail one run start one err.card.
         store::run::enqueue_run_failed_trigger_tx(&mut tx, tenant, run_id)
+            .await
+            .map_err(retryable)?;
+    }
+
+    // conveyor#2359 P6: a run-level sweep, distinct from the dead-job reap above. A `running`
+    // run whose agent loop stopped beating (progress older than 2× its agent cap) fails
+    // `error_class='overdue'`, and its message names the node, pending tool calls, resume tokens
+    // and approvals. The store never deletes those rows; the announcement and the err.card
+    // enqueue are the same pair the crashed path uses.
+    let overdue = store::run::reap_overdue_runs_tx(&mut tx, tenant)
+        .await
+        .map_err(run_failure)?;
+    for run in overdue {
+        let attempt = match store::run::get_run_tx(&mut tx, tenant, run.run_id)
+            .await
+            .map_err(run_failure)?
+        {
+            Some(run) => run.attempt,
+            None => continue,
+        };
+        emit_event(
+            &mut tx,
+            tenant,
+            &run_topic(run.run_id),
+            "run",
+            run.run_id,
+            "run.failed",
+            serde_json::json!({
+                "run_id": run.run_id,
+                "error_class": "overdue",
+                "error_message": run.error_message,
+                "attempt": attempt,
+            }),
+        )
+        .await?;
+        store::run::enqueue_run_failed_trigger_tx(&mut tx, tenant, run.run_id)
             .await
             .map_err(retryable)?;
     }
@@ -3061,13 +3100,11 @@ async fn consume_once(
             bus.ensure_group(&stream, GROUP_PROCESS).await?;
             grouped.insert(tenant.as_uuid());
         }
-        for (entry, envelope) in read_group(bus, &stream, consumer).await? {
-            deliver(pool, app_key, bus, &stream, &entry, envelope, tenant).await?;
-        }
+        let batch = read_group(bus, &stream, consumer).await?;
+        handle_batch(pool, app_key, bus, &stream, batch, tenant).await?;
         if claim {
-            for (entry, envelope) in autoclaim(bus, &stream, consumer).await? {
-                deliver(pool, app_key, bus, &stream, &entry, envelope, tenant).await?;
-            }
+            let batch = autoclaim(bus, &stream, consumer).await?;
+            handle_batch(pool, app_key, bus, &stream, batch, tenant).await?;
         }
     }
     if claim {
@@ -3076,77 +3113,135 @@ async fn consume_once(
     Ok(())
 }
 
-/// One `XREADGROUP` of new entries, with an undecodable entry acked rather than returned.
-async fn read_group(
-    bus: &Bus,
-    stream: &str,
-    consumer: &str,
-) -> Result<Vec<(String, Envelope)>, BusConsumerError> {
-    let read = bus
+/// One `XREADGROUP` of new entries.
+async fn read_group(bus: &Bus, stream: &str, consumer: &str) -> Result<Batch, BusConsumerError> {
+    Ok(bus
         .read_group(stream, GROUP_PROCESS, consumer, BUS_BATCH, None)
-        .await;
-    match read {
-        Ok(entries) => Ok(entries),
-        Err(error) => discard_undecodable(bus, stream, error).await,
-    }
+        .await?)
 }
 
-/// One `XAUTOCLAIM` of idle pending entries, with the same undecodable-entry disposal.
-async fn autoclaim(
-    bus: &Bus,
-    stream: &str,
-    consumer: &str,
-) -> Result<Vec<(String, Envelope)>, BusConsumerError> {
-    let claimed = bus
+/// One `XAUTOCLAIM` of idle pending entries.
+async fn autoclaim(bus: &Bus, stream: &str, consumer: &str) -> Result<Batch, BusConsumerError> {
+    Ok(bus
         .autoclaim(stream, GROUP_PROCESS, consumer, BUS_MIN_IDLE_MS, BUS_BATCH)
-        .await;
-    match claimed {
-        Ok(entries) => Ok(entries),
-        Err(error) => discard_undecodable(bus, stream, error).await,
-    }
+        .await?)
 }
 
-/// An entry the bus cannot decode has no envelope to dead-letter, so it is acked and logged.
+/// What the consumer must do with one delivered entry once its handler has run.
 ///
-/// The alternative — returning the error forever — poisons every later read of the group: the
-/// entry is already past `>` and sits in the PEL, so it would be reclaimed, fail, and reclaim
-/// again. The bus's own docs put this decision with the caller precisely because only the
-/// caller knows what it can do without an envelope.
-async fn discard_undecodable(
-    bus: &Bus,
-    stream: &str,
-    error: conveyor_bus::BusError,
-) -> Result<Vec<(String, Envelope)>, BusConsumerError> {
-    let entry = match &error {
-        conveyor_bus::BusError::MissingEnvelope { entry_id, .. }
-        | conveyor_bus::BusError::Envelope { entry_id, .. } => entry_id.clone(),
-        _ => return Err(error.into()),
-    };
-    tracing::error!(stream, entry = %entry, %error, "an undecodable bus entry is discarded");
-    bus.ack(stream, GROUP_PROCESS, &entry).await?;
-    Ok(Vec::new())
+/// The disposition is the whole retry contract in one value: the caller collects `Ack`s into the
+/// batch's single `XACK`, leaves `Pending` in the PEL for the autoclaim path, and writes a `Dead`
+/// entry's evidence before acking it. The delivery ceiling is decided **before** execution, so a
+/// `Dead` entry has never run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Disposition {
+    /// Handled (or a notification): remove it from the PEL with the batch's `XACK`.
+    Ack,
+    /// A retryable failure: leave it pending so `XAUTOCLAIM` re-delivers it.
+    Pending,
+    /// Refuse to execute; dead-letter the envelope with `reason`, then ack the source entry.
+    Dead { reason: String },
 }
 
-/// Handle one delivered entry: execute the step it names, then ack — or leave it pending.
+/// Execute one batch: dead-letter the undecodable entries, read every delivery count in one
+/// `XPENDING`, execute the decodable ones, then write the dead letters and ack the handled entries
+/// together in one variadic `XACK`.
 ///
-/// The ack rules, in the order they matter:
-/// - a retryable executor failure is **never** acked, so `XAUTOCLAIM` re-delivers it and the
-///   delivery ceiling below eventually dead-letters a poison entry;
-/// - a permanent (handled) failure and a success are both acked: the executor is idempotent on
-///   `(run_id, position, attempt)` and the record is Postgres;
-/// - `card.moved` is followed by [`follow_card_move`], which acks everything except a transient
-///   `wip.pull` failure (that one stays pending, under the same ceiling);
-/// - any other topic is a notification this group does not execute, and is acked so the PEL
-///   stays the retry queue rather than an ever-growing read log.
-async fn deliver(
+/// The order is the contract. The counts are read once, before anything executes, so the ceiling
+/// cannot depend on how many entries this batch happened to run first. The dead letters are
+/// written before the single ack, and a failed write aborts before it: evidence is never traded
+/// for a clean PEL. A retryable entry is simply left out of the ack.
+async fn handle_batch(
     pool: &PgPool,
     app_key: &str,
     bus: &Bus,
     stream: &str,
-    entry: &str,
-    envelope: Envelope,
+    batch: Batch,
     tenant: TenantId,
 ) -> Result<(), BusConsumerError> {
+    discard_undecodable(bus, stream, &batch.poison).await?;
+    if batch.entries.is_empty() {
+        return Ok(());
+    }
+    let ids: Vec<String> = batch
+        .entries
+        .iter()
+        .map(|(entry, _)| entry.clone())
+        .collect();
+    let deliveries = bus.deliveries_for(stream, GROUP_PROCESS, &ids).await?;
+    let mut ack: Vec<String> = Vec::with_capacity(batch.entries.len());
+    let mut dead: Vec<(String, Envelope, String)> = Vec::new();
+    for (entry, envelope) in batch.entries {
+        let counted = deliveries.get(&entry).copied().unwrap_or(0);
+        match deliver(pool, app_key, stream, &entry, &envelope, tenant, counted).await? {
+            Disposition::Ack => ack.push(entry),
+            Disposition::Pending => {}
+            Disposition::Dead { reason } => dead.push((entry, envelope, reason)),
+        }
+    }
+    // Evidence first, the batch's one XACK second. The write is idempotent on
+    // `(stream, entry)`: if a later write fails and the batch is redelivered, the dead letters
+    // already written are skipped instead of duplicated.
+    for (entry, envelope, reason) in &dead {
+        bus.dead_letter_once(stream, entry, envelope, reason)
+            .await?;
+        ack.push(entry.clone());
+    }
+    bus.ack_many(stream, GROUP_PROCESS, &ack).await?;
+    Ok(())
+}
+
+/// Dead-letter every entry the bus could not decode, **then** ack it.
+///
+/// With no decoded envelope there is nothing to replay, so the evidence is the raw field as it
+/// arrived. The order is the whole guarantee: the dead letter is written first, and a failed write
+/// returns early with the source entry still pending — a batch is unblocked by keeping evidence,
+/// never by destroying it. The decodable entries beside the poison are delivered by the caller.
+async fn discard_undecodable(
+    bus: &Bus,
+    stream: &str,
+    poison: &[Poison],
+) -> Result<(), BusConsumerError> {
+    for entry in poison {
+        tracing::error!(
+            stream,
+            entry = %entry.entry_id,
+            reason = %entry.reason,
+            "an undecodable bus entry is dead-lettered with its raw payload"
+        );
+        bus.dead_letter_raw_once(
+            stream,
+            &entry.entry_id,
+            entry.raw.as_deref().unwrap_or_default(),
+            &entry.reason,
+        )
+        .await?;
+        bus.ack(stream, GROUP_PROCESS, &entry.entry_id).await?;
+    }
+    Ok(())
+}
+
+/// Handle one delivered entry: execute the step it names and report what the batch must do with
+/// it — never acking, and never dead-lettering, on its own.
+///
+/// The dispositions, in the order they matter:
+/// - a retryable executor failure is [`Disposition::Pending`], so `XAUTOCLAIM` re-delivers it and
+///   the delivery ceiling eventually dead-letters a poison entry;
+/// - a permanent (handled) failure and a success are both [`Disposition::Ack`]: the executor is
+///   idempotent on `(run_id, position, attempt)` and the record is Postgres;
+/// - an entry already at the ceiling is [`Disposition::Dead`] **before** it executes;
+/// - `card.moved` is followed by [`follow_card_move`], which answers for the pull it triggers;
+/// - any other topic is a notification this group does not execute, and is acked so the PEL stays
+///   the retry queue rather than an ever-growing read log.
+async fn deliver(
+    pool: &PgPool,
+    app_key: &str,
+    stream: &str,
+    entry: &str,
+    envelope: &Envelope,
+    tenant: TenantId,
+    deliveries: u64,
+) -> Result<Disposition, BusConsumerError> {
     if envelope.tenant_id != tenant.as_uuid() {
         tracing::error!(
             stream,
@@ -3155,35 +3250,30 @@ async fn deliver(
             tenant = %tenant,
             "an envelope names another tenant: dead-lettered, never executed"
         );
-        bus.dead_letter(
-            &envelope,
-            "the envelope tenant_id disagrees with its stream",
-        )
-        .await?;
-        bus.ack(stream, GROUP_PROCESS, entry).await?;
-        return Ok(());
+        return Ok(Disposition::Dead {
+            reason: "the envelope tenant_id disagrees with its stream".to_owned(),
+        });
     }
 
     // S13 §5.8: a card entering the ACTIVE lane is the old `wip.pull` trigger. This is the one
     // notification the consumer acts on; every other topic below is acked.
     if envelope.topic == crate::bus_relay::TOPIC_CARD_MOVED {
-        return follow_card_move(pool, app_key, bus, stream, entry, &envelope, tenant).await;
+        return follow_card_move(pool, app_key, stream, entry, envelope, tenant, deliveries).await;
     }
 
-    let Some((run_id, position, attempt)) = step_target(&envelope) else {
+    let Some((run_id, position, attempt)) = step_target(envelope) else {
         // A notification for this group (or a `work.requested` this build cannot dispatch).
         if envelope.topic == TOPIC_WORK_REQUESTED {
             tracing::error!(stream, entry, topic = %envelope.topic, "work.requested names no runnable process.step");
-            bus.dead_letter(&envelope, "work.requested names no runnable process.step")
-                .await?;
+            return Ok(Disposition::Dead {
+                reason: "work.requested names no runnable process.step".to_owned(),
+            });
         }
-        bus.ack(stream, GROUP_PROCESS, entry).await?;
-        return Ok(());
+        return Ok(Disposition::Ack);
     };
 
-    // Only a step request can stay pending across deliveries (everything else is acked on
-    // first sight), so the ceiling is read where it can actually be reached.
-    let deliveries = bus.deliveries(stream, GROUP_PROCESS, entry).await?;
+    // The ceiling is decided before execution: the count was read once for the whole batch, so no
+    // entry in it can change another's verdict.
     if deliveries >= MAX_DELIVERIES {
         tracing::error!(
             stream,
@@ -3191,10 +3281,9 @@ async fn deliver(
             deliveries,
             "a bus entry hit the delivery ceiling"
         );
-        let reason = format!("delivered {deliveries} times without an acknowledgement");
-        bus.dead_letter(&envelope, &reason).await?;
-        bus.ack(stream, GROUP_PROCESS, entry).await?;
-        return Ok(());
+        return Ok(Disposition::Dead {
+            reason: format!("delivered {deliveries} times without an acknowledgement"),
+        });
     }
 
     let outcome = conveyor_actions::process::step::execute_step(
@@ -3202,10 +3291,7 @@ async fn deliver(
     )
     .await;
     match outcome {
-        Ok(()) => {
-            bus.ack(stream, GROUP_PROCESS, entry).await?;
-            Ok(())
-        }
+        Ok(()) => Ok(Disposition::Ack),
         Err(failure) if failure.retryable => {
             tracing::warn!(
                 run = %run_id,
@@ -3214,7 +3300,7 @@ async fn deliver(
                 error = %failure.message,
                 "a bus step failed retryably; the entry stays pending for the autoclaim path"
             );
-            Ok(())
+            Ok(Disposition::Pending)
         }
         Err(failure) => {
             tracing::warn!(
@@ -3224,8 +3310,7 @@ async fn deliver(
                 error = %failure.message,
                 "a bus step failed permanently"
             );
-            bus.ack(stream, GROUP_PROCESS, entry).await?;
-            Ok(())
+            Ok(Disposition::Ack)
         }
     }
 }
@@ -3241,12 +3326,12 @@ async fn deliver(
 async fn follow_card_move(
     pool: &PgPool,
     app_key: &str,
-    bus: &Bus,
     stream: &str,
     entry: &str,
     envelope: &Envelope,
     tenant: TenantId,
-) -> Result<(), BusConsumerError> {
+    deliveries: u64,
+) -> Result<Disposition, BusConsumerError> {
     let Some(to_list_id) = envelope
         .payload
         .get("to_list_id")
@@ -3258,13 +3343,11 @@ async fn follow_card_move(
             entry,
             "card.moved names no usable to_list_id; discarded"
         );
-        bus.ack(stream, GROUP_PROCESS, entry).await?;
-        return Ok(());
+        return Ok(Disposition::Ack);
     };
     // A reorder inside one lane is not an entry: the move names the same lane twice.
     if envelope.payload.get("from_list_id") == envelope.payload.get("to_list_id") {
-        bus.ack(stream, GROUP_PROCESS, entry).await?;
-        return Ok(());
+        return Ok(Disposition::Ack);
     }
 
     let mut tx = store::begin_scoped(pool, tenant).await?;
@@ -3282,12 +3365,10 @@ async fn follow_card_move(
             %to_list_id,
             "card.moved names a lane that does not exist; discarded"
         );
-        bus.ack(stream, GROUP_PROCESS, entry).await?;
-        return Ok(());
+        return Ok(Disposition::Ack);
     };
     if lane.list.kind != ListKind::Active {
-        bus.ack(stream, GROUP_PROCESS, entry).await?;
-        return Ok(());
+        return Ok(Disposition::Ack);
     }
 
     match conveyor_actions::board::pull::wip_pull(pool, app_key, tenant, lane.list.board_id).await {
@@ -3300,12 +3381,11 @@ async fn follow_card_move(
                 skipped = outcome.skipped,
                 "card.moved: wip.pull"
             );
-            bus.ack(stream, GROUP_PROCESS, entry).await?;
+            Ok(Disposition::Ack)
         }
         // A transient failure is retried by the autoclaim path, bounded by the same ceiling a
         // step request has: a poison entry is dead-lettered instead of reclaimed forever.
         Err(error) if error.status >= 500 => {
-            let deliveries = bus.deliveries(stream, GROUP_PROCESS, entry).await?;
             if deliveries >= MAX_DELIVERIES {
                 tracing::error!(
                     stream,
@@ -3313,15 +3393,16 @@ async fn follow_card_move(
                     deliveries,
                     "a card.moved entry hit the delivery ceiling"
                 );
-                let reason = format!("delivered {deliveries} times without an acknowledgement");
-                bus.dead_letter(envelope, &reason).await?;
-                bus.ack(stream, GROUP_PROCESS, entry).await?;
+                Ok(Disposition::Dead {
+                    reason: format!("delivered {deliveries} times without an acknowledgement"),
+                })
             } else {
                 tracing::warn!(
                     %error,
                     board = %lane.list.board_id,
                     "wip.pull failed; the move stays pending for the autoclaim path"
                 );
+                Ok(Disposition::Pending)
             }
         }
         // A refusal is a real answer (no intake lane, the andon cord): ack it.
@@ -3331,10 +3412,9 @@ async fn follow_card_move(
                 board = %lane.list.board_id,
                 "wip.pull was refused"
             );
-            bus.ack(stream, GROUP_PROCESS, entry).await?;
+            Ok(Disposition::Ack)
         }
     }
-    Ok(())
 }
 
 /// `(run_id, position, attempt)` when the envelope is the `process.step` job this build runs.

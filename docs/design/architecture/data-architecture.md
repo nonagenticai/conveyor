@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-227 tables in 13 bounded contexts; 28 core entities.
+229 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -361,6 +361,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tool` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_binding` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_call` | inference | force | append-only (created, never updated) | `0055_tool_platform.sql` |
+| `tool_credential_health` | inference | force | mutable (updated in place) | `0176_tool_credential_health.sql` |
 | `tool_promotion` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `tool_source` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `toolkit` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
@@ -479,6 +480,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `run_annotation` | work | force | mutable (updated in place) | `0159_run_annotation.sql` |
 | `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
+| `run_step_gate` | work | force | append-only (created, never updated) | `0173_run_step_gate.sql` |
 | `task` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `task_list` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `workflow` | work | force | mutable (updated in place) | `0019_s13_workflow.sql` |

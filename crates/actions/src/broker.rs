@@ -261,6 +261,55 @@ fn write_verification_failure(tool: &store::tool::ResolvedTool, body: &Value) ->
     None
 }
 
+/// The declared scope echo a 2xx answer failed (P7, #2359).
+///
+/// A tool that declares `scope_echo` sends a scope (`sent_field`) and requires its destination to
+/// return the same value at `echo_pointer`. A different echo — or, when `required`, a missing one —
+/// means the destination answered for a different or wider scope than it was asked for. The check
+/// is pure and runs on the destination document **before** redaction, because a redacted field
+/// could erase the echo the declaration exists to confirm.
+fn scope_echo_failure(input: &Value, body: &Value, decl: &Value) -> Option<String> {
+    // Undeclared tools are unchecked: the declaration is opt-in, not a runtime exemption.
+    if decl.is_null() {
+        return None;
+    }
+    let sent_field = decl.get("sent_field").and_then(Value::as_str)?;
+    let echo_pointer = decl.get("echo_pointer").and_then(Value::as_str)?;
+    let required = decl
+        .get("required")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let sent = input.get(sent_field);
+    let document = body.get("output").unwrap_or(body);
+    let echoed = echo_at(document, echo_pointer);
+    match (sent, echoed) {
+        (_, None) if !required => None,
+        (_, None) => Some(format!(
+            "the destination did not echo `{sent_field}` at `{echo_pointer}`"
+        )),
+        (None, Some(_)) => Some(format!(
+            "the tool input carried no `{sent_field}` scope to confirm"
+        )),
+        (Some(sent), Some(echoed)) if sent == echoed => None,
+        (Some(sent), Some(echoed)) => Some(format!(
+            "the destination echoed `{sent_field}` as {echoed}, not the sent {sent}"
+        )),
+    }
+}
+
+/// Resolve an echo declaration's pointer: a JSON pointer (`/a/b`) or a dotted path (`a.b`).
+fn echo_at<'a>(document: &'a Value, pointer: &str) -> Option<&'a Value> {
+    if pointer.is_empty() {
+        Some(document)
+    } else if pointer.starts_with('/') {
+        document.pointer(pointer)
+    } else {
+        pointer
+            .split('.')
+            .try_fold(document, |node, key| node.get(key))
+    }
+}
+
 /// Resolve, check, validate, gate, call and ledger one tool call.
 pub(crate) async fn invoke_broker(
     pool: &PgPool,
@@ -663,6 +712,11 @@ async fn invoke_call(
     // long operation, not a silent backend failure: the ledger row is `pending` with a resume
     // token, and `tools.resume` continues it.
     let destination_timeout = Duration::from_secs(u64::try_from(tool.timeout_secs).unwrap_or(300));
+    // conveyor#2359 P9: register this call's bounded progress sink BEFORE the timeout is
+    // awaited. The metered stream records `data: {"progress": …}` frames into it, keyed by
+    // `(tenant, request_id)`, and the drain below leaves at most 20 ordered events on the run's
+    // topic. Best effort: the 202/resume body, the completion and the ledger are unchanged.
+    let progress_key = crate::progress::register(ctx.tenant, ctx.request_id.as_deref());
     let result = match tokio::time::timeout(
         destination_timeout,
         Box::pin(invoke(pool, registry(), ctx.tenant, target_request)),
@@ -671,9 +725,23 @@ async fn invoke_call(
     {
         Ok(result) => result,
         Err(_) => {
+            // The detached stream may still be draining frames; take what arrived by now.
+            crate::progress::write_progress_events(
+                pool,
+                progress_key.as_ref(),
+                run.run_id,
+                &call.tool,
+            )
+            .await;
+            crate::progress::release(progress_key.as_ref());
             return pending_call(pool, &ctx, &run, &tool, &call, destination_timeout).await;
         }
     };
+    // A call that finished under its timeout still reports the frames it streamed beside the
+    // answer; an empty sink makes this a no-op.
+    crate::progress::write_progress_events(pool, progress_key.as_ref(), run.run_id, &call.tool)
+        .await;
+    crate::progress::release(progress_key.as_ref());
     let latency_ms = i32::try_from(started.elapsed().as_millis()).unwrap_or(i32::MAX);
 
     // ── 6: normalise, redact, cap ────────────────────────────────────────────────────────
@@ -691,21 +759,34 @@ async fn invoke_call(
 
     let outcome = match result {
         Ok(mut outcome) => {
-            redact_fields(&mut outcome.body, &redact);
-            let bytes = serde_json::to_vec(&outcome.body)
-                .map(|bytes| bytes.len())
-                .unwrap_or(0);
-            if bytes > MAX_RESPONSE_BYTES {
-                Err(ActionError::new(
-                    502,
-                    "tool_response_too_large",
-                    format!(
-                        "{} answered {bytes} bytes; the broker caps a tool result at {MAX_RESPONSE_BYTES}",
-                        call.tool
-                    ),
-                ))
-            } else {
-                Ok(outcome)
+            // P7 (#2359): a declared scope echo is judged on the destination's document BEFORE
+            // redaction — redaction could erase the very field the declaration confirms. A
+            // mismatch is a 422 the ordinary mapping below ledgers `check_failed`; an undeclared
+            // tool has `scope_echo = null` and runs no check.
+            match scope_echo_failure(&call.input, &outcome.body, &tool.scope_echo) {
+                Some(detail) => Err(ActionError::new(
+                    422,
+                    "scope_not_confirmed",
+                    format!("{}: {detail}", call.tool),
+                )),
+                None => {
+                    redact_fields(&mut outcome.body, &redact);
+                    let bytes = serde_json::to_vec(&outcome.body)
+                        .map(|bytes| bytes.len())
+                        .unwrap_or(0);
+                    if bytes > MAX_RESPONSE_BYTES {
+                        Err(ActionError::new(
+                            502,
+                            "tool_response_too_large",
+                            format!(
+                                "{} answered {bytes} bytes; the broker caps a tool result at {MAX_RESPONSE_BYTES}",
+                                call.tool
+                            ),
+                        ))
+                    } else {
+                        Ok(outcome)
+                    }
+                }
             }
         }
         Err(error) => Err(error),
@@ -797,6 +878,19 @@ async fn invoke_call(
             error = %error, tool = %call.tool, run = %run.run_id, status,
             "broker: the destination answered but the tool_call ledger row could not be written"
         ),
+    }
+
+    // A refused binding credential is an audited fact on the tool's own topic (conveyor#2359
+    // P8): the upstream refusal, or the pre-dispatch quarantine answer. The health counters
+    // themselves are recorded by the external-call engine.
+    if let Err(error) = &outcome
+        && tool.credential_alias.is_some()
+        && matches!(
+            error.code,
+            "action-upstream-unauthenticated" | "credential_rotation_required"
+        )
+    {
+        write_credential_refused(pool, ctx.tenant, &tool, &call, error).await;
     }
 
     outcome
@@ -1004,6 +1098,56 @@ async fn write_ledger(
         .map_err(|error| error.to_string())?;
     tx.commit().await.map_err(|error| error.to_string())?;
     Ok(call_id)
+}
+
+/// The event type a refused binding credential emits (conveyor#2359 P8).
+const TOOL_CREDENTIAL_REFUSED: &str = "tool.credential_refused";
+
+/// Append `tool.credential_refused` on the tool's topic when the destination refused the
+/// binding's sealed credential.
+///
+/// Best effort: the tool_call ledger row is already written, so a failed event is logged and
+/// never changes the caller's outcome. The event's topic is the tool version, like
+/// `tool.called`, so one tool's credential health is followable from its own topic.
+async fn write_credential_refused(
+    pool: &PgPool,
+    tenant: conveyor_domain::TenantId,
+    tool: &store::tool::ResolvedTool,
+    call: &ToolCallIn,
+    error: &ActionError,
+) {
+    let Some(alias) = tool.credential_alias.as_deref() else {
+        return;
+    };
+    let mut tx = match store::begin_scoped(pool, tenant).await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::error!(%error, "broker: scope the credential_refused event");
+            return;
+        }
+    };
+    let event = store::NewEvent {
+        topic: format!("tool:{}", tool.tool_id),
+        event_type: TOOL_CREDENTIAL_REFUSED.to_owned(),
+        aggregate_type: "tool".to_owned(),
+        aggregate_id: tool.tool_id,
+        payload: serde_json::json!({
+            "tool": call.tool,
+            // The alias is the sealed value's NAME, never its plaintext.
+            "credential_alias": alias,
+            "code": error.code,
+            "http_status": error.status,
+        }),
+        correlation_id: None,
+        causation_id: None,
+    };
+    if let Err(error) = store::outbox::append(&mut tx, tenant, &event).await {
+        tracing::error!(%error, "broker: append the credential_refused event");
+        return;
+    }
+    if let Err(error) = tx.commit().await {
+        tracing::error!(%error, "broker: commit the credential_refused event");
+    }
 }
 
 /// Replace every declared field's value with a marker, at any depth.

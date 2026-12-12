@@ -44,6 +44,13 @@ use crate::spec::{Effect, FieldError, HandlerOutput};
 /// The external action the loop calls for the model.
 pub const MODEL_ACTION: &str = "inference.chat";
 
+/// The action the loop asks once per step: the tenant's per-step fail-closed gate (conveyor#2359
+/// P4). The action is closed by default; a tenant opts in through its own settings.
+pub const STEP_GATE_ACTION: &str = "run.gate";
+
+/// The gate's answer budget. A gate that cannot decide within it fails the step closed.
+const STEP_GATE_TIMEOUT: Duration = Duration::from_secs(2);
+
 /// One message in the step input, in the shape the renderer and the loop share.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AgentMessage {
@@ -806,6 +813,15 @@ async fn read_boundary(
             tracing::error!(%error, run = %run_id, "agent.run: read the run boundary");
             ActionError::internal()
         })?;
+    // conveyor#2359 P6: the overdue sweep's liveness beat, written at the agent loop top. The
+    // UPDATE is a no-op for a run that is not `running` (and for a benchmark producer, whose
+    // id names no row), so it never resets a waiting or terminal run's sweep clock.
+    store::run::touch_run_progress_tx(&mut tx, tenant, run_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, run = %run_id, "agent.run: record the progress beat");
+            ActionError::internal()
+        })?;
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, run = %run_id, "agent.run: commit the boundary read");
         ActionError::internal()
@@ -835,6 +851,87 @@ async fn mark_nudges_injected(
         ActionError::internal()
     })?;
     Ok(())
+}
+
+/// Ask the tenant's per-step gate once, before a live run takes its next model or tool call.
+///
+/// The action is closed by default (see [`crate::control::run_gate`]): a tenant that never opted in
+/// is answered `allow`. When it is on, its answer is honoured exactly — `allow` continues,
+/// `pending` defers (a retryable 5xx the step executors already map to `Deferred`), and `deny` is
+/// a `409 gate_denied`. A silent gate (a timeout, a 5xx, or a verdict this loop cannot read) fails
+/// closed as `503 gate_unavailable`: the step never runs on an unanswered gate.
+async fn ask_step_gate(
+    pool: &PgPool,
+    tenant: TenantId,
+    run: &RunTrace<'_>,
+    actor_id: Uuid,
+    actor_kind: &str,
+    position: u32,
+) -> Result<(), ActionError> {
+    let call = invoke(
+        pool,
+        registry(),
+        tenant,
+        InvokeRequest {
+            credential_alias: None,
+            action: STEP_GATE_ACTION.to_owned(),
+            input: json!({
+                "run_id": run.run_id,
+                "run_step_id": run.run_step_id,
+                "position": i32::try_from(position).unwrap_or(i32::MAX),
+            }),
+            precondition: None,
+            // Fresh every attempt: a step that deferred on a pending approval must see that
+            // approval land, so the ask is never replayed from a stored answer.
+            idempotency_key: None,
+            approval_id: None,
+            actor_id,
+            actor_kind: actor_kind.to_owned(),
+            role: Role::KataExecutor,
+            policy: Default::default(),
+            authority: Authority::Internal,
+            request_id: Some(format!("agent.run:{}:gate{position}", run.run_id)),
+            trace_id: Some(format!("run:{}", run.run_id)),
+            depth: run.depth.saturating_add(1),
+            app_key: run.app_key.to_owned(),
+            usage: None,
+        },
+    );
+    let outcome = tokio::time::timeout(STEP_GATE_TIMEOUT, call)
+        .await
+        .map_err(|_| gate_unavailable("the per-step gate did not answer within its budget"))?
+        .map_err(|error| {
+            if error.status >= 500 {
+                gate_unavailable(format!(
+                    "the per-step gate is unavailable: {}",
+                    error.detail
+                ))
+            } else {
+                error
+            }
+        })?;
+    let out = outcome.body.get("output").unwrap_or(&outcome.body);
+    match out.get("verdict").and_then(Value::as_str) {
+        Some("allow") => Ok(()),
+        Some("pending") => Err(ActionError::new(
+            503,
+            "gate_pending",
+            "the per-step gate answered pending; the step is deferred until it decides",
+        )),
+        Some("deny") => Err(ActionError::new(
+            409,
+            "gate_denied",
+            "the per-step gate denied this step",
+        )),
+        other => Err(gate_unavailable(format!(
+            "the per-step gate answered no recognised verdict ({other:?})"
+        ))),
+    }
+}
+
+/// The `503 gate_unavailable` a gate that could not answer produces — fail closed.
+fn gate_unavailable(detail: impl Into<String>) -> ActionError {
+    ActionError::new(503, "gate_unavailable", detail)
 }
 
 /// Drive one loop to its end. Every effect goes through [`invoke`], so each model call and tool
@@ -893,6 +990,26 @@ pub(crate) async fn drive(
         "service"
     };
     let started = Instant::now();
+    // conveyor#2359 P4: the per-step gate is opt-in per tenant, default off. Read the switch
+    // once here so a tenant that never enabled it neither pays the per-step call nor sees a
+    // `run.gate` invocation in its trace. `run.gate` still answers `allow` for a direct caller.
+    let step_gate_enabled = {
+        let mut conn = pool.acquire().await.map_err(|error| {
+            tracing::error!(%error, "agent.run: acquire a connection to read the run-gate switch");
+            ActionError::internal()
+        })?;
+        let row = store::actions::tenant_get(&mut conn, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "agent.run: read the run-gate switch");
+                ActionError::internal()
+            })?;
+        row.as_ref()
+            .and_then(|row| row.settings.get("run_gate"))
+            .and_then(|config| config.get("enabled"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    };
     let cap_ms = agent.caps().timeout_ms;
     let allowed: Vec<String> = agent
         .tool_names()
@@ -906,8 +1023,11 @@ pub(crate) async fn drive(
     // input, not a delivered conversation (D78 §4), so it is kept beside the loop and appended
     // to every model call after it lands — it never enters the loop's canonical history.
     let mut steering: Vec<Message> = Vec::new();
+    // The step/turn ordinal the per-step gate is asked under (1-based, one per loop iteration).
+    let mut step: u32 = 0;
 
     loop {
+        step = step.saturating_add(1);
         // D78 §3–§4, the pause boundary: one store call reads the stop and any pending nudge
         // before the next Plan::CallModel/Plan::CallTool. An in-flight call is never interrupted;
         // the check only runs between calls, and a terminal run stops the loop before it spends.
@@ -915,7 +1035,8 @@ pub(crate) async fn drive(
         // An absent row is not a dead run: a benchmark producer or eval run names a
         // `benchmark_run`/eval row, so there is nothing here to stop or inject and the loop
         // continues. A steered run's stop is its row's terminal status, checked below.
-        if let Some(boundary) = read_boundary(pool, tenant, run.run_id).await? {
+        let boundary = read_boundary(pool, tenant, run.run_id).await?;
+        if let Some(boundary) = &boundary {
             if RunStatus::TERMINAL.contains(&boundary.status) {
                 return Err(ActionError::new(
                     409,
@@ -941,6 +1062,13 @@ pub(crate) async fn drive(
         let Some(remaining) = budget_remaining(started, cap_ms) else {
             return Err(budget_spent(started, cap_ms));
         };
+        // conveyor#2359 P4: ask the tenant's per-step gate once, before any model or tool call.
+        // Only a live run is gated — a benchmark producer has no run row, so its step is not a
+        // run's step and has no verdict to record. A tenant that never opted in is not asked at
+        // all; reading the switch once per run keeps the default-off path free of gate calls.
+        if boundary.is_some() && step_gate_enabled {
+            ask_step_gate(pool, tenant, run, actor_id, actor_kind, step).await?;
+        }
         match plan {
             Plan::CallModel {
                 model,

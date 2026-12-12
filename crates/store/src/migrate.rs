@@ -741,6 +741,21 @@ mod tests {
                 // a new `toolkit_version`, never an edit (0172_toolkit_publication_immutable.sql;
                 // renumbered above the same 0169-0171 set).
                 (172, "toolkit publication immutable".to_owned()),
+                // conveyor#2359 P4: the per-step fail-closed gate's `run_step_gate` verdict table
+                // (0173_run_step_gate.sql).
+                (173, "run step gate".to_owned()),
+                // conveyor#2359 P5: a tool declares a timeout class resolved into the existing
+                // `timeout_secs` column at publish (0174_tool_timeout_class.sql).
+                (174, "tool timeout class".to_owned()),
+                // conveyor#2359 P7: a tool's declared scope echo is verified before redaction
+                // (0175_tool_scope_echo.sql).
+                (175, "tool scope echo".to_owned()),
+                // conveyor#2359 P8: a repeatedly refused credential alias is quarantined
+                // (0176_tool_credential_health.sql).
+                (176, "tool credential health".to_owned()),
+                // conveyor#2359 P6: the agent loop's liveness beat, read by the run-level
+                // overdue sweep (0177_run_progress_overdue.sql; 0175 stays reserved for P7).
+                (177, "run progress overdue".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

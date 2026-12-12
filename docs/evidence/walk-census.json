@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-12",
-    "git_sha": "6a46c335859e525e912fa9525f4795cdbcb24d06",
+    "git_sha": "90532f9dfc8a240ac4002e5c1471f113bf5c5361",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 68,
-    "actions": 916,
-    "attrs": 870,
+    "actions": 918,
+    "attrs": 872,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "99e9e5ee5d8945e935f8197bc0e2ce0deee7f004e0215f63bb710cd722599834",
-    "actions_sha256": "bd3bdb41389a6d35628e7bc14e80cdbf572b4ddf1c1634e8f0ddff2e26ce69f9",
-    "actions_json_sha256": "ffb85995bddcd93b3b50ac50d3971182d9d2e212c236ec5ec2f5f50ff010ec5b",
+    "actions_sha256": "77bd61b8fd8df1d5789a9fc1e712c025b6c9328413beaf47d2935a31c13c3673",
+    "actions_json_sha256": "9a61d48acd3633369fc6dc13e02fc5a45cef393129e7a81f391990826c0aecf0",
     "scope_map_entries": 83
   },
   "routes": [
@@ -11632,6 +11632,21 @@
       "status": "absent"
     },
     {
+      "name": "run.gate",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 10000,
+      "scopes": [
+        "workflows:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "runbooks.list",
       "source": "attr",
       "kind": "internal",
@@ -13293,6 +13308,21 @@
       "timeout_ms": 60000,
       "scopes": [
         "tools:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tools.progress",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tools:read"
       ],
       "metadata_complete": true,
       "status": "absent"

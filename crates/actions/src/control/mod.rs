@@ -34,6 +34,8 @@ pub mod policies;
 // conveyor#1259 P2 (D78): the tenant's live-run presence read and its stream pointer.
 pub mod presence;
 pub mod run_create;
+// conveyor#2359 P4: the tenant's per-step fail-closed gate.
+pub mod run_gate;
 pub mod runs;
 pub mod views;
 

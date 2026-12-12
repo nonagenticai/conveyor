@@ -125,8 +125,13 @@ fn no_handler_calls_a_service_directly() {
     //     compositions no `HandlerRef::External` passthrough can express. The image and narration
     //     legs own their timeouts and redact the credential from any logged body; the video leg is
     //     `integrations/video.rs` itself. Added 2026-12-10.
+    //   * `run_gate.rs` — #2359 P4's per-step gate (`run.gate`). The tenant's gate destination is
+    //     DATA in `tenant.settings -> "run_gate" -> "destination"`, so no `HandlerRef::External`
+    //     (a compiled `&'static str` route) can carry it. The transport owns its own 2 s deadline,
+    //     fails closed with a typed `503 gate_unavailable` on any non-verdict answer, reads no
+    //     credential and is reachable only from the agent loop. Added 2026-12-12.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 19] = [
+    const ALLOWED: [&str; 20] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -146,6 +151,7 @@ fn no_handler_calls_a_service_directly() {
         "captions.rs",
         "video.rs",
         "providers.rs",
+        "run_gate.rs",
     ];
 
     let mut offenders = Vec::new();
