@@ -80,6 +80,8 @@ test("the approvals and runs panels use the panel idiom", async ({ page }) => {
   }
 });
 
+// @verify=delivery-console-17 — the empty tenant renders each of the four groups' named empty
+// state and no invented row, and each group's badge is its row count.
 // @verify=1441-P3.2 — an empty read renders .empty with its message in each panel, draws no
 // invented row, and each panel's badge counts exactly its rows.
 test("an empty read renders the honest empty state and no invented row", async ({ page }) => {
