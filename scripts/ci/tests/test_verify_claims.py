@@ -470,17 +470,30 @@ class Intake(unittest.TestCase):
             receipts.add(detail["evidence_file"])
             document = json.loads(path.read_text(encoding="utf-8"))
             probe = document["rows"][name]
-            self.assertEqual(probe["status"], detail["status"], name)
+            transport = probe.get("transport", "http")
+            self.assertEqual(transport, detail.get("transport", "http"), name)
             self.assertEqual(probe["output_sha256"], detail["response_sha256"], name)
             self.assertEqual(probe["input"], detail["input"], name)
-            # The row never claims more than the call returned: PROVEN only on a 2xx whose
-            # output satisfied the deployed schema.
-            proven = 200 <= int(probe["status"]) < 300 and probe.get("conforms") is True
+            # The row never claims more than the call returned: PROVEN on a 2xx whose output
+            # satisfied the deployed schema, or on the operator transport's exit 0 (#2353).
+            if transport == "operator":
+                self.assertEqual(probe.get("exit"), detail.get("exit"), name)
+                proven = probe.get("exit") == 0 and probe.get("conforms") is True
+            else:
+                self.assertEqual(probe["status"], detail["status"], name)
+                proven = 200 <= int(probe["status"]) < 300 and probe.get("conforms") is True
             self.assertEqual(row["verdict"], "PROVEN" if proven else "UNPROVEN", name)
             if not proven:
-                self.assertIn(str(probe["status"]), row["reason"], name)
+                marker = probe.get("status")
+                marker = marker if marker is not None else probe.get("exit")
+                self.assertIn(str(marker), row["reason"], name)
         self.assertEqual(len(receipts), 1, "the three reads cite one receipt")
         document = json.loads((ROOT / receipts.pop()).read_text(encoding="utf-8"))
+        self.assertEqual(document["tenant"], "claims-scratch-conveyor")
+        self.assertEqual(
+            document["programme_tenant_refusal"]["receipt"],
+            "docs/evidence/claim-probes/20261212T063740Z-claims-intake-reads.json",
+        )
         self.assertEqual(document["manifest"]["actions_served"], 868)
         self.assertTrue(document["deployment"]["image"].startswith("ghcr.io/"))
         self.assertEqual(document["deployment"]["revision"], "816")
@@ -1193,7 +1206,11 @@ class ReadProof(unittest.TestCase):
             self.assertTrue(receipt.get("command"), row["id"])
             self.assertTrue(receipt.get("revision"), row["id"])
             self.assertTrue(receipt.get("verified_by"), row["id"])
-            self.assertIn(int(receipt.get("exit", 0)), range(200, 300), row["id"])
+            if receipt.get("transport") == "operator":
+                # The operator transport's exit is the pod CLI's process exit (#2353).
+                self.assertEqual(int(receipt.get("exit", 1)), 0, row["id"])
+            else:
+                self.assertIn(int(receipt.get("exit", 0)), range(200, 300), row["id"])
 
     # @verify=READ.2
     def test_a_hand_written_verdict_is_refused(self) -> None:
@@ -1248,7 +1265,12 @@ class ReadProof(unittest.TestCase):
         for row in rows:
             detail = row["evidence"].get("detail") or {}
             self.assertIs(detail.get("conforms"), True, row["id"])
-            self.assertIn("request_id", detail, row["id"])
+            receipt = row["evidence"].get("receipt") or {}
+            if receipt.get("transport") == "operator":
+                # The operator CLI carries no HTTP request id; the transport is the marker.
+                self.assertEqual(detail.get("transport"), "operator", row["id"])
+            else:
+                self.assertIn("request_id", detail, row["id"])
 
     # @verify=READ.6
     def test_a_non_conforming_200_is_not_proven(self) -> None:

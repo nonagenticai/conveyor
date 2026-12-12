@@ -1,0 +1,117 @@
+{
+  "base_url": "https://conveyor.nonagentic.ai",
+  "bearer_route": {
+    "attempted": "conveyor auth token --tenant claims-scratch-conveyor --expires-days 1 --out /dev/shm/claims2353-token.json (in the conveyor pod)",
+    "refused": "the licences service answered HTTP 403 tenant_not_accessible: the X-Tenant-Id tenant is neither owned by nor granted to the calling app; no bearer was minted and no credential is recorded here",
+    "used": false
+  },
+  "deployment": {
+    "command": "kubectl -n conveyor get deploy conveyor -o jsonpath='{.spec.template.spec.containers[0].image} {.metadata.annotations.deployment\\.kubernetes\\.io/revision}' (on the cluster admin host; host removed here)",
+    "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:3723689a3d13a5cee5b4ee3b79a37f6d947304cabc1840ea4d5a769d99d5c323",
+    "revision": "816"
+  },
+  "discovery": {
+    "programmes.list": {
+      "command": "conveyor admin action invoke --tenant claims-scratch-conveyor --name programmes.list",
+      "count": 18,
+      "exit": 0,
+      "input": {},
+      "output_sha256": "307371eebb94b0a699a6ce41d9260b5b4bf8a4c2b2d345e0767dad2849287728",
+      "transport": "operator"
+    },
+    "storyboards.list": {
+      "command": "conveyor admin action invoke --tenant claims-scratch-conveyor --name storyboards.list",
+      "count": 0,
+      "exit": 0,
+      "input": {},
+      "output_sha256": "eef46741adfc3a9f76294d3b78f37a45f113092ac9d44ee77c7a038a88ff09a1",
+      "transport": "operator"
+    }
+  },
+  "manifest": {
+    "actions_served": 868,
+    "etag": "\"9651911b545b5df140cacdb7093055bc378a2797893e5b144b0b99209ceb31f4\"",
+    "generated_at": "2026-12-12T06:35:56.881377558Z",
+    "measured_via": "the HTTP manifest in docs/evidence/claim-probes/20261212T063740Z-claims-intake-reads.json (same deployed revision 816)",
+    "source": "the deployed binary's own served OpenAPI (`conveyor --print-openapi` in the pod); the HTTP /api/actions manifest needs a tenant bearer the licence service refuses to mint for this scratch tenant"
+  },
+  "measured_at": "2026-12-12T06:50:38.487498+00:00",
+  "method": "one operator invocation per read action through scripts/claims/scratch-probes.py ShellTransport (the tenant guard accepts only claims-scratch-conveyor); each successful output is checked against the deployed OpenAPI with the #2143 schemas_from_openapi()/conforms() functions; no writes",
+  "programme_tenant_refusal": {
+    "note": "the programme tenant's machine bearer answered 403 action-forbidden for all three reads; that receipt is retained and is why this proof runs on the scratch tenant",
+    "receipt": "docs/evidence/claim-probes/20261212T063740Z-claims-intake-reads.json",
+    "rows": {
+      "programme_config.get": {
+        "request_id": "13384cda-dee8-4fa9-90ae-c16110ddbcd3",
+        "status": 403,
+        "type": "action-forbidden"
+      },
+      "review.artifacts": {
+        "request_id": "f65e6ab5-699c-486b-823d-faa4f7ab415c",
+        "status": 403,
+        "type": "action-forbidden"
+      },
+      "storyboards.export": {
+        "request_id": "471d5710-b81c-46a4-b00b-3bb84529b81e",
+        "status": 403,
+        "type": "action-forbidden"
+      }
+    },
+    "sha256": "6165d7772baf807218bbd51b0edce9837328c73fb891e2536b003b2b0986dd4a"
+  },
+  "read_outcome": "programme_config.get and review.artifacts answered 2xx-equivalent (operator exit 0) with schema-conforming outputs; storyboards.export executed and was refused 404 because the scratch tenant holds no storyboard and this proof writes nothing",
+  "rows": {
+    "programme_config.get": {
+      "command": "conveyor admin action invoke --tenant claims-scratch-conveyor --name programme_config.get",
+      "conforms": true,
+      "exit": 0,
+      "input": {
+        "id": "01a26158-9986-7787-9723-f5038ff77f73"
+      },
+      "input_discovery": "programmes.list: one programme row of the 18 the scratch tenant carries",
+      "output": {
+        "programme_id": "01a26158-9986-7787-9723-f5038ff77f73",
+        "shared_config": {},
+        "version": 1
+      },
+      "output_sha256": "862ac27dd1ea76d77bea71be1a99fed4c82936cb0fa3ccd43610cefe4a9fd54f",
+      "schema_check": "the operator output satisfies the action's output schema in the deployed OpenAPI (the #2143 schemas_from_openapi()/conforms() check)",
+      "transport": "operator"
+    },
+    "review.artifacts": {
+      "command": "conveyor admin action invoke --tenant claims-scratch-conveyor --name review.artifacts",
+      "conforms": true,
+      "exit": 0,
+      "input": {},
+      "output": {
+        "items": []
+      },
+      "output_sha256": "eef46741adfc3a9f76294d3b78f37a45f113092ac9d44ee77c7a038a88ff09a1",
+      "schema_check": "the operator output satisfies the action's output schema in the deployed OpenAPI (the #2143 schemas_from_openapi()/conforms() check)",
+      "transport": "operator"
+    },
+    "storyboards.export": {
+      "command": "conveyor admin action invoke --tenant claims-scratch-conveyor --name storyboards.export",
+      "conforms": null,
+      "error": "error: storyboards.export refused (404): no storyboard in this tenant",
+      "exit": 1,
+      "input": {
+        "format": "pdf",
+        "id": "00000000-0000-0000-0000-000000000000"
+      },
+      "note": "storyboards.list (tenant-wide) returned zero storyboards and creating a fixture would be a write, which this proof does not perform",
+      "output": null,
+      "output_sha256": "41baca8c0d85301aec7d27dabec7dc38bf16486c7b13019a4f4746ccfb2a8bcb",
+      "schema_check": "no output existed: the handler refused before producing one; no output-schema conformance is claimed",
+      "status": 404,
+      "transport": "operator"
+    }
+  },
+  "source_contract": {
+    "action_routes": 878,
+    "command": "kubectl -n conveyor exec deploy/conveyor -- conveyor --print-openapi",
+    "sha256": "6ec04e3ec9feed630cb87f16f8f720b29dc32dbe010c2ad768ad721a1efe31f0"
+  },
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

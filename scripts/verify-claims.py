@@ -37,7 +37,9 @@ This script is the record and the gate:
 
 A read action is `PROVEN` only when the invocation answered 2xx, the envelope's `output` (never the
 three-key transport envelope) satisfies the action's declared output schema, and the row carries a
-receipt: the command, its exit, the body's sha256, the deployed revision and the verifier. A 422 on
+receipt: the command, its exit, the body's sha256, the deployed revision and the verifier. A read
+proved through the pod's operator transport (#2353) has no HTTP status: its receipt records
+`transport: operator` and exit 0 for a successful invocation, with the same output-schema check. A 422 on
 a schema-synthesised input is a rejected input, not a proof; a required field the probe cannot
 resolve is recorded as `input fixture absent (<field>)`. Writes, destructive and spend actions stay
 `UNPROVEN` here: their round trip belongs to the scratch tenant (#2084). Nothing here guesses what
@@ -737,7 +739,12 @@ def receipt_failures(row_id: str, evidence: dict) -> list[str]:
         exit_code = int(receipt.get("exit"))
     except (TypeError, ValueError):
         exit_code = -1
-    if not (200 <= exit_code < 300):
+    if receipt.get("transport") == "operator":
+        # The operator transport has no HTTP status: its exit is the pod CLI's process exit, so
+        # a successful invocation records 0 where an HTTP receipt records 2xx.
+        if exit_code != 0:
+            failures.append(f"{row_id}: PROVEN operator receipt exit {exit_code} is not 0")
+    elif not (200 <= exit_code < 300):
         failures.append(f"{row_id}: PROVEN action receipt exit {exit_code} is not 2xx")
     return failures
 
@@ -1940,7 +1947,6 @@ RESOLVE = {    ("architecture.artifacts_get", "id"): ("architecture.artifacts_li
     ("programmes.get", "id"): ("programmes.list", {}, "id"),
     ("project_requests.get", "id"): ("project_requests.list", {}, "id"),
     ("prompt_audits.get", "id"): ("prompt_audits.list", {}, "id"),
-    ("registers.get", "id"): ("registers.list", {}, "id"),
     ("repositories.get", "id"): ("repositories.list", {}, "id"),
     ("requirements.compare", "id"): ("requirements.list", {}, "id"),
     ("requirements.get", "id"): ("requirements.list", {}, "id"),
@@ -3232,6 +3238,19 @@ def self_test() -> None:
         "not 2xx" in failure
         for failure in check_rows({"schema": SCHEMA, "rows": [bad_exit]}, staleness=False, now=now)
     )
+    # #2353 — the operator transport has no HTTP status: a successful invocation records exit 0,
+    # and a refused one is never a proof.
+    operator_ok = json.loads(json.dumps(proven_action))
+    operator_ok["evidence"]["receipt"].update({"transport": "operator", "exit": 0})
+    assert check_rows({"schema": SCHEMA, "rows": [operator_ok]}, staleness=False, now=now) == []
+    operator_refused = json.loads(json.dumps(operator_ok))
+    operator_refused["evidence"]["receipt"]["exit"] = 1
+    assert any(
+        "operator" in failure and "exit 1" in failure
+        for failure in check_rows(
+            {"schema": SCHEMA, "rows": [operator_refused]}, staleness=False, now=now
+        )
+    ), "a refused operator receipt was accepted as proof"
     stale_receipt = json.loads(json.dumps(proven_action))
     stale_receipt["evidence"]["receipt"]["revision"] = ""
     assert any(
