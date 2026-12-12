@@ -60,11 +60,12 @@ async function signIn(page: Page) {
   );
 }
 
-async function fixture(page: Page, writable: boolean) {
+const question = { id: "question", gate: "Build choice", requires_answer: true,
+  description: "Which build should the agent review?", allowed_decisions: ["approve"] };
+
+async function fixture(page: Page, writable: boolean, approvals: unknown[] = [question]) {
   const calls: { action: string; input: unknown }[] = [];
   let pending = true;
-  const question = { id: "question", gate: "Build choice", requires_answer: true,
-    description: "Which build should the agent review?", allowed_decisions: ["approve"] };
   const note = { id: "note", from_position_id: "agent-seat", to_position_id: "player-seat",
     thread_id: "thread", intent: "ask", body: "Which release should I verify?", created_at: "2026-12-08T19:00:00Z" };
   await page.context().addCookies([{
@@ -95,7 +96,7 @@ async function fixture(page: Page, writable: boolean) {
     const send = (output: unknown) => route.fulfill({ json: { output } });
     if (action === "approvals.list") {
       expect(input.status).toBe("pending");
-      return send({ items: pending ? [question] : [] });
+      return send({ items: pending ? approvals : [] });
     }
     if (action === "positions.list") return send([
       { id: "player-seat", title: "Operations", holder_user_id: principal.id, status: "active" },
@@ -167,4 +168,31 @@ test("the read-only inbox shows questions without write controls", async ({ page
   expect(nodes["inbox.approve"]).toBeUndefined();
   expect(nodes["inbox.response"]).toBeUndefined();
   expect(calls).toEqual([]);
+});
+
+// #2147 G1970.P3.1 — the panel offers every decision the stage allows: the gate's
+// allowed_decisions drives the offered buttons, and the chosen one is submitted bound
+// to the request's id.
+test("@verify=G1970.P3.1 a rework-allowed approval presents rework and delegate", async ({ page }) => {
+  test.setTimeout(t(90_000));
+  const calls = await fixture(page, true, [{
+    id: "gate-2147", gate: "Stage-2 sign-off",
+    description: "Re-run the floor build?",
+    allowed_decisions: ["approve", "reject", "rework", "delegate"],
+  }]);
+  await page.goto("/");
+  await signIn(page);
+  await click(page, "hud.inbox");
+  await click(page, "inbox.list.row.0");
+  await show(page, "inbox.body", "Re-run the floor build?");
+  for (const key of ["inbox.approve", "inbox.reject", "inbox.decide.rework", "inbox.decide.delegate"]) {
+    await expect.poll(async () => (await ui(page)).nodes[key]).toBeDefined();
+  }
+  await click(page, "inbox.response");
+  await page.keyboard.type("Re-run the floor build.");
+  await click(page, "inbox.decide.rework");
+  await show(page, "inbox.feedback", "Response recorded.");
+  expect(calls).toEqual([
+    { action: "approvals.decide", input: { approval_id: "gate-2147", decision: "rework", note: "Re-run the floor build." } },
+  ]);
 });

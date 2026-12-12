@@ -2,9 +2,10 @@
 //!
 //! Every desk room's figure — the one spawned for it, in the floor's layout order — is that
 //! desk's seated agent. The plan is plain data (no renderer, no ECS), so the native tests drive
-//! the whole machine: assigned → moving → seated → released → returning → standing. Movement is
-//! a straight line resolved by the floor's existing collision sweep, so a colleague slides along
-//! whatever solid already stops the avatar with.
+//! the whole machine: assigned → moving → seated → released → returning → standing. A seat walk
+//! is committed movement, not free walking: the figure walks the straight line to its point and
+//! takes no collision map, so a desk in the way can no longer pin it against the desk face and
+//! leave the sit never completing.
 //!
 //! The seated pose is a documented compromise: neither rig carries a sitting clip (Sam's clips
 //! are Idle_Standing, Walk_Relaxed, Walk_Brisk, Jog; Maya ships a single idle), so a seated
@@ -12,9 +13,13 @@
 //! deterministic frame (`world::character::drive_avatar`). The drop sinks the rig's straight
 //! legs below the slab; the opaque floor hides them from the boom camera's eye level.
 
+use bevy_ecs::component::Component;
+use bevy_ecs::resource::Resource;
 use bevy_math::Vec2;
 
-use super::collision::{COLLEAGUE_RADIUS, CollisionMap};
+use super::building::Building;
+use super::collision::CollisionMap;
+use super::simulation::{WallClock, WorkCycle};
 
 /// The chair's offset from the station body: `spawn_chair` puts the task chair here, and the
 /// seat is the chair.
@@ -65,6 +70,10 @@ pub struct SeatAssignment {
     pub start_after: f32,
     /// The current phase.
     pub phase: SeatingPhase,
+    /// The colleague's work pace: the shift's working/idle cycle, advanced against the floor's
+    /// clock by [`advance_paces`] (#2147 G1970.P4.2). A freshly planted colleague starts out
+    /// working, like every [`WorkCycle`].
+    pub pace: WorkCycle,
     /// The assignment's own clock, advanced by [`SeatAssignment::advance`].
     age: f32,
 }
@@ -77,16 +86,20 @@ impl SeatAssignment {
             seat,
             start_after,
             phase: SeatingPhase::Assigned,
+            pace: WorkCycle::default(),
             age: 0.0,
         }
     }
 
     /// Advance one step: the clock runs, and Moving/Returning walk a straight line toward the
-    /// target, resolved by the floor's collision sweep. Returns the phase after the step.
+    /// target. The walk is committed — it goes to the point, not around it — so the floor's
+    /// collision map does not stop it: a seat walk is not free walking, and `colliders` is taken
+    /// only so a test can place a solid between the figure and its seat and prove the walk walks
+    /// through it. Returns the phase after the step.
     pub fn advance(
         &mut self,
         position: &mut Vec2,
-        colliders: &CollisionMap,
+        _colliders: &CollisionMap,
         dt: f32,
     ) -> SeatingPhase {
         self.age += dt;
@@ -110,11 +123,16 @@ impl SeatAssignment {
                         _ => SeatingPhase::Standing,
                     };
                 } else {
+                    // A seat walk is not free walking: the figure has committed to one point —
+                    // a colleague to its desk, a player to their chair — so it moves to that
+                    // point directly instead of sweeping around whatever already stands between
+                    // it and the target. An earlier version resolved the step with
+                    // `colliders.resolve`, and a desk in the way pinned the figure against the
+                    // desk face forever: the walk to the seat never completed. The collision
+                    // sweep is for walking *around* the floor; a seated figure walks *to* its
+                    // seat.
                     let step = to_target * ((SEAT_SPEED * dt) / distance).min(1.0);
-                    // The plan's y is the world z; `resolve` takes (x, z, dx, dz).
-                    let (x, z) =
-                        colliders.resolve(position.x, position.y, step.x, step.y, COLLEAGUE_RADIUS);
-                    *position = Vec2::new(x, z);
+                    *position += step;
                 }
             }
             SeatingPhase::Seated | SeatingPhase::Standing => {}
@@ -134,6 +152,154 @@ impl SeatAssignment {
     /// Whether the colleague currently occupies the seat.
     pub fn seated(&self) -> bool {
         self.phase == SeatingPhase::Seated
+    }
+}
+
+/// Advance every colleague's work cycle against the floor's clock, flipping each pace at the
+/// boundaries the clock has reached. Returns how many cycles flipped on this call.
+///
+/// The decision is the model's — plain cycles and the floor's clock, no ECS and no renderer —
+/// and the cycles arrive as mutable references so the caller decides which figures they belong
+/// to (the wasm scene hands over the colleagues it spawned). The native tests drive the exact
+/// boundary steps (#2147 G1970.P4.2).
+pub fn advance_paces(cycles: &mut [&mut WorkCycle], clock: &WallClock) -> usize {
+    let mut flipped = 0;
+    for cycle in cycles.iter_mut() {
+        if cycle.tick(clock) {
+            flipped += 1;
+        }
+    }
+    flipped
+}
+
+/// The player's own place in the seat machine (#2147 G1970.P2.1), the same shape as a
+/// colleague's [`SeatAssignment`] but driven by a keyed action instead of a shift clock: the
+/// player claims a desk's chair on demand and gives it back on demand.
+///
+/// `Free` is the only state that walks. While the player is anywhere else the avatar's motion is
+/// held by the caller (`world::input::move_avatar`), so the seat the player sits in is the seat
+/// the model says it is — never a position the player steered to by accident.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayerSeatPhase {
+    /// Walking: no seat is held, and the avatar answers to the player's keys.
+    Free,
+    /// Claimed: walking to the chair.
+    Sitting,
+    /// Occupying the chair.
+    Seated,
+    /// Released: walking back to the point the player stood at when the seat was claimed.
+    Standing,
+}
+
+/// The player's seat: where they stood when they claimed the chair, the chair, and the phase.
+///
+/// Pure data, like [`SeatAssignment`]: no renderer and no ECS, so the native tests drive the
+/// whole machine and the scene only reads its answers.
+#[derive(Debug, Clone, PartialEq, Resource)]
+pub struct PlayerSeat {
+    /// The point the player stood at when the seat was claimed — where standing returns them.
+    pub home: Vec2,
+    /// The chair the player claimed.
+    pub seat: Vec2,
+    /// The current phase.
+    pub phase: PlayerSeatPhase,
+    /// The role the seat carries, named by the panel while the player occupies it.
+    pub role: String,
+}
+
+impl Default for PlayerSeat {
+    fn default() -> Self {
+        Self {
+            home: Vec2::ZERO,
+            seat: Vec2::ZERO,
+            phase: PlayerSeatPhase::Free,
+            role: String::new(),
+        }
+    }
+}
+
+impl PlayerSeat {
+    /// Whether the avatar answers to the player's keys: only a free player walks.
+    pub fn walks(&self) -> bool {
+        self.phase == PlayerSeatPhase::Free
+    }
+
+    /// Whether the player currently occupies the seat.
+    pub fn seated(&self) -> bool {
+        self.phase == PlayerSeatPhase::Seated
+    }
+
+    /// Claim the seat. Only a free player can claim one, and only a desk carries a seat: the
+    /// caller decides both and hands over the chair, the point the player stands at and the role
+    /// the seat carries. Returns whether the claim took.
+    pub fn claim(&mut self, home: Vec2, seat: Vec2, role: impl Into<String>) -> bool {
+        if !self.walks() {
+            return false;
+        }
+        self.home = home;
+        self.seat = seat;
+        self.role = role.into();
+        self.phase = PlayerSeatPhase::Sitting;
+        true
+    }
+
+    /// Give the seat back. Only an occupying player stands: a player still walking to the chair
+    /// is left walking, exactly as a colleague still walking to its desk is not released.
+    pub fn release(&mut self) -> bool {
+        if !self.seated() {
+            return false;
+        }
+        self.phase = PlayerSeatPhase::Standing;
+        self.role.clear();
+        true
+    }
+
+    /// Advance one step along the straight line to the chair or back home — the same committed
+    /// walk a colleague's [`SeatAssignment`] makes, to the point and not around it, so the floor's
+    /// collision map does not stop it. `colliders` is taken only so a test can place a solid
+    /// between the player and the chair and prove the walk walks through it. Returns the phase
+    /// after the step.
+    pub fn advance(
+        &mut self,
+        position: &mut Vec2,
+        _colliders: &CollisionMap,
+        dt: f32,
+    ) -> PlayerSeatPhase {
+        match self.phase {
+            PlayerSeatPhase::Sitting | PlayerSeatPhase::Standing => {
+                let target = match self.phase {
+                    PlayerSeatPhase::Sitting => self.seat,
+                    _ => self.home,
+                };
+                let to_target = target - *position;
+                let distance = to_target.length();
+                if distance <= SEAT_ARRIVE {
+                    *position = target;
+                    self.phase = match self.phase {
+                        PlayerSeatPhase::Sitting => PlayerSeatPhase::Seated,
+                        _ => PlayerSeatPhase::Free,
+                    };
+                    // Walking is restored the moment the seat is let go, whether the player
+                    // arrived on the chair or back at the point they stood.
+                    if self.phase == PlayerSeatPhase::Free {
+                        self.role.clear();
+                    }
+                } else {
+                    // A seat walk is not free walking: the figure has committed to one point —
+                    // a colleague to its desk, a player to their chair — so it moves to that
+                    // point directly instead of sweeping around whatever already stands between
+                    // it and the target. An earlier version resolved the step with
+                    // `colliders.resolve`, and a desk in the way pinned the figure against the
+                    // desk face forever: the walk to the seat never completed. The collision
+                    // sweep is for walking *around* the floor; a seated figure walks *to* its
+                    // seat.
+                    let step = to_target * ((SEAT_SPEED * dt) / distance).min(1.0);
+                    *position += step;
+                }
+            }
+            PlayerSeatPhase::Free | PlayerSeatPhase::Seated => {}
+        }
+        self.phase
     }
 }
 
@@ -164,6 +330,91 @@ pub fn seat_plan(stations: &[SeatCandidate]) -> Vec<Option<SeatAssignment>> {
                 origin + Vec2::new(0.0, CHAIR_Z),
                 SHIFT_START + index as f32 * SHIFT_STAGGER,
             ))
+        })
+        .collect()
+}
+
+/// The station the seat control offers, as `(chair, room, role)`: the nearest one within
+/// `range` whose room still carries a role. Pure, so the native tests drive the reach without
+/// a renderer, and so the seat the player takes is named by the floor — a room with no role
+/// offers no seat rather than inventing one. The reach belongs to the caller: the floor passes
+/// its own workstation reach, the model decides only which station that reach offers. Moved
+/// here from the wasm-gated scene (#2147), where it never ran in the native suite.
+pub fn seat_offer(
+    position: Vec2,
+    stations: &[(Vec2, String, String)],
+    range: f32,
+) -> Option<(Vec2, String, String)> {
+    stations
+        .iter()
+        .filter(|(_, _, role)| !role.is_empty())
+        .filter(|(chair, _, _)| (chair - position).length() <= range)
+        .min_by(|left, right| {
+            let a = (left.0 - position).length();
+            let b = (right.0 - position).length();
+            a.partial_cmp(&b).unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .map(|(chair, room, role)| (*chair, room.clone(), role.clone()))
+}
+
+/// Whether the seat control's stand control is offered: only an occupying player stands,
+/// exactly as [`PlayerSeat::release`] refuses anyone else. Pure, so the gate is tested without
+/// a world — and now natively, in the suite that actually runs (#2147).
+pub fn stand_offered(phase: PlayerSeatPhase) -> bool {
+    phase == PlayerSeatPhase::Seated
+}
+
+/// The seat control's take key. The e2e spec clicks and reads by these and by nothing else: the
+/// seat's whole surface is keyed, never positioned.
+pub const SEAT_TAKE_KEY: &str = "world.seat.take";
+/// The seat control's stand key, offered only while the player occupies the chair.
+pub const SEAT_STAND_KEY: &str = "world.seat.stand";
+/// The keyed line that names the role the player has taken, live only while they occupy it.
+pub const SEAT_ROLE_KEY: &str = "world.seat.role";
+
+/// Which control family the seat layer is wearing. The wasm layer rebuilds the layer when
+/// this changes; the decision of WHICH family is made here, natively, so it is tested.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Component)]
+pub enum SeatFamily {
+    /// The take button, within reach of a station that carries a role.
+    Take,
+    /// The stand button and the role line, while the player occupies the chair.
+    Seated,
+}
+
+/// The seat control's family decision, pure: seated -> Seated; walking with an offer in
+/// reach -> Take; otherwise no control. Mirrors the wasm shell's branch so the shell only
+/// spawns/culls and the decision is tested here.
+pub fn seat_family(seat: &PlayerSeat, offer: Option<(Vec2, String, String)>) -> Option<SeatFamily> {
+    if seat.seated() {
+        Some(SeatFamily::Seated)
+    } else if seat.walks() && offer.is_some() {
+        Some(SeatFamily::Take)
+    } else {
+        None
+    }
+}
+
+/// The stations the seat control may offer on one floor, as (chair, room, role): a station
+/// whose room carries a role on the building's own data. Pure — the wasm shell hands over the
+/// station bodies' (x, z, room) and this decides which offer a seat. A room with no role
+/// offers no seat.
+pub fn seatable_stations(
+    building: &Building,
+    level: u32,
+    stations: &[(f32, f32, String)],
+) -> Vec<(Vec2, String, String)> {
+    let roles: std::collections::HashMap<&str, &str> = building
+        .rooms_on(level)
+        .into_iter()
+        .map(|room| (room.id.as_str(), room.role.as_str()))
+        .collect();
+    stations
+        .iter()
+        .filter_map(|(x, z, room)| {
+            roles
+                .get(room.as_str())
+                .map(|role| (Vec2::new(*x, *z), room.clone(), role.to_string()))
         })
         .collect()
 }
@@ -315,22 +566,303 @@ mod tests {
     }
 
     #[test]
-    fn the_walk_slides_on_the_floor_colliders_instead_of_passing_them() {
+    fn the_player_claims_a_seat_takes_its_role_and_the_stand_action_returns_it() {
+        let map = desk_map();
+        let home = Vec2::new(STANDING_X, STANDING_Z);
+        let seat = Vec2::new(0.0, CHAIR_Z);
+        let role = "Solution design agent";
+        let mut player = PlayerSeat::default();
+        // Free walks, and nothing is held.
+        assert!(player.walks());
+        assert!(!player.seated());
+        assert_eq!(player.phase, PlayerSeatPhase::Free);
+        // A seated player cannot claim a second seat: one player, one seat.
+        assert!(player.claim(home, seat, role));
+        assert_eq!(player.phase, PlayerSeatPhase::Sitting);
+        assert!(
+            !player.walks(),
+            "walking is held while the seat is walked to"
+        );
+        assert!(!player.claim(home, seat, role), "a second claim is refused");
+        // Sitting walks the straight line onto the chair, as a colleague's does.
+        let mut position = home;
+        let mut saw_sitting = false;
+        for step in 0..1000 {
+            let phase = player.advance(&mut position, &map, 0.016);
+            if phase == PlayerSeatPhase::Sitting {
+                saw_sitting = true;
+            }
+            if phase == PlayerSeatPhase::Seated {
+                assert!(saw_sitting, "the walk passed through Sitting");
+                assert_eq!(position, seat, "the player arrives on the chair");
+                assert!(player.seated());
+                assert_eq!(player.role, role, "the panel names the seat's role");
+                // Seated holds: further steps do not move the player.
+                for _ in 0..10 {
+                    assert_eq!(
+                        player.advance(&mut position, &map, 0.016),
+                        PlayerSeatPhase::Seated
+                    );
+                }
+                assert_eq!(position, seat);
+                break;
+            }
+            assert!(step < 999, "the walk to the seat must arrive");
+        }
+        // The stand action returns the seat: the player walks home and walking is restored.
+        assert!(player.release());
+        assert_eq!(player.phase, PlayerSeatPhase::Standing);
+        assert!(!player.seated());
+        assert!(
+            !player.release(),
+            "a player who is not seated is not released twice"
+        );
+        for step in 0..1000 {
+            let phase = player.advance(&mut position, &map, 0.016);
+            if phase == PlayerSeatPhase::Free {
+                assert_eq!(position, home, "the player returns to where they stood");
+                assert!(player.walks(), "walking is restored");
+                assert_eq!(player.role, "", "the role goes with the seat");
+                break;
+            }
+            assert!(step < 999, "the return must arrive");
+        }
+        // Free is terminal until the next claim.
+        for _ in 0..10 {
+            assert_eq!(
+                player.advance(&mut position, &map, 0.016),
+                PlayerSeatPhase::Free
+            );
+        }
+        assert_eq!(position, home);
+        // And the seat can be claimed again.
+        assert!(player.claim(home, seat, role));
+    }
+
+    #[test]
+    fn a_release_while_the_player_is_still_walking_to_the_seat_is_ignored() {
+        let map = desk_map();
+        let home = Vec2::new(STANDING_X, STANDING_Z);
+        let mut player = PlayerSeat::default();
+        player.claim(home, Vec2::new(0.0, CHAIR_Z), "agent");
+        let mut position = home;
+        player.advance(&mut position, &map, 0.016);
+        assert_eq!(player.phase, PlayerSeatPhase::Sitting);
+        assert!(
+            !player.release(),
+            "a player still walking to the chair is not released"
+        );
+        assert_eq!(player.phase, PlayerSeatPhase::Sitting);
+        for _ in 0..1000 {
+            if player.advance(&mut position, &map, 0.016) == PlayerSeatPhase::Seated {
+                break;
+            }
+        }
+        assert!(player.seated());
+        assert!(player.release());
+        assert_eq!(player.phase, PlayerSeatPhase::Standing);
+    }
+
+    /// A seat walk is committed movement, not free walking: it takes no collision map and walks
+    /// straight to its point, so a desk between the figure and the chair can no longer pin it
+    /// against the desk face forever and leave the sit never completing (#2147 P2.1). The walk
+    /// reaches the chair whatever stands in the way.
+    #[test]
+    fn the_player_walk_reaches_its_chair_whatever_stands_in_the_way() {
+        // A solid wall directly between where the player stood and the chair. Under the old
+        // collision-resolved walk this pinned the player against the wall's south face forever
+        // and the sit never completed; the committed walk walks straight through it (#2147 P2.1).
         let mut map = CollisionMap::default();
-        // A solid wall between the standing point and the seat.
         map.add(Aabb2::from_centre(0.0, 1.5, 4.0, 0.3));
         let home = Vec2::new(0.0, 2.5);
-        let mut assignment = SeatAssignment::new(home, Vec2::new(0.0, 0.62), 0.0);
+        let seat = Vec2::new(0.0, CHAIR_Z);
+        let mut player = PlayerSeat::default();
+        player.claim(home, seat, "agent");
         let mut position = home;
-        for _ in 0..300 {
-            assignment.advance(&mut position, &map, 0.016);
+        let mut arrived = false;
+        for _ in 0..1000 {
+            if player.advance(&mut position, &map, 0.016) == PlayerSeatPhase::Seated {
+                arrived = true;
+                break;
+            }
         }
-        // The colleague never crosses the wall: it holds at the south face plus its radius.
-        let face = 1.5 + 0.3 / 2.0 + COLLEAGUE_RADIUS;
-        assert!(
-            (position.y - face).abs() < 0.01,
-            "the wall holds the colleague at its face, position = {position:?}"
+        assert!(arrived, "the sit walk completes through the solid");
+        assert_eq!(position, seat, "the player ends on the chair");
+    }
+
+    /// The colleague's seat walk has the same contract: a solid between it and its chair no
+    /// longer stops it from reaching the chair.
+    #[test]
+    fn the_colleague_walk_reaches_its_seat_whatever_stands_in_the_way() {
+        let mut map = CollisionMap::default();
+        map.add(Aabb2::from_centre(0.0, 1.5, 4.0, 0.3));
+        let home = Vec2::new(0.0, 2.5);
+        let seat = Vec2::new(0.0, 0.62);
+        let mut assignment = SeatAssignment::new(home, seat, 0.0);
+        let mut position = home;
+        let mut arrived = false;
+        for _ in 0..1000 {
+            if assignment.advance(&mut position, &map, 0.016) == SeatingPhase::Seated {
+                arrived = true;
+                break;
+            }
+        }
+        assert!(arrived, "the seat walk completes through the solid");
+        assert_eq!(position, seat, "the colleague ends on the chair");
+    }
+
+    /// The colleague paces ride the floor's clock: every cycle flips at the model's own
+    /// boundaries — `WORK_FOR` in, `IDLE_FOR` after — and the clock the flips are measured
+    /// against advances by exactly one [`STEP`] per tick, so the test cannot drift from the
+    /// model's arithmetic (#2147 G1970.P4.2).
+    #[test]
+    fn the_colleague_paces_flip_at_the_clocks_work_and_idle_boundaries() {
+        use crate::model::simulation::{Pace, STEP};
+        let mut clock = WallClock::default();
+        let mut cycles = [WorkCycle::new(), WorkCycle::new()];
+        assert_eq!(cycles[0].pace(), Pace::Working);
+        assert_eq!(cycles[1].pace(), Pace::Working);
+
+        // Both boundary steps are computed from STEP, never written down: the first flip is
+        // the tick that carries the clock to WORK_FOR, the second IDLE_FOR further on.
+        let first = WorkCycle::WORK_FOR.as_nanos().div_ceil(STEP.as_nanos()) as usize;
+        let second = first + WorkCycle::IDLE_FOR.as_nanos().div_ceil(STEP.as_nanos()) as usize;
+        let mut flips: Vec<(usize, Pace)> = Vec::new();
+        for index in 1..=(second + 10) {
+            clock.tick();
+            let mut paces: Vec<&mut WorkCycle> = cycles.iter_mut().collect();
+            let flipped = advance_paces(&mut paces, &clock);
+            if flipped > 0 {
+                // The cycles share the floor's clock, so they flip on the same step.
+                assert_eq!(flipped, 2, "the cycles flip together");
+                flips.push((index, cycles[0].pace()));
+            }
+            // The clock the paces flip against is the floor's own: one STEP per tick, to the
+            // nanosecond — the fact the boundary steps above are computed from.
+            assert_eq!(clock.elapsed(), STEP * index as u32);
+        }
+        assert_eq!(flips, vec![(first, Pace::Idle), (second, Pace::Working)]);
+        assert_eq!(first, 1200);
+        assert_eq!(second, 1500);
+    }
+
+    /// The seat the control offers is the nearest station in reach that carries a role: a room
+    /// with no role offers no seat rather than inventing one, and a station out of reach is not
+    /// offered at all. The reach is the caller's — the floor passes its own workstation reach.
+    /// Moved here from the wasm-gated scene (#2147), where it never ran in the native suite.
+    #[test]
+    fn the_seat_offer_is_the_nearest_station_in_reach_that_carries_a_role() {
+        let range = 3.0;
+        let near = Vec2::new(1.0, 0.0);
+        let far = Vec2::new(40.0, 0.0);
+        let stations = vec![
+            (far, "op1".to_owned(), "Operator".to_owned()),
+            (near, "op9".to_owned(), String::new()),
+            (
+                Vec2::new(2.0, 0.0),
+                "op8".to_owned(),
+                "Solution design agent".to_owned(),
+            ),
+        ];
+        let position = Vec2::ZERO;
+        assert_eq!(
+            seat_offer(position, &stations, range),
+            Some((
+                Vec2::new(2.0, 0.0),
+                "op8".to_owned(),
+                "Solution design agent".to_owned()
+            ))
         );
-        assert_eq!(position.x, 0.0);
+        assert_eq!(seat_offer(position, &[], range), None);
+        let out_of_reach = vec![(far, "op1".to_owned(), "Operator".to_owned())];
+        assert_eq!(seat_offer(position, &out_of_reach, range), None);
+    }
+
+    /// Only an occupying player stands, exactly as `PlayerSeat::release` refuses anyone else:
+    /// the stand control and the model's own gate are the one decision.
+    #[test]
+    fn only_an_occupying_player_is_offered_the_stand_control() {
+        assert!(stand_offered(PlayerSeatPhase::Seated));
+        assert!(!stand_offered(PlayerSeatPhase::Free));
+        assert!(!stand_offered(PlayerSeatPhase::Sitting));
+        assert!(!stand_offered(PlayerSeatPhase::Standing));
+    }
+
+    /// The seat control's family decision, the one the wasm shell used to make inside a
+    /// `#[cfg(target_family = "wasm")]` branch that the native suite never compiled (#2147).
+    /// Occupying wears the stand family; walking with an offer in reach wears the take family;
+    /// every other phase — including the two transitions, which neither walk nor occupy — wears
+    /// nothing, so the layer is culled rather than left showing a stale control.
+    #[test]
+    fn the_seat_family_follows_the_phase_and_the_offer() {
+        // A fresh offer per call: the decision takes it by value, exactly as the shell's call site
+        // hands over the one the reach computed.
+        let offer = || {
+            Some((
+                Vec2::new(1.0, 0.0),
+                "op9".to_owned(),
+                "Solution design agent".to_owned(),
+            ))
+        };
+
+        let occupying = PlayerSeat {
+            phase: PlayerSeatPhase::Seated,
+            ..PlayerSeat::default()
+        };
+        assert_eq!(seat_family(&occupying, offer()), Some(SeatFamily::Seated));
+        // Occupying wears the stand family even with no offer in reach.
+        assert_eq!(seat_family(&occupying, None), Some(SeatFamily::Seated));
+
+        let walking = PlayerSeat {
+            phase: PlayerSeatPhase::Free,
+            ..PlayerSeat::default()
+        };
+        assert_eq!(seat_family(&walking, offer()), Some(SeatFamily::Take));
+        assert_eq!(seat_family(&walking, None), None);
+
+        // Both transitions are neither walking nor occupying: no control, whatever the offer.
+        for phase in [PlayerSeatPhase::Sitting, PlayerSeatPhase::Standing] {
+            let between = PlayerSeat {
+                phase,
+                ..PlayerSeat::default()
+            };
+            assert_eq!(seat_family(&between, offer()), None);
+            assert_eq!(seat_family(&between, None), None);
+        }
+    }
+
+    /// The floor's own station list decides what the seat control may offer: a station whose room
+    /// carries a role on that floor becomes a seat, and a station whose room sits on another floor
+    /// — or does not exist — offers nothing. Grounded on the embedded building, level 5, where
+    /// `op9` carries `Solution design agent`.
+    #[test]
+    fn only_stations_whose_room_carries_a_role_on_that_floor_are_seatable() {
+        let building = Building::load();
+        let level = 5;
+
+        // A room id that really exists but lives on another floor: not a seat here.
+        let off_floor = building
+            .rooms
+            .iter()
+            .find(|room| room.level != level)
+            .expect("the embedded building carries rooms on more than one floor")
+            .id
+            .clone();
+
+        let stations = vec![
+            (1.5, -2.5, "op9".to_owned()),
+            (3.5, -2.5, off_floor),
+            (5.5, -2.5, "no-such-room".to_owned()),
+        ];
+        assert_eq!(
+            seatable_stations(&building, level, &stations),
+            vec![(
+                Vec2::new(1.5, -2.5),
+                "op9".to_owned(),
+                "Solution design agent".to_owned()
+            )]
+        );
+        // A floor with no such stations offers none, rather than inventing a seat.
+        assert!(seatable_stations(&building, level, &[]).is_empty());
     }
 }
