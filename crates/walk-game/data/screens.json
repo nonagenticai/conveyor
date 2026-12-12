@@ -1398,6 +1398,10 @@
       "title": "Jobs",
       "lede": "The catalogue, the published releases, and the bindings that pin them.",
       "level": 2,
+      "actions": [
+        {"action": "job_releases.publish", "label": "Publish release", "input": {"job_id": "@0:/items/0/id"}},
+        {"action": "job_bindings.create", "label": "Create binding", "input": {"job_id": "@0:/items/0/id"}}
+      ],
       "reads": [
         {
           "action": "job_catalogue.list",
@@ -1462,6 +1466,9 @@
               "label": "Status",
               "key": "status"
             }
+          ],
+          "row_actions": [
+            {"action": "runs.create", "label": "Start run", "field": "id", "key": "job_binding_id"}
           ]
         }
       ],

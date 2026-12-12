@@ -564,7 +564,7 @@ async fn a_bound_job_calls_coding_through_the_broker() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -602,7 +602,7 @@ async fn a_declared_redact_field_is_replaced() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -654,7 +654,7 @@ async fn a_registered_binding_writer_creates_the_grant() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
     assert_eq!(
@@ -854,7 +854,7 @@ async fn tools_retire_refuses_a_toolkit_used_in_the_window() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
     assert_eq!(status, 200, "the call lands first: {body}");
@@ -972,7 +972,7 @@ async fn one_call_is_one_ledger_row() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
     assert_eq!(status, 200, "{body}");
@@ -1269,7 +1269,7 @@ async fn a_write_whose_verdict_fails_is_check_failed_and_not_ok() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -1308,7 +1308,7 @@ async fn a_write_with_no_verdict_is_check_failed() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -1349,7 +1349,7 @@ async fn a_verified_write_is_ok() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -1381,7 +1381,7 @@ async fn a_required_key_is_refused_without_one() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -1416,7 +1416,7 @@ async fn a_required_key_is_forwarded_and_replays() {
     )
     .await;
     fixture.set_idempotency("required").await;
-    let input = json!({"kind": "test", "input": {"files": []}});
+    let input = json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}});
 
     let (status, body) = fixture
         .call_with_key("coding.jobs.create", input.clone(), "k-1")
@@ -1467,7 +1467,7 @@ async fn a_call_uses_the_bindings_sealed_credential() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -1504,7 +1504,7 @@ async fn a_binding_without_a_credential_cannot_call_a_credentialed_toolkit() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 

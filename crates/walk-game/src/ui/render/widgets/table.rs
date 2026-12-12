@@ -5,9 +5,11 @@
 //! items, so the list box's keyboard contract (Up/Down/Home/End, Enter/Space) and the selected
 //! state come for free and the destinations' tables behave like every other collection.
 
+use std::sync::Arc;
+
 use bevy::input_focus::tab_navigation::TabIndex;
 use bevy::prelude::*;
-use bevy::ui_widgets::{ListBox, ListItem, ScrollArea};
+use bevy::ui_widgets::{Activate, ListBox, ListItem, ScrollArea};
 
 use crate::ui::render::Theme;
 use crate::ui::render::focus::UiKey;
@@ -15,6 +17,7 @@ use crate::ui::render::style::{self, TextRole};
 use crate::ui::tokens::Tokens;
 
 use super::TableMarker;
+use super::button::{self, ButtonKind, ButtonSpec};
 use super::list::RowKey;
 
 /// One column.
@@ -31,6 +34,19 @@ pub struct TableRowSpec {
     pub cells: Vec<String>,
 }
 
+/// One row's action control.
+#[derive(Clone)]
+pub struct RowActionCell {
+    /// The control's label.
+    pub label: String,
+    /// The key prefix per cell: the final key is `<key>.<row_index>.<slug>`.
+    pub key: String,
+    /// The index the row-action callback receives for this control.
+    pub action_index: usize,
+    /// The per-row key suffix: the final key is `<key>.<row_index>.<slug>`.
+    pub slug: String,
+}
+
 /// What a table shows.
 pub struct TableSpec {
     /// The table's stable key.
@@ -43,6 +59,24 @@ pub struct TableSpec {
     pub active: Option<usize>,
     /// The visible height in logical pixels.
     pub height: f32,
+    /// The rows' action cells, one control per entry per row; the last column is reserved for them.
+    pub row_actions: Vec<RowActionCell>,
+    /// Called with (row_index, action_index) when a row's action control is activated.
+    pub on_row_action: Option<Arc<dyn Fn(usize, usize) + Send + Sync>>,
+}
+
+impl Default for TableSpec {
+    fn default() -> Self {
+        Self {
+            key: "",
+            columns: Vec::new(),
+            rows: Vec::new(),
+            active: None,
+            height: 0.0,
+            row_actions: Vec::new(),
+            on_row_action: None,
+        }
+    }
 }
 
 fn cell(
@@ -125,6 +159,23 @@ pub fn spawn_table(
             &column.label,
         );
     }
+    if !spec.row_actions.is_empty() {
+        // The rows add an action cell, so the header reserves the same column: without it the
+        // data columns shrink under headers that still assume the full width.
+        let actions_width = spec
+            .columns
+            .last()
+            .map(|column| column.width)
+            .unwrap_or(0.0);
+        cell(
+            commands,
+            header,
+            tokens,
+            actions_width,
+            TextRole::Eyebrow,
+            "",
+        );
+    }
     commands.entity(table).add_child(header);
 
     let mut rows = Vec::with_capacity(spec.rows.len());
@@ -154,6 +205,43 @@ pub fn spawn_table(
                 "{}.row.{index}.cell.{cell_index}",
                 spec.key
             )));
+        }
+        if !spec.row_actions.is_empty() {
+            // The last column is reserved for the action controls; with nowhere to report an
+            // activation the cell still occupies the column but stays empty.
+            let actions_width = spec
+                .columns
+                .last()
+                .map(|column| column.width)
+                .unwrap_or(0.0);
+            let actions_cell = commands
+                .spawn(Node {
+                    width: Val::Percent(actions_width),
+                    flex_direction: FlexDirection::Row,
+                    column_gap: Val::Px(tokens.space[1]),
+                    ..default()
+                })
+                .id();
+            if let Some(on_row_action) = &spec.on_row_action {
+                for action in &spec.row_actions {
+                    let button = button::spawn_button(
+                        commands,
+                        actions_cell,
+                        tokens,
+                        &ButtonSpec {
+                            key: format!("{}.{index}.{}", action.key, action.slug),
+                            label: action.label.clone(),
+                            kind: ButtonKind::Ghost,
+                        },
+                    );
+                    let on_row_action = Arc::clone(on_row_action);
+                    let action_index = action.action_index;
+                    commands
+                        .entity(button)
+                        .observe(move |_: On<Activate>| on_row_action(index, action_index));
+                }
+            }
+            commands.entity(entity).add_child(actions_cell);
         }
         commands.entity(table).add_child(entity);
         rows.push(entity);
