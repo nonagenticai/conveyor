@@ -93,6 +93,8 @@ pub mod coach;
 pub mod collaboration;
 pub mod comment;
 pub mod copilot;
+// T13 (#2359 P8): refusal counting and quarantine for a sealed credential alias.
+pub mod credential_health;
 pub mod custom_field;
 pub mod delivery;
 pub mod document;
