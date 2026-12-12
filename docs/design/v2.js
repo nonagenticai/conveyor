@@ -5623,7 +5623,7 @@ window.installV2 = function (api, enterprise) {
       <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", pending())}${N("runs", "Run history", "clock")}</div>
       <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("agents", "Agents", "agent")}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
-      <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("documents", "Documents", "file")}</div>
+      <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
       <div class="nav-group"><div class="nav-label">KNOWLEDGE &amp; MEMORY</div>${N("knowledge-design", "Knowledge design", "branch")}${N("knowledge", "Sources &amp; retrieval", "book")}${N("memory", "Memory explorer", "layers")}</div>
       <div class="nav-group"><div class="nav-label">MEASURE &amp; IMPROVE</div>${N("improve", "Improve", "chart")}${N("evals", "Evaluation studio", "shield")}${N("hillclimb", "Hillclimb lab", "branch")}${N("benchmarks", "Benchmark harness", "code")}${N("usage", "Inference &amp; prompt audit", "chart")}${N("metering", "Metering", "chart")}</div>
       <div class="nav-group"><div class="nav-label">OPERATIONS</div>${N("operations", "Operations", "run")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>SPEC_V2 design study</div></div>`;
@@ -5971,6 +5971,24 @@ window.installV2 = function (api, enterprise) {
   // Signed out, the portfolio is the snapshot's real programme — never the design fixture.
   function publicPortfolio() {
     ensureIssues();
+    // #2388: the landing states the build's measured state. Both reads are throttled and
+    // re-render on resolve, so an open tab picks up a newer assessment without a reload; a
+    // failed read renders NOT MEASURED, never zero. The manifest line is coverage provenance,
+    // never a dead-link claim.
+    const assessment = assessmentRecord();
+    if (!assessment) refreshAssessment();
+    refreshManifest();
+    const D = deliveryPack();
+    const coverage = D
+      ? D.manifestCoverage(
+          list((window.CONVEYOR_OUTPUTS || {}).outputs).map((row) => row && row.path),
+          manifestRecord(),
+        )
+      : null;
+    if (coverage && coverage.state !== "measured" && manifestError) {
+      coverage.reason = manifestError;
+    }
+    const band = D ? D.stateOfBuild(assessment, coverage) : "";
     const rows = snapshotProjects();
     const programme = list((live.programme || {}).programme)[0] || {};
     const wbsAll = list(mspSource().wbs);
@@ -6021,7 +6039,7 @@ window.installV2 = function (api, enterprise) {
     )}${consoleRibbon(
       `The published programme snapshot${programme.name ? ` · ${E(programme.name)}` : ""}: ${rows.length} projects and their dependency edges.`,
       rows.length > 0,
-    )}${deliveryTimeline()}${programmeQueue(rows, list((window.CONVEYOR_OUTPUTS || {}).outputs))}${panel(
+    )}${band}${deliveryTimeline()}${programmeQueue(rows, list((window.CONVEYOR_OUTPUTS || {}).outputs))}${panel(
       "Projects",
       `<p class="muted">Every row is a programme project in the published snapshot; its delivery state is computed from the issues labelled on its work packages.</p>${rollup}${table(
         ["Project", "Tranche", "Status", "Delivery", "Measured", "Units"],

@@ -1182,6 +1182,159 @@ if (
   bad("RECSTATE.6 the drift line must report coverage, not dead links");
 }
 
+// #2388: the studio landing's state band. One measured fixture binds BUILDSTATE.1 (every
+// number states its source), BUILDSTATE.2 (an absent assessment is NOT MEASURED) and
+// BUILDSTATE.4 (manifest coverage is provenance, never a dead-link claim).
+const buildAssessment = {
+  schema: "design-pack-assessment/v1",
+  generated_at: "2026-12-12T10:34:53Z",
+  clocks: {
+    snapshot: { generated_at: "2026-12-11T21:03:38Z" },
+    control: { measured_at: "2026-12-12T10:30:00Z" },
+  },
+  tiers: {
+    merged: { state: "measured", count: 118, total: 1054, sampled: 120, unproven: 2 },
+    verified: {
+      state: "not_measured",
+      count: 0,
+      reason: "delivery.units is empty: the record carries no unit closure rows",
+    },
+    active: { state: "measured", count: 12 },
+    claimed_only: { state: "measured", count: 14 },
+    blocked: { state: "measured", count: 6 },
+    documented_only: { state: "measured", count: 0 },
+  },
+  plan: { baseline: false, planned_rows: 0, schedule_baseline_rows: 44, dated_baselines: 0 },
+  flags: [
+    {
+      id: "over_cap",
+      label: "WIP over cap",
+      value: "33 lanes vs cap 24",
+      tone: "bad",
+      source: "control.wip",
+    },
+    {
+      id: "merge_latency",
+      label: "Merge latency (median)",
+      value: "6734 s (n=30)",
+      tone: "info",
+      source: "control.merge_latency",
+    },
+  ],
+  record: {
+    families: [
+      {
+        id: "standards",
+        label: "Standards artefacts",
+        source: "data/standards.json ↔ docs/standards/*.html",
+        record: 2281,
+        indexed: 2281,
+        pages: 2282,
+        dead: 0,
+        orphans: 1,
+        state: "measured",
+        reason: null,
+      },
+      {
+        id: "outputs",
+        label: "Platform outputs",
+        source: "docs/outputs.js ↔ docs/output-*.html",
+        record: 2180,
+        indexed: 2180,
+        pages: 2180,
+        dead: 0,
+        orphans: 0,
+        state: "measured",
+        reason: null,
+      },
+      {
+        id: "documents",
+        label: "Tracked documents",
+        source: "docs/documents.js ↔ docs/**",
+        record: 1367,
+        indexed: 1367,
+        pages: 1367,
+        dead: 0,
+        orphans: 0,
+        state: "measured",
+        reason: null,
+      },
+    ],
+    totals: [
+      {
+        id: "architecture",
+        label: "Architecture artefacts",
+        count: 922,
+        state: "measured",
+        route: "#architecture",
+      },
+      {
+        id: "wbs",
+        label: "WBS nodes",
+        count: null,
+        state: "not_measured",
+        reason: "msp.json is absent",
+        route: "#plan",
+      },
+    ],
+    dead_links: { count: 0, sample: [] },
+    duplicates: { shared_titles: 287, rows: 2180, content_groups: 0 },
+  },
+};
+const buildBand = D.stateOfBuild(buildAssessment, {
+  state: "measured",
+  indexed: 2180,
+  listed: 2131,
+  unlisted: 49,
+  generated_at: "2026-12-11T21:03:38Z",
+});
+const buildWanted = [
+  "The state of the build",
+  "1,054 closed unit issues",
+  "118 of 120 sampled link a merged PR",
+  "2 unproven",
+  "NOT MEASURED",
+  "delivery.units is empty",
+  "33 lanes vs cap 24",
+  "No schedule baseline",
+  "0 of 44 schedule baseline(s) are dated, so no bar below is a plan",
+  "2,281 in record",
+  "2,282 page(s)",
+  "1 orphan page(s)",
+  "922",
+  "#architecture",
+  "lists 2,131 of 2,180",
+  "All 2,281 artefacts",
+  "assessment 2026-12-12T10:34:53Z",
+  "pack 2026-12-11T21:03:38Z",
+  "control 2026-12-12T10:30:00Z",
+];
+const buildMissing = buildWanted.filter((needle) => !buildBand.includes(needle));
+if (!buildMissing.length) {
+  ok("BUILDSTATE.1 the band states every measured number with its clocks and source routes");
+} else {
+  bad(`BUILDSTATE.1 the band is missing: ${buildMissing.join(", ")}`);
+}
+const buildAbsent = D.stateOfBuild(null, null);
+if (
+  /NOT MEASURED/.test(buildAbsent) &&
+  /published assessment is not loaded/.test(buildAbsent) &&
+  !/1,054|2,281|2180/.test(buildAbsent)
+) {
+  ok("BUILDSTATE.2 an absent assessment is NOT MEASURED with its reason and no number");
+} else {
+  bad("BUILDSTATE.2 an absent assessment must be NOT MEASURED with its reason");
+}
+if (
+  /lists 2,131 of 2,180/.test(buildBand) &&
+  !/name no page/.test(buildBand) &&
+  !/dead link/i.test(buildBand)
+) {
+  ok("BUILDSTATE.4 the manifest is coverage provenance, never a dead-link claim");
+} else {
+  bad("BUILDSTATE.4 the band must report coverage, not dead links");
+}
+
 const standardsFixture = {
   artefacts: [
     { status: "evidenced", subject: { project_key: "p-4a" } },
