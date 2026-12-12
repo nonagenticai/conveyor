@@ -2250,6 +2250,125 @@
       }
     },
     {
+      "path": "/outputs",
+      "title": "Outputs",
+      "lede": "One register of the tenant's documents, models, architecture artefacts and BDD work packages, filtered by project, type and state, with the review tab for publish requests and the needs-review queue.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "documents.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Documents",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        },
+        {
+          "action": "models.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Models",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Language",
+              "key": "language"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        },
+        {
+          "action": "architecture.artifacts_list",
+          "input": {},
+          "title": "Architecture artefacts",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "artifact_kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "wbs.list",
+          "input": {},
+          "title": "Work packages",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "review.inbox",
+          "input": {},
+          "title": "Review queue",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "run_id"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "path": "/plan",
       "title": "Plan",
       "lede": "The tenant's projects. The selected project's WBS, baselines and registers follow it.",
@@ -2607,6 +2726,120 @@
         "label": "Approve",
         "destructive": false
       }
+    },
+    {
+      "path": "/projects",
+      "title": "Projects",
+      "lede": "The tenant's projects, grouped by programme, with status and phase.",
+      "level": 2,
+      "reads": [
+        {
+          "get": "/api/projects?limit=50",
+          "input": {},
+          "title": "Projects",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Project",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Phase",
+              "key": "meta.phase"
+            }
+          ],
+          "row_route": "/projects/:project_id"
+        },
+        {
+          "action": "programmes.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Programmes",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/projects/:project_id",
+      "title": "Project",
+      "lede": "One project's deliverables register, WBS work packages and boards.",
+      "level": 4,
+      "reads": [
+        {
+          "get": "/api/projects/$project_id",
+          "input": {},
+          "title": "Project",
+          "columns": [
+            {
+              "label": "Project",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Phase",
+              "key": "meta.phase"
+            }
+          ]
+        },
+        {
+          "action": "programmes.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Programmes",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "wbs.list",
+          "input": {
+            "project_id": "$project_id"
+          },
+          "title": "Work packages",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ]
     },
     {
       "path": "/runs",
