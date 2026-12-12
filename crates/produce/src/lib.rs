@@ -40,3 +40,7 @@ pub mod redesign;
 // #2347: the model-backed web design. Pure: the prompt, the self-contained HTML answer shape and
 // its validation; the actions in `conveyor-actions` own the transport and the stored document.
 pub mod webdesign;
+
+// #2345: the Kokoro speech catalogue — the 54 live voice ids and their display facts. Pure data;
+// the action in `conveyor-actions` owns the registration and the wire schema.
+pub mod speech;

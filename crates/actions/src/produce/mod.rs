@@ -14,6 +14,7 @@
 //! | [`walkthrough`] | `produce.walkthrough` — the detached one-run composer (#1802): record, compile, narrate/mux, upload |
 //! | [`blueprint`] | `produce.blueprints` — the sixteen committed production blueprints, served for a client (#2064) |
 //! | [`run`] | `produce.run` — compile a committed blueprint into a published workflow and start a run (#2064) |
+//! | [`speech_voices`] | `speech.voices` — the canonical Kokoro voice catalogue (#2345) |
 //!
 //! The four model-backed actions share [`compose`], the one transport in this family. That file is
 //! the only one here that speaks HTTP, and it is the one named in
@@ -42,3 +43,7 @@ mod storyboard;
 mod walkthrough;
 // #2347: the model-backed web design — a stored, self-contained HTML page.
 mod webdesign;
+
+// #2345: the Kokoro speech catalogue — registration and the wire schema.
+mod speech_voices;
+pub use speech_voices::{VoicesIn, VoicesOut};
