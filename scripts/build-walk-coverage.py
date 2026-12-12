@@ -165,6 +165,12 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     # S4 — retained V1 surfaces with no owning destination module.
     "/boards": ("portfolio", "S4", "e2e/v1/board.spec.ts"),
     "/card/:card_id": ("portfolio", "S4", "e2e/v1/cockpit.spec.ts"),
+    # #2342 — the Outputs register and the Projects workspace. The walk claims no path for these
+    # routes yet, so the census records them ABSENT (the spec paths name the claim the walk will
+    # make); the console specs (apps/web/e2e/outputs.spec.ts, projects.spec.ts) assert them today.
+    "/outputs": ("portfolio", "T18", "e2e/portfolio/outputs.spec.ts"),
+    "/projects": ("portfolio", "T18", "e2e/portfolio/projects.spec.ts"),
+    "/projects/:project_id": ("portfolio", "T18", "e2e/portfolio/projects.spec.ts"),
 }
 
 ATTR_RE = re.compile(r"#\[crate::action\((.*?)\)\]", re.S)
