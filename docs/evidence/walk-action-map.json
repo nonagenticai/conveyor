@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "generated": {
-    "date": "2026-12-11",
-    "git_sha": "68a460babd66ec8008f20d41451206a39c7fb844",
+    "date": "2026-12-12",
+    "git_sha": "60a4cbc87c8dd3f3f1eabda6cdee0a476647723f",
     "served": "served-spec.lock.json",
     "census": "docs/evidence/walk-census.json",
     "method": "destination hasAction/openAction rows mapped through the route that loads the module; the remainder grounded at the shell palette step"
@@ -2118,6 +2118,15 @@
         "wbs.delete",
         "wbs.get",
         "wbs.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "webdesign.redesign",
+        "webdesign.refine"
       ]
     },
     {

@@ -40,3 +40,5 @@ mod script;
 mod still;
 mod storyboard;
 mod walkthrough;
+// #2347: the model-backed web design — a stored, self-contained HTML page.
+mod webdesign;

@@ -36,3 +36,7 @@ pub mod qc;
 // #1725 S11: the model-backed redesign. Pure: the prompt, the answer shape and its validation;
 // the action in `conveyor-actions` owns the transport.
 pub mod redesign;
+
+// #2347: the model-backed web design. Pure: the prompt, the self-contained HTML answer shape and
+// its validation; the actions in `conveyor-actions` own the transport and the stored document.
+pub mod webdesign;

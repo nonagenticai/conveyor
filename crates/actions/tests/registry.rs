@@ -185,7 +185,7 @@ use serde_json::{Value, json};
 /// `architecture.artifacts_delete`; #2318 adds the six §10.4 named verbs
 /// (`jobs.create|update|release|retire`, `programme_config.get|set`). The merged head:
 /// **880 actions, 843 internal + 37 external**.
-const EXPECTED: [&str; 880] = [
+const EXPECTED: [&str; 882] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -1038,6 +1038,8 @@ const EXPECTED: [&str; 880] = [
     "wbs.get",
     "wbs.list",
     "wbs.update",
+    "webdesign.redesign",
+    "webdesign.refine",
     "webhooks.create",
     "webhooks.delete",
     "webhooks.test",
@@ -1223,7 +1225,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // read, #2122 the internal `review.artifacts` read; #2089 adds the internal
     // architecture.types_create and architecture.artifacts_delete; #2318 adds the six §10.4
     // named verbs: 843 internal + 37 external = 880.
-    assert_eq!((internal, external), (843, 37));
+    assert_eq!((internal, external), (845, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
