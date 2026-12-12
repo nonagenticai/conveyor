@@ -180,11 +180,12 @@ use serde_json::{Value, json};
 /// the internal `tools.publish`. #1992 adds the three internal `app_review.*` actions
 /// (`capture`, `start`, `report`), and #1979 (R09) adds seven internal blog actions
 /// (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|review_plan|
-/// review_converge`). #2188 adds the internal `storyboards.export` read; #2122 adds the internal
-/// `review.artifacts` read, and #2089 adds the internal `architecture.types_create` and
-/// `architecture.artifacts_delete`. The merged head:
-/// **874 actions, 837 internal + 37 external**.
-const EXPECTED: [&str; 874] = [
+/// review_converge`). #2188 adds the internal `storyboards.export` read; #2122 adds the
+/// internal `review.artifacts` read; #2089 adds the internal `architecture.types_create` and
+/// `architecture.artifacts_delete`; #2318 adds the six §10.4 named verbs
+/// (`jobs.create|update|release|retire`, `programme_config.get|set`). The merged head:
+/// **880 actions, 843 internal + 37 external**.
+const EXPECTED: [&str; 880] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -553,9 +554,13 @@ const EXPECTED: [&str; 874] = [
     "job_releases.list",
     "job_releases.publish",
     "job_releases.retire",
+    "jobs.create",
     "jobs.get",
     "jobs.list",
+    "jobs.release",
+    "jobs.retire",
     "jobs.retry",
+    "jobs.update",
     "kata.adopt",
     "kata.analyse",
     "kata.close",
@@ -792,6 +797,8 @@ const EXPECTED: [&str; 874] = [
     "produce.still",
     "produce.storyboard",
     "produce.walkthrough",
+    "programme_config.get",
+    "programme_config.set",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -1212,10 +1219,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // tool_authoring.publish gate to the internal tools.publish. Main's later lanes reach 823
     // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
     // #1979 (R09) adds seven internal blog actions; #2188 adds the internal `storyboards.export`
-    // read, #2122 adds the internal `review.artifacts` read, and #2089 adds the internal
-    // architecture.types_create and architecture.artifacts_delete:
-    // 837 internal + 37 external = 874.
-    assert_eq!((internal, external), (837, 37));
+    // read, #2122 the internal `review.artifacts` read; #2089 adds the internal
+    // architecture.types_create and architecture.artifacts_delete; #2318 adds the six §10.4
+    // named verbs: 843 internal + 37 external = 880.
+    assert_eq!((internal, external), (843, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
