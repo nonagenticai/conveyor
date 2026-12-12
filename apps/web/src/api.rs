@@ -16,6 +16,11 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{Headers, Request, RequestCredentials, RequestInit, RequestMode, Response};
 
+/// The contract read's deadline. `actions.describe` is metadata (no database, no external
+/// service), so a stall is an outage rather than a long job; the actions' own 30 s-and-up
+/// timeouts do not apply to it. The sheet names the expiry instead of waiting forever.
+pub const DESCRIBE_TIMEOUT_MS: u32 = 15_000;
+
 /// The caller's credential and selected tenant, copied per request.
 #[derive(Clone, Debug, Default)]
 pub struct Client {
@@ -228,11 +233,23 @@ impl Client {
     /// `actions.describe` — one action's full contract. Describe is itself an action, so it
     /// travels the invocation route and carries the same role filter as the manifest.
     pub async fn describe(&self, name: &str) -> Result<ActionSpec, ApiError> {
+        self.describe_within(name, None).await
+    }
+
+    /// `actions.describe` with an optional deadline. The action sheet passes
+    /// [`DESCRIBE_TIMEOUT_MS`]: a contract read that never answers must name its expiry, not
+    /// leave the operator on "Reading the action's contract…".
+    pub async fn describe_within(
+        &self,
+        name: &str,
+        deadline_ms: Option<u32>,
+    ) -> Result<ActionSpec, ApiError> {
         let invocation = self
-            .invoke(
+            .invoke_within(
                 "actions.describe",
                 serde_json::json!({ "name": name }),
                 InvokeOptions::default(),
+                deadline_ms,
             )
             .await?;
         serde_json::from_value(invocation.output)
@@ -245,6 +262,18 @@ impl Client {
         name: &str,
         input: Value,
         options: InvokeOptions,
+    ) -> Result<Invocation, ApiError> {
+        self.invoke_within(name, input, options, None).await
+    }
+
+    /// The same invocation with an optional client deadline (a contract read names its stall;
+    /// an action keeps its own declared timeout).
+    pub async fn invoke_within(
+        &self,
+        name: &str,
+        input: Value,
+        options: InvokeOptions,
+        deadline_ms: Option<u32>,
     ) -> Result<Invocation, ApiError> {
         let body = match &options.approval_id {
             None => serde_json::json!({ "input": input }).to_string(),
@@ -259,7 +288,9 @@ impl Client {
             headers.push(("idempotency-key", key));
         }
         let path = format!("/api/actions/{name}/invocations");
-        let raw = self.send("POST", &path, Some(body), &headers).await?;
+        let raw = self
+            .send_within("POST", &path, Some(body), &headers, deadline_ms)
+            .await?;
         if !(200..300).contains(&raw.status) {
             return Err(problem(raw.status, &raw.text));
         }
@@ -312,7 +343,7 @@ impl Client {
     /// is a bearer in memory (ADR 0001), so the viewer fetches through this client and renders a
     /// blob URL instead.
     pub async fn get_bytes(&self, path: &str) -> Result<Bytes, ApiError> {
-        let response = self.request("GET", path, None, &[]).await?;
+        let response = self.request("GET", path, None, &[], None).await?;
         let status = response.status();
         if !(200..300).contains(&status) {
             let text = JsFuture::from(response.text().map_err(js)?)
@@ -400,7 +431,18 @@ impl Client {
         body: Option<String>,
         extra: &[(&str, String)],
     ) -> Result<Raw, ApiError> {
-        let response = self.request(method, path, body, extra).await?;
+        self.send_within(method, path, body, extra, None).await
+    }
+
+    async fn send_within(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<String>,
+        extra: &[(&str, String)],
+        deadline_ms: Option<u32>,
+    ) -> Result<Raw, ApiError> {
+        let response = self.request(method, path, body, extra, deadline_ms).await?;
         let status = response.status();
         let text = JsFuture::from(response.text().map_err(js)?)
             .await
@@ -416,6 +458,7 @@ impl Client {
         path: &str,
         body: Option<String>,
         extra: &[(&str, String)],
+        deadline_ms: Option<u32>,
     ) -> Result<Response, ApiError> {
         let window = web_sys::window().ok_or_else(|| ApiError::Network("no window".into()))?;
         let headers = Headers::new().map_err(js)?;
@@ -440,11 +483,27 @@ impl Client {
         if let Some(body) = body {
             init.set_body(&JsValue::from_str(&body));
         }
+        // A deadline is the browser's own abort signal, so a stalled fetch is released rather
+        // than left pending forever. `None` keeps the action's declared timeout as the bound.
+        let signal = deadline_ms.map(|ms| {
+            let signal = web_sys::AbortSignal::timeout_with_u32(ms);
+            init.set_signal(Some(&signal));
+            signal
+        });
 
         let request = Request::new_with_str_and_init(path, &init).map_err(js)?;
-        let response = JsFuture::from(window.fetch_with_request(&request))
-            .await
-            .map_err(js)?;
+        let response = match JsFuture::from(window.fetch_with_request(&request)).await {
+            Ok(response) => response,
+            Err(error) => {
+                if signal.as_ref().is_some_and(|signal| signal.aborted()) {
+                    return Err(ApiError::Network(format!(
+                        "the request did not answer within {} s",
+                        deadline_ms.unwrap_or(0) / 1000
+                    )));
+                }
+                return Err(js(error));
+            }
+        };
         response
             .dyn_into()
             .map_err(|_| ApiError::Network("fetch did not return a Response".into()))
