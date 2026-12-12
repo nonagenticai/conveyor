@@ -636,11 +636,34 @@ mod tests {
     #[test]
     fn the_catalog_carries_every_census_route_once() {
         let screens = load();
-        assert_eq!(screens.len(), 68, "one screen per census route");
+        let census: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../docs/evidence/walk-census.json"))
+                .expect("the census parses");
         let mut paths: Vec<&str> = screens.iter().map(|screen| screen.path.as_str()).collect();
+        let mut census_paths: Vec<&str> = census["routes"]
+            .as_array()
+            .expect("the census has routes")
+            .iter()
+            .map(|route| {
+                route["pattern"]
+                    .as_str()
+                    .expect("every route names a pattern")
+            })
+            .collect();
+        assert_eq!(
+            paths.len(),
+            census_paths.len(),
+            "one screen per census route"
+        );
         paths.sort_unstable();
-        paths.dedup();
-        assert_eq!(paths.len(), 68, "every path appears once");
+        census_paths.sort_unstable();
+        assert_eq!(
+            paths, census_paths,
+            "the catalog carries exactly the census route set"
+        );
+        let mut unique = paths.clone();
+        unique.dedup();
+        assert_eq!(unique.len(), paths.len(), "every path appears once");
     }
 
     #[test]

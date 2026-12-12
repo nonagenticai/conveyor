@@ -39,20 +39,29 @@ test("the page head carries the studio scaffold", async ({ page }) => {
   // The metrics strip is a real layout region with real tiles.
   const metrics = root.locator(".metrics");
   await expect(metrics).toHaveCount(1);
-  await expect(metrics.locator(".metric")).toHaveCount(3);
+  await expect(metrics.locator(".metric")).toHaveCount(4);
   await expect(metrics.locator(".metric .metric-number").first()).toBeVisible();
 });
 
+// @verify=delivery-console-16 — Today groups the open work by who acts next: four panels, each
+// with its own badge and the studio's panel idiom.
 test("the approvals and runs panels use the panel idiom", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('.page[data-ds="studio"]')).toBeVisible();
 
   const panels = page.locator(".page .panel");
-  await expect(panels).toHaveCount(2);
+  await expect(panels).toHaveCount(4);
   await expect(page.getByRole("heading", { name: "Waiting on you" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Awaiting publication" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Needs review" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Runs that stopped or are in flight" })).toBeVisible();
 
-  for (const name of ["Waiting on you", "Runs that stopped or are in flight"]) {
+  for (const name of [
+    "Waiting on you",
+    "Awaiting publication",
+    "Needs review",
+    "Runs that stopped or are in flight",
+  ]) {
     const panel = page.locator(".panel", {
       has: page.getByRole("heading", { name }),
     });
@@ -73,6 +82,8 @@ test("the approvals and runs panels use the panel idiom", async ({ page }) => {
   }
 });
 
+// @verify=delivery-console-17 — the empty tenant renders each of the four groups' named empty
+// state and no invented row, and each group's badge is its row count.
 // @verify=1441-P3.2 — an empty read renders .empty with its message in each panel, draws no
 // invented row, and each panel's badge counts exactly its rows.
 test("an empty read renders the honest empty state and no invented row", async ({ page }) => {
@@ -87,7 +98,12 @@ test("an empty read renders the honest empty state and no invented row", async (
 
   // The invariant, whatever this tenant holds: a panel with no row renders the empty message,
   // a panel with rows renders none, and the panel's badge counts exactly its rows.
-  for (const name of ["Waiting on you", "Runs that stopped or are in flight"]) {
+  for (const name of [
+    "Waiting on you",
+    "Awaiting publication",
+    "Needs review",
+    "Runs that stopped or are in flight",
+  ]) {
     const panel = page.locator(".panel", { has: page.getByRole("heading", { name }) });
     const body = panel.locator(".panel-body");
     const rows = await body.locator(".row-card").count();
