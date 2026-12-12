@@ -4516,6 +4516,291 @@ async fn tranches_retire(
     Ok(HandlerOutput::ok(tranche_out(&record)).with_etag(etag_of(record.version)))
 }
 
+// ── the MSP benefit track: strategy, realization plan, report (conveyor#2276) ─────────────
+//
+// SPEC_V2 §8.3: the benefit profile is the measurement record, the benefits map is the
+// `benefit_link` edges, and realization is the transition plus its readings. These three
+// verbs read those existing rows and never write a realized claim.
+
+/// `benefits.strategy` — a profile's place in the programme benefits map.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitStrategyIn {
+    /// The benefit profile.
+    pub benefit_id: Uuid,
+}
+
+/// One benefits-map edge as the strategy read returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategyLinkOut {
+    /// The edge.
+    pub id: String,
+    /// The output.
+    pub output_ref: String,
+    /// The capability.
+    pub capability_ref: String,
+    /// The operational outcome.
+    pub operational_outcome: String,
+    /// The strategic objective.
+    pub strategic_objective: String,
+    /// `benefit | disbenefit`.
+    pub kind: String,
+}
+
+/// A profile's strategy with the programme rows it is mapped to.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitStrategyOut {
+    /// The profile.
+    pub benefit_id: String,
+    /// The programme.
+    pub programme_id: String,
+    /// The reference.
+    pub reference: String,
+    /// The category.
+    pub category: String,
+    /// The objectives.
+    pub objectives: Value,
+    /// The observable outcome.
+    pub observable_outcome: String,
+    /// The status.
+    pub status: String,
+    /// The benefits-map edges that place this profile.
+    pub links: Vec<StrategyLinkOut>,
+}
+
+#[crate::action(
+    name = "benefits.strategy",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_strategy(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitStrategyIn,
+) -> Result<BenefitStrategyOut, ActionError> {
+    let profile = store::spine::get_benefit_tx(&mut *tx, ctx.tenant, input.benefit_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such benefit profile"))?;
+    let links = store::spine::list_benefit_links_tx(&mut *tx, ctx.tenant, profile.programme_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .into_iter()
+        .filter(|link| link.benefit_id == input.benefit_id)
+        .map(|link| StrategyLinkOut {
+            id: link.id.to_string(),
+            output_ref: link.output_ref,
+            capability_ref: link.capability_ref,
+            operational_outcome: link.operational_outcome,
+            strategic_objective: link.strategic_objective,
+            kind: link.kind,
+        })
+        .collect();
+    Ok(BenefitStrategyOut {
+        benefit_id: profile.id.to_string(),
+        programme_id: profile.programme_id.to_string(),
+        reference: profile.reference,
+        category: profile.category,
+        objectives: profile.objectives,
+        observable_outcome: profile.observable_outcome,
+        status: profile.status,
+        links,
+    })
+}
+
+/// `benefits.realization_plan` — baseline and post target per transition.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitRealizationPlanIn {
+    /// The benefit profile.
+    pub benefit_id: Uuid,
+}
+
+/// One realization record as the plan read carries it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RealizationTransitionOut {
+    /// The transition row.
+    pub id: String,
+    /// `measured` when a baseline reading exists, else `missing`.
+    pub baseline_state: String,
+    /// The typed baseline value, when it was measured.
+    pub baseline_value: Option<f64>,
+    /// When the baseline was measured.
+    pub baseline_measured_at: Option<DateTime<Utc>>,
+    /// The post-transition value, when it was measured.
+    pub post_value: Option<f64>,
+    /// When the post-transition measurement was taken.
+    pub post_measured_at: Option<DateTime<Utc>>,
+    /// When the transition was enacted.
+    pub enacted_at: Option<DateTime<Utc>>,
+    /// When the legacy practice was retired.
+    pub retired_at: Option<DateTime<Utc>>,
+    /// The profile's target this transition is judged against.
+    pub target: Option<Value>,
+    /// The transition's evidence.
+    pub evidence: Value,
+    /// The If-Match version.
+    pub version: i64,
+}
+
+/// A profile's realization plan.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitRealizationPlanOut {
+    /// The profile.
+    pub benefit_id: String,
+    /// The reference.
+    pub reference: String,
+    /// The profile's target.
+    pub target: Option<Value>,
+    /// The transitions, with their measured values or the missing baseline named as such.
+    pub transitions: Vec<RealizationTransitionOut>,
+}
+
+#[crate::action(
+    name = "benefits.realization_plan",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_realization_plan(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitRealizationPlanIn,
+) -> Result<BenefitRealizationPlanOut, ActionError> {
+    let profile = store::spine::get_benefit_tx(&mut *tx, ctx.tenant, input.benefit_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such benefit profile"))?;
+    let transitions = store::spine::get_transition_tx(&mut *tx, ctx.tenant, input.benefit_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .into_iter()
+        .map(|record| {
+            let measured = record.baseline_value.is_some() || record.baseline_measured_at.is_some();
+            RealizationTransitionOut {
+                id: record.id.to_string(),
+                baseline_state: if measured { "measured" } else { "missing" }.to_owned(),
+                baseline_value: record.baseline_value,
+                baseline_measured_at: record.baseline_measured_at,
+                post_value: record.post_value,
+                post_measured_at: record.post_measured_at,
+                enacted_at: record.enacted_at,
+                retired_at: record.retired_at,
+                target: profile.target.clone(),
+                evidence: record.evidence,
+                version: record.version,
+            }
+        })
+        .collect();
+    Ok(BenefitRealizationPlanOut {
+        benefit_id: profile.id.to_string(),
+        reference: profile.reference,
+        target: profile.target,
+        transitions,
+    })
+}
+
+/// `benefits.report` — the programme's benefit realization, from measurements only.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitReportIn {
+    /// The programme reported.
+    pub programme_id: Uuid,
+}
+
+/// One benefit in the report.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitReportRowOut {
+    /// The profile.
+    pub benefit_id: String,
+    /// The reference.
+    pub reference: String,
+    /// The profile's status.
+    pub status: String,
+    /// The planned value: the latest reading's target. Null when nothing was planned.
+    pub planned: Option<f64>,
+    /// The realized value: the post-transition reading's actual value, null unless realized.
+    pub realized: Option<f64>,
+    /// Whether a post measurement after enactment realizes the benefit.
+    pub is_realized: bool,
+    /// `unmeasured | realised | on_track | at_risk`, the one evaluation rule.
+    pub evaluation: String,
+}
+
+/// The programme's benefit report.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitReportOut {
+    /// The programme.
+    pub programme_id: String,
+    /// Rows whose post-transition reading realizes the benefit.
+    pub realized: i64,
+    /// Rows carrying a measured target.
+    pub planned: i64,
+    /// One row per profile.
+    pub benefits: Vec<BenefitReportRowOut>,
+}
+
+#[crate::action(
+    name = "benefits.report",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_report(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitReportIn,
+) -> Result<BenefitReportOut, ActionError> {
+    let rows = store::metrics::benefit_rows_tx(&mut *tx, ctx.tenant, input.programme_id)
+        .await
+        .map_err(|error| crate::metrics::metrics_error(error, ctx.action))?;
+    let benefits: Vec<BenefitReportRowOut> = rows
+        .into_iter()
+        .map(|row| {
+            let (_, evaluation) = crate::metrics::benefit_evaluation(&row);
+            let is_realized = evaluation == "realised";
+            BenefitReportRowOut {
+                benefit_id: row.id.to_string(),
+                reference: row.reference,
+                status: row.status,
+                planned: row.measurement_target,
+                // A realized value is a measurement's actual value and nothing else; an
+                // unmeasured benefit is never reported as realized (conveyor#2276 BEN.3).
+                realized: if is_realized {
+                    row.measurement_actual
+                } else {
+                    None
+                },
+                is_realized,
+                evaluation,
+            }
+        })
+        .collect();
+    // The totals count MEASURED rows only: a profile with no reading neither planned nor
+    // realized a value, whatever its prose target says.
+    let realized = benefits.iter().filter(|row| row.is_realized).count() as i64;
+    let planned = benefits.iter().filter(|row| row.planned.is_some()).count() as i64;
+    Ok(BenefitReportOut {
+        programme_id: input.programme_id.to_string(),
+        realized,
+        planned,
+        benefits,
+    })
+}
+
 // ── cadence and stakeholder views ───────────────────────────────────────────────────────
 
 /// A cadence row as `cadences.*` returns it.
@@ -5259,6 +5544,496 @@ async fn cadences_materialise(
     Ok(HandlerOutput::created(meeting.into()))
 }
 
+// ── the cadence cycle: plan, demo, retro, refine (conveyor#2276, ADR 0030 §3) ─────────────
+
+/// `cadences.plan` — run the PI plan a person approved.
+///
+/// The plan itself is a person's decision: `cadences.approve_plan` opens and decides the gate,
+/// and `materialise_pi_tx` refuses to draft anything without that human approve. This verb is
+/// the API the unattended tick lacked: it selects the programme's standing backlog by WSJF,
+/// drafts the cards and records `wbs_node.planned_cadence_id` on each selected item, so a later
+/// PI never re-selects it (SPEC_V2 §8.3; conveyor#2090 LIFE.12). A second call on a materialised
+/// cadence drafts nothing and returns an empty plan.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CadencePlanIn {
+    /// The PI cadence whose plan is executed.
+    pub cadence_id: Uuid,
+}
+
+/// What a PI plan did.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CadencePlanOut {
+    /// The cadence.
+    pub cadence_id: String,
+    /// The cards the plan drafted, in WSJF order.
+    pub card_ids: Vec<String>,
+    /// The backlog rows the WIP bound left untouched.
+    pub backlog_left: i64,
+    /// The cadence state after the call.
+    pub state: String,
+}
+
+#[crate::action(
+    name = "cadences.plan",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn cadences_plan(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CadencePlanIn,
+) -> Result<HandlerOutput<CadencePlanOut>, ActionError> {
+    let cadence = store::spine::get_cadence_tx(&mut *tx, ctx.tenant, input.cadence_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such cadence row"))?;
+    if cadence.kind != "pi" {
+        return Err(invalid(
+            "cadence_id",
+            "cadence_wrong_kind",
+            format!(
+                "the cadence is {}; a PI plan needs a pi cadence",
+                cadence.kind
+            ),
+        ));
+    }
+    let drafted = store::spine::materialise_pi_tx(&mut *tx, ctx.tenant, input.cadence_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?;
+    let record = store::spine::get_cadence_tx(&mut *tx, ctx.tenant, input.cadence_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(ActionError::internal)?;
+    if !drafted.cards.is_empty() {
+        emit_spine_event(
+            &mut *tx,
+            &ctx,
+            "programme_cadence",
+            input.cadence_id,
+            "planned",
+        )
+        .await?;
+    }
+    Ok(HandlerOutput::ok(CadencePlanOut {
+        cadence_id: record.id.to_string(),
+        card_ids: drafted.cards.iter().map(Uuid::to_string).collect(),
+        backlog_left: drafted.backlog_left,
+        state: record.state.clone(),
+    }))
+}
+
+/// `cadences.demo` — exhibit a deliverable's evidence at a demo.
+///
+/// ADR 0030 §4 makes the designed approval row the demo record: exactly one `cadences.demo`
+/// approval names the cadence and the deliverable, carrying the evidence copied from the
+/// accepted item. A repeat returns the row already recorded instead of raising a second one,
+/// and a deliverable that is not accepted or carries no typed evidence is refused
+/// (conveyor#2276 CAD.2).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CadenceDemoIn {
+    /// The demo cadence.
+    pub cadence_id: Uuid,
+    /// The accepted deliverable exhibited.
+    pub deliverable_id: Uuid,
+}
+
+/// The one demo record for a (cadence, deliverable) pair.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CadenceDemoOut {
+    /// The approval row that is the record.
+    pub approval_id: String,
+    /// The deliverable credited.
+    pub deliverable_id: String,
+    /// The demo cadence.
+    pub cadence_id: String,
+    /// The deliverable's evidence, copied onto the record.
+    pub evidence: Value,
+    /// `pending | approved | rejected`.
+    pub status: String,
+    /// When the record was raised.
+    pub recorded_at: DateTime<Utc>,
+    /// The If-Match version.
+    pub version: i64,
+}
+
+fn demo_record_out(record: &store::approval::ApprovalRecord) -> CadenceDemoOut {
+    CadenceDemoOut {
+        approval_id: record.approval.id.to_string(),
+        deliverable_id: record
+            .meta
+            .get("deliverable_id")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        cadence_id: record
+            .meta
+            .get("cadence_id")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        evidence: record.meta.get("evidence").cloned().unwrap_or(Value::Null),
+        status: record.approval.status.as_str().to_owned(),
+        recorded_at: record.created_at,
+        version: i64::try_from(record.approval.version.get()).unwrap_or(i64::MAX),
+    }
+}
+
+#[crate::action(
+    name = "cadences.demo",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn cadences_demo(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CadenceDemoIn,
+) -> Result<HandlerOutput<CadenceDemoOut>, ActionError> {
+    let (out, created) =
+        demo_record_tx(&mut *tx, &ctx, input.cadence_id, input.deliverable_id).await?;
+    Ok(if created {
+        HandlerOutput::created(out.clone()).with_etag(etag_of(out.version))
+    } else {
+        HandlerOutput::ok(out.clone()).with_etag(etag_of(out.version))
+    })
+}
+
+/// Record the demo record for one (cadence, deliverable) pair, or return the one already
+/// recorded. Both `cadences.demo` (the cycle verb) and `cadences.credit_demo` (the superseded
+/// credit name, kept as a projection of the same record) traverse this one writer
+/// (ADR 0030 §4; conveyor#2276 CAD.2/CAD.5).
+async fn demo_record_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    cadence_id: Uuid,
+    deliverable_id: Uuid,
+) -> Result<(CadenceDemoOut, bool), ActionError> {
+    let cadence = store::spine::get_cadence_tx(&mut *tx, ctx.tenant, cadence_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such cadence row"))?;
+    if cadence.kind != "demo" {
+        return Err(invalid(
+            "cadence_id",
+            "cadence_wrong_kind",
+            format!(
+                "the cadence is {}; a demo needs a demo cadence",
+                cadence.kind
+            ),
+        ));
+    }
+    let evidence = store::spine::demo_evidence_tx(&mut *tx, ctx.tenant, deliverable_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?;
+    if let Some(existing) =
+        store::approval::find_demo_approval_tx(&mut *tx, ctx.tenant, cadence_id, deliverable_id)
+            .await
+            .map_err(|error| plan_approval_error(error, ctx.action))?
+    {
+        return Ok((demo_record_out(&existing), false));
+    }
+    let deliverable = store::spine::get_wbs_tx(&mut *tx, ctx.tenant, deliverable_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such deliverable"))?;
+    let mut new = store::approval::NewApproval::new("cadences.demo", "demo");
+    new.project_id = Some(deliverable.project_id);
+    new.requested_by = Some(ctx.actor_id);
+    new.meta = serde_json::json!({
+        "cadence_id": cadence_id.to_string(),
+        "deliverable_id": deliverable_id.to_string(),
+        "evidence": evidence,
+    });
+    let approval = store::approval::insert_approval_tx(&mut *tx, ctx.tenant, &new)
+        .await
+        .map_err(|error| plan_approval_error(error, ctx.action))?;
+    let record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval.id)
+        .await
+        .map_err(|error| plan_approval_error(error, ctx.action))?
+        .ok_or_else(ActionError::internal)?;
+    emit_spine_event(&mut *tx, ctx, "approval", record.approval.id, "created").await?;
+    Ok((demo_record_out(&record), true))
+}
+
+/// `cadences.retro` — turn a retro's findings into their evidenced lessons.
+///
+/// The findings and their lessons are one record: each finding carries its key, its statement
+/// and the evidence refs behind it, and the retro closes only when every finding has its lesson
+/// (`close_retro_tx` is the one writer). A finding with no key, no statement or no evidence is
+/// refused before anything is written, so a retro cannot close over an empty lesson set
+/// (conveyor#2276 CAD.3).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CadenceRetroIn {
+    /// The retro cadence.
+    pub cadence_id: Uuid,
+    /// The findings: one object per finding, each carrying `key`, `statement` and `evidence`,
+    /// and optionally the systemic `kata` block the close turns into a candidate.
+    pub findings: Value,
+}
+
+/// What a retro recorded.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CadenceRetroOut {
+    /// The cadence.
+    pub cadence_id: String,
+    /// The cadence state after the call.
+    pub state: String,
+    /// One lesson per finding, as the programme memory holds it.
+    pub lessons: Vec<LessonOut>,
+}
+
+#[crate::action(
+    name = "cadences.retro",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn cadences_retro(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CadenceRetroIn,
+) -> Result<HandlerOutput<CadenceRetroOut>, ActionError> {
+    let cadence = store::spine::get_cadence_tx(&mut *tx, ctx.tenant, input.cadence_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such cadence row"))?;
+    if cadence.kind != "retro" {
+        return Err(invalid(
+            "cadence_id",
+            "cadence_wrong_kind",
+            format!(
+                "the cadence is {}; a retro needs a retro cadence",
+                cadence.kind
+            ),
+        ));
+    }
+    let findings = input.findings.as_array().ok_or_else(|| {
+        invalid(
+            "findings",
+            "array_required",
+            "findings must be an array of finding objects",
+        )
+    })?;
+    if findings.is_empty() {
+        return Err(invalid(
+            "findings",
+            "required",
+            "a retro needs at least one finding",
+        ));
+    }
+    for finding in findings {
+        let key = finding
+            .get("key")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .trim()
+            .to_owned();
+        let statement = finding
+            .get("statement")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .trim()
+            .to_owned();
+        let evidenced = finding
+            .get("evidence")
+            .and_then(Value::as_array)
+            .is_some_and(|refs| !refs.is_empty());
+        if key.is_empty() || statement.is_empty() || !evidenced {
+            return Err(invalid(
+                "findings",
+                "finding_incomplete",
+                format!(
+                    "the retro finding {key:?} needs a key, a statement and at least one evidence ref"
+                ),
+            ));
+        }
+    }
+    // The store's one path: the findings land on the retro card, and the close writes each
+    // finding's lesson (skipping one already recorded) in the same transaction.
+    store::spine::open_retro_tx(&mut *tx, ctx.tenant, input.cadence_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?;
+    store::spine::record_retro_findings_tx(&mut *tx, ctx.tenant, input.cadence_id, &input.findings)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?;
+    store::spine::close_retro_tx(&mut *tx, ctx.tenant, input.cadence_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?;
+    let record = if cadence.state == "closed" {
+        cadence
+    } else {
+        let patch = store::spine::CadencePatch {
+            period: None,
+            state: Some("closed".to_owned()),
+            tranche_id: None,
+            starts_on: None,
+            ends_on: None,
+            meta: None,
+            meeting_type_key: None,
+        };
+        store::spine::update_cadence_tx(
+            &mut *tx,
+            ctx.tenant,
+            input.cadence_id,
+            cadence.version,
+            &patch,
+        )
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+    };
+    let lessons: Vec<LessonOut> =
+        store::spine::list_lessons_tx(&mut *tx, ctx.tenant, record.programme_id)
+            .await
+            .map_err(|error| spine_error(error, ctx.action))?
+            .iter()
+            .filter(|lesson| lesson.cadence_id == Some(input.cadence_id))
+            .map(lesson_out)
+            .collect();
+    emit_spine_event(
+        &mut *tx,
+        &ctx,
+        "programme_cadence",
+        input.cadence_id,
+        "retro_recorded",
+    )
+    .await?;
+    Ok(HandlerOutput::ok(CadenceRetroOut {
+        cadence_id: record.id.to_string(),
+        state: record.state.clone(),
+        lessons,
+    }))
+}
+
+/// `cadences.refine` — re-score backlog items at refinement.
+///
+/// The score is never stored as the item's score: `WbsOut::wsjf` is recomputed from the four
+/// inputs on every read (D-T1-4). What a refinement records is the audit — each recomputation
+/// appends to the item's `meta.wsjf_history`, so the prior score remains recorded rather than
+/// being overwritten in place (conveyor#2276 CAD.4). An item outside the cadence's programme is
+/// refused instead of silently re-scored.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CadenceRefineIn {
+    /// The refinement cadence.
+    pub cadence_id: Uuid,
+    /// The backlog items to re-score.
+    pub item_ids: Vec<Uuid>,
+}
+
+/// One re-scored item.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RefinedItemOut {
+    /// The WBS node.
+    pub wbs_node_id: String,
+    /// The score recomputed from the item's stored inputs.
+    pub score: f64,
+    /// The score the previous refinement recorded, when there was one.
+    pub prior_score: Option<f64>,
+}
+
+/// What a refinement re-scored.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CadenceRefineOut {
+    /// The cadence.
+    pub cadence_id: String,
+    /// The re-scored items.
+    pub items: Vec<RefinedItemOut>,
+}
+
+#[crate::action(
+    name = "cadences.refine",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn cadences_refine(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CadenceRefineIn,
+) -> Result<HandlerOutput<CadenceRefineOut>, ActionError> {
+    let cadence = store::spine::get_cadence_tx(&mut *tx, ctx.tenant, input.cadence_id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such cadence row"))?;
+    if cadence.kind != "refinement" {
+        return Err(invalid(
+            "cadence_id",
+            "cadence_wrong_kind",
+            format!(
+                "the cadence is {}; a refinement needs a refinement cadence",
+                cadence.kind
+            ),
+        ));
+    }
+    if input.item_ids.is_empty() {
+        return Err(invalid(
+            "item_ids",
+            "required",
+            "a refinement names at least one backlog item",
+        ));
+    }
+    let mut items = Vec::with_capacity(input.item_ids.len());
+    for item_id in &input.item_ids {
+        let node = store::spine::get_wbs_tx(&mut *tx, ctx.tenant, *item_id)
+            .await
+            .map_err(|error| spine_error(error, ctx.action))?
+            .ok_or_else(|| ActionError::resource_not_found("such WBS node"))?;
+        let programme = store::spine::wbs_programme_tx(&mut *tx, ctx.tenant, *item_id)
+            .await
+            .map_err(|error| store_error(error, ctx.action))?;
+        if programme != Some(cadence.programme_id) {
+            return Err(invalid(
+                "item_ids",
+                "wbs_outside_programme",
+                format!("item {item_id} does not belong to the cadence's programme"),
+            ));
+        }
+        let inputs = node.inputs();
+        let score = wsjf(inputs).map_err(|error| spine_error(error.into(), ctx.action))?;
+        let prior_score =
+            store::spine::record_wsjf_score_tx(&mut *tx, ctx.tenant, *item_id, score, &inputs)
+                .await
+                .map_err(|error| spine_error(error, ctx.action))?;
+        items.push(RefinedItemOut {
+            wbs_node_id: item_id.to_string(),
+            score,
+            prior_score,
+        });
+    }
+    emit_spine_event(
+        &mut *tx,
+        &ctx,
+        "programme_cadence",
+        input.cadence_id,
+        "refined",
+    )
+    .await?;
+    Ok(HandlerOutput::ok(CadenceRefineOut {
+        cadence_id: cadence.id.to_string(),
+        items,
+    }))
+}
+
 /// `cadences.delete`'s approval target: what the gate authorises, computed from the input alone.
 fn target_cadences_delete(input: &IdIn) -> Result<String, String> {
     Ok(format!("cadence/{}", input.id))
@@ -5322,13 +6097,13 @@ pub struct DemoCreditOut {
     pub version: i64,
 }
 
-fn demo_credit_out(record: &DemoCreditRecord) -> DemoCreditOut {
+fn demo_credit_out(record: &CadenceDemoOut) -> DemoCreditOut {
     DemoCreditOut {
-        id: record.id.to_string(),
-        cadence_id: record.cadence_id.to_string(),
-        deliverable_id: record.deliverable_id.to_string(),
+        id: record.approval_id.clone(),
+        cadence_id: record.cadence_id.clone(),
+        deliverable_id: record.deliverable_id.clone(),
         evidence: record.evidence.clone(),
-        credited_at: record.credited_at,
+        credited_at: record.recorded_at,
         version: record.version,
     }
 }
@@ -5350,6 +6125,10 @@ pub struct CreditListIn {
 }
 
 /// Record a demo credit; a repeat returns the credit already recorded.
+///
+/// The credit IS the demo record: the designed approval row at gate `cadences.demo`
+/// (ADR 0030 §4). The superseded `programme_demo_credit` writer is no longer the path, so the
+/// verb is kept as a projection of the row rather than a second record (conveyor#2276 CAD.5).
 #[crate::action(
     name = "cadences.credit_demo",
     version = 1,
@@ -5366,36 +6145,14 @@ async fn cadences_credit_demo(
     ctx: HandlerCtx,
     input: CreditDemoIn,
 ) -> Result<HandlerOutput<DemoCreditOut>, ActionError> {
-    let existing = store::spine::find_demo_credit_tx(
-        &mut *tx,
-        ctx.tenant,
-        input.cadence_id,
-        input.deliverable_id,
-    )
-    .await
-    .map_err(|error| spine_error(error, ctx.action))?;
-    if let Some(existing) = existing {
-        return Ok(
-            HandlerOutput::ok(demo_credit_out(&existing)).with_etag(etag_of(existing.version))
-        );
-    }
-    let id =
-        store::spine::credit_demo_tx(&mut *tx, ctx.tenant, input.cadence_id, input.deliverable_id)
-            .await
-            .map_err(|error| spine_error(error, ctx.action))?;
-    let record = store::spine::get_demo_credit_tx(&mut *tx, ctx.tenant, id)
-        .await
-        .map_err(|error| spine_error(error, ctx.action))?
-        .ok_or_else(ActionError::internal)?;
-    emit_spine_event(
-        &mut *tx,
-        &ctx,
-        "programme_demo_credit",
-        record.id,
-        "created",
-    )
-    .await?;
-    Ok(HandlerOutput::created(demo_credit_out(&record)).with_etag(etag_of(record.version)))
+    let (record, created) =
+        demo_record_tx(&mut *tx, &ctx, input.cadence_id, input.deliverable_id).await?;
+    let out = demo_credit_out(&record);
+    Ok(if created {
+        HandlerOutput::created(out.clone()).with_etag(etag_of(out.version))
+    } else {
+        HandlerOutput::ok(out.clone()).with_etag(etag_of(out.version))
+    })
 }
 
 /// List a demo cadence's credits.
@@ -5415,11 +6172,15 @@ async fn cadences_credit_list(
     ctx: HandlerCtx,
     input: CreditListIn,
 ) -> Result<Page<DemoCreditOut>, ActionError> {
-    let records = store::spine::list_demo_credits_tx(&mut *tx, ctx.tenant, input.cadence_id)
+    let records = store::approval::list_demo_approvals_tx(&mut *tx, ctx.tenant, input.cadence_id)
         .await
-        .map_err(|error| spine_error(error, ctx.action))?;
+        .map_err(|error| plan_approval_error(error, ctx.action))?;
     Ok(Page {
-        items: records.iter().map(demo_credit_out).collect(),
+        items: records
+            .iter()
+            .map(demo_record_out)
+            .map(|record| demo_credit_out(&record))
+            .collect(),
         next_cursor: None,
     })
 }

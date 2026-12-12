@@ -4969,6 +4969,50 @@ pub async fn refine_backlog_tx(
     })
 }
 
+/// The evidence an accepted deliverable exhibits, normalised to the typed ref array a demo
+/// record carries.
+///
+/// A deliverable's evidence may be one typed ref (a review object, a path string) as well as a
+/// list: the accept gate and `typed_evidence` both treat a single value as one ref, while a demo
+/// record stores an array. A structured acceptance was otherwise locked out of ever being
+/// credited, which the strict audit reports as `demo_credit_missing` with no legal action to
+/// close it. Wrap the single value; the checks refuse null, blank and empty values, and an
+/// unaccepted deliverable is refused before either writer runs (ADR 0030 §4; conveyor#2276).
+pub async fn demo_evidence_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    deliverable_id: Uuid,
+) -> Result<Value, PlanStoreError> {
+    let row: Option<(String, Value)> = sqlx::query_as(
+        "SELECT status, evidence FROM wbs_node
+          WHERE tenant_id = $1 AND id = $2 AND kind = 'deliverable'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(deliverable_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (status, evidence) = row.ok_or(PlanStoreError::NotFound {
+        what: "deliverable",
+    })?;
+    if status != "accepted" {
+        return Err(PlanStoreError::Illegal(
+            PlanError::DemoDeliverableNotComplete,
+        ));
+    }
+    let evidence = match evidence {
+        Value::Array(_) => evidence,
+        Value::Object(_) | Value::String(_) => Value::Array(vec![evidence]),
+        other => other,
+    };
+    if evidence.as_array().is_none_or(|refs| refs.is_empty()) {
+        return Err(PlanStoreError::Illegal(PlanError::DemoEvidenceMissing));
+    }
+    if !typed_evidence(&evidence) {
+        return Err(PlanStoreError::Illegal(PlanError::DemoEvidenceUntyped));
+    }
+    Ok(evidence)
+}
+
 /// Record a demo credit for one completed deliverable, or return the existing one.
 ///
 /// A credit needs the deliverable accepted (`wbs_node.status = 'accepted'`) and exhibiting at
@@ -4991,39 +5035,7 @@ pub async fn credit_demo_tx(
             actual: cadence.kind.clone(),
         }));
     }
-    let row: Option<(String, Value)> = sqlx::query_as(
-        "SELECT status, evidence FROM wbs_node
-          WHERE tenant_id = $1 AND id = $2 AND kind = 'deliverable'",
-    )
-    .bind(tenant.as_uuid())
-    .bind(deliverable_id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    let (status, evidence) = row.ok_or(PlanStoreError::NotFound {
-        what: "deliverable",
-    })?;
-    if status != "accepted" {
-        return Err(PlanStoreError::Illegal(
-            PlanError::DemoDeliverableNotComplete,
-        ));
-    }
-    // A deliverable's evidence may be one typed ref (a review object, a path string) as well as
-    // a list: the accept gate and `typed_evidence` both treat a single value as one ref, while
-    // `programme_demo_credit` stores an array (0056's CHECK). A structured acceptance was
-    // otherwise locked out of ever being credited, which the strict audit reports as
-    // `demo_credit_missing` with no legal action to close it. Wrap the single value; the checks
-    // below still refuse null, blank and empty values.
-    let evidence = match evidence {
-        Value::Array(_) => evidence,
-        Value::Object(_) | Value::String(_) => Value::Array(vec![evidence]),
-        other => other,
-    };
-    if evidence.as_array().is_none_or(|refs| refs.is_empty()) {
-        return Err(PlanStoreError::Illegal(PlanError::DemoEvidenceMissing));
-    }
-    if !typed_evidence(&evidence) {
-        return Err(PlanStoreError::Illegal(PlanError::DemoEvidenceUntyped));
-    }
+    let evidence = demo_evidence_tx(&mut *conn, tenant, deliverable_id).await?;
     let inserted: Option<Uuid> = sqlx::query_scalar(
         "INSERT INTO programme_demo_credit (tenant_id, cadence_id, deliverable_id, evidence)
          VALUES ($1, $2, $3, $4)
@@ -5137,6 +5149,89 @@ pub async fn list_demo_credits_tx(
         .bind(cadence_id)
         .fetch_all(&mut *conn)
         .await?)
+}
+
+/// The programme a WBS node's project belongs to (`None` when the business case has not
+/// assigned one). `cadences.refine` uses it to keep an item inside its cadence's programme.
+pub async fn wbs_programme_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    node_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT p.programme_id
+           FROM wbs_node n
+           JOIN project p ON p.tenant_id = n.tenant_id AND p.id = n.project_id
+          WHERE n.tenant_id = $1 AND n.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(node_id)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// Record a refinement's recomputed score on the item's audit history, and return the score
+/// recorded before it.
+///
+/// The score itself stays DERIVED: `WbsOut::wsjf` is recomputed from the four stored inputs on
+/// every read and no score column exists (D-T1-4). What a refinement records is the audit of
+/// what the item scored at each refinement — an append-only `meta.wsjf_history`, so a later
+/// re-score never overwrites the prior one (conveyor#2276 CAD.4). The history is capped so a
+/// long-lived item cannot grow without bound; the newest 20 refinements are kept.
+pub async fn record_wsjf_score_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    node_id: Uuid,
+    score: f64,
+    inputs: &WsjfInputs,
+) -> Result<Option<f64>, PlanStoreError> {
+    let current: Option<(Value,)> =
+        sqlx::query_as("SELECT meta FROM wbs_node WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(node_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let mut meta = current
+        .ok_or(PlanStoreError::NotFound { what: "WBS node" })?
+        .0;
+    let mut history: Vec<Value> = meta
+        .get("wsjf_history")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let prior = history
+        .last()
+        .and_then(|entry| entry.get("score"))
+        .and_then(Value::as_f64);
+    history.push(serde_json::json!({
+        "score": score,
+        "business_value": inputs.business_value,
+        "time_criticality": inputs.time_criticality,
+        "risk_reduction": inputs.risk_reduction,
+        "job_size": inputs.job_size,
+        "recorded_at": chrono::Utc::now(),
+    }));
+    if history.len() > 20 {
+        let drop = history.len() - 20;
+        history.drain(..drop);
+    }
+    if !meta.is_object() {
+        meta = Value::Object(serde_json::Map::new());
+    }
+    if let Some(object) = meta.as_object_mut() {
+        object.insert("wsjf_history".to_owned(), Value::Array(history));
+    }
+    sqlx::query(
+        "UPDATE wbs_node
+            SET meta = $3, version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(node_id)
+    .bind(&meta)
+    .execute(&mut *conn)
+    .await?;
+    Ok(prior)
 }
 
 /// Propose a lesson for one retro finding; the table is the organisational-memory record.
