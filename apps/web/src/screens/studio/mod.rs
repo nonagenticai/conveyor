@@ -10,6 +10,7 @@ pub mod blueprints;
 pub mod captions;
 pub mod decks;
 pub mod design;
+pub mod editor;
 pub mod music;
 pub mod record;
 pub mod reviews;
@@ -19,4 +20,5 @@ pub mod video;
 pub mod voice;
 
 pub use artifact::{Artifact, RunArtifact};
+pub use editor::StudioEditorScreen;
 pub use shell::StudioScreen;

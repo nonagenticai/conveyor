@@ -500,6 +500,13 @@
       "owner": "T15"
     },
     {
+      "route": "/studio/edit/:card_id",
+      "walk": "/studio/edit/:card_id",
+      "room": "procedures",
+      "view": "StudioEditorScreen",
+      "owner": "M5V"
+    },
+    {
       "route": "/tools",
       "walk": "/tools",
       "room": "organisation",

@@ -30,7 +30,7 @@
 
 mod blueprint;
 mod brief;
-mod compose;
+pub(crate) mod compose;
 mod deliver;
 mod qc;
 mod redesign;

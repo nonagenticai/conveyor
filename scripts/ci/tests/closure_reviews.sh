@@ -131,6 +131,97 @@ self_test() { # a fixture review with an open item fails; an explicit None. pass
     return 1
   }
   fail="$before"
+
+  # #2363 RETAG.1-3: the carrier is the item text, not the page id. A review re-staged under a
+  # new page id is carried by the seeded row with the same items; a seeded row is satisfied when
+  # its texts are published on another page; the negative arms still name the review.
+  # @verify=RETAG.1 — a page with no ledger row of its own is carried by its seeded item texts.
+  # @verify=RETAG.2 — a row is satisfied when its texts are published on another page, and still
+  #                   fails when its page is absent and its texts appear nowhere.
+  # @verify=RETAG.3 — an unmatched page, a changed text or count, and a null carrier all fail.
+  local retag; retag="$(mktemp -d "$tmp/retag.XXXXXX")"
+  review_page() { # dir review-id open-items-html
+    cat >"$1/output-$2.html" <<HTML
+<!doctype html><html><head><title>$2</title></head><body>
+<main class="doc-body" data-provenance-kind="closure-review">
+<h1>Closure Review — $2</h1>
+<h2>Open items</h2>
+$3
+</main></body></html>
+HTML
+  }
+  ledger_check() { # seed outputs
+    python3 -I "$here/scripts/closure-open-items.py" --check --seed "$1" --outputs "$2"
+  }
+  mkdir -p "$retag/pass"
+  review_page "$retag/pass" old1 '<ol><li>alpha</li></ol>'
+  review_page "$retag/pass" new1 '<ol><li>alpha</li></ol>'
+  review_page "$retag/pass" old2 '<p>None.</p>'
+  review_page "$retag/pass" new2 '<ol><li>beta</li></ol>'
+  cat >"$retag/pass.json" <<'JSON'
+{"reviews": [
+  {"review": "output-old1", "items": [{"text": "alpha", "carrier": "issue:1"}]},
+  {"review": "output-old2", "items": [{"text": "beta", "carrier": "issue:2"}]}
+]}
+JSON
+  if ! ledger_check "$retag/pass.json" "$retag/pass" >"$retag/out" 2>&1; then
+    echo "FAIL: self-test — RETAG.1/RETAG.2: a re-staged page or a row carried on another page was refused" >&2
+    cat "$retag/out" >&2
+    return 1
+  fi
+  mkdir -p "$retag/unmatched"
+  review_page "$retag/unmatched" new4 '<ol><li>delta</li></ol>'
+  cat >"$retag/unmatched.json" <<'JSON'
+{"reviews": [{"review": "output-old3", "items": [{"text": "gamma", "carrier": "issue:3"}]}]}
+JSON
+  if ledger_check "$retag/unmatched.json" "$retag/unmatched" >"$retag/out" 2>&1; then
+    echo "FAIL: self-test — RETAG.2/RETAG.3: an unmatched page or an uncarried row passed" >&2
+    return 1
+  fi
+  for needle in output-new4 output-old3; do
+    if ! grep -qF "$needle" "$retag/out"; then
+      echo "FAIL: self-test — RETAG.3 negative arm did not name $needle" >&2
+      cat "$retag/out" >&2
+      return 1
+    fi
+  done
+  mkdir -p "$retag/changed"
+  review_page "$retag/changed" old5 '<ol><li>epsilon changed</li></ol>'
+  review_page "$retag/changed" old6 '<ol><li>zeta</li></ol>'
+  cat >"$retag/changed.json" <<'JSON'
+{"reviews": [
+  {"review": "output-old5", "items": [{"text": "epsilon", "carrier": "issue:5"}]},
+  {"review": "output-old6", "items": [{"text": "zeta", "carrier": "issue:6"},
+                                      {"text": "eta", "carrier": "issue:6"}]}
+]}
+JSON
+  if ledger_check "$retag/changed.json" "$retag/changed" >"$retag/out" 2>&1; then
+    echo "FAIL: self-test — RETAG.3: a changed item text or count passed" >&2
+    return 1
+  fi
+  for needle in output-old5 output-old6; do
+    if ! grep -qF "$needle" "$retag/out"; then
+      echo "FAIL: self-test — RETAG.3 did not name $needle for a changed text or count" >&2
+      cat "$retag/out" >&2
+      return 1
+    fi
+  done
+  mkdir -p "$retag/carrier"
+  review_page "$retag/carrier" old1 '<ol><li>alpha</li></ol>'
+  cat >"$retag/carrier.json" <<'JSON'
+{"reviews": [{"review": "output-old1", "items": [{"text": "alpha", "carrier": null}]}]}
+JSON
+  if ledger_check "$retag/carrier.json" "$retag/carrier" >"$retag/out" 2>&1; then
+    echo "FAIL: self-test — RETAG.3: a null carrier passed" >&2
+    return 1
+  fi
+  if ! grep -qF "output-old1" "$retag/out" || ! grep -qF "no carrier" "$retag/out"; then
+    echo "FAIL: self-test — RETAG.3 did not name output-old1's null carrier" >&2
+    cat "$retag/out" >&2
+    return 1
+  fi
+  echo "ok: RETAG.1-3 a re-staged page is carried by its item texts; the negative arms still name the review"
+
   echo "ok: closure.1 an open item reds a new review; a listed legacy review warns; None. passes"
 }
 

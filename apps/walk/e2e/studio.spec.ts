@@ -140,6 +140,16 @@ test("transcribe reads documents.list and renders the selector; a refusal is sho
   await expect(page.getByRole("alert")).toContainText("documents.list is not granted");
 });
 
+// conveyor#1749 W4: the video editor route is mapped in the census; the walk renders the
+// disposition that names the console, never a second editor.
+test("the video editor route is a web-only disposition", async ({ page }) => {
+  await page.goto("/studio/edit/00000000-0000-4000-8000-000000000174");
+  await expect(page.getByRole("heading", { name: "Video editor", level: 1 })).toBeVisible();
+  const panel = page.getByTestId("studio-editor-planned");
+  await expect(panel).toContainText("web-only surface");
+  await expect(panel).toContainText("/studio/edit/<card_id>");
+});
+
 // conveyor#2064 P6: the walk's Blueprints pane reads the committed catalogue.
 test("the blueprints pane reads produce.blueprints and lists the blueprint's phases", async ({ page }) => {
   await grant(page, ["produce.blueprints"]);

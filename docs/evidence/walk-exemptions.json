@@ -968,6 +968,181 @@
    "expires": "2027-03-04"
   },
   {
+   "surface": "media.render_timeline",
+   "disposition": "exempt",
+   "reason": "internal media executor kind: the timeline action layer enqueues it as a job from a render plan; it has no walk screen and the palette is not its caller",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "media.render_segment",
+   "disposition": "exempt",
+   "reason": "internal media executor kind: rendered only as a segment of a plan (or a one-frame preview job); no walk screen calls it",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "media.export_captions",
+   "disposition": "exempt",
+   "reason": "internal media executor kind: a sidecar job over a caption document; the studio's caption editor is a later M5V slice",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.caption_transcribe",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's caption panel transcribes a stored media document through the tenant's ASR service (conveyor#1749 caption half); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.caption_update",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's caption-track edit lands as one ordinary timeline revision (conveyor#1749 caption half); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.media_generate",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's media-bin generation over the tenant's registered service; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.media_import",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's media-bin import (document or URL); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.media_list",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's media-bin page read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.presence_list",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's presence roster (conveyor#1749 W8), read from the invocation heartbeats; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.presence_report",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's 15-second presence heartbeat (conveyor#1749 W8); it exists only while the editor screen is open, and the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.project_create",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V video editor's project creation (conveyor#1749 W4); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.project_get",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's project and media-bin read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_create",
+   "disposition": "exempt",
+   "reason": "web-only: creates the M5V editor's one timeline document; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_get",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's canonical timeline read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_apply",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's one-revision patch apply; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_revert",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's undo/redo revision; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_restore",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's named-version restore; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_revisions",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's history read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.preview_render",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's composed-preview panel (conveyor#1749 W6) enqueues a preview window from the playhead; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.proposal_decide",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's human proposal decision; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.propose",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's AI proposal request (machine scope studio:propose); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.render_finalize",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's export half finalizes a succeeded render into its documents (conveyor#1749 W8); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.render_start",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's export half enqueues the final render from the timeline (conveyor#1749 W8); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.render_status",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's preview panel follows its job through the ledger (conveyor#1749 W6); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "me.get",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor reads the signed-in identity to attribute presence and proposal decisions (conveyor#1749 W8); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
    "surface": "blog.claims_query",
    "disposition": "exempt",
    "reason": "agent-facing ledger read: cross-article claim query; no walk route",

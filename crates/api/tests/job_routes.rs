@@ -736,6 +736,164 @@ async fn a_result_is_recorded_without_finishing_the_job() {
     assert!(run.result.is_some());
 }
 
+/// The report is how the capability's own result document reaches the job row.
+///
+/// The pod's `RunResult` carries it (the media runner keeps what the capability returned), and
+/// the server persists it on `job.payload.result` in the same transaction as the attempt's
+/// verdict. `studio.render_finalize` reads exactly this member — before this write existed, a
+/// live render could never satisfy its precondition.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_successful_report_persists_the_capability_result_on_the_job() {
+    let harness = harness().await;
+    let token = token_for(&harness, harness.tenant, ChronoDuration::minutes(5));
+
+    let bytes = b"the report".to_vec();
+    let (status, stored) = post_bytes(
+        &harness,
+        &format!("/api/jobs/{}/outputs/report.txt", harness.job_id),
+        &token,
+        bytes.clone(),
+    )
+    .await;
+    assert_eq!(status, 201, "{stored}");
+
+    // The shape the render capability returns, optional members included: the server must store
+    // it verbatim, not a re-derived projection of it.
+    let capability = json!({
+        "status": "completed",
+        "output": "report.txt",
+        "content_type": "text/plain",
+        "bytes": bytes.len() as i64,
+        "sha256": hex(&bytes),
+        "duration_seconds": 2.5,
+        "segments": [{"index": 0, "key": "19aa3f", "reused": true}],
+        "reused": [0],
+        "rendered": [],
+        "loudness": {"integrated_lufs": -14.0, "true_peak_db": -1.0},
+    });
+    let started = Utc::now();
+    let result = json!({
+        "schema": "runner/v1",
+        "job_id": harness.job_id,
+        "attempt": 1,
+        "status": "succeeded",
+        "error": null,
+        "artefacts": [{
+            "name": "report.txt",
+            "sha256": hex(&bytes),
+            "bytes": bytes.len() as i64,
+            "content_type": "text/plain",
+        }],
+        "metrics": {"duration_ms": 2500},
+        "result": capability.clone(),
+        "started_at": started.to_rfc3339(),
+        "finished_at": (started + ChronoDuration::seconds(2)).to_rfc3339(),
+    });
+
+    let response = reqwest::Client::new()
+        .post(format!(
+            "{}/api/jobs/{}/result",
+            harness.running.base(),
+            harness.job_id
+        ))
+        .header("authorization", format!("Bearer {token}"))
+        .json(&result)
+        .send()
+        .await
+        .expect("the route answers");
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    assert_eq!(status, 202, "{body}");
+
+    let job = store::jobs::get(&harness.running.state.pool, harness.tenant, harness.job_id)
+        .await
+        .expect("read the job")
+        .expect("the job exists");
+    assert_eq!(
+        job.payload["result"], capability,
+        "the capability's document is persisted on the job exactly as it was reported"
+    );
+    assert_eq!(
+        job.payload.as_object().map(|payload| payload.len()),
+        Some(1),
+        "the write is a merge under `result`, not a replacement of the job payload: {}",
+        job.payload
+    );
+}
+
+/// The report's payload write is fenced like every finish: a token whose job has already
+/// finished writes neither the attempt's verdict nor the job's result document.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stale_report_writes_no_capability_result() {
+    let harness = harness().await;
+    let token = token_for(&harness, harness.tenant, ChronoDuration::minutes(5));
+
+    let job = store::jobs::get(&harness.running.state.pool, harness.tenant, harness.job_id)
+        .await
+        .expect("read the job")
+        .expect("the job exists");
+    let finished = store::jobs::finish_succeeded(
+        &harness.running.state.pool,
+        harness.tenant,
+        harness.job_id,
+        job.lease_token.expect("a live lease"),
+    )
+    .await
+    .expect("finish");
+    assert!(finished, "the lease holder may finish");
+
+    let bytes = b"the report".to_vec();
+    let started = Utc::now();
+    let result = json!({
+        "schema": "runner/v1",
+        "job_id": harness.job_id,
+        "attempt": 1,
+        "status": "succeeded",
+        "error": null,
+        "artefacts": [{
+            "name": "report.txt",
+            "sha256": hex(&bytes),
+            "bytes": bytes.len() as i64,
+            "content_type": "text/plain",
+        }],
+        "metrics": {},
+        "result": {"output": "report.txt", "segments": []},
+        "started_at": started.to_rfc3339(),
+        "finished_at": (started + ChronoDuration::seconds(2)).to_rfc3339(),
+    });
+    let response = reqwest::Client::new()
+        .post(format!(
+            "{}/api/jobs/{}/result",
+            harness.running.base(),
+            harness.job_id
+        ))
+        .header("authorization", format!("Bearer {token}"))
+        .json(&result)
+        .send()
+        .await
+        .expect("the route answers");
+    assert_eq!(
+        response.status().as_u16(),
+        403,
+        "the row fence, not the MAC, refuses a finished job's report"
+    );
+
+    let job = store::jobs::get(&harness.running.state.pool, harness.tenant, harness.job_id)
+        .await
+        .expect("read the job")
+        .expect("the job exists");
+    assert!(
+        job.payload.get("result").is_none(),
+        "a stale report writes no capability result: {}",
+        job.payload
+    );
+    let run = store::runner::latest(&harness.running.state.pool, harness.tenant, harness.job_id)
+        .await
+        .expect("read the attempt")
+        .expect("the attempt exists");
+    assert!(run.result.is_none(), "the attempt holds no verdict either");
+}
+
 /// A dispatched pod outlives the worker's claim, and the poll releases the lease between cycles.
 ///
 /// `store::jobs::defer` leaves the row `pending` with `continuation = true` and no lease, which is

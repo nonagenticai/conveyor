@@ -57,6 +57,11 @@ function text(row, key) {
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
 export async function render(ctx) {
+  // M5V W4: the video editor is the console's surface; the walk mirrors the route as an
+  // honest planned state instead of pretending to host a timeline.
+  if (ctx.params?.card_id) {
+    return editor();
+  }
   if (!anyGranted(ctx)) {
     return {
       element: el(
@@ -135,6 +140,34 @@ function list(ctx) {
       ),
     ),
     title: "Content studio",
+  };
+}
+
+/**
+ * The video editor route (conveyor#1749 W4) is a web-only surface: the timeline, media bin,
+ * inspector, captions and mixer are `apps/web/src/screens/studio/editor/**`. The walk hosts no
+ * editing surface and never invents one; the census maps the route and this panel names the
+ * console.
+ * @returns {{element: HTMLElement, title: string}}
+ */
+function editor() {
+  return {
+    element: el(
+      "section",
+      { class: "destination" },
+      el("p", { class: "eyebrow" }, el("a", { href: "/studio", text: "← Content studio" })),
+      el("h1", { text: "Video editor" }),
+      el(
+        "div",
+        { class: "panel", "data-testid": "studio-editor-planned" },
+        el("h2", { text: "The video editor is a web-only surface" }),
+        el("p", {
+          class: "field-hint",
+          text: "The M5V editor (project, multi-track timeline, media bin, clip inspector, captions and audio mixer) is the console's apps/web surface at /studio/edit/<card_id>. The walk hosts no editing surface, so this route renders the disposition instead of a second editor.",
+        }),
+      ),
+    ),
+    title: "Video editor",
   };
 }
 
