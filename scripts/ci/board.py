@@ -46,9 +46,9 @@ C (reports) `status:claimed` with no branch, no PR, and no update in 48 h — th
 D (reports) the queue: an issue with a live `issue/<n>-*` branch or an open PR whose head is
             one, counted once per issue, with every lane named, its idle-ladder state, and the
             WIP cap's cap/count/over state. The owner withdrew the four-lane limit on
-            2026-11-29 and asked for a WIP cap again on 2026-12-07: at four active lanes a new
-            claim is refused by `--claim-check` and admitted only by an audited
-            `--override-reason`. A `status:claimed` issue with neither is a reservation, not a
+            2026-11-29 and asked for a WIP cap again on 2026-12-07, raised to twenty-four on
+            2026-12-10 and to seventy on 2026-12-12: at the cap a new claim is refused by
+            `--claim-check` and admitted only by an audited `--override-reason`. A `status:claimed` issue with neither is a reservation, not a
             lane. Reporting only for the queue itself: draining a lane is its owning session's
             decision, and the cap never closes an existing claim.
 P (reports) a `unit` issue created on or after PROGRAMME_SINCE with no `## Programme` section,
@@ -408,9 +408,8 @@ def lane_report(numbers) -> dict:
 
     `numbers` is `active_lanes`' output; it is sorted and de-duplicated again so the report
     is deterministic whatever order the evidence arrived in. The cap is the owner's direction
-    (2026-12-07, raised to eight on 2026-12-08 and to twenty-four on 2026-12-10); `wip.cap_state`
-    is the single source the
-    report and the claim gate both read.
+    (2026-12-07, raised to eight on 2026-12-08, to twenty-four on 2026-12-10 and to seventy on
+    2026-12-12); `wip.cap_state` is the single source the report and the claim gate both read.
     """
     lanes = sorted(set(numbers))
     return {"numbers": lanes, **wip.cap_state(len(lanes))}
@@ -1453,8 +1452,8 @@ def self_test() -> int:
         print(f"FAIL: dependency blockers {dependency_blockers(dependency_body)!r} != [151]")
 
     # The queue report: the count, every active lane, and the WIP cap's cap/count/over state.
-    # The number is the owner's (2026-12-10: twenty-four; eight on 2026-12-08; four on 2026-12-07),
-    # and the
+    # The number is the owner's (2026-12-12: seventy; twenty-four on 2026-12-10; eight on
+    # 2026-12-08; four on 2026-12-07), and the
     # fixture is written against `wip.LANE_CAP` so the boundary can never drift from the gate
     # it mirrors. A lane is a live `issue/<n>-*` branch or an open PR on one, counted once per
     # issue -- never a label.

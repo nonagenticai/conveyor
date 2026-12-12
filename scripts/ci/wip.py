@@ -3,10 +3,11 @@
 
 WHY THIS EXISTS
 ---------------
-The owner asked for a WIP cap on 2026-12-07 (four lanes), raised it to eight on 2026-12-08, and
-raised it again on 2026-12-10 to twenty-four: the queue measured 15 lanes when the direction was
-given and 22 an hour later, so the number carries headroom over the live queue and the next
-programme unit; the cap reports the queue instead of refusing every claim. The four-lane limit had been withdrawn on 2026-11-29
+The owner asked for a WIP cap on 2026-12-07 (four lanes), raised it to eight on 2026-12-08,
+raised it again on 2026-12-10 to twenty-four, and on 2026-12-12 set it at seventy: the queue
+measured 15 lanes when the first direction was given and 22 an hour later, and 27 when the 2026-12-12
+direction was given, so the number carries headroom over the live queue and the next programme
+units; the cap reports the queue instead of refusing every claim. The four-lane limit had been withdrawn on 2026-11-29
 because the owner had not asked for it (#993), and the Build Control page recorded "No cap is
 applied here (owner decision 2026-12-04)". The 2026-12-07 direction reverses that, deliberately and
 on the record, and each later decision fixes the number: at most `LANE_CAP` active lanes exist at
@@ -31,12 +32,12 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
-# Owner decision, 2026-12-10: twenty-four lanes, raised from the eight of 2026-12-08 (itself the
-# four of 2026-12-07, the withdrawn 2026-11-29 policy's number). The queue measured 15 lanes when
-# the direction was given and 22 an hour later; twenty-four admits the next programme unit with
-# headroom, and still refuses a claim at twenty-four. The number is the owner's, not a session's;
-# do not change it without a dated direction.
-LANE_CAP = 24
+# Owner decision, 2026-12-12: seventy lanes, raised from the twenty-four of 2026-12-10 (itself the
+# eight of 2026-12-08 and the four of 2026-12-07, the withdrawn 2026-11-29 policy's number). The
+# queue measured 27 active lanes when the direction was given, and the owner raised the cap to
+# admit the ready units rather than queue them behind the cap. The number is the owner's, not a
+# session's; do not change it without a dated direction.
+LANE_CAP = 70
 
 # #2029: a live claim with no open pull request and no commit in this many days is stale. Seven
 # days is one weekly PMO cycle and survives a weekend. The number is the gate's, not a session's.
