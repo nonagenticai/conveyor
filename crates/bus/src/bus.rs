@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use redis::aio::MultiplexedConnection;
 use redis::streams::{
@@ -7,6 +7,9 @@ use redis::streams::{
 use thiserror::Error;
 
 use crate::{DEAD_STREAM, Envelope};
+
+/// The `XPENDING` page size [`Bus::deliveries_for`] scans with.
+const PENDING_PAGE: usize = 1000;
 
 /// A care-bus failure.
 ///
@@ -254,6 +257,96 @@ impl Bus {
         }))
     }
 
+    /// The delivery counts of several pending entries in as few round trips as possible: one
+    /// paginated `XPENDING <stream> <group> - + 1000`, then a per-id [`deliveries`](Self::deliveries)
+    /// only for the ids the scan did not reach or did not find.
+    ///
+    /// `XPENDING` stays the authority — there is no separate counter key, so a lost page costs a
+    /// query, never a wrong answer. A page is 1 000 entries because that is the reply size that
+    /// keeps the batch read to one command for any realistic PEL while still bounding the reply.
+    /// An id that is not pending (never delivered, or acked) resolves to `0`, which is what the
+    /// per-id form would answer.
+    pub async fn deliveries_for(
+        &self,
+        stream: &str,
+        group: &str,
+        ids: &[String],
+    ) -> Result<BTreeMap<String, u64>, BusError> {
+        let wanted: BTreeSet<&str> = ids.iter().map(String::as_str).collect();
+        let mut found: BTreeMap<String, u64> = BTreeMap::new();
+        if wanted.is_empty() {
+            return Ok(found);
+        }
+        let mut conn = self.conn.clone();
+        let mut start = "-".to_owned();
+        loop {
+            let pending: StreamPendingCountReply = redis::cmd("XPENDING")
+                .arg(stream)
+                .arg(group)
+                .arg(&start)
+                .arg("+")
+                .arg(PENDING_PAGE)
+                .query_async(&mut conn)
+                .await?;
+            let page_len = pending.ids.len();
+            let mut last: Option<String> = None;
+            for entry in pending.ids {
+                if wanted.contains(entry.id.as_str()) {
+                    found.insert(
+                        entry.id.clone(),
+                        u64::try_from(entry.times_delivered).unwrap_or(u64::MAX),
+                    );
+                }
+                last = Some(entry.id);
+            }
+            // A short page is the end of the PEL; all the wanted entries are found; or the last id
+            // is unusable and the next page would repeat this one — every case stops the scan.
+            if page_len < PENDING_PAGE || found.len() == wanted.len() {
+                break;
+            }
+            let Some(next) = last.map(|id| next_after(&id)) else {
+                break;
+            };
+            if next == start {
+                break;
+            }
+            start = next;
+        }
+        // A miss is a miss from this scan, not from Redis: ask per id so a PEL beyond the scanned
+        // range still answers truthfully.
+        for id in ids {
+            if !found.contains_key(id) {
+                found.insert(id.clone(), self.deliveries(stream, group, id).await?);
+            }
+        }
+        Ok(found)
+    }
+
+    /// `XACK <stream> <group> <id>…` in ONE command; returns how many entries left the PEL.
+    ///
+    /// The batch form of [`ack`](Self::ack): the caller executes a whole read's worth of entries
+    /// and then removes the handled ones together. The return is the number of ids actually
+    /// removed (an entry already acked contributes 0), so a caller can log a partial ack without a
+    /// second `XPENDING`.
+    pub async fn ack_many(
+        &self,
+        stream: &str,
+        group: &str,
+        ids: &[String],
+    ) -> Result<u64, BusError> {
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        let mut conn = self.conn.clone();
+        let mut command = redis::cmd("XACK");
+        command.arg(stream).arg(group);
+        for id in ids {
+            command.arg(id);
+        }
+        let acked: i64 = command.query_async(&mut conn).await?;
+        Ok(u64::try_from(acked).unwrap_or(0))
+    }
+
     /// `XADD bus:dead` with `{reason, envelope}`; returns the dead letter's entry id.
     ///
     /// The original envelope is stored whole, not summarised: a replay is then a re-publish of the
@@ -346,6 +439,20 @@ impl Bus {
                     .collect()
             })
             .unwrap_or_default())
+    }
+}
+
+/// The smallest stream id strictly after `id` (`ms-seq` → `ms-(seq+1)`), for `XPENDING` paging.
+///
+/// `XPENDING`'s range is inclusive, so the next page must start after the last id it returned. An
+/// id that cannot be advanced is returned unchanged, which the caller treats as "stop paginating".
+fn next_after(id: &str) -> String {
+    match id.split_once('-') {
+        Some((ms, seq)) => match seq.parse::<u64>() {
+            Ok(seq) => format!("{ms}-{}", seq.saturating_add(1)),
+            Err(_) => id.to_owned(),
+        },
+        None => id.to_owned(),
     }
 }
 

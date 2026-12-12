@@ -700,3 +700,277 @@ async fn a_poison_entry_does_not_hide_the_batch() {
         .await
         .expect("XACK the second");
 }
+
+/// (7) P2 — a whole batch's delivery counts come back from one paginated `XPENDING`: every
+/// pending entry answers its count, and an id that is not pending answers `0`.
+#[tokio::test]
+async fn a_batch_reads_delivery_counts_in_one_pass() {
+    let (bus, tenant, stream) = fixture().await;
+    let mut entries = Vec::new();
+    for _ in 0..10 {
+        entries.push(
+            bus.publish(&stream, &envelope(tenant, None))
+                .await
+                .expect("XADD"),
+        );
+    }
+
+    let batch = bus
+        .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
+        .await
+        .expect("XREADGROUP");
+    assert_eq!(batch.entries.len(), 10, "the batch is the ten entries");
+    let ids: Vec<String> = batch
+        .entries
+        .iter()
+        .map(|(entry, _)| entry.clone())
+        .collect();
+
+    let counts = bus
+        .deliveries_for(&stream, GROUP_PROCESS, &ids)
+        .await
+        .expect("XPENDING pages");
+    assert_eq!(counts.len(), 10, "every entry in the batch is counted");
+    for entry in &ids {
+        assert_eq!(
+            counts.get(entry).copied(),
+            Some(1),
+            "entry {entry} has the count of the read that produced the batch"
+        );
+    }
+
+    // A re-delivery is a new count, and the batch read follows it: `XPENDING` is the authority,
+    // not a counter key this code would have to keep in step.
+    let claimed = bus
+        .autoclaim(&stream, GROUP_PROCESS, "process-b", 0, 10)
+        .await
+        .expect("XAUTOCLAIM");
+    assert_eq!(claimed.entries.len(), 10);
+    let counts = bus
+        .deliveries_for(&stream, GROUP_PROCESS, &ids)
+        .await
+        .expect("XPENDING pages");
+    assert!(
+        counts.values().all(|count| *count == 2),
+        "the claim increments every count: {counts:?}"
+    );
+
+    // A miss resolves to `0`, not a missing key: one acked id, and one never read.
+    bus.ack(&stream, GROUP_PROCESS, &ids[0])
+        .await
+        .expect("XACK");
+    let never_read = bus
+        .publish(&stream, &envelope(tenant, None))
+        .await
+        .expect("XADD");
+    let asked = vec![ids[0].clone(), never_read.clone(), ids[1].clone()];
+    let counts = bus
+        .deliveries_for(&stream, GROUP_PROCESS, &asked)
+        .await
+        .expect("XPENDING pages");
+    assert_eq!(
+        counts.get(&ids[0]).copied(),
+        Some(0),
+        "an acked entry is not pending"
+    );
+    assert_eq!(
+        counts.get(&never_read).copied(),
+        Some(0),
+        "an entry no consumer ever read is not pending"
+    );
+    assert_eq!(
+        counts.get(&ids[1]).copied(),
+        Some(2),
+        "a still-pending entry keeps its true count"
+    );
+
+    // Leave the PEL clean.
+    bus.ack_many(&stream, GROUP_PROCESS, &ids[1..])
+        .await
+        .expect("the rest are acked in one XACK");
+}
+
+/// (8) P2 — the handled entries of a batch leave the PEL in ONE variadic `XACK`; the retryable
+/// ones stay pending, which is the retry the PEL owes them.
+#[tokio::test]
+async fn a_batch_acks_every_handled_entry_at_once() {
+    let (bus, tenant, stream) = fixture().await;
+    let mut entries = Vec::new();
+    for _ in 0..10 {
+        entries.push(
+            bus.publish(&stream, &envelope(tenant, None))
+                .await
+                .expect("XADD"),
+        );
+    }
+    let batch = bus
+        .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
+        .await
+        .expect("XREADGROUP");
+    assert_eq!(batch.entries.len(), 10);
+    let ids: Vec<String> = batch
+        .entries
+        .iter()
+        .map(|(entry, _)| entry.clone())
+        .collect();
+
+    // Eight entries execute; two fail retryably and must stay pending.
+    let handled = ids[..8].to_vec();
+    let retryable = ids[8..].to_vec();
+    let removed = bus
+        .ack_many(&stream, GROUP_PROCESS, &handled)
+        .await
+        .expect("one variadic XACK");
+    assert_eq!(
+        removed, 8,
+        "one XACK removes exactly the handled entries of the batch"
+    );
+
+    let counts = bus
+        .deliveries_for(&stream, GROUP_PROCESS, &ids)
+        .await
+        .expect("XPENDING pages");
+    for entry in &handled {
+        assert_eq!(
+            counts.get(entry).copied(),
+            Some(0),
+            "a handled entry leaves the PEL"
+        );
+    }
+    for entry in &retryable {
+        assert_eq!(
+            counts.get(entry).copied(),
+            Some(1),
+            "a retryable entry stays pending"
+        );
+    }
+
+    // Re-acking the same ids removes nothing, and the retryable entries are still claimable.
+    assert_eq!(
+        bus.ack_many(&stream, GROUP_PROCESS, &handled)
+            .await
+            .expect("repeat XACK"),
+        0,
+        "an already-acked id contributes nothing"
+    );
+    let claimed = bus
+        .autoclaim(&stream, GROUP_PROCESS, "process-b", 0, 10)
+        .await
+        .expect("XAUTOCLAIM");
+    assert_eq!(
+        claimed
+            .entries
+            .iter()
+            .map(|(entry, _)| entry.clone())
+            .collect::<Vec<_>>(),
+        retryable,
+        "only the retryable entries are left to claim"
+    );
+}
+
+/// (9) P2 — the ceiling is decided from the batch's pre-read count and **before** execution: an
+/// entry at `MAX_DELIVERIES` is dead-lettered, never run, while the rest of the batch is handled.
+#[tokio::test]
+async fn the_ceiling_still_dead_letters_in_a_batch() {
+    let (bus, tenant, stream) = fixture().await;
+    let doomed = envelope(tenant, None);
+    let doomed_entry = bus.publish(&stream, &doomed).await.expect("XADD doomed");
+
+    // The first read is delivery 1; each idle claim is one more, up to the ceiling.
+    let read = bus
+        .read_group(&stream, GROUP_PROCESS, "process-a", 10, None)
+        .await
+        .expect("XREADGROUP");
+    assert_eq!(read.entries.len(), 1);
+    for _ in 1..MAX_DELIVERIES {
+        let claimed = bus
+            .autoclaim(&stream, GROUP_PROCESS, "process-a", 0, 10)
+            .await
+            .expect("XAUTOCLAIM");
+        assert_eq!(claimed.entries.len(), 1);
+    }
+    assert_eq!(
+        bus.deliveries(&stream, GROUP_PROCESS, &doomed_entry)
+            .await
+            .expect("XPENDING"),
+        MAX_DELIVERIES,
+        "the doomed entry sits exactly at the ceiling"
+    );
+
+    // A healthy entry arrives after it and is read once, so the next claim's batch holds both.
+    let healthy = envelope(tenant, None);
+    let healthy_entry = bus.publish(&stream, &healthy).await.expect("XADD healthy");
+    let read = bus
+        .read_group(&stream, GROUP_PROCESS, "process-c", 10, None)
+        .await
+        .expect("XREADGROUP");
+    assert_eq!(read.entries.len(), 1);
+    assert_eq!(read.entries[0].0, healthy_entry);
+
+    let batch = bus
+        .autoclaim(&stream, GROUP_PROCESS, "process-b", 0, 10)
+        .await
+        .expect("XAUTOCLAIM");
+    let batch_entries: Vec<String> = batch
+        .entries
+        .iter()
+        .map(|(entry, _)| entry.clone())
+        .collect();
+    assert_eq!(
+        batch_entries,
+        [doomed_entry.clone(), healthy_entry.clone()],
+        "the claimed batch holds the over-ceiling entry beside a healthy one"
+    );
+
+    let counts = bus
+        .deliveries_for(&stream, GROUP_PROCESS, &batch_entries)
+        .await
+        .expect("XPENDING pages");
+    assert!(
+        counts[&doomed_entry] >= MAX_DELIVERIES,
+        "the batch read sees the doomed entry at or past its ceiling: {}",
+        counts[&doomed_entry]
+    );
+    assert_eq!(
+        counts[&healthy_entry], 2,
+        "the healthy entry is well below the ceiling"
+    );
+
+    // The consumer's batch rule, decided from the pre-read counts before anything executes. The
+    // doomed entry is dead-lettered and never run; the healthy one is handled.
+    let reason = format!(
+        "delivered {} times without an acknowledgement",
+        counts[&doomed_entry]
+    );
+    let dead_id = bus
+        .dead_letter(&doomed, &reason)
+        .await
+        .expect("XADD bus:dead");
+    let ack = vec![doomed_entry.clone(), healthy_entry.clone()];
+    assert_eq!(
+        bus.ack_many(&stream, GROUP_PROCESS, &ack)
+            .await
+            .expect("one variadic XACK"),
+        2,
+        "the dead entry and the handled entry leave the PEL together"
+    );
+
+    let fields = bus
+        .read_entry(DEAD_STREAM, &dead_id)
+        .await
+        .expect("XRANGE bus:dead");
+    assert_eq!(
+        fields.get("reason").map(String::as_str),
+        Some(reason.as_str()),
+        "bus:dead carries the ceiling reason"
+    );
+    for entry in &ack {
+        assert_eq!(
+            bus.deliveries(&stream, GROUP_PROCESS, entry)
+                .await
+                .expect("XPENDING"),
+            0,
+            "no entry of the batch is left pending"
+        );
+    }
+}
