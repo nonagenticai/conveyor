@@ -20,7 +20,7 @@ import { t } from "./timeouts";
 // the page global, and a request without it boots full. `E2E_QUALITY=full` turns the low
 // profile off for one run (triage), never on for the render project.
 const SMOKE = (process.env.E2E_PROFILE ?? "full") === "smoke";
-const INTERACTION = /(world|ui|platform|destinations|verify|board|tenant|studio|storyboard)\.spec\.ts/;
+const INTERACTION = /(world|ui|platform|destinations|verify|board|tenant|studio|storyboard|jobs)\.spec\.ts/;
 const RENDER = /(look|building|profile)\.spec\.ts/;
 const QUALITY = process.env.E2E_QUALITY ?? "low";
 const LOW = QUALITY === "low" ? { extraHTTPHeaders: { "x-walk-profile": "low" } } : {};

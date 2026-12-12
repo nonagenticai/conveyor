@@ -53,25 +53,218 @@ fn passthrough_output() -> Schema {
 /// The engine passes an external action's input through **verbatim**, so this is the coding
 /// service's own create document, not a conveyor model. It exists so the OpenAPI operation and the
 /// MCP tool name the fields a flow or an agent must send; the service validates them again.
+///
+/// `input` is typed (#2334). It was `serde_json::Value`, which served an untyped schema: the
+/// broker had no shape to validate, an agent sent `input` as a quoted JSON string, and the coding
+/// service answered 422 `expected struct JobInput`. The types below mirror the coding service's
+/// `src/domain.rs` (`JobInput`, `Source`, `NamedSource`, `OutputSpec`, `ParitySpec`) field for
+/// field, including its `deny_unknown_fields` where the destination declares it — change them
+/// together, in one pair of PRs.
 #[derive(schemars::JsonSchema)]
 #[allow(dead_code)]
 struct CodingJobCreateIn {
-    /// The job kind: `test`, `lint`, `build`, `check`, `scan`, … (the coding service's JobKind).
-    kind: String,
-    /// Where the code comes from: inline files, a git ref, or an uploaded archive.
-    input: serde_json::Value,
+    /// The job kind (the coding service's `JobKind`).
+    kind: CodingJobKind,
+    /// Where the code comes from and what the job must produce.
+    input: CodingJobInput,
     /// Run against an existing workspace instead of naming one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     workspace_id: Option<String>,
     /// A one-shot workspace named by its repository.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     workspace: Option<CodingWorkspaceIn>,
     /// Caller-supplied dedupe key, unique per tenant; a replay returns the original job.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     idempotency_key: Option<String>,
     /// How long the job may run inside its Pod, in seconds (1..=86400; the service defaults to 900).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     timeout_seconds: Option<u32>,
+}
+
+/// The coding service's `JobKind` (`coding/src/domain.rs`), so the model sees the valid set
+/// instead of guessing a string.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingJobKind {
+    /// Run the repository's test suite.
+    Test,
+    /// Run the repository's linters and formatters.
+    Lint,
+    /// Compile the repository.
+    Build,
+    /// The pre-commit gate: format, clippy and the test suite in one Pod.
+    Check,
+    /// Static-analysis families.
+    Analyze,
+    /// Dependency and secret scanning.
+    Scan,
+    /// A GitHub delivery: push a bounded tree as a branch and a pull request.
+    GithubOp,
+    /// Bulk dependency upgrade.
+    DependencyUpgrade,
+    /// `PyPI` package to crate mapping.
+    CrateMap,
+    /// Rewrite parity: `OpenAPI` contract diff.
+    ParityOpenapi,
+    /// Rewrite parity: database schema diff.
+    ParitySchema,
+    /// Rewrite parity: recorded behaviour diff.
+    ParityBehaviour,
+    /// Rewrite parity: latency and throughput.
+    ParityPerf,
+}
+
+/// The coding service's `JobInput`, restricted to the fields a request may set. The server-filled
+/// source members (`token`, an upload's `url`/`sha256`) are deliberately absent, so no caller can
+/// attempt to supply a credential or a fetch address.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingJobInput {
+    /// The toolchain family; omitted means rust. Must be omitted with `sources`.
+    #[serde(default)]
+    profile: CodingProfile,
+    /// One source: inline files, a git ref, or an uploaded archive id.
+    #[serde(default)]
+    source: Option<CodingSource>,
+    /// Several named sources, each under its own profile; mutually exclusive with `source`.
+    #[serde(default)]
+    sources: Vec<CodingNamedSource>,
+    /// The delivery target for `github_op`; no other kind may set it.
+    #[serde(default)]
+    output: Option<CodingOutputSpec>,
+    /// The parity contract for `parity_openapi`; no other kind may set it.
+    #[serde(default)]
+    parity: Option<CodingParitySpec>,
+}
+
+/// The coding service's `Profile`.
+#[derive(Default, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingProfile {
+    /// Cargo: fmt, clippy, build, test.
+    #[default]
+    Rust,
+    /// uv: lock/sync, ruff, ty, pytest.
+    Python,
+}
+
+/// The coding service's `Source`, tagged by `kind`.
+#[derive(schemars::JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingSource {
+    /// Files carried inline with the request; the runner writes them before the plan runs.
+    Inline { files: Vec<CodingInlineFile> },
+    /// A bounded clone of a git repository at one ref.
+    Git {
+        url: String,
+        #[serde(rename = "ref", default = "default_git_ref")]
+        git_ref: String,
+        #[serde(default = "default_depth")]
+        depth: u32,
+    },
+    /// An archive uploaded to the coding service's `POST /api/sources`; name only its id.
+    Upload { id: String },
+}
+
+/// One file of an inline source.
+#[derive(schemars::JsonSchema)]
+#[allow(dead_code)]
+struct CodingInlineFile {
+    /// A path relative to the source root.
+    path: String,
+    /// The file's text.
+    text: String,
+}
+
+/// One source of a multi-source job: the name it is materialised under and its profile.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingNamedSource {
+    /// The directory name: `/tmp/sources/<name>`.
+    name: String,
+    profile: CodingProfile,
+    source: CodingSource,
+}
+
+/// The delivery target for a `github_op` job.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingOutputSpec {
+    /// The target repository, `owner/name` on github.com.
+    repo: String,
+    /// The branch the pull request is based on; default `main`.
+    #[serde(default = "default_output_base")]
+    base: String,
+    /// The created branch is `<prefix>/<job id>`; default `coding/deliver`.
+    #[serde(default = "default_branch_prefix")]
+    branch_prefix: String,
+    /// The pull-request title, required and bounded by the service.
+    title: String,
+    /// The pull-request body; default empty, bounded by the service.
+    #[serde(default)]
+    body: String,
+}
+
+/// The parity contract for a `parity_openapi` job.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingParitySpec {
+    /// The named source that carries the rewrite's contract; default `target`.
+    #[serde(default = "default_parity_target")]
+    target: String,
+    /// The routes the slice names; empty means every origin's document.
+    #[serde(default)]
+    routes: Vec<CodingParityRoute>,
+}
+
+/// One route a parity slice names.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingParityRoute {
+    method: CodingParityMethod,
+    path: String,
+}
+
+/// The HTTP methods an `OpenAPI` path item declares.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "UPPERCASE")]
+#[allow(dead_code)]
+enum CodingParityMethod {
+    Get,
+    Post,
+    Put,
+    Patch,
+    Delete,
+    Head,
+    Options,
+}
+
+fn default_git_ref() -> String {
+    "main".to_owned()
+}
+
+fn default_depth() -> u32 {
+    1
+}
+
+fn default_output_base() -> String {
+    "main".to_owned()
+}
+
+fn default_branch_prefix() -> String {
+    "coding/deliver".to_owned()
+}
+
+fn default_parity_target() -> String {
+    "target".to_owned()
 }
 
 /// The one-shot workspace inside a coding create body.
@@ -80,9 +273,9 @@ struct CodingJobCreateIn {
 struct CodingWorkspaceIn {
     repo_url: String,
     /// The ref to check out; the coding service defaults it to `main`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     git_ref: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     toolchain: Option<String>,
 }
 
@@ -115,7 +308,7 @@ struct BillingRollupIn {
     /// Last day of the window (inclusive).
     until: chrono::NaiveDate,
     /// The fields the shim groups the rows by; absent means the shim's default.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     group_by: Option<Vec<String>>,
 }
 
@@ -238,7 +431,7 @@ struct RetrievalQueryIn {
     /// The text to retrieve for.
     query: String,
     /// How many hits to return; absent means the retriever's own default.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     top_k: Option<u32>,
 }
 
