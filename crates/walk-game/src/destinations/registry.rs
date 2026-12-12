@@ -58,13 +58,47 @@ pub fn find<'a>(rows: &'a [Destination], path: &str) -> Option<&'a Destination> 
 mod tests {
     use super::*;
 
+    /// The frozen census the registry must mirror: `(pattern, room)` per route. Deriving the
+    /// expectations from the census keeps the test honest when the record grows.
+    fn census_routes() -> Vec<(String, String)> {
+        let census: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../docs/evidence/walk-census.json"))
+                .expect("the census parses");
+        census["routes"]
+            .as_array()
+            .expect("the census has routes")
+            .iter()
+            .map(|route| {
+                (
+                    route["pattern"]
+                        .as_str()
+                        .expect("every route names a pattern")
+                        .to_owned(),
+                    route["room"]
+                        .as_str()
+                        .expect("every route names a room")
+                        .to_owned(),
+                )
+            })
+            .collect()
+    }
+
     #[test]
     fn the_registry_carries_the_census_route_set() {
         let rows = load();
-        assert_eq!(rows.len(), 68, "the census has 68 routes");
-        let paths: Vec<&str> = rows.iter().map(|row| row.path.as_str()).collect();
+        let census = census_routes();
+        let mut paths: Vec<&str> = rows.iter().map(|row| row.path.as_str()).collect();
+        let mut census_paths: Vec<&str> = census
+            .iter()
+            .map(|(pattern, _room)| pattern.as_str())
+            .collect();
+        paths.sort_unstable();
+        census_paths.sort_unstable();
+        assert_eq!(
+            paths, census_paths,
+            "the registry carries exactly the census route set"
+        );
         let mut unique = paths.clone();
-        unique.sort_unstable();
         unique.dedup();
         assert_eq!(unique.len(), paths.len(), "every path appears once");
         for path in ["/", "/board/:board_id", "/platform", "/settings/admin"] {
@@ -76,22 +110,25 @@ mod tests {
     fn every_room_the_census_names_has_rows() {
         let rows = load();
         let grouped = by_room(&rows);
+        let census = census_routes();
         let rooms: Vec<&str> = grouped.keys().copied().collect();
-        assert_eq!(
-            rooms,
-            [
-                "governance",
-                "knowledge",
-                "measure",
-                "operations",
-                "organisation",
-                "portfolio",
-                "procedures",
-                "utilities"
-            ],
-            "the census's eight rooms, in order"
-        );
-        assert_eq!(grouped["portfolio"].len(), 15);
-        assert_eq!(grouped["operations"].len(), 1);
+        let mut census_rooms: Vec<&str> = census
+            .iter()
+            .map(|(_pattern, room)| room.as_str())
+            .collect();
+        census_rooms.sort_unstable();
+        census_rooms.dedup();
+        assert_eq!(rooms, census_rooms, "exactly the census's rooms, in order");
+        for room in &census_rooms {
+            let expected = census
+                .iter()
+                .filter(|(_pattern, row_room)| row_room == room)
+                .count();
+            assert_eq!(
+                grouped[room].len(),
+                expected,
+                "{room} carries every census row and no others"
+            );
+        }
     }
 }
