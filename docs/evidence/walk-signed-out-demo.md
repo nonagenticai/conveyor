@@ -50,6 +50,8 @@ Regression set at the same head: GATE.1–GATE.6 and TENANT.1–TENANT.3 all PAS
 is now the labelled demo, so its assertion is the label + CTA + ready demo reads + zero `/api`
 instead of "nothing drawn".
 
+The same interaction suite passed again at `4e626ca1b2` ([48896012902](https://github.com/nonagenticai/conveyor/actions/runs/48896012902), e2e success — the run whose native job caught the new column test's own envelope bug). The final head `6f83d80cb5` is compiled green by [48902353835](https://github.com/nonagenticai/conveyor/actions/runs/48902353835): native (with the three demo tests), wasm and the smoke suite.
+
 Non-compiling local gates at the head: `cargo fmt --all -- --check` 0 · `cargo metadata --locked`
 0 · `python3 scripts/build-walk-coverage.py --check --game` 0 (routes 67, actions 872, gaps 0).
 
