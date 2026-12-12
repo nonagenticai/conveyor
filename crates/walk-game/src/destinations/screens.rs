@@ -790,6 +790,8 @@ mod tests {
         assert!(rows(&json!("scalar")).is_empty());
     }
 
+    /// @verify=JOBS.1 — the catalog's Jobs actions, in order, with their prefill and the
+    /// bindings read's row action. The scenario's Verify: line names this test.
     #[test]
     fn the_jobs_actions_parse_in_order() {
         let screens = load();
