@@ -1072,6 +1072,7 @@ const EXPECTED: [&str; 880] = [
 // self-test proves the action map grounds every served action.
 // @verify=endpoint-registry-mirror
 // @verify=DECKMOTION.8
+// @verify=FAB.P4.2
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
