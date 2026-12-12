@@ -65,6 +65,18 @@ pub struct ActionForm {
     pub attempts: u32,
 }
 
+/// The per-action form state for a screen action or a table row action: the catalog spec, the
+/// resolved base prefill (resolved at open time, never a placeholder), and its describe form.
+#[derive(Debug, Clone)]
+pub struct ActionFormState {
+    /// The action's catalog spec (a plain copy).
+    pub spec: ActionSpec,
+    /// The resolved base prefill; typed values override it on submit.
+    pub input: Value,
+    /// The describe-driven form state.
+    pub form: ActionForm,
+}
+
 /// The state of the job-artefact read a console action produced (P2).
 #[derive(Debug, Clone, PartialEq)]
 pub enum ArtefactsStatus {
@@ -144,6 +156,8 @@ pub struct State {
     pub storyboard_outcome: Option<String>,
     /// The open board action (a card/lane sheet or the move picker).
     pub board: Option<BoardAction>,
+    /// The open screen or row action form.
+    pub action: Option<ActionFormState>,
     /// The board's live topic, when the open screen subscribes.
     pub live_topic: Option<String>,
     /// The number of successful writes.
@@ -174,6 +188,7 @@ impl State {
             download_outcome: None,
             storyboard_outcome: None,
             board: None,
+            action: None,
             live_topic: None,
             writes: 0,
             subscribed: None,
@@ -286,6 +301,7 @@ pub fn open(path: &str) -> bool {
         state.storyboard_outcome = None;
         state.board = None;
         state.live_topic = None;
+        state.action = None;
         state.session_key = session;
         state.subscribed = None;
         state.open = Some(Open {
@@ -332,6 +348,7 @@ pub fn close() {
         state.storyboard_outcome = None;
         state.board = None;
         state.live_topic = None;
+        state.action = None;
         state.subscribed = None;
         state.revision += 1;
     });
@@ -1014,6 +1031,253 @@ pub fn board_rows(spec: &BoardSpec) -> Option<(Vec<Value>, Vec<Value>)> {
     Some((lanes, cards))
 }
 
+// ── a screen / row action's form ─────────────────────────────────────────────────────────
+
+/// Opens one of the open screen's catalog actions by index (a destination's button).
+pub fn action_open(index: usize) {
+    let Some(spec) = with(|state| {
+        state
+            .open
+            .as_ref()
+            .and_then(|open| open.spec.actions.get(index).cloned())
+    }) else {
+        return;
+    };
+    action_open_spec(spec);
+}
+
+/// Resolves an action's prefill against the screen's reads and opens its form. Shared by a
+/// catalog action (`action_open`) and a table row's action (`row_action_open`).
+fn action_open_spec(spec: ActionSpec) {
+    if with(|state| state.open.is_none()) {
+        return;
+    }
+    // The base prefill resolves against the reads already fetched, exactly as a read input does.
+    let resolved = with(|state| {
+        let Some(open) = state.open.as_ref() else {
+            return None;
+        };
+        let borrowed: Vec<Option<&Value>> = state
+            .reads
+            .iter()
+            .map(|read| match read {
+                ReadStatus::Ready(value) => Some(value),
+                _ => None,
+            })
+            .collect();
+        screens::resolve_input(&spec.input, &open.params, &borrowed)
+    });
+    let Some(input) = resolved else {
+        // The record the prefill points at has not loaded: keep the form open and say so.
+        let mut form = action_form(&spec.action);
+        form.describe =
+            DescribeStatus::Failed("this action's prefill is not in the reads yet".to_string());
+        with(|state| {
+            state.action = Some(ActionFormState {
+                spec,
+                input: Value::Null,
+                form,
+            });
+            state.revision += 1;
+        });
+        touch();
+        return;
+    };
+    if is_demo() {
+        let mut form = action_form(&spec.action);
+        match super::demo::describe(&spec.action) {
+            Some(answer) => {
+                form.fields = fields_from_schema(answer.get("input").unwrap_or(&Value::Null));
+                form.effect = answer
+                    .get("effect")
+                    .and_then(Value::as_str)
+                    .unwrap_or("write")
+                    .to_string();
+                form.destructive = spec.destructive;
+                form.describe = DescribeStatus::Ready;
+            }
+            None => {
+                form.describe =
+                    DescribeStatus::Failed("The demo does not model this action.".to_string());
+            }
+        }
+        with(|state| {
+            state.action = Some(ActionFormState { spec, input, form });
+            state.revision += 1;
+        });
+        touch();
+        return;
+    }
+    if !runtime::granted(&spec.action) {
+        return;
+    }
+    let action = spec.action.clone();
+    let destructive_base = spec.destructive;
+    let generation = with(|state| state.open.as_ref().map(|open| open.generation));
+    with(|state| {
+        state.action = Some(ActionFormState {
+            spec,
+            input,
+            form: action_form(&action),
+        });
+        state.revision += 1;
+    });
+    touch();
+    spawn_local(async move {
+        match runtime::describe(&action).await {
+            Ok(value) => {
+                let fields = fields_from_schema(value.get("input").unwrap_or(&Value::Null));
+                let effect = value
+                    .get("effect")
+                    .and_then(Value::as_str)
+                    .unwrap_or("write")
+                    .to_string();
+                let destructive = destructive_base || effect == "destructive";
+                with(|state| {
+                    if state.open.as_ref().map(|open| open.generation) != generation {
+                        return;
+                    }
+                    if let Some(action_state) = state.action.as_mut()
+                        && action_state.spec.action == action
+                    {
+                        action_state.form.describe = DescribeStatus::Ready;
+                        action_state.form.fields = fields;
+                        action_state.form.effect = effect;
+                        action_state.form.destructive = destructive;
+                        state.revision += 1;
+                    }
+                });
+                touch();
+            }
+            Err(problem) => {
+                with(|state| {
+                    if state.open.as_ref().map(|open| open.generation) != generation {
+                        return;
+                    }
+                    if let Some(action_state) = state.action.as_mut()
+                        && action_state.spec.action == action
+                    {
+                        action_state.form.describe = DescribeStatus::Failed(problem.text());
+                        state.revision += 1;
+                    }
+                });
+                touch();
+            }
+        }
+    });
+}
+
+/// Opens a table row's action: the row's value fills the action's `key`, then the same open path.
+pub fn row_action_open(read_index: usize, row_index: usize, action_index: usize) {
+    let Some(row_spec) = with(|state| {
+        state.open.as_ref().and_then(|open| {
+            open.spec
+                .read_specs()
+                .get(read_index)
+                .and_then(|read| read.row_actions.get(action_index))
+                .cloned()
+        })
+    }) else {
+        return;
+    };
+    let Some(row) = with(|state| match state.reads.get(read_index) {
+        Some(ReadStatus::Ready(value)) => screens::rows(value).into_iter().nth(row_index).cloned(),
+        _ => None,
+    }) else {
+        return;
+    };
+    let Some(row_value) = row
+        .get(row_spec.field.as_str())
+        .and_then(Value::as_str)
+        .map(str::to_string)
+    else {
+        return;
+    };
+    // Keep the spec's fixed input keys; the row's value fills (or overwrites) its own key.
+    let mut prefill = row_spec.input.clone();
+    if !prefill.is_object() {
+        prefill = Value::Object(serde_json::Map::new());
+    }
+    if let Some(map) = prefill.as_object_mut() {
+        map.insert(row_spec.key.clone(), json!(row_value));
+    }
+    action_open_spec(ActionSpec {
+        action: row_spec.action,
+        label: row_spec.label,
+        destructive: row_spec.destructive,
+        input: prefill,
+        if_match_key: None,
+        move_to: None,
+        prefill_from_row: Vec::new(),
+        autofill: Vec::new(),
+    });
+}
+
+/// The open action form's state (a screen action or a row action), for the renderer.
+pub fn action_state() -> Option<ActionFormState> {
+    with(|state| state.action.clone())
+}
+
+/// Closes the action form.
+pub fn action_close() {
+    with(|state| {
+        state.action = None;
+        state.revision += 1;
+    });
+    touch();
+}
+
+/// Submits the open action: the base prefill fills only keys the player did not type, then the
+/// demo store or the live bridge answers. A success refetches; a refusal is kept verbatim.
+pub fn action_submit(mut object: Value) {
+    let Some(action_state) = action_state() else {
+        return;
+    };
+    if let (Some(base), Some(map)) = (action_state.input.as_object(), object.as_object_mut()) {
+        for (key, value) in base {
+            if !map.contains_key(key) {
+                map.insert(key.clone(), value.clone());
+            }
+        }
+    }
+    with(|state| {
+        if let Some(action_state) = state.action.as_mut() {
+            action_state.form.attempts += 1;
+            action_state.form.outcome = None;
+        }
+    });
+    if is_demo() {
+        match super::demo::submit(&action_state.spec.action, &object) {
+            Ok(_) => {
+                set_action_outcome(Some(
+                    "Demo data — the change is in memory only.".to_string(),
+                ));
+                refetch();
+            }
+            Err(message) => set_action_outcome(Some(message)),
+        }
+        return;
+    }
+    let action = action_state.spec.action.clone();
+    spawn_local(async move {
+        match runtime::invoke_action(&action, object, None, None).await {
+            Ok(_) => {
+                set_action_outcome(None);
+                refetch();
+            }
+            Err(problem) => set_action_outcome(Some(problem.text())),
+        }
+    });
+}
+
+fn set_action_outcome(outcome: Option<String>) {
+    with(|state| {
+        if let Some(action_state) = state.action.as_mut() {
+            action_state.form.outcome = outcome;
+        }
+    });
+}
+
 // ── the action console ───────────────────────────────────────────────────────────────────
 
 fn manifest_default_action() -> String {
@@ -1406,6 +1670,13 @@ pub fn snapshot() -> Value {
                 "outcome": state.download_outcome,
             })
         });
+        let action_snapshot = state.action.as_ref().map(|action| {
+            json!({
+                "action": action.spec.action,
+                "state": describe_word(&action.form.describe),
+                "outcome": action.form.outcome,
+            })
+        });
         json!({
             "open": state.open.as_ref().map(|open| open.path.clone()),
             "path": state.open.as_ref().map(|open| open.spec.path.clone()),
@@ -1413,6 +1684,7 @@ pub fn snapshot() -> Value {
             "level": state.open.as_ref().and_then(|open| open.spec.level),
             "reads": reads,
             "write": write,
+            "action": action_snapshot,
             "console": console,
             "planned": planned,
             "artefacts": artefacts,
