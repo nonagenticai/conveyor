@@ -274,8 +274,8 @@ impl Worker {
              idempotency.sweep, licence.sync, webhook.deliver, run.execute, run.reap, \
              process.step, card.lease_sweep, card.claim, approval.expire, delivery.send, \
              approval.closed.emit, quality.score, model.validate, copilot.turn.reap, \
-             copilot.proposal.sweep, copilot.proposal.execute, benchmark.run.poll, \
-             benchmark.reap)"
+             copilot.turn.drain, copilot.proposal.sweep, copilot.proposal.execute, \
+             benchmark.run.poll, benchmark.reap)"
         );
         let this = Arc::new(self);
         let mut ticker = tokio::time::interval(TICK);
@@ -1105,6 +1105,13 @@ async fn dispatch(
         // S10 — the copilot. The reap and the sweep are schedule rows; the execute kind is one job
         // per approved proposal, queued by the sweep with `dedupe_key = proposal:<id>`.
         "copilot.turn.reap" => copilot_turn_reap(pool, tenant).await?,
+        // S10 — a turn accepted with `?mode=async`: run it once, here, and publish its terminal
+        // state. A second delivery of a finished turn is a no-op (the terminal write is guarded).
+        "copilot.turn.drain" => {
+            conveyor_api::copilot::turns::drain(pool, &config.app_key, tenant, payload)
+                .await
+                .map_err(JobFailure::retryable)?
+        }
         "copilot.proposal.sweep" => copilot_proposal_sweep(pool, tenant).await?,
         "copilot.proposal.execute" => {
             copilot_proposal_execute(pool, config, tenant, payload).await?
