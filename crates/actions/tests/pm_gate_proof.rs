@@ -126,6 +126,7 @@ async fn a_required_kind_is_refused_without_it_and_accepted_with_it() {
 
 /// #2335 — a gate that requires `extracted` refuses an `assumed` certificate; an `assumed` floor
 /// still admits it. The refusal names the link grade, not a generic invalid evidence.
+// @verify=SPINE-LINK-GRADE
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_weaker_link_grade_is_refused() {
     let (pg, seeded) = fixture().await;
