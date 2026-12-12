@@ -9,6 +9,7 @@
 //! The model is native-compiled and tested: `bevy.yml`'s native job runs these tests, and the
 //! wasm app embeds the same JSON with `include_str!`.
 
+use bevy_ecs::resource::Resource;
 use serde::{Deserialize, Serialize};
 
 use super::traversal::StairLinks;
@@ -162,6 +163,83 @@ impl Building {
     }
 }
 
+/// The floor view's zone filter (#2147 G1970.P2.2): which zone, if any, the floor is narrowed
+/// to. One chip per zone in the palette, each a toggle — the chip that is on highlights its own
+/// zone's rooms and dims the rest, and toggling it again restores the full floor.
+///
+/// Pure state, like the seat plan: the scene reads it and paints from it, and the native tests
+/// drive it without a renderer.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Resource)]
+pub struct ZoneFilter {
+    /// The zone the floor is narrowed to, or `None` for the whole floor.
+    active: Option<String>,
+}
+
+impl ZoneFilter {
+    /// The zone currently narrowed to.
+    pub fn active(&self) -> Option<&str> {
+        self.active.as_deref()
+    }
+
+    /// Toggle a zone's chip. Toggling the zone that is already on turns the filter off and
+    /// restores the full floor; toggling any other zone moves the filter onto it. An id the
+    /// building does not name is refused, so a chip can never filter by a zone that has no rooms.
+    pub fn toggle(&mut self, building: &Building, id: &str) -> bool {
+        if building.zone(id).is_none() {
+            return false;
+        }
+        if self.active.as_deref() == Some(id) {
+            self.active = None;
+        } else {
+            self.active = Some(id.to_string());
+        }
+        true
+    }
+
+    /// Whether this zone's rooms are the highlighted ones: with no filter every zone is shown
+    /// as it is, and with one only the active zone is.
+    pub fn highlights(&self, zone: &str) -> bool {
+        match self.active.as_deref() {
+            None => true,
+            Some(active) => active == zone,
+        }
+    }
+
+    /// Whether this zone's rooms are dimmed — the exact complement of [`Self::highlights`], so
+    /// the floor is never half-lit and never dark everywhere.
+    pub fn dims(&self, zone: &str) -> bool {
+        !self.highlights(zone)
+    }
+
+    /// The chips the floor renders, in the palette's order: one per zone, each keyed by the
+    /// zone's own id.
+    pub fn chips<'a>(&self, building: &'a Building) -> Vec<ZoneChip<'a>> {
+        building
+            .zones
+            .iter()
+            .map(|zone| ZoneChip {
+                id: &zone.id,
+                label: &zone.label,
+                colour: &zone.colour,
+                on: self.active.as_deref() == Some(zone.id.as_str()),
+            })
+            .collect()
+    }
+}
+
+/// One zone chip the floor view renders.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ZoneChip<'a> {
+    /// The zone's id, which is also the chip's stable key suffix (`floor.zone.<id>`).
+    pub id: &'a str,
+    /// The zone's display label.
+    pub label: &'a str,
+    /// The zone's accent colour, the chip's fill.
+    pub colour: &'a str,
+    /// Whether this chip is the one that is on.
+    pub on: bool,
+}
+
 /// Parses a `#rrggbb` colour into linear-ish sRGB components (0–1).
 pub fn hex_to_srgb(hex: &str) -> Option<[f32; 3]> {
     let hex = hex.strip_prefix('#')?;
@@ -174,6 +252,44 @@ pub fn hex_to_srgb(hex: &str) -> Option<[f32; 3]> {
             .map(|v| v as f32 / 255.0)
     };
     Some([channel(0)?, channel(2)?, channel(4)?])
+}
+
+/// How far a dimmed zone carpet band is pulled down from its own colour. The floor is never
+/// dark everywhere and never half-lit: [`ZoneFilter::dims`] is the exact complement of its
+/// highlights.
+pub const CARPET_DIM: f32 = 0.34;
+
+/// The carpet colour the filter asks for: the band's own colour when its zone is highlighted,
+/// and that colour pulled down by [`CARPET_DIM`] when it is dimmed. Pure model data — no
+/// renderer — so the native tests below drive the decision (#2147).
+pub fn carpet_colour(colour: [f32; 4], dims: bool) -> [f32; 4] {
+    let factor = if dims { CARPET_DIM } else { 1.0 };
+    [
+        colour[0] * factor,
+        colour[1] * factor,
+        colour[2] * factor,
+        colour[3],
+    ]
+}
+
+/// The zone chips' key prefix. Each chip is `floor.zone.<slug>`; the bridge-visible fact of
+/// its toggle is the keyed line `floor.zone.<slug>.state`, which reads `on` or `off`. The
+/// decision and the keys live here, natively tested; the wasm shell only spawns the buttons.
+pub const ZONE_CHIP_PREFIX: &str = "floor.zone";
+
+/// A chip's stable key.
+pub fn zone_chip_key(zone: &str) -> String {
+    format!("{ZONE_CHIP_PREFIX}.{zone}")
+}
+
+/// The keyed line publishing whether a chip is the one that is on.
+pub fn zone_chip_state_key(zone: &str) -> String {
+    format!("{ZONE_CHIP_PREFIX}.{zone}.state")
+}
+
+/// The state line's value for a chip: the bridge-visible fact of the toggle, `on` or `off`.
+pub fn chip_state_value(on: bool) -> &'static str {
+    if on { "on" } else { "off" }
 }
 
 #[cfg(test)]
@@ -209,6 +325,84 @@ mod tests {
     }
 
     #[test]
+    fn the_floor_renders_one_chip_per_zone_and_each_toggles() {
+        let building = Building::load();
+        let mut filter = ZoneFilter::default();
+        assert_eq!(filter.active(), None, "the floor starts whole");
+        // Six chips, one per palette entry, in the palette's own order, none of them on.
+        let chips = filter.chips(&building);
+        assert_eq!(chips.len(), 6);
+        assert!(chips.iter().all(|chip| !chip.on));
+        let ids: Vec<&str> = chips.iter().map(|chip| chip.id).collect();
+        assert_eq!(
+            ids,
+            vec!["ops", "change", "kata", "strategy", "arch", "runtime"],
+            "the chip per zone is the palette's zone"
+        );
+        assert!(chips.iter().all(|chip| !chip.colour.is_empty()));
+        assert!(chips.iter().all(|chip| !chip.label.is_empty()));
+        // With no filter the whole floor is shown: every zone is highlighted, none is dimmed.
+        assert!(
+            building
+                .zones
+                .iter()
+                .all(|zone| filter.highlights(&zone.id))
+        );
+        assert!(!building.zones.iter().any(|zone| filter.dims(&zone.id)));
+
+        // Toggling one chip narrows the floor to that zone and dims the other five.
+        assert!(filter.toggle(&building, "ops"));
+        assert_eq!(filter.active(), Some("ops"));
+        assert!(filter.highlights("ops"));
+        for zone in building.zones.iter().filter(|zone| zone.id != "ops") {
+            assert!(filter.dims(&zone.id), "{} is dimmed", zone.id);
+        }
+        // The chip that is on says so, and only that one.
+        let chips = filter.chips(&building);
+        assert_eq!(
+            chips.iter().filter(|chip| chip.on).count(),
+            1,
+            "one chip is on"
+        );
+        assert!(
+            chips
+                .iter()
+                .find(|chip| chip.id == "ops")
+                .expect("the ops chip")
+                .on
+        );
+
+        // Toggling it again restores the full floor.
+        assert!(filter.toggle(&building, "ops"));
+        assert_eq!(filter.active(), None);
+        assert!(
+            building
+                .zones
+                .iter()
+                .all(|zone| filter.highlights(&zone.id))
+        );
+        assert!(!building.zones.iter().any(|zone| filter.dims(&zone.id)));
+    }
+
+    #[test]
+    fn toggling_another_zone_moves_the_filter_and_an_unknown_zone_is_refused() {
+        let building = Building::load();
+        let mut filter = ZoneFilter::default();
+        filter.toggle(&building, "ops");
+        filter.toggle(&building, "kata");
+        assert_eq!(
+            filter.active(),
+            Some("kata"),
+            "the filter moves, never stacks"
+        );
+        assert!(filter.highlights("kata"));
+        assert!(filter.dims("ops"));
+        // A chip for a zone the building does not name cannot filter the floor.
+        assert!(!filter.toggle(&building, "not-a-zone"));
+        assert_eq!(filter.active(), Some("kata"));
+    }
+
+    #[test]
     fn colours_parse() {
         assert_eq!(
             hex_to_srgb("#a5dabb"),
@@ -216,5 +410,59 @@ mod tests {
         );
         assert_eq!(hex_to_srgb("#xyz"), None);
         assert_eq!(hex_to_srgb("a5dabb"), None);
+    }
+
+    /// The filter's decision on a carpet is a function of the band's own colour and whether the
+    /// zone is dimmed: a highlighted band keeps the colour the art gave it, a dimmed band is
+    /// pulled down by `CARPET_DIM` and keeps its alpha, so the floor is never transparent.
+    /// Moved here from the wasm-gated scene (#2147): the module compiles natively, so this
+    /// test runs in the native suite instead of dying with the render module.
+    #[test]
+    fn a_highlighted_band_keeps_its_colour_and_a_dimmed_band_is_pulled_down() {
+        let own = [0.25, 0.5, 0.75, 1.0];
+        assert_eq!(carpet_colour(own, false), own);
+        let dimmed = carpet_colour(own, true);
+        assert!((dimmed[0] - 0.25 * CARPET_DIM).abs() < 1e-6);
+        assert!((dimmed[1] - 0.5 * CARPET_DIM).abs() < 1e-6);
+        assert!((dimmed[2] - 0.75 * CARPET_DIM).abs() < 1e-6);
+        assert_eq!(dimmed[3], 1.0);
+    }
+
+    /// A dimmed band is darker than the band the art painted: the filter narrows the floor, it
+    /// does not repaint it in another colour.
+    #[test]
+    fn dimming_never_lifts_a_band_above_its_own_colour() {
+        let own = [0.8, 0.1, 0.3, 1.0];
+        let dimmed = carpet_colour(own, true);
+        for index in 0..3 {
+            assert!(dimmed[index] < own[index]);
+        }
+    }
+
+    #[test]
+    fn the_chip_keys_are_the_ones_the_bridge_reads() {
+        assert_eq!(zone_chip_key("ops"), "floor.zone.ops");
+        assert_eq!(zone_chip_state_key("ops"), "floor.zone.ops.state");
+    }
+
+    #[test]
+    fn the_state_value_is_on_or_off() {
+        assert_eq!(chip_state_value(true), "on");
+        assert_eq!(chip_state_value(false), "off");
+    }
+
+    /// Every zone in the real palette produces its `floor.zone.<id>` chip key — the keys are
+    /// grounded in the building data the chips are rendered from, not invented strings.
+    #[test]
+    fn every_palette_zone_has_its_chip_key() {
+        let building = Building::load();
+        assert_eq!(building.zones.len(), 6);
+        for zone in &building.zones {
+            assert_eq!(zone_chip_key(&zone.id), format!("floor.zone.{}", zone.id));
+            assert_eq!(
+                zone_chip_state_key(&zone.id),
+                format!("floor.zone.{}.state", zone.id)
+            );
+        }
     }
 }

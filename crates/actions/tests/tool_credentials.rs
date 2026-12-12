@@ -204,7 +204,7 @@ async fn an_alias_resolves_to_the_sealed_profile() {
             json!({
                 "run_id": run_id,
                 "tool": "coding.jobs.create",
-                "input": {"kind": "test", "input": {"files": []}}
+                "input": {"kind": "test", "input": {"source": {"kind": "inline", "files": []}}}
             }),
             None,
             None,

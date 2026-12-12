@@ -194,9 +194,9 @@ use serde_json::{Value, json};
 /// benefits and capabilities verbs** (`produce.asset|deck|publish_youtube|render`,
 /// `benefits.baseline|close|transition`, `capabilities.design|publish`) — eight internal and
 /// one external — at this merge. **#2347 adds the two internal `webdesign.redesign|refine`
-/// actions** at the 2026-12-12 merge. At the merged head: **915 actions, 877 internal + 38
-/// external**.
-const EXPECTED: [&str; 915] = [
+/// actions** and main adds the two internal `decks.slide_preview|templates` actions at the
+/// 2026-12-12 merge. At the merged head: **917 actions, 879 internal + 38 external**.
+const EXPECTED: [&str; 917] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -441,6 +441,8 @@ const EXPECTED: [&str; 915] = [
     "decisions.update",
     "decks.animate",
     "decks.render",
+    "decks.slide_preview",
+    "decks.templates",
     "departments.create",
     "departments.list",
     "dev.implement",
@@ -1271,9 +1273,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // verbs: 865 internal + 37 external = 902. #2089 adds the internal
     // architecture.types_create and architecture.artifacts_delete at the 2026-12-12 merge:
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
-    // and capabilities verbs (eight internal, one external) and #2347 adds the two internal
-    // `webdesign.*` actions at this merge: 877 internal + 38 external = 915.
-    assert_eq!((internal, external), (877, 38));
+    // and capabilities verbs (eight internal, one external), #2347 adds the two internal
+    // `webdesign.*` actions and main adds the two internal `decks.slide_preview|templates`
+    // actions at this merge: 879 internal + 38 external = 917.
+    assert_eq!((internal, external), (879, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

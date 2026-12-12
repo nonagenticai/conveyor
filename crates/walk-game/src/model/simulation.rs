@@ -62,6 +62,96 @@ pub struct PhysicalArrival {
     pub target: Option<u32>,
 }
 
+/// The floor's wall clock: the simulated time accumulated across the fixed ticks.
+///
+/// The clock advances only through [`WallClock::tick`], which the simulation calls once per
+/// fixed step — a stalled frame adds nothing it did not simulate, and a native replay drives
+/// the same steps as the rendered game (#2147 G1970.P4.2).
+#[derive(Debug, Clone, Default, PartialEq, Resource)]
+pub struct WallClock {
+    elapsed: Duration,
+}
+
+impl WallClock {
+    /// Accumulate one fixed step.
+    pub fn tick(&mut self) {
+        self.elapsed += STEP;
+    }
+
+    /// The simulated time the floor has lived through.
+    pub fn elapsed(&self) -> Duration {
+        self.elapsed
+    }
+
+    /// The whole seconds the floor's clock shows.
+    pub fn seconds(&self) -> u64 {
+        self.elapsed.as_secs()
+    }
+}
+
+/// The pace one NPC is at: the figure is either working or idle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Pace {
+    #[default]
+    Idle,
+    Working,
+}
+
+/// One NPC's work cycle: the pace it is at, and the wall-clock time the pace holds until.
+///
+/// The cycle is deterministic — [`WorkCycle::tick`] flips the pace only when the clock reaches
+/// `until` — so a native replay can assert the exact boundary steps (#2147 G1970.P4.2).
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkCycle {
+    pace: Pace,
+    until: Duration,
+}
+
+impl WorkCycle {
+    /// The stretch a working NPC holds its pace for.
+    pub const WORK_FOR: Duration = Duration::from_secs(20);
+    /// The idle stretch between work cycles.
+    pub const IDLE_FOR: Duration = Duration::from_secs(5);
+
+    /// A freshly planted NPC starts out working.
+    pub fn new() -> Self {
+        Self {
+            pace: Pace::Working,
+            until: Self::WORK_FOR,
+        }
+    }
+
+    /// The pace the NPC is at right now.
+    pub fn pace(&self) -> Pace {
+        self.pace
+    }
+
+    /// Advance against the floor's clock, flipping the pace at every boundary the clock has
+    /// reached. Returns whether the pace flipped on this call.
+    pub fn tick(&mut self, clock: &WallClock) -> bool {
+        let elapsed = clock.elapsed();
+        if elapsed < self.until {
+            return false;
+        }
+        self.pace = match self.pace {
+            Pace::Working => Pace::Idle,
+            Pace::Idle => Pace::Working,
+        };
+        self.until = elapsed
+            + match self.pace {
+                Pace::Working => Self::WORK_FOR,
+                Pace::Idle => Self::IDLE_FOR,
+            };
+        true
+    }
+}
+
+impl Default for WorkCycle {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
