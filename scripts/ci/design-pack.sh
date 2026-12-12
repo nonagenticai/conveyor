@@ -246,6 +246,10 @@ DATA=(
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
   "bash scripts/ci/tests/design_pack_cap.sh"
+  # #2378: the job's final `if: always()` step kills a Playwright-detached browser that #2344's
+  # worker-group reaper cannot reach; the test proves a setsid survivor escapes the group kill,
+  # dies in the sweep, and that the workflow's last step is wired to run it.
+  "bash scripts/ci/tests/design_pack_teardown.sh"
   # #2343 (this unit): a failing surface check cannot leave a child alive past the launcher;
   # the two checkers that skipped cleanup on failure now close the browser/server there.
   "bash scripts/ci/tests/design_pack_surfaces.sh"
