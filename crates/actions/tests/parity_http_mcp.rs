@@ -721,6 +721,41 @@ async fn seed_member(pg: &support::Pg, seeded: &support::Seeded, login: &str) ->
     user_id
 }
 
+/// Seed a machine principal (`kind = service`) holding the synthetic tenant-admin role — the
+/// `kata_executor` surface `studio.propose` belongs to. `members.set_role` refuses the role to
+/// a human, so the row is written directly (the shape migration 0038 provisions for a
+/// connector's service account).
+async fn seed_machine_executor(pg: &support::Pg, seeded: &support::Seeded, login: &str) -> Uuid {
+    let subject = format!("dev:{login}");
+    let user_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name, kind)
+         VALUES ($1, $2, $3, 'service')
+         ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+         DO UPDATE SET kind = excluded.kind
+         RETURNING id",
+    )
+    .bind(&subject)
+    .bind(format!("{login}@dev.invalid"))
+    .bind(login)
+    .fetch_one(&pg.owner)
+    .await
+    .expect("insert the machine executor");
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the machine membership");
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'kata_executor')
+         ON CONFLICT (tenant_id, user_id) DO UPDATE SET role = excluded.role",
+    )
+    .bind(seeded.tenant_id)
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the machine executor's membership");
+    tx.commit().await.expect("commit the machine membership");
+    user_id
+}
+
 /// Seed one pending delivery for `recipient` — one message, one delivery row.
 ///
 /// The inbox sample needs rows addressed to a SECOND person: without them a
@@ -4786,8 +4821,11 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("jobs.retire", json!({}), None),
         plain("jobs.update", json!({}), None),
         plain("media.captions", json!({}), None),
+        plain("media.export_captions", json!({}), None),
         plain("media.generate_deck", json!({}), None),
         plain("media.mux_video", json!({}), None),
+        plain("media.render_segment", json!({}), None),
+        plain("media.render_timeline", json!({}), None),
         plain("media_discovery.collection_create", json!({}), None),
         plain("media_discovery.collections", json!({}), None),
         plain("media_discovery.score", json!({}), None),
@@ -4846,6 +4884,27 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("strategic_themes.get", json!({}), None),
         plain("strategic_themes.list", json!({}), None),
         plain("strategic_themes.update", json!({}), None),
+        plain("studio.caption_transcribe", json!({}), None),
+        plain("studio.caption_update", json!({}), None),
+        plain("studio.media_generate", json!({}), None),
+        plain("studio.media_import", json!({}), None),
+        plain("studio.media_list", json!({}), None),
+        plain("studio.presence_list", json!({}), None),
+        plain("studio.presence_report", json!({}), None),
+        plain("studio.preview_render", json!({}), None),
+        plain("studio.project_create", json!({}), None),
+        plain("studio.project_get", json!({}), None),
+        plain("studio.proposal_decide", json!({}), None),
+        plain("studio.propose", json!({}), None),
+        plain("studio.render_finalize", json!({}), None),
+        plain("studio.render_start", json!({}), None),
+        plain("studio.render_status", json!({}), None),
+        plain("studio.timeline_apply", json!({}), None),
+        plain("studio.timeline_create", json!({}), None),
+        plain("studio.timeline_get", json!({}), None),
+        plain("studio.timeline_restore", json!({}), None),
+        plain("studio.timeline_revert", json!({}), None),
+        plain("studio.timeline_revisions", json!({}), None),
         plain("teams.create", json!({}), None),
         plain("teams.get", json!({}), None),
         plain("teams.list", json!({}), None),
@@ -10898,26 +10957,78 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     seed_delivery(&pg, ctx.tenant, ctx.alice_user, ctx.alice_user).await;
     seed_delivery(&pg, ctx.tenant, ctx.alice_user, ctx.bob_user).await;
 
-    // The owner sees every registered tool.
+    // The owner sees every tool their role holds (S4-D6: a tool a role cannot call is absent,
+    // never listed-then-refused) — the registry's `admin` surface minus the nine cluster verbs:
+    // they are the ops toolkit's operations, dispatched only through the broker under a run's
+    // binding (#958); listing one would advertise a call the shared `invoke` refuses with
+    // `403 internal_action`. It is NOT every registered action: `studio.propose` declares the
+    // machine-only `studio:propose` scope (M5V §9.1: an AI job binding proposes, never a tenant
+    // viewer), so the owner's list must not carry it.
     let tools = mcp.list_tools().await;
-    let listed: Vec<String> = tools["tools"]
+    let listed: BTreeSet<String> = tools["tools"]
         .as_array()
         .expect("tools[]")
         .iter()
         .filter_map(|tool| tool["name"].as_str().map(str::to_owned))
         .collect();
-    // The owner sees every registered tool EXCEPT the nine cluster verbs: they are the ops
-    // toolkit's operations, dispatched only through the broker under a run's binding (#958);
-    // listing one would advertise a call the shared `invoke` refuses with `403 internal_action`.
-    let broker_only = conveyor_actions::registry::registry()
-        .names()
-        .into_iter()
-        .filter(|name| conveyor_actions::ops::is_cluster_destination(name))
-        .count();
+    let owner_surface: BTreeSet<String> = conveyor_actions::registry::registry()
+        .iter()
+        .filter(|spec| spec.permits(conveyor_auth::Role::Admin))
+        .filter(|spec| !conveyor_actions::ops::is_cluster_destination(spec.name.as_ref()))
+        .map(|spec| spec.mcp_name())
+        .collect();
     assert_eq!(
-        listed.len(),
-        conveyor_actions::registry::registry().len() - broker_only,
-        "{listed:?}"
+        listed, owner_surface,
+        "the owner's tool list is exactly the admin surface"
+    );
+    assert!(
+        !listed.contains("studio_propose"),
+        "studio_propose is a machine binding's tool, never a tenant viewer's"
+    );
+
+    // The machine-scope door, positively: a tenant admin grants the MCP connector
+    // `studio.propose` (the owner ruling — a stored grant may widen a machine inside the
+    // floor), and the `kata_executor` service principal's `tools/list` then carries it. The
+    // compiled MCP default deliberately does not include it, so the grant is what proves the
+    // action is reachable on its own surface rather than absent from every one.
+    let (status, granted) = running
+        .invoke(
+            "channels.policy_set",
+            "dev:alice",
+            json!({
+                "channel_kind": "mcp",
+                "entries": [{"action": "studio.propose", "allowed": true}],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "the tenant admin grants studio.propose to the mcp channel: {granted}"
+    );
+    seed_machine_executor(&pg, &seeded, "svc").await;
+    let mut machine_mcp = support::Mcp::connect(&running, "dev:svc").await;
+    let machine_tools = machine_mcp.list_tools().await;
+    let machine_listed: BTreeSet<String> = machine_tools["tools"]
+        .as_array()
+        .expect("tools[]")
+        .iter()
+        .filter_map(|tool| tool["name"].as_str().map(str::to_owned))
+        .collect();
+    let mut machine_surface: BTreeSet<String> = conveyor_actions::channel::MCP_DEFAULT_ACTIONS
+        .iter()
+        .map(|name| name.replace('.', "_"))
+        .collect();
+    machine_surface.insert("studio_propose".to_owned());
+    assert_eq!(
+        machine_listed, machine_surface,
+        "the machine's tools are the compiled MCP defaults plus the granted machine action"
+    );
+    assert!(
+        machine_listed.contains("studio_propose"),
+        "studio.propose must be listed for the machine role that holds it"
     );
 
     let registry_names: BTreeSet<&str> = conveyor_actions::registry::registry()

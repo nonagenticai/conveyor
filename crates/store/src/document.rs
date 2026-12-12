@@ -135,6 +135,10 @@ pub struct DocumentPatch {
     pub category: Option<String>,
     /// The programme unit; `Some("")` clears it, `None` leaves it unchanged.
     pub unit: Option<String>,
+    /// The new row status (`active | rejected | failed | deleted`), when the update is a state
+    /// transition. `None` leaves it unchanged. The revision written afterwards snapshots the
+    /// post-transition row, so a decided proposal's rejection is part of its history.
+    pub status: Option<String>,
     /// The principal whose write produced this version.
     pub updated_by: Option<Uuid>,
 }
@@ -592,6 +596,10 @@ async fn apply_patch_tx(
     let publishable = publish_intent.unwrap_or(current.publishable);
     let category = normalize_slot(patch.category.clone(), current.category.clone());
     let unit = normalize_slot(patch.unit.clone(), current.unit.clone());
+    // A state transition (M5V's rejected proposal) rides the same revisioned UPDATE as the
+    // decision metadata, so the row and its history move together. `None` never rewrites the
+    // status: a content edit is not a state change.
+    let status = patch.status.clone().unwrap_or(current.status.clone());
     let updated_by = patch.updated_by.or(current.updated_by);
     let sql = format!(
         "UPDATE document
@@ -605,7 +613,7 @@ async fn apply_patch_tx(
                                     ELSE NULL END,
                 publish_requested_at = CASE WHEN $9::boolean IS NULL THEN publish_requested_at
                                             ELSE NULL END,
-                category = $11, unit = $12, updated_by = $10,
+                category = $11, unit = $12, updated_by = $10, status = $13,
                 version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND id = $2
           RETURNING {DOCUMENT_COLUMNS}"
@@ -623,6 +631,7 @@ async fn apply_patch_tx(
         .bind(updated_by)
         .bind(category)
         .bind(unit)
+        .bind(status)
         .fetch_one(&mut *conn)
         .await?;
     Ok(row.into())

@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-12",
-    "git_sha": "df3e49ba1f3c4677aba402798773869c9aa8725c",
+    "git_sha": "a4a853e33ba877e241a56612679b34feeacdb352",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -498,6 +498,13 @@
       "room": "procedures",
       "view": "StudioScreen",
       "owner": "T15"
+    },
+    {
+      "route": "/studio/edit/:card_id",
+      "walk": "/studio/edit/:card_id",
+      "room": "procedures",
+      "view": "StudioEditorScreen",
+      "owner": "M5V"
     },
     {
       "route": "/tools",
