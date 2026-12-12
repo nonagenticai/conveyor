@@ -990,6 +990,26 @@ pub(crate) async fn drive(
         "service"
     };
     let started = Instant::now();
+    // conveyor#2359 P4: the per-step gate is opt-in per tenant, default off. Read the switch
+    // once here so a tenant that never enabled it neither pays the per-step call nor sees a
+    // `run.gate` invocation in its trace. `run.gate` still answers `allow` for a direct caller.
+    let step_gate_enabled = {
+        let mut conn = pool.acquire().await.map_err(|error| {
+            tracing::error!(%error, "agent.run: acquire a connection to read the run-gate switch");
+            ActionError::internal()
+        })?;
+        let row = store::actions::tenant_get(&mut conn, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "agent.run: read the run-gate switch");
+                ActionError::internal()
+            })?;
+        row.as_ref()
+            .and_then(|row| row.settings.get("run_gate"))
+            .and_then(|config| config.get("enabled"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    };
     let cap_ms = agent.caps().timeout_ms;
     let allowed: Vec<String> = agent
         .tool_names()
@@ -1044,8 +1064,9 @@ pub(crate) async fn drive(
         };
         // conveyor#2359 P4: ask the tenant's per-step gate once, before any model or tool call.
         // Only a live run is gated — a benchmark producer has no run row, so its step is not a
-        // run's step and has no verdict to record. The action is closed by default.
-        if boundary.is_some() {
+        // run's step and has no verdict to record. A tenant that never opted in is not asked at
+        // all; reading the switch once per run keeps the default-off path free of gate calls.
+        if boundary.is_some() && step_gate_enabled {
             ask_step_gate(pool, tenant, run, actor_id, actor_kind, step).await?;
         }
         match plan {
