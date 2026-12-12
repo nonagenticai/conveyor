@@ -1190,6 +1190,48 @@
    "reason": "web-only: the /review screen's annotation decision (conveyor#2122); the walk hosts no run-stage review surface",
    "signer": "conveyor#2122 delivery author",
    "expires": "2027-06-11"
+  },
+  {
+   "surface": "jobs.create",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over the catalogue store (job_catalogue.create, #2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "jobs.update",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over job_catalogue.update (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "jobs.release",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over job_releases.publish (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "jobs.retire",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over job_catalogue.retire (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "programme_config.get",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over programmes.shared_config (#2318); the walk's /programme room reads the programme through programmes.get, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "programme_config.set",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
   }
  ]
 }

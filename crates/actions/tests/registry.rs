@@ -186,10 +186,11 @@ use serde_json::{Value, json};
 /// (`produce.walkthrough`, `media.mux_video`, `media.generate_deck`, `youtube.consent_url`,
 /// `youtube.token_import`), #1976's internal `decks.animate`, and #1979's seven internal blog
 /// actions (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|
-/// review_plan|review_converge`). #2188 adds the internal `storyboards.export` read and
-/// #2122 the internal `review.artifacts` read. At this merged head: **896 actions, 859
-/// internal + 37 external**.
-const EXPECTED: [&str; 896] = [
+/// review_plan|review_converge`). #2188 adds the internal `storyboards.export` read,
+/// #2122 the internal `review.artifacts` read, and **#2318 (U1) the six §10.4 named verbs**
+/// (`jobs.create|update|release|retire`, `programme_config.get|set`). At this merged head:
+/// **902 actions, 865 internal + 37 external**.
+const EXPECTED: [&str; 902] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -556,9 +557,13 @@ const EXPECTED: [&str; 896] = [
     "job_releases.list",
     "job_releases.publish",
     "job_releases.retire",
+    "jobs.create",
     "jobs.get",
     "jobs.list",
+    "jobs.release",
+    "jobs.retire",
     "jobs.retry",
+    "jobs.update",
     "kata.adopt",
     "kata.analyse",
     "kata.close",
@@ -798,6 +803,8 @@ const EXPECTED: [&str; 896] = [
     "produce.still",
     "produce.storyboard",
     "produce.walkthrough",
+    "programme_config.get",
+    "programme_config.set",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -1240,8 +1247,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // internal service_endpoint.test, #1953/#1802's nine internal actions, #1976's internal
     // decks.animate, #1811's tools.publish rename (net zero) and #1979's seven internal blog
     // actions: 857 internal + 37 external = 894. #2188 adds the internal storyboards.export
-    // read and #2122 adds the internal review.artifacts read: 859 internal + 37 external = 896.
-    assert_eq!((internal, external), (859, 37));
+    // read, #2122 the internal review.artifacts read, and #2318 (U1) the six §10.4 named
+    // verbs: 865 internal + 37 external = 902.
+    assert_eq!((internal, external), (865, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
