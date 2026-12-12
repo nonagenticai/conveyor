@@ -1857,7 +1857,7 @@
     },
     "architecture.artifacts_delete": {
       "class": "destructive",
-      "reason": "the action landed at fb977b0c 2026-12-12T06:18:43Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_duplicate_is_deleted_and_the_superseded_row_retained is not in a recorded ci-public run; re-probe after the next deploy"
+      "reason": "the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_duplicate_is_deleted_and_the_superseded_row_retained is not in a recorded ci-public run; re-probe after the next deploy"
     },
     "architecture.iterations_focus_clear": {
       "class": "write",
@@ -1865,7 +1865,7 @@
     },
     "architecture.types_create": {
       "class": "write",
-      "reason": "the action landed at fb977b0c 2026-12-12T06:18:43Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_type_can_be_created is not in a recorded ci-public run; re-probe after the next deploy"
+      "reason": "the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_type_can_be_created is not in a recorded ci-public run; re-probe after the next deploy"
     },
     "benchmark_runs.cancel": {
       "class": "write",
