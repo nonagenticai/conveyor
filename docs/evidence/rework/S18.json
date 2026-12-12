@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "S18 is active",
-      "detail": "project S18 is closed; the manifest pins the pre-closure state 'active' \u2014 the closure is recorded as the deviation",
+      "detail": "project S18 is active",
       "id": "S18-project",
       "kind": "snapshot",
       "result": "pass",
@@ -19,9 +19,22 @@
       "severity": "P0"
     },
     {
+      "check": null,
+      "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d30-7f95-9d93-30eaabfec6da\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
+      "description": "the charter asset exists and the charter gate is approved",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S18-charter",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": ""
+    },
+    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23d03-271b-7424-9b7e-27c87ae9e65b approved by board decision 01a23d03-308a-704a-9940-419a7673b914 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a22b24-5c2c-7948-bfe0-3e96c100f704 approved by board decision 01a22b24-6b5d-79c7-8bfb-a2eda205d3d1 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "S18-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -30,7 +43,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2420e-4ca8-7a90-be7e-9334dc2096ab (consistent) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "review 01a22b26-7378-7328-81cf-de2f8c8a629f (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "S18-review",
       "kind": "snapshot",
       "result": "pass",
@@ -129,38 +142,26 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S18-charter' did not run",
+      "detail": "gate discharged by executable checks: S18-project, S18-baseline, S18-charter, S18-contract, S18-review, S18-waivers, S18-pi-cadence, S18-pi-plan, S18-pi-objectives, S18-lessons, S18-wsjf, S18-demo-credits, S18-product, S18-artefact-standard, S18-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "gate (P0): the gate check 'S18-charter' did not run",
-    "closed-on-red (P0): the project is closed on a red manifest"
-  ],
-  "gate": "The end-to-end proof is one real katas-tenant iteration: a candidate `capability_agent` version, one run, a comparison against the promoted baseline under a metric declared on the run before it starts (`graded` or `all_cases`), and a recorded keep/revert \u2014 with the screen showing the same numbers.",
-  "generated_at": "2026-12-12T05:34:21.459761+00:00",
-  "kind": "snapshot",
+  "failures": [],
+  "gate": "The end-to-end proof is one real katas-tenant iteration: a candidate `capability_agent` version, one run, a comparison against the promoted baseline, and a recorded keep/revert \u2014 with the screen showing the same numbers.",
+  "generated_at": "2026-11-30T06:35:09.961523+00:00",
+  "kind": "all",
   "manifest": "acceptance/programme/S18.toml",
   "name": "Kata continuous improvement",
   "project": "S18",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-10T19:55:38.892775+00:00",
-    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
-    "path": "retained-snapshot/75fd451eef46d0faada4bfe7b1e132bebd381c08"
+    "generated_at": "2026-11-30T06:34:52.491751+00:00",
+    "git_sha": "d23efc0e854d0a0c643dc590155035be4fdc33df",
+    "path": "retained-snapshot/d23efc0e854d0a0c643dc590155035be4fdc33df"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

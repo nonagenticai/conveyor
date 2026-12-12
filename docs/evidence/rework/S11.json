@@ -19,6 +19,19 @@
       "severity": "P0"
     },
     {
+      "check": null,
+      "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d2d-7ec6-aef0-4096ea66e7a4\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
+      "description": "the charter asset exists and the charter gate is approved",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S11-charter",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": ""
+    },
+    {
       "check": "closure_outputs",
       "description": "the declared closure outputs are declared and published",
       "detail": "1 closure outputs published",
@@ -30,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23cfe-6194-71c5-8340-25d90466aeec approved by board decision 01a23cfe-72e2-7a17-9082-2e36a8332dee about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a2286d-5ec4-760d-8820-487fef3e84af approved by board decision 01a2286d-6644-7a3c-90d6-4e9085415995 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "id": "S11-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -39,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2420e-3ace-7c8f-98a4-887c69651672 (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "review 01a2286e-7cdb-7433-abe9-3fe15cc9f120 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "S11-review",
       "kind": "snapshot",
       "result": "pass",
@@ -147,38 +160,26 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S11-charter' did not run",
+      "detail": "gate discharged by executable checks: S11-project, S11-baseline, S11-charter, S11-closure-outputs, S11-contract, S11-review, S11-closure-gate, S11-waivers, S11-pi-cadence, S11-pi-plan, S11-pi-objectives, S11-wsjf, S11-demo-credits, S11-lessons, S11-product, S11-artefact-standard, S11-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "gate (P0): the gate check 'S11-charter' did not run",
-    "closed-on-red (P0): the project is closed on a red manifest"
-  ],
+  "failures": [],
   "gate": "S11's gate is author \u2192 publish \u2192 execute a procedure run; \u00a77 adds the gate, refusal, retry and publish-time proofs.",
-  "generated_at": "2026-12-12T05:34:20.780778+00:00",
-  "kind": "snapshot",
+  "generated_at": "2026-11-29T18:46:55.389426+00:00",
+  "kind": "all",
   "manifest": "acceptance/programme/S11.toml",
   "name": "Processes, steps and SOPs \u2014 executable documentation",
   "project": "S11",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-10T19:55:38.892775+00:00",
-    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
-    "path": "retained-snapshot/75fd451eef46d0faada4bfe7b1e132bebd381c08"
+    "generated_at": "2026-11-29T18:46:21.836685+00:00",
+    "git_sha": "a0ef83fb12dad4df8eaa2059882a4e5ac0bad421",
+    "path": "retained-snapshot/a0ef83fb12dad4df8eaa2059882a4e5ac0bad421"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

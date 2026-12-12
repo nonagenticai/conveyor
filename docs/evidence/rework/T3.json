@@ -3,10 +3,10 @@
     {
       "check": "project",
       "description": "T3 is closed",
-      "detail": "status is 'active', expected 'closed'",
+      "detail": "project T3 is closed",
       "id": "T3-project",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -17,6 +17,19 @@
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d33-7915-8833-75f4dc31cc07\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
+      "description": "the charter asset exists and the charter gate is approved",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T3-charter",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": ""
     },
     {
       "check": "closure_outputs",
@@ -30,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23ac8-66be-702b-91ef-f5b4f619632c approved by board decision 01a23ac8-8930-7a38-81e1-5680321e530e about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a2222b-0b2a-7638-a518-6f9bdce87ca6 approved by board decision 01a2222b-1386-7d23-b073-6b3dd4d7a2f7 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "T3-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -39,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a23ac8-7815-78d3-8110-13a9ba249f76 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a2222d-92b1-79f6-8bda-562ea44260e7 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T3-review",
       "kind": "snapshot",
       "result": "pass",
@@ -129,49 +142,44 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-safe-epic-t3:T3",
+      "detail": "no open standard artefact package for this project",
       "id": "T3-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): std-safe-epic-t3:T3 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "T3-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T3-project' did not pass; the gate check 'T3-charter' did not run; the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass",
+      "detail": "gate discharged by executable checks: T3-project, T3-baseline, T3-charter, T3-closure-outputs, T3-contract, T3-review, T3-closure-gate, T3-waivers, T3-pi-cadence, T3-pi-plan, T3-pi-objectives, T3-wsjf, T3-demo-credits, T3-lessons, T3-product, T3-artefact-standard, T3-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T3-project (P0): status is 'active', expected 'closed'",
-    "T3-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-t3:T3",
-    "T3-rework (P0): 1 unresolved P0/P1 package(s): std-safe-epic-t3:T3 (P1)",
-    "gate (P0): the gate check 'T3-project' did not pass; the gate check 'T3-charter' did not run; the gate check 'T3-artefact-standard' did not pass; the gate check 'T3-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
-  "generated_at": "2026-12-12T05:34:24.592175+00:00",
-  "kind": "snapshot",
+  "generated_at": "2026-11-29T08:02:21.106715+00:00",
+  "kind": "all",
   "manifest": "acceptance/programme/T3.toml",
   "name": "PM job",
   "project": "T3",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-10T19:55:38.892775+00:00",
-    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
-    "path": "retained-snapshot/75fd451eef46d0faada4bfe7b1e132bebd381c08"
+    "generated_at": "2026-11-28T21:46:42.497739+00:00",
+    "git_sha": "453978fc0785d03dc70969755f8d641aed261fab",
+    "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

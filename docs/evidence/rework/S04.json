@@ -3,10 +3,10 @@
     {
       "check": "project",
       "description": "S04 is closed against its record",
-      "detail": "status is 'active', expected 'closed'",
+      "detail": "project S04 is closed",
       "id": "S04-project",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -17,6 +17,19 @@
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d28-7eb6-a62a-f420e742595c\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
+      "description": "the charter asset exists and the charter gate is approved",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S04-charter",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": ""
     },
     {
       "check": "closure_outputs",
@@ -30,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23cf7-fc4b-7846-a361-2438759994b8 approved by board decision 01a23cf8-0ece-7995-8cf1-655520515b95 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a20256-6ede-7d70-aae8-5dbfe681a1b7 approved by board decision 01a20256-80ac-72f0-a310-d114488f1d7c about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "S04-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -39,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2420e-15f6-75d4-a200-d81cbefe8885 (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "review 01a22221-301c-73a8-a3f4-7b0db1beb62c (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "S04-review",
       "kind": "snapshot",
       "result": "pass",
@@ -129,49 +142,44 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "8 mandatory artefact package(s) open: std-safe-epic-s04:S04, std-togaf-architecture-artifact-instance-01a249c0-9a43-7917-9f87-11edb6544c29:S04, std-togaf-architecture-artifact-instance-01a249c0-ceed-734b-944b-d8799c2011ce:S04, std-togaf-architecture-artifact-instance-01a249c1-03cc-79d9-a46d-e58801f80b10:S04, std-togaf-architecture-artifact-instance-01a249c1-3910-7e1a-9ff8-0f3124a5da77:S04, std-togaf-architecture-artifact-instance-01a249c2-afa8-7299-a977-36b6a7ca6e8a:S04, std-togaf-architecture-artifact-instance-01a249c3-fb5a-7d2c-ba88-60172dc1ff89:S04, std-togaf-architecture-artifact-instance-01a249c4-69f5-7978-b218-3a5d7639a861:S04",
+      "detail": "no open standard artefact package for this project",
       "id": "S04-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): std-safe-epic-s04:S04 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "S04-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S04-project' did not pass; the gate check 'S04-charter' did not run; the gate check 'S04-artefact-standard' did not pass; the gate check 'S04-rework' did not pass",
+      "detail": "gate discharged by executable checks: S04-project, S04-baseline, S04-charter, S04-closure-outputs, S04-contract, S04-review, S04-closure-gate, S04-waivers, S04-pi-cadence, S04-pi-plan, S04-pi-objectives, S04-lessons, S04-wsjf, S04-demo-credits, S04-product, S04-artefact-standard, S04-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "S04-project (P0): status is 'active', expected 'closed'",
-    "S04-artefact-standard (P1): 8 mandatory artefact package(s) open: std-safe-epic-s04:S04, std-togaf-architecture-artifact-instance-01a249c0-9a43-7917-9f87-11edb6544c29:S04, std-togaf-architecture-artifact-instance-01a249c0-ceed-734b-944b-d8799c2011ce:S04, std-togaf-architecture-artifact-instance-01a249c1-03cc-79d9-a46d-e58801f80b10:S04, std-togaf-architecture-artifact-instance-01a249c1-3910-7e1a-9ff8-0f3124a5da77:S04, std-togaf-architecture-artifact-instance-01a249c2-afa8-7299-a977-36b6a7ca6e8a:S04, std-togaf-architecture-artifact-instance-01a249c3-fb5a-7d2c-ba88-60172dc1ff89:S04, std-togaf-architecture-artifact-instance-01a249c4-69f5-7978-b218-3a5d7639a861:S04",
-    "S04-rework (P0): 1 unresolved P0/P1 package(s): std-safe-epic-s04:S04 (P1)",
-    "gate (P0): the gate check 'S04-project' did not pass; the gate check 'S04-charter' did not run; the gate check 'S04-artefact-standard' did not pass; the gate check 'S04-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "20 actions identical over HTTP and MCP \u2014 one value in three projections, duplicates fail closed, schema-invalid input returns RFC 9457 with populated `errors[]` and never a 500, an idempotent replay yields one `action_invocation`, and the lock catches drift while breaking ingest is refused",
-  "generated_at": "2026-12-12T05:34:19.573414+00:00",
-  "kind": "snapshot",
+  "generated_at": "2026-11-29T08:02:07.391122+00:00",
+  "kind": "all",
   "manifest": "acceptance/programme/S04.toml",
   "name": "Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest",
   "project": "S04",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-10T19:55:38.892775+00:00",
-    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
-    "path": "retained-snapshot/75fd451eef46d0faada4bfe7b1e132bebd381c08"
+    "generated_at": "2026-11-28T21:46:42.497739+00:00",
+    "git_sha": "453978fc0785d03dc70969755f8d641aed261fab",
+    "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

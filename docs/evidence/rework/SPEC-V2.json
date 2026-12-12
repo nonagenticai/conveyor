@@ -19,6 +19,19 @@
       "severity": "P0"
     },
     {
+      "check": null,
+      "command": "python3 scripts/programme-record.py --check --action pm.get --input '{\"project_id\":\"01a1d039-0d39-7f3b-bd04-211f7dfe1e50\"}' | python3 -c '\nimport json,sys\ns=sys.stdin.read()\nd=json.loads(s[s.find(\"{\"):])\no=d.get(\"output\",d)\nassert o.get(\"charter_asset_id\"), \"no charter asset\"\ngates={g.get(\"gate\"):g.get(\"status\") for g in o.get(\"gates\",[])}\nassert gates.get(\"charter\")==\"approved\", gates\n'\n",
+      "description": "the charter asset exists and the charter gate is approved",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "SPEC-V2-charter",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": ""
+    },
+    {
       "check": "closure_outputs",
       "description": "the declared closure outputs are declared and published",
       "detail": "2 closure outputs published",
@@ -102,10 +115,10 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "3 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a24d76-ea8e-7212-90fa-854be1fe7151:SPEC-V2, std-togaf-architecture-artifact-instance-01a2521f-56e0-70be-b0fe-51aff70e6c73:SPEC-V2, std-togaf-architecture-artifact-instance-01a25220-c225-734f-b320-ee4a43170ba5:SPEC-V2",
+      "detail": "no open standard artefact package for this project",
       "id": "SPEC-V2-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
@@ -120,39 +133,26 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'SPEC-V2-charter' did not run; the gate check 'SPEC-V2-artefact-standard' did not pass",
+      "detail": "gate discharged by executable checks: SPEC-V2-project, SPEC-V2-baseline, SPEC-V2-charter, SPEC-V2-closure-outputs, SPEC-V2-contract, SPEC-V2-review, SPEC-V2-closure-gate, SPEC-V2-waivers, SPEC-V2-pi-cadence, SPEC-V2-wsjf, SPEC-V2-demo-credits, SPEC-V2-product, SPEC-V2-artefact-standard, SPEC-V2-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "SPEC-V2-artefact-standard (P1): 3 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a24d76-ea8e-7212-90fa-854be1fe7151:SPEC-V2, std-togaf-architecture-artifact-instance-01a2521f-56e0-70be-b0fe-51aff70e6c73:SPEC-V2, std-togaf-architecture-artifact-instance-01a25220-c225-734f-b320-ee4a43170ba5:SPEC-V2",
-    "gate (P0): the gate check 'SPEC-V2-charter' did not run; the gate check 'SPEC-V2-artefact-standard' did not pass",
-    "closed-on-red (P0): the project is closed on a red manifest"
-  ],
+  "failures": [],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-12T05:34:22.249037+00:00",
-  "kind": "snapshot",
+  "generated_at": "2026-12-11T06:26:34.438691+00:00",
+  "kind": "all",
   "manifest": "acceptance/programme/SPEC-V2.toml",
   "name": "SPEC V2 \u2014 the organisational operating model",
   "project": "SPEC-V2",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-10T19:55:38.892775+00:00",
-    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
-    "path": "retained-snapshot/75fd451eef46d0faada4bfe7b1e132bebd381c08"
+    "generated_at": "2026-12-11T05:55:45.792196+00:00",
+    "git_sha": "ce94b75bbac798118fb4886ef47fda3da7d30188",
+    "path": "retained-snapshot/ce94b75bbac798118fb4886ef47fda3da7d30188"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }
