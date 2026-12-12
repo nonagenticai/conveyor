@@ -12,12 +12,26 @@
 # (`TEST_DATABASE_URL`, a SUPERUSER URL) — CI's checks job and the acceptance harness export
 # the same variables; the local run uses the same route.
 #
+# Two routes, one command:
+#   * no `T20_CI_EVIDENCE` — run the live nextest targets; this is the route for a box where
+#     Rust compilation is permitted (CI, a manual run).
+#   * `T20_CI_EVIDENCE='<run_id>@<head_sha> [<run_id>@<head_sha> ...]'` — verify the immutable
+#     CI run(s) that executed the same targets, for a box where local Rust compilation is
+#     withheld (owner direction 2026-11-20). scripts/ci/t20_ci_evidence.py refuses anything
+#     but a measured green: a missing or failed test, a wrong head sha or a non-success run.
+#
 # Usage: bash scripts/ci/tests/t20_behavioural.sh <group>
 #   chart-projections | escalation | one-accountable | sole-holder | benefit-accountable-seat
 set -euo pipefail
 
 group="${1:-}"
 cd "$(git rev-parse --show-toplevel)"
+
+if [ -n "${T20_CI_EVIDENCE:-}" ]; then
+  # shellcheck disable=SC2086  # the pins are a deliberate whitespace-separated list
+  exec python3 -I "$(git rev-parse --show-toplevel)/scripts/ci/t20_ci_evidence.py" \
+    "$group" ${T20_CI_EVIDENCE}
+fi
 
 nextest=(cargo nextest run --no-tests=fail --color never --locked)
 
@@ -63,7 +77,9 @@ case "$group" in
     # approve class; vacancies, an empty chain and disagreeing roots refuse or name the class.
     "${nextest[@]}" -p conveyor-actions --test benefits_accountability \
       -E 'test(the_raci_accountable_wins) | test(the_programmes_accountable_serves_a_project_with_none) | test(the_chain_escalates_to_the_lowest_ancestor_holding_approve) | test(the_change_chain_seat_itself_answers_when_it_holds_approve) | test(a_one_human_tenant_resolves_and_never_refuses) | test(an_empty_chain_names_the_class_and_its_root) | test(a_resolved_vacant_accountable_seat_is_refused) | test(a_resolved_vacant_chain_seat_is_refused) | test(several_chain_roots_that_disagree_are_ambiguous) | test(several_roots_that_agree_resolve_once)'
-    "${nextest[@]}" -p conveyor-api --test organisation_loop \
+    # apps/server/tests/organisation_loop.rs is a conveyor-server target; the earlier
+    # `-p conveyor-api` selector could never resolve (crates/api has no organisation_loop).
+    "${nextest[@]}" -p conveyor-server --test organisation_loop \
       -E 'test(architecture_and_benefits_acceptance)'
     ;;
   *)
