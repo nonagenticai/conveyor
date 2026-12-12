@@ -1,0 +1,10 @@
+[package]
+name = "conveyor-proof-core"
+description = "The dependency-free decision function the proof extractor translates: development steps and their predecessors."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

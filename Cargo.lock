@@ -2881,6 +2881,7 @@ name = "conveyor-domain"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "conveyor-proof-core",
  "gherkin",
  "insta",
  "proptest",
@@ -3066,6 +3067,10 @@ dependencies = [
  "sha2 0.11.3",
  "thiserror 2.0.21",
 ]
+
+[[package]]
+name = "conveyor-proof-core"
+version = "0.1.0"
 
 [[package]]
 name = "conveyor-render"
