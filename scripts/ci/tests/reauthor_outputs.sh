@@ -9,6 +9,19 @@
 #   @verify=GATE.6  a published output whose meta.gate names no approval is FALSE and names the
 #                   contradiction; a gate that resolves to a recorded approval is PROVEN.
 #
+# conveyor#2156 — the live re-authoring's mechanism witnesses (the LIVE witness for both is the
+# `verify-claims --outputs --live` probe at the PR head; these bind the mechanism the probe
+# depends on):
+#   @verify=REAUTH.1  the output-gate classifier — a gate that resolves to a recorded approval
+#                     is PROVEN, a gate naming no approval is FALSE — runs in the probe
+#                     self-test below; and `rekey_rows` (the batch self-test) moves every
+#                     output claim's subject to its successor, which is what lets the live
+#                     probe read the re-authored row's gate at all.
+#   @verify=REAUTH.2  the batch's own self-test asserts that a transport built with --actor-id
+#                     carries the member on EVERY recorder call (write and read-back), so a
+#                     governance output is authored by the named person — never the tenant's
+#                     default first member (the live tenant's is a test identity).
+#
 # The cases run offline in the two scripts' own harnesses; this wrapper is the test the PR
 # contract binds, so a tag with no execution cannot stand in for evidence.
 set -euo pipefail
@@ -25,4 +38,10 @@ probe="$(python3 -I scripts/verify-claims.py --self-test 2>&1)"
 printf '%s\n' "$probe"
 grep -q "the output gate rules" <<<"$probe" || { echo "the output gate rules did not run" >&2; exit 1; }
 
-echo "reauthor_outputs: GATE.3, GATE.4 and GATE.6 pass"
+# #2156 — the approved-gate publish driver: it publishes under the recorded gate, skips a
+# public row, refuses to decide, and surfaces a gate refusal.
+driver="$(python3 -I scripts/publish-reauth.py --self-test 2>&1)"
+printf '%s\n' "$driver"
+grep -q "never decides" <<<"$driver" || { echo "the publish driver self-test did not run" >&2; exit 1; }
+
+echo "reauthor_outputs: GATE.3, GATE.4 and GATE.6 pass; the publish driver passes"
