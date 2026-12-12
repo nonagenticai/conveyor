@@ -196,7 +196,7 @@ use serde_json::{Value, json};
 /// one external — at this merge. #2345 adds the internal `speech.voices` catalogue and main's
 /// `decks.slide_preview|templates` at the 2026-12-12 merge: **916 actions, 878 internal + 38
 /// external**.
-const EXPECTED: [&str; 916] = [
+const EXPECTED: [&str; 917] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -630,6 +630,7 @@ const EXPECTED: [&str; 916] = [
     "media.generate_image",
     "media.generate_svg",
     "media.generate_video",
+    "media.inspect_app",
     "media.mux_video",
     "media.ocr",
     "media.probe_video",
@@ -1275,7 +1276,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2345 adds the internal speech.voices catalogue and main adds
     // decks.slide_preview and decks.templates at this merge: 878 internal + 38 external = 916.
-    assert_eq!((internal, external), (878, 38));
+    assert_eq!((internal, external), (879, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

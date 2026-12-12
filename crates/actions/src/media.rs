@@ -65,6 +65,8 @@ pub const OCR: &str = "media.ocr";
 pub const PRODUCE_VIDEO: &str = "media.produce_video";
 /// A browser page stepped through virtual time and encoded into a video.
 pub const RECORD_BROWSER: &str = "media.record_browser";
+/// Crawl an app's pages through a browser and archive a screenshot of each.
+pub const INSPECT_APP: &str = "media.inspect_app";
 /// The one work-directory name `media.record_browser` resolves its session to.
 ///
 /// The session is a write-only payload sealed into the tenant secret store; the job carries only
@@ -151,7 +153,7 @@ pub const GHERKIN_REPORT: &str = "report.json";
 /// `media.mux_video` lives in [`crate::media_mux`] because it was delivered alongside a
 /// concurrent edit of this file (#1802 P4); it is still one of this group's job kinds, so the
 /// probe's test names it here.
-pub const KINDS: [&str; 15] = [
+pub const KINDS: [&str; 16] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -167,6 +169,7 @@ pub const KINDS: [&str; 15] = [
     RENDER_SEGMENT,
     EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
+    INSPECT_APP,
 ];
 
 /// `media.generate_image` — the one capability served by an external model host rather than by the
@@ -204,7 +207,7 @@ pub const DIRECT_KINDS: [&str; 5] = [
 ];
 
 /// The kinds that produce an artefact. The other four only measure.
-pub const WRITE_KINDS: [&str; 11] = [
+pub const WRITE_KINDS: [&str; 12] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -216,6 +219,7 @@ pub const WRITE_KINDS: [&str; 11] = [
     RENDER_SEGMENT,
     EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
+    INSPECT_APP,
 ];
 
 /// The kinds served directly (no executor envelope, no job row) that **write** the store without
@@ -489,6 +493,14 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
         WAVEFORM => vec![Declared {
             name: "waveform.json".to_owned(),
             content_type: "application/json",
+        }],
+        // apps/media's browser crawler archives one `screenshots.zip` for every run: the job
+        // always writes it, so it is always declared. The runner refuses a declared-but-missing
+        // output, and a crawl's individual screen count is unknown at enqueue; one fixed archive
+        // name is the honest declaration.
+        INSPECT_APP => vec![Declared {
+            name: "screenshots.zip".to_owned(),
+            content_type: "application/zip",
         }],
         // ⛔ NOT DECLARED, with the reason, because a silent `[]` is how an artefact goes missing:
         //
@@ -1312,6 +1324,30 @@ impl ProduceVideoIn {
             ));
         }
         serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
+// ── media.inspect_app ───────────────────────────────────────────────────────────────────
+
+/// `media.inspect_app` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct InspectAppIn {
+    /// The app's entry page; a crawl starts here and follows the app's own links.
+    pub url: String,
+    /// The crawl's page budget. The executor applies its own default when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_pages: Option<u32>,
+}
+
+impl InspectAppIn {
+    fn params(self) -> Result<Value, ActionError> {
+        let parsed =
+            url::Url::parse(&self.url).map_err(|_| invalid("url", "must be an absolute URL"))?;
+        if !matches!(parsed.scheme(), "http" | "https") {
+            return Err(invalid("url", "must be an http or https URL"));
+        }
+        Ok(serde_json::json!({"url": self.url, "max_pages": self.max_pages}))
     }
 }
 
@@ -2304,6 +2340,27 @@ async fn media_record_browser(
         params["otp_secret"] = Value::String(format!("{OTP_SECRET_PREFIX}{}", Uuid::now_v7()));
     }
     enqueue_job(tx, &ctx, RECORD_BROWSER, params, documents).await
+}
+
+/// Crawl an app's pages through a browser and archive a screenshot of each.
+#[crate::action(
+    name = "media.inspect_app",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_inspect_app(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: InspectAppIn,
+) -> Result<MediaJobOut, ActionError> {
+    let params = input.params()?;
+    enqueue_job(tx, &ctx, INSPECT_APP, params, None).await
 }
 
 /// Run a Gherkin feature against one page.
