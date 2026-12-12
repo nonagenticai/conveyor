@@ -65,6 +65,7 @@ pub(crate) async fn resolve_lean_proof(
     tenant: store::TenantId,
     id: Uuid,
     spec_pin: Option<&str>,
+    required_link_grade: Option<&store::proof::LinkGrade>,
 ) -> Result<Value, ActionError> {
     let proof = store::proof::get_tx(&mut *conn, tenant, id)
         .await
@@ -122,6 +123,24 @@ pub(crate) async fn resolve_lean_proof(
             "gate_evidence_proof_facts",
             format!("proof {id}: facts_sha256 does not describe the stored facts"),
         ));
+    }
+    // The policy's link-grade floor (#2335): `assumed < traced < extracted`. A certificate about
+    // a hand-written model cannot answer a gate that requires extracted code. The grade is the
+    // producer's recorded metadata, never a caller's claim about what was proven.
+    if let Some(required) = required_link_grade {
+        let stored = store::proof::LinkGrade::parse(&proof.link_grade)
+            .unwrap_or(store::proof::LinkGrade::Assumed);
+        if !stored.satisfies(*required) {
+            return Err(ActionError::new(
+                422,
+                "gate_evidence_proof_link_grade",
+                format!(
+                    "proof {id} records link_grade {}; the gate requires at least {}",
+                    stored.as_str(),
+                    required.as_str()
+                ),
+            ));
+        }
     }
     // A programme bundle is a set statement about its leaves, not a verdict about them
     // (#1472). Resolve every certificate the bundle names, so a `proven` bundle cannot launder
@@ -261,6 +280,7 @@ pub(crate) async fn resolve_evidence(
     require: bool,
     required_kinds: &[String],
     spec_pin: Option<&str>,
+    required_link_grade: Option<&store::proof::LinkGrade>,
 ) -> Result<Vec<Value>, ActionError> {
     // Validate the named kinds first: an unknown kind is a caller bug whether or not any evidence
     // was supplied, and it is the more precise refusal.
@@ -343,7 +363,9 @@ pub(crate) async fn resolve_evidence(
                 }
             }
             "lean_proof" => {
-                let entry = resolve_lean_proof(&mut *conn, tenant, item.id, spec_pin).await?;
+                let entry =
+                    resolve_lean_proof(&mut *conn, tenant, item.id, spec_pin, required_link_grade)
+                        .await?;
                 stored.push(entry);
                 continue;
             }
@@ -955,6 +977,10 @@ pub struct PmGateIn {
     /// something.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pinned_spec_sha256: Option<String>,
+    /// The weakest link grade a `lean_proof` evidence item may carry (#2335): `assumed`,
+    /// `traced` or `extracted`. Unset keeps today's behaviour (no link-grade check).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required_link_grade: Option<String>,
 }
 
 /// `pm.route_gate`'s result.
@@ -1049,6 +1075,19 @@ async fn pm_route_gate(
              explicit `evidence_waiver` reason (the waiver is stored on the approval)",
         ));
     }
+    let required_link_grade = input
+        .required_link_grade
+        .as_deref()
+        .map(|raw| {
+            store::proof::LinkGrade::parse(raw.trim()).ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "gate_evidence_link_grade_unknown",
+                    "required_link_grade is `assumed`, `traced` or `extracted`",
+                )
+            })
+        })
+        .transpose()?;
     let evidence = resolve_evidence(
         &mut *tx,
         ctx.tenant,
@@ -1060,6 +1099,7 @@ async fn pm_route_gate(
             &[]
         },
         input.pinned_spec_sha256.as_deref(),
+        required_link_grade.as_ref(),
     )
     .await?;
     let mut meta = json!({
@@ -1072,6 +1112,9 @@ async fn pm_route_gate(
     }
     if let Some(pin) = input.pinned_spec_sha256.as_deref() {
         meta["pinned_spec_sha256"] = Value::String(pin.to_owned());
+    }
+    if let Some(required) = required_link_grade.as_ref() {
+        meta["required_link_grade"] = json!(required.as_str());
     }
     let approval_id = open_gate(
         &mut *tx,
@@ -1595,6 +1638,8 @@ async fn changes_request(
         &[],
         // A change gate is about a baseline, not a specification: no proof can answer it, so
         // there is no pin to compare and a `lean_proof` item here would be refused.
+        None,
+        // ... and no link-grade floor: no certificate can answer this gate at all.
         None,
     )
     .await?;

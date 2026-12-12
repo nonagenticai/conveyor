@@ -592,7 +592,7 @@ pub async fn auto_approve_tx(
 // ── proof_policy — the engine-derived unit certificate's policy (#837) ───────────────────
 
 const POLICY_COLUMNS: &str = "id, tenant_id, development_project_id, spec_name, spec_sha256, \
-                              required, version, created_at, updated_at";
+                              required, required_link_grade, version, created_at, updated_at";
 
 /// One `proof_policy` row: the specification a unit's certificate answers and whether the DoD
 /// gate is required. The specification pin is written at charter and never updated.
@@ -604,6 +604,8 @@ pub struct ProofPolicyRow {
     pub spec_name: String,
     pub spec_sha256: String,
     pub required: bool,
+    /// The weakest link grade a unit certificate may carry (`assumed`, `traced`, `extracted`).
+    pub required_link_grade: String,
     pub version: i64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,

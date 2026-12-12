@@ -460,6 +460,10 @@ pub struct ApprovalRequestIn {
     /// specification, and an unnamed one can be satisfied by any proof at all.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pinned_spec_sha256: Option<String>,
+    /// The weakest link grade a `lean_proof` evidence item may carry (#2335): `assumed`,
+    /// `traced` or `extracted`. Unset keeps today's behaviour (no link-grade check).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required_link_grade: Option<String>,
 }
 
 /// `approvals.list` — the gate filters plus the shared page envelope.

@@ -126,6 +126,36 @@ async fn a_replay_returns_the_first_certificate() {
     assert_eq!(rows, 1);
 }
 
+/// #2335 — a facts document cannot claim `extracted`: no producer on this plane extracts code,
+/// so the claim is refused rather than recorded as a stronger link than the evidence supports.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_extracted_link_grade_claim_is_refused() {
+    let (pg, seeded) = fixture().await;
+    let mut facts = proof::facts("extracted-claim");
+    facts["link_grade"] = json!("extracted");
+
+    // The refusal is before the invocation lookup: a claim the plane cannot produce is refused
+    // whatever the prover said.
+    let record = proof::record_input(
+        "never-called",
+        &json!({}),
+        Uuid::now_v7(),
+        &facts,
+        proof::THEOREM,
+        "kernel",
+    );
+    let error = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        proof::request("proofs.record", seeded.user_id, record, None),
+    )
+    .await
+    .expect_err("a facts document cannot claim extracted evidence");
+    assert_eq!(error.status, 422);
+    assert_eq!(error.code, "proof_link_grade_not_produced", "{error:?}");
+}
+
 /// A key the engine never issued is refused: there is no verdict to certify.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unknown_invocation_is_refused() {

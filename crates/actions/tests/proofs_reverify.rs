@@ -147,6 +147,8 @@ async fn a_consistently_rewritten_row_fails_the_render_check() {
         prover_identity: row.get("prover_identity"),
         invocation_id: None,
         idempotency_key: row.get("idempotency_key"),
+        link_grade: conveyor_store::proof::LinkGrade::Assumed,
+        link: serde_json::json!({}),
     };
     let digest = conveyor_store::proof::certificate_digest(&rewritten);
     sqlx::query("UPDATE proof SET lean_source = $1, certificate_sha256 = $2 WHERE id = $3")

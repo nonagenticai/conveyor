@@ -727,6 +727,10 @@ mod tests {
                 // 0055's CHECK capped it at 300 and refused a default-step image_gen call
                 // (0169_tool_timeout_bound.sql).
                 (169, "tool timeout bound".to_owned()),
+                // conveyor#2335 C5: a certificate records how its statement links to the thing
+                // it is about, and a gate can require stronger evidence than `assumed`
+                // (0170_proof_link_grade.sql).
+                (170, "proof link grade".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
