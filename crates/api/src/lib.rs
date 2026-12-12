@@ -480,9 +480,10 @@ mod tests {
         // `architecture.artifacts_delete` at the 2026-12-12 merge: 867 internal + 37 external
         // (904). #2331 (U2) adds the nine §10.4 production/benefits/capabilities verbs
         // (`produce.asset|deck|publish_youtube|render`, `benefits.baseline|close|transition`,
-        // `capabilities.design|publish`): 875 internal + 38 external = 913. #2345 adds the
-        // internal `speech.voices` catalogue and main adds `decks.slide_preview` and
-        // `decks.templates` at the 2026-12-12 merge: 878 internal + 38 external = 916.
+        // `capabilities.design|publish`): 875 internal + 38 external = 913. #2347 adds the two
+        // internal `webdesign.redesign|refine` actions, and main adds #2345's internal
+        // `speech.voices` catalogue plus `decks.slide_preview` and `decks.templates` at the
+        // 2026-12-12 merge: 880 internal + 38 external = 918.
         assert_eq!(
             registry.len(),
             918,
