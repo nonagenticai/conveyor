@@ -2699,6 +2699,7 @@ dependencies = [
  "conveyor-deck",
  "conveyor-domain",
  "conveyor-host",
+ "conveyor-media",
  "conveyor-motion",
  "conveyor-ops",
  "conveyor-produce",
@@ -2731,6 +2732,7 @@ dependencies = [
  "tokio-stream",
  "tower",
  "tracing",
+ "url",
  "utoipa",
  "uuid",
 ]
@@ -2879,6 +2881,7 @@ name = "conveyor-domain"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "conveyor-proof-core",
  "gherkin",
  "insta",
  "proptest",
@@ -2992,6 +2995,7 @@ dependencies = [
  "tower",
  "tracing",
  "tracing-subscriber",
+ "url",
  "uuid",
 ]
 
@@ -3063,6 +3067,10 @@ dependencies = [
  "sha2 0.11.3",
  "thiserror 2.0.21",
 ]
+
+[[package]]
+name = "conveyor-proof-core"
+version = "0.1.0"
 
 [[package]]
 name = "conveyor-render"

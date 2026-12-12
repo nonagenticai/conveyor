@@ -100,6 +100,13 @@ HISTORICAL = {
 CODE_RE = re.compile(r"<code[^>]*>(.*?)</code>", re.S)
 TAG_RE = re.compile(r"<[^>]+>")
 
+# The closed set: the `## Open items` body is empty, or exactly `none` / `no open items`
+# (case-insensitive, one optional trailing period).  This is `scripts/ci/tests/closure_reviews.sh`'s
+# `is_none` and the server close gate's `closure_review_items_are_none`, so the ledger agrees with
+# both.  Anything else — a numbered list, a sentence, a mixed section, the standard's authoring
+# placeholder — is an open item.
+NONE_RE = re.compile(r"^(?:none|no open items)\.?$", re.IGNORECASE)
+
 
 def normalise(fragment: str) -> str:
     """Strip markup and collapse whitespace, keeping inline code legible."""
@@ -111,15 +118,31 @@ def normalise(fragment: str) -> str:
 
 def extract_section(source: str, heading: str) -> str | None:
     match = re.search(
-        r"<h2[^>]*>\s*" + re.escape(heading) + r"\s*</h2>(.*?)(?=<h2|\Z)",
+        r"<h2[^>]*>\s*" + re.escape(heading) + r"\s*</h2>(.*?)(?=<h2|</main>|</body>|\Z)",
         source,
         re.IGNORECASE | re.S,
     )
     return match.group(1) if match else None
 
 
+def is_none_section(body: str) -> bool:
+    """Whether the section's whole text is the documented no-open-items state.
+
+    HTML entities and whitespace the pack produces are normalised first, so `<p>&nbsp;None.</p>`
+    and `<p>none</p>` both read as zero items.
+    """
+    text = normalise(body)
+    return not text or bool(NONE_RE.match(text))
+
+
 def extract_items(body: str) -> list[str]:
-    """The section's items, in document order: list items, else table rows, else paragraphs."""
+    """The section's items, in document order: list items, else table rows, else paragraphs.
+
+    An explicit no-open-items statement is the *absence* of items, not one item: the closed set is
+    checked against the section's whole text, so `None.` in a paragraph or a list is still zero.
+    """
+    if is_none_section(body):
+        return []
     items = [normalise(m) for m in re.findall(r"<li[^>]*>(.*?)</li>", body, re.S)]
     items = [item for item in items if item]
     if items:
@@ -398,9 +421,59 @@ def seed_out(path: str, outputs_dir: str, issues_path: str | None) -> int:
     return 0
 
 
+def self_test() -> int:
+    """Fixtures for the closed set: the same cases `closure_reviews.sh` and the close gate hold."""
+    closed = [
+        "",
+        "None.",
+        "none",
+        "No open items.",
+        "no open items.",
+        "NONE.",
+        "<p>None.</p>",
+        "<p>&nbsp;No open items.&nbsp;</p>",
+        "<ul><li>None.</li></ul>",
+    ]
+    open_texts = [
+        "<ol><li>the sandbox proof has no receipt</li></ol>",
+        "<ol><li>the seed row is stale</li></ol>",
+        "<p>The release receipt is absent.</p>",
+        "<p>None.</p><p>1. one leftover</p>",
+        "<p>What remains, with an owner and a next step; <code>none</code> when nothing does.</p>",
+    ]
+    failures: list[str] = []
+    for body in closed:
+        items = extract_items(body)
+        if items:
+            failures.append(f"closed set {body!r} yielded {items!r}")
+    for body in open_texts:
+        if not extract_items(body):
+            failures.append(f"open text {body!r} yielded no item")
+    page = (
+        '<main class="doc-body"><h1>Review</h1><h2>Open items</h2><p>None.</p></main>'
+        "<footer><p>Rendered from source at build time.</p></footer>"
+    )
+    body = extract_section(page, "Open items")
+    if body is None or extract_items(body):
+        failures.append("the closed set before </main> leaked the footer as an item")
+    for failure in failures:
+        print(f"FAIL: self-test — {failure}", file=sys.stderr)
+    if failures:
+        return 1
+    print(
+        "ok: closure-open-items self-test — None. is zero items; a numbered item is one"
+    )
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="check the carrier ledger")
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="run the closed-set fixtures (None. is zero items, a numbered item is one)",
+    )
     parser.add_argument("--seed", help=f"the ledger to check (default {DEFAULT_SEED})")
     parser.add_argument(
         "--outputs",
@@ -413,6 +486,9 @@ def main(argv: list[str]) -> int:
         help="a JSON list of {number, body} for the issues that carry reviews (--seed-out)",
     )
     args = parser.parse_args(argv)
+
+    if args.self_test:
+        return self_test()
 
     if not args.check and not args.seed_out:
         parser.error("one of --check or --seed-out is required")

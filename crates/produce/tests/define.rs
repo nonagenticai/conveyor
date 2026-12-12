@@ -13,13 +13,34 @@ use conveyor_produce::manifest::{self, Blueprint, Family, Phase};
 use conveyor_workflow::definition::{NodeKindTag, PublishFacts, validate_publish};
 use serde_json::{Value, json};
 
-/// Every phase's input, empty — enough for a blueprint whose committed params say nothing.
+/// The phases that require a caller input, matching `define::build`'s rule: an empty-param phase
+/// takes the default template, and a phase whose committed params read its own caller input
+/// (`run.inputs.phases.<id>`) names the fields the caller supplies. A phase whose params are
+/// self-contained (run/step references only) refuses a caller input.
 fn one_input_per_phase(blueprint: &Blueprint) -> BTreeMap<String, Value> {
     blueprint
         .phases
         .iter()
+        .filter(|phase| needs_caller_input(phase))
         .map(|phase| (phase.id.clone(), json!({})))
         .collect()
+}
+
+/// Whether a phase takes a caller input (the mirror of the crate's own predicate).
+fn needs_caller_input(phase: &Phase) -> bool {
+    let own = format!("run.inputs.phases.{}", phase.id);
+    fn has_own(value: &Value, own: &str) -> bool {
+        match value {
+            Value::String(text) => text.contains(own),
+            Value::Array(items) => items.iter().any(|item| has_own(item, own)),
+            Value::Object(map) => map.values().any(|item| has_own(item, own)),
+            _ => false,
+        }
+    }
+    match &phase.params {
+        Value::Object(map) => map.is_empty() || has_own(&phase.params, &own),
+        _ => false,
+    }
 }
 
 /// The registry facts `validate_publish` needs, from the live action set.
@@ -81,10 +102,18 @@ fn every_committed_blueprint_compiles_and_publishes() {
             assert_eq!(node.id, phase.id);
             assert_eq!(node.kind, NodeKindTag::Action);
             assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
-            assert_eq!(
-                node.input_template,
-                Some(json!(format!("{{{{ run.inputs.phases.{} }}}}", phase.id)))
-            );
+            // An empty-params phase carries the caller's whole input; a phase with committed
+            // fields carries its own document (which may itself read the caller's input).
+            let expected = if phase
+                .params
+                .as_object()
+                .is_some_and(|params| !params.is_empty())
+            {
+                phase.params.clone()
+            } else {
+                json!(format!("{{{{ run.inputs.phases.{} }}}}", phase.id))
+            };
+            assert_eq!(node.input_template, Some(expected), "{}", phase.id);
             assert!(node.scenario_keys.is_empty());
         }
         // Serial edges: n-1, each pairing consecutive nodes.
@@ -203,6 +232,46 @@ fn committed_params_become_the_literal_template() {
     let error = define::build(&pinned_blueprint, &inputs)
         .expect_err("a caller input for a pinned phase is refused, never ignored");
     assert!(matches!(error, DefineError::PhaseInputNotAccepted { .. }));
+}
+
+#[test]
+fn a_templated_phase_requires_and_carries_the_caller_input() {
+    // #2109 P5.1: a capture phase names its fields as references to the caller's phase input,
+    // so the values travel per run and the committed document is the node's template.
+    let capture = Phase {
+        id: "site_capture".to_owned(),
+        action: "media.record_browser".to_owned(),
+        params: json!({
+            "url": "{{ run.inputs.phases.site_capture.url }}",
+            "session": "{{ run.inputs.phases.site_capture.session }}",
+        }),
+    };
+    let capture_blueprint = blueprint("generic", vec![capture]);
+
+    let error = define::build(&capture_blueprint, &BTreeMap::new())
+        .expect_err("a templated phase still needs the caller's input");
+    assert_eq!(
+        error,
+        DefineError::PhaseInputMissing {
+            blueprint: "generic".to_owned(),
+            phase: "site_capture".to_owned(),
+        }
+    );
+
+    let mut inputs = BTreeMap::new();
+    inputs.insert(
+        "site_capture".to_owned(),
+        json!({"url": "https://example.test/"}),
+    );
+    let definition =
+        define::build(&capture_blueprint, &inputs).expect("the templated phase compiles");
+    assert_eq!(
+        definition.nodes[0].input_template,
+        Some(json!({
+            "url": "{{ run.inputs.phases.site_capture.url }}",
+            "session": "{{ run.inputs.phases.site_capture.session }}",
+        }))
+    );
 }
 
 #[test]

@@ -145,3 +145,150 @@ async fn a_declared_tool_budget_is_accepted_and_bounded() {
     assert_eq!(status, 422, "{refused}");
     running.shutdown().await;
 }
+
+/// @verify=S18COV.3 — a candidate declares `verdict_metric` (`graded | all_cases`) against a
+/// baseline; it is pinned on the run's options, and the illegal combinations refuse.
+#[tokio::test]
+async fn a_declared_verdict_metric_needs_a_baseline_and_a_complete_suite() {
+    let pg = support::Pg::fresh().await;
+    let (anchor, suite, agent) = fixture(&pg).await;
+    unsafe {
+        std::env::set_var("SANDBOX_NAMESPACE", "swe-bench");
+    }
+    let running = support::Running::start(&pg).await;
+
+    let candidate = |label: &str, extra: Value| {
+        let mut body = json!({
+            "suite_id": suite,
+            "arm": "conveyor",
+            "subject_kind": "capability_agent",
+            "capability_agent_id": agent,
+            "label": label,
+        });
+        if let Value::Object(extra) = extra {
+            for (key, value) in extra {
+                body[key] = value;
+            }
+        }
+        body
+    };
+
+    // A declared metric without a baseline is not a comparison.
+    let (status, refused) = running
+        .invoke(
+            "benchmark_runs.start",
+            anchor.token,
+            candidate(
+                "verdict-metric-no-baseline",
+                json!({"verdict_metric": "graded"}),
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+
+    // `all_cases` measures the complete suite; `only` would shrink its denominator.
+    let (status, refused) = running
+        .invoke(
+            "benchmark_runs.start",
+            anchor.token,
+            candidate(
+                "verdict-metric-with-only",
+                json!({
+                    "baseline_run_id": Uuid::nil(),
+                    "verdict_metric": "all_cases",
+                    "only": ["repo__a-1"],
+                }),
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+
+    // Only two metrics exist.
+    let (status, refused) = running
+        .invoke(
+            "benchmark_runs.start",
+            anchor.token,
+            candidate(
+                "verdict-metric-unknown",
+                json!({
+                    "baseline_run_id": Uuid::nil(),
+                    "verdict_metric": "both",
+                }),
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+
+    // A candidate against a real baseline records the metric on its options.
+    let (status, started) = running
+        .invoke(
+            "benchmark_runs.start",
+            anchor.token,
+            candidate("verdict-metric-base", json!({})),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{started}");
+    let baseline = output(&started)["id"].clone();
+    assert!(baseline.is_string(), "the baseline run id: {started}");
+
+    let (status, started) = running
+        .invoke(
+            "benchmark_runs.start",
+            anchor.token,
+            candidate(
+                "verdict-metric-all",
+                json!({
+                    "baseline_run_id": baseline,
+                    "verdict_metric": "all_cases",
+                }),
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{started}");
+    assert_eq!(
+        output(&started)["options"]["verdict_metric"],
+        json!("all_cases"),
+        "the declared metric is pinned on the run: {started}"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=S18COV.8 — the contract, the S18 plan and the acceptance manifest name the same
+/// declared metric; the served-spec lock is the separate `--check-lock` gate.
+#[test]
+fn the_contract_plan_and_acceptance_name_the_declared_metric() {
+    let contract = include_str!("../../../docs/plans/01-CONTRACT.md");
+    let plan = include_str!("../../../docs/plans/slices/S18-kata-improvement.md");
+    let spec = include_str!("../../../docs/SPEC_V2.md");
+    let acceptance = include_str!("../../../acceptance/programme/S18.toml");
+    for (name, text) in [
+        ("CONTRACT §19", contract),
+        ("the S18 plan", plan),
+        ("SPEC_V2 §6.3", spec),
+        ("the S18 acceptance", acceptance),
+    ] {
+        assert!(
+            text.contains("all_cases"),
+            "{name} does not name the declared verdict metric"
+        );
+    }
+    assert!(
+        acceptance.contains("metric declared on the run before it starts"),
+        "the gate sentence must name the pre-declared metric"
+    );
+}

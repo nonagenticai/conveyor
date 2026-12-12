@@ -13,6 +13,12 @@
 # with an open item fails, and a listed key whose review is now clean must leave the list.
 # @verify=CLOSURE-RECERT.1
 # @verify=closure.1
+# #2284: the delivered reopen-debt closures (S05, S06, S18, S19, T18) and the shrunken debt list.
+# @verify=DEBT.1
+# @verify=DEBT.2
+# @verify=DEBT.3
+# @verify=DEBT.4
+# @verify=DEBT.6
 set -euo pipefail
 
 dir=docs/evidence/standards-authoring/closure-review
@@ -23,8 +29,8 @@ expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
 # It is FROZEN at the eleven keys of the ruling. A key in the debt list that is not in the frozen
 # set reds the gate, so the exemption cannot grow; a cleaned review must leave the list (and then
 # the debt-list hash below fails, which is the deliberate re-baseline prompt).
-DEBT_AT_RULING="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
-DEBT_AT_RULING_SHA="8b1c6d54d1f145755c6ccae551b74f902db00daf4f6c146f9f574ece7452e493"
+DEBT_AT_RULING="S14 S15 S17 S18 S21 T17 T19F"
+DEBT_AT_RULING_SHA="4c84c83a64924fa2a76367051ed31cd6858f693409d2ee3e0e65457dd74713f1"
 UNCLOSED_LEGACY="$DEBT_AT_RULING"
 
 open_items() { # file — the body of '## Open items', blank lines and HTML comments removed
@@ -80,6 +86,15 @@ check_reviews() { # root expected legacy frozen
 }
 
 self_test() { # a fixture review with an open item fails; an explicit None. passes
+  local here; here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+  # #2306: the ledger parser must agree with is_none — None. is ZERO items, not one.
+  # @verify=NONE.1 — the parser's fixture proves None. is zero items and a list is one item.
+  # @verify=NONE.2 — this harness self-test is the witness for both directions.
+  # @verify=NONE.3 — the committed-ledger check stays green beside this witness.
+  if ! python3 -I "$here/scripts/closure-open-items.py" --self-test; then
+    echo "FAIL: self-test — the carrier-ledger parser treats None. as an open item" >&2
+    return 1
+  fi
   local tmp; tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
   printf '# Closure Review — A\n\n## Open items\n\n1. missing evidence\n' >"$tmp/A.md"

@@ -61,9 +61,12 @@ SLICE_EVIDENCE = {
     # main, which turned `design-pack` red on every branch (measured 2026-11-17).
     "P0": {
         "status": "built",
+        # Evidence is the tracked source, never its render: `build-docs.py` writes the HTML into
+        # the gitignored `docs/design/docs/`, so citing the page reds the checker (and the
+        # `--self-test` ahead of it) on any checkout where the pack has not been built —
+        # measured 2026-12-11.
         "evidence": [
             "docs/plans/P0-programme-definition.md",
-            "docs/design/docs/plans/P0-programme-definition.html",
             "seed/programme.json",
         ],
         "gap": None,
@@ -73,11 +76,12 @@ SLICE_EVIDENCE = {
         # definition set is published; it declares no tables/actions/modules of its own. The row
         # was `planned` only because the closed unit left it with no open unit — measured
         # 2026-12-06 when the M5T registration refreshed the design pack.
+        # Evidence is the tracked source, never its render (see P0): the gitignored page
+        # `docs/design/docs/plans/merqi/M0-programme-registration.html` is a build output.
         "status": "built",
         "evidence": [
             "docs/plans/merqi/M0-programme-registration.md",
             "docs/plans/merqi/M0/projects-dossier.md",
-            "docs/design/docs/plans/merqi/M0-programme-registration.html",
         ],
         "gap": None,
     },
@@ -479,6 +483,47 @@ def proven(
             verdict,
         )
     return claimed, None, "PROVEN"
+
+
+DISPOSITION_REASON = re.compile(r'output: "(.*?)"; gate: (.*)', re.S)
+
+
+def zero_measured_disposition(
+    claim: dict | None, open_units: list[int]
+) -> tuple[str, str]:
+    """The explicit disposition a project that measures nothing owes (#2167 P3).
+
+    A project with open work is behavioural and names its unit; a project whose plan declares
+    no executable acceptance is document-only and names the governed output and gate the claim
+    ledger recorded; anything else is unproven and says so. No zero-measured project is left
+    `built` on a document's assertion.
+    """
+    if open_units:
+        units = ", ".join(f"#{number}" for number in open_units)
+        return (
+            "planned",
+            f"behavioural; open unit {units}; no tables, actions or modules measured",
+        )
+    claim = claim or {}
+    match = DISPOSITION_REASON.search(claim.get("reason") or "")
+    if claim.get("verdict") == "HONEST-EMPTY" and match:
+        gate = match.group(2).strip().rstrip(".")
+        return (
+            "unproven",
+            f'document-only; output: "{match.group(1)}"; gate: {gate}; '
+            "gate pending (#2083); no tables, actions or modules measured",
+        )
+    if claim.get("probe"):
+        return (
+            "unproven",
+            f'behavioural; plan declares acceptance in "{claim.get("plan", "the plan")}"; '
+            "no execution receipt; no tables, actions or modules measured",
+        )
+    return (
+        "unproven",
+        "no disposition recorded; no tables, actions or modules measured; add a behavioural "
+        "unit or a document-only output and gate",
+    )
 
 
 def screen_contract(root: pathlib.Path, contract: dict) -> tuple[bool, list[str], str]:
@@ -978,6 +1023,24 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
                     proofs, f"project:{row['key']}", "built", window=window
                 )
 
+    # A project that measures no tables, actions or modules does not earn `built` from a
+    # committed document: it carries the disposition the record supports (#2167 P3) —
+    # behavioural with its open unit, document-only with the output and gate its plan declares,
+    # or archived. `standing` and `archived` rows already name their disposition in the gap.
+    for row in rows:
+        if any(total for _, total in row["measured"].values()):
+            continue
+        if row["status"] in ("archived", "standing"):
+            continue
+        open_units = [
+            number
+            for number in row["units"]["numbers"]
+            if (registry.get(number) or {}).get("state") == "OPEN"
+        ]
+        row["status"], row["gap"] = zero_measured_disposition(
+            proofs.get(f"project:{row['key']}"), open_units
+        )
+
     page_rows, invoked = screens(root, proofs, window, apply_proofs)
     action_names = {item["name"] for item in invoked}
     summary_projects = {
@@ -1048,6 +1111,19 @@ def self_test() -> None:
     orphan = units({"key": "T98", "meta": {"issues": [1]}}, registry)
     assert orphan["numbers"] == [1] and orphan["open"] == 0, orphan
 
+    claim = {"verdict": "HONEST-EMPTY", "reason": 'empty; output: "The output"; gate: signed off'}
+    status, gap = zero_measured_disposition(claim, [])
+    assert status == "unproven" and gap.startswith("document-only"), gap
+    assert '"The output"' in gap and "signed off" in gap and "gate pending (#2083)" in gap, gap
+    status, gap = zero_measured_disposition(
+        {"verdict": "UNPROVEN", "probe": "cargo test -p conveyor-domain", "plan": "S03.md"}, []
+    )
+    assert status == "unproven" and gap.startswith("behavioural") and "S03.md" in gap, gap
+    status, gap = zero_measured_disposition(claim, [1725])
+    assert status == "planned" and "behavioural" in gap and "#1725" in gap, gap
+    status, gap = zero_measured_disposition({"verdict": "UNPROVEN"}, [])
+    assert status == "unproven" and gap.startswith("no disposition recorded"), gap
+
     # The real-app screen contract: three legs, each independently required. A module with no
     # wiring is a mock; a spec that never names the route does not prove it.
     import tempfile
@@ -1107,8 +1183,8 @@ def self_test() -> None:
     missing = proven({}, "project:X", "built", window=30, now=now)
     assert missing == ("unproven", "not proven live: no probe recorded", "NONE"), missing
     print(
-        "build-coverage: self-test OK — the seed+label union, the orphan control, the real-app "
-        "screen contract and the probe window"
+        "build-coverage: self-test OK — the seed+label union, the orphan control, "
+        "the zero-measured disposition, the real-app screen contract and the probe window"
     )
 
 

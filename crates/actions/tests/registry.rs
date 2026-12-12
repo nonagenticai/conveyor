@@ -180,8 +180,11 @@ use serde_json::{Value, json};
 /// the internal `tools.publish`. #1992 adds the three internal `app_review.*` actions
 /// (`capture`, `start`, `report`), and #1979 (R09) adds seven internal blog actions
 /// (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|review_plan|
-/// review_converge`). The merged head: **870 actions, 833 internal + 37 external**.
-const EXPECTED: [&str; 870] = [
+/// review_converge`). #2188 adds the internal `storyboards.export` read; #2122 adds the
+/// internal `review.artifacts` read; #2318 adds the six §10.4 named verbs
+/// (`jobs.create|update|release|retire`, `programme_config.get|set`). The merged head:
+/// **878 actions, 841 internal + 37 external**.
+const EXPECTED: [&str; 878] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -548,9 +551,13 @@ const EXPECTED: [&str; 870] = [
     "job_releases.list",
     "job_releases.publish",
     "job_releases.retire",
+    "jobs.create",
     "jobs.get",
     "jobs.list",
+    "jobs.release",
+    "jobs.retire",
     "jobs.retry",
+    "jobs.update",
     "kata.adopt",
     "kata.analyse",
     "kata.close",
@@ -787,6 +794,8 @@ const EXPECTED: [&str; 870] = [
     "produce.still",
     "produce.storyboard",
     "produce.walkthrough",
+    "programme_config.get",
+    "programme_config.set",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -885,6 +894,7 @@ const EXPECTED: [&str; 870] = [
     "retrieval.query",
     "retros.close",
     "retros.record_findings",
+    "review.artifacts",
     "review.dismiss",
     "review.inbox",
     "review.reject",
@@ -938,6 +948,7 @@ const EXPECTED: [&str; 870] = [
     "storyboards.branches",
     "storyboards.create",
     "storyboards.diff",
+    "storyboards.export",
     "storyboards.fork",
     "storyboards.get",
     "storyboards.list",
@@ -1205,8 +1216,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // token_import), #1976 adds the internal decks.animate and #1811 renames the old
     // tool_authoring.publish gate to the internal tools.publish. Main's later lanes reach 823
     // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
-    // #1979 (R09) adds seven internal blog actions: 833 internal + 37 external = 870.
-    assert_eq!((internal, external), (833, 37));
+    // #1979 (R09) adds seven internal blog actions; #2188 adds the internal `storyboards.export`
+    // read and #2122 the internal `review.artifacts` read; #2318 adds the six §10.4 named verbs:
+    // 841 internal + 37 external = 878.
+    assert_eq!((internal, external), (841, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1215,6 +1228,7 @@ fn the_registry_is_exactly_the_declared_set() {
     );
 }
 
+// @verify=ANA.P1.2
 #[test]
 fn the_analysis_family_is_the_nine_declared_verbs() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");

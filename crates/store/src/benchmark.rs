@@ -1604,6 +1604,44 @@ pub async fn graded_cases_tx(
     Ok(rows)
 }
 
+/// One case's raw outcome row, for the all-cases pairing (S18, #2274).
+///
+/// Named `CaseOutcomeRow` because [`CaseOutcome`] is already the driver's case-result write
+/// struct in this module; the two are different types and the write struct may not be renamed
+/// (callers in other crates use it).
+#[derive(Clone, Debug, PartialEq, Eq, sqlx::FromRow)]
+pub struct CaseOutcomeRow {
+    /// The instance id.
+    pub instance_id: String,
+    /// `pending | resolved | unresolved | apply_failed | eval_timeout | infra_error`.
+    pub verdict: String,
+    /// `pending | ok | fail | no_attempt`.
+    pub produce_status: String,
+}
+
+/// Every case of a run as `(instance_id, verdict, produce_status)`, ordered by instance id.
+///
+/// Unlike [`graded_cases_tx`], this filters nothing: the caller must see a `no_attempt` (a
+/// producer that never produced), an ungraded `pending`, and a grader `infra_error`, so the
+/// all-cases pairing can count each as unresolved (the two producer classes) or exclude it
+/// (the infra fault) rather than infer it from absence.
+pub async fn case_outcomes_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Vec<CaseOutcomeRow>, BenchmarkStoreError> {
+    let rows = sqlx::query_as::<_, CaseOutcomeRow>(
+        "SELECT instance_id, verdict, produce_status FROM benchmark_case
+          WHERE tenant_id = $1 AND benchmark_run_id = $2
+          ORDER BY instance_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 /// Fail `running` runs whose driver heartbeat is older than `stale_after`, and return them.
 ///
 /// A stalled run is a dead driver, not 30 minutes of case silence (CONTRACT §19): a 50-instance

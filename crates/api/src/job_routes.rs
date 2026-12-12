@@ -8,9 +8,12 @@
 //! | `POST /api/jobs/{id}/outputs/{name}` | upload one declared output |
 //! | `POST /api/jobs/{id}/result` | report the run's verdict |
 //!
-//! A `media.record_browser` session is not a document input: the instruction declares it in
-//! `params.session` / `params.session_secret`, and this route opens the sealed secret and deletes
-//! the row as the pod materialises the work-directory file.
+//! A `media.record_browser` session, login or one-time code is not a document input: the
+//! instruction declares it in `params.session` / `params.session_secret`, `params.login` /
+//! `params.login_secret` or `params.otp` / `params.otp_secret`, and this route opens the sealed
+//! secret and deletes the row as the pod materialises the work-directory file. The OTP row is
+//! sealed later than the other two — after a person answers the challenge — so its first polls
+//! are the ordinary 404 until the answer exists.
 //!
 //! **No session, no licence, no presigned URL.** A pod holds one short-lived job token
 //! ([`conveyor_auth::job_token`]) and nothing else; every byte it receives or sends crosses this
@@ -255,23 +258,36 @@ pub async fn job_input(
             .into_response());
     }
 
-    // The write-only session input (#1802): the instruction declares the file in
-    // `params.session` and the sealed secret in `params.session_secret`. The secret is opened and
-    // DELETED in one transaction as the bytes are served, so the pod's work directory is the only
-    // copy after materialisation and a second fetch (a retry) cannot re-read it. A name the
-    // instruction does not declare is not an oracle: it is the same 404 as an unknowable input.
-    let declares_session = fenced
-        .instruction
-        .params
-        .get("session")
-        .and_then(Value::as_str)
-        == Some(format!("inputs/{name}").as_str());
-    let secret = fenced
-        .instruction
-        .params
-        .get("session_secret")
-        .and_then(Value::as_str);
-    let (true, Some(secret)) = (declares_session, secret) else {
+    // The write-only job inputs (#1802, #2109): a sealed secret the instruction declares as a
+    // work-directory path plus the secret's NAME — `params.session` / `params.session_secret` for
+    // a Playwright storage state, `params.login` / `params.login_secret` for a tenant login, and
+    // `params.otp` / `params.otp_secret` for the answer to a one-time-code challenge. The secret
+    // is opened and DELETED in one transaction as the bytes are served, so the pod's work
+    // directory is the only copy after materialisation and a second fetch (a retry) cannot re-read
+    // it. The OTP pair is special in time only: no row exists at dispatch — the pod reports
+    // `awaiting_otp`, a person answers, and the composer seals the answer under the declared name
+    // — so the pod's first polls are the ordinary 404. A name the instruction does not declare is
+    // not an oracle: it is the same 404 as an unknowable input.
+    const SEALED_PAIRS: [(&str, &str); 3] = [
+        ("session", "session_secret"),
+        ("login", "login_secret"),
+        ("otp", "otp_secret"),
+    ];
+    let declared = format!("inputs/{name}");
+    let secret = SEALED_PAIRS.iter().find_map(|(file, secret)| {
+        let declares =
+            fenced.instruction.params.get(*file).and_then(Value::as_str) == Some(declared.as_str());
+        declares
+            .then(|| {
+                fenced
+                    .instruction
+                    .params
+                    .get(*secret)
+                    .and_then(Value::as_str)
+            })
+            .flatten()
+    });
+    let Some(secret) = secret else {
         return Err(ApiError::not_found(format!(
             "the instruction declares no input {name:?}"
         )));
@@ -282,7 +298,7 @@ pub async fn job_input(
         .await
         .map_err(|error| match error {
             store::secret::SecretError::NotFound => ApiError::not_found(
-                "the session secret is no longer held for this job (already materialised)",
+                "the job secret is no longer held for this job (already materialised)",
             ),
             other => ApiError::internal(format!("the session secret cannot be opened: {other}")),
         })?;

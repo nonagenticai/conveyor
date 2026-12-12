@@ -3,10 +3,10 @@
 # every writer here is deterministic (proved in #1215 — the committed pack reproduced byte for
 # byte), so a PR validates the pack it would publish, not a snapshot a branch happened to commit.
 #
-# Stage 2 of the derived-state kata (#1215): the pack is a build output. The live publish
-# (`docs/design/scripts/publish-data.sh`) still owns the database-derived snapshot and pushes the
-# result to refs/heads/design-pack-live; this script owns the source-derived half and is what the
-# PR gate and the image build run.
+# Stage 2 of the derived-state kata (#1215): the pack is a build output. The database-derived
+# snapshot is produced by `docs/design/scripts/publish-data.sh` and installed into the live ref
+# only through the publish workflow's dispatch (#2285, PACK_DATA_REF); this script owns the
+# source-derived half and is what the PR gate and the image build run.
 #
 # Order is load-bearing: the coverage fixpoint first (it rehashes the action registry into
 # coverage.json), then the rendered pages and the record's analysis page, then the standards

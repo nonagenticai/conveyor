@@ -4,9 +4,14 @@
 # A failed generation never reaches the push, so the previous ref stands (the walk-live /
 # record-live pattern, #1195).
 #
-# The database-derived half (the live snapshot) is refreshed by a human running
-# docs/design/scripts/publish-data.sh; this job carries the previous ref forward and regenerates
-# the source-derived half on every main push.
+# The database-derived halves (the live snapshot: data/ and its generated docs/ pages) refresh
+# only through this one writer: an owner runs docs/design/scripts/publish-data.sh --data-only,
+# pushes the bundle to refs/heads/design-pack-data, and dispatches this workflow with data_ref
+# naming it. The dispatch installs both halves from that one ref
+# (scripts/ci/install-design-pack-data.sh, hash-verified against its manifest) before regenerating
+# the source-derived half, so a live document update reaches the served pack's pages (#2308); a
+# push or schedule run has no input and carries the previous ref's database-derived files forward
+# unchanged.
 name: design-pack-publish
 
 on:
@@ -32,6 +37,15 @@ on:
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
+    inputs:
+      # #2285: a ref (or SHA) whose docs/design/data bundle this run installs before rebuilding
+      # the source-derived half. Empty (the default) keeps push/schedule behaviour: the previous
+      # ref's data half is carried forward. The bundle is what publish-data.sh --data-only writes.
+      data_ref:
+        description: "Ref or SHA carrying the docs/design/data bundle to install; empty carries the previous half"
+        type: string
+        required: false
+        default: ""
 
 # Never cancel a publish: a force-update of the ref is atomic, and a mid-flight cancel would
 # leave a later run competing with an older one for the same ref.
@@ -88,16 +102,22 @@ jobs:
           GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          # #2285: the dispatch input, and only a dispatch's. A push or schedule run evaluates
+          # this to empty with the same expression, so its whole step is byte-identical to the
+          # baseline: no installer, the previous ref's data half carried forward by the fetch.
+          PACK_DATA_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.data_ref || '' }}
         run: |
           set -euo pipefail
           remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          # Two writers move this ref: this job and docs/design/scripts/publish-data.sh. Each
-          # attempt reads the ref immediately before the rebuild and leases the push on that
-          # value. When the ref exists, the rebuild runs with PACK_REQUIRE_REF=1: the strict fetch
-          # either consumes exactly that ref or fails the job — never a bootstrap fallback the
-          # lease cannot see. If a writer moves the ref in between, the lease is refused and the
-          # retry re-reads and rebuilds on the new base. The first publish has no ref to lease,
-          # so it builds from the bootstrap.
+          # One writer moves this ref: this job. Each attempt reads the ref immediately before
+          # the rebuild and leases the push on that value. When the ref exists, the rebuild runs
+          # with PACK_REQUIRE_REF=1: the strict fetch either consumes exactly that ref or fails
+          # the job — never a bootstrap fallback the lease cannot see. A dispatch with data_ref
+          # additionally installs that bundle's data AND docs halves from the same ref between
+          # the fetch and the source-derived build (#2285, #2308). If another run moves the ref
+          # in between, the lease is refused and the retry
+          # re-reads and rebuilds on the new base. The first publish has no ref to lease, so it
+          # builds from the bootstrap.
           for attempt in 1 2 3; do
             current=$(git ls-remote origin refs/heads/design-pack-live | cut -f1)
             if [ -n "$current" ]; then

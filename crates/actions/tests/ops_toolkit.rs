@@ -254,6 +254,52 @@ async fn the_binding_namespace_reaches_the_destination_and_one_ledger_row() {
     assert_eq!(resolved_key, "pods");
     assert_eq!(call_status, "ok");
     assert_eq!(*http_status, Some(200));
+
+    // conveyor#2312: an evidence run records the served route's own answer as the T14 receipt
+    // for the internal toolkit. A normal test run names no directory and writes nothing.
+    if let Some(dir) = std::env::var_os("CONVEYOR_T14_RECEIPT_DIR") {
+        record_serve_receipt(std::path::Path::new(&dir), fixture.run_id, &body);
+    }
+}
+
+/// Write the serve route's `tools.call` answer as the T14 receipt for the internal toolkit.
+///
+/// The envelope is the served response unchanged (`request_id` and `duration_ms` are the
+/// engine's); the route and action name where it came from. The request file is the body the
+/// served router received. This is the `ops` toolkit's live receipt: the engine itself is an
+/// internal toolkit's destination (T7/#958).
+fn record_serve_receipt(dir: &std::path::Path, run_id: Uuid, body: &Value) {
+    std::fs::create_dir_all(dir).expect("create the receipt directory");
+    let receipt = json!({
+        "route": "serve",
+        "action": "tools.call",
+        "request_id": body.get("request_id").cloned().unwrap_or(Value::Null),
+        "duration_ms": body.get("duration_ms").cloned().unwrap_or(Value::Null),
+        "output": body.get("output").cloned().unwrap_or(Value::Null),
+    });
+    std::fs::write(
+        dir.join("14-call-ops.json"),
+        format!(
+            "{}\n",
+            serde_json::to_string_pretty(&receipt).expect("serialize the receipt")
+        ),
+    )
+    .expect("write the receipt");
+    let input = json!({
+        "input": {
+            "run_id": run_id,
+            "tool": "ops.pods",
+            "input": {"label_selector": "app=conveyor"},
+        }
+    });
+    std::fs::write(
+        dir.join("14-call-ops-input.json"),
+        format!(
+            "{}\n",
+            serde_json::to_string_pretty(&input).expect("serialize the request")
+        ),
+    )
+    .expect("write the request");
 }
 
 /// P1.2 — a namespace outside the binding is refused before the destination and before the

@@ -793,6 +793,13 @@
    "expires": "2027-03-10"
   },
   {
+   "surface": "storyboards.export",
+   "disposition": "exempt",
+   "reason": "web-only: the export is a file download from the console's storyboard screen; the walk's storyboards destination lists and opens boards and carries no file download",
+   "signer": "conveyor#2188 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
    "surface": "storyboards.fork",
    "disposition": "exempt",
    "reason": "web-only: the storyboard branch surface (fork, three-way diff, merge) is driven from the studio's typed action sheet; the walk renders no storyboard artefact",
@@ -994,6 +1001,62 @@
    "reason": "workflow-internal: the terminal typed refusal for a split plan",
    "signer": "conveyor#1979 delivery author",
    "expires": "2027-06-10"
+  },
+  {
+   "surface": "review.request",
+   "disposition": "exempt",
+   "reason": "web-only: the run-detail review pane (conveyor#2112) is the console's request surface; the walk's review destination is read-only (#2122)",
+   "signer": "conveyor#2112 delivery author",
+   "expires": "2027-06-11"
+  },
+  {
+   "surface": "annotations.apply",
+   "disposition": "exempt",
+   "reason": "web-only: the /review screen's annotation decision (conveyor#2122); the walk hosts no run-stage review surface",
+   "signer": "conveyor#2122 delivery author",
+   "expires": "2027-06-11"
+  },
+  {
+   "surface": "jobs.create",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over the catalogue store (job_catalogue.create, #2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "jobs.update",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over job_catalogue.update (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "jobs.release",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over job_releases.publish (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "jobs.retire",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over job_catalogue.retire (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "programme_config.get",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over programmes.shared_config (#2318); the walk's /programme room reads the programme through programmes.get, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "programme_config.set",
+   "disposition": "exempt",
+   "reason": "server-side: §10.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
   }
  ]
 }

@@ -258,7 +258,20 @@ async fn project_tranche_backfill_covers_the_seed() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("count the linked projects");
-    assert_eq!(linked, 55, "all 55 seeded projects carry a tranche");
+    // The expectation is the seed document's own count, so it cannot drift from the seed.
+    let seed = serde_json::from_str::<conveyor_store::seed_programme::ProgrammeExport>(
+        conveyor_store::seed_programme::PROGRAMME_EXPORT,
+    )
+    .expect("the programme seed document");
+    let seeded_with_tranche = seed
+        .projects
+        .iter()
+        .filter(|project| project.meta["tranche"].is_number())
+        .count() as i64;
+    assert_eq!(
+        linked, seeded_with_tranche,
+        "every seeded project whose meta names a tranche carries one"
+    );
 
     let odd_tranche: Option<Uuid> =
         sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")

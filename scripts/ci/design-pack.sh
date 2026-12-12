@@ -84,8 +84,15 @@ DATA=(
   "bash scripts/ci/tests/t20_artefact_pack.sh"
   # #1737: a process-backed head is current only when it verifies; a retired journal row is not resumed.
   "bash scripts/ci/tests/model_artefacts_stale_process.sh"
+  # #2011: a placed-view rebuild is destructive — it refuses without an approval, the delete
+  # carries the approval id into the journal, and the live proof's receipt is asserted.
+  "bash scripts/ci/tests/model_artefacts_destructive_view.sh"
   # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
   "bash scripts/ci/tests/prepush_actionlint.sh"
+  # conveyor#2316: §9's verification assets stay safe and byte-exact — the smoke profile's
+  # read-only, bounded shape and the checked-in golden-byte manifest's offline integrity.
+  "bash load/tests/smoke_contract.sh"
+  "bash scripts/ci/tests/golden_bytes.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
   "bash scripts/ci/tests/acceptance_pages.sh"
   # #1 instrument defect (measured 2026-12-10, main 75fd451e): a duplicate context is judged on
@@ -240,6 +247,9 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #2285: the database-derived data bundle — verified install, refusals, the no-input carry and
+  # the --data-only producer — plus the PACK_DATA_REF materialisation order.
+  "bash scripts/ci/tests/design_pack_data.sh"
   # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
   # walk/publish scope and the sanctioned publisher dispatch.
   "bash scripts/ci/tests/pre_merge_validation.sh"
@@ -247,6 +257,9 @@ DATA=(
   # The fixture proves a stale lock is refused with the named operation, a write regenerates from
   # a provided binary without a compile, and the workflow carries no inline lock command.
   "bash scripts/ci/tests/served_spec_lock.sh"
+  # #2012: the stale-entitlement refusal names the sanctioned resync route, and the runbook
+  # documents the job, its schedule and the manual trigger with every cited path present.
+  "bash scripts/ci/tests/licence_resync_runbook.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -276,6 +289,10 @@ DATA=(
   "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
+  # #2303: the publish matrix's concurrency key is unique per row. Three rows share the
+  # `conveyor-research` package; a package-keyed group cancelled one of them and made run
+  # 48864673091 read `cancelled` while three checks shards failed.
+  "bash scripts/ci/tests/publish_matrix_concurrency.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
   # Verify, and the read-only live re-probe (a named SKIP without the documented kubectl access).
   "bash scripts/ci/tests/scientific_cutover.sh"
@@ -510,6 +527,17 @@ run_parallel_list() {
 
 build_pack() {
   [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
+  # PACK_DATA_REF — the publish dispatch's `data_ref` (#2285) — installs the database-derived
+  # bundle between the carried ref's fetch and the source-derived build. The fetch runs here
+  # (rather than inside build-design-pack.sh) so the installer layers the bundle on exactly the
+  # ref it read; --no-fetch then builds without a second network read. Push and schedule runs
+  # carry no PACK_DATA_REF and keep the byte-identical single-build path.
+  if [ -n "${PACK_DATA_REF:-}" ]; then
+    bash scripts/ci/fetch-design-pack.sh
+    bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"
+    bash scripts/ci/build-design-pack.sh --no-fetch
+    return 0
+  fi
   bash scripts/ci/build-design-pack.sh
 }
 
