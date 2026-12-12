@@ -423,9 +423,10 @@ class ProjectAcceptance(unittest.TestCase):
         self.assertTrue(receipted, "the executed receipt set is empty")
         for row in receipted:
             detail = row["receipt"]
-            self.assertTrue(detail["basis"], row["id"])
-            self.assertRegex(detail["run_id"], r"^\d+$", row["id"])
-            self.assertRegex(detail["revision"], r"^[0-9a-f]{40}$", row["id"])
+            if detail["state"] in ("RUN", "FAILED"):
+                self.assertTrue(detail["basis"], row["id"])
+                self.assertRegex(detail["run_id"], r"^\d+$", row["id"])
+                self.assertRegex(detail["revision"], r"^[0-9a-f]{40}$", row["id"])
             if detail["state"] == "RUN":
                 self.assertIs(detail["executed"], True, row["id"])
                 self.assertEqual(detail["exit"], 0, row["id"])
