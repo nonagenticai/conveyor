@@ -150,6 +150,7 @@ fn envelope(tenant: Uuid) -> Envelope {
 
 /// BUS-MIRROR.1 (positive half): the envelope a publish accepts reaches a subscriber on its
 /// tenant's console channel, byte-for-byte as the wire envelope.
+// @verify=BUS-MIRROR.1
 #[tokio::test]
 async fn a_published_envelope_is_mirrored_to_its_tenant_console() {
     let bus = bus().await;

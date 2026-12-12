@@ -217,6 +217,7 @@ async fn run_row(f: &Fixture) -> (String, Option<String>, Option<String>) {
     row
 }
 
+// @verify=OVERDUE.1
 #[tokio::test]
 async fn names_pending_token() {
     let f = fixture().await;
@@ -268,6 +269,7 @@ async fn names_pending_token() {
     assert_eq!(pending_approvals, 1);
 }
 
+// @verify=OVERDUE.2
 #[tokio::test]
 async fn waiting_approval_untouched() {
     let f = fixture().await;

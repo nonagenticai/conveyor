@@ -147,6 +147,7 @@ fn request(action: &str, input: Value, actor_id: Uuid) -> InvokeRequest {
     }
 }
 
+// @verify=RUN-GATE.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn timeout_fails_closed() {
     let _guard = STUBS.lock().await;
@@ -187,6 +188,7 @@ async fn timeout_fails_closed() {
     );
 }
 
+// @verify=RUN-GATE.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn pending_is_deferred() {
     let _guard = STUBS.lock().await;

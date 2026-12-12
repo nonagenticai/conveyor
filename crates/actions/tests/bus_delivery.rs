@@ -549,6 +549,7 @@ async fn a_flushall_replays_from_postgres_without_a_double_outcome() {
 /// (5) A poison entry keeps its evidence: an entry whose `envelope` is not JSON is reported with
 /// its raw field, dead-lettered as `{reason, source_stream, entry_id, raw}`, and acked only after
 /// the dead letter exists.
+// @verify=BUS-DL.1
 #[tokio::test]
 async fn an_undecodable_entry_is_dead_lettered_with_raw_payload() {
     let (bus, _tenant, stream) = fixture().await;
@@ -798,6 +799,7 @@ async fn a_batch_reads_delivery_counts_in_one_pass() {
 
 /// (8) P2 — the handled entries of a batch leave the PEL in ONE variadic `XACK`; the retryable
 /// ones stay pending, which is the retry the PEL owes them.
+// @verify=BUS-BATCH.1
 #[tokio::test]
 async fn a_batch_acks_every_handled_entry_at_once() {
     let (bus, tenant, stream) = fixture().await;

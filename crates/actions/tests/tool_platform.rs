@@ -632,6 +632,7 @@ async fn a_declared_redact_field_is_replaced() {
 
 // ── P7 — a scoped read must echo its scope (conveyor#2359) ───────────────────────────────
 
+// @verify=SCOPE.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn scope_echo_absent_is_refused() {
     let _serial = SERIAL.lock().await;
@@ -705,6 +706,7 @@ async fn scope_echo_match_passes() {
     fixture.running.shutdown().await;
 }
 
+// @verify=SCOPE.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn undeclared_tool_unchecked() {
     let _serial = SERIAL.lock().await;
