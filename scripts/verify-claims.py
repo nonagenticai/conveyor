@@ -2612,24 +2612,45 @@ def fetch(url: str) -> tuple[int, bytes]:
         return 0, b""
 
 
+def stratified_sample(items: list[dict], count: int) -> list[dict]:
+    """`count` items spread evenly across the category, not the first `count`.
+
+    Index order clusters one project's outputs, so a sample of the first three describes one
+    project, not the category (#2408 P3; found by the PR audit).
+    """
+    if len(items) <= count:
+        return list(items)
+    step = len(items) / count
+    return [items[int(index * step)] for index in range(count)]
+
+
 def category_sample_verdict(observations: list[dict]) -> tuple[str, str, dict]:
     """The verdict a category earns from its sampled pages' observations.
 
-    `observations` are the probed `detail` dicts of up to CATEGORY_SAMPLE pages. No sample is
-    no proof; a page that is not served, still carries the skeleton, or records no author is a
-    named gap (#2408 P3).
+    `observations` are the probed `detail` dicts of up to CATEGORY_SAMPLE pages, each carrying
+    the row's own verdict. No sample is no proof; a sampled page that is FALSE (a test identity
+    or a contradiction), not served, still skeleton, or authorless is a named gap — a category
+    is never PROVEN over a sample its own ledger marks undelivered (#2408 P3).
     """
     served = sum(1 for item in observations if item.get("status") == 200)
     skeletons = sum(1 for item in observations if item.get("skeleton"))
     no_provenance = sum(1 for item in observations if not item.get("author"))
+    false_sample = sum(1 for item in observations if item.get("verdict") == "FALSE")
     detail = {
         "sample": len(observations),
         "served": served,
         "skeletons": skeletons,
         "unprovenance": no_provenance,
+        "false_sample": false_sample,
     }
     if not observations:
         return "UNPROVEN", "no published output to sample in this category", detail
+    if false_sample:
+        return (
+            "UNPROVEN",
+            f"{false_sample} sampled page(s) are FALSE: a test identity authors the output",
+            detail,
+        )
     if served < len(observations):
         return (
             "UNPROVEN",
@@ -2649,6 +2670,43 @@ def category_sample_verdict(observations: list[dict]) -> tuple[str, str, dict]:
         f"{len(observations)} sampled page(s) served, no skeleton, provenance recorded",
         detail,
     )
+
+
+def recategorize_outputs(ledger: dict) -> int:
+    """Re-derive every category row from the ledger's recorded output observations.
+
+    The category verdict is a pure function of the sampled shots the probe recorded, so it can
+    be recomputed offline after a rule change without re-fetching 2,180 pages (#2408 P3). The
+    evidence names its source, so a derived row is never mistaken for a fresh probe.
+    """
+    by_category: dict[str, list[dict]] = {}
+    for row in ledger["rows"]:
+        if row["kind"] == "output":
+            by_category.setdefault(row.get("category") or "uncategorised", []).append(row)
+    changed = 0
+    for row in ledger["rows"]:
+        if row["kind"] != "output-category":
+            continue
+        sample = stratified_sample(by_category.get(row["subject"], []), CATEGORY_SAMPLE)
+        observations: list[dict] = []
+        for item in sample:
+            detail = dict((item.get("evidence") or {}).get("detail") or {})
+            detail["verdict"] = item.get("verdict")
+            observations.append(detail)
+        verdict, reason, detail = category_sample_verdict(observations)
+        detail["category"] = row["subject"]
+        detail["derived_from"] = "the ledger's recorded output observations"
+        row["verdict"] = verdict
+        row["reason"] = reason
+        row["verified_by"] = "verify-claims --outputs --recategorize"
+        row["evidence"] = {
+            "probe_id": "outputs-category",
+            "recorded_at": iso_now(),
+            "sha256": hashlib.sha256(json.dumps(detail, sort_keys=True).encode()).hexdigest(),
+            "detail": detail,
+        }
+        changed += 1
+    return changed
 
 
 def probe_outputs(
@@ -2729,7 +2787,6 @@ def probe_outputs(
         return row, page_status, "UNPROVEN", "published with no recorded gate", detail
 
     failures = 0
-    probed: dict[str, dict] = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         for row, page_status, verdict, reason, detail in pool.map(probe, rows):
             row["verdict"] = verdict
@@ -2744,33 +2801,11 @@ def probe_outputs(
                 "sha256": detail.get("sha256"),
                 "detail": detail,
             }
-            probed[row["subject"]] = {"verdict": verdict, "detail": detail}
             if verdict in ("MISSING", "FALSE"):
                 failures += 1
     # The category claim is executed, never asserted: a stratified sample of the category's
-    # own pages decides it, and a category with no sampled page is never PROVEN (#2408 P3).
-    by_category: dict[str, list[dict]] = {}
-    for row in ledger["rows"]:
-        if row["kind"] == "output":
-            by_category.setdefault(row.get("category") or "uncategorised", []).append(row)
-    for row in ledger["rows"]:
-        if row["kind"] != "output-category":
-            continue
-        sample = by_category.get(row["subject"], [])[:CATEGORY_SAMPLE]
-        observations = [probed.get(item["subject"], {}).get("detail") or {} for item in sample]
-        verdict, reason, detail = category_sample_verdict(observations)
-        detail["category"] = row["subject"]
-        row["verdict"] = verdict
-        row["reason"] = reason
-        row["verified_by"] = "verify-claims --outputs"
-        row["evidence"] = {
-            "probe_id": "outputs-category",
-            "recorded_at": iso_now(),
-            "sha256": sha256_text(json.dumps(detail, sort_keys=True)),
-            "detail": detail,
-        }
-        if verdict == "FALSE":
-            failures += 1
+    # own recorded pages decides it, and a category with no sampled page is never PROVEN.
+    recategorize_outputs(ledger)
     return failures, {"outputs": len(index.get("outputs", [])), "probed": len(rows)}
 
 
@@ -3325,6 +3360,14 @@ def self_test() -> None:
     assert category_sample_verdict(
         [{"status": 200, "author": None, "skeleton": False}]
     )[0] == "UNPROVEN"
+    # A category is never PROVEN over a sample its own ledger marks undelivered.
+    assert category_sample_verdict(
+        [{"status": 200, "author": "conveyor-e2e", "skeleton": False, "verdict": "FALSE"}]
+    )[1].find("FALSE") != -1
+    # The sample is stratified across the category, not the first three rows.
+    spread = [{"id": f"o{index}"} for index in range(9)]
+    assert stratified_sample(spread, 3) == [spread[0], spread[3], spread[6]]
+    assert stratified_sample(spread, 10) == spread
     # A verdict is earned by its probe: --record cannot type PROVEN for any kind.
     for kind in ("screen", "output", "project", "instrument", "output-category"):
         typed = {
@@ -4184,6 +4227,11 @@ def main() -> None:
     parser.add_argument("--command", default="", help="with --record: the command the receipt names")
     parser.add_argument("--exit", type=int, help="with --record: that command's exit code")
     parser.add_argument("--outputs", action="store_true", help="probe every published output and its category sample")
+    parser.add_argument(
+        "--recategorize",
+        action="store_true",
+        help="with --outputs and no --live: re-derive the category rows from the recorded observations",
+    )
     parser.add_argument("--instruments", action="store_true", help="mutation-test the claim-bearing checks")
     parser.add_argument(
         "--projects",
@@ -4407,6 +4455,12 @@ def main() -> None:
         )
         if args.summary:
             print_summary(ledger, args.domain)
+        return
+
+    if args.outputs and args.recategorize and not args.live:
+        changed = recategorize_outputs(ledger)
+        write_ledger(ledger)
+        print(f"claims: re-derived {changed} category rows from the recorded observations")
         return
 
     if args.outputs and args.live:
