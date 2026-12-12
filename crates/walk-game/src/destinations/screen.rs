@@ -128,14 +128,24 @@ pub(in crate::destinations) fn sync(
     focus: Res<bevy::input_focus::InputFocus>,
     mut forms: ResMut<Forms>,
     mut preserved: Local<Preserved>,
-    mut last: Local<(u64, usize, bool)>,
+    mut last: Local<(u64, usize, bool, &'static str, Option<String>)>,
 ) {
     let revision = state::revision();
     let manifest = runtime::manifest_len();
     let open = state::is_open();
+    // The session door is part of the panel's state: a boot, a tenant choice, a failed
+    // manifest load or a rejected credential changes what the panel must draw without
+    // touching the destination read model, so the status and its message are in the tuple
+    // that wakes this system (otherwise a gate state would only repaint on the next read).
+    let status = runtime::status().as_str();
+    let error = runtime::error_message();
+    // A door change is the player's answer (signed out → signed in, a tenant choice, a
+    // rejected credential), so it repaints at once — the typing/read guards below protect a
+    // form the session is not replacing.
+    let door_moved = last.3 != status || last.4 != error;
     let stale = existing.is_empty() && open
         || !existing.is_empty() && !open
-        || *last != (revision, manifest, open)
+        || *last != (revision, manifest, open, status, error.clone())
         || theme.is_changed();
     if !stale {
         return;
@@ -154,11 +164,12 @@ pub(in crate::destinations) fn sync(
     let typing = focus.get().is_some_and(|entity| inputs.get(entity).is_ok());
     if !existing.is_empty()
         && preserved.keeps(path.as_deref())
+        && !door_moved
         && (!state::reads_settled() || typing)
     {
         return;
     }
-    *last = (revision, manifest, open);
+    *last = (revision, manifest, open, status, error);
     // The player's place, read before the panel is torn down. A rebuild onto a different
     // instance is a different screen and keeps nothing; onto the same one it keeps the scroll
     // and the typed values.
@@ -434,14 +445,165 @@ fn spawn(
         );
     }
 
-    if runtime::manifest_len() == 0 && runtime::status() != runtime::Status::SignedIn {
-        style::spawn_line(
-            commands,
-            root,
-            tokens,
-            TextRole::Hint,
-            "Sign in from the platform panel to load this destination.",
-        );
+    // The session gate: every state is rendered honestly, and nothing below — the note, the
+    // reads, the writes, the console — is drawn until a signed-in session has its manifest.
+    let status = runtime::status();
+    match status {
+        runtime::Status::SignedIn if runtime::manifest_len() > 0 => {}
+        runtime::Status::Booting => {
+            let line = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                "Loading your session…".to_string(),
+            );
+            commands
+                .entity(line)
+                .insert(UiKey::new("dest.gate.booting"));
+            return;
+        }
+        runtime::Status::SignedOut => {
+            // A demo store can answer without a session, so the signed-out screen labels it as
+            // demo data and falls through to the note/reads/writes/console. When the demo cannot
+            // answer (the data is absent), the gate below is kept exactly: a hint, a sign-in
+            // button, and nothing else drawn from the un-signed-in store.
+            if state::is_demo() {
+                let line = style::spawn_line(
+                    commands,
+                    root,
+                    tokens,
+                    TextRole::Label,
+                    "Demo data — sign in for your tenant".to_string(),
+                );
+                commands.entity(line).insert(UiKey::new("dest.demo.label"));
+                let sign_in = button::spawn_button(
+                    commands,
+                    root,
+                    tokens,
+                    &ButtonSpec {
+                        key: "dest.signin".to_string(),
+                        label: "Sign in".to_string(),
+                        kind: ButtonKind::Ghost,
+                    },
+                );
+                commands.entity(sign_in).observe(|_: On<Activate>| {
+                    runtime::sign_in();
+                });
+            } else {
+                let line = style::spawn_line(
+                    commands,
+                    root,
+                    tokens,
+                    TextRole::Hint,
+                    "Sign in to load this workspace.".to_string(),
+                );
+                commands
+                    .entity(line)
+                    .insert(UiKey::new("dest.gate.signed-out"));
+                let sign_in = button::spawn_button(
+                    commands,
+                    root,
+                    tokens,
+                    &ButtonSpec {
+                        key: "dest.signin".to_string(),
+                        label: "Sign in".to_string(),
+                        kind: ButtonKind::Ghost,
+                    },
+                );
+                commands.entity(sign_in).observe(|_: On<Activate>| {
+                    runtime::sign_in();
+                });
+                return;
+            }
+        }
+        runtime::Status::TenantRequired => {
+            let line = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Label,
+                "Choose a tenant".to_string(),
+            );
+            commands.entity(line).insert(UiKey::new("dest.gate.tenant"));
+            for m in runtime::memberships() {
+                // The key carries the slug (the readable name); the click carries the id,
+                // because `choose_tenant` re-checks the id against the caller's own rows
+                // (#1546) and a slug is not an id.
+                let slug = m.slug.clone();
+                let id = m.id.clone();
+                let name = if m.name.is_empty() {
+                    m.slug.clone()
+                } else {
+                    m.name.clone()
+                };
+                let tenant = button::spawn_button(
+                    commands,
+                    root,
+                    tokens,
+                    &ButtonSpec {
+                        key: format!("dest.tenant.{slug}"),
+                        label: format!("{name} ({})", m.role),
+                        kind: ButtonKind::Default,
+                    },
+                );
+                commands.entity(tenant).observe(move |_: On<Activate>| {
+                    runtime::choose_tenant(&id);
+                });
+            }
+            return;
+        }
+        runtime::Status::Error => {
+            let line = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Label,
+                runtime::error_message().unwrap_or_else(|| "The session failed.".to_string()),
+            );
+            commands.entity(line).insert(UiKey::new("dest.gate.error"));
+            let retry = button::spawn_button(
+                commands,
+                root,
+                tokens,
+                &ButtonSpec {
+                    key: "dest.retry".to_string(),
+                    label: "Try again".to_string(),
+                    kind: ButtonKind::Default,
+                },
+            );
+            commands.entity(retry).observe(|_: On<Activate>| {
+                runtime::boot();
+            });
+            let sign_in = button::spawn_button(
+                commands,
+                root,
+                tokens,
+                &ButtonSpec {
+                    key: "dest.signin".to_string(),
+                    label: "Sign in".to_string(),
+                    kind: ButtonKind::Ghost,
+                },
+            );
+            commands.entity(sign_in).observe(|_: On<Activate>| {
+                runtime::sign_in();
+            });
+            return;
+        }
+        runtime::Status::SignedIn => {
+            let who = runtime::principal_label().unwrap_or_else(|| "a signed-in user".to_string());
+            let line = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                format!(
+                    "Signed in as {who}. Loading this workspace's actions — if nothing appears, sign in again or ask your administrator."
+                ),
+            );
+            commands.entity(line).insert(UiKey::new("dest.gate.empty"));
+            return;
+        }
     }
 
     if let Some(note) = &spec.note {
@@ -499,10 +661,11 @@ fn spawn(
     if spec.console {
         spawn_console(commands, root, tokens, forms, preserved);
     }
-    if spec
-        .planned
-        .iter()
-        .any(|name| !runtime::granted(name.as_str()))
+    if !state::is_demo()
+        && spec
+            .planned
+            .iter()
+            .any(|name| !runtime::granted(name.as_str()))
     {
         spawn_planned(commands, root, tokens, spec);
     }
@@ -1141,7 +1304,9 @@ fn spawn_write(
         TextRole::Label,
         format!("Write · {}", write.action),
     );
-    if !runtime::granted(&write.action) {
+    // The demo answers the actions it models without a manifest, so the grant gate is the live
+    // path's own: a demo action the store does not model already says so in its describe.
+    if !state::is_demo() && !runtime::granted(&write.action) {
         style::spawn_line(
             commands,
             section,

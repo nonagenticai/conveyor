@@ -22,10 +22,12 @@ name: ci
 
 on:
   pull_request:
-    # A body edit starts a fresh run (#1675): the previous run's payload and its `pr-contract`
-    # verdict describe the body as it was, and `pr-contract` now reads the live body itself.
+    # A body edit must not cancel the in-flight suite; body fixes fire a fresh event (an empty
+    # signed commit, per `.claude/skills/queue-operations/SKILL.md`). Evidence: run 48642582206
+    # flipped all seven contexts to cancelled 1s after a body edit at 20:43:38, and run 48629450942
+    # recorded `queue_wait_s=2985` on `checks` after every shard it aggregates had succeeded.
     # Adding `types` replaces the default set, so opened/synchronize/reopened are kept.
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
   # The main ruleset carries the merge_queue rule, and a queued PR is validated on a synthetic
   # merge-group ref: the queue waits for the required checks to appear on THAT ref. Without this
   # trigger those checks never run, and every queued PR sits in AWAITING_CHECKS forever (measured
@@ -37,12 +39,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Never cancel a run for main: its image job is what deploys. Never cancel a merge_group run
-# either: it is the queue's verdict on a queued PR, and a re-run for the same queue ref must not
-# kill the predecessor mid-build (measured 2026-11-17: the rule was true for queue refs).
+# Never cancel a run for main: its image job is what deploys. An in-flight merge_group run MAY be
+# cancelled: a same-ref predecessor that is merely queued blocks its successor forever (measured
+# 2026-12-11, pr-2136: a queued predecessor held its successor pending with zero jobs minted;
+# cancelling the predecessor released it), and a newer run on an identical ref is its replacement.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'merge_group' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -63,7 +66,11 @@ jobs:
   # `classify` before anything is skipped.
   classify:
     if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
+    # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
+    # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
+    # so a queued fork would put untrusted code on the estate runners (the public-repo rule at the
+    # head of this file). The merge-gate cost of staying on GitHub-hosted is the price of that rule.
+    runs-on: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-medium' || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -72,9 +79,6 @@ jobs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       generated_only: ${{ steps.classify.outputs.generated_only }}
       image_needed: ${{ steps.classify.outputs.image_needed }}
-      # A body `edited` event changes no file, so only the PR contract is re-proved (#1233/#1675).
-      # When true, the heavy jobs skip and the `checks` aggregate reads pr-contract alone.
-      edited_only: ${{ steps.classify.outputs.edited_only }}
       # #1201: the publish-service-images matrix for this push, one line of JSON.
       service_matrix: ${{ steps.classify.outputs.service_matrix }}
     steps:
@@ -85,7 +89,6 @@ jobs:
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
-          EVENT_ACTION: ${{ github.event.action }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
@@ -103,18 +106,7 @@ jobs:
             # Fail safe: every service image, until the changed-path list says otherwise. A
             # workflow_dispatch (a manual republish) and an unreadable or empty diff keep it.
             echo "service_matrix=$(python3 scripts/ci/service-images-affected.py --all)"
-            echo "edited_only=false"
           } >> "$GITHUB_OUTPUT"
-          # A body `edited` event changes no file, so there is nothing to classify: only the PR
-          # contract must be re-proven on the live body (#1675). Emit edited_only=true and stop
-          # before the diff, so every heavy job skips and a body edit never re-runs the suite. The
-          # diff outputs above keep their fail-safe defaults; every job that reads them skips on
-          # edited_only. On any other event (opened/synchronize/reopened/push/merge_group) this is
-          # false and classification runs exactly as before.
-          if [ "${EVENT_ACTION}" = "edited" ]; then
-            echo "edited_only=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
@@ -194,10 +186,15 @@ jobs:
   # own toolchain (measured 2026-12-07: Lean 4.30.0-rc2, autoImplicit=false) and runs the same
   # sources the prover elaborates.
   lean-model:
-    # A body edit changes no file, so the model cannot change: only the PR contract re-runs
-    # (#1233/#1675). Gate on classify's edited_only rather than repeating the event test per job.
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.edited_only != 'true' }}
+    # merge_group re-runs every entry whenever the queue base moves (54 runs/hour measured
+    # 2026-12-10); these five are advisory, the PR head already ran them, and the merge commit
+    # only combines two trees.
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
+    # The ARC runner image carries no rustup and no rsync: `checks-fast` died with
+    # `rustup: command not found` and `evidence-ratchet` with `rsync: command not found`, both
+    # exit 127 (2026-12-11). These jobs return to the hosted pool until the image carries those
+    # tools or each job installs them explicitly.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -212,8 +209,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -x "$HOME/.elan/bin/lean" ]; then
+            # ⛔ The bootstrap script is pinned to a commit, not `master`, and its sha256 is
+            # verified before it runs: `master` is mutable, so an upstream push could change what
+            # a gate executes with no diff here. Both values fetched 2026-12-10 (conveyor#2101).
             curl -sSfL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
-              https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+              https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            echo "4e745b036b1b79a11c88efd607032cf10bf81ed51eada7a8428078975cb26727  $RUNNER_TEMP/elan-init.sh" | sha256sum -c -
             sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.30.0-rc2
           fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -236,7 +237,7 @@ jobs:
     needs: classify
     # Generated-only changes take the fast path on a PR and the queue (classify proves the JSON);
     # a push to main always runs the gates, because it builds the image that carries the data.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && github.event_name != 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -298,6 +299,9 @@ jobs:
       - name: web reach-record fixtures and command-line contract
         run: bash scripts/ci/tests/web_coverage.sh
 
+      - name: real-app screen coverage contract
+        run: bash scripts/ci/tests/web_coverage_contract.sh
+
       - name: worktree reaper fixtures and report schema
         run: bash scripts/ci/tests/reap_worktrees.sh
 
@@ -306,6 +310,36 @@ jobs:
 
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
+
+      # The closure record's own controls are source, so CI runs them: the carrier ledger and
+      # the frozen reopen-debt list (#2088), T13's unit ledger (TOOL.6), the duplicate-group claim
+      # record (T9) and the T9 live-proof judges with their committed receipts (T9).
+      - name: closure-review carrier and reopen-debt gate
+        run: bash scripts/ci/tests/closure_reviews.sh
+
+      - name: T13 open-item ledger
+        run: python3 -I scripts/ci/tests/t13_open_items.py --check
+
+      - name: duplicate-group claim record
+        run: bash scripts/ci/tests/duplicate_group_claim.sh
+
+      - name: T9 live-proof judges and receipts
+        run: bash scripts/ci/tests/ops_live_proof.sh
+
+      - name: package B design-review evidence
+        run: bash scripts/ci/tests/package_b_review.sh
+
+      - name: T16 delivery-contract record (LIFE.16)
+        run: bash scripts/ci/tests/governance_chain_t16.sh
+
+      - name: estate toolkit live receipt and probe (TOOL.18)
+        run: bash scripts/ci/tests/estate_toolkit_probe.sh
+
+      - name: toolkit census divergence (TOOL.20)
+        run: bash scripts/ci/tests/toolkit_census.sh
+
+      - name: coach workspace suites (COACH.21)
+        run: bash scripts/ci/tests/test_coach_workspace.sh
 
       - name: BDD-gap census fixtures
         run: bash scripts/ci/tests/classify_bdd_gaps.sh
@@ -325,9 +359,11 @@ jobs:
       # node). The committed baseline may shrink, never grow: a new finding fails the PR.
       - name: BPMN 2.0 validation (official schema + executable semantics)
         run: |
-          # The runner image does not carry xmllint; it is the official-schema validator.
+          # The runner image does not carry xmllint; it is the official-schema validator. The
+          # install goes through the retrying helper (dpkg lock timeout + mirror retries): a
+          # held lock must not read as a schema failure in the change under test.
           if ! command -v xmllint >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq libxml2-utils
+            bash scripts/ci/apt-install.sh libxml2-utils
           fi
           bash scripts/ci/tests/bpmn_validate.sh
           python3 -I scripts/ci/bpmn-validate.py \
@@ -376,12 +412,24 @@ jobs:
       - name: T20 model-source determination
         run: bash scripts/ci/tests/t20_model_source.sh
 
+      # conveyor#2083: the governed publish path. GATE.3, GATE.4 and GATE.6 run offline in the
+      # two scripts' own harnesses; this wrapper is the DoD command the issue binds, so a tag
+      # with no execution cannot stand in for evidence.
+      - name: governed publish path fixtures
+        run: bash scripts/ci/tests/reauthor_outputs.sh
+
       - name: release fetches retry (self-test + scan + 618 proof)
         run: |
           set -euo pipefail
           python3 scripts/ci/check-release-fetch.py --self-test
           python3 scripts/ci/check-release-fetch.py
           bash scripts/ci/tests/release_fetch_retry.sh
+
+      # #2302: the image pull is the network edge; a transient Docker Hub 504 must not red the
+      # shard before a test runs. The fixture matrix pins the retry, the bounded give-up with the
+      # final error propagated, and the workflow's pull-before-run wiring.
+      - name: docker image pull retry fixtures
+        run: bash scripts/ci/tests/docker_pull_retry.sh
 
       # #1201: the publish-service-images classifier. Its empty rendering is the exact string
       # the main-push job guard matches, so a format change must fail here, not on main.
@@ -430,7 +478,11 @@ jobs:
         id: served_spec_lock
         run: bash scripts/ci/served-spec-lock.sh --binary target/debug/conveyor --check
       - name: upload the regenerated lock for a lane that cannot compile locally
-        if: steps.served_spec_lock.outcome == 'failure'
+        # A condition with no status-check function is implicitly `&& success()`, so the
+        # previous `steps.served_spec_lock.outcome == 'failure'` never fired on the failing job
+        # and no artifact was ever produced. `failure()` makes the upload run exactly when the
+        # lock step reds the job.
+        if: failure() && steps.served_spec_lock.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: served-spec-lock
@@ -611,10 +663,12 @@ jobs:
   # seconds for setup. `scripts/ci/tests/design_pack_cap.sh` asserts the cap, the single cache
   # step and the per-check timing at the head; it runs in the data list below.
   design-pack:
-    # Runs on the merge queue so the pack is checked on the exact queued tree (#789). It is NOT
-    # one of the ruleset's required contexts (measured 2026-11-28: checks, image, no-private-refs,
-    # secret-scan, service-image), which is why the evidence ratchet lives in `checks` below, not
-    # here. The setup measurement and the three killed runs are in the block above.
+    # Runs on the merge queue so the pack is checked on the exact queued tree (#789). It IS a
+    # ruleset-required context: ruleset 27178695 (active) requires checks, image, no-private-refs,
+    # secret-scan, service-image, lint, dco, design-pack, web-gate, walk-gate. That is why a red
+    # design-pack reds `checks` through the skipped-shard branch, and the evidence ratchet also
+    # lives in `checks` below. The setup measurement and the three killed runs are in the block
+    # above.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -659,14 +713,12 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.62.1
           npx playwright install --with-deps chromium
       # The pack is a build output (#1215): the pages are rendered from source, so pandoc is a
-      # gate dependency. ubuntu-latest ships it; the install is the explicit fallback, and its
-      # .deb lands in the apt cache above so a warm run installs it without the mirror.
+      # gate dependency. It is a pinned, sha256-verified upstream release asset (conveyor#2101),
+      # not a distro package: on 2026-12-10 a mirror without pandoc turned the merge queue's only
+      # test job red (run 48557610691, `E: Unable to locate package pandoc`). The installer is
+      # idempotent, so the old `command -v` guard is now its own first branch.
       - name: pandoc (the pages are rendered from source)
-        run: |
-          if ! command -v pandoc >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq pandoc
-          fi
+        run: bash scripts/ci/install-tool.sh pandoc
       # ⛔ The commands live in scripts/ci/design-pack.sh, not here. That file is also what
       # scripts/ci/gate.sh and scripts/ci/gate-affected.sh run, so a check added there runs
       # locally and in CI; a check typed into this workflow is drift (measured 2026-11-30:
@@ -696,12 +748,17 @@ jobs:
           commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack dry-run: from ${GITHUB_SHA}")
           echo "design-pack: publish would commit ${commit} (tree $(git rev-parse "${commit}^{tree}")); nothing pushed"
       - name: the pack's surfaces
+        # #2344's process-group trap reaps a leaked child, but cannot fire while the worker is
+        # blocked: on run 48936495079 this step never returned (28m35s, completed_at null, no
+        # failure) until the job cap. Healthy runs are 1.9-4.3 min, so 15 min is ~3x headroom;
+        # the inner `timeout` fails visibly at 13 min and this cap is the backstop above it.
+        timeout-minutes: 15
         env:
           # The data step built the pack in this workspace; a second build would only re-render.
           DESIGN_PACK_PREBUILT: "1"
           # #1675: same report-all mode as the data step.
           DESIGN_PACK_REPORT_ALL: "1"
-        run: bash scripts/ci/design-pack.sh --surfaces
+        run: timeout --signal=TERM --kill-after=60 780 bash scripts/ci/design-pack.sh --surfaces
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
   # settings in the legacy `ci.yml` at the time of the public flip: fmt, clippy -D warnings, nextest
@@ -732,7 +789,7 @@ jobs:
     # passing result ... for db-guard.1 / db-guard.2" while `checks-shard` was `skipping` on the
     # same run. The contract still gates merge: the `checks` aggregate below requires it on
     # `pull_request`; only the shard's ordering changed.
-    needs: [classify, lint, no-private-refs]
+    needs: [classify, lint, no-private-refs, design-pack]
     # THE PR AND MAIN SUITE (#1152, extended to the PR by #1489, narrowed by #1885). It runs on
     # `pull_request` (the PR's required verdict), `push` to main (the deploy gate) and a manual
     # dispatch. `merge_group` runs `checks-merge` below instead: one compile-once gate over the
@@ -741,7 +798,10 @@ jobs:
     # rust-cache already a hit). The suite is skipped on a docs-only or generated-only pull
     # request; it still runs on a push to main, because the Dockerfile bakes the design data and
     # the seed into the image that is built there.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && github.event_name != 'merge_group' && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
+    # Admission control (#2101): 22 of the 35 open PRs are red on design-pack from one base
+    # defect; 4 shards each is ~88 job-slots spent on runs that cannot merge, and `checks` is
+    # already red for those PRs because design-pack is a required check.
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && github.event_name != 'merge_group' && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-pack.result == 'success' || needs.design-pack.result == 'skipped') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -843,13 +903,21 @@ jobs:
           shared-key: checks
           cache-all-crates: "false"
           cache-on-failure: "false"
-          # A PR's merge ref cannot share an entry with main; saving one there only evicts main's.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Measured 2026-12-10: the merge queue's only job is `checks-merge`, cold at 49–51 min
+          # against 9–12 min warm. A merge_group ref never matched `refs/heads/main`, so the queue
+          # could never save the cache it depends on, and a cancelled push-to-main run saves
+          # nothing — the queue could only ever starve its own cache. Let it save.
+          save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}
           env-vars: CARGO_PROFILE_DEV_DEBUG
 
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
         run: |
           set -euo pipefail
+          # The pull is the network edge: a transient Docker Hub token failure (504/500) reds
+          # the whole shard before a test runs (main run 48864673091, 2026-12-11). Pull both
+          # public images through the bounded retry helper first; `docker run` then uses the
+          # local image, whose default pull policy is `missing`.
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           # ⛔ Both storage choices here are load-bearing, and they are different resources.
           #
           # --shm-size: Docker's default /dev/shm is 64 MB and Postgres parallel workers allocate
@@ -949,7 +1017,12 @@ jobs:
     needs: classify
     if: ${{ !github.event.repository.private && github.event_name == 'merge_group' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # ⛔ 120, not 60. This is the ONLY test job the merge queue runs, and a cold dependency
+    # compile was measured at 49-51 min on 2026-12-10 (two queue entries started 13:47 and were
+    # still running at 14:24). At 60 a cold entry could be killed after paying almost the whole
+    # compile, and a killed entry leaves the queue and pays it again from zero. The cap exists to
+    # bound a hang, not to bound a compile; `checks-shard` already carries the same 120.
+    timeout-minutes: 120
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_BUILD_JOBS: "4"
@@ -1011,20 +1084,27 @@ jobs:
           docker image prune -af || true
           df -h /
 
-      # The same pin and keys as `checks-shard`: the queue's gate restores the same dependency
-      # cache and never saves an entry a PR's merge ref would then evict.
+      # The same pin and keys as `checks-shard`: the queue's gate restores and now writes the
+      # same dependency cache.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
           shared-key: checks
           cache-all-crates: "false"
           cache-on-failure: "false"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Measured 2026-12-10: this is the ONLY job the merge queue runs, cold at 49–51 min
+          # against 9–12 min warm. Its merge_group ref never matched `refs/heads/main`, so it
+          # never saved a cache entry, and today's cancelled main runs saved nothing — the queue
+          # could only ever starve its own cache. Let a merge_group run save too.
+          save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}
           env-vars: CARGO_PROFILE_DEV_DEBUG
 
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
         run: |
           set -euo pipefail
+          # Same pull boundary as `checks-shard`: retry a transient Docker Hub token failure
+          # before any container starts, then run from the local image.
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           # Same storage choices as `checks-shard`, and for the same measured reasons: 1 GB of
           # /dev/shm (Postgres parallel workers allocate there) and no tmpfs for the data
           # directory (1225 tests each get a fresh migrated database on the runner's disk).
@@ -1108,13 +1188,10 @@ jobs:
 
       # `gate-affected.sh` step 1b runs the design-pack data list, which renders the pages from
       # source and so needs pandoc. The design-pack job installs it for the same reason; the
-      # queue gate runs that same list, so it needs the same dependency.
+      # queue gate runs that same list, so it needs the same pinned release asset. This is the
+      # exact step that exited 100 with `E: Unable to locate package pandoc` in run 48557610691.
       - name: pandoc (gate-affected runs the design-pack data list)
-        run: |
-          if ! command -v pandoc >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq pandoc
-          fi
+        run: bash scripts/ci/install-tool.sh pandoc
 
       - name: the diff-scoped gate on the synthetic merge commit
         working-directory: ${{ github.workspace }}
@@ -1148,7 +1225,7 @@ jobs:
   # the required `checks` context below fails when it fails.
   evidence-ratchet:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1183,7 +1260,7 @@ jobs:
   # required context, so this job is the enforcement.
   delivery-governance:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1213,14 +1290,14 @@ jobs:
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
   # proves the brief; this job proves the pull request used it — the story, the Gherkin
   # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The body
-  # is read from the API at job time, never from the frozen event payload: a body edit fires
-  # `edited` (not this job's event) and a rerun replays the old payload, so the intended
-  # remedy — edit the PR, rerun — could never turn the check green (#1434). The required
+  # is read from the API at job time, never from the frozen event payload: a rerun replays the
+  # old payload, so the intended remedy — fix the body, fire a fresh event with an empty signed
+  # commit — could never turn the check green (#1434). The required
   # context stays `checks`; this job is one of its needs. It runs on `pull_request` only: a
   # merge-group ref has no PR body of its own, so there the job is `skipped` and the aggregator
   # treats that as not applicable rather than a failure.
   pr-contract:
-    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' }}
+    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && github.event_name != 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1293,7 +1370,11 @@ jobs:
   checks:
     needs: [classify, checks-fast, checks-shard, checks-merge, evidence-ratchet, delivery-governance, pr-contract, lean-model, lint, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
-    runs-on: ubuntu-latest
+    # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
+    # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
+    # so a queued fork would put untrusted code on the estate runners (the public-repo rule at the
+    # head of this file). The merge-gate cost of staying on GitHub-hosted is the price of that rule.
+    runs-on: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-medium' || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -1312,25 +1393,11 @@ jobs:
           # Only to name the upstream cause when a shard was skipped because a fast gate failed.
           LINT_RESULT: ${{ needs.lint.result }}
           NO_PRIVATE_REFS_RESULT: ${{ needs.no-private-refs.result }}
-          EDITED_ONLY: ${{ needs.classify.outputs.edited_only }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          # A body `edited` event changes no file: only the PR contract re-runs (#1233/#1675). The
-          # heavy jobs are skipped by `edited_only`, so their results are `skipped`, not a verdict.
-          # Read pr-contract alone and let the merge queue prove the suite. A pr-contract FAILURE on
-          # an edit is real (the live body broke the contract) and stays red; a `cancelled` one is
-          # supersession, not a verdict.
-          if [ "${EDITED_ONLY:-false}" = "true" ]; then
-            if [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ]; then
-              echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on a body edit, not 'success'"
-              exit 1
-            fi
-            echo "body edit: only the PR contract re-ran; the suite is proven in the merge queue"
-            exit 0
-          fi
           # A needed job `cancelled` by concurrency supersession is NOT a verdict: a newer run on
           # the same ref carries the real one, and GitHub reads the latest check per name. Only a
           # `failure` is red here, so a superseded run never posts a false aggregate red (measured
@@ -1338,13 +1405,18 @@ jobs:
           # below and is not folded into the tolerance.)
           # The ratchet is checked before the docs-only short-circuit on purpose: a standard
           # change is docs/data-only, and that is exactly when the ratchet must speak.
-          if [ "${RATCHET_RESULT}" != "success" ] && [ "${RATCHET_RESULT}" != "cancelled" ]; then
+          # These five (checks-fast, lean-model, evidence-ratchet, delivery-governance, pr-contract)
+          # are advisory and skip by design on `merge_group`; on a pull_request they skip only on
+          # the documented docs-only/generated-only paths, so `skipped` is never a failure signal
+          # for them (measured 2026-12-11: PR #2251's merge generation was all-success-or-skipped
+          # and `checks` still failed).
+          if [ "${RATCHET_RESULT}" != "success" ] && [ "${RATCHET_RESULT}" != "cancelled" ] && [ "${RATCHET_RESULT}" != "skipped" ]; then
             echo "::error::evidence-ratchet finished '${RATCHET_RESULT}', not 'success'"
             exit 1
           fi
           # The data-architecture gate is read before the docs-only short-circuit for the same
           # reason: the catalogue is docs/data, and a docs-only change must still be checked.
-          if [ "${GOVERNANCE_RESULT}" != "success" ] && [ "${GOVERNANCE_RESULT}" != "cancelled" ]; then
+          if [ "${GOVERNANCE_RESULT}" != "success" ] && [ "${GOVERNANCE_RESULT}" != "cancelled" ] && [ "${GOVERNANCE_RESULT}" != "skipped" ]; then
             echo "::error::delivery-governance finished '${GOVERNANCE_RESULT}', not 'success'"
             exit 1
           fi
@@ -1353,7 +1425,7 @@ jobs:
           # scenarios, the INVEST rows and the DoD evidence must be checked. The job runs on
           # `pull_request` only, so on the queue and on main `skipped` is the expected value.
           if [ "${EVENT_NAME}" = "pull_request" ]; then
-            if [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ]; then
+            if [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ] && [ "${PR_CONTRACT_RESULT}" != "skipped" ]; then
               echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on a PR, not 'success'"
               exit 1
             fi
@@ -1363,7 +1435,7 @@ jobs:
           fi
           # The Lean model lives under docs/, so a docs-only PR can change it; this result is
           # read before the docs-only short-circuit for the same reason as the ratchet above.
-          if [ "${LEAN_RESULT}" != "success" ] && [ "${LEAN_RESULT}" != "cancelled" ]; then
+          if [ "${LEAN_RESULT}" != "success" ] && [ "${LEAN_RESULT}" != "cancelled" ] && [ "${LEAN_RESULT}" != "skipped" ]; then
             echo "::error::lean-model finished '${LEAN_RESULT}', not 'success'"
             exit 1
           fi
@@ -1375,7 +1447,7 @@ jobs:
             echo "generated-only change: the code gates were skipped by classify"
             exit 0
           fi
-          if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ]; then
+          if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ] && [ "${FAST_RESULT}" != "skipped" ]; then
             echo "::error::checks-fast finished '${FAST_RESULT}', not 'success'"
             exit 1
           fi
@@ -1483,7 +1555,7 @@ jobs:
   # already gated by `checks-fast`; the queue and main are unchanged.
   image:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -1523,10 +1595,12 @@ jobs:
       - name: the design pack from its build output
         run: |
           set -euo pipefail
-          if ! command -v pandoc >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq pandoc
-          fi
+          # Same shell: put the pinned bin dir on PATH for the build below (the installer also
+          # appends it to $GITHUB_PATH for later steps). Declared then exported on its own line:
+          # a `export X="$(...)"` masks the installer's exit code (shellcheck SC2155), and a failed
+          # install must red this step, not hand the build a PATH without pandoc.
+          tool_bin=$(bash scripts/ci/install-tool.sh pandoc)
+          export PATH="${tool_bin}:${PATH}"
           bash scripts/ci/build-design-pack.sh
 
       # The game's wasm is a build output too (#1372, ADR 0027): the Dockerfile copies web/ into
@@ -1680,7 +1754,7 @@ jobs:
   # the smoke is "build, start, answer /health".
   service-image:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -1750,8 +1824,27 @@ jobs:
     # at 10:29:49Z and the dispatched republish 48532771944 at ~11:12Z, so the service images for
     # those commits were never built. A per-sha group gives every push its own, so no push can end
     # another's publish.
+    #
+    # ⛔ THE GROUP IS ALSO PER SERVICE, and #2086's per-sha group alone was not enough: GitHub
+    # keeps at most ONE running plus ONE pending job per concurrency group, and this job is a
+    # matrix, so every entry shares one group and each entry that entered cancelled the one
+    # already queued for it. Measured the same day on two main pushes, 48597711712 and
+    # 48572140768: five of seven service images were cancelled ~1 s after creation and never
+    # built; only two ran, strictly serialised with a 10 s hand-off; and the run's `cancelled`
+    # conclusion is the aggregation of those never-started jobs. `cancel-in-progress: false`
+    # protects the running job, never a pending one.
+    #
+    # ⛔ THE ROW KEY MUST BE UNIQUE PER ROW, not per package (measured 2026-12-11, run 48864673091):
+    # `matrix.package` is `conveyor-research` for THREE rows (research, research-media,
+    # research-discovery) and `conveyor-media` for the two executors. `conveyor-research-media` was
+    # cancelled while pending only because its sibling held the group, and the run aggregated to
+    # `cancelled` while `checks-shard (1)` `(2)` `(3)` were failing — a red main read as cancelled.
+    # `matrix.image` is one per row by construction (the classifier's ROWS declares a distinct image
+    # for every binary), so it is the row key; `github.sha` stays, because without it a later push
+    # shares a group with the earlier one (#2086). The guard
+    # `scripts/ci/tests/publish_matrix_concurrency.sh` refuses a key that renders two rows equal.
     concurrency:
-      group: publish-${{ github.ref }}-${{ github.sha }}
+      group: publish-${{ github.ref }}-${{ github.sha }}-${{ matrix.image }}
       cancel-in-progress: false
     # One cold Rust build per matrix entry; the server `image` job above allows 60.
     timeout-minutes: 45

@@ -19,13 +19,9 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::storage::{JobStorage, StorageError, sha256_hex};
 
 fn storage() -> Result<JobStorage, ActionError> {
-    JobStorage::from_env().ok_or_else(|| {
-        ActionError::new(
-            503,
-            "storage_unavailable",
-            "object storage is not configured on this service",
-        )
-    })
+    // The open refuses with `StorageError::Unavailable` when no endpoint is configured; the
+    // action maps it to `503 storage_unavailable` and never constructs a fallback (v1-p1110-1).
+    JobStorage::open().map_err(map_error)
 }
 
 fn map_error(error: StorageError) -> ActionError {

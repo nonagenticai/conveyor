@@ -12,9 +12,10 @@ async function as(page: Page, login: string) {
   ]);
 }
 
-// Screen 14 — Improvement. The fixture is the seeded suite in dev-a: two controls (gold, empty),
-// a promoted conveyor baseline and two judged candidates (one significant revert, one
-// inconclusive); nothing is route-mocked. The facts this spec holds:
+// Screen 14 — Improvement. The fixture is two suites in dev-a, nothing route-mocked: the default
+// verified50-v1 (two controls, a promoted conveyor baseline and two judged candidates — one
+// significant revert, one inconclusive) and verified8-coverage (a baseline that withholds six
+// cases and an all-cases candidate the graded view calls unchanged). The facts this spec holds:
 //   * a control is shown with its refusal and never plotted against the baseline;
 //   * the improvement job's recorded verdict is rendered, and only a significant negative delta
 //     counts as a regression (a one-case negative sign is not one);
@@ -59,6 +60,36 @@ test("the seeded suite shows its controls, baseline, verdicts and significance-g
   // 503 (the next test), so an inert button here would hide the refusal behind a dead control.
   await expect(page.getByLabel("Capability agent")).toBeEnabled();
   await expect(page.getByRole("button", { name: "Start a candidate" })).toBeEnabled();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+// @verify=S18COV.7 — a run whose recorded verdict used the all-cases metric shows that metric, not
+// the graded one. The coverage suite's graded view is unchanged (its baseline grades only 2) while
+// its all-cases view is a significant keep; the pill follows the recorded verdict.
+test("the coverage suite shows an all-cases keep the graded view cannot see", async ({ page }) => {
+  await page.goto("/evals/improvement");
+  await expect(page.getByRole("heading", { name: "Improvement", exact: true })).toBeVisible();
+
+  // The second seeded suite is selected explicitly; the picker still defaults to verified50-v1.
+  await expect(
+    page.getByLabel("Suite").locator("option", { hasText: "verified8-coverage" }),
+  ).toHaveCount(1);
+  await page.getByLabel("Suite").selectOption({ label: "verified8-coverage · 8 cases" });
+
+  // Two runs: the promoted baseline and the judged candidate.
+  await expect(page.locator("table tbody tr")).toHaveCount(2);
+  // The improvement pill is the recorded verdict, keep.
+  await expect(page.locator("table tbody .pill", { hasText: "keep" })).toHaveCount(1);
+  // The "vs baseline" cell is labelled with the metric and carries the all-cases numbers: the
+  // candidate resolves all eight, the baseline two, with six cases it never attempted. The exact
+  // two-sided McNemar p for that split is 0.03125, rendered as 0.031 (never 0.000).
+  await expect(page.locator("table tbody")).toContainText("all-cases 8/8 vs 2/8");
+  await expect(page.locator("table tbody")).toContainText(
+    "a-only 6 · b-only 0 · p 0.031",
+  );
+  // The baseline row itself is not plotted; the candidate is the only comparable point.
+  await expect(page.locator("table tbody")).toContainText("this is the baseline");
+  await expect(page.locator(".tile", { hasText: "Comparable" })).toContainText("1/2");
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 

@@ -1,0 +1,49 @@
+{
+  "01a26569-c104-7791-8b47-8e9e3c814790": {
+    "result": "refused",
+    "exit": 1,
+    "version_at_publish": 1,
+    "approval_id": "01a26569-dae0-70a8-b35f-84e2e96b0c1b",
+    "body": "error: documents.publish refused (409): the output is missing required sections: Claim, Evidence, Verification, Links, Gap [body: missing required section: Claim (output_incomplete); body: missing required section: Evidence (output_incomplete); body: missing required section: Verification (output_incomplete); body: missing required section: Links (output_incomplete); body: missing required section: Gap (output_incomplete)]\ncommand terminated with exit code 1\nFAILED: documents.publish: transport exited 1"
+  },
+  "01a26569-edc9-74c1-9d4a-479d308d14bb": {
+    "result": "published",
+    "version_at_publish": 1,
+    "approval_id": "01a2656a-075b-78fa-a643-5df02be53689"
+  },
+  "01a2656a-18bb-718f-837c-6647aa6c4a47": {
+    "result": "published",
+    "version_at_publish": 1,
+    "approval_id": "01a2656a-38cf-7287-b5bb-67af3b6435c1"
+  },
+  "01a2656a-4cb0-75fb-aaff-590b4bb68e63": {
+    "result": "published",
+    "version_at_publish": 1,
+    "approval_id": "01a2656a-698a-75b9-a730-708d10eff0d5"
+  },
+  "01a2656a-7c4b-77f0-829f-247f0516c76b": {
+    "result": "published",
+    "version_at_publish": 1,
+    "approval_id": "01a2656a-96ef-7f97-8e1c-b038eb3bb450"
+  },
+  "01a2656a-a960-72a0-b891-cfdd5012f8ad": {
+    "result": "published",
+    "version_at_publish": 1,
+    "approval_id": "01a2656a-c2da-78f3-90ea-75bfba1aa23c"
+  },
+  "01a2656a-d7cd-75cf-825d-4c3a55d8e903": {
+    "result": "published",
+    "version_at_publish": 1,
+    "approval_id": "01a2656a-f5a5-763f-92e1-f6a40b6f2d08"
+  },
+  "01a2656b-080e-706e-b9d4-e501ef198258": {
+    "result": "published",
+    "version_at_publish": 1,
+    "approval_id": "01a2656b-23ce-7f18-b9a8-8fddace5638e"
+  },
+  "01a2656b-3779-75c5-9be4-2d58fb641331": {
+    "result": "published",
+    "version_at_publish": 1,
+    "approval_id": "01a2656b-52ac-73b4-9845-0ec01adc2f35"
+  }
+}

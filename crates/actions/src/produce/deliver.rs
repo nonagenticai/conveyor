@@ -181,6 +181,9 @@ async fn produce_deliver(
     let manifest = pure::build(title, input.notes, chrono::Utc::now().to_rfc3339(), entries);
     let body = pure::body_json(&manifest);
     let content_hash = sha256_hex(body.as_bytes());
+    // A service actor (a workflow step's `KataExecutor`, actor id nil) has no `app_user` row:
+    // the columns record no user rather than a foreign id that would violate the reference.
+    let recorded_by = (!ctx.actor_id.is_nil()).then_some(ctx.actor_id);
     let meta = serde_json::json!({
         "schema": pure::SCHEMA,
         "source_hash": manifest.source_hash.clone(),
@@ -206,8 +209,8 @@ async fn produce_deliver(
             publishable: false,
             category: Some("delivery-manifest".to_owned()),
             unit: None,
-            created_by: Some(ctx.actor_id),
-            updated_by: Some(ctx.actor_id),
+            created_by: recorded_by,
+            updated_by: recorded_by,
         },
     )
     .await
@@ -220,7 +223,7 @@ async fn produce_deliver(
         ctx.tenant,
         &record,
         "created",
-        Some(ctx.actor_id),
+        recorded_by,
     )
     .await
     .map_err(|error| {

@@ -1383,27 +1383,19 @@ fn decide_error(error: store::ApprovalStoreError, action: &str) -> ActionError {
 /// Re-read the gate's read projection (the decision result carries no `created_at`).
 ///
 /// `record_decision_tx` returns the domain value, which has no row timestamp; the output
-/// document declares one. The gate is filtered by its run (always present for a
-/// run-opened gate) or its card, so this is a small, index-served read — never a table scan.
+/// document declares one. The read is BY ID — the primary key — never a windowed list: a
+/// gate older than `list_approvals`' newest-200 projection was decided correctly and then
+/// rolled back with `internal` because the re-read searched a page it could not be on
+/// (measured 2026-12-11: 60 of 258 parentless `documents.publish` gates, #2156).
 async fn reload_record(
     tx: &mut PgConnection,
     tenant: TenantId,
     approval: &Approval,
 ) -> Result<store::approval::ApprovalRecord, ActionError> {
-    let rows = store::approval::list_approvals_tx(
-        &mut *tx,
-        tenant,
-        None,
-        approval.run_id,
-        approval.card_id,
-        approval.project_id,
-        None,
-        None,
-        store::actions::MAX_LIMIT,
-    )
-    .await
-    .map_err(|error| approval_error(error, "approvals.decide"))?;
-    match rows.into_iter().find(|row| row.approval.id == approval.id) {
+    let record = store::approval::get_approval_tx(&mut *tx, tenant, approval.id)
+        .await
+        .map_err(|error| approval_error(error, "approvals.decide"))?;
+    match record {
         Some(record) => Ok(record),
         None => {
             // A gate written in this transaction is visible to this transaction; not finding

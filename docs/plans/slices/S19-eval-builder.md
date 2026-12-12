@@ -1,7 +1,7 @@
 ---
 slice: S19
 title: Eval builder
-status: planned
+status: unproven
 depends_on: [S02, S03, S04, S06, S09, S10, S11, S16]
 spec_sections: ["§3 D25", "§5.2", "§5.7", "§6", "§8 S19", "§9"]
 adds_tables:
@@ -240,7 +240,8 @@ disposable Postgres 19; a local `psql` against compose `:5439` observes a differ
 proves nothing. No local compiling gate exists (CONTRACT §16): a push to the lane runs the
 GitHub-hosted `.github/workflows/preflight.yml` (`cargo fmt --all -- --check` and
 `cargo clippy --all-targets --locked -- -D warnings`), and the diff-scoped local gate is
-`scripts/ci/gate-affected.sh`.
+`scripts/ci/gate-affected.sh`. `~/.claude/scripts/cargo-guard.py` on m4 gives interactive feedback
+only and is never the verdict.
 
 ```bash
 set -euo pipefail

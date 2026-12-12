@@ -1,0 +1,340 @@
+{
+  "action": "labels.delete",
+  "approval": "required",
+  "approval_decide": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T19:05:47.179769Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: labels.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "labels.delete",
+      "id": "01a26158-ebb7-7556-9817-12f1f1db0105",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26158-ea59-716b-9b0c-24162cbaca6e"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "label/01a26158-ea59-716b-9b0c-24162cbaca6e",
+      "version": 2
+    }
+  },
+  "approval_id": "01a26158-ebb7-7556-9817-12f1f1db0105",
+  "approval_request": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-10T19:05:47.179769Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: labels.delete 20261210T190505Z",
+      "expires_at": null,
+      "gate": "labels.delete",
+      "id": "01a26158-ebb7-7556-9817-12f1f1db0105",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "_version": 1,
+        "id": "01a26158-ea59-716b-9b0c-24162cbaca6e"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "label/01a26158-ea59-716b-9b0c-24162cbaca6e",
+      "version": 1
+    }
+  },
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "error": null,
+    "ok": true,
+    "value": null
+  },
+  "mode": "live",
+  "note": null,
+  "proven": true,
+  "read_back": {
+    "detail": "the id 01a26158-ea59-716b-9b0c-24162cbaca6e is absent from the read payload",
+    "observed": {
+      "action": "boards.get",
+      "error": null,
+      "input": {
+        "id": "01a26158-e577-7317-a836-91222504061a"
+      },
+      "ok": true,
+      "value": {
+        "board": {
+          "id": "01a26158-e577-7317-a836-91222504061a",
+          "name": "Board",
+          "project_id": "01a26158-e56d-7bba-8657-214f6b77dc51",
+          "version": 1
+        },
+        "fields": [],
+        "labels": [],
+        "lists": [
+          {
+            "card_count": 2,
+            "list": {
+              "board_id": "01a26158-e577-7317-a836-91222504061a",
+              "color": null,
+              "id": "01a26158-e57d-7525-9179-015c22b8d5b9",
+              "kind": "intake",
+              "name": "Intake",
+              "position": 1024.0,
+              "version": 1,
+              "wip_limit": null
+            }
+          },
+          {
+            "card_count": 0,
+            "list": {
+              "board_id": "01a26158-e577-7317-a836-91222504061a",
+              "color": null,
+              "id": "01a26158-e580-75fe-89ad-fd3eb22f38eb",
+              "kind": "active",
+              "name": "Active",
+              "position": 2048.0,
+              "version": 1,
+              "wip_limit": null
+            }
+          },
+          {
+            "card_count": 0,
+            "list": {
+              "board_id": "01a26158-e577-7317-a836-91222504061a",
+              "color": null,
+              "id": "01a26158-e583-791b-88ea-00dab7385ec1",
+              "kind": "waiting",
+              "name": "Waiting",
+              "position": 3072.0,
+              "version": 1,
+              "wip_limit": null
+            }
+          },
+          {
+            "card_count": 0,
+            "list": {
+              "board_id": "01a26158-e577-7317-a836-91222504061a",
+              "color": null,
+              "id": "01a26158-e586-74bd-91a9-78785a13561d",
+              "kind": "done",
+              "name": "Done",
+              "position": 4096.0,
+              "version": 1,
+              "wip_limit": null
+            }
+          },
+          {
+            "card_count": 0,
+            "list": {
+              "board_id": "01a26158-e577-7317-a836-91222504061a",
+              "color": null,
+              "id": "01a26158-e589-757e-a0d0-d48d0f84d5ed",
+              "kind": "archive",
+              "name": "Archive",
+              "position": 5120.0,
+              "version": 1,
+              "wip_limit": null
+            }
+          }
+        ],
+        "members": []
+      }
+    },
+    "observed_id_present": false,
+    "proven": true
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "projects.create",
+      "input": {
+        "description": "scratch probe fixture (#2084 P3)",
+        "title": "scratch probe label 20261210T190505Z"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "description": "scratch probe fixture (#2084 P3)",
+          "id": "01a26158-e56d-7bba-8657-214f6b77dc51",
+          "key": "SCRATCH-PROBE-LABEL-20261210T190-2",
+          "meta": {},
+          "name": "scratch probe label 20261210T190505Z",
+          "owner_user_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+          "phase_code": null,
+          "portfolio_id": "01a26140-c27a-765f-aa0b-38ce380f1471",
+          "programme_id": null,
+          "project_type_code": null,
+          "repo_url": null,
+          "status": "active",
+          "version": 1
+        }
+      }
+    },
+    {
+      "action": "projects.get",
+      "input": {
+        "id": "01a26158-e56d-7bba-8657-214f6b77dc51"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "boards": [
+            {
+              "id": "01a26158-e577-7317-a836-91222504061a",
+              "name": "Board",
+              "project_id": "01a26158-e56d-7bba-8657-214f6b77dc51",
+              "version": 1
+            }
+          ],
+          "project": {
+            "description": "scratch probe fixture (#2084 P3)",
+            "id": "01a26158-e56d-7bba-8657-214f6b77dc51",
+            "key": "SCRATCH-PROBE-LABEL-20261210T190-2",
+            "meta": {},
+            "name": "scratch probe label 20261210T190505Z",
+            "owner_user_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+            "phase_code": null,
+            "portfolio_id": "01a26140-c27a-765f-aa0b-38ce380f1471",
+            "programme_id": null,
+            "project_type_code": null,
+            "repo_url": null,
+            "status": "active",
+            "version": 1
+          }
+        }
+      }
+    },
+    {
+      "action": "boards.get",
+      "input": {
+        "id": "01a26158-e577-7317-a836-91222504061a"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "board": {
+            "id": "01a26158-e577-7317-a836-91222504061a",
+            "name": "Board",
+            "project_id": "01a26158-e56d-7bba-8657-214f6b77dc51",
+            "version": 1
+          },
+          "fields": [],
+          "labels": [],
+          "lists": [
+            {
+              "card_count": 1,
+              "list": {
+                "board_id": "01a26158-e577-7317-a836-91222504061a",
+                "color": null,
+                "id": "01a26158-e57d-7525-9179-015c22b8d5b9",
+                "kind": "intake",
+                "name": "Intake",
+                "position": 1024.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26158-e577-7317-a836-91222504061a",
+                "color": null,
+                "id": "01a26158-e580-75fe-89ad-fd3eb22f38eb",
+                "kind": "active",
+                "name": "Active",
+                "position": 2048.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26158-e577-7317-a836-91222504061a",
+                "color": null,
+                "id": "01a26158-e583-791b-88ea-00dab7385ec1",
+                "kind": "waiting",
+                "name": "Waiting",
+                "position": 3072.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26158-e577-7317-a836-91222504061a",
+                "color": null,
+                "id": "01a26158-e586-74bd-91a9-78785a13561d",
+                "kind": "done",
+                "name": "Done",
+                "position": 4096.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            },
+            {
+              "card_count": 0,
+              "list": {
+                "board_id": "01a26158-e577-7317-a836-91222504061a",
+                "color": null,
+                "id": "01a26158-e589-757e-a0d0-d48d0f84d5ed",
+                "kind": "archive",
+                "name": "Archive",
+                "position": 5120.0,
+                "version": 1,
+                "wip_limit": null
+              }
+            }
+          ],
+          "members": []
+        }
+      }
+    },
+    {
+      "action": "labels.create",
+      "input": {
+        "board_id": "01a26158-e577-7317-a836-91222504061a",
+        "color": "#123456",
+        "name": "scratch probe label"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "board_id": "01a26158-e577-7317-a836-91222504061a",
+          "color": "#123456",
+          "created_at": "2026-12-10T19:05:46.828018Z",
+          "id": "01a26158-ea59-716b-9b0c-24162cbaca6e",
+          "name": "scratch probe label",
+          "position": 1024.0,
+          "updated_at": "2026-12-10T19:05:46.828018Z",
+          "version": 1
+        }
+      }
+    }
+  ],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

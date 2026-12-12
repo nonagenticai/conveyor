@@ -1,0 +1,86 @@
+{
+  "output": {
+    "items": [
+      {
+        "title": "S06 control-plane closure review",
+        "kind": "closure-review",
+        "status": "published",
+        "category": "Assurance",
+        "unit": "S06",
+        "updated_at": "2026-11-28T16:42:10Z"
+      },
+      {
+        "title": "T3 PM job project brief",
+        "kind": "project-brief",
+        "status": "published",
+        "category": "Delivery",
+        "unit": "T3",
+        "updated_at": "2026-12-02T09:15:44Z"
+      },
+      {
+        "title": "Decision ladder — adoption evidence",
+        "kind": "evidence",
+        "status": "draft",
+        "category": "Governance",
+        "unit": "T2",
+        "updated_at": "2026-12-07T11:03:29Z"
+      },
+      {
+        "title": "Gemba Walk — nine-floor building architecture design",
+        "kind": "architecture-design",
+        "status": "published",
+        "category": "Architecture",
+        "unit": "GEMBA-WALK",
+        "updated_at": "2026-12-01T20:48:02Z"
+      },
+      {
+        "title": "M0 merqui consolidation WBS baseline",
+        "kind": "project-wbs",
+        "status": "published",
+        "category": "Delivery",
+        "unit": "M0",
+        "updated_at": "2026-11-19T13:27:56Z"
+      },
+      {
+        "title": "Architecture analysis — representation and approval queues",
+        "kind": "architecture-analysis",
+        "status": "superseded",
+        "category": "Architecture",
+        "unit": "T20",
+        "updated_at": "2026-10-30T08:12:18Z"
+      },
+      {
+        "title": "Acceptance criteria — approvals queue and dual control",
+        "kind": "acceptance-criteria",
+        "status": "published",
+        "category": "Delivery",
+        "unit": "S06",
+        "updated_at": "2026-11-24T15:39:37Z"
+      },
+      {
+        "title": "Compliance review — SAFe 6.0 cadence and MSP tranches",
+        "kind": "compliance-review",
+        "status": "draft",
+        "category": "Assurance",
+        "unit": "T10",
+        "updated_at": "2026-12-09T10:05:53Z"
+      },
+      {
+        "title": "Delivery contract — inference ledger and prompt audit",
+        "kind": "delivery-contract",
+        "status": "published",
+        "category": "Delivery",
+        "unit": "S16",
+        "updated_at": "2026-11-21T17:44:26Z"
+      },
+      {
+        "title": "Definition of done — prompt audit retention",
+        "kind": "definition-of-done",
+        "status": "draft",
+        "category": "Delivery",
+        "unit": "S16",
+        "updated_at": "2026-12-10T12:31:08Z"
+      }
+    ]
+  }
+}

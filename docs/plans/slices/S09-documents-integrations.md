@@ -1,7 +1,7 @@
 ---
 slice: S09
 title: Documents, repositories, secrets, workers UI, reports/metrics, billing display
-status: planned
+status: unproven
 depends_on: [S03, S04]
 spec_sections: ["§2", "§3 D12/D14", "§5.2", "§5.5", "§8 S9"]
 adds_tables: [document, repository, project_repository, secret]

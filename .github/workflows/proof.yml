@@ -1,0 +1,50 @@
+# The Lean refinement proof (conveyor#2311).
+#
+# The PR pipeline proves the build. This job proves the *statement*: it builds the pinned
+# Rust->Lean toolchain image, the Aeneas-extracted definitions and the theorem stated over the
+# shipped decision function, then runs the two controls that make the proof mean something —
+# a rename of the function must break the link, and a one-line mutation in the Rust must turn
+# the proof red.
+#
+# Path-filtered on purpose: it is not on any PR's critical path and it is not a required context.
+# A fork PR can edit `runs-on`, so — like ci-public.yml — the job runs only on GitHub-hosted
+# standard runners. Measured 2026-11-12: 4 vCPU, 86 GB free on /, no queue wait. That disk is
+# what makes this job possible at all: mathlib's cache does not fit in a developer's 36.6 GB
+# Docker Desktop VM, which is why the local scripts keep the Lean state on the host.
+name: proof
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['issue/**', 'lane/**', 'slice/**']
+    paths: ['proof/**', 'crates/proof-core/**', '.github/workflows/proof.yml']
+  pull_request:
+    paths: ['proof/**', 'crates/proof-core/**', '.github/workflows/proof.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 'proof-${{ github.ref }}'
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: build the pinned Rust-to-Lean toolchain image
+        run: bash proof/scripts/build.sh
+
+      - name: lake build the extracted definitions and the theorem
+        run: bash proof/scripts/check.sh
+
+      - name: the rename control must fail the build
+        run: bash proof/scripts/negative-control.sh
+
+      - name: the mutation control must turn the proof red
+        run: bash proof/scripts/mutation-check.sh

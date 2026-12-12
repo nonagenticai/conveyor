@@ -40,6 +40,10 @@ pub struct DocumentPublishIn {
 
 /// Move an output into or out of the public window.
 ///
+/// Publishing a draft requires a completed approving decision for this document — an approved
+/// `documents.publish` gate whose `meta.target` is `document/<id>` — and the approval id is
+/// merged into the row's `meta.gate` in the same UPDATE. An unpublish needs no new decision.
+///
 /// Admin-only by role, not by scope: `documents:write` is the author's scope, and an author who
 /// could flip this bit would make the admin decision ceremony. `kata_executor` is the machine
 /// tenant-admin (the operator CLI's import path), never a human membership.
@@ -75,9 +79,11 @@ async fn documents_publish(
     let category = current.category.clone();
     let body = current.body.clone();
     // Captured before `current` moves into the precondition value below: the transition gate reads
-    // the stored bytes' identity as well as the body.
+    // the stored bytes' identity as well as the body, and the approval must be no older than the
+    // row's current version.
     let object_key = current.object_key.clone();
     let content_hash = current.content_hash.clone();
+    let updated_at = current.updated_at;
     let expected = crate::control::require_precondition_with(
         &ctx,
         action,
@@ -91,15 +97,43 @@ async fn documents_publish(
     // Publication needs content a public reader can serve: a text body is rendered by the pack; a
     // byte-backed row is served by the attachment route from object storage, which verifies its
     // recorded content hash. A row with neither is refused — it would be published and invisible.
+    //
+    // A publish is also a decision, not a click: the row may enter the public window only on an
+    // approval that was opened for THIS document (`document/<id>`), after its current version was
+    // written. The gate is read before any row changes, so an unapproved publish leaves the
+    // document exactly as it was. An unpublish and an already-public row need no new decision —
+    // re-checking would strand the outputs published before this gate existed.
+    let mut gate = None;
     if input.publish && !was_published {
         super::require_public_content(
             body.as_deref(),
             object_key.as_deref(),
             content_hash.as_deref(),
         )?;
-    }
-    if input.publish && !was_published {
         super::require_complete(category.as_deref(), body.as_deref())?;
+        let target = format!("document/{}", input.id);
+        gate = Some(
+            store::approval::approved_for_target_tx(
+                &mut *tx,
+                ctx.tenant,
+                "documents.publish",
+                &target,
+                updated_at,
+            )
+            .await
+            .map_err(|error| crate::control::store_error(error, action))?
+            .ok_or_else(|| {
+                ActionError::new(
+                    409,
+                    "approval_required",
+                    format!(
+                        "documents.publish: document {} has no completed approving decision; \
+                         an approved `documents.publish` gate for `{target}` is required",
+                        input.id
+                    ),
+                )
+            })?,
+        );
     }
     let updated = store::document::set_publishable_tx(
         &mut *tx,
@@ -108,6 +142,7 @@ async fn documents_publish(
         expected,
         input.publish,
         ctx.actor_id,
+        gate,
     )
     .await
     .map_err(|error| document_error(error, action))?;

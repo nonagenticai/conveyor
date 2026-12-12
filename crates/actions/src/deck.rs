@@ -155,6 +155,28 @@ async fn decks_render(
     render_deck(&input)
 }
 
+/// `produce.deck` — §10.4's name for the deck primitive (#2331), over `decks.render`'s one
+/// renderer (`crates/deck`). The model, the three formats, the base-directory rules and the
+/// inline cap are `decks.render`'s; this action adds a name, never a second renderer.
+#[crate::action(
+    name = "produce.deck",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn produce_deck(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DeckRenderIn,
+) -> Result<DeckRenderOut, ActionError> {
+    decks_render(tx, ctx, input).await
+}
+
 /// The handler's whole body, split out so the tests can render without a database connection.
 fn render_deck(input: &DeckRenderIn) -> Result<DeckRenderOut, ActionError> {
     use base64::Engine as _;
@@ -725,6 +747,7 @@ mod tests {
         );
     }
 
+    // @verify=M5A-DK-1.3
     #[test]
     fn a_base_that_escapes_is_refused_before_the_deck_is_read() {
         for base in ["/etc", "..", "a/../b"] {

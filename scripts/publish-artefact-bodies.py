@@ -19,10 +19,13 @@ Readiness, per programme project x template whose `subject_kind` is `project` an
 Modes:
   --check     read-only; exit 1 when any due/stale/ambiguous row exists, 0 when all present
   --dry-run   compose every due/stale body and write it under --bodies-out; no actions
-  --apply     compose, then for each due pair: documents.compose, documents.publish, then
-              trace_links.create (document -> project, kind `satisfies`), each call proven by
-              its read action through `programme-record.py`. A stale pair is left in place
-              unless --republish-stale is given: it is a published, authored document, not a gap.
+  --apply     compose each due pair as a draft (`documents.compose`), then attempt the governed
+              publish (`documents.publish`) and trace the edge (document -> project, kind
+              `satisfies`), each call proven by its read action through `programme-record.py`.
+              A draft with no approving decision opens the document's `documents.publish` gate,
+              prints its id and the next step, and the run continues (exit 0); a re-run after
+              the decision publishes the same draft. A stale pair is left in place unless
+              --republish-stale is given: it is a published, authored document, not a gap.
 
 Every action payload of an apply is appended to docs/evidence/record-w4/replay.jsonl, one
 JSON object per line ({natural_key, action, payload, read_action, read_input,
@@ -45,7 +48,9 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
 from private_refs import redact  # noqa: E402
+import publish_gate  # noqa: E402 - the governed publish sequence shared with the other scripts
 COMPOSER_PATH = ROOT / "scripts/compose-artefact-bodies.py"
 RECORD = ROOT / "scripts/programme-record.py"
 STANDARD_PATH = ROOT / "seed/output-standard.json"
@@ -505,6 +510,102 @@ def journal_line(
         handle.write(json.dumps(line, sort_keys=True) + "\n")
 
 
+# ── the governed publish (conveyor#2083) ──────────────────────────────────────────────
+
+
+def governed_publish(
+    document_id: str,
+    *,
+    version: int | None,
+    not_before: str | None,
+    natural_key: str,
+    project_key: str,
+    category: str,
+    evidence: Path,
+    actor: str,
+    local_bin: str,
+    journal_path: Path,
+) -> tuple[str, dict]:
+    """Publish one composed draft, or open its gate and stop for the approver (#2083).
+
+    `documents.publish` looks the approval up itself, so the attempt IS the approved-gate
+    check: it succeeds only with a completed approving decision, and a 409 naming the missing
+    decision opens (or reuses) the `documents.publish` request for `document/<id>`. A person
+    decides; a re-run after the decision publishes the same row. This never decides.
+    """
+    publish_payload = {"id": document_id, "publish": True}
+    description = (
+        f"Publish the {category} output for {project_key} ({document_id}): the project's "
+        f"mandatory artefact is composed and its body hash is recorded."
+    )
+
+    def attempt_publish() -> dict:
+        written, error = write_action(
+            "documents.publish", publish_payload,
+            read_action="documents.get", read_input={"id": document_id},
+            if_match=version, evidence=evidence, actor=actor, local_bin=local_bin,
+        )
+        if error is None:
+            return written if isinstance(written, dict) else {}
+        refused = publish_gate.engine_refusal(error)
+        if refused is not None and publish_gate.is_gate_refusal(*refused):
+            raise publish_gate.Refused(*refused)
+        # A concurrent run may have published the row between the compose and this attempt.
+        if is_duplicate(error):
+            current = check_action(
+                "documents.get", {"id": document_id}, actor=actor, local_bin=local_bin,
+            )
+            if isinstance(current, dict) and is_published(current):
+                return current
+        if refused is None:
+            refuse("TRANSPORT", f"documents.publish: {error.strip()[:600]}")
+        raise publish_gate.Refused(*refused)
+
+    def list_approvals(payload: dict) -> dict:
+        page = check_action("approvals.list", payload, actor=actor, local_bin=local_bin)
+        return page if isinstance(page, dict) else {}
+
+    def request_approval(payload: dict) -> dict:
+        approval, error = write_action(
+            "approvals.request", payload,
+            read_action="approvals.list", read_input={"status": "pending"},
+            read_id_from_output="id", evidence=evidence, actor=actor, local_bin=local_bin,
+        )
+        if error is not None:
+            refused = publish_gate.engine_refusal(error)
+            if refused is None:
+                refuse("TRANSPORT", f"approvals.request: {error.strip()[:600]}")
+            raise publish_gate.Refused(*refused)
+        journal_line(
+            journal_path, natural_key=natural_key, action="approvals.request",
+            payload=payload, read_action="approvals.list",
+            read_input={"status": "pending"},
+            reads_back_by="approvals.list:status=pending",
+        )
+        return approval if isinstance(approval, dict) else {}
+
+    try:
+        outcome, row = publish_gate.governed_publish(
+            document_id,
+            publish=attempt_publish,
+            list_approvals=list_approvals,
+            request_approval=request_approval,
+            key=project_key, category=category,
+            description=description,
+            not_before=not_before,
+        )
+    except publish_gate.Refused as refused:
+        refuse("TRANSPORT", f"documents.publish: {refused}")
+    if outcome == "published":
+        journal_line(
+            journal_path, natural_key=natural_key, action="documents.publish",
+            payload=publish_payload, read_action="documents.get",
+            read_input={"id": document_id},
+            reads_back_by=f"documents.get:{document_id}",
+        )
+    return outcome, row
+
+
 # ── apply ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -600,85 +701,108 @@ def apply_rows(
         natural_key = NATURAL_KEY.format(
             project=row["project_key"], category=row["category"], sha16=body_sha[:16],
         )
-        compose_payload = {
-            "title": summary["title"],
-            "body": summary["body"],
-            "project_id": row["project_id"],
-            "category": row["category"],
-            "unit": natural_key,
-            "publishable": True,
-            "meta": {
-                "natural_key": natural_key,
-                "sha256": body_sha,
-                "skeleton_sha256": summary["skeleton_sha256"],
-            },
-        }
-        created, error = write_action(
-            "documents.compose", compose_payload,
-            read_action="documents.get", read_input=None,
-            read_id_from_output="id", evidence=body_path,
+        # A draft left by a previous run (composed before the approver decided) is the row the
+        # gate authorises: publish it, never compose a second one — the approved gate names
+        # this id, and a fresh compose moves `updated_at` past the decision, which the engine
+        # refuses as stale. The live read is authoritative; readiness reads the snapshot.
+        existing = find_existing(
+            project_id=row["project_id"], category=row["category"], body_sha=body_sha,
             actor=actor, local_bin=local_bin,
         )
-        document_id = ""
-        version = 1
+        created = None
+        not_before = None
         publish_needed = True
-        if error is None:
-            assert created is not None
-            document_id = str(created.get("id") or "")
-            if not document_id:
-                refuse("COMPOSE_NO_ID", f"{natural_key}: documents.compose returned no id: {created}")
-            try:
-                version = int(created.get("version") or 1)
-            except (TypeError, ValueError):
-                version = 1
-        elif is_duplicate(error):
-            existing = find_existing(
-                project_id=row["project_id"], category=row["category"], body_sha=body_sha,
-                actor=actor, local_bin=local_bin,
-            )
-            if existing is None or not existing.get("id"):
-                refuse(
-                    "DUPLICATE_MISMATCH",
-                    f"{natural_key}: the duplicate compose names no row carrying this body hash",
-                )
+        if existing is not None and existing.get("id"):
+            if is_published(existing):
+                # The live record already carries this body: the snapshot was stale.
+                skipped.append(public_row(row))
+                continue
             document_id = str(existing["id"])
             try:
                 version = int(existing.get("version") or 1)
             except (TypeError, ValueError):
                 version = 1
-            publish_needed = not is_published(existing)
+            not_before = existing.get("updated_at")
         else:
-            refuse("TRANSPORT", f"documents.compose: {(error or '').strip()[:600]}")
-        journal_line(
-            journal_path, natural_key=natural_key, action="documents.compose",
-            payload=compose_payload, read_action="documents.get", read_input=None,
-            reads_back_by=f"documents.get:{document_id}",
-        )
-        if publish_needed:
-            publish_payload = {"id": document_id, "publish": True}
-            _, error = write_action(
-                "documents.publish", publish_payload,
-                read_action="documents.get", read_input={"id": document_id},
-                if_match=version, evidence=body_path, actor=actor, local_bin=local_bin,
+            compose_payload = {
+                "title": summary["title"],
+                "body": summary["body"],
+                "project_id": row["project_id"],
+                "category": row["category"],
+                "unit": natural_key,
+                "meta": {
+                    "natural_key": natural_key,
+                    "sha256": body_sha,
+                    "skeleton_sha256": summary["skeleton_sha256"],
+                },
+            }
+            created, error = write_action(
+                "documents.compose", compose_payload,
+                read_action="documents.get", read_input=None,
+                read_id_from_output="id", evidence=body_path,
+                actor=actor, local_bin=local_bin,
             )
-            if error is not None:
-                if not is_duplicate(error):
-                    refuse("TRANSPORT", f"documents.publish: {error.strip()[:600]}")
-                current = check_action(
-                    "documents.get", {"id": document_id}, actor=actor, local_bin=local_bin,
+            document_id = ""
+            version = 1
+            if error is None:
+                assert created is not None
+                document_id = str(created.get("id") or "")
+                if not document_id:
+                    refuse("COMPOSE_NO_ID", f"{natural_key}: documents.compose returned no id: {created}")
+                try:
+                    version = int(created.get("version") or 1)
+                except (TypeError, ValueError):
+                    version = 1
+                not_before = created.get("updated_at")
+            elif is_duplicate(error):
+                existing = find_existing(
+                    project_id=row["project_id"], category=row["category"], body_sha=body_sha,
+                    actor=actor, local_bin=local_bin,
                 )
-                if not (isinstance(current, dict) and is_published(current)):
+                if existing is None or not existing.get("id"):
                     refuse(
-                        "PUBLISH_UNVERIFIED",
-                        f"{natural_key}: documents.publish failed and the row does not read "
-                        f"back published: {error.strip()[:400]}",
+                        "DUPLICATE_MISMATCH",
+                        f"{natural_key}: the duplicate compose names no row carrying this body hash",
                     )
+                document_id = str(existing["id"])
+                try:
+                    version = int(existing.get("version") or 1)
+                except (TypeError, ValueError):
+                    version = 1
+                not_before = existing.get("updated_at")
+                publish_needed = not is_published(existing)
+            else:
+                refuse("TRANSPORT", f"documents.compose: {(error or '').strip()[:600]}")
             journal_line(
-                journal_path, natural_key=natural_key, action="documents.publish",
-                payload=publish_payload, read_action="documents.get",
-                read_input={"id": document_id},
+                journal_path, natural_key=natural_key, action="documents.compose",
+                payload=compose_payload, read_action="documents.get", read_input=None,
                 reads_back_by=f"documents.get:{document_id}",
             )
+        if publish_needed:
+            outcome, gate = governed_publish(
+                document_id,
+                version=version,
+                not_before=not_before,
+                natural_key=natural_key,
+                project_key=row["project_key"],
+                category=row["category"],
+                evidence=body_path,
+                actor=actor,
+                local_bin=local_bin,
+                journal_path=journal_path,
+            )
+            if outcome == "awaiting":
+                # The batch did its part; this row waits on a person's decision, not a re-run.
+                applied.append({
+                    "project_key": row["project_key"],
+                    "project_id": row["project_id"],
+                    "category": row["category"],
+                    "document_id": document_id,
+                    "natural_key": natural_key,
+                    "body_sha256": body_sha,
+                    "awaiting_approval": (gate or {}).get("approval_id"),
+                })
+                continue
         link = {
             "from_type": "document",
             "from_id": document_id,
@@ -904,21 +1028,63 @@ if os.environ.get("STUB_CONFLICT") and action == "documents.compose":
     sys.stderr.write(json.dumps({"code": "409", "message": "duplicate natural key"}) + "\\n")
     raise SystemExit(2)
 payload = json.loads(opt("--input") or "{}")
+gate_file = (log_path or "") + ".gate"
+
+
+def pending_gate():
+    if not gate_file or not os.path.exists(gate_file):
+        return None
+    with open(gate_file, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
 if action == "documents.compose":
-    print(json.dumps({"id": "doc-new", "version": 1, "meta": payload.get("meta")}))
+    print(json.dumps({"id": "doc-new", "version": 1, "meta": payload.get("meta"),
+                      "updated_at": "2026-11-23T00:00:01Z", "published_at": None}))
 elif action == "documents.publish":
-    print(json.dumps({"id": payload.get("id"), "version": 2, "status": "published"}))
+    approved = os.environ.get("STUB_APPROVED") == "1" and pending_gate() is not None
+    if os.environ.get("STUB_GATE") == "1" and payload.get("publish") and not approved:
+        sys.stderr.write(
+            "error: documents.publish refused (409): documents.publish: document "
+            f"{payload.get('id')} has no completed approving decision; an approved "
+            f"`documents.publish` gate for `document/{payload.get('id')}` is required\\n"
+        )
+        raise SystemExit(2)
+    print(json.dumps({"id": payload.get("id"), "version": 2, "status": "published",
+                      "published_at": "2026-11-23T00:00:03Z"}))
 elif action == "documents.get":
     print(json.dumps({"id": payload.get("id"), "version": 2, "status": "published"}))
 elif action == "documents.list":
     docs = json.loads(os.environ.get("STUB_DOCS") or "[]")
+    empty_first = False
+    if os.environ.get("STUB_CONFLICT") and log_path:
+        marker = log_path + ".listed"
+        if not os.path.exists(marker):
+            open(marker, "w", encoding="utf-8").close()
+            empty_first = True
     project = payload.get("project_id")
     category = payload.get("category")
-    rows = [
+    rows = [] if empty_first else [
         row for row in docs
         if row.get("project_id") == project and row.get("category") == category
     ]
     print(json.dumps({"items": rows}))
+elif action == "approvals.list":
+    items = json.loads(os.environ.get("STUB_APPROVALS") or "[]")
+    gate = pending_gate()
+    if not items and gate is not None:
+        items = [gate]
+    print(json.dumps({"items": items, "next_cursor": None}))
+elif action == "approvals.request":
+    row = {
+        "id": "approval-1", "gate": payload.get("gate"), "kind": payload.get("kind"),
+        "target": payload.get("target"), "status": "pending",
+        "created_at": "2026-11-23T00:00:02Z",
+    }
+    if gate_file:
+        with open(gate_file, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(row))
+    print(json.dumps(row))
 elif action == "trace_links.list":
     if os.environ.get("STUB_NO_EDGES"):
         print(json.dumps({"items": []}))
@@ -1146,9 +1312,10 @@ def self_test() -> int:
     recorded = calls()
     natural_key = f"artefact:PY:A:{py_a['body_sha256'][:16]}"
     expect("apply-exit", code == 0, (code, stderr[-400:]))
-    expect("apply-three-calls",
+    expect("apply-four-calls",
            [call["action"] for call in recorded]
-           == ["documents.compose", "documents.publish", "trace_links.create"],
+           == ["documents.list", "documents.compose", "documents.publish",
+               "trace_links.create"],
            [call["action"] for call in recorded])
     expected_compose = {
         "title": py_a["title"],
@@ -1156,7 +1323,6 @@ def self_test() -> int:
         "project_id": "proj-py",
         "category": "A",
         "unit": natural_key,
-        "publishable": True,
         "meta": {
             "natural_key": natural_key,
             "sha256": py_a["body_sha256"],
@@ -1164,21 +1330,21 @@ def self_test() -> int:
         },
     }
     expect("apply-compose-payload",
-           len(recorded) > 0 and recorded[0]["input"] == expected_compose,
-           recorded[0]["input"] if recorded else None)
+           len(recorded) > 1 and recorded[1]["input"] == expected_compose,
+           recorded[1]["input"] if len(recorded) > 1 else None)
     expect("apply-publish-payload",
-           len(recorded) > 1 and recorded[1]["input"] == {"id": "doc-new", "publish": True}
-           and recorded[1]["read_input"] == {"id": "doc-new"}
-           and recorded[1]["if_match"] == "1",
-           recorded[1] if len(recorded) > 1 else None)
+           len(recorded) > 2 and recorded[2]["input"] == {"id": "doc-new", "publish": True}
+           and recorded[2]["read_input"] == {"id": "doc-new"}
+           and recorded[2]["if_match"] == "1",
+           recorded[2] if len(recorded) > 2 else None)
     expect("apply-trace-payload",
-           len(recorded) > 2 and recorded[2]["input"] == {
+           len(recorded) > 3 and recorded[3]["input"] == {
                "from_type": "document", "from_id": "doc-new",
                "to_type": "project", "to_id": "proj-py", "kind": "satisfies",
            }
-           and recorded[2]["read_action"] == "trace_links.list"
-           and recorded[2]["read_input"] == {"to_type": "project", "to_id": "proj-py"},
-           recorded[2] if len(recorded) > 2 else None)
+           and recorded[3]["read_action"] == "trace_links.list"
+           and recorded[3]["read_input"] == {"to_type": "project", "to_id": "proj-py"},
+           recorded[3] if len(recorded) > 3 else None)
     journal_lines = [
         json.loads(line) for line in journal.read_text(encoding="utf-8").splitlines()
         if line.strip()
@@ -1259,9 +1425,9 @@ def self_test() -> int:
     expect("duplicate-409",
            code == 0
            and [call["action"] for call in recorded]
-           == ["documents.compose", "documents.list",
+           == ["documents.list", "documents.compose", "documents.list",
                "documents.publish", "trace_links.create"]
-           and recorded[2]["input"].get("id") == "doc-existing",
+           and recorded[3]["input"].get("id") == "doc-existing",
            (code, [call["action"] for call in recorded], stderr[-400:]))
     conflict_lines = [
         json.loads(line)
@@ -1272,8 +1438,94 @@ def self_test() -> int:
            len(conflict_lines) == 3 and conflict_lines[0]["action"] == "documents.compose",
            conflict_lines)
 
+    # The governed publish (#2083): a draft with no approving decision opens the gate and the
+    # run stops for the approver — exit 0, no trace edge, one request. A re-run after the
+    # decision publishes the same draft (never a second compose).
+    reset_log()
+    os.environ.pop("STUB_CONFLICT", None)
+    os.environ.pop("STUB_DOCS", None)
+    Path(str(log) + ".gate").unlink(missing_ok=True)
+    os.environ["STUB_GATE"] = "1"
+    gate_journal = base / "gate-replay.jsonl"
+    if gate_journal.exists():
+        gate_journal.unlink()
+    py_d = composer.compose(gen, standard, snapshot, snapshot_dir, "D", "project", "PY")
+    write_documents(baseline_documents)
+    code, stdout, stderr, _ = run_cli(common([
+        "--project", "PY", "--category", "D", "--apply",
+        "--bodies-out", str(base / "bodies-gate"),
+        "--journal", str(gate_journal),
+    ]))
+    recorded = calls()
+    payload = json.loads(stdout[stdout.index("{"):]) if "{" in stdout else {}
+    expect("governed-awaiting-exit", code == 0, (code, stderr[-400:]))
+    expect("governed-awaiting-message",
+           "AWAIT PY D: approval approval-1 is open" in stdout, stdout[-400:])
+    expect("governed-awaiting-calls",
+           [call["action"] for call in recorded]
+           == ["documents.list", "documents.compose", "documents.publish",
+               "approvals.list", "approvals.request"]
+           and not [call for call in recorded if call["action"] == "trace_links.create"],
+           (code, [call["action"] for call in recorded], stderr[-400:]))
+    expect("governed-awaiting-receipt",
+           (payload.get("applied") or [{}])[0].get("awaiting_approval") == "approval-1",
+           payload)
+    expect("governed-awaiting-request",
+           (recorded[4]["input"] or {}).get("target") == "document/doc-new"
+           and (recorded[4]["input"] or {}).get("gate") == "documents.publish",
+           recorded[4] if len(recorded) > 4 else None)
+    gate_lines = [
+        json.loads(line)
+        for line in gate_journal.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ] if gate_journal.exists() else []
+    expect("governed-awaiting-journal",
+           [line["action"] for line in gate_lines] == ["documents.compose", "approvals.request"],
+           gate_lines)
+
+    # The approver decides; the re-run publishes the same draft row.
+    reset_log()
+    os.environ["STUB_APPROVED"] = "1"
+    os.environ["STUB_DOCS"] = json.dumps([{
+        "id": "doc-new", "project_id": "proj-py", "category": "D", "title": py_d["title"],
+        "status": "active", "version": 1, "meta": {"sha256": py_d["body_sha256"]},
+        "updated_at": "2026-11-23T00:00:01Z",
+    }])
+    gate_rerun = base / "gate-rerun.jsonl"
+    if gate_rerun.exists():
+        gate_rerun.unlink()
+    code, stdout, stderr, _ = run_cli(common([
+        "--project", "PY", "--category", "D", "--apply",
+        "--bodies-out", str(base / "bodies-gate-rerun"),
+        "--journal", str(gate_rerun),
+    ]))
+    recorded = calls()
+    payload = json.loads(stdout) if stdout.strip().startswith("{") else {}
+    expect("governed-published-exit", code == 0, (code, stderr[-400:]))
+    expect("governed-published-same-draft",
+           [call["action"] for call in recorded]
+           == ["documents.list", "documents.publish", "trace_links.create"]
+           and recorded[1]["input"].get("id") == "doc-new",
+           (code, [call["action"] for call in recorded], stderr[-400:]))
+    expect("governed-published-applied",
+           (payload.get("applied") or [{}])[0].get("document_id") == "doc-new"
+           and not (payload.get("applied") or [{}])[0].get("awaiting_approval"),
+           payload)
+    rerun_lines = [
+        json.loads(line)
+        for line in gate_rerun.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ] if gate_rerun.exists() else []
+    expect("governed-published-journal",
+           [line["action"] for line in rerun_lines]
+           == ["documents.publish", "trace_links.create"],
+           rerun_lines)
+    os.environ.pop("STUB_GATE", None)
+    for key in ("STUB_APPROVED", "STUB_DOCS"):
+        os.environ.pop(key, None)
+
     RECORD = original_record
-    for key in ("STUB_LOG", "STUB_CONFLICT", "STUB_DOCS"):
+    for key in ("STUB_LOG", "STUB_CONFLICT", "STUB_DOCS", "STUB_GATE", "STUB_APPROVED"):
         os.environ.pop(key, None)
     if failures:
         sys.stdout.write(

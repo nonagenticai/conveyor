@@ -19,6 +19,7 @@ fn card<'a>(background: Option<&'a str>) -> Still<'a> {
     }
 }
 
+/// @verify=M5A-SV-3.1 — caller text can never become markup.
 #[test]
 fn caller_text_can_never_become_markup() {
     let hostile = Still {

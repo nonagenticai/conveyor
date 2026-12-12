@@ -909,7 +909,7 @@ async fn a_measurement_names_its_tranche_and_is_listed() {
         "a foreign benefit must not see this reading: {body}"
     );
 
-    // Neither scope names a row.
+    // Neither scope names a row: the schema states the handler's rule and refuses it.
     let (status, body) = running
         .invoke(
             "benefits.measurement_list",
@@ -921,10 +921,8 @@ async fn a_measurement_names_its_tranche_and_is_listed() {
         )
         .await;
     assert_eq!(status, 422, "{body}");
-    assert_eq!(
-        body["errors"][0]["code"], "benefit_scope_required",
-        "{body}"
-    );
+    assert_eq!(body["errors"][0]["code"], "invalid_value", "{body}");
+    assert_eq!(body["errors"][0]["field"], "body", "{body}");
 }
 
 /// P2.1 — a profile is never born realized: the realization record can only reference a row that
@@ -1168,4 +1166,79 @@ async fn a_complete_baseline_changes_only_through_a_change() {
         profile["baseline"]["value"], 14.0,
         "the protected baseline is unchanged: {profile}"
     );
+}
+
+/// @verify=LIFE.2 — a measurement is a typed number, and the benefit's transition record keeps
+/// the typed baseline and post values, not only the timestamps of the readings.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_measurement_requires_typed_baseline_and_post() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Typed values programme").await;
+    let owner = owner_job(&pg, &seeded).await;
+    let (benefit, _) =
+        create_benefit(&running, &programme, None, "BEN-TYPES", "active", owner).await;
+
+    // The transition row must exist before the readings can land on it.
+    let (status, body) = running
+        .invoke(
+            "benefits.transition_upsert",
+            TOKEN,
+            json!({"benefit_id": benefit, "enacted_at": "2026-11-20T00:00:00Z"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    // Free text where a number belongs is not a measurement.
+    let (status, body) = running
+        .invoke(
+            "benefits.measure",
+            TOKEN,
+            json!({
+                "benefit_id": benefit,
+                "kind": "baseline",
+                "actual_value": "fourteen",
+                "unit": "hours",
+                "method": "median of the weekly run timestamps",
+                "measured_at": "2026-11-01T00:00:00Z",
+                "evidence": {"ref": "typed-baseline"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        status == 400 || status == 422,
+        "a prose value is not a typed measurement: {status} {body}"
+    );
+
+    let (status, body) =
+        measure(&running, &benefit, "baseline", "2026-11-02T00:00:00Z", None).await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = measure(&running, &benefit, "post", "2026-11-21T00:00:00Z", None).await;
+    assert_eq!(status, 201, "{body}");
+
+    let baseline: Option<f64> = sqlx::query_scalar(
+        "SELECT baseline_value::float8 FROM benefit_transition
+          WHERE tenant_id = $1 AND benefit_id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&benefit)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the typed baseline value");
+    let post: Option<f64> = sqlx::query_scalar(
+        "SELECT post_value::float8 FROM benefit_transition
+          WHERE tenant_id = $1 AND benefit_id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&benefit)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the typed post value");
+    assert_eq!(baseline, Some(14.0), "the typed baseline value is stored");
+    assert_eq!(post, Some(9.0), "the typed post value is stored");
 }

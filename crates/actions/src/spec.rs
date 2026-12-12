@@ -1545,6 +1545,19 @@ fn validate_at(
                 }
             }
             if !any_ok {
+                // Name the fields each accepted shape requires, so a refusal at the root still
+                // tells the caller which selector or vocabulary member was expected.
+                let mut named: Vec<String> = Vec::new();
+                for branch in branches {
+                    let branch = merged(root, branch);
+                    if let Some(required) = branch.get("required").and_then(Value::as_array) {
+                        for field in required.iter().filter_map(Value::as_str) {
+                            if !named.iter().any(|existing| existing == field) {
+                                named.push(field.to_owned());
+                            }
+                        }
+                    }
+                }
                 errors.push(FieldError {
                     field: if path.is_empty() {
                         "body".into()
@@ -1552,7 +1565,14 @@ fn validate_at(
                         path.to_owned()
                     },
                     code: "invalid_value".into(),
-                    detail: "does not match any accepted shape".into(),
+                    detail: if named.is_empty() {
+                        "does not match any accepted shape".into()
+                    } else {
+                        format!(
+                            "does not match any accepted shape (expected one of: {})",
+                            named.join(", ")
+                        )
+                    },
                 });
             }
             return;
@@ -1767,19 +1787,24 @@ fn validate_at(
                     validate_at(root, member_schema, member, &join(path, name), errors);
                 }
             }
-            if schema
-                .get("additionalProperties")
-                .and_then(Value::as_bool)
-                .is_some_and(|allowed| !allowed)
-            {
-                for name in object.keys() {
-                    if !properties.contains_key(name) {
-                        errors.push(FieldError {
-                            field: join(path, name),
-                            code: "unknown_field".into(),
-                            detail: "is not a member of this action's input".into(),
-                        });
-                    }
+        }
+        // A closed object refuses every member it does not declare, whether or not it declares
+        // any. This check used to sit inside the `properties` branch, so a closed schema with no
+        // `properties` map accepted every field; `tools.call` must refuse an undeclared field
+        // (SPEC_V2 §11.3 step 3) regardless of how the pinned schema spells its object.
+        if schema
+            .get("additionalProperties")
+            .and_then(Value::as_bool)
+            .is_some_and(|allowed| !allowed)
+        {
+            let declared = schema.get("properties").and_then(Value::as_object);
+            for name in object.keys() {
+                if !declared.is_some_and(|properties| properties.contains_key(name)) {
+                    errors.push(FieldError {
+                        field: join(path, name),
+                        code: "unknown_field".into(),
+                        detail: "is not a member of this action's input".into(),
+                    });
                 }
             }
         }

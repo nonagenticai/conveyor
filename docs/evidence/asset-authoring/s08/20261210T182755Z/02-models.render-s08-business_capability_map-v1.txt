@@ -1,0 +1,3 @@
+# Verify render S08 — Governance, modelling, render and export capability map
+
+Action `models.render` as the verification probe.

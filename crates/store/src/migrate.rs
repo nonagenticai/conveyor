@@ -720,6 +720,27 @@ mod tests {
                 // from 0165 above main's 0165_app_review and 0166_tools_publish_gate at the
                 // 2026-12-11 merge).
                 (167, "blog evidence".to_owned()),
+                // conveyor#2014: the UML class and sequence diagram types, non-mandatory at
+                // C/HLD, backfilled for every existing tenant (0168_uml_class_sequence_artifacts.sql).
+                (168, "uml class sequence artifacts".to_owned()),
+                // conveyor#2312: a published tool version may carry the action's 1,200 s budget;
+                // 0055's CHECK capped it at 300 and refused a default-step image_gen call
+                // (0169_tool_timeout_bound.sql).
+                (169, "tool timeout bound".to_owned()),
+                // conveyor#2090 (LIFE.2): the transition's own typed baseline/post values,
+                // written from the measurement readings (0170_benefit_transition_typed_values.sql;
+                // renumbered from 0169 above main's 0169_tool_timeout_bound.sql at the
+                // 2026-12-12 merge).
+                (170, "benefit transition typed values".to_owned()),
+                // conveyor#2090 (LIFE.12): the cadence that planned a WBS item, so a later PI
+                // does not re-select it (0171_wbs_node_planned_cadence.sql; renumbered above the
+                // same 0169-0170 set).
+                (171, "wbs node planned cadence".to_owned()),
+                // conveyor#2092 (TOOL.8): a published toolkit version is immutable — the
+                // database refuses a rewrite of its defining columns, so a changed manifest is
+                // a new `toolkit_version`, never an edit (0172_toolkit_publication_immutable.sql;
+                // renumbered above the same 0169-0171 set).
+                (172, "toolkit publication immutable".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

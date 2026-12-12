@@ -14,8 +14,8 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 69,
-    "extend": 9
+    "exists": 73,
+    "extend": 5
   },
   "rows": [
     {
@@ -452,10 +452,10 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "programme/plan",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
         "actions: programmes.* found (programmes.baseline, programmes.baseline_approve, programmes.baselines_list…)",
-        "actions: programme_config.* absent",
+        "actions: programme_config.* found (programme_config.get, programme_config.set)",
         "actions: tranches.* found (tranches.authorise, tranches.create, tranches.delete…)",
         "actions: project_dependencies.* found (project_dependencies.create, project_dependencies.delete, project_dependencies.list)",
         "actions: cadences.* found (cadences.approve_plan, cadences.create, cadences.credit_demo…)",
@@ -483,10 +483,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "benefits",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
-        "actions: benefits.* found (benefits.list, benefits.get, benefits.create…)",
-        "actions: benefits.* missing (benefits.baseline, benefits.close, benefits.transition)"
+        "actions: benefits.* found (benefits.list, benefits.get, benefits.create…)"
       ]
     },
     {
@@ -504,13 +503,13 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "organisation",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
         "actions: industries.* found (industries.create, industries.get, industries.list)",
         "actions: departments.* found (departments.create, departments.list)",
         "actions: job_bindings.* found (job_bindings.create, job_bindings.retire, job_bindings.list)",
         "actions: job_releases.* found (job_releases.publish, job_releases.retire)",
-        "actions: jobs.* missing (jobs.create, jobs.release, jobs.retire, jobs.update)"
+        "actions: jobs.* found (jobs.create, jobs.update, jobs.release…)"
       ]
     },
     {
@@ -578,9 +577,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "procedures",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
-        "actions: capabilities.* missing (capabilities.design, capabilities.publish)",
+        "actions: capabilities.* found (capabilities.design, capabilities.publish)",
         "actions: procedures.* found (procedures.create, procedures.update, procedures.publish…)"
       ]
     },
@@ -705,7 +704,7 @@
       "verdict": "extend",
       "evidence": [
         "actions: produce.* found (produce.brief, produce.script, produce.speech…)",
-        "actions: produce.* missing (produce.asset, produce.deck, produce.publish_youtube, produce.render)"
+        "actions: produce.* missing (produce.asset)"
       ]
     },
     {
