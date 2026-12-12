@@ -343,6 +343,7 @@ async fn timecode_validation() {
     assert_eq!(error.errors[0].code, "requires_video_stage", "{error:?}");
 }
 
+// @verify=M5A-ST-3.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn lifecycle_transitions() {
     let f = fixture().await;

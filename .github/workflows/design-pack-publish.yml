@@ -4,12 +4,14 @@
 # A failed generation never reaches the push, so the previous ref stands (the walk-live /
 # record-live pattern, #1195).
 #
-# The database-derived half (the live snapshot) refreshes only through this one writer: an owner
-# runs docs/design/scripts/publish-data.sh --data-only, pushes the bundle to
-# refs/heads/design-pack-data, and dispatches this workflow with data_ref naming it. The dispatch
-# installs the bundle (scripts/ci/install-design-pack-data.sh, hash-verified against its manifest)
-# before regenerating the source-derived half; a push or schedule run has no input and carries the
-# previous ref's database-derived files forward unchanged.
+# The database-derived halves (the live snapshot: data/ and its generated docs/ pages) refresh
+# only through this one writer: an owner runs docs/design/scripts/publish-data.sh --data-only,
+# pushes the bundle to refs/heads/design-pack-data, and dispatches this workflow with data_ref
+# naming it. The dispatch installs both halves from that one ref
+# (scripts/ci/install-design-pack-data.sh, hash-verified against its manifest) before regenerating
+# the source-derived half, so a live document update reaches the served pack's pages (#2308); a
+# push or schedule run has no input and carries the previous ref's database-derived files forward
+# unchanged.
 name: design-pack-publish
 
 on:
@@ -111,8 +113,9 @@ jobs:
           # the rebuild and leases the push on that value. When the ref exists, the rebuild runs
           # with PACK_REQUIRE_REF=1: the strict fetch either consumes exactly that ref or fails
           # the job — never a bootstrap fallback the lease cannot see. A dispatch with data_ref
-          # additionally installs that bundle's data half between the fetch and the build
-          # (#2285). If another run moves the ref in between, the lease is refused and the retry
+          # additionally installs that bundle's data AND docs halves from the same ref between
+          # the fetch and the source-derived build (#2285, #2308). If another run moves the ref
+          # in between, the lease is refused and the retry
           # re-reads and rebuilds on the new base. The first publish has no ref to lease, so it
           # builds from the bootstrap.
           for attempt in 1 2 3; do

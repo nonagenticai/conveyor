@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# install-design-pack-data.sh — install the design pack's database-derived data half from a
-# bundle ref into docs/design/data, verified against the bundle's own manifest.
+# install-design-pack-data.sh — install the design pack's database-derived halves (data and the
+# generated docs/ pages) from a bundle ref into docs/design/, verified against the bundle's own
+# manifest.
 #
 # The bundle is what `docs/design/scripts/publish-data.sh --data-only` writes: the snapshot's
-# data files plus their `manifest.json` (schema `design-snapshot/v1`, one entry per file with its
-# sha256 and byte length — the same index `docs/design/scripts/check-data.cjs` enforces and
-# `docs/design/scripts/repin-manifest.py` re-pins).
+# data files, its platform pages (named `../docs/<file>`), and their `manifest.json` (schema
+# `design-snapshot/v1`, one entry per file with its sha256 and byte length — the same index
+# `docs/design/scripts/check-data.cjs` enforces and `docs/design/scripts/repin-manifest.py`
+# re-pins).
 #
 # The design pack's live ref has ONE writer (#1675): the publish workflow. A dispatch names a
 # bundle ref here (PACK_DATA_REF); the publisher fetches the previous live ref, runs this
@@ -14,14 +16,18 @@
 #
 # Refusals, each naming the file and changing nothing:
 #   - the ref carries no docs/design/data/manifest.json;
-#   - a manifest entry's file is absent from the bundle;
+#   - the ref carries no docs/design/docs half (never a silent data-only mixed pack);
+#   - a manifest entry's file is absent from the bundle (data or docs);
 #   - a file's sha256 (or byte length) does not match its manifest entry;
-#   - a file under docs/design/data is not listed in the manifest (check-data's unlisted rule).
+#   - a file under docs/design/data or docs/design/docs is not listed in the manifest.
 #
 # What is installed: every verified data file except the tracked inputs `actions.json` and
-# `issues.json` (the branch's own), plus a manifest that keeps the carried tree's entries for
-# every path this bundle does not replace. `repin-manifest.py` never adds an entry, so the index
-# must already name the files the source-derived build writes; the merge preserves them.
+# `issues.json` (the branch's own), every verified docs page the manifest names, and a manifest
+# that keeps the carried tree's entries for every path this bundle does not replace. A
+# database-derived `docs/design/docs/output-*.html` page the bundle no longer carries is removed
+# (the full publish's #852 rule), so a retired review cannot survive on the served ref.
+# `repin-manifest.py` never adds an entry, so the index must already name the files the
+# source-derived build writes; the merge preserves them.
 #
 # Usage: scripts/ci/install-design-pack-data.sh <ref-or-sha>
 set -euo pipefail
@@ -50,10 +56,14 @@ if ! git cat-file -e "$source_sha:docs/design/data/manifest.json" 2>/dev/null; t
   echo "install-design-pack-data: $ref ($source_sha) carries no docs/design/data/manifest.json" >&2
   exit 1
 fi
+if ! git cat-file -e "$source_sha:docs/design/docs" 2>/dev/null; then
+  echo "install-design-pack-data: $ref ($source_sha) carries no docs/design/docs half; publish-data.sh --data-only stages both halves, and a data-only ref would publish a mixed pack" >&2
+  exit 1
+fi
 
 export_dir="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-data.XXXXXX")"
 trap 'rm -rf "$export_dir"' EXIT
-git archive --format=tar "$source_sha" -- docs/design/data | tar -x -C "$export_dir"
+git archive --format=tar "$source_sha" -- docs/design/data docs/design/docs | tar -x -C "$export_dir"
 
 # Verify the bundle and write the install plan (`install.nul`: NUL-separated paths) plus the
 # merged manifest. Nothing in the work tree is touched until every check has passed.
@@ -66,6 +76,7 @@ from pathlib import Path
 bundle = Path(sys.argv[1])
 tree = Path(sys.argv[2])
 out = Path(sys.argv[3])
+docs = bundle.parent / "docs"
 
 
 def refuse(path: str, reason: str) -> None:
@@ -87,6 +98,7 @@ if not isinstance(entries, list) or not entries:
     refuse("docs/design/data/manifest.json", "files is empty")
 
 installed = {}
+docs_installed = {}
 for entry in entries:
     if not isinstance(entry, dict):
         refuse("docs/design/data/manifest.json", "carries a non-object file entry")
@@ -94,9 +106,27 @@ for entry in entries:
     sha = entry.get("sha256")
     if not isinstance(path, str) or not path or not isinstance(sha, str):
         refuse(str(path), "manifest entry has no path/sha256")
-    if path.startswith("/") or ".." in path.split("/"):
-        # The snapshot lists its platform pages as `../docs/…`; they are the docs half and are
-        # never installed here (the source-derived build owns docs/).
+    if path.startswith("/"):
+        refuse(path, "manifest entry names an absolute path")
+    parts = path.split("/")
+    if ".." in parts:
+        # The snapshot lists its platform pages as `../docs/<file>` relative to the data tree.
+        # They are the docs half: installed from the same bundle, verified against the same index.
+        if len(parts) < 3 or parts[0] != ".." or parts[1] != "docs" or ".." in parts[2:]:
+            refuse(path, "the docs half must be named ../docs/<file>")
+        rel = "/".join(parts[2:])
+        if rel in docs_installed:
+            refuse(path, "is listed twice in manifest.json")
+        target = docs / rel
+        if not target.is_file():
+            refuse(path, "is listed in manifest.json but absent from the bundle's docs half")
+        raw = target.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest != sha:
+            refuse(path, f"sha256 {digest} does not match manifest.json ({sha})")
+        if "bytes" in entry and entry["bytes"] != len(raw):
+            refuse(path, f"{len(raw)} bytes, manifest.json says {entry['bytes']}")
+        docs_installed[rel] = entry
         continue
     if path in installed:
         refuse(path, "is listed twice in manifest.json")
@@ -110,6 +140,12 @@ for entry in entries:
     if "bytes" in entry and entry["bytes"] != len(raw):
         refuse(path, f"{len(raw)} bytes, manifest.json says {entry['bytes']}")
     installed[path] = entry
+
+if not docs_installed:
+    refuse(
+        "docs/design/docs",
+        "the manifest names no ../docs/... page; publish-data.sh --data-only stages both halves",
+    )
 
 unlisted = [
     path.relative_to(bundle).as_posix()
@@ -127,8 +163,24 @@ for path in unlisted:
 if unlisted:
     sys.exit(1)
 
-# The installed index: the bundle's header and data entries, plus the carried tree's entries for
-# every path the bundle does not replace (including `../docs/…`; those bytes are untouched).
+unlisted_docs = [
+    path.relative_to(docs).as_posix()
+    for path in sorted(docs.rglob("*"))
+    if path.is_file() and path.relative_to(docs).as_posix() not in docs_installed
+]
+for path in unlisted_docs:
+    print(
+        f"install-design-pack-data: ../docs/{path}: is published under docs/design/docs but not "
+        "listed in manifest.json",
+        file=sys.stderr,
+    )
+if unlisted_docs:
+    sys.exit(1)
+
+# The installed index: the bundle's header and both halves' entries, plus the carried tree's
+# entries for every path this bundle does not replace. A carried output page the bundle no longer
+# carries is stale (the database-derived review was retired); it is removed below and its index
+# entry is dropped here, so the manifest names no absent file.
 carried = []
 old_path = tree / "manifest.json"
 if old_path.is_file():
@@ -138,6 +190,16 @@ if old_path.is_file():
         old = {}
     if isinstance(old.get("files"), list):
         carried = old["files"]
+docs_tree = tree.parent / "docs"
+stale = []
+if docs_tree.is_dir():
+    stale = sorted(
+        path.name
+        for path in docs_tree.glob("output-*.html")
+        if path.is_file() and path.name not in docs_installed
+    )
+stale_paths = {"../docs/" + name for name in stale}
+new_docs_paths = {"../docs/" + rel for rel in docs_installed}
 merged = dict(manifest)
 files = [
     entry
@@ -145,15 +207,25 @@ files = [
     if isinstance(entry, dict)
     and isinstance(entry.get("path"), str)
     and entry["path"] not in installed
+    and entry["path"] not in new_docs_paths
+    and entry["path"] not in stale_paths
 ]
 files.extend(installed.values())
+files.extend(docs_installed.values())
 files.sort(key=lambda entry: entry["path"])
 merged["files"] = files
 (out / "manifest.merged.json").write_text(
     json.dumps(merged, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8"
 )
 (out / "install.nul").write_bytes(b"".join(path.encode() + b"\0" for path in installed))
-print(f"install-design-pack-data: verified {len(installed)} bundle file(s) against manifest.json")
+(out / "install-docs.nul").write_bytes(
+    b"".join(path.encode() + b"\0" for path in docs_installed)
+)
+(out / "stale-docs.nul").write_bytes(b"".join(name.encode() + b"\0" for name in stale))
+print(
+    f"install-design-pack-data: verified {len(installed)} data file(s) and "
+    f"{len(docs_installed)} docs page(s) against manifest.json"
+)
 PY
 
 # Install only the verified files. The tracked inputs stay the branch's own: their manifest
@@ -165,6 +237,15 @@ while IFS= read -r -d '' path; do
   mkdir -p "docs/design/data/$(dirname "$path")"
   cp "$export_dir/docs/design/data/$path" "docs/design/data/$path"
 done <"$export_dir/install.nul"
+# Both halves come from the same snapshot: the pages are installed over the carried ref's docs/,
+# and a retired database-derived page is removed so a stale review cannot survive the publish.
+while IFS= read -r -d '' rel; do
+  mkdir -p "docs/design/docs/$(dirname "$rel")"
+  cp "$export_dir/docs/design/docs/$rel" "docs/design/docs/$rel"
+done <"$export_dir/install-docs.nul"
+while IFS= read -r -d '' name; do
+  rm -f "docs/design/docs/$name"
+done <"$export_dir/stale-docs.nul"
 cp "$export_dir/manifest.merged.json" docs/design/data/manifest.json
 
-echo "install-design-pack-data: installed the data bundle from $ref ($source_sha)"
+echo "install-design-pack-data: installed the data and docs halves from $ref ($source_sha)"

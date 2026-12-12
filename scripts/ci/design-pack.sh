@@ -89,6 +89,10 @@ DATA=(
   "bash scripts/ci/tests/model_artefacts_destructive_view.sh"
   # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
   "bash scripts/ci/tests/prepush_actionlint.sh"
+  # conveyor#2316: §9's verification assets stay safe and byte-exact — the smoke profile's
+  # read-only, bounded shape and the checked-in golden-byte manifest's offline integrity.
+  "bash load/tests/smoke_contract.sh"
+  "bash scripts/ci/tests/golden_bytes.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
   "bash scripts/ci/tests/acceptance_pages.sh"
   # #1 instrument defect (measured 2026-12-10, main 75fd451e): a duplicate context is judged on
@@ -285,6 +289,10 @@ DATA=(
   "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
+  # #2303: the publish matrix's concurrency key is unique per row. Three rows share the
+  # `conveyor-research` package; a package-keyed group cancelled one of them and made run
+  # 48864673091 read `cancelled` while three checks shards failed.
+  "bash scripts/ci/tests/publish_matrix_concurrency.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
   # Verify, and the read-only live re-probe (a named SKIP without the documented kubectl access).
   "bash scripts/ci/tests/scientific_cutover.sh"

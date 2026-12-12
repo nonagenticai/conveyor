@@ -54,7 +54,7 @@ async function setControl(page: Page, testId: string, value: string): Promise<vo
 // UI's cached lock stale; the server's 409 is shown verbatim and the screen re-reads. The
 // version is then finalised and its author is visible after the reload.
 // @verify=t15-review-panel-board
-test("panel_board_edit_reorder_approve", async ({ page, request }) => {
+test("@verify=M5A-ST-5.2 panel_board_edit_reorder_approve", async ({ page, request }) => {
   test.setTimeout(120_000);
   const stamp = Date.now();
 
