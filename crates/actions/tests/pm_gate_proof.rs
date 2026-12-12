@@ -124,6 +124,31 @@ async fn a_required_kind_is_refused_without_it_and_accepted_with_it() {
     assert_eq!(meta["evidence"][0]["certificate_sha256"], certificate);
 }
 
+/// #2335 — a gate that requires `extracted` refuses an `assumed` certificate; an `assumed` floor
+/// still admits it. The refusal names the link grade, not a generic invalid evidence.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_weaker_link_grade_is_refused() {
+    let (pg, seeded) = fixture().await;
+    let project_id = project(&pg, &seeded).await;
+    let (proof_id, _) = proof::record(&pg, &seeded, "link-grade").await;
+
+    let mut stricter = gate(&project_id, &proof_id, Some(&proof::spec_sha256()));
+    stricter["required_link_grade"] = json!("extracted");
+    let error = request(&pg, &seeded, stricter)
+        .await
+        .expect_err("an assumed certificate cannot answer a gate that requires extracted code");
+    assert_eq!(error.status, 422);
+    assert_eq!(error.code, "gate_evidence_proof_link_grade", "{error:?}");
+
+    // The same certificate satisfies an `assumed` floor, so the floor is the only difference.
+    let mut floor = gate(&project_id, &proof_id, Some(&proof::spec_sha256()));
+    floor["required_link_grade"] = json!("assumed");
+    let outcome = request(&pg, &seeded, floor)
+        .await
+        .expect("an assumed certificate satisfies an assumed floor");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+}
+
 /// A required kind that no evidence item can satisfy is refused with its own code, not silently
 /// ignored.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
