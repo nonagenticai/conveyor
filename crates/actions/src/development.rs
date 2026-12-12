@@ -1736,8 +1736,18 @@ async fn unit_dod(
         }));
     };
 
-    match crate::pm::resolve_lean_proof(&mut *conn, tenant, proof.id, Some(&policy.spec_sha256))
-        .await
+    // The policy's link-grade floor (#2335). Every row written before the column existed reads
+    // as `assumed`, so this changes nothing for today's units.
+    let required_link_grade = store::proof::LinkGrade::parse(&policy.required_link_grade)
+        .unwrap_or(store::proof::LinkGrade::Assumed);
+    match crate::pm::resolve_lean_proof(
+        &mut *conn,
+        tenant,
+        proof.id,
+        Some(&policy.spec_sha256),
+        Some(&required_link_grade),
+    )
+    .await
     {
         Ok(evidence) => Ok(json!({
             "required": policy.required,

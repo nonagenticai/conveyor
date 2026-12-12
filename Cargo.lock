@@ -3212,6 +3212,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "conveyor-spec-ir"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "conveyor-domain",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "toml",
+]
+
+[[package]]
 name = "conveyor-store"
 version = "0.1.0"
 dependencies = [

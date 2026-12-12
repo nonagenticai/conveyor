@@ -741,6 +741,11 @@ mod tests {
                 // a new `toolkit_version`, never an edit (0172_toolkit_publication_immutable.sql;
                 // renumbered above the same 0169-0171 set).
                 (172, "toolkit publication immutable".to_owned()),
+                // conveyor#2335 C5: a certificate records how its statement links to the thing
+                // it is about, and a gate can require stronger evidence than `assumed`
+                // (0173_proof_link_grade.sql; renumbered above main's 0170-0172 at the
+                // 2026-12-12 merge).
+                (173, "proof link grade".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

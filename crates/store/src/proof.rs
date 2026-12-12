@@ -69,6 +69,53 @@ impl ProofTrust {
     }
 }
 
+/// How strongly a certificate's statement is linked to the thing it is about (#2335).
+///
+/// This is **evidence metadata recorded by the producer path**, never a caller's verdict about
+/// what a certificate proves. The order is the policy's: `assumed < traced < extracted`.
+///
+/// * [`Self::Extracted`] — the statement is about code extracted from the implementation; the
+///   evidence is the `lake build` of that extraction (a cross-repo producer, not this plane).
+/// * [`Self::Traced`] — the statement is about a hand-written model with an argued translation to
+///   the implementation.
+/// * [`Self::Assumed`] — the model is hand-written and its fidelity is assumed. The weakest honest
+///   grade, and the default for every row written before this column existed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum LinkGrade {
+    /// A hand-written model, assumed to describe the implementation.
+    Assumed,
+    /// A hand-written model with an argued trace to the implementation.
+    Traced,
+    /// A statement about extracted implementation code.
+    Extracted,
+}
+
+impl LinkGrade {
+    /// The column value.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Assumed => "assumed",
+            Self::Traced => "traced",
+            Self::Extracted => "extracted",
+        }
+    }
+
+    /// Parse a stored value.
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "assumed" => Some(Self::Assumed),
+            "traced" => Some(Self::Traced),
+            "extracted" => Some(Self::Extracted),
+            _ => None,
+        }
+    }
+
+    /// Whether this grade is at least the grade a policy requires.
+    pub fn satisfies(self, required: Self) -> bool {
+        self >= required
+    }
+}
+
 /// What the store can refuse.
 #[derive(Debug)]
 pub enum ProofStoreError {
@@ -126,6 +173,11 @@ pub struct NewProof {
     pub invocation_id: Option<Uuid>,
     /// That call's idempotency key — the durable name of the invocation.
     pub idempotency_key: String,
+    /// The link grade the producer derived for this certificate. Evidence metadata recorded by
+    /// the producer path — never a caller's verdict about what was proven.
+    pub link_grade: LinkGrade,
+    /// The evidence document the producer recorded for the link (`{}` when there is none).
+    pub link: Value,
 }
 
 /// One stored certificate.
@@ -163,6 +215,10 @@ pub struct Proof {
     pub invocation_id: Option<Uuid>,
     /// That call's idempotency key.
     pub idempotency_key: String,
+    /// The stored link grade (`extracted`, `traced` or `assumed`).
+    pub link_grade: String,
+    /// The stored link evidence document.
+    pub link: Value,
     /// The digest of the canonical tuple.
     pub certificate_sha256: String,
     /// When it was written.
@@ -172,7 +228,7 @@ pub struct Proof {
 const COLUMNS: &str = "id, tenant_id, subject_type, subject_id, spec_name, spec_sha256, \
                        facts_canonical, facts_sha256, lean_source, theorem, trust, verdict, \
                        computation_time_ms, prover_identity, invocation_id, idempotency_key, \
-                       certificate_sha256, created_at";
+                       link_grade, link, certificate_sha256, created_at";
 
 impl Proof {
     /// Whether the prover answered `proven`.
@@ -251,8 +307,9 @@ pub async fn insert_tx(
         "INSERT INTO proof (tenant_id, subject_type, subject_id, spec_name, spec_sha256, \
                             facts_canonical, facts_sha256, lean_source, theorem, trust, verdict, \
                             computation_time_ms, prover_identity, invocation_id, idempotency_key, \
-                            certificate_sha256) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) \
+                            link_grade, link, certificate_sha256) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, \
+                 $18) \
          ON CONFLICT DO NOTHING \
          RETURNING {COLUMNS}"
     );
@@ -272,6 +329,8 @@ pub async fn insert_tx(
         .bind(&proof.prover_identity)
         .bind(proof.invocation_id)
         .bind(&proof.idempotency_key)
+        .bind(proof.link_grade.as_str())
+        .bind(&proof.link)
         .bind(&digest)
         .fetch_optional(&mut *conn)
         .await?;
@@ -346,4 +405,72 @@ pub async fn list_for_subject_tx(
         .bind(subject_id)
         .fetch_all(&mut *conn)
         .await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LinkGrade, Proof};
+    use serde_json::json;
+    use uuid::Uuid;
+
+    /// A stored row with the new metadata set, its digest recomputed from the canonical tuple.
+    fn stored(grade: LinkGrade, link: serde_json::Value) -> Proof {
+        let mut proof = Proof {
+            id: Uuid::nil(),
+            tenant_id: Uuid::nil(),
+            subject_type: "card".to_owned(),
+            subject_id: Uuid::nil(),
+            spec_name: "delivery".to_owned(),
+            spec_sha256: "a".repeat(64),
+            facts_canonical: "{}".to_owned(),
+            facts_sha256: "b".repeat(64),
+            lean_source: "theorem delivery_ok : True := by trivial\n".to_owned(),
+            theorem: "delivery_ok".to_owned(),
+            trust: "kernel".to_owned(),
+            verdict: "proven".to_owned(),
+            computation_time_ms: None,
+            prover_identity: json!({"service": "lean4"}),
+            invocation_id: None,
+            idempotency_key: "key".to_owned(),
+            link_grade: grade.as_str().to_owned(),
+            link,
+            certificate_sha256: String::new(),
+            created_at: chrono::Utc::now(),
+        };
+        let digest = conveyor_domain::compare::content_hash(&proof.certificate_value());
+        proof.certificate_sha256 = digest;
+        proof
+    }
+
+    /// (a) The policy ordering is `assumed < traced < extracted`: an `assumed` row satisfies an
+    /// `assumed` floor and fails an `extracted` one.
+    #[test]
+    fn assumed_satisfies_assumed_but_not_extracted() {
+        assert!(LinkGrade::Assumed.satisfies(LinkGrade::Assumed));
+        assert!(!LinkGrade::Assumed.satisfies(LinkGrade::Extracted));
+        assert!(!LinkGrade::Traced.satisfies(LinkGrade::Extracted));
+        assert!(LinkGrade::Traced.satisfies(LinkGrade::Assumed));
+        assert!(LinkGrade::Extracted.satisfies(LinkGrade::Extracted));
+        assert_eq!(LinkGrade::parse("assumed"), Some(LinkGrade::Assumed));
+        assert_eq!(LinkGrade::parse("traced"), Some(LinkGrade::Traced));
+        assert_eq!(LinkGrade::parse("extracted"), Some(LinkGrade::Extracted));
+        assert_eq!(LinkGrade::parse("strong"), None);
+    }
+
+    /// (b) The link grade and link evidence are outside `certificate_value`, so a row written
+    /// before the columns existed — which reads as the `assumed`/`{}` defaults — still passes its
+    /// digest check, and recording a grade never invalidates a certificate.
+    #[test]
+    fn link_metadata_is_outside_the_certificate_digest() {
+        let assumed = stored(LinkGrade::Assumed, json!({}));
+        assert!(assumed.certificate_value().get("link_grade").is_none());
+        assert!(assumed.certificate_value().get("link").is_none());
+        assert!(assumed.digest_matches());
+
+        let mut extracted = assumed.clone();
+        extracted.link_grade = "extracted".to_owned();
+        extracted.link = json!({"kind": "lake_build", "ref": "sha256:deadbeef"});
+        assert_eq!(extracted.recomputed_digest(), assumed.certificate_sha256);
+        assert!(extracted.digest_matches());
+    }
 }
