@@ -517,13 +517,15 @@ test("@verify=JOBS.5 the Jobs screen carries the parity client's controls in its
   await waitForNode(page, "dest.row.2.0.0.runs-create");
 
   // The catalog order the parity client defines: Publish release, Create binding, then the
-  // bindings table's row action. Each rect is [x, y, width, height]; y is the vertical order.
+  // bindings table's row action. The two screen actions share one button row (so their order
+  // is x); the row action sits in the bindings table below them (so its y is greater).
   const nodes = await uiNodes(page);
-  const publish = nodes["dest.action.job-releases-publish"][1];
-  const create = nodes["dest.action.job-bindings-create"][1];
-  const run = nodes["dest.row.2.0.0.runs-create"][1];
-  expect(publish, "Publish release sits above Create binding").toBeLessThan(create);
-  expect(create, "Create binding sits above Start run").toBeLessThan(run);
+  const publishX = nodes["dest.action.job-releases-publish"][0];
+  const createX = nodes["dest.action.job-bindings-create"][0];
+  const createY = nodes["dest.action.job-bindings-create"][1];
+  const runY = nodes["dest.row.2.0.0.runs-create"][1];
+  expect(publishX, "Publish release sits left of Create binding").toBeLessThan(createX);
+  expect(createY, "Create binding sits above Start run").toBeLessThan(runY);
 });
 
 test("@verify=JOBS.6 the demo publishes in memory and refuses the rest honestly", async ({

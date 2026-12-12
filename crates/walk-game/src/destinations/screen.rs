@@ -721,25 +721,26 @@ fn spawn_actions(
         .enumerate()
         .filter(|(_, action)| action_available(&action.action))
         .collect();
-    if available.is_empty() {
-        return;
-    }
-    let row = commands.spawn(style::row_node(tokens)).id();
-    commands.entity(root).add_child(row);
-    for (index, action) in available {
-        let control = button::spawn_button(
-            commands,
-            row,
-            tokens,
-            &ButtonSpec {
-                key: action_key(&action.action).to_string(),
-                label: action.label().to_string(),
-                kind: ButtonKind::Default,
-            },
-        );
-        commands
-            .entity(control)
-            .observe(move |_: On<Activate>| state::action_open(index));
+    // A row action opens the same form as a screen action, so the open form must draw even
+    // when this screen has no screen-level actions of its own.
+    if !available.is_empty() {
+        let row = commands.spawn(style::row_node(tokens)).id();
+        commands.entity(root).add_child(row);
+        for (index, action) in available {
+            let control = button::spawn_button(
+                commands,
+                row,
+                tokens,
+                &ButtonSpec {
+                    key: action_key(&action.action).to_string(),
+                    label: action.label().to_string(),
+                    kind: ButtonKind::Default,
+                },
+            );
+            commands
+                .entity(control)
+                .observe(move |_: On<Activate>| state::action_open(index));
+        }
     }
     let Some(open) = state::action_state() else {
         return;
