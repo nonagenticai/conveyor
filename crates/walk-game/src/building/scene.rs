@@ -1473,7 +1473,6 @@ pub(crate) fn sway_figures(
 pub(crate) fn update_seating(
     time: Res<Time>,
     active: Res<ActiveFloor>,
-    colliders: Res<CollisionMap>,
     mut figures: Query<(&FigureMarker, &mut Transform, &mut SeatedAgent), Without<Avatar>>,
 ) {
     let dt = time.delta_secs().min(0.1);
@@ -1483,7 +1482,7 @@ pub(crate) fn update_seating(
             continue;
         }
         let mut position = Vec2::new(transform.translation.x, transform.translation.z);
-        seated.assignment.advance(&mut position, &colliders, dt);
+        seated.assignment.advance(&mut position, dt);
         transform.translation.x = position.x;
         transform.translation.z = position.y;
         let target = if seated.assignment.seated() {
@@ -1585,11 +1584,10 @@ pub(crate) fn seat_offer(
 /// The player's own seat machine, the keyed counterpart to the colleague machine above
 /// (#2147 G1970.P2.1). A free player is untouched — `world::input::move_avatar` is what holds
 /// their motion, and it asks [`PlayerSeat::walks`] before it lets them walk. Once claimed, the
-/// avatar walks the straight line to the chair through the same collision sweep a colleague's
-/// walk uses, so the seat the player ends in is the seat the model says it is.
+/// avatar walks the straight line to the chair — the same committed walk a colleague's uses, to
+/// the point and not around it — so the seat the player ends in is the seat the model says it is.
 pub(crate) fn update_player_seat(
     time: Res<Time>,
-    colliders: Res<CollisionMap>,
     mut seat: ResMut<PlayerSeat>,
     mut drop: ResMut<PlayerSeatDrop>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
@@ -1603,7 +1601,7 @@ pub(crate) fn update_player_seat(
     let dt = time.delta_secs().min(0.1);
     let blend = 1.0 - (-8.0 * dt).exp();
     let mut position = Vec2::new(avatar.translation.x, avatar.translation.z);
-    seat.advance(&mut position, &colliders, dt);
+    seat.advance(&mut position, dt);
     avatar.translation.x = position.x;
     avatar.translation.z = position.y;
     let target = if seat.seated() { SEATED_DROP } else { 0.0 };

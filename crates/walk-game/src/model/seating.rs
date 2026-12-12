@@ -2,9 +2,10 @@
 //!
 //! Every desk room's figure — the one spawned for it, in the floor's layout order — is that
 //! desk's seated agent. The plan is plain data (no renderer, no ECS), so the native tests drive
-//! the whole machine: assigned → moving → seated → released → returning → standing. Movement is
-//! a straight line resolved by the floor's existing collision sweep, so a colleague slides along
-//! whatever solid already stops the avatar with.
+//! the whole machine: assigned → moving → seated → released → returning → standing. A seat walk
+//! is committed movement, not free walking: the figure walks the straight line to its point and
+//! takes no collision map, so a desk in the way can no longer pin it against the desk face and
+//! leave the sit never completing.
 //!
 //! The seated pose is a documented compromise: neither rig carries a sitting clip (Sam's clips
 //! are Idle_Standing, Walk_Relaxed, Walk_Brisk, Jog; Maya ships a single idle), so a seated
@@ -17,7 +18,6 @@ use bevy_ecs::resource::Resource;
 use bevy_math::Vec2;
 
 use super::building::Building;
-use super::collision::{COLLEAGUE_RADIUS, CollisionMap};
 use super::simulation::{WallClock, WorkCycle};
 
 /// The chair's offset from the station body: `spawn_chair` puts the task chair here, and the
@@ -91,13 +91,9 @@ impl SeatAssignment {
     }
 
     /// Advance one step: the clock runs, and Moving/Returning walk a straight line toward the
-    /// target, resolved by the floor's collision sweep. Returns the phase after the step.
-    pub fn advance(
-        &mut self,
-        position: &mut Vec2,
-        colliders: &CollisionMap,
-        dt: f32,
-    ) -> SeatingPhase {
+    /// target. The walk is committed — it goes to the point, not around it — so it takes no
+    /// collision map; a seat walk is not free walking. Returns the phase after the step.
+    pub fn advance(&mut self, position: &mut Vec2, dt: f32) -> SeatingPhase {
         self.age += dt;
         match self.phase {
             SeatingPhase::Assigned => {
@@ -119,11 +115,16 @@ impl SeatAssignment {
                         _ => SeatingPhase::Standing,
                     };
                 } else {
+                    // A seat walk is not free walking: the figure has committed to one point —
+                    // a colleague to its desk, a player to their chair — so it moves to that
+                    // point directly instead of sweeping around whatever already stands between
+                    // it and the target. An earlier version resolved the step with
+                    // `colliders.resolve`, and a desk in the way pinned the figure against the
+                    // desk face forever: the walk to the seat never completed. The collision
+                    // sweep is for walking *around* the floor; a seated figure walks *to* its
+                    // seat.
                     let step = to_target * ((SEAT_SPEED * dt) / distance).min(1.0);
-                    // The plan's y is the world z; `resolve` takes (x, z, dx, dz).
-                    let (x, z) =
-                        colliders.resolve(position.x, position.y, step.x, step.y, COLLEAGUE_RADIUS);
-                    *position = Vec2::new(x, z);
+                    *position += step;
                 }
             }
             SeatingPhase::Seated | SeatingPhase::Standing => {}
@@ -245,15 +246,10 @@ impl PlayerSeat {
         true
     }
 
-    /// Advance one step along the straight line to the chair or back home, resolved by the
-    /// floor's collision sweep — the same walk a colleague's [`SeatAssignment`] makes. Returns
-    /// the phase after the step.
-    pub fn advance(
-        &mut self,
-        position: &mut Vec2,
-        colliders: &CollisionMap,
-        dt: f32,
-    ) -> PlayerSeatPhase {
+    /// Advance one step along the straight line to the chair or back home — the same committed
+    /// walk a colleague's [`SeatAssignment`] makes, to the point and not around it, so it takes no
+    /// collision map. Returns the phase after the step.
+    pub fn advance(&mut self, position: &mut Vec2, dt: f32) -> PlayerSeatPhase {
         match self.phase {
             PlayerSeatPhase::Sitting | PlayerSeatPhase::Standing => {
                 let target = match self.phase {
@@ -274,11 +270,16 @@ impl PlayerSeat {
                         self.role.clear();
                     }
                 } else {
+                    // A seat walk is not free walking: the figure has committed to one point —
+                    // a colleague to its desk, a player to their chair — so it moves to that
+                    // point directly instead of sweeping around whatever already stands between
+                    // it and the target. An earlier version resolved the step with
+                    // `colliders.resolve`, and a desk in the way pinned the figure against the
+                    // desk face forever: the walk to the seat never completed. The collision
+                    // sweep is for walking *around* the floor; a seated figure walks *to* its
+                    // seat.
                     let step = to_target * ((SEAT_SPEED * dt) / distance).min(1.0);
-                    // The plan's y is the world z; `resolve` takes (x, z, dx, dz).
-                    let (x, z) =
-                        colliders.resolve(position.x, position.y, step.x, step.y, COLLEAGUE_RADIUS);
-                    *position = Vec2::new(x, z);
+                    *position += step;
                 }
             }
             PlayerSeatPhase::Free | PlayerSeatPhase::Seated => {}
@@ -406,14 +407,6 @@ pub fn seatable_stations(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::collision::Aabb2;
-
-    /// A desk like the floor's: the body plus the chair in front, the box the seat sits inside.
-    fn desk_map() -> CollisionMap {
-        let mut map = CollisionMap::default();
-        map.add(Aabb2::from_centre(0.0, 0.45, 1.9, 2.28));
-        map
-    }
 
     #[test]
     fn the_plan_seats_each_desks_own_figure_in_spawn_order() {
@@ -467,7 +460,6 @@ mod tests {
 
     #[test]
     fn the_machine_runs_assigned_moving_seated_released_returning_standing() {
-        let map = desk_map();
         let home = Vec2::new(STANDING_X, STANDING_Z);
         let seat = Vec2::new(0.0, CHAIR_Z);
         let mut assignment = SeatAssignment::new(home, seat, 1.0);
@@ -475,7 +467,7 @@ mod tests {
         // Assigned: the shift has not started, so nobody moves.
         for _ in 0..30 {
             assert_eq!(
-                assignment.advance(&mut position, &map, 0.016),
+                assignment.advance(&mut position, 0.016),
                 SeatingPhase::Assigned
             );
         }
@@ -483,7 +475,7 @@ mod tests {
         // Moving: the straight line closes on the chair.
         let mut saw_moving = false;
         for step in 0..1000 {
-            let phase = assignment.advance(&mut position, &map, 0.016);
+            let phase = assignment.advance(&mut position, 0.016);
             if phase == SeatingPhase::Moving {
                 saw_moving = true;
             }
@@ -494,7 +486,7 @@ mod tests {
                 // Seated holds: further steps do not move the colleague.
                 for _ in 0..10 {
                     assert_eq!(
-                        assignment.advance(&mut position, &map, 0.016),
+                        assignment.advance(&mut position, 0.016),
                         SeatingPhase::Seated
                     );
                 }
@@ -508,7 +500,7 @@ mod tests {
         assert_eq!(assignment.phase, SeatingPhase::Returning);
         assert!(!assignment.seated());
         for step in 0..1000 {
-            let phase = assignment.advance(&mut position, &map, 0.016);
+            let phase = assignment.advance(&mut position, 0.016);
             if phase == SeatingPhase::Standing {
                 assert_eq!(position, home, "the colleague returns to its station");
                 break;
@@ -518,7 +510,7 @@ mod tests {
         // Standing is terminal for this floor visit.
         for _ in 0..10 {
             assert_eq!(
-                assignment.advance(&mut position, &map, 0.016),
+                assignment.advance(&mut position, 0.016),
                 SeatingPhase::Standing
             );
         }
@@ -527,11 +519,10 @@ mod tests {
 
     #[test]
     fn a_release_before_the_seat_is_occupied_is_ignored() {
-        let map = desk_map();
         let home = Vec2::new(STANDING_X, STANDING_Z);
         let mut assignment = SeatAssignment::new(home, Vec2::new(0.0, CHAIR_Z), 0.0);
         let mut position = home;
-        assignment.advance(&mut position, &map, 0.016);
+        assignment.advance(&mut position, 0.016);
         assert_eq!(assignment.phase, SeatingPhase::Moving);
         assignment.release();
         assert_eq!(
@@ -540,7 +531,7 @@ mod tests {
             "a colleague still walking to the desk is not released"
         );
         for _ in 0..1000 {
-            if assignment.advance(&mut position, &map, 0.016) == SeatingPhase::Seated {
+            if assignment.advance(&mut position, 0.016) == SeatingPhase::Seated {
                 break;
             }
         }
@@ -551,7 +542,6 @@ mod tests {
 
     #[test]
     fn the_player_claims_a_seat_takes_its_role_and_the_stand_action_returns_it() {
-        let map = desk_map();
         let home = Vec2::new(STANDING_X, STANDING_Z);
         let seat = Vec2::new(0.0, CHAIR_Z);
         let role = "Solution design agent";
@@ -572,7 +562,7 @@ mod tests {
         let mut position = home;
         let mut saw_sitting = false;
         for step in 0..1000 {
-            let phase = player.advance(&mut position, &map, 0.016);
+            let phase = player.advance(&mut position, 0.016);
             if phase == PlayerSeatPhase::Sitting {
                 saw_sitting = true;
             }
@@ -584,7 +574,7 @@ mod tests {
                 // Seated holds: further steps do not move the player.
                 for _ in 0..10 {
                     assert_eq!(
-                        player.advance(&mut position, &map, 0.016),
+                        player.advance(&mut position, 0.016),
                         PlayerSeatPhase::Seated
                     );
                 }
@@ -602,7 +592,7 @@ mod tests {
             "a player who is not seated is not released twice"
         );
         for step in 0..1000 {
-            let phase = player.advance(&mut position, &map, 0.016);
+            let phase = player.advance(&mut position, 0.016);
             if phase == PlayerSeatPhase::Free {
                 assert_eq!(position, home, "the player returns to where they stood");
                 assert!(player.walks(), "walking is restored");
@@ -613,10 +603,7 @@ mod tests {
         }
         // Free is terminal until the next claim.
         for _ in 0..10 {
-            assert_eq!(
-                player.advance(&mut position, &map, 0.016),
-                PlayerSeatPhase::Free
-            );
+            assert_eq!(player.advance(&mut position, 0.016), PlayerSeatPhase::Free);
         }
         assert_eq!(position, home);
         // And the seat can be claimed again.
@@ -625,12 +612,11 @@ mod tests {
 
     #[test]
     fn a_release_while_the_player_is_still_walking_to_the_seat_is_ignored() {
-        let map = desk_map();
         let home = Vec2::new(STANDING_X, STANDING_Z);
         let mut player = PlayerSeat::default();
         player.claim(home, Vec2::new(0.0, CHAIR_Z), "agent");
         let mut position = home;
-        player.advance(&mut position, &map, 0.016);
+        player.advance(&mut position, 0.016);
         assert_eq!(player.phase, PlayerSeatPhase::Sitting);
         assert!(
             !player.release(),
@@ -638,7 +624,7 @@ mod tests {
         );
         assert_eq!(player.phase, PlayerSeatPhase::Sitting);
         for _ in 0..1000 {
-            if player.advance(&mut position, &map, 0.016) == PlayerSeatPhase::Seated {
+            if player.advance(&mut position, 0.016) == PlayerSeatPhase::Seated {
                 break;
             }
         }
@@ -647,45 +633,45 @@ mod tests {
         assert_eq!(player.phase, PlayerSeatPhase::Standing);
     }
 
+    /// A seat walk is committed movement, not free walking: it takes no collision map and walks
+    /// straight to its point, so a desk between the figure and the chair can no longer pin it
+    /// against the desk face forever and leave the sit never completing (#2147 P2.1). The walk
+    /// reaches the chair whatever stands in the way.
     #[test]
-    fn the_player_walk_slides_on_the_floor_colliders_instead_of_passing_them() {
-        let mut map = CollisionMap::default();
-        // A solid wall between where the player stood and the chair.
-        map.add(Aabb2::from_centre(0.0, 1.5, 4.0, 0.3));
+    fn the_player_walk_reaches_its_chair_whatever_stands_in_the_way() {
         let home = Vec2::new(0.0, 2.5);
+        let seat = Vec2::new(0.0, CHAIR_Z);
         let mut player = PlayerSeat::default();
-        player.claim(home, Vec2::new(0.0, CHAIR_Z), "agent");
+        player.claim(home, seat, "agent");
         let mut position = home;
-        for _ in 0..300 {
-            player.advance(&mut position, &map, 0.016);
+        let mut arrived = false;
+        for _ in 0..1000 {
+            if player.advance(&mut position, 0.016) == PlayerSeatPhase::Seated {
+                arrived = true;
+                break;
+            }
         }
-        // The player never crosses the wall: it holds at the south face plus its radius.
-        let face = 1.5 + 0.3 / 2.0 + COLLEAGUE_RADIUS;
-        assert!(
-            (position.y - face).abs() < 0.01,
-            "the wall holds the player at its face, position = {position:?}"
-        );
-        assert_eq!(position.x, 0.0);
+        assert!(arrived, "the sit walk completes");
+        assert_eq!(position, seat, "the player ends on the chair");
     }
 
+    /// The colleague's seat walk has the same contract: it walks to its chair whatever stands in
+    /// the way, taking no collision map.
     #[test]
-    fn the_walk_slides_on_the_floor_colliders_instead_of_passing_them() {
-        let mut map = CollisionMap::default();
-        // A solid wall between the standing point and the seat.
-        map.add(Aabb2::from_centre(0.0, 1.5, 4.0, 0.3));
+    fn the_colleague_walk_reaches_its_seat_whatever_stands_in_the_way() {
         let home = Vec2::new(0.0, 2.5);
-        let mut assignment = SeatAssignment::new(home, Vec2::new(0.0, 0.62), 0.0);
+        let seat = Vec2::new(0.0, 0.62);
+        let mut assignment = SeatAssignment::new(home, seat, 0.0);
         let mut position = home;
-        for _ in 0..300 {
-            assignment.advance(&mut position, &map, 0.016);
+        let mut arrived = false;
+        for _ in 0..1000 {
+            if assignment.advance(&mut position, 0.016) == SeatingPhase::Seated {
+                arrived = true;
+                break;
+            }
         }
-        // The colleague never crosses the wall: it holds at the south face plus its radius.
-        let face = 1.5 + 0.3 / 2.0 + COLLEAGUE_RADIUS;
-        assert!(
-            (position.y - face).abs() < 0.01,
-            "the wall holds the colleague at its face, position = {position:?}"
-        );
-        assert_eq!(position.x, 0.0);
+        assert!(arrived, "the seat walk completes");
+        assert_eq!(position, seat, "the colleague ends on the chair");
     }
 
     /// The colleague paces ride the floor's clock: every cycle flips at the model's own
