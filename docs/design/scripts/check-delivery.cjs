@@ -1016,6 +1016,246 @@ if (
 //   curl -s -o /dev/null -w '%{http_code}' https://conveyor.nonagentic.ai/design/studio.html
 // and the three levels are re-checked in the browser once the serving deploy carries the merge.
 
+
+// #2372: the record's coverage is a pure reader over the producer's measured section; the served
+// drift compares the served output index with the published package manifest.
+// @verify=RECSTATE.3 the matrix renders every measured family, its dead count and the totals.
+// @verify=RECSTATE.4 an absent record is NOT MEASURED, never zero.
+// @verify=RECSTATE.5 artefacts join by project key and tranche; unmapped rows are not attributed.
+// @verify=RECSTATE.6 the served dead count comes from the index and the manifest; no manifest is NOT MEASURED.
+const recordFixture = {
+  schema: "design-record/v1",
+  generated_at: "2026-12-12T10:34:53Z",
+  families: [
+    {
+      id: "standards",
+      label: "Standards artefacts",
+      source: "data/standards.json ↔ docs/standards/*.html",
+      record: 2281,
+      indexed: 2281,
+      pages: 2282,
+      dead: 0,
+      orphans: 1,
+      state: "measured",
+      reason: null,
+    },
+    {
+      id: "outputs",
+      label: "Platform outputs",
+      source: "docs/outputs.js ↔ docs/output-*.html",
+      record: 2180,
+      indexed: 2180,
+      pages: 2132,
+      dead: 48,
+      orphans: 0,
+      state: "measured",
+      reason: null,
+    },
+    {
+      id: "documents",
+      label: "Tracked documents",
+      source: "docs/documents.js ↔ docs/**",
+      record: null,
+      indexed: null,
+      pages: null,
+      dead: null,
+      orphans: null,
+      state: "not_measured",
+      reason: "docs/documents.js is absent",
+    },
+  ],
+  totals: [
+    {
+      id: "architecture",
+      label: "Architecture artefacts",
+      source: "data/architecture.json",
+      count: 921,
+      state: "measured",
+      reason: null,
+      route: "#architecture",
+    },
+    {
+      id: "wbs",
+      label: "WBS nodes",
+      source: "data/msp.json",
+      count: null,
+      state: "not_measured",
+      reason: "msp.json is absent",
+      route: "#plan",
+    },
+  ],
+  dead_links: { count: 48, sample: ["docs/output-1.html", "docs/output-2.html"] },
+  duplicates: { shared_titles: 287, rows: 1886, content_groups: 0, sample: [] },
+};
+const recordHtml = D.recordCoverage(recordFixture, {
+  state: "measured",
+  indexed: 2180,
+  listed: 2131,
+  unlisted: 49,
+  sample: [],
+  generated_at: "2026-12-12T08:00:00Z",
+});
+const recordWanted = [
+  "Standards artefacts",
+  "2281",
+  "2282",
+  "Platform outputs",
+  "2132",
+  "48",
+  "record-dead-row",
+  "48</strong> indexed row(s) name no published page",
+  "Tracked documents",
+  "NOT MEASURED",
+  "docs/documents.js is absent",
+  "Architecture artefacts",
+  "921",
+  "#architecture",
+  "#plan",
+  "287</strong> shared title(s)",
+  "lists 2131 of 2180 indexed output row(s)",
+  "49 row(s) are served outside the bundle index",
+];
+const recordMissing = recordWanted.filter((needle) => !recordHtml.includes(needle));
+if (!recordMissing.length) {
+  ok("RECSTATE.3 the record matrix carries every measured family, the dead count and the totals");
+} else {
+  bad(`RECSTATE.3 the record matrix is missing: ${recordMissing.join(", ")}`);
+}
+const absentRecordHtml = [D.recordCoverage(null), D.recordCoverage({})];
+if (absentRecordHtml.every((html) => html.includes("NOT MEASURED"))) {
+  ok("RECSTATE.4 an absent record (or an assessment without one) is NOT MEASURED, never zero");
+} else {
+  bad("RECSTATE.4 an absent record must be NOT MEASURED");
+}
+
+const driftMeasured = D.manifestCoverage(
+  ["docs/output-1.html", "docs/output-2.html", "docs/output-3.html"],
+  { files: [{ path: "../docs/output-1.html" }], generated_at: "2026-12-11T21:03:38Z" },
+);
+if (
+  driftMeasured.state === "measured" &&
+  driftMeasured.unlisted === 2 &&
+  driftMeasured.listed === 1 &&
+  driftMeasured.indexed === 3
+) {
+  ok("RECSTATE.6 the manifest coverage counts the indexed rows the bundle does not list");
+} else {
+  bad(`RECSTATE.6 manifestCoverage is wrong: ${JSON.stringify(driftMeasured)}`);
+}
+const driftAbsent = D.manifestCoverage(["docs/output-1.html"], null);
+if (driftAbsent.state === "not_measured" && /manifest/.test(driftAbsent.reason || "")) {
+  ok("RECSTATE.6 a missing manifest is NOT MEASURED with its reason");
+} else {
+  bad("RECSTATE.6 a missing manifest must be NOT MEASURED");
+}
+const driftLineHtml = D.recordCoverage(
+  {
+    schema: "design-record/v1",
+    families: [
+      {
+        id: "outputs",
+        label: "Platform outputs",
+        source: "docs/outputs.js ↔ docs/output-*.html",
+        record: 2180,
+        indexed: 2180,
+        pages: 2180,
+        dead: 0,
+        orphans: 0,
+        state: "measured",
+        reason: null,
+      },
+    ],
+    totals: [],
+    dead_links: { count: 0, sample: [] },
+    duplicates: {},
+  },
+  { state: "measured", indexed: 2180, listed: 2131, unlisted: 49, generated_at: "2026-12-11T21:03:38Z" },
+);
+const driftLine = (driftLineHtml.match(/<div class="record-drift[^"]*">[\s\S]*?<\/div>/) || [""])[0];
+if (
+  /lists 2131 of 2180/.test(driftLine) &&
+  /served outside the bundle index/.test(driftLine) &&
+  !/dead|name no page/i.test(driftLine)
+) {
+  ok("RECSTATE.6 the drift line reports manifest coverage, never a dead-link count");
+} else {
+  bad("RECSTATE.6 the drift line must report coverage, not dead links");
+}
+
+const standardsFixture = {
+  artefacts: [
+    { status: "evidenced", subject: { project_key: "p-4a" } },
+    { status: "evidenced", subject: { project_key: "p-4a" } },
+    { status: "evidenced", subject: { project_key: "p-4b" } },
+    { status: "partial", subject: { project_key: "p-4b" } },
+    { status: "absent", subject: { project_key: "p-4a" } },
+    { status: "evidenced", subject: {} },
+  ],
+};
+const joinProjects = [
+  { key: "p-4a", meta: { tranche: 4 } },
+  { key: "p-4b", meta: { tranche: 4 } },
+  { key: "p-5", meta: { tranche: 5 } },
+];
+const join = D.artefactJoin(standardsFixture, joinProjects);
+const joined = (join.byTranche || {})[4] || {};
+if (
+  join.state === "measured" &&
+  joined.evidenced === 3 &&
+  joined.partial === 1 &&
+  joined.absent === 1 &&
+  join.unattributed === 1 &&
+  join.total === 6
+) {
+  ok("RECSTATE.5 artefacts join by project key and tranche, and the unmapped row is not attributed");
+} else {
+  bad(`RECSTATE.5 artefactJoin is wrong: ${JSON.stringify(join)}`);
+}
+const joinIndex = new Map([
+  ["p-4a", { key: "p-4a", tranche: 4, state: "completed", start: pinnedClock - 86400000, end: pinnedClock - 3600000 }],
+  ["p-4b", { key: "p-4b", tranche: 4, state: "completed", start: pinnedClock - 86400000, end: pinnedClock - 3600000 }],
+  ["p-5", { key: "p-5", tranche: 5, state: "completed", start: pinnedClock - 86400000, end: pinnedClock - 3600000 }],
+]);
+const joinMsp = {
+  tranches: [
+    { number: 4, state: "closed", authorised_at: "2026-12-01T00:00:00Z" },
+    { number: 5, state: "closed", authorised_at: "2026-12-01T00:00:00Z" },
+  ],
+  tranche_reconciliation: [],
+};
+const joinRows = D.trancheTimelineRows(
+  { projects: joinProjects },
+  joinMsp,
+  joinIndex,
+  pinnedClock,
+  standardsFixture,
+);
+const tranche4Row = joinRows.find((row) => row.id === "tranche-4");
+const tranche5Row = joinRows.find((row) => row.id === "tranche-5");
+if (
+  tranche4Row &&
+  tranche4Row.sub.includes("3 evidenced") &&
+  tranche4Row.sub.includes("1 partial") &&
+  tranche4Row.sub.includes("1 absent") &&
+  tranche5Row &&
+  tranche5Row.sub.includes("0 evidenced")
+) {
+  ok("RECSTATE.5 a tranche row states its artefact counts and a clean tranche shows measured zeros");
+} else {
+  bad("RECSTATE.5 a tranche row does not state its artefact counts");
+}
+const noRecordRows = D.trancheTimelineRows(
+  { projects: joinProjects },
+  joinMsp,
+  joinIndex,
+  pinnedClock,
+  null,
+);
+if (noRecordRows.every((row) => row.sub.includes("artefacts NOT MEASURED"))) {
+  ok("RECSTATE.5 an unreadable standards record renders NOT MEASURED for the column");
+} else {
+  bad("RECSTATE.5 an unreadable standards record must render NOT MEASURED");
+}
 if (failures.length) {
   console.log(`\ncheck-delivery: FAILED (${failures.length})`);
   process.exit(1);
