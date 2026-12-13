@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a22b5a-934e-7e56-b818-034eb537bd5d approved by board decision 01a22b5a-9ef8-7a70-815a-388a87d82ced about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "detail": "contract 01a23cfe-f8a2-72ae-99da-dafce8b273ec approved by board decision 01a23cff-0926-72a9-b9ee-8b94514b99ba about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "S12-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a22b5c-66cd-7d6c-a741-e4f9339e9778 (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a2420e-3f44-7cb7-b38e-9c20cca3fe4f (consistent) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
       "id": "S12-review",
       "kind": "snapshot",
       "result": "pass",
@@ -169,16 +169,16 @@
   ],
   "failures": [],
   "gate": "S12 is accepted when every spec asserts empty state, error state and happy path \u2014 a spec that only asserts the happy path fails review \u2014 and the coverage table has no orphan.",
-  "generated_at": "2026-11-30T07:56:15.602165+00:00",
+  "generated_at": "2026-12-13T12:42:00.075975+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S12.toml",
   "name": "UI build-out",
   "project": "S12",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-30T07:48:54.966357+00:00",
-    "git_sha": "3323818ee583ba5f4e5efcf28aeb9e64a75e6180",
-    "path": "retained-snapshot/3323818ee583ba5f4e5efcf28aeb9e64a75e6180"
+    "generated_at": "2026-12-13T12:36:18.572809+00:00",
+    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
   },
   "verdict": "green",
   "warnings": []

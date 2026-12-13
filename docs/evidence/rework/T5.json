@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a22b67-286d-7550-b8bf-3c4d65666aaf approved by board decision 01a22b67-3466-7760-b968-26d2ce58ad70 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "detail": "contract 01a23ac2-b7c2-7183-9fdf-6094fe74eb93 approved by board decision 01a23ac2-dacf-7e23-9258-3cad7315e852 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "T5-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a22b69-1223-749e-80d1-cf16176f2cb6 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a23ac2-c993-7a21-88f7-702bf9cc7c58 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T5-review",
       "kind": "snapshot",
       "result": "pass",
@@ -169,16 +169,16 @@
   ],
   "failures": [],
   "gate": "T5 is accepted when `SPEC_V2` \u00a712's T5 acceptance is met: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened.",
-  "generated_at": "2026-11-30T07:56:18.556828+00:00",
+  "generated_at": "2026-12-13T12:45:31.444800+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T5.toml",
   "name": "Kata",
   "project": "T5",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-30T07:48:54.966357+00:00",
-    "git_sha": "3323818ee583ba5f4e5efcf28aeb9e64a75e6180",
-    "path": "retained-snapshot/3323818ee583ba5f4e5efcf28aeb9e64a75e6180"
+    "generated_at": "2026-12-13T12:36:18.572809+00:00",
+    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
   },
   "verdict": "green",
   "warnings": []

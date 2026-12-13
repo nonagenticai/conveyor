@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a22400-a233-7256-8fbc-b80fe3eca76c approved by board decision 01a22400-a80e-7032-a697-e7fef0dcf4e0 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a23ac6-8abf-7f32-a30c-f43bbeed3f99 approved by board decision 01a23ac6-ae11-7258-8914-00fa3ceeff4d about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "T16-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a22401-6891-79b9-bfaf-5e5baec03774 (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3 (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T16-review",
       "kind": "snapshot",
       "result": "pass",
@@ -169,16 +169,16 @@
   ],
   "failures": [],
   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
-  "generated_at": "2026-11-28T21:44:41.893839+00:00",
+  "generated_at": "2026-12-13T12:44:27.407239+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T16.toml",
   "name": "SOP, RDF/OWL and process-document ingestion",
   "project": "T16",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T21:38:27.723616+00:00",
-    "git_sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3",
-    "path": "retained-snapshot/74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
+    "generated_at": "2026-12-13T12:36:18.572809+00:00",
+    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
   },
   "verdict": "green",
   "warnings": []

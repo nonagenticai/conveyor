@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a2240f-ef84-7519-8ff8-7c74f8b90289 approved by board decision 01a2240f-f585-72d2-9be8-688eed7cd795 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a23ac8-acc3-794f-b18a-bc34fc57e874 approved by board decision 01a23ac8-d0fb-73f3-b9f7-887c13d263e7 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "T4-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a22410-962d-7019-a4d6-748e9823763b (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a23ac8-bfa2-7559-9f5e-b264e9629cc3 (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T4-review",
       "kind": "snapshot",
       "result": "pass",
@@ -182,16 +182,16 @@
   ],
   "failures": [],
   "gate": "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata",
-  "generated_at": "2026-11-28T21:44:36.166634+00:00",
+  "generated_at": "2026-12-13T12:45:26.974131+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T4.toml",
   "name": "Kanban coach",
   "project": "T4",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T21:38:27.723616+00:00",
-    "git_sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3",
-    "path": "retained-snapshot/74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
+    "generated_at": "2026-12-13T12:36:18.572809+00:00",
+    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
   },
   "verdict": "green",
   "warnings": []
