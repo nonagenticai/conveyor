@@ -1,0 +1,18 @@
+{
+  "register_items": [
+    {
+      "kind": "issue",
+      "code": "ISSUE-1",
+      "status": "open",
+      "owner_job_id": "owner",
+      "review_at": "2026-12-08"
+    },
+    {
+      "kind": "issue",
+      "code": "ISSUE-2",
+      "status": "closed",
+      "owner_job_id": "owner",
+      "review_at": "2026-01-01"
+    }
+  ]
+}
