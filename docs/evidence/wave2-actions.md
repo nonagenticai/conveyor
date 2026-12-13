@@ -29,16 +29,21 @@ knowledge floor.
 
 ## Verification
 
-Head measured: `PENDING` (filled at the PR head). The official e2e verdict is the `bevy.yml`
-interaction dispatch on the branch (`e2e_project=interaction`, `e2e_grep` = the W2 ids); the push
-run's native/wasm/smoke jobs and `preflight.yml` are the compile half.
+Head measured: `dd071125a0`. Runs at that head: `preflight.yml`
+[49075389373](https://github.com/nonagenticai/conveyor/actions/runs/49075389373) **success**; the
+push run [49075389259](https://github.com/nonagenticai/conveyor/actions/runs/49075389259)
+(`bevy.yml`, paths-filtered) **native success · wasm success · e2e (render/boot smoke) success**;
+the interaction dispatch
+[49075395353](https://github.com/nonagenticai/conveyor/actions/runs/49075395353)
+(`e2e_profile=full`, `e2e_project=interaction`, `e2e_grep=@verify=W2\.`) ran exactly the three W2
+specs — **3 passed (6.8 min)**.
 
 | Scenario | Result |
 |---|---|
-| W2.1 | the tagged integration test `crates/walk-game/tests/wave2_catalog.rs` in the native job; `python3 scripts/build-walk-coverage.py --check --game` reports routes 68, actions 916, gaps 0 |
-| W2.2 | `wave2.spec.ts` — lessons.propose describes and submits the typed form input |
-| W2.3 | `wave2.spec.ts` — the ungranted lessons.promote draws no control and issues no request |
-| W2.4 | `wave2.spec.ts` — the signed-out demo draws none of the three controls, zero `/api` requests |
+| W2.1 | PASS — the tagged native test `crates/walk-game/tests/wave2_catalog.rs` in the native job; `python3 scripts/build-walk-coverage.py --check --game` reports routes 68, actions 916, gaps 0 |
+| W2.2 | PASS 4.6 min — lessons.propose is described under its own name, its typed title rides the invocation |
+| W2.3 | PASS 1.7 min — an ungranted lessons.promote draws no control and issues no describe/invoke |
+| W2.4 | PASS 31.9s — the signed-out demo draws none of the three controls and makes zero `/api` requests |
 
 Non-compiling local gates: `cargo fmt --all -- --check` 0 · `cargo metadata --locked` 0 ·
 `bash scripts/ci/tests/walk_game_e2e.sh` 0 · `git diff --check` 0 · coverage instrument 0 gaps.
