@@ -227,7 +227,8 @@ fn search_item(page: Page) -> Option<SearchItem> {
     let meta = info.extmetadata.unwrap_or_default();
     let license_label = meta_value(&meta, "LicenseShortName");
     let license_url = meta_value(&meta, "LicenseUrl");
-    let creator = meta_value(&meta, "Artist").map(|artist| strip_html(&artist));
+    // `meta_value` already strips the HTML Commons puts in Artist.
+    let creator = meta_value(&meta, "Artist");
     let title = strip_html(page.title.trim()).unwrap_or_else(|| "Commons image".to_string());
     let title = title
         .strip_prefix("File:")
