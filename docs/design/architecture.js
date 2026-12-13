@@ -33,6 +33,230 @@ window.ArchitecturePack = (function () {
 
   /* ---------------------------------------------------------------- Mermaid sources */
   const SOURCES = {
+    "plateau-roadmap": `%% Plateau roadmap - docs/plans/architecture/plateau-plan.md sections 2-4
+%% Programme plateaus -> tranche plateaus -> seed projects (seed/programme.json meta.tranche).
+%% v1 = a delivery plateau, tranche or project with no declared PSA/HLD/SD artefact obligation
+%%      (the seed declares none for any project);
+%% v2 = a tranche or project whose own plan declares PSA and/or HLD (six projects, six tranches);
+%% ext = the as-is and target programme plateaus.
+%% Every node is declared; every edge endpoint is a declared node id.
+flowchart TB
+  PASIS["P-programme-2026<br/>as-is · current-state.md §2–§5"]:::ext
+  PW1["P-programme-D1-spine<br/>tranches 0–3"]:::v1
+  PW2["P-programme-D2-governance<br/>tranches 4–6"]:::v1
+  PW3["P-programme-D3-knowledge<br/>tranches 7–9"]:::v1
+  PW4["P-programme-D4-loop<br/>tranches 10–13"]:::v1
+  PW5["P-programme-D5-product<br/>tranches 14–15"]:::v1
+  PTGT["P-programme-TARGET<br/>tranche 16"]:::ext
+  PASIS --> PW1 --> PW2 --> PW3 --> PW4 --> PW5 --> PTGT
+
+  subgraph G1["Spine — tranches 0–3"]
+    direction TB
+    PT00["P-tranche-00"]:::v2
+    PT01["P-tranche-01"]:::v1
+    PT02["P-tranche-02"]:::v1
+    PT03["P-tranche-03"]:::v1
+    P_DESIGNPUBLISH["DESIGN-PUBLISH"]:::v1
+    P_GEMBAWALK["GEMBA-WALK"]:::v2
+    P_P0["P0"]:::v1
+    P_PLATFORM["PLATFORM"]:::v1
+    P_S00["S00"]:::v1
+    P_S01["S01"]:::v1
+    P_SPECV2["SPEC-V2"]:::v1
+    P_T0["T0"]:::v1
+    PT00 --> P_DESIGNPUBLISH
+    PT00 --> P_GEMBAWALK
+    PT00 --> P_P0
+    PT00 --> P_PLATFORM
+    PT00 --> P_S00
+    PT00 --> P_S01
+    PT00 --> P_SPECV2
+    PT00 --> P_T0
+    P_S02["S02"]:::v1
+    P_T1["T1"]:::v1
+    P_T11["T11"]:::v1
+    PT01 --> P_S02
+    PT01 --> P_T1
+    PT01 --> P_T11
+    P_S03["S03"]:::v1
+    P_T2["T2"]:::v1
+    PT02 --> P_S03
+    PT02 --> P_T2
+    P_S04["S04"]:::v1
+    P_T13["T13"]:::v1
+    P_T3["T3"]:::v1
+    PT03 --> P_S04
+    PT03 --> P_T13
+    PT03 --> P_T3
+    PT00 --> PT01
+    PT01 --> PT02
+    PT02 --> PT03
+  end
+  PW1 -.-> PT00
+
+  subgraph G2["Governance — tranches 4–6"]
+    direction TB
+    PT04["P-tranche-04"]:::v2
+    PT05["P-tranche-05"]:::v1
+    PT06["P-tranche-06"]:::v2
+    P_S05["S05"]:::v1
+    P_S07["S07"]:::v1
+    P_S09["S09"]:::v1
+    P_T4["T4"]:::v1
+    P_T9["T9"]:::v1
+    P_T10["T10"]:::v1
+    P_T14["T14"]:::v1
+    P_T16["T16"]:::v1
+    P_T18["T18"]:::v1
+    P_T19["T19"]:::v2
+    PT04 --> P_S05
+    PT04 --> P_S07
+    PT04 --> P_S09
+    PT04 --> P_T4
+    PT04 --> P_T9
+    PT04 --> P_T10
+    PT04 --> P_T14
+    PT04 --> P_T16
+    PT04 --> P_T18
+    PT04 --> P_T19
+    P_S06["S06"]:::v1
+    P_S08["S08"]:::v1
+    P_S17["S17"]:::v1
+    P_T7["T7"]:::v1
+    P_T17["T17"]:::v1
+    PT05 --> P_S06
+    PT05 --> P_S08
+    PT05 --> P_S17
+    PT05 --> P_T7
+    PT05 --> P_T17
+    P_S06a["S06a"]:::v1
+    P_S06b["S06b"]:::v1
+    P_S10["S10"]:::v1
+    P_S11["S11"]:::v1
+    P_T19F["T19F"]:::v2
+    PT06 --> P_S06a
+    PT06 --> P_S06b
+    PT06 --> P_S10
+    PT06 --> P_S11
+    PT06 --> P_T19F
+    PT04 --> PT05
+    PT05 --> PT06
+  end
+  PW2 -.-> PT04
+
+  subgraph G3["Knowledge — tranches 7–9"]
+    direction TB
+    PT07["P-tranche-07"]:::v1
+    PT08["P-tranche-08"]:::v1
+    PT09["P-tranche-09"]:::v1
+    P_S06c["S06c"]:::v1
+    P_S15["S15"]:::v1
+    P_S16["S16"]:::v1
+    PT07 --> P_S06c
+    PT07 --> P_S15
+    PT07 --> P_S16
+    P_S06d["S06d"]:::v1
+    P_S13["S13"]:::v1
+    P_S19["S19"]:::v1
+    PT08 --> P_S06d
+    PT08 --> P_S13
+    PT08 --> P_S19
+    P_S18["S18"]:::v1
+    P_S20["S20"]:::v1
+    P_S21["S21"]:::v1
+    PT09 --> P_S18
+    PT09 --> P_S20
+    PT09 --> P_S21
+    PT07 --> PT08
+    PT08 --> PT09
+  end
+  PW3 -.-> PT07
+
+  subgraph G4["Loop — tranches 10–13"]
+    direction TB
+    PT10["P-tranche-10"]:::v2
+    PT11["P-tranche-11"]:::v1
+    PT12["P-tranche-12"]:::v1
+    PT13["P-tranche-13"]:::v1
+    P_S12["S12"]:::v1
+    P_T5["T5"]:::v1
+    P_T20["T20"]:::v2
+    PT10 --> P_S12
+    PT10 --> P_T5
+    PT10 --> P_T20
+    P_S14["S14"]:::v1
+    P_T6["T6"]:::v1
+    P_T8["T8"]:::v1
+    PT11 --> P_S14
+    PT11 --> P_T6
+    PT11 --> P_T8
+    P_T15["T15"]:::v1
+    PT12 --> P_T15
+    P_A1["A1"]:::v1
+    P_T12["T12"]:::v1
+    PT13 --> P_A1
+    PT13 --> P_T12
+    PT10 --> PT11
+    PT11 --> PT12
+    PT12 --> PT13
+  end
+  PW4 -.-> PT10
+
+  subgraph G5["Product — tranches 14–15"]
+    direction TB
+    PT14["P-tranche-14"]:::v2
+    PT15["P-tranche-15"]:::v2
+    P_M0["M0"]:::v1
+    P_M1["M1"]:::v1
+    P_M2["M2"]:::v1
+    P_W1["W1"]:::v2
+    PT14 --> P_M0
+    PT14 --> P_M1
+    PT14 --> P_M2
+    PT14 --> P_W1
+    P_ASSET["ASSET"]:::v1
+    P_BLOGPROGRAMME["BLOG-PROGRAMME"]:::v1
+    P_C1["C1"]:::v1
+    P_M3["M3"]:::v1
+    P_M4["M4"]:::v1
+    P_M5A["M5A"]:::v1
+    P_M5B["M5B"]:::v1
+    P_M5C["M5C"]:::v1
+    P_M5T["M5T"]:::v2
+    P_M5V["M5V"]:::v1
+    P_M6["M6"]:::v1
+    PT15 --> P_ASSET
+    PT15 --> P_BLOGPROGRAMME
+    PT15 --> P_C1
+    PT15 --> P_M3
+    PT15 --> P_M4
+    PT15 --> P_M5A
+    PT15 --> P_M5B
+    PT15 --> P_M5C
+    PT15 --> P_M5T
+    PT15 --> P_M5V
+    PT15 --> P_M6
+    PT14 --> PT15
+  end
+  PW5 -.-> PT14
+
+  subgraph G6["Target — tranche 16"]
+    direction TB
+    PT16["P-tranche-16"]:::v1
+    P_M7["M7"]:::v1
+    PT16 --> P_M7
+  end
+  PTGT -.-> PT16
+
+  PT03 --> PT04
+  PT06 --> PT07
+  PT09 --> PT10
+  PT13 --> PT14
+  PT15 --> PT16
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
     "current-state-domains": `%% Current-state domain map - docs/plans/architecture/current-state.md sections 2-5
 %% Four as-is domains: business, application, data, technology.
 %% v1 = mechanism measured in the tree; v2 = registered/in-flight, no measured service;
@@ -1693,6 +1917,12 @@ erDiagram
       caption:
         "The Implementation and Migration view: which tranche closes which gap, through which project, and the evidence that proves closure.",
     },
+    "plateau-roadmap": {
+      title: "Plateau roadmap — programme, tranche and project plateaus",
+      spec: "§8.1, §12, D63",
+      caption:
+        "A plateau is a stable, baselined architecture description; a transition moves between plateaus. The programme has seven plateaus, every tranche one, and a project reaches PSA/HLD/SD where its plan declares them.",
+    },
     "programme-capability-map": {
       title: "Programme capability map — domains, projects and the outcome chain",
       spec: "§0.2, D80",
@@ -2423,6 +2653,7 @@ erDiagram
       ${panel("Current state — the data domain", "§10.3, §10.4", figure("current-state-data"))}
       ${panel("Future state — business, application, data and technology", "§0, §8.1, §12", figure("future-state-domains"))}
       ${panel("Transition — current to target by tranche", "§12, §8.3", figure("future-state-transition"))}
+      ${panel("Plateau roadmap — programme, tranche and project plateaus", "§8.1, §12, D63", figure("plateau-roadmap"))}
     </div>`;
 
   const runtime = () =>

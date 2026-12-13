@@ -163,6 +163,7 @@ window.ScopePack = (function () {
     ["Current state (TOGAF B–D)", "The measured as-is across business, application, data and technology", "docs/plans/architecture/current-state.html"],
     ["Future state (TOGAF E)", "The target across the same four domains and the gap-closure matrix", "docs/plans/architecture/future-state.html"],
     ["State by tranche and project", "Every tranche 0–16 and every project's current → future state", "docs/plans/architecture/state-by-tranche.html"],
+    ["Plateau plan", "The programme, tranche and project plateaus and their transitions", "docs/plans/architecture/plateau-plan.html"],
   ];
 
   const TONE = {
