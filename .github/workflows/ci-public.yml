@@ -1089,6 +1089,9 @@ jobs:
           fi
           gh issue view "$number" --repo "$REPO" --json body --jq .body > "$WORK/issue.md"
           args=(--issue-body "$WORK/issue.md" --pr-body "$WORK/pr.md" --head-sha "$HEAD_SHA")
+          # The DORGATE rows are proved by `scripts/ci/tests/*.sh` harnesses, not JUnit nodes:
+          # without the flag they are reported unrun and the gate can never pass.
+          args+=(--run-harness)
           for file in "$JUNIT_DIR"/junit-*/junit.xml; do
             if [ -e "$file" ]; then
               args+=(--junit "$file")

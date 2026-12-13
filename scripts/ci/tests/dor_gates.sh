@@ -19,6 +19,15 @@ fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
 
+# DORGATE.3 — the branch-creation guard denies a not-ready unit, audits a reasoned override and
+# fails open on an unreadable verdict. Its subject is the repo hook suite, so the case runs it
+# whole; the scenario's three promises are that suite's unready-claim cases.
+if out=$(python3 .claude/hooks/tests/test-guards.py 2>&1); then
+  ok "DORGATE.3 the branch guard denies, audits the override and fails open"
+else
+  bad "DORGATE.3 the guard suite failed: $out"
+fi
+
 # A contract-complete unit body; EVIDENCE is substituted per case.
 complete="$tmp/complete.md"
 python3 - "$complete" <<'PY'

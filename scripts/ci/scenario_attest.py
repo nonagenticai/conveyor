@@ -74,11 +74,27 @@ def attest_test(name: str, cases: dict[str, list[dict]]) -> tuple[bool, str]:
     return True, "passed"
 
 
+def _harness_id_matches(line_id: str, verify_id: str) -> bool:
+    """A harness row names `verify_id` exactly, or as one of its lettered sub-cases.
+
+    The DORGATE fixtures split a scenario across cases (`ok: DORGATE.1a`, `ok: DORGATE.1b`), so
+    the bare id in the issue body binds to every lettered sub-case it printed. The suffix must be
+    letters, so the one-digit `DORGATE.1` never absorbs the two-digit `DORGATE.10`.
+    """
+    if line_id == verify_id:
+        return True
+    if line_id.startswith(verify_id):
+        suffix = line_id[len(verify_id):]
+        return bool(suffix) and suffix.isalpha()
+    return False
+
+
 def run_harness(command: str, ids: list[str], timeout: int) -> dict[str, tuple[bool, str]]:
     """Run one declared `scripts/ci/tests/*.sh` harness and read its `ok: <id>` lines.
 
     Bounded on purpose: CI already runs these scripts; this is the same execution, with the ids
-    it printed harvested instead of re-typed into the PR body.
+    it printed harvested instead of re-typed into the PR body. A scenario printed as lettered
+    sub-cases passes only when every sub-case it printed passed.
     """
     out: dict[str, tuple[bool, str]] = {}
     try:
@@ -87,12 +103,18 @@ def run_harness(command: str, ids: list[str], timeout: int) -> dict[str, tuple[b
         )
     except (OSError, subprocess.SubprocessError) as error:
         return {verify_id: (False, f"harness unreadable: {error}") for verify_id in ids}
+    rows: list[tuple[str, bool, str]] = []
     for line in (proc.stdout or "").splitlines():
         match = ID_LINE_RE.match(line)
         if match:
-            out[match.group("id")] = (line.lstrip().startswith("ok:"), line.strip())
+            rows.append((match.group("id"), line.lstrip().startswith("ok:"), line.strip()))
     for verify_id in ids:
-        out.setdefault(verify_id, (False, f"the harness exited {proc.returncode} without naming it"))
+        hits = [(good, text) for line_id, good, text in rows if _harness_id_matches(line_id, verify_id)]
+        if hits:
+            failing = next((text for good, text in hits if not good), None)
+            out[verify_id] = (all(good for good, _ in hits), failing or hits[0][1])
+        else:
+            out[verify_id] = (False, f"the harness exited {proc.returncode} without naming it")
     return out
 
 
@@ -242,6 +264,11 @@ def self_test() -> int:
     record = attest(issue, "", "abc1234", [temp], [produced])
     check("a produced result attests by id", record["scenarios"][2]["passed"], repr(record["scenarios"][2]))
     check("a produced result cannot overrule a failed test kind", record["scenarios"][1]["passed"] is False)
+    check("a lettered sub-case binds to its bare id", _harness_id_matches("DORGATE.1a", "DORGATE.1"))
+    check(
+        "the one-digit id does not absorb the two-digit id",
+        not _harness_id_matches("DORGATE.10", "DORGATE.1"),
+    )
     print(f"{total - failures} passing, {failures} failing")
     return 1 if failures else 0
 
