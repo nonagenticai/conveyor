@@ -7,10 +7,9 @@
 //! byte-span splice) need no database. The three prompt scenarios assert the exact prompt text
 //! the script stage sends.
 //!
-//! `mod support` is the shared harness: each `Pg::fresh()` is its own database, the estate's two
-//! roles and the embedded migrations, so nothing here touches the compose database.
-
-mod support;
+//! Each `test_db()` is its own database on the test server, with the estate's two roles and the
+//! embedded migrations, so nothing here touches the compose database. `TEST_DATABASE_URL` is
+//! the superuser URL CI and the local gate provide; a missing URL fails closed.
 
 use conveyor_actions::narration::{
     AcceptOut, ByteSpan, CastPinIn, CastPinOut, DirectionIn, DirectionOut, DirectionRowOut,
@@ -24,8 +23,8 @@ use conveyor_auth::Role;
 use conveyor_domain::TenantId;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use sqlx::PgConnection;
-use support::Pg;
+use sqlx::postgres::PgPoolOptions;
+use sqlx::{AssertSqlSafe, PgConnection, PgPool};
 use uuid::Uuid;
 
 /// Call one registered internal action exactly as the engine would.
@@ -67,16 +66,141 @@ fn decode<T: DeserializeOwned>(output: HandlerOutput) -> T {
     serde_json::from_value(output.value).expect("the action's output document")
 }
 
-/// A tenant in the freshly migrated database.
-async fn tenant(pg: &Pg) -> TenantId {
-    let id: Uuid =
+/// The roles script the test database needs before the embedded migrator runs.
+const ROLES_SQL: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../scripts/db-roles.sql"
+));
+
+/// Drops the test database even when the setup after `CREATE DATABASE` panics.
+struct DbGuard {
+    admin_url: String,
+    name: String,
+}
+
+impl Drop for DbGuard {
+    fn drop(&mut self) {
+        let admin_url = self.admin_url.clone();
+        let name = self.name.clone();
+        let _ = std::thread::spawn(move || {
+            let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+            else {
+                return;
+            };
+            runtime.block_on(async move {
+                if let Ok(admin) = PgPool::connect(&admin_url).await {
+                    let _ = sqlx::query(AssertSqlSafe(format!(
+                        "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
+                    )))
+                    .execute(&admin)
+                    .await;
+                    admin.close().await;
+                }
+            });
+        })
+        .join();
+    }
+}
+
+struct TestDb {
+    _guard: DbGuard,
+    runtime: PgPool,
+    tenant: TenantId,
+}
+
+fn with_database(url: &str, database: &str, credentials: Option<(&str, &str)>) -> String {
+    let mut parsed = url::Url::parse(url).expect("TEST_DATABASE_URL is a URL");
+    parsed.set_path(&format!("/{database}"));
+    if let Some((user, password)) = credentials {
+        parsed.set_username(user).expect("a settable user");
+        parsed
+            .set_password(Some(password))
+            .expect("a settable password");
+    }
+    parsed.to_string()
+}
+
+/// A fresh Postgres 19 database with the estate's two roles, the embedded migrations and one
+/// tenant. `TEST_DATABASE_URL` is the superuser URL CI and the local gate provide.
+async fn test_db() -> TestDb {
+    let admin_url = std::env::var("TEST_DATABASE_URL")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .expect("TEST_DATABASE_URL must name a superuser Postgres 19 database");
+    let name = format!(
+        "conveyor_n_{}_{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    );
+    let admin = PgPoolOptions::new()
+        .max_connections(2)
+        .connect(&admin_url)
+        .await
+        .expect("connect to the test server as superuser");
+    sqlx::query(AssertSqlSafe(format!("CREATE DATABASE \"{name}\"")))
+        .execute(&admin)
+        .await
+        .expect("create the test database");
+    admin.close().await;
+    // Armed the instant the database exists: the setup below may panic, and a leaked test
+    // database fills the shared server exactly as the support harness's guard prevents.
+    let guard = DbGuard {
+        admin_url: admin_url.clone(),
+        name: name.clone(),
+    };
+
+    let super_pool = PgPoolOptions::new()
+        .max_connections(2)
+        .connect(&with_database(&admin_url, &name, None))
+        .await
+        .expect("connect the test database as superuser");
+    sqlx::raw_sql(ROLES_SQL)
+        .execute(&super_pool)
+        .await
+        .expect("scripts/db-roles.sql");
+    super_pool.close().await;
+
+    let owner = PgPoolOptions::new()
+        .max_connections(5)
+        .connect(&with_database(
+            &admin_url,
+            &name,
+            Some(("conveyor_migrate", "conveyor_migrate_dev")),
+        ))
+        .await
+        .expect("connect as conveyor_migrate");
+    conveyor_store::migrate(&owner)
+        .await
+        .expect("migrate the test database");
+
+    let runtime = PgPoolOptions::new()
+        .max_connections(5)
+        .connect(&with_database(
+            &admin_url,
+            &name,
+            Some(("conveyor_runtime", "conveyor_runtime_dev")),
+        ))
+        .await
+        .expect("connect as conveyor_runtime");
+
+    let tenant_id: Uuid =
         sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ($1, $2) RETURNING id")
-            .bind(format!("narration-{}", Uuid::now_v7().simple()))
+            .bind(format!("narration-{name}"))
             .bind("Narration test tenant")
-            .fetch_one(&pg.owner)
+            .fetch_one(&owner)
             .await
             .expect("insert the tenant");
-    TenantId::from_uuid(id).expect("non-nil tenant")
+    let tenant = TenantId::from_uuid(tenant_id).expect("non-nil tenant");
+    TestDb {
+        _guard: guard,
+        runtime,
+        tenant,
+    }
 }
 
 fn phrase_input(
@@ -102,7 +226,7 @@ async fn create_phrase(
 ) -> PhraseOut {
     decode::<PhraseOut>(
         call(
-            &mut *tx,
+            &mut tx,
             tenant,
             "narration.phrases_create",
             serde_json::to_value(input).expect("phrase input"),
@@ -115,7 +239,7 @@ async fn create_phrase(
 async fn list_project(tx: &mut PgConnection, tenant: TenantId, project: Uuid) -> Vec<PhraseOut> {
     decode::<Vec<PhraseOut>>(
         call(
-            &mut *tx,
+            &mut tx,
             tenant,
             "narration.phrases_list",
             json!({"project_id": project}),
@@ -136,9 +260,9 @@ async fn phrase_rows_round_trip() {
         conveyor_actions::narration::ACTION_PHRASES_LIST,
         "narration.phrases_list"
     );
-    let pg = Pg::fresh().await;
-    let tenant = tenant(&pg).await;
-    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+    let db = test_db().await;
+    let tenant = db.tenant;
+    let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
         .await
         .expect("scoped tx");
     let project = Uuid::now_v7();
@@ -171,9 +295,9 @@ async fn phrase_rows_round_trip() {
 /// @verify=NAR.P1.2 — pending → placed → rejected, derived per track; no status column.
 #[tokio::test]
 async fn status_is_derived_per_track() {
-    let pg = Pg::fresh().await;
-    let tenant = tenant(&pg).await;
-    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+    let db = test_db().await;
+    let tenant = db.tenant;
+    let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
         .await
         .expect("scoped tx");
     let project = Uuid::now_v7();
@@ -275,15 +399,15 @@ async fn status_is_derived_per_track() {
 /// @verify=NAR.P1.3 — an unknown kind or scope is refused and writes no row.
 #[tokio::test]
 async fn unknown_kind_or_scope_is_refused() {
-    let pg = Pg::fresh().await;
-    let tenant = tenant(&pg).await;
-    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+    let db = test_db().await;
+    let tenant = db.tenant;
+    let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
         .await
         .expect("scoped tx");
     let project = Uuid::now_v7();
 
     let bad_kind = call(
-        &mut *tx,
+        &mut tx,
         tenant,
         "narration.phrases_create",
         json!({"project_id": project, "kind": "music", "scope": "chapter", "scope_key": "c1", "text": "x"}),
@@ -293,7 +417,7 @@ async fn unknown_kind_or_scope_is_refused() {
     assert_eq!(error.status, 422);
 
     let bad_scope = call(
-        &mut *tx,
+        &mut tx,
         tenant,
         "narration.phrases_create",
         json!({"project_id": project, "kind": "tts", "scope": "reel", "scope_key": "r1", "text": "x"}),
@@ -321,15 +445,15 @@ async fn direction_and_cast_pin_round_trip() {
         conveyor_actions::narration::ACTION_DIRECTION,
         "audiobook.direction"
     );
-    let pg = Pg::fresh().await;
-    let tenant = tenant(&pg).await;
-    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+    let db = test_db().await;
+    let tenant = db.tenant;
+    let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
         .await
         .expect("scoped tx");
     let project = Uuid::now_v7();
 
     call(
-        &mut *tx,
+        &mut tx,
         tenant,
         "audiobook.direction",
         serde_json::to_value(DirectionIn {
@@ -351,7 +475,7 @@ async fn direction_and_cast_pin_round_trip() {
 
     let read = decode::<DirectionOut>(
         call(
-            &mut *tx,
+            &mut tx,
             tenant,
             "audiobook.direction",
             json!({"project_id": project}),
@@ -441,9 +565,9 @@ async fn proposal_is_inert_until_accepted() {
         conveyor_actions::narration::ACTION_ACCEPT,
         "narration.pronunciation_accept"
     );
-    let pg = Pg::fresh().await;
-    let tenant = tenant(&pg).await;
-    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+    let db = test_db().await;
+    let tenant = db.tenant;
+    let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
         .await
         .expect("scoped tx");
     let project = Uuid::now_v7();
@@ -495,7 +619,7 @@ async fn proposal_is_inert_until_accepted() {
         .expect("the Kokoro proposal");
     let accepted = decode::<AcceptOut>(
         call(
-            &mut *tx,
+            &mut tx,
             tenant,
             "narration.pronunciation_accept",
             json!({"proposal": kokoro.id}),
