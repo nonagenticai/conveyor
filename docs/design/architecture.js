@@ -32,6 +32,121 @@ window.ArchitecturePack = (function () {
 
   /* ---------------------------------------------------------------- Mermaid sources */
   const SOURCES = {
+    "capability-envelope": `flowchart LR
+  subgraph SURF["Three interaction surfaces"]
+    WEB["Leptos web UI - apps/web"]:::v2
+    WALK["Bevy Gemba Walk - apps/walk"]:::v2
+    MCP["MCP - /mcp"]:::v2
+  end
+  subgraph CHAIN["One outcome chain"]
+    STR["Strategy - mandate, portfolio, benefits, tranches"]:::v1
+    TAC["Tactical - blueprint, ADM, contracts, RACI"]:::v1
+    EXE["Operational project execution - charter, WBS, gates"]:::v1
+    WP["Work-package completion - story, card, run, proof"]:::v1
+  end
+  subgraph DOMAIN["Capability domains"]
+    ORG["Organisational management"]:::v1
+    SOFT["Software delivery"]:::v2
+    MKT["Marketing and sales M1-M7"]:::v2
+    CONT["Content, web and media M5A-M5C, W1"]:::v2
+    MEAS["Measurement and improvement C1"]:::v2
+  end
+  subgraph PROD["Product applications"]
+    CV["conveyor itself"]:::ext
+    MQ["merqi.nl"]:::ext
+    RMT["raisemytickets.com"]:::ext
+    W2V["w2v media estate"]:::ext
+  end
+  subgraph LOOP["CMMI-5 loop"]
+    BASE["Baseline - run, eval, benchmark"]:::v2
+    CAUSE["Causal analysis - kata, coach, decision"]:::v2
+    CHANGE["Configuration change - versioned rows"]:::v2
+    ADOPT["Adoption - a person decides"]:::v2
+  end
+  WEB --> STR
+  WALK --> STR
+  MCP --> STR
+  STR --> TAC --> EXE --> WP
+  WP --> ORG
+  WP --> SOFT
+  WP --> MKT
+  WP --> CONT
+  WP --> MEAS
+  ORG --> CV
+  MKT --> MQ
+  MKT --> RMT
+  CONT --> W2V
+  BASE --> CAUSE --> CHANGE --> ADOPT
+  ADOPT -. changes the configuration .-> WP
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "programme-capability-map": `%% Programme capability map — docs/plans/architecture/programme-architecture.md §4
+%% Five capability domains (SPEC_V2 §0.2) mapped to their project keys, beside the four-layer
+%% outcome chain (SPEC_V2 §0.1). Status is the coverage record (docs/design/data/coverage.json), not
+%% this diagram: v1 = mechanism present in the live framework, v2 = registered / in-flight target.
+flowchart TB
+  subgraph CHAIN["Outcome chain — SPEC_V2 §0.1"]
+    EC1["Strategy<br/>mandate · portfolio · programme · benefits · tranches"]:::v1
+    EC2["Tactical programme and architecture<br/>blueprint · ADM · contracts · compliance"]:::v1
+    EC3["Operational project execution<br/>charter · WBS · baseline · gates · closure"]:::v1
+    EC4["Work-package completion<br/>story · scenarios · DoR/DoD · card · run · evidence"]:::v1
+    EC1 --> EC2 --> EC3 --> EC4
+  end
+  subgraph DOM["Five capability domains — SPEC_V2 §0.2"]
+    D1["Organisational management<br/>the model: positions, releases, bindings, ladder, forums, RACI"]:::v2
+    D2["Software delivery<br/>development projects, coding estate, tool authoring, BYO"]:::v2
+    D3["Marketing and sales<br/>pull-based campaigns, leads as cards, sales procedures"]:::v2
+    D4["Content, web and media<br/>text, documents, stills, audio, website content, analysis"]:::v2
+    D5["Measurement and improvement<br/>evals, benchmarks, metering, the CMMI-5 loop"]:::v2
+  end
+  subgraph PRJ["Project keys"]
+    P1["T0 · T1 · T2 · T3 · T4 · T7 · T8 · T9 · T10 · T11 · T12 · T19 · T19F · T20"]:::v2
+    P2["T6 · T13 · T14 · T15 · T16 · T17"]:::v2
+    P3["M0 (definition) · M1 · M2 · M3 · M4"]:::v2
+    P4["M5A · M5B · M5C · W1 · BLOG-PROGRAMME · ASSET"]:::v2
+    P5["T11 · S17 · S18 · S19 · S20 · S21 · C1"]:::v2
+  end
+  NOTE["Each domain delivers project keys that staff one or more layers of the chain<br/>SPEC_V2 §0.1, §2.1"]:::v1
+  D1 --> P1
+  D2 --> P2
+  D3 --> P3
+  D4 --> P4
+  D5 --> P5
+  P1 -.-> NOTE
+  P2 -.-> NOTE
+  P3 -.-> NOTE
+  P4 -.-> NOTE
+  P5 -.-> NOTE
+  NOTE -.-> EC1
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "outcome-chain": `%% Outcome chain — docs/plans/architecture/programme-architecture.md §4.1, §9
+%% The four layers, the rows each carries (SPEC_V2 §0.1), and the feedback edge from the CMMI-5
+%% loop (§0.5, D85–D86). One record and one gate set span the chain; a layer never invents a second
+%% store for the layer above it.
+flowchart TB
+  subgraph CHAIN["Outcome chain — one record, one gate set (SPEC_V2 §0.1)"]
+    S["Strategy<br/>rows: programme · portfolio · benefit_profile · programme_tranche (§8.3)"]:::v1
+    T["Tactical programme and architecture<br/>rows: architecture_artifact · architecture_contract · governance_body (§8.1)"]:::v1
+    O["Operational project execution<br/>rows: project · wbs_node · project_baseline · meetings and approvals (§5, §8.2)"]:::v1
+    W["Operational work-package completion<br/>rows: card · run · approval · action_invocation · event (§5.8, §7)"]:::v1
+    S -->|"sets objectives, baselines, gates"| T
+    T -->|"governs the delivery"| O
+    O -->|"assigns work packages"| W
+  end
+  C5["CMMI-5 loop<br/>process-performance baseline → causal analysis on measured deviation →<br/>versioned configuration change → adoption decision (D85–D86)"]:::v2
+  CFG["Configuration<br/>roles · jobs · processes · procedures · prompts · tools (D85)"]:::v1
+  W -->|"runs · evidence · measurements"| C5
+  C5 -.->|"feedback: changes the configuration that produced the work (§0.1, §0.5)"| CFG
+  CFG -.-> S
+  CFG -.-> T
+  CFG -.-> O
+  CFG -.-> W
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
     context: `flowchart LR
   subgraph CH["Channels"]
     W["Web studio"]:::v1
