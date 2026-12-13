@@ -44,6 +44,9 @@
 //!   this synchronous executor reports the same field at the terminal state the captured
 //!   `JobStatus` enum calls `completed` (lock: `JobStatus.status`).
 //! * absolute temporary paths — never emitted; `output` is a bare file name.
+//! * `bitrate_mode` — the effective rate-control mode this executor applied (`auto|vbv|cbr|
+//!   capped`); the captured `CompileResult` carries no such field, and this port does not emit
+//!   its `mastering` report.
 //!
 //! Everything else in the result (`output`, `bytes`, `sha256`, `width`, `height`, `fps`,
 //! `duration_seconds`, `bitrate_mode`, `shot_timeline`, `mastered_lufs`) is deterministic and
