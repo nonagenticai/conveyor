@@ -323,3 +323,5 @@ PY
 # @verify=COV.P3.1 the diff reports ADDED/REMOVED/OWNER_CHANGED/UNOWNED/ORPHAN
 # @verify=COV.P4.1 a source snapshot that no longer matches is refused
 # @verify=COV.P4.2 every M1 row appears once and every drop is signed
+
+# @verify=COV.P1.1 the snapshot enumerates all 16 types and every stage
