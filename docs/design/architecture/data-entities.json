@@ -3759,6 +3759,25 @@
       ]
     },
     {
+      "table": "run_step_gate",
+      "context": "work",
+      "created_in": "0174_run_step_gate.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "runner_artefact",
       "context": "inference",
       "created_in": "0041_runner.sql",
@@ -3886,7 +3905,7 @@
     {
       "table": "storyboard_event",
       "context": "knowledge",
-      "created_in": "0174_storyboard_authoring.sql",
+      "created_in": "0179_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -3943,7 +3962,7 @@
     {
       "table": "storyboard_panel_image",
       "context": "knowledge",
-      "created_in": "0174_storyboard_authoring.sql",
+      "created_in": "0179_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -3981,7 +4000,7 @@
     {
       "table": "storyboard_snapshot",
       "context": "knowledge",
-      "created_in": "0174_storyboard_authoring.sql",
+      "created_in": "0179_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -4187,6 +4206,21 @@
         },
         {
           "to": "tool_binding",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "tool_credential_health",
+      "context": "inference",
+      "created_in": "0177_tool_credential_health.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
           "kind": "foreign_key"
         }
       ]
