@@ -199,7 +199,7 @@ pub mod youtube;
 
 pub use invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, MAX_DEPTH, Precondition,
-    UsageContext, invoke, invoke_with_build, invoke_with_timeout,
+    UsageContext, enforce_usage_quota_for, invoke, invoke_with_build, invoke_with_timeout,
 };
 pub use registry::{
     ActionRegistration, Registry, RegistryError, assert_registry_consistent, registry,

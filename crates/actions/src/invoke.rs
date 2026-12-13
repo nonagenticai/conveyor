@@ -1123,7 +1123,31 @@ async fn enforce_usage_quota(
         }
         _ => return Ok(()),
     };
-    let entitlement = store::licence::get(pool, tenant, &request.app_key)
+    enforce_usage_quota_for(pool, tenant, &request.app_key, kind).await
+}
+
+/// The tenant-wide usage quota for one metered kind (conveyor#2443 P2), callable outside
+/// [`invoke`].
+///
+/// The turn route writes the `conversation_turn` row (and its `usage_event`) through
+/// `conversation_turn` append, which returns before [`invoke`] ever runs — so a refused turn would
+/// still be charged unless the route checks the cap FIRST. Both the sync turn and the
+/// `?mode=async` acceptance call this before their append, sharing the exact count below (never a
+/// duplicated count).
+///
+/// The cap is the tenant's synced licence entitlement: `app_licence.raw.usage_caps.<kind>` for
+/// `app_key`. An entitlement that names no cap for the kind is **unlimited** — never a silent
+/// zero — and an absent entitlement row is not a zero either (the licence gate owns that refusal).
+/// The count is the period's `usage_event` rows for the tenant and kind (calendar month, UTC);
+/// model units stay in `inference_call` and are never counted. A unit at or over the cap is
+/// refused with `429 usage_quota_exceeded` before the caller writes anything.
+pub async fn enforce_usage_quota_for(
+    pool: &PgPool,
+    tenant: TenantId,
+    app_key: &str,
+    kind: &str,
+) -> Result<(), ActionError> {
+    let entitlement = store::licence::get(pool, tenant, app_key)
         .await
         .map_err(|error| {
             tracing::error!(%error, "read the tenant's usage entitlement");
