@@ -39,27 +39,27 @@
       "check": null,
       "command": "bash scripts/ci/tests/t20_artefact_pack.sh",
       "description": "the T20 local pack validates and the coverage matrix binds its two approved artefacts",
-      "detail": "exit 1: FAIL: cannot read docs/design/data/architecture.json: [Errno 2] No such file or directory: '/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2497/docs/design/data/architecture.json'",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "T20-script-artefact-pack",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "FAIL: cannot read docs/design/data/architecture.json: [Errno 2] No such file or directory: '/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2497/docs/design/data/architecture.json'\n",
-      "stdout": "check T20: ok\n"
+      "stderr": "",
+      "stdout": "check T20: ok\ncoverage: the register matches the record (148 typed, 148 backed)\nok: T20 authored business_capability_map, solution_concept; backed business_capability_map, solution_concept\n"
     },
     {
       "check": null,
       "command": "REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh",
-      "description": "the T20 architecture design names the delivered typed artefact rows and claims no to-create state",
-      "detail": "exit 1: t20_design_doc: docs/design/data/architecture.json is absent \u2014 run design-pack.sh --data",
-      "exit": 1,
+      "description": "the T20 architecture design names the delivered typed artefact rows and claims no to-create state; the artefact record resolves under the snapshot when --snapshot is given and in docs/design/data otherwise",
+      "detail": "exit 0",
+      "exit": 0,
       "id": "T20-script-design-doc",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
-      "stderr": "t20_design_doc: docs/design/data/architecture.json is absent \u2014 run design-pack.sh --data\n",
-      "stdout": ""
+      "stderr": "",
+      "stdout": "t20 design doc: 7 live rows named and approved (0 superseded history rows not required); no to-create claim (T20DOC.1)\n"
     },
     {
       "check": null,
@@ -129,20 +129,16 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T20-script-artefact-pack' did not pass; the gate check 'T20-script-design-doc' did not pass",
+      "detail": "gate discharged by executable checks: T20-project, T20-script-delivery, T20-script-model-source, T20-script-artefact-pack, T20-script-design-doc, T20-chart-projections, T20-escalation, T20-one-accountable, T20-sole-holder, T20-benefit-accountable-seat",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T20-script-artefact-pack (P0): exit 1: FAIL: cannot read docs/design/data/architecture.json: [Errno 2] No such file or directory: '/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-2497/docs/design/data/architecture.json'",
-    "T20-script-design-doc (P0): exit 1: t20_design_doc: docs/design/data/architecture.json is absent \u2014 run design-pack.sh --data",
-    "gate (P0): the gate check 'T20-script-artefact-pack' did not pass; the gate check 'T20-script-design-doc' did not pass"
-  ],
+  "failures": [],
   "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card",
-  "generated_at": "2026-12-13T12:45:18.068978+00:00",
+  "generated_at": "2026-12-13T13:15:06.211766+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T20.toml",
   "name": "Org charts, the chain of command and RACI",
@@ -153,6 +149,6 @@
     "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
     "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }
