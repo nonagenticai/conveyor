@@ -1495,6 +1495,23 @@ jobs:
       # The timing step reads this run's own created_at and its jobs' first start (#17 P4).
       actions: read
     steps:
+      # #2470: the policy job uploads its `conveyor.ci-report/1` record; the aggregate step
+      # below reads it so one red names every failing gate. The checkout is only for
+      # `scripts/ci/ci_aggregate.py`.
+      - name: checkout for the policy aggregate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: download the policy report
+        if: ${{ always() }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: policy
+          path: policy-report
+          if-no-files-found: ignore
+
       - name: the gates for this event passed
         env:
           FAST_RESULT: ${{ needs.checks-fast.result }}
@@ -1525,7 +1542,23 @@ jobs:
           # data-architecture gate. It runs on every non-private event and must pass; a `skipped`
           # policy is a defect, never a pass. Read before the docs-only short-circuit because the
           # catalogue is docs/data and a docs-only change must still be checked.
-          if [ "${POLICY_RESULT}" != "success" ] && [ "${POLICY_RESULT}" != "cancelled" ]; then
+          if [ "${POLICY_RESULT}" = "failure" ]; then
+            # #2470: name every failing gate from the policy job's own report in ONE red.
+            # `set -e` would abort on the aggregate's non-zero verdict, so capture the exit
+            # explicitly: 0 declares a pass (contradicting the job), 1 prints the findings,
+            # 2 means the report was missing or unreadable.
+            rc=0
+            python3 -I scripts/ci/ci_aggregate.py --declared policy --report "policy-report/ci-report-policy.json" || rc=$?
+            if [ "${rc}" -eq 1 ]; then
+              exit 1
+            elif [ "${rc}" -eq 2 ]; then
+              echo "::error::policy failed and its report could not be read"
+              exit 1
+            else
+              echo "::error::policy failed but its report declares no failing gate"
+              exit 1
+            fi
+          elif [ "${POLICY_RESULT}" != "success" ] && [ "${POLICY_RESULT}" != "cancelled" ]; then
             echo "::error::policy finished '${POLICY_RESULT}', not 'success' (lint, dco, evidence-ratchet, delivery-governance)"
             exit 1
           fi

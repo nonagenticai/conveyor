@@ -366,7 +366,7 @@ BASE=(
 run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
 # The shard now waits on the fast gates (#B3), so a skip must name the upstream cause.
 # @verify=ci-throughput.3
-run_case 1 "a skipped shard names the failed fast gate" "policy finished 'failure'" \
+run_case 1 "a skipped shard names the failed fast gate" "policy failed and its report could not be read" \
   "${BASE[@]}" POLICY_RESULT=failure
 run_case 0 "a PR whose shards passed is green" "" "${BASE[@]}" SHARD_RESULT=success
 run_case 0 "a docs-only PR still passes on the classify short-circuit" "" \
