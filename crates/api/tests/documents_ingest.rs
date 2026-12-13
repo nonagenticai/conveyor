@@ -236,7 +236,7 @@ async fn arm_commit_fault(pg: &support::Pg, document: &str) {
          WHEN (NEW.id = '{document}'::uuid) \
          EXECUTE FUNCTION test_ingest_commit_fault()"
     );
-    sqlx::raw_sql(&trigger)
+    sqlx::raw_sql(sqlx::AssertSqlSafe(trigger))
         .execute(&pg.super_pool)
         .await
         .expect("arm the deferred commit fault");
