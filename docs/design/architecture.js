@@ -1343,6 +1343,9 @@ erDiagram
 
   const runtime = () =>
     `<div class="arch-stack">
+      ${panel("Capability envelope — outcome chain, surfaces and the improvement loop", "§0, D80–D86", figure("capability-envelope"))}
+      ${panel("Programme capability map — domains, projects and the outcome chain", "§0.2, D80", figure("programme-capability-map"))}
+      ${panel("Outcome chain — strategy to work package, and the feedback", "§0.1, D86", figure("outcome-chain"))}
       ${panel("Component and context", "§10.1, §10.6", figure("context"))}
       ${panel("Run execution", "§4.4, §4.5, §7.7", figure("run-sequence"))}
       ${panel("Tool broker", "§11.3, §11.4", figure("broker-sequence"))}
