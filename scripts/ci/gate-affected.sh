@@ -661,6 +661,9 @@ fi
 if [ -f scripts/ci/tests/ci_aggregate.sh ]; then
   echo "check 5: CI aggregate"; bash scripts/ci/tests/ci_aggregate.sh || failed=1
 fi
+if [ -f scripts/ci/tests/ci_report.sh ]; then
+  echo "check 5: CI report producer"; bash scripts/ci/tests/ci_report.sh || failed=1
+fi
 echo "check 5: signoff"; bash scripts/ci/check-signoff.sh "$BASE" "$HEAD" || failed=1
 echo "check 5: signoff (fixtures)"; bash scripts/ci/tests/signoff.sh || failed=1
 echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1
