@@ -3252,6 +3252,7 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "console_error_panic_hook",
+ "futures-util",
  "js-sys",
  "leptos",
  "leptos_router",
