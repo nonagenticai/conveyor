@@ -855,6 +855,17 @@ def write_claim_rows(ledger: dict) -> list[tuple[dict, str]]:
     return rows
 
 
+def _valid_iso_date(value: object) -> bool:
+    """A residual's review date: an ISO 8601 calendar date (`YYYY-MM-DD`), never free prose."""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        dt.date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
+
+
 def load_bindings(path: pathlib.Path) -> dict:
     if not path.exists():
         raise ClaimError(f"{path} does not exist; it maps each write claim to its proof")
@@ -910,6 +921,13 @@ def validate_bindings(document: dict) -> list[str]:
         reason = entry.get("reason")
         if not isinstance(reason, str) or not reason.strip():
             failures.append(f"action:{name}: residual has no reason")
+        # #2496: a residual is an owned gap — it names who resolves it and when it is reviewed.
+        owner = entry.get("owner")
+        if not isinstance(owner, str) or not owner.strip():
+            failures.append(f"action:{name}: residual has no owner")
+        review_at = entry.get("review_at")
+        if not _valid_iso_date(review_at):
+            failures.append(f"action:{name}: residual review date {review_at!r} is not an ISO date")
     for name, entry in live_probes.items():
         if not isinstance(entry, dict):
             failures.append(f"action:{name}: a live probe is not an object")
@@ -1556,6 +1574,8 @@ def residual_report(ledger: dict, document: dict) -> dict:
     live_probes = document.get("live_probes") if isinstance(document.get("live_probes"), dict) else {}
     by_class: dict[str, int] = {}
     by_reason: dict[tuple[str, str], int] = {}
+    by_owner: dict[str, int] = {}
+    unowned: list[str] = []
     unmeasured = 0
     for name, entry in sorted(residuals.items()):
         if not isinstance(entry, dict):
@@ -1566,6 +1586,11 @@ def residual_report(ledger: dict, document: dict) -> dict:
         reason = (entry.get("reason") or "").strip() or "<no reason>"
         by_class[effect] = by_class.get(effect, 0) + 1
         by_reason[(effect, reason)] = by_reason.get((effect, reason), 0) + 1
+        owner = entry.get("owner")
+        if isinstance(owner, str) and owner.strip() and _valid_iso_date(entry.get("review_at")):
+            by_owner[owner] = by_owner.get(owner, 0) + 1
+        else:
+            unowned.append(f"action:{name}")
     rows = {row.get("id"): row for row in ledger.get("rows", [])}
     proven = [
         f"action:{name}"
@@ -1585,6 +1610,8 @@ def residual_report(ledger: dict, document: dict) -> dict:
         "residuals": sum(1 for entry in residuals.values() if isinstance(entry, dict)),
         "by_class": by_class,
         "by_reason": by_reason,
+        "by_owner": by_owner,
+        "unowned": unowned,
         "unmeasured": unmeasured,
         "proven": sorted(proven),
     }
@@ -3454,7 +3481,12 @@ def self_test() -> None:
             "schema": 1,
             "bindings": {"widgets.create": {"target": good, "class": "write"}},
             "residuals": {
-                "widgets.destroy": {"class": "destructive", "reason": "no local service"}
+                "widgets.destroy": {
+                    "class": "destructive",
+                    "reason": "no local service",
+                    "owner": "programme owner",
+                    "review_at": "2027-01-12",
+                }
             },
         }
         failures, stats = check_writes(writes, document, root)
@@ -3465,6 +3497,16 @@ def self_test() -> None:
             stats["residual"],
             stats["unbound"],
         ) == (2, 1, 1, 0), stats
+
+        # #2496: a residual is an owned gap — one without an owner or a review date is refused.
+        for field in ("owner", "review_at"):
+            unowned = json.loads(json.dumps(document))
+            del unowned["residuals"]["widgets.destroy"][field]
+            failures, _ = check_writes(writes, unowned, root)
+            assert any(
+                "widgets.destroy" in failure and field.replace("_at", "") in failure
+                for failure in failures
+            ), (field, failures)
 
         broken = json.loads(json.dumps(document))
         broken["bindings"]["widgets.create"]["target"] = (
@@ -3949,6 +3991,16 @@ def main() -> None:
     parser.add_argument("--remediate", metavar="ID", help="link a FALSE row to its remediation issue")
     parser.add_argument("--issue", help="with --remediate: the issue number or #N")
     parser.add_argument(
+        "--remediate-residuals",
+        action="store_true",
+        help="stamp the remediation issue on every non-PROVEN action row (#2496: the feed's link)",
+    )
+    parser.add_argument(
+        "--residual-issue",
+        default="2496",
+        help="with --remediate-residuals: the owning unit every non-PROVEN action row names",
+    )
+    parser.add_argument(
         "--domain",
         help="with --actions: one action domain (the name before the dot) and with --summary",
     )
@@ -4122,6 +4174,31 @@ def main() -> None:
         row["remediation_issue"] = args.issue if args.issue.startswith("#") else f"#{args.issue}"
         write_ledger(ledger)
         print(f"claims: {row['id']} -> remediation {row['remediation_issue']}")
+        return
+
+    if args.remediate_residuals:
+        # #2496: every non-PROVEN action row names its owning unit in the studio claims feed. The
+        # two typed-503 rows stay HONEST-EMPTY (an honest absence, not a gap) and are left alone;
+        # a PROVEN row is never stamped (it has no remediation). Idempotent: a second run is a no-op.
+        issue = args.residual_issue if str(args.residual_issue).startswith("#") else f"#{args.residual_issue}"
+        stamped = 0
+        for row in ledger["rows"]:
+            if row.get("kind") != "action":
+                continue
+            if row.get("verdict") not in ("UNPROVEN", "MISSING"):
+                continue
+            if row.get("remediation_issue") != issue:
+                row["remediation_issue"] = issue
+                stamped += 1
+        write_ledger(ledger)
+        remaining = sum(
+            1
+            for row in ledger["rows"]
+            if row.get("kind") == "action"
+            and row.get("verdict") in ("UNPROVEN", "MISSING")
+            and row.get("remediation_issue") != issue
+        )
+        print(f"claims: remediated {stamped} non-PROVEN action row(s) -> {issue}; {remaining} left")
         return
 
     if args.record:
@@ -4307,6 +4384,10 @@ def main() -> None:
             f"{report['residuals']}, unbound {report['unbound']}"
         )
         print(f"residual by class: {classes or 'none'}")
+        owners = ", ".join(
+            f"{name} {count}" for name, count in sorted(report["by_owner"].items())
+        )
+        print(f"residual by owner: {owners or 'none'}")
         for (effect, reason), count in sorted(report["by_reason"].items()):
             print(f"residual {effect:12} {count:4}  {reason}")
         if report["unmeasured"]:
@@ -4316,6 +4397,14 @@ def main() -> None:
             for row_id in report["proven"]:
                 print(
                     f"claims: FAIL {row_id}: a residual is reported as PROVEN", file=sys.stderr
+                )
+            sys.exit(1)
+        # #2496: a residual is an owned gap. One without an owner or a review date is refused.
+        if report["unowned"]:
+            for row_id in report["unowned"]:
+                print(
+                    f"claims: FAIL {row_id}: a residual has no owner or review date",
+                    file=sys.stderr,
                 )
             sys.exit(1)
         return

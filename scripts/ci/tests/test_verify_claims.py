@@ -184,7 +184,14 @@ def write_bindings() -> dict:
                 "class": "destructive",
             },
         },
-        "residuals": {"widgets.spend": {"class": "spend", "reason": "the licence is not held"}},
+        "residuals": {
+            "widgets.spend": {
+                "class": "spend",
+                "reason": "the licence is not held",
+                "owner": "programme owner",
+                "review_at": "2027-01-12",
+            }
+        },
     }
 
 
@@ -720,7 +727,12 @@ class WriteProofs(unittest.TestCase):
                 for name, target in targets.items()
             },
             "residuals": {
-                name: {"class": effect, "reason": "no executable proof in this fixture"}
+                name: {
+                    "class": effect,
+                    "reason": "no executable proof in this fixture",
+                    "owner": "programme owner" if effect != "write" else "solution-architect",
+                    "review_at": "2027-01-12",
+                }
                 for name, effect in effects.items()
                 if name not in targets
             },
