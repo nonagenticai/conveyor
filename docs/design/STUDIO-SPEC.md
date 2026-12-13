@@ -896,6 +896,7 @@ are additive.
 | Flow & constraints | `constraints` | flow/coach; the TOC study is optional | L |
 | Requirements / principles / models | `requirements`, `principles`, `models` | governance and ArchiMate/UML | R |
 | Knowledge design / sources / memory | `knowledge-design`, `knowledge`, `memory` | effective configuration, source transformation, record lifecycle, review & release, evaluation | R + P workbench |
+| **Capability scope** | `scope` | the outcome chain, the three interaction surfaces, the product applications, the capability domains with their measured status, the CMMI-5 improvement loop and the non-goals (SPEC_V2 §0, D80–D86) | design study (public) |
 | **System architecture** | `architecture` | ArchiMate high-level views, Mermaid low-level design, UI destination map | design study |
 | **Improve** | `improve` | kata queue, six Gets, coach, lessons, adoption | **P** |
 | **Improve** | `improve` | kata queue, six Gets, coach, lessons, adoption | **P** |

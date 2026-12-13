@@ -623,6 +623,12 @@ erDiagram
       caption:
         "One binary on :8930. Channels call the API; the API, domain and workflow stay internal; every backend is reached through a typed rung (router, strata, broker) — never by an ad-hoc call.",
     },
+    "capability-envelope": {
+      title: "Capability envelope — outcome chain, surfaces and the improvement loop",
+      spec: "§0, D80–D86",
+      caption:
+        "One framework carries strategy → tactical → operational execution → work-package completion for its product applications. Three surfaces reach it; the CMMI-5 loop changes the configuration that produced the work. The product applications are consumers, never a second runtime.",
+    },
     "run-sequence": {
       title: "Run execution — binding, compile, decide, gate",
       spec: "§4.4, §4.5, §7.7",

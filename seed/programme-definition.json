@@ -289,14 +289,14 @@
       "number": 14,
       "state": "planned",
       "entry": "the owner authorises the merqi increment; M0 is registered",
-      "exit": "M0's definition set is accepted; M1 and M2 publish their inception outputs; the review records continue, pause or stop",
+      "exit": "M0's definition set is accepted; M1 and M2 publish their audit and design outputs; W1's boundary to the shared website harness is defined; the review records continue, pause or stop",
       "review_at": null
     },
     {
       "number": 15,
       "state": "planned",
       "entry": "the tranche-14 review decides continue",
-      "exit": "M3, M4, M5A, M5B, M5C, M5T and M6 meet their BDD acceptance with published evidence; the review records continue, pause or stop",
+      "exit": "M3, M4, M5A, M5B and M5C meet their BDD acceptance with published evidence; W1, C1, BLOG-PROGRAMME and ASSET meet theirs; M6 reopens only on a measured case; the review records continue, pause or stop",
       "review_at": null
     },
     {
@@ -536,6 +536,58 @@
     "M2": {
       "adm_phase": "A",
       "programme_stage": "definition"
+    },
+    "M1": {
+      "adm_phase": "A",
+      "programme_stage": "definition"
+    },
+    "M3": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M4": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M5A": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M5B": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M5C": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M6": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M7": {
+      "adm_phase": "G",
+      "programme_stage": "delivery"
+    },
+    "W1": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "C1": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
+    },
+    "A1": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
+    },
+    "BLOG-PROGRAMME": {
+      "adm_phase": "G",
+      "programme_stage": "delivery"
+    },
+    "ASSET": {
+      "adm_phase": "G",
+      "programme_stage": "delivery"
     }
   }
 }

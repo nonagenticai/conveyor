@@ -100,6 +100,17 @@ D70–D76) and the plan; U1–U6 are created after it lands. D70–D76 are **app
 session. The project is `active` at tranche 10 by the coverage graph; `seed/programme.json`
 carries the row, so the spec and the programme record move together.
 
+**The capability envelope registered 2026-12-13 (issue #2450).** SPEC_V2 §0 and D80–D86 state
+the whole envelope — the outcome chain, the three interaction surfaces, the product applications,
+the content/web scope, configuration evaluation and the CMMI-5 loop. This registration makes the
+record match it: M1 and M2 are recorded as delivered, M3–M7 join the merqi track, W1 (web presence)
+and C1 (measurement and improvement) join as their own slices, A1 records the delivered agent layer,
+and the in-flight `BLOG-PROGRAMME` and `ASSET` registers become project rows. The `T15` content
+units are relabelled to M5A–M5C so the tool-authoring project is not credited with content work.
+The programme-level target architecture is [`architecture/programme-architecture.md`](architecture/programme-architecture.md)
+and each new or updated project's scope and intermediate deliverables are in
+[`CAPABILITY-PROGRAMME-DOSSIER.md`](CAPABILITY-PROGRAMME-DOSSIER.md).
+
 ## Programme `conveyor-buildout`
 
 The whole SPEC_V2 buildout is **one programme**. Every current plan is a **project** in it and the
@@ -146,6 +157,34 @@ reviewed and changed by data PR; the live rows are the record after install:
   document, media bin, preview, typed AI proposals a human accepts, partial re-render and
   collaboration — on the existing media executor and tenant-resolved services from the M5T
   service registry. Registered now; `merqi-proposed` until closure.
+- M1 — As-is audit of the merqi applications (`docs/plans/merqi/M1/`, issue #2079, closed):
+  the measured inventory, dispositions, drops, duplication map and benefit baselines. Recorded as
+  delivered in the 2026-12-13 registration; tranche 14.
+- M3 — Sales capability (`docs/plans/merqi/M0/briefs/M3-sales-capability.md`, tranche 15): a lead
+  is a typed card with linked contact/company cards and sales procedures run as conveyor work.
+- M4 — Marketing capability (`docs/plans/merqi/M0/briefs/M4-marketing-capability.md`, tranche 15):
+  pull-based campaigns as MSP programmes, content through M5A, measurement through M5B.
+- M5A/M5B/M5C — Content creation, content analysis and website review/redesign
+  (`docs/plans/merqi/M0/briefs/M5A-*.md`, `M5B-*.md`, `M5C-*.md`, tranche 15): the content
+  workspaces whose units are already open. M5C's "nothing is deployed" boundary is amended by
+  D82: content publication belongs to W1.
+- M6 — Growth and Twenty (`docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md`, tranche 15,
+  paused): reopens only on a measured M1 case (D4).
+- M7 — w2v cutover and decommission (`docs/plans/merqi/M0/briefs/M7-cutover-decommission.md`,
+  tranche 16): retires the old applications and the remaining w2v services.
+- W1 — Web presence (`docs/plans/web-presence.md`, tranche 14): product-application website
+  content — page spec, authoring, review and publication into the shared website harness; the
+  conveyor owns neither the harness nor hosting (D82).
+- C1 — Measurement and improvement, the CMMI-5 loop
+  (`docs/plans/maturity/C1-measurement-and-improvement.md`, tranche 15): process-performance
+  baselines, causal analysis, configuration evaluation and the adoption decision (D85–D86).
+- A1 — Agent layer capability record (`docs/plans/inception/agent-layer/`, issue #1921, closed):
+  the delivered role prompts, first tool grant and wiring report; the agent platform itself stays a
+  separate MCP consumer (D81, D59).
+- BLOG-PROGRAMME (`docs/plans/blog/00-INDEX.md`, tranche 15): the blog production seam, registered
+  from the in-flight `blog` units.
+- ASSET (`docs/plans/asset-authoring-synthesis.md`, tranche 15): the asset-authoring register,
+  registered from the in-flight `asset-authoring` units.
 
 Each project carries `meta.plan`, `meta.track` and `meta.issues`; each slice plan carries a
 one-line `Programme project:` header. Each delivery unit's issue carries the same context in four
