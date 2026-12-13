@@ -126,6 +126,9 @@ ALLOW: dict[str, str] = {
     # to `https://api.openverse.org` — never a caller-supplied URL. Each call returns the
     # normalised attribution shape, no different from the sibling video adapter's role.
     "apps/research/src/media/adapters/openverse.rs": "service client: research media",
+    # Commons is the second credential-free image adapter on the same seam; it owns its
+    # request, User-Agent and error mapping exactly as Openverse does.
+    "apps/research/src/media/adapters/commons.rs": "service client: research media",
     "apps/research/src/media/adapters/youtube.rs": "service client: research media",
     "apps/research/src/media/mod.rs": "service client: research",
     "apps/scientific/src/clients/embeddings.rs": "service client: scientific",
