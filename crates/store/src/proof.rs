@@ -407,6 +407,32 @@ pub async fn list_for_subject_tx(
         .await?)
 }
 
+/// Every certificate in one tenant, newest first, at most `limit` rows (#2423).
+///
+/// The catalogue reads the whole tenant, so this is deliberately not subject-scoped. `limit` is
+/// clamped to `1..=200`: a caller cannot ask for an unbounded read, and `0` still returns the
+/// newest row rather than an empty answer that would read as "nothing was proved". The order is
+/// the API's (`created_at DESC, id DESC`), with the id breaking a same-instant tie so the answer
+/// is deterministic.
+pub async fn list_for_tenant_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    limit: u16,
+) -> Result<Vec<Proof>, ProofStoreError> {
+    let limit = i64::from(limit.clamp(1, 200));
+    let sql = format!(
+        "SELECT {COLUMNS} FROM proof \
+          WHERE tenant_id = $1 \
+          ORDER BY created_at DESC, id DESC \
+          LIMIT $2"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{LinkGrade, Proof};
