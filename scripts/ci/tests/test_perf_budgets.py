@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """@verify=PERF.1 @verify=PERF.2 @verify=PERF.3 @verify=PERF.4
 @verify=PERF.5 @verify=PERF.6 @verify=PERF.7
+@verify=pgpin.prefixed.1 @verify=pgpin.version.1
 
 The perf-budgets checker's contract (#2097), driven through its real exit codes:
 
@@ -127,7 +128,7 @@ _spec = importlib.util.spec_from_file_location("perf_budgets", SCRIPT)
 assert _spec and _spec.loader
 _perf = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_perf)
-check(
+check(  # @verify=pgpin.prefixed.1 — the versioned pin matches with a registry prefix
     "PERF.6 a mirrored PG_IMAGE pin passes the needle",
     re.search(_perf.PG_IMAGE_PIN, "      PG_IMAGE: mirror.gcr.io/library/postgres:19\n", re.M)
     is not None,
@@ -138,7 +139,7 @@ check(
     re.search(_perf.PG_IMAGE_PIN, "  PG_IMAGE: postgres:19\n", re.M) is not None,
     _perf.PG_IMAGE_PIN,
 )
-check(
+check(  # @verify=pgpin.version.1 — a wrong major version is still refused
     "PERF.6 a wrong-version PG_IMAGE pin is refused by the needle",
     re.search(_perf.PG_IMAGE_PIN, "  PG_IMAGE: postgres:18\n", re.M) is None,
     _perf.PG_IMAGE_PIN,
