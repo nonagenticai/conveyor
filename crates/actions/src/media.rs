@@ -2425,6 +2425,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    // @verify=DSO.P1.1
     fn a_multi_output_envelope_declares_its_total() {
         let outputs = vec![
             Output {
