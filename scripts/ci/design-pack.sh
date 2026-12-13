@@ -376,6 +376,8 @@ DATA=(
   "bash scripts/ci/tests/programme_board.sh"
   # #1861: the portfolio view rolls its in-flight programmes' and solo projects' cards up.
   "bash scripts/ci/tests/portfolio_board.sh"
+  # conveyor#2505: the slice prose caps stay met and the registers name the delivered CCR.
+  "python3 -I scripts/ci/tests/slice_prose_caps.py"
 )
 
 SURFACES=(
