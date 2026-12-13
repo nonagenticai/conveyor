@@ -69,7 +69,7 @@ pub enum PropValue {
 }
 
 /// One section of a page.
-#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SectionIn {
     /// The section kind (e.g. `hero`, `faq`). Lower_snake_case.
