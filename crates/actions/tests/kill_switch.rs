@@ -16,6 +16,7 @@ use conveyor_actions::ActionError;
 use conveyor_auth::Role;
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 /// The action surface, as an admin user, with no precondition. Fails on any non-200/201.
 async fn call(
@@ -23,6 +24,19 @@ async fn call(
     seeded: &support::Seeded,
     action: &str,
     input: Value,
+) -> Result<Value, ActionError> {
+    call_naming(pg, seeded, action, input, None).await
+}
+
+/// Like [`call`], but an approved `approval_id` is named. The #2377 authority writes
+/// (`authority.autonomy_set`, `authority.halt_set`) are destructive and gated: a call with no
+/// approved approval naming the target is refused `403 approval_required`.
+async fn call_naming(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    action: &str,
+    input: Value,
+    approval_id: Option<Uuid>,
 ) -> Result<Value, ActionError> {
     conveyor_actions::invoke(
         &pg.runtime,
@@ -34,7 +48,7 @@ async fn call(
             input,
             precondition: None,
             idempotency_key: None,
-            approval_id: None,
+            approval_id,
             actor_id: seeded.user_id,
             actor_kind: "user".to_owned(),
             role: Role::Admin,
@@ -56,6 +70,37 @@ async fn call(
         );
         outcome.body["output"].clone()
     })
+}
+
+/// An APPROVED gate for `action` whose `meta.target` is `target` — the #2377 destructive rule.
+async fn approved(pg: &support::Pg, seeded: &support::Seeded, action: &str, target: &str) -> Uuid {
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the approval insert");
+    let new = conveyor_store::approval::NewApproval {
+        run_id: None,
+        card_id: None,
+        project_id: None,
+        eval_id: None,
+        gate: action.to_owned(),
+        kind: "gate".to_owned(),
+        required_decisions: 1,
+        requested_by: None,
+        expires_at: None,
+        callback_url: None,
+        correlation_id: None,
+        meta: json!({"target": target}),
+    };
+    let approval = conveyor_store::approval::insert_approval_tx(&mut tx, seeded.tenant, &new)
+        .await
+        .expect("insert the gate");
+    sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
+        .bind(approval.id)
+        .execute(&mut *tx)
+        .await
+        .expect("approve the gate");
+    tx.commit().await.expect("commit the gate");
+    approval.id
 }
 
 /// A halt de-escalates the dial, refuses an above-write action before validation, leaves reads
@@ -101,11 +146,20 @@ async fn killswitch_collapses_automatic() {
     .expect("grant delivery/blog.publish");
     tx.commit().await.expect("commit the grant");
 
-    call(
+    let capability_target = format!(
+        "capability/{}/autonomy",
+        capability_id
+            .as_str()
+            .expect("the capability id is a string")
+    );
+    let autonomy_approval =
+        approved(&pg, &seeded, "authority.autonomy_set", &capability_target).await;
+    call_naming(
         &pg,
         &seeded,
         "authority.autonomy_set",
         json!({"capability_id": capability_id, "ceiling": "automatic"}),
+        Some(autonomy_approval),
     )
     .await
     .expect("authority.autonomy_set automatic");
@@ -124,11 +178,13 @@ async fn killswitch_collapses_automatic() {
         "an above-write grant under an automatic ceiling: {before}"
     );
 
-    call(
+    let halt_approval = approved(&pg, &seeded, "authority.halt_set", "tenant/halt").await;
+    call_naming(
         &pg,
         &seeded,
         "authority.halt_set",
         json!({"halted": true, "reason": "drill"}),
+        Some(halt_approval),
     )
     .await
     .expect("authority.halt_set halt");
@@ -210,11 +266,13 @@ async fn killswitch_collapses_automatic() {
         "the read returns the created capability: {read}"
     );
 
-    call(
+    let release_approval = approved(&pg, &seeded, "authority.halt_set", "tenant/halt").await;
+    call_naming(
         &pg,
         &seeded,
         "authority.halt_set",
         json!({"halted": false, "reason": "resume"}),
+        Some(release_approval),
     )
     .await
     .expect("authority.halt_set release");
@@ -241,19 +299,23 @@ async fn killswitch_audited() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
-    call(
+    let halt_approval = approved(&pg, &seeded, "authority.halt_set", "tenant/halt").await;
+    call_naming(
         &pg,
         &seeded,
         "authority.halt_set",
         json!({"halted": true, "reason": "drill"}),
+        Some(halt_approval),
     )
     .await
     .expect("authority.halt_set halt");
-    call(
+    let release_approval = approved(&pg, &seeded, "authority.halt_set", "tenant/halt").await;
+    call_naming(
         &pg,
         &seeded,
         "authority.halt_set",
         json!({"halted": false, "reason": "resume"}),
+        Some(release_approval),
     )
     .await
     .expect("authority.halt_set release");
