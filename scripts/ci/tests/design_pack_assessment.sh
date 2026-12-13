@@ -486,6 +486,15 @@ assert data.get("schema") == "design-pack-assessment/v1", data.get("schema")
 assert data.get("generated_at"), "the served assessment carries no generated_at"
 assert isinstance(data.get("tiers"), dict) and data["tiers"], "the served assessment carries no tiers"
 assert isinstance(data.get("plan"), dict), "the served assessment carries no plan block"
+# @verify=KANBAN.4 the served assessment carries the kanban plan the landing states: effort,
+# sequence and parallel measures present together (the served-landing half is the browser run).
+kanban = data["plan"].get("kanban") or {}
+assert isinstance(kanban.get("effort"), dict) and kanban["effort"].get("nodes") is not None, (
+    "the served assessment carries no plan.kanban.effort: " + repr(sorted(kanban))
+)
+assert kanban.get("sequence") is not None and kanban.get("parallel") is not None, (
+    "the served assessment carries no plan.kanban.sequence/parallel: " + repr(sorted(kanban))
+)
 record = data.get("record") or {}
 served_families = {
     family.get("id") for family in record.get("families") or [] if isinstance(family, dict)
