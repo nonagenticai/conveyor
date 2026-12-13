@@ -97,6 +97,27 @@ async fn the_proofs_family_carries_every_column_and_is_deterministic() {
         .await
         .expect("the tenant id");
 
+    // A second tenant's certificate must never reach this tenant's family. It is seeded as the
+    // superuser (bypassing RLS), so the assertion proves the `WHERE tenant_id` clause rather than
+    // leaning on the row-level policy alone.
+    sqlx::query("INSERT INTO tenant (slug, name) VALUES ('other', 'Other')")
+        .execute(&db.super_pool)
+        .await
+        .expect("the other tenant");
+    let other: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'other'")
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("the other tenant id");
+    seed_proof(
+        &db.super_pool,
+        other,
+        Uuid::now_v7(),
+        'e',
+        "extracted",
+        "2026-12-13T00:00:09Z",
+    )
+    .await;
+
     // All three grades, so the family is proven to carry the grade rather than a default.
     let subject = Uuid::now_v7();
     seed_proof(
@@ -154,6 +175,12 @@ async fn the_proofs_family_carries_every_column_and_is_deterministic() {
         .as_array()
         .expect("a certificates array");
     assert_eq!(certificates.len(), 3, "one row per certificate");
+    assert!(
+        certificates
+            .iter()
+            .all(|row| row["certificate_sha256"] != digest('e')),
+        "another tenant's certificate must never appear in this tenant's family"
+    );
 
     // Newest first (the extracted row at :03 precedes the assumed row at :01).
     assert_eq!(

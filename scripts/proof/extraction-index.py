@@ -26,6 +26,11 @@ rather than a timestamp smuggled into the bytes.
 Run:
   python3 scripts/proof/extraction-index.py            # write the index
   python3 scripts/proof/extraction-index.py --check    # exit 1 if it is absent or stale
+
+The gate composes the two: `scripts/ci/build-design-pack.sh` generates the index before the
+manifest rehash, then `--check` confirms the bytes. On a clean checkout `--check` alone is
+correctly red — the index is a gitignored build output — and the "absent" refusal names the
+generator to run.
 """
 
 from __future__ import annotations
@@ -188,16 +193,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         ok, reason = check(root)
         if not ok:
-            hint = (
-                "no index at"
-                if reason == "absent"
-                else f"{label} is stale or hand-edited;"
-            )
-            print(
-                f"extraction-index: {hint} {label}; "
-                "run `python3 scripts/proof/extraction-index.py`",
-                file=sys.stderr,
-            )
+            if reason == "absent":
+                print(
+                    f"extraction-index: no index at {label}; it is a build output — run "
+                    "`bash scripts/ci/build-design-pack.sh` (which runs "
+                    "`python3 scripts/proof/extraction-index.py`) to generate it",
+                    file=sys.stderr,
+                )
+            else:
+                print(
+                    f"extraction-index: {label} is stale or hand-edited; "
+                    "run `python3 scripts/proof/extraction-index.py`",
+                    file=sys.stderr,
+                )
             return 1
         _, document = generate(root)
         print(
