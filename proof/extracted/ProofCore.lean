@@ -130,7 +130,7 @@ def RunStatus.is_terminal (self : RunStatus) : Result Bool := do
   | RunStatus.Cancelled => ok true
 
 /-- [conveyor_proof_core::{conveyor_proof_core::RunStatus}::may_transition_to]:
-    Source: 'crates/proof-core/src/lib.rs', lines 182:4-194:5
+    Source: 'crates/proof-core/src/lib.rs', lines 185:4-197:5
     Visibility: public -/
 def RunStatus.may_transition_to
   (self : RunStatus) («to» : RunStatus) : Result Bool := do
@@ -164,7 +164,7 @@ def RunStatus.may_transition_to
   | RunStatus.Cancelled => ok false
 
 /-- [conveyor_proof_core::ApprovalStatus]
-    Source: 'crates/proof-core/src/lib.rs', lines 231:0-242:1
+    Source: 'crates/proof-core/src/lib.rs', lines 234:0-245:1
     Visibility: public -/
 @[discriminant isize]
 inductive ApprovalStatus where
@@ -175,7 +175,7 @@ inductive ApprovalStatus where
 | Voided : ApprovalStatus
 
 /-- [conveyor_proof_core::{conveyor_proof_core::ApprovalStatus}::ALL]
-    Source: 'crates/proof-core/src/lib.rs', lines 246:4-252:6
+    Source: 'crates/proof-core/src/lib.rs', lines 249:4-255:6
     Visibility: public -/
 @[global_simps, irreducible]
 def ApprovalStatus.ALL : Array ApprovalStatus 5#usize :=
@@ -185,7 +185,7 @@ def ApprovalStatus.ALL : Array ApprovalStatus 5#usize :=
     ]
 
 /-- [conveyor_proof_core::DecisionKind]
-    Source: 'crates/proof-core/src/lib.rs', lines 303:0-315:1
+    Source: 'crates/proof-core/src/lib.rs', lines 306:0-318:1
     Visibility: public -/
 @[discriminant isize]
 inductive DecisionKind where
@@ -195,7 +195,7 @@ inductive DecisionKind where
 | Delegate : DecisionKind
 
 /-- [conveyor_proof_core::{conveyor_proof_core::DecisionKind}::ALL]
-    Source: 'crates/proof-core/src/lib.rs', lines 319:4-324:6
+    Source: 'crates/proof-core/src/lib.rs', lines 322:4-327:6
     Visibility: public -/
 @[global_simps, irreducible]
 def DecisionKind.ALL : Array DecisionKind 4#usize :=
@@ -205,7 +205,7 @@ def DecisionKind.ALL : Array DecisionKind 4#usize :=
     ]
 
 /-- [conveyor_proof_core::DecideRefusal]
-    Source: 'crates/proof-core/src/lib.rs', lines 358:0-363:1
+    Source: 'crates/proof-core/src/lib.rs', lines 361:0-366:1
     Visibility: public -/
 @[discriminant isize]
 inductive DecideRefusal where
@@ -213,7 +213,7 @@ inductive DecideRefusal where
 | InvalidRequirement : DecideRefusal
 
 /-- [conveyor_proof_core::decide]:
-    Source: 'crates/proof-core/src/lib.rs', lines 375:0-401:1
+    Source: 'crates/proof-core/src/lib.rs', lines 377:0-403:1
     Visibility: public -/
 def decide
   (status : ApprovalStatus) (kind : DecisionKind) (approvals : Std.U16)
@@ -250,7 +250,7 @@ def decide
     ok (core.result.Result.Err DecideRefusal.NotPending)
 
 /-- [conveyor_proof_core::AppliedVersionCase]
-    Source: 'crates/proof-core/src/lib.rs', lines 407:0-414:1
+    Source: 'crates/proof-core/src/lib.rs', lines 409:0-416:1
     Visibility: public -/
 @[discriminant isize]
 inductive AppliedVersionCase where
@@ -258,7 +258,7 @@ inductive AppliedVersionCase where
 | EmbeddedChecksumChanged : AppliedVersionCase
 
 /-- [conveyor_proof_core::tolerated]:
-    Source: 'crates/proof-core/src/lib.rs', lines 422:0-427:1
+    Source: 'crates/proof-core/src/lib.rs', lines 424:0-429:1
     Visibility: public -/
 def tolerated (case : AppliedVersionCase) : Result Bool := do
   match case with

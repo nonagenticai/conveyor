@@ -179,6 +179,9 @@ impl RunStatus {
     ///
     /// An explicit match over the ordered pair, so the extraction is a finite case split
     /// rather than a `matches!` over a tuple the translator would have to reason about.
+    // The explicit match is deliberate: the Aeneas translation is a finite case split, and that
+    // is what makes the statement provable. Clippy's `matches!` advice is declined locally.
+    #[allow(clippy::match_like_matches_macro)]
     pub fn may_transition_to(self, to: RunStatus) -> bool {
         match (self, to) {
             (RunStatus::Queued, RunStatus::Running)
@@ -371,7 +374,6 @@ pub enum DecideRefusal {
 ///
 /// The caller (`Approval::decide`) owns the version bump and maps [`DecideRefusal`] onto its
 /// typed error; this function is the whole decision and nothing else, so it can be extracted.
-#[must_use]
 pub fn decide(
     status: ApprovalStatus,
     kind: DecisionKind,
