@@ -38,8 +38,11 @@ Assumed, and stated in every certificate:
   lane in `proof/` now extracts a zero-dependency Rust decision leaf with Aeneas/Charon, generates
   a Lean statement per formal `@verify` scenario, pins the link with `#check`, and records a link
   grade (`extracted`, `traced` or `assumed`) on certificates; see `proof/README.md` and
-  `proof/generated/manifest.json`. Today exactly one scenario, `PROOF-ORDER`, is linked
-  (`extracted`); every other committed scenario is a named gap. The remaining assumptions stand:
+  `proof/generated/manifest.json`. Today four scenarios are linked (`extracted`): `PROOF-ORDER`
+  over the delivery-step order, and wave 1's `WAVE1-RUN-STATUS` (`RunStatus.may_transition_to`
+  and `is_terminal`), `WAVE1-APPROVAL` (`conveyor_proof_core::decide`) and `WAVE1-VERSION`
+  (`conveyor_proof_core::tolerated`); every other committed scenario is a named gap. The
+  remaining assumptions stand:
   I/O, database and clock behaviour are still execution evidence, and the extracted tier is not
   gate-admissible until the Lean 4.36 + Aeneas prover image exists.
 - **The spec pin.** `spec_sha256` names the `docs/SPEC_V2.md` the facts were taken against. The

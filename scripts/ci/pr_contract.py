@@ -74,6 +74,11 @@ import issue_contract as contract
 # an issue created before this date is checked by nothing retroactively.
 CONTRACT_SINCE = dt.date(2026, 12, 2)
 
+# The already-ready rule at the merge gate (#2472): a unit whose Definition of Ready still has
+# gaps cannot land, whatever happened at its claim. Forward-only from the day after the unit
+# that adds it merges, so a lane already in flight is never reddened by a rule it predates.
+DOR_GATE_SINCE = dt.date(2026, 12, 14)
+
 # The unit issue a PR closes. The template puts `Closes #N` on the first line; the match is
 # case-insensitive and unanchored so a body that wraps it still links.
 CLOSES_RE = re.compile(r"\bCloses\s+#(\d+)\b", re.IGNORECASE)
@@ -626,10 +631,15 @@ def contract_gaps(
     repo: str = "nonagenticai/conveyor",
     runs: Path | None = None,
     changed_files: frozenset[str] | None = None,
+    require_evidence: bool = False,
 ) -> list[str]:
     """Every artefact or key the PR body owes the linked issue and does not carry."""
     issue_ids = contract.scenario_verify_ids(issue_body)
     gaps: list[str] = []
+    if require_evidence:
+        # The DoD's evidence is filled where it can be judged — on the PR body at the head, never
+        # on the issue at authoring time (#2472). `scenario_attest.py` proves it was executed.
+        gaps.extend(f"`unit_dod_unfilled`: {gap}" for gap in contract.dod_evidence_gaps(pr_body))
     if not issue_ids:
         gaps.append("Gherkin `@verify` ids on the linked issue to evidence")
     gaps.extend(story_gaps(pr_body, issue_body))
@@ -798,7 +808,18 @@ def main(argv: list[str] | None = None) -> int:
             f"({since.isoformat()}); skipped"
         )
         return 0
-    gaps = contract_gaps(
+    # The Definition of Ready is read at the PR, not only at the claim (#2472): a unit edited into
+    # shape for the PR is ready; one claimed while unready cannot land. Forward-only on its own
+    # date, so a lane in flight when the rule lands is never reddened by it.
+    dor_gaps: list[str] = []
+    if created >= DOR_GATE_SINCE:
+        dor_gaps = [
+            f"`unit_dor_unmet`: {gap}"
+            for gap in contract.contract_gaps(
+                issue_body, require_invest=True, require_story=True
+            )
+        ]
+    gaps = dor_gaps + contract_gaps(
         pr_body,
         issue_body,
         tree=Path(args.tree),
@@ -807,6 +828,7 @@ def main(argv: list[str] | None = None) -> int:
         repo=args.repo,
         runs=Path(args.runs) if args.runs else None,
         changed_files=changed_files,
+        require_evidence=created >= DOR_GATE_SINCE,
     )
     if gaps:
         print(f"not carried — missing: {'; '.join(gaps)}")

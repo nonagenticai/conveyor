@@ -109,7 +109,10 @@ pub mod runner;
 pub mod template;
 pub mod validate;
 
-pub use approval::{Approval, ApprovalError, ApprovalStatus, DeciderKind, Decision, DecisionKind};
+pub use approval::{
+    Approval, ApprovalError, ApprovalStatus, ApprovalStatusError, DeciderKind, Decision,
+    DecisionKind,
+};
 pub use board::{
     ArchiveError, Board, Card, CardType, List, ListKind, Move, MoveError, Programme, Project,
     may_move,
@@ -129,7 +132,7 @@ pub use governance::{
     RevisionStatus,
 };
 pub use ids::{Id, IdError, TenantId, Version};
-pub use run::{Run, RunError, RunStatus};
+pub use run::{Run, RunError, RunStatus, RunStatusError};
 pub use runner::{
     Artefact, ContractError, ErrorClass, ErrorInfo, Input, Instruction, Limits, Output, RunResult,
     Status,

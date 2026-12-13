@@ -292,6 +292,102 @@ pub fn chip_state_value(on: bool) -> &'static str {
     if on { "on" } else { "off" }
 }
 
+/// The visual weight a zone chip's button wears, as the model names it. The model never names
+/// `ButtonKind` (a Bevy component in the wasm-gated `ui`); the shell maps this to `ButtonKind`
+/// at the boundary. `Primary` is the on chip, `Ghost` the off chip.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChipKind {
+    /// The confirm/act surface: the chip that is on.
+    Primary,
+    /// The text-only surface: the chip that is off.
+    Ghost,
+}
+
+/// What the floor currently shows for one zone chip, as the shell reads it from the ECS: the
+/// button's kind (None when no button is present) and the state line's text (None when no line
+/// is present). Pure data, so the reconcile decision is tested natively (#2387 G1970.N1.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChipPresent {
+    /// The button's kind, or None when the chip has no button yet.
+    pub kind: Option<ChipKind>,
+    /// The state line's current text, or None when the chip has no state line yet.
+    pub state: Option<String>,
+}
+
+/// What the shell does to one zone chip's state line: leave it, rewrite a stale one, or spawn
+/// the line when the button exists but no line does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChipStatePlan {
+    /// The line already reads the wanted value.
+    Skip,
+    /// A line exists but reads the wrong value: rewrite it.
+    ResetState,
+    /// No line exists: spawn one.
+    SpawnState,
+}
+
+/// The reconcile plan for one zone chip: what the shell must spawn, re-insert or reconcile. The
+/// decision — spawn-if-absent, re-insert-on-stale-kind (the #2147 stale-kind defect: a chip that
+/// spawned Ghost and stayed Ghost), and the state-line reconcile — is made here, natively, so a
+/// defect is caught by `cargo test` instead of dying behind the wasm gate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChipPlan {
+    /// The chip's stable button key (`floor.zone.<id>`).
+    pub button_key: String,
+    /// The chip's state-line key (`floor.zone.<id>.state`).
+    pub state_key: String,
+    /// Spawn the button (it is absent).
+    pub spawn_button: bool,
+    /// The button's kind to spawn, when spawning.
+    pub spawn_kind: ChipKind,
+    /// Re-insert the button's kind when a button is present but wears a stale kind.
+    pub reinsert_kind: Option<ChipKind>,
+    /// The state line's wanted value (`on`/`off`).
+    pub state_value: &'static str,
+    /// What to do with the state line.
+    pub state: ChipStatePlan,
+}
+
+/// Reconcile the wanted chips against what the floor shows, in the palette's order: one plan per
+/// wanted chip. The shell spawns the buttons and lines and re-inserts the kinds this names; the
+/// decision of WHICH is made here.
+pub fn zone_reconcile(wanted: &[ZoneChip<'_>], present: &[ChipPresent]) -> Vec<ChipPlan> {
+    wanted
+        .iter()
+        .enumerate()
+        .map(|(index, chip)| {
+            let shown = present.get(index);
+            let kind = shown.and_then(|p| p.kind);
+            let state = shown.and_then(|p| p.state.clone());
+            let wanted_value = chip_state_value(chip.on);
+            let wanted_kind = if chip.on {
+                ChipKind::Primary
+            } else {
+                ChipKind::Ghost
+            };
+            let spawn_button = kind.is_none();
+            let reinsert_kind = match kind {
+                Some(current) if current != wanted_kind => Some(wanted_kind),
+                _ => None,
+            };
+            let state_plan = match state.as_deref() {
+                None => ChipStatePlan::SpawnState,
+                Some(value) if value != wanted_value => ChipStatePlan::ResetState,
+                Some(_) => ChipStatePlan::Skip,
+            };
+            ChipPlan {
+                button_key: zone_chip_key(chip.id),
+                state_key: zone_chip_state_key(chip.id),
+                spawn_button,
+                spawn_kind: wanted_kind,
+                reinsert_kind,
+                state_value: wanted_value,
+                state: state_plan,
+            }
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

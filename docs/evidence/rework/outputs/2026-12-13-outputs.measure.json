@@ -1,0 +1,491 @@
+{
+ "schema": "conveyor-output-publication-evidence/v1",
+ "date": "2026-12-13",
+ "lane": "issue/2489-declared-and-class-outputs",
+ "snapshots": {
+  "baseline": {
+   "generated_at": "2026-12-13T13:10:00Z",
+   "manifest": "b7dc9190ab18412d8ae1ed07528b8550607d3b48fe543207ccce13d1f2e1756c",
+   "register_packages": 19
+  },
+  "after_m0_t20_m2": {
+   "generated_at": "2026-12-13T14:00:00Z",
+   "manifest": "ef106813ceb4cb85bce3356a73d27666dc191d86d8f53a57d3dbdafef934c868",
+   "register_packages": 13
+  },
+  "after_determinations": {
+   "generated_at": "2026-12-13T14:15:00Z",
+   "manifest": "adde0d0664201be48d2eab08871cfcc5fa82cc6a1b2a1fd04fc0e602f9afed00",
+   "register_packages": 21
+  },
+  "after_blog_documents": {
+   "generated_at": "2026-12-13T14:30:00Z",
+   "manifest": "2a2d1ce5a90cc3ca10ef734fc7d7dd092cc86dbe655648fafd48e714ada0e0f8",
+   "register_packages": 15
+  },
+  "post": {
+   "generated_at": "2026-12-13T14:45:00Z",
+   "manifest": "a0d96f019a6354c16f022d66a57e03fd7d55730aafde68dc6c39f5893053dfe1",
+   "register_packages": 10
+  }
+ },
+ "publications": {
+  "total": 63,
+  "by_project": {
+   "T20": 16,
+   "M0": 15,
+   "M2": 15,
+   "BLOG-PROGRAMME": 17
+  },
+  "ledger": "docs/evidence/rework/outputs/2026-12-13-ledger.txt",
+  "rows": [
+   {
+    "project": "T20",
+    "category": "acceptance-criteria",
+    "document_id": "01a26f8f-6dc4-701c-84ee-6a8ce997d53d",
+    "published_at": "2026-12-13T13:20:07.562563Z"
+   },
+   {
+    "project": "T20",
+    "category": "architecture-analysis",
+    "document_id": "01a26f8f-94b4-75ba-8047-1dc7edf0d87b",
+    "published_at": "2026-12-13T13:20:16.446888Z"
+   },
+   {
+    "project": "T20",
+    "category": "architecture-design",
+    "document_id": "01a26f8f-b41f-7609-b5fc-a70e44e07028",
+    "published_at": "2026-12-13T13:20:23.388617Z"
+   },
+   {
+    "project": "T20",
+    "category": "change-control",
+    "document_id": "01a26f8f-d01d-76e0-9e17-cbab7ec799aa",
+    "published_at": "2026-12-13T13:20:31.493345Z"
+   },
+   {
+    "project": "T20",
+    "category": "compliance-review",
+    "document_id": "01a26f8f-ef4f-70c3-be7c-504136077602",
+    "published_at": "2026-12-13T13:20:39.430702Z"
+   },
+   {
+    "project": "T20",
+    "category": "definition-of-done",
+    "document_id": "01a26f90-0e29-7274-84d9-e49166b2bd38",
+    "published_at": "2026-12-13T13:20:47.043180Z"
+   },
+   {
+    "project": "T20",
+    "category": "definition-of-ready",
+    "document_id": "01a26f90-2be6-74d9-be71-52a50f23c6c6",
+    "published_at": "2026-12-13T13:20:55.184863Z"
+   },
+   {
+    "project": "T20",
+    "category": "delivery-contract",
+    "document_id": "01a26f90-4b8b-73a0-b4fa-b091b7bc7904",
+    "published_at": "2026-12-13T13:21:02.460646Z"
+   },
+   {
+    "project": "T20",
+    "category": "evidence",
+    "document_id": "01a26f90-681b-7130-a250-c897f0b22126",
+    "published_at": "2026-12-13T13:21:10.190939Z"
+   },
+   {
+    "project": "T20",
+    "category": "inception-analysis",
+    "document_id": "01a26f90-8636-77bc-8a68-2e4537a283d9",
+    "published_at": "2026-12-13T13:21:17.681650Z"
+   },
+   {
+    "project": "T20",
+    "category": "project-baseline",
+    "document_id": "01a26f90-a3c7-72a4-af79-c64c314d8a4b",
+    "published_at": "2026-12-13T13:21:25.814060Z"
+   },
+   {
+    "project": "T20",
+    "category": "project-brief",
+    "document_id": "01a26f90-c317-7384-b906-6d657d8583e7",
+    "published_at": "2026-12-13T13:21:33.572532Z"
+   },
+   {
+    "project": "T20",
+    "category": "project-registers",
+    "document_id": "01a26f90-e1a3-71a0-96e3-3247c25d3408",
+    "published_at": "2026-12-13T13:21:41.553625Z"
+   },
+   {
+    "project": "T20",
+    "category": "project-wbs",
+    "document_id": "01a26f91-00bf-72a7-893d-6b2efb6c778e",
+    "published_at": "2026-12-13T13:21:48.779061Z"
+   },
+   {
+    "project": "T20",
+    "category": "statement-of-architecture-work",
+    "document_id": "01a26f91-1d08-74c0-a9a1-ba7922d80555",
+    "published_at": "2026-12-13T13:21:55.978265Z"
+   },
+   {
+    "project": "T20",
+    "category": "user-stories",
+    "document_id": "01a26f91-39b6-74ac-afc3-4eeccbf9a8b4",
+    "published_at": "2026-12-13T13:22:04.737205Z"
+   },
+   {
+    "project": "M0",
+    "category": "benefit-profile",
+    "document_id": "01a26f91-6df3-725a-ad3c-31bc4c3cd27b",
+    "published_at": "2026-12-13T13:22:17.234569Z"
+   },
+   {
+    "project": "M0",
+    "category": "benefits-map",
+    "document_id": "01a26f91-8dcc-75cd-bc98-3e79e80bcbdf",
+    "published_at": "2026-12-13T13:22:24.891503Z"
+   },
+   {
+    "project": "M0",
+    "category": "benefits-strategy",
+    "document_id": "01a26f91-a9ba-75a7-9bec-3664f8bcfb29",
+    "published_at": "2026-12-13T13:22:32.058076Z"
+   },
+   {
+    "project": "M0",
+    "category": "blueprint",
+    "document_id": "01a26f91-c5dd-74d4-ae7f-711174cb9711",
+    "published_at": "2026-12-13T13:22:39.791232Z"
+   },
+   {
+    "project": "M0",
+    "category": "brief-template",
+    "document_id": "01a26f91-e481-701a-9d46-f6769a994c38",
+    "published_at": "2026-12-13T13:22:46.918301Z"
+   },
+   {
+    "project": "M0",
+    "category": "governance",
+    "document_id": "01a26f91-ffe7-76bf-9205-24e1879850ac",
+    "published_at": "2026-12-13T13:22:54.061894Z"
+   },
+   {
+    "project": "M0",
+    "category": "inception-analysis",
+    "document_id": "01a26f92-1cc6-72dd-b556-142027c61b81",
+    "published_at": "2026-12-13T13:23:01.261831Z"
+   },
+   {
+    "project": "M0",
+    "category": "programme-plan",
+    "document_id": "01a26f92-37d8-7110-8543-86d756460af1",
+    "published_at": "2026-12-13T13:23:08.239043Z"
+   },
+   {
+    "project": "M0",
+    "category": "project-brief",
+    "document_id": "01a26f92-5394-723b-af0d-eb7a1a25e3fa",
+    "published_at": "2026-12-13T13:23:15.350473Z"
+   },
+   {
+    "project": "M0",
+    "category": "projects-dossier",
+    "document_id": "01a26f92-6f1d-7610-9146-02ab0423ff67",
+    "published_at": "2026-12-13T13:23:22.687674Z"
+   },
+   {
+    "project": "M0",
+    "category": "realization-plan",
+    "document_id": "01a26f92-8c23-7301-abae-cb9865835713",
+    "published_at": "2026-12-13T13:23:30.827539Z"
+   },
+   {
+    "project": "M0",
+    "category": "reuse-map",
+    "document_id": "01a26f92-abc6-7134-8c8b-4d21b5bd65f8",
+    "published_at": "2026-12-13T13:23:38.017050Z"
+   },
+   {
+    "project": "M0",
+    "category": "stakeholder-profiles",
+    "document_id": "01a26f92-c7dd-70d7-8fc4-14b0e27f1c22",
+    "published_at": "2026-12-13T13:23:45.437326Z"
+   },
+   {
+    "project": "M0",
+    "category": "tranche-plan",
+    "document_id": "01a26f92-e501-725d-bdd2-9fc9b93afd93",
+    "published_at": "2026-12-13T13:23:53.572328Z"
+   },
+   {
+    "project": "M0",
+    "category": "tranche-review",
+    "document_id": "01a26f93-0502-7646-94b0-12e7089fa3f0",
+    "published_at": "2026-12-13T13:24:03.738233Z"
+   },
+   {
+    "project": "M2",
+    "category": "acceptance-criteria",
+    "document_id": "01a26f93-2c6c-7533-b729-e97bd289fe15",
+    "published_at": "2026-12-13T13:24:11.982015Z"
+   },
+   {
+    "project": "M2",
+    "category": "architecture-analysis",
+    "document_id": "01a26f93-4d31-708b-91c3-f6a722c789a4",
+    "published_at": "2026-12-13T13:24:19.781977Z"
+   },
+   {
+    "project": "M2",
+    "category": "architecture-design",
+    "document_id": "01a26f93-6a9e-748f-960a-b459db2cf8d5",
+    "published_at": "2026-12-13T13:24:27.228439Z"
+   },
+   {
+    "project": "M2",
+    "category": "change-control",
+    "document_id": "01a26f93-8834-778d-930d-593893375163",
+    "published_at": "2026-12-13T13:24:34.954826Z"
+   },
+   {
+    "project": "M2",
+    "category": "compliance-review",
+    "document_id": "01a26f93-a62c-7715-9a63-6b859a56aaaf",
+    "published_at": "2026-12-13T13:24:42.313653Z"
+   },
+   {
+    "project": "M2",
+    "category": "definition-of-done",
+    "document_id": "01a26f93-c2cd-763a-895d-b5328b765f89",
+    "published_at": "2026-12-13T13:24:49.426564Z"
+   },
+   {
+    "project": "M2",
+    "category": "definition-of-ready",
+    "document_id": "01a26f93-dee9-7562-a251-d6fb5285b9e5",
+    "published_at": "2026-12-13T13:24:56.924543Z"
+   },
+   {
+    "project": "M2",
+    "category": "delivery-contract",
+    "document_id": "01a26f93-fc0a-701c-a2ed-7120ce4ac342",
+    "published_at": "2026-12-13T13:25:04.214738Z"
+   },
+   {
+    "project": "M2",
+    "category": "inception-analysis",
+    "document_id": "01a26f94-1862-74fe-ba81-229e2da269b0",
+    "published_at": "2026-12-13T13:25:11.803020Z"
+   },
+   {
+    "project": "M2",
+    "category": "project-baseline",
+    "document_id": "01a26f94-36c3-74dd-abb1-e0b02feb080e",
+    "published_at": "2026-12-13T13:25:19.067912Z"
+   },
+   {
+    "project": "M2",
+    "category": "project-brief",
+    "document_id": "01a26f94-540f-7729-a382-34a35e30ec0a",
+    "published_at": "2026-12-13T13:25:26.487546Z"
+   },
+   {
+    "project": "M2",
+    "category": "project-registers",
+    "document_id": "01a26f94-6ff3-70ab-89d1-a2d5c8cd3335",
+    "published_at": "2026-12-13T13:25:34.350193Z"
+   },
+   {
+    "project": "M2",
+    "category": "project-wbs",
+    "document_id": "01a26f94-8e36-7048-aa6a-ce1537f9eba1",
+    "published_at": "2026-12-13T13:25:41.698762Z"
+   },
+   {
+    "project": "M2",
+    "category": "statement-of-architecture-work",
+    "document_id": "01a26f94-ab0b-7054-9a5c-c16c8c19c007",
+    "published_at": "2026-12-13T13:25:49.124871Z"
+   },
+   {
+    "project": "M2",
+    "category": "user-stories",
+    "document_id": "01a26f94-c8bc-7312-8614-dff283d2ac9a",
+    "published_at": "2026-12-13T13:25:56.766441Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "acceptance-criteria",
+    "document_id": "01a26f99-576f-73ba-91df-72acb74012d0",
+    "published_at": "2026-12-13T13:30:57.851715Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "architecture-analysis",
+    "document_id": "01a26f99-8036-77c3-bd43-83dd46363789",
+    "published_at": "2026-12-13T13:31:05.845581Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "architecture-artifact",
+    "document_id": "01a26f99-9d08-759d-93f6-83ae0cdbbd27",
+    "published_at": "2026-12-13T13:31:13.375284Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "architecture-design",
+    "document_id": "01a26f99-bbc8-75b2-a44c-493c864a8487",
+    "published_at": "2026-12-13T13:31:20.936012Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "change-control",
+    "document_id": "01a26f99-d81d-77c7-a85a-78c702ef33d6",
+    "published_at": "2026-12-13T13:31:28.820727Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "compliance-review",
+    "document_id": "01a26f99-f7bd-7325-b12f-8798245d3ac4",
+    "published_at": "2026-12-13T13:31:36.338089Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "definition-of-done",
+    "document_id": "01a26f9a-1496-70b4-afc2-840038d7b231",
+    "published_at": "2026-12-13T13:31:43.630770Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "definition-of-ready",
+    "document_id": "01a26f9a-30fb-7272-9e39-5b6533e179bc",
+    "published_at": "2026-12-13T13:31:51.489293Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "delivery-contract",
+    "document_id": "01a26f9a-4fc1-724e-a340-e648fee2fac4",
+    "published_at": "2026-12-13T13:31:58.809215Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "evidence",
+    "document_id": "01a26f9a-6c29-734a-bd5e-8f81fa66b3ef",
+    "published_at": "2026-12-13T13:32:06.695034Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "inception-analysis",
+    "document_id": "01a26f9a-8ac7-70a2-b181-3d27e0b481a2",
+    "published_at": "2026-12-13T13:32:14.894252Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "project-baseline",
+    "document_id": "01a26f9a-ae15-7383-bb39-94d5d8ba41b7",
+    "published_at": "2026-12-13T13:32:22.879976Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "project-brief",
+    "document_id": "01a26f9a-c9fe-75f3-bec7-9d629bd40572",
+    "published_at": "2026-12-13T13:32:30.395974Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "project-registers",
+    "document_id": "01a26f9a-e7d3-749a-b467-208f03e16624",
+    "published_at": "2026-12-13T13:32:37.900482Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "project-wbs",
+    "document_id": "01a26f9b-0535-7299-afc5-4dd3e60a3661",
+    "published_at": "2026-12-13T13:32:45.621765Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "statement-of-architecture-work",
+    "document_id": "01a26f9b-2302-751d-b90c-55f94f218c5e",
+    "published_at": "2026-12-13T13:32:53.448608Z"
+   },
+   {
+    "project": "BLOG-PROGRAMME",
+    "category": "user-stories",
+    "document_id": "01a26f9b-418c-723c-896e-0471161c401a",
+    "published_at": "2026-12-13T13:33:01.731879Z"
+   }
+  ]
+ },
+ "determinations": [
+  {
+   "project": "BLOG-PROGRAMME",
+   "id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "track": "v2",
+   "output_class": "none",
+   "version_after": 3,
+   "reason": "the project is draft; its class's record obligations (baseline, registers, change control, contract, compliance review) begin at activation. The 17 class artefacts are published as the real outputs; the determination records that the delivery-class obligations do not yet apply."
+  },
+  {
+   "project": "CODING-DRILL",
+   "id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
+   "output_class": "none",
+   "version_after": 3,
+   "reason": "a throwaway live ladder proof; no output-standard class applies"
+  },
+  {
+   "project": "WEBSITE-PROSPECTS",
+   "id": "01a260ea-fd7a-7009-ae83-c715ac36d787",
+   "output_class": "none",
+   "version_after": 3,
+   "reason": "a CRM demonstration project; its output is the epic and the work package, not a delivery class"
+  }
+ ],
+ "code": {
+  "files": [
+   "scripts/audit-programme-conformance.py",
+   "scripts/generate-standards.py",
+   "scripts/ci/tests/test_output_class_determination.py"
+  ],
+  "semantics": "meta.output_class is the programme's recorded class determination: a class name selects that class ahead of the fact match; 'none' records that no class applies and adds no project_class_outputs finding; an unknown name resolves to no class and is reported by its recorded name",
+  "unit_test": "scripts/ci/tests/test_output_class_determination.py (4 cases, exit 0)"
+ },
+ "packages": {
+  "open_before": [
+   "unpublished_declared_output:M0",
+   "unpublished_declared_output:T20",
+   "unpublished_declared_output:M2",
+   "project_class_outputs:BLOG-PROGRAMME",
+   "project_class_outputs:CODING-DRILL",
+   "project_class_outputs:M0",
+   "project_class_outputs:M2",
+   "project_class_outputs:T20",
+   "project_class_outputs:WEBSITE-PROSPECTS"
+  ],
+  "cleared": [
+   "unpublished_declared_output:M0",
+   "unpublished_declared_output:T20",
+   "unpublished_declared_output:M2",
+   "project_class_outputs:BLOG-PROGRAMME",
+   "project_class_outputs:CODING-DRILL",
+   "project_class_outputs:M0",
+   "project_class_outputs:M2",
+   "project_class_outputs:T20",
+   "project_class_outputs:WEBSITE-PROSPECTS"
+  ],
+  "open_after": 10
+ },
+ "post_state": {
+  "derived_register_packages": 10,
+  "audit_register_packages": 10,
+  "second_pass_packages": 10,
+  "key_sets_identical": true,
+  "register_sha256": "50ba1f933187ad9f6cd4cb0f69b9e3cc915378afa35f23da34151f80f3e03263"
+ },
+ "acceptance_notes": {
+  "five_blog_artefact_packages": "setting BLOG's track to v2 instanced its PMP/TOGAF artefact packages; five of them read record rows (project_baselines, register_items, contracts, compliance_reviews), not documents, so the 17 publications could not evidence them. That is why the draft project's determination is recorded rather than a fabricated baseline or compliance review.",
+  "published_pages": "the outputs renderer wrote one page per published document: 2,186 pages at baseline, 2,249 at the post snapshot (+63)"
+ }
+}

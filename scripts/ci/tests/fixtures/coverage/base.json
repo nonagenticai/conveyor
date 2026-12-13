@@ -1,0 +1,37 @@
+{
+  "rows": [
+    {
+      "id": "r1",
+      "kind": "stage",
+      "owner": {
+        "action": "produce.script",
+        "kind": "action",
+        "test": "apps/web/e2e/shell.spec.ts",
+        "verify": "1441-P1.1"
+      },
+      "source_ref": "legacy:demo_video_gen",
+      "state": "open"
+    },
+    {
+      "id": "r2",
+      "kind": "stage",
+      "owner": {
+        "issue": 2433,
+        "kind": "issue"
+      },
+      "source_ref": "legacy:demo_video_gen",
+      "state": "open"
+    },
+    {
+      "id": "r3",
+      "kind": "stage",
+      "owner": {
+        "dr": "DR-02",
+        "kind": "drop"
+      },
+      "source_ref": "legacy:demo_video_gen",
+      "state": "open"
+    }
+  ],
+  "schema": "merqi.coverage-register/1"
+}
