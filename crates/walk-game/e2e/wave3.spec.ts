@@ -205,6 +205,10 @@ function invocation(recorded: Recorded[], action: string): Recorded | undefined 
   return recorded.find((row) => row.pathname === `/api/actions/${action}/invocations`);
 }
 
+function bodyOf(row: Recorded): Record<string, unknown> {
+  return JSON.parse(row.body ?? "{}") as Record<string, unknown>;
+}
+
 async function platform(page: Page): Promise<Platform> {
   return page.evaluate(() => window.__walkGame.platform());
 }
