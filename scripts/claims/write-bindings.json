@@ -1848,6 +1848,18 @@
     "youtube.upload": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::upload_enqueues_one_job_carrying_the_validated_parameters"
+    },
+    "narration.phrases_create": {
+      "class": "write",
+      "target": "crates/actions/src/narration.rs::phrase_rows_round_trip"
+    },
+    "audiobook.direction": {
+      "class": "write",
+      "target": "crates/actions/src/narration.rs::direction_and_cast_pin_round_trip"
+    },
+    "narration.pronunciation_accept": {
+      "class": "write",
+      "target": "crates/actions/src/narration.rs::proposal_is_inert_until_accepted"
     }
   },
   "residuals": {
@@ -1982,6 +1994,14 @@
     "view_objects.update": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test"
+    },
+    "narration.pronunciation_propose": {
+      "class": "spend",
+      "reason": "the proposal action spends on the inference router; the shared compose transport cannot run in a unit test, so the store half (proposals stored pending and inert) is proven by narration.rs::proposal_is_inert_until_accepted, and the live model round trip waits for the scratch-tenant probe (#2084)"
+    },
+    "audiobook.reroll": {
+      "class": "write",
+      "reason": "the splice is proven by narration.rs::surgical_reroll_changes_only_the_span; the handler only composes the shared fetch_bytes/create_from_bytes document path, whose live round trip waits for the scratch-tenant probe (#2084)"
     }
   },
   "live_probes": {

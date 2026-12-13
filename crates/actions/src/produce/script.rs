@@ -16,9 +16,11 @@
 
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use conveyor_produce::script::{BudgetError, MIN_SHOT_MS};
 
+use crate::narration::{self, ScriptPhrase};
 use crate::produce::compose;
 use crate::{ActionError, FieldError, HandlerCtx};
 
@@ -40,6 +42,12 @@ pub struct ScriptIn {
     /// The model or schema id to route to; the router applies its own policy when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
+    /// The project whose verbatim narration phrases constrain this script.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+    /// The chapter being written; the chapter-scoped phrases for this key are injected.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chapter: Option<String>,
 }
 
 /// One shot in the answer.
@@ -116,19 +124,37 @@ async fn produce_script(
             detail: format!("a target needs at least {MIN_SHOT_MS}ms — one shot"),
         }]));
     }
+    if input.chapter.is_some() && input.project_id.is_none() {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "chapter".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: "a chapter is scoped to a project; name the project_id too".to_owned(),
+        }]));
+    }
+
+    // The author's verbatim phrases are read before the model is asked anything: a rejected
+    // phrase is never injected, and a phrase for another chapter is not this chapter's
+    // instruction. The matched phrases are placed only once the answer passes the budget gate.
+    let phrases = match input.project_id {
+        Some(project_id) => narration::script_phrases_tx(&mut *tx, ctx.tenant, project_id).await?,
+        None => Vec::new(),
+    };
+    let matched = narration::matching_script_phrases(&phrases, input.chapter.as_deref());
 
     // The identity of every shot is decided here, before the model is asked anything, and it is
     // what the request is built from: the model is given the ids, never asked to invent them.
     let skeleton = conveyor_produce::script::skeleton(brief, input.target_duration_ms);
     let ids: Vec<&str> = skeleton.iter().map(|shot| shot.id.as_str()).collect();
+    let system = script_system_prompt(&ids, &matched);
 
     let answer = ask_the_model(
         &mut *tx,
         &ctx,
         input.model.as_deref(),
+        &system,
         brief,
-        &ids,
         input.target_duration_ms,
+        ids.len(),
     )
     .await?;
 
@@ -169,6 +195,10 @@ async fn produce_script(
         }
     })?;
 
+    // The budget gate passed, so the phrases the prompt injected were actually used by this
+    // script: the script stage places them on the tts track.
+    narration::place_script_phrases_tx(&mut *tx, ctx.tenant, &matched).await?;
+
     Ok(ScriptOut {
         storyline: script.storyline,
         shots: script
@@ -185,6 +215,36 @@ async fn produce_script(
     })
 }
 
+/// The system prompt: the shot-id contract, plus the author's verbatim phrases when the script
+/// stage has any for this chapter.
+///
+/// The instruction names the phrases' own bytes; it never cites a phrase id. A run with no
+/// injectable phrase carries no instruction at all — a "use these verbatim: (none)" line would
+/// still be a constraint the author never wrote.
+fn script_system_prompt(ids: &[&str], phrases: &[&ScriptPhrase]) -> String {
+    let id_list = ids.join(", ");
+    let mut system = format!(
+        "You write shot lists for short videos. Answer with a single JSON object and nothing \
+         else: {{\"storyline\": \"<one paragraph>\", \"shots\": [{{\"id\": \"<id>\", \
+         \"description\": \"<what the shot shows>\"}}]}}. The shots array must contain exactly \
+         these ids, in this order: {id_list}. Each description is one sentence. Do not add, drop \
+         or renumber a shot."
+    );
+    if !phrases.is_empty() {
+        system.push_str(
+            "\n\nWhen the storyline or a shot description uses one of the phrases below, use it \
+             verbatim — copy it exactly as written, character for character. Do not reword, \
+             re-capitalise, punctuate or translate it:\n",
+        );
+        for phrase in phrases {
+            system.push_str("- ");
+            system.push_str(&phrase.text);
+            system.push('\n');
+        }
+    }
+    system
+}
+
 /// Ask the model for a storyline and one description per shot id.
 ///
 /// The transport — the destination, the tenant credential, the timeout and the truncation check —
@@ -193,21 +253,13 @@ async fn ask_the_model(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
     model: Option<&str>,
+    system: &str,
     brief: &str,
-    ids: &[&str],
     target_duration_ms: u32,
+    shot_count: usize,
 ) -> Result<ModelAnswer, ActionError> {
-    let id_list = ids.join(", ");
-    let system = format!(
-        "You write shot lists for short videos. Answer with a single JSON object and nothing \
-         else: {{\"storyline\": \"<one paragraph>\", \"shots\": [{{\"id\": \"<id>\", \
-         \"description\": \"<what the shot shows>\"}}]}}. The shots array must contain exactly \
-         these ids, in this order: {id_list}. Each description is one sentence. Do not add, drop \
-         or renumber a shot."
-    );
     let user = format!(
-        "Brief: {brief}\nTarget duration: {target_duration_ms}ms across {} shots.",
-        ids.len()
+        "Brief: {brief}\nTarget duration: {target_duration_ms}ms across {shot_count} shots."
     );
 
     let content = compose::ask(
@@ -215,7 +267,7 @@ async fn ask_the_model(
         ctx,
         compose::Ask {
             action: "produce.script",
-            system: &system,
+            system,
             user: &user,
             model,
             max_tokens: None,
@@ -224,4 +276,108 @@ async fn ask_the_model(
     )
     .await?;
     compose::parse("produce.script", &content)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::narration::{NarrationScope, PhraseStatus, ScriptPhrase};
+
+    fn phrase(
+        scope: NarrationScope,
+        scope_key: &str,
+        text: &str,
+        status: PhraseStatus,
+    ) -> ScriptPhrase {
+        ScriptPhrase {
+            id: Uuid::now_v7(),
+            scope,
+            scope_key: scope_key.to_owned(),
+            text: text.to_owned(),
+            status,
+        }
+    }
+
+    fn prompt_for(phrases: &[ScriptPhrase], chapter: Option<&str>) -> (String, Vec<String>) {
+        let brief = "a two-second teaser";
+        let skeleton = conveyor_produce::script::skeleton(brief, 2_000);
+        let ids: Vec<&str> = skeleton.iter().map(|shot| shot.id.as_str()).collect();
+        let matched = crate::narration::matching_script_phrases(phrases, chapter);
+        (
+            script_system_prompt(&ids, &matched),
+            ids.iter().map(|id| (*id).to_owned()).collect(),
+        )
+    }
+
+    /// @verify=NAR.P2.1 — the prompt carries the phrase and its verbatim instruction, and the
+    /// assembled script keeps the phrase byte-identical.
+    #[test]
+    fn prompt_carries_verbatim_phrases() {
+        let text = "read 1.0 as one point oh — “Kokoro”, exactly.";
+        let phrases = vec![phrase(
+            NarrationScope::Chapter,
+            "chapter-1",
+            text,
+            PhraseStatus::Placed,
+        )];
+        let (prompt, ids) = prompt_for(&phrases, Some("chapter-1"));
+        assert!(
+            prompt.contains(text),
+            "the phrase reaches the prompt byte-identically: {prompt}"
+        );
+        assert!(
+            prompt.to_lowercase().contains("verbatim"),
+            "the prompt carries the verbatim instruction: {prompt}"
+        );
+
+        let script = conveyor_produce::script::assemble(
+            "a two-second teaser",
+            2_000,
+            "a storyline",
+            &[(ids[0].clone(), text.to_owned())],
+        );
+        assert_eq!(
+            script.shots[0].description, text,
+            "the output keeps the phrase byte-identical"
+        );
+    }
+
+    /// @verify=NAR.P2.2 — a rejected phrase never reaches the prompt, and neither does the
+    /// instruction that would have carried it.
+    #[test]
+    fn rejected_phrase_is_not_injected() {
+        let text = "read 1.0 as one point oh";
+        let phrases = vec![phrase(
+            NarrationScope::Chapter,
+            "chapter-1",
+            text,
+            PhraseStatus::Rejected,
+        )];
+        let (prompt, _) = prompt_for(&phrases, Some("chapter-1"));
+        assert!(
+            !prompt.contains(text),
+            "a rejected phrase is absent: {prompt}"
+        );
+        assert!(
+            !prompt.to_lowercase().contains("verbatim"),
+            "no verbatim instruction when nothing is injectable: {prompt}"
+        );
+    }
+
+    /// @verify=NAR.P2.3 — another chapter's phrase is not this chapter's instruction.
+    #[test]
+    fn other_scope_phrase_is_not_injected() {
+        let text = "the other chapter's line";
+        let phrases = vec![phrase(
+            NarrationScope::Chapter,
+            "chapter-2",
+            text,
+            PhraseStatus::Placed,
+        )];
+        let (prompt, _) = prompt_for(&phrases, Some("chapter-1"));
+        assert!(
+            !prompt.contains(text),
+            "another chapter's phrase is absent: {prompt}"
+        );
+    }
 }

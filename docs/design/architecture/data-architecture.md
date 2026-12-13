@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-227 tables in 13 bounded contexts; 28 core entities.
+233 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -384,6 +384,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `knowledge_retrieval` | knowledge | force | append-only (created, never updated) | `0104_knowledge_retrieval_ledger.sql` |
 | `music_attachment` | knowledge | force | mutable (updated in place) | `0155_music_track.sql` |
 | `music_track` | knowledge | force | append-only (created, never updated) | `0155_music_track.sql` |
+| `narration_cast_pin` | knowledge | force | mutable (updated in place) | `0174_narration.sql` |
+| `narration_direction` | knowledge | force | mutable (updated in place) | `0174_narration.sql` |
+| `narration_lexicon` | knowledge | force | append-only (created, never updated) | `0174_narration.sql` |
+| `narration_phrase` | knowledge | force | mutable (updated in place) | `0174_narration.sql` |
+| `narration_phrase_event` | knowledge | force | append-only (created, never updated) | `0174_narration.sql` |
+| `narration_pronunciation_proposal` | knowledge | force | append-only (created, never updated) | `0174_narration.sql` |
 | `procedure` | knowledge | force | mutable (updated in place) | `0035_process_tree.sql` |
 | `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |

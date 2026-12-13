@@ -111,6 +111,10 @@ pub mod meetings;
 // versioned threshold configuration and the programme's MSP/governance metrics.
 pub mod metrics;
 pub mod model;
+
+/// #2416: project-scoped verbatim narration phrases, acting direction, pronunciation
+/// proposals and the surgical re-roll.
+pub mod narration;
 // conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
 pub mod music;
 pub mod openapi;

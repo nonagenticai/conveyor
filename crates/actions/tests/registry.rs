@@ -197,7 +197,7 @@ use serde_json::{Value, json};
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
 /// actions at the 2026-12-13 merge: **925 actions, 887 internal + 38 external**.
-const EXPECTED: [&str; 925] = [
+const EXPECTED: [&str; 931] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -272,6 +272,8 @@ const EXPECTED: [&str; 925] = [
     "architecture.types_create",
     "architecture.waivers_list",
     "artifacts.list",
+    "audiobook.direction",
+    "audiobook.reroll",
     "audit.list",
     "authoring.assets",
     "authoring.draft",
@@ -721,6 +723,10 @@ const EXPECTED: [&str; 925] = [
     "music.attach",
     "music.list",
     "music.register",
+    "narration.phrases_create",
+    "narration.phrases_list",
+    "narration.pronunciation_accept",
+    "narration.pronunciation_propose",
     "nonfunctional_requirements.create",
     "nonfunctional_requirements.get",
     "nonfunctional_requirements.list",
@@ -1285,7 +1291,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here:
     // 885 internal + 38 external = 923.
-    assert_eq!((internal, external), (887, 38));
+    assert_eq!((internal, external), (893, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

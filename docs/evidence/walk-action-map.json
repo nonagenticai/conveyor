@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "generated": {
-    "date": "2026-12-12",
-    "git_sha": "90532f9dfc8a240ac4002e5c1471f113bf5c5361",
+    "date": "2026-12-13",
+    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
     "served": "served-spec.lock.json",
     "census": "docs/evidence/walk-census.json",
     "method": "destination hasAction/openAction rows mapped through the route that loads the module; the remainder grounded at the shell palette step"
@@ -2211,6 +2211,19 @@
         "youtube.status",
         "youtube.token_import",
         "youtube.upload"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "audiobook.direction",
+        "audiobook.reroll",
+        "narration.phrases_create",
+        "narration.phrases_list",
+        "narration.pronunciation_accept",
+        "narration.pronunciation_propose"
       ]
     }
   ]
