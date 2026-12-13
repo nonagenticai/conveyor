@@ -194,9 +194,10 @@ use serde_json::{Value, json};
 /// benefits and capabilities verbs** (`produce.asset|deck|publish_youtube|render`,
 /// `benefits.baseline|close|transition`, `capabilities.design|publish`) — eight internal and
 /// one external — at this merge. #2345 adds the internal `speech.voices` catalogue and main's
-/// `decks.slide_preview|templates` at the 2026-12-12 merge: **916 actions, 878 internal + 38
-/// external**.
-const EXPECTED: [&str; 916] = [
+/// `decks.slide_preview|templates` at the 2026-12-12 merge: **915 actions, 877 internal + 38
+/// external**. #2377 removes the four `business_capabilities.*` actions and adds
+/// `capabilities.create|update|retire` (net one fewer internal action).
+const EXPECTED: [&str; 915] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -1274,7 +1275,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2345 adds the internal speech.voices catalogue and main adds
     // decks.slide_preview and decks.templates at this merge: 878 internal + 38 external = 916.
-    assert_eq!((internal, external), (878, 38));
+    // #2377 removes four business_capabilities.* actions and adds capabilities.create|update|
+    // retire: 877 internal + 38 external = 915.
+    assert_eq!((internal, external), (877, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
