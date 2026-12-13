@@ -1198,3 +1198,289 @@ a.kanban-open:hover {
     display: grid;
   }
 }
+
+/* ------------------------------------------------------------------ the state of the build
+   #2388: the studio landing's honest band. Pure CSS instruments — the funnel and the record
+   bars are proportional spans, no chart library. Tokens come from studio.css, so both themes
+   are the same rules. */
+.build-state {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 18px 20px;
+  margin: 0 0 20px;
+}
+.build-state-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.build-state-head h2 {
+  margin: 2px 0 0;
+  font-size: 20px;
+}
+.build-state .eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.build-state-stamp {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+.build-verdict {
+  margin: 10px 0 14px;
+  font-size: 13px;
+}
+.build-verdict strong {
+  font-weight: 600;
+}
+.build-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.build-tile {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--sunk);
+}
+.build-tile-label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.build-tile strong {
+  display: block;
+  font-size: 22px;
+  margin: 2px 0;
+}
+.build-tile small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.build-tile.not-measured strong {
+  font-size: 14px;
+  color: var(--muted);
+}
+.build-tile.bad {
+  border-color: var(--red);
+}
+.build-tile.bad strong {
+  color: var(--red);
+}
+.build-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 16px;
+}
+.build-block h3 {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.build-funnel {
+  display: flex;
+  height: 16px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--sunk);
+  border: 1px solid var(--line);
+}
+.build-funnel-part {
+  display: block;
+  height: 100%;
+}
+.build-funnel-part.muted {
+  background: var(--line);
+}
+.build-funnel-part.linked {
+  background: var(--accent);
+}
+.build-funnel-part.unproven {
+  background: var(--amber);
+}
+.build-funnel-legend {
+  list-style: none;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.build-funnel-legend .sw {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 4px;
+}
+.build-funnel-legend .sw.muted {
+  background: var(--line);
+}
+.build-funnel-legend .sw.linked {
+  background: var(--accent);
+}
+.build-funnel-legend .sw.unproven {
+  background: var(--amber);
+}
+.build-verified {
+  margin-top: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--muted);
+}
+.build-verified strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+.build-verified.not-measured strong {
+  color: var(--amber);
+}
+.build-record {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.build-record-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1.1fr 1.7fr;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 11px;
+}
+.build-record-row:last-child {
+  border-bottom: 0;
+}
+.build-record-label small {
+  display: block;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+.build-record-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sunk);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.build-record-bar i {
+  display: block;
+  background: var(--accent);
+  height: 100%;
+}
+.build-record-bar b.dead {
+  display: block;
+  background: var(--red);
+  height: 100%;
+}
+.build-record-counts {
+  color: var(--muted);
+}
+.build-record-counts strong.bad {
+  color: var(--red);
+}
+.build-record-totals {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.build-record-total {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 10px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.build-record-total strong {
+  color: var(--ink);
+}
+.build-flags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.build-flag {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11px;
+  max-width: 340px;
+}
+.build-flag strong {
+  display: block;
+}
+.build-flag small {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+.build-flag.bad {
+  border-color: var(--red);
+}
+.build-flag.warn {
+  border-color: var(--amber);
+}
+.build-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.build-links {
+  display: flex;
+  gap: 14px;
+}
+.build-state-not-measured {
+  font-size: 12px;
+}
+.build-state-empty {
+  border-style: dashed;
+}
+@media (max-width: 960px) {
+  .build-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .build-grid {
+    grid-template-columns: 1fr;
+  }
+  .build-record-row {
+    grid-template-columns: 1fr;
+  }
+}
