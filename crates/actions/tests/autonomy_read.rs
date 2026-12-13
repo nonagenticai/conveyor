@@ -23,19 +23,6 @@ async fn call(
     action: &str,
     input: Value,
 ) -> Result<Value, ActionError> {
-    call_naming(pg, seeded, action, input, None).await
-}
-
-/// Like [`call`], but an approved `approval_id` is named. The #2377 authority writes
-/// (`authority.autonomy_set`) are destructive and gated: a call with no approved approval naming
-/// the capability is refused `403 approval_required`.
-async fn call_naming(
-    pg: &support::Pg,
-    seeded: &support::Seeded,
-    action: &str,
-    input: Value,
-    approval_id: Option<Uuid>,
-) -> Result<Value, ActionError> {
     conveyor_actions::invoke(
         &pg.runtime,
         conveyor_actions::registry(),
@@ -46,7 +33,7 @@ async fn call_naming(
             input,
             precondition: None,
             idempotency_key: None,
-            approval_id,
+            approval_id: None,
             actor_id: seeded.user_id,
             actor_kind: "user".to_owned(),
             role: Role::Admin,
@@ -68,37 +55,6 @@ async fn call_naming(
         );
         outcome.body["output"].clone()
     })
-}
-
-/// An APPROVED gate for `action` whose `meta.target` is `target` — the #2377 destructive rule.
-async fn approved(pg: &support::Pg, seeded: &support::Seeded, action: &str, target: &str) -> Uuid {
-    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
-        .await
-        .expect("scope the approval insert");
-    let new = conveyor_store::approval::NewApproval {
-        run_id: None,
-        card_id: None,
-        project_id: None,
-        eval_id: None,
-        gate: action.to_owned(),
-        kind: "gate".to_owned(),
-        required_decisions: 1,
-        requested_by: None,
-        expires_at: None,
-        callback_url: None,
-        correlation_id: None,
-        meta: json!({"target": target}),
-    };
-    let approval = conveyor_store::approval::insert_approval_tx(&mut tx, seeded.tenant, &new)
-        .await
-        .expect("insert the gate");
-    sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
-        .bind(approval.id)
-        .execute(&mut *tx)
-        .await
-        .expect("approve the gate");
-    tx.commit().await.expect("commit the gate");
-    approval.id
 }
 
 /// Create a capability whose pattern governs `blog.publish`, and return its id.
@@ -131,22 +87,20 @@ async fn autonomy_ceiling_derived() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let capability_id = capability_with_blog_publish(&pg, &seeded, "autonomy_ceiling").await;
 
-    let approval = approved(
-        &pg,
-        &seeded,
-        "authority.autonomy_set",
-        &format!("capability/{capability_id}/autonomy"),
-    )
-    .await;
-    call_naming(
-        &pg,
-        &seeded,
-        "authority.autonomy_set",
-        json!({"capability_id": capability_id, "ceiling": "automatic"}),
-        Some(approval),
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("the scoped transaction");
+    conveyor_store::autonomy::set_ceiling_tx(
+        &mut tx,
+        seeded.tenant,
+        capability_id,
+        None,
+        "automatic",
+        None,
     )
     .await
-    .expect("authority.autonomy_set the tenant ceiling");
+    .expect("set the tenant ceiling");
+    tx.commit().await.expect("commit the ceiling");
 
     // No job_authority row is granted, so the ceiling cannot raise the mode on its own.
     let read = call(
@@ -202,43 +156,35 @@ async fn programme_override() {
     .expect("grant delivery its blog publish");
     tx.commit().await.expect("commit the grant");
 
-    let tenant_approval = approved(
-        &pg,
-        &seeded,
-        "authority.autonomy_set",
-        &format!("capability/{capability_id}/autonomy"),
-    )
-    .await;
-    call_naming(
-        &pg,
-        &seeded,
-        "authority.autonomy_set",
-        json!({"capability_id": capability_id, "ceiling": "assist"}),
-        Some(tenant_approval),
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("the scoped transaction");
+    conveyor_store::autonomy::set_ceiling_tx(
+        &mut tx,
+        seeded.tenant,
+        capability_id,
+        None,
+        "assist",
+        None,
     )
     .await
-    .expect("authority.autonomy_set the tenant ceiling");
+    .expect("set the tenant ceiling");
+    tx.commit().await.expect("commit the ceiling");
 
-    let programme_approval = approved(
-        &pg,
-        &seeded,
-        "authority.autonomy_set",
-        &format!("capability/{capability_id}/autonomy"),
-    )
-    .await;
-    call_naming(
-        &pg,
-        &seeded,
-        "authority.autonomy_set",
-        json!({
-            "capability_id": capability_id,
-            "programme_id": programme_id,
-            "ceiling": "automatic",
-        }),
-        Some(programme_approval),
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("the scoped transaction");
+    conveyor_store::autonomy::set_ceiling_tx(
+        &mut tx,
+        seeded.tenant,
+        capability_id,
+        Some(programme_id),
+        "automatic",
+        None,
     )
     .await
-    .expect("authority.autonomy_set the programme ceiling");
+    .expect("set the programme ceiling");
+    tx.commit().await.expect("commit the ceiling");
 
     let programme = call(
         &pg,
