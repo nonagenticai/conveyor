@@ -51,6 +51,10 @@ path exists; every other statement is plan.
 
 ## Scope
 
+**Reference input:** the fleet's blog-authoring pipeline (commission → dossier → draft →
+review → publish → retrieval proof) is the model for the publish seam, in
+[`reuse/fleet-reference-inputs.md`](reuse/fleet-reference-inputs.md) §2.
+
 **In:**
 
 - The **page spec**: the typed content object a page is authored as — sections, copy, media references,

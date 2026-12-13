@@ -103,3 +103,7 @@ Registers when its first unit is opened, after the tranche-14 review.
 
 Session starter: `docs/plans/merqi/M0/session-playbook.md` §M4 — the first unit, skills and
 registration.
+
+
+**Reference input:** the fleet's blog-authoring briefing and review roles, per
+[`../../../reuse/fleet-reference-inputs.md`](../../../reuse/fleet-reference-inputs.md) §2.

@@ -42,6 +42,14 @@ absent; the in/out boundary;
 the deliverables with the acceptance evidence each leaves and the plan source; the seed
 dependencies; and the open labelled units with the next unit.
 
+**Surfaces.** The only three surfaces are the Leptos web UI (`apps/web`), the Bevy Gemba Walk
+(`apps/walk`) and MCP (`/mcp`) (SPEC_V2 §0.3, D83); every destination in this dossier is reached
+through one of them.
+
+**Surfaces.** The only three interaction surfaces are the Leptos web UI (`apps/web`), the Bevy
+Gemba Walk (`apps/walk`) and MCP (`/mcp`) (SPEC_V2 §0.3, D83); every destination in this dossier
+is reached through one of them.
+
 **Reference inputs.** The owner's private development fleet is analysed as a reference source, never
 a dependency: its delivery machinery is the model behind the unit protocol and gate evidence, and
 its blog-authoring pipeline is the model behind BLOG-PROGRAMME and W1. The mapping, the boundary and

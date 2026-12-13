@@ -83,3 +83,7 @@ harness.
 
 `docs/plans/web-presence.md`; SPEC_V2 §12 W1 and §0.4. The project registers when its first delivery
 unit is opened, after the tranche-14 review. This brief claims no table, action or built surface.
+
+
+**Reference input:** the fleet's blog-authoring publish → dist → retrieval chain, per
+[`../../reuse/fleet-reference-inputs.md`](../../reuse/fleet-reference-inputs.md) §2.

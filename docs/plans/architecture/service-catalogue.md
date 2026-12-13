@@ -244,3 +244,10 @@ The 30 deferred ids in §3.2 are grouped into four BDD passes, each one issue:
   exact path their BDD will land at, and the split is §7.3.
 - **Not the product runtimes, the website harness or the agent platform.** The conveyor authors
   and publishes; it owns none of them (`docs/SPEC_V2.md` §0.4, §0.6, D81, D82).
+
+
+## Surfaces
+
+The catalogue is consumed through the three interaction surfaces only (SPEC_V2 §0.3, D83): the
+Leptos web UI (`apps/web`), the Bevy Gemba Walk (`apps/walk`) and MCP (`/mcp`). A service is
+reached through a surface; no service is a fourth surface.
