@@ -220,7 +220,7 @@ fn phrase_input(
 }
 
 async fn create_phrase(
-    tx: &mut PgConnection,
+    mut tx: &mut PgConnection,
     tenant: TenantId,
     input: PhraseCreateIn,
 ) -> PhraseOut {
@@ -236,7 +236,11 @@ async fn create_phrase(
     )
 }
 
-async fn list_project(tx: &mut PgConnection, tenant: TenantId, project: Uuid) -> Vec<PhraseOut> {
+async fn list_project(
+    mut tx: &mut PgConnection,
+    tenant: TenantId,
+    project: Uuid,
+) -> Vec<PhraseOut> {
     decode::<Vec<PhraseOut>>(
         call(
             &mut tx,
