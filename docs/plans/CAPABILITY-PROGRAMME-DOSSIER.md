@@ -19,12 +19,21 @@ text/documents, stills, audio and website content in scope and video/render defe
 agent platform stays a separate MCP consumer (D81) and the shared website harness stays outside the
 repository (D82). The register is `seed/programme.json`: every project below is a row there, and the
 row — not this dossier — is the authority for key, track, tranche, dependencies and status. The
-coverage record (`docs/design/data/coverage.json`) is the status source.
+coverage record (`docs/design/data/coverage.json`) is the status source. Its vocabulary is the
+measured one — built, partial, planned, absent, proposed, standing, archived, unproven — and its
+proof rule shows a delivered row `unproven` until a live probe lands inside the window. This
+dossier's word "delivered" therefore means the unit is closed; the coverage record's word is the
+measured state.
 
 A project section states the outcome, the in/out boundary, up to four intermediate deliverables
 with the acceptance evidence each leaves, the typed dependencies, and the current state measured
 2026-12-13. Where a brief defines no acceptance for a deliverable, this dossier says so instead of
 inventing one.
+
+**Reference inputs.** The owner's private development fleet is analysed as a reference source, never
+a dependency: its delivery machinery is the model behind the unit protocol and gate evidence, and
+its blog-authoring pipeline is the model behind BLOG-PROGRAMME and W1. The mapping, the boundary and
+what each project cites are in [`reuse/fleet-reference-inputs.md`](reuse/fleet-reference-inputs.md).
 
 ## 2. M1 — As-is capability audit
 
@@ -48,7 +57,7 @@ inventing one.
 
 - **Dependencies:** blocked-by M0 (definition set and analysis plan); blocks M2 (the current state
   and dispositions M2 designs from).
-- **Current state (measured 2026-12-13):** **delivered** — unit #2079 closed 2026-12-10.
+- **Current state (measured 2026-12-13):** **delivered** — unit #2079 closed 2026-12-10; coverage shows `unproven` until a live probe lands.
 
 ## 3. M2 — Full capability design
 
@@ -73,7 +82,7 @@ inventing one.
 - **Dependencies:** blocked-by M0 and M1; blocks M3, M4, M5A, M5B and M5C (no delivery starts
   without a live contract and the owner's decision); related M6 (only if M1 confirms a gap the
   design cannot close).
-- **Current state (measured 2026-12-13):** **delivered** — unit #2104 closed 2026-12-11.
+- **Current state (measured 2026-12-13):** **delivered** — unit #2104 closed 2026-12-11; coverage shows `unproven` until a live probe lands.
 
 ## 4. M3 — Sales capability in conveyor
 
@@ -147,7 +156,7 @@ inventing one.
   | D3 | Orchestrator stage, step, project-type, template and blueprint-binding definitions become procedure/knowledge rows | M5A.4: the brief's procedure-conversion artefact names each converted definition | same brief |
   | D4 | Paid generation respects the programme budget | M5A.5: within budget proceeds and meters; crossing it refuses before spend or requires a person's approval | same brief |
 
-- **Dependencies:** blocked-by M2 (contract owning actions, procedures and budget field); blocks
+- **Dependencies:** blocked-by M1 and M2 (the audit, and the contract owning actions, procedures and budget field); blocks
   M3 and M4 acceptance; related M5B and M5C (conventions only); related M7 (v1 production services
   retire here with parity evidence).
 - **Current state (measured 2026-12-13):** **in flight** — the seed row carries the open content-tranche
@@ -175,7 +184,7 @@ inventing one.
   | D3 | Campaign performance and audience/market research are analysed from recorded facts and sources | M5B.3: the document names its data sources and window, no unsourced figure; M5B.4: `webscraper.*` and `analyse.*` supply evidence stored with sources | same brief |
   | D4 | Analysis stages and steps are database-resident | M5B.5: the brief's procedure-conversion artefact; no analysis definition left hardcoded | same brief |
 
-- **Dependencies:** blocked-by M2; related M5A (QC checks its artefacts); related M4 acceptance
+- **Dependencies:** blocked-by M1 and M2 (the audit and the design frame); related M5A (QC checks its artefacts); related M4 acceptance
   (marketing consumes performance and research outputs); related M7 (analysis services retire only
   with parity evidence).
 - **Current state (measured 2026-12-13):** **in flight** — M5B units open (#2436, #2435, #2121,
@@ -204,7 +213,7 @@ inventing one.
   | D3 | CRO and SEO analyses carry their evidence | M5C.3: each recommendation names its evidence; an unmeasured claim is marked unmeasured | same brief |
   | D4 | Website stages and steps are database-resident and document-only | M5C.4: the brief's procedure-conversion artefact; procedures declare document effects and no deployment action | same brief |
 
-- **Dependencies:** blocked-by M2; related M4 acceptance (marketing consumes review and redesign
+- **Dependencies:** blocked-by M1 and M2 (the audit and the design frame); related M4 acceptance (marketing consumes review and redesign
   outputs); related M5A and M5B (conventions only); related M7 (the old website-redesign service
   retires only with parity evidence).
 - **Current state (measured 2026-12-13):** **in flight** — M5C units open (#2409, #2120); the
@@ -231,8 +240,9 @@ inventing one.
   | D3 | The native card model carries the CRM facts actually used | M6.3: each fact is represented by the typed card model, a link or a document; no external CRM introduced | same brief |
   | D4 | Not defined | The brief's acceptance set is three scenarios (M6.1–M6.3); any fourth deliverable is set by the first unit | same brief |
 
-- **Dependencies:** blocked-by M1 (measured growth/CRM surfaces and facts); blocked-by M2 (design
-  frame and card model); related M3 and M4 (lead/handover data boundary and native card build).
+- **Dependencies:** blocked-by M3 and M4 (the seed row's edges; a native card build needs the sales and
+  marketing capability first); M1 supplies the measured growth/CRM evidence and M2 the design frame;
+  related the lead/handover data boundary with M3.
 - **Current state (measured 2026-12-13):** **registered** — tranche 15 seed row; first unit #2455 open (the measured-case gate).
   brief retires the project without a build if the reopen decision is "no gap".
 
@@ -255,9 +265,9 @@ inventing one.
   | D3 | A retired service has a release receipt and a live probe | M7.3: the live probe exercises the conveyor replacement; the receipt names the deployed revision | same brief |
   | D4 | Not defined | The brief's acceptance set is three scenarios (M7.1–M7.3); any fourth deliverable is set by the first unit | same brief |
 
-- **Dependencies:** blocked-by M5A, M5B and M5C (the v1 content capability must be complete in
-  conveyor); related M3 and M4 (flows consuming the retired production path); related M2 (the
-  contract naming replacement actions).
+- **Dependencies:** blocked-by M3, M4 and M5A–M5C (the seed row's edges: the v1 content capability must
+  be complete in conveyor before services retire); related M2 (the contract naming replacement
+  actions).
 - **Current state (measured 2026-12-13):** **registered** — tranche 16 seed row; first unit #2456 open.
 
 ## 11. W1 — Web presence
@@ -282,9 +292,10 @@ inventing one.
   | D3 | The review gate and versioning | W1.4: an unreviewed spec cannot publish; W1.5: the author cannot approve its own draft; W1.6: a change is a new version with history retained | same plan, W1-D3 |
   | D4 | Publication into the shared harness | W1.7: the harness receives and serves the versioned content for the mapped domain; W1.8: republishing needs no harness change | same plan, W1-D4 |
 
-- **Dependencies:** blocked-by M1 (the brief and content families W1 authors from), M2 (the
-  sales/CRM contract it must not absorb) and T17 (the tenant asset authoring lifecycle and review
-  gate it reuses); related T19 (if the review gate is convened as a meeting); external the shared
+- **Reference input:** the fleet's blog-authoring publish → dist → retrieval chain, as the
+  acceptance shape of the publish seam ([`reuse/fleet-reference-inputs.md`](reuse/fleet-reference-inputs.md) §2).
+- **Dependencies:** blocked-by M2 and T17 (the seed row's edges: the design frame, and the tenant asset
+  authoring lifecycle and review gate it reuses); M1 supplies the brief and content families; related T19 (if the review gate is convened as a meeting); external the shared
   website harness repository (the live publication acceptance waits on it).
 - **Current state (measured 2026-12-13):** **in flight** — seed row present; unit #2383 (inventory) and #2457 (first unit) open (the
   site and chat-bridge inventory); the plan's earlier "no seed row" starting-state note predates the
@@ -340,7 +351,7 @@ inventing one.
   | D4 | Product view: `capability_agents.usage` and the per-role wiring surfaced on the Agents and Jobs screens | Acceptance set by the first unit (#1921) | same record, §5 |
 
 - **Dependencies:** depends-on T13 (the tool platform the grant rides on).
-- **Current state (measured 2026-12-13):** **delivered** — unit #1921 closed 2026-12-09.
+- **Current state (measured 2026-12-13):** **delivered** — unit #1921 closed 2026-12-09; coverage shows `unproven` until a live probe lands.
 
 ## 14. How the dossier is kept true
 
@@ -348,9 +359,10 @@ inventing one.
   track, tranche and issue set; a project that is not a row does not exist, and this dossier never
   adds one.
 - **The coverage record is the status.** `docs/design/data/coverage.json` reports each project's
-  delivered / in-flight / registered state, and the queue (`gh issue list --label unit --state open`)
-  is where "in flight" is measured. A state in this dossier that disagrees with the coverage record
-  is wrong, and the coverage record is not narrated around.
+  measured status in its own vocabulary, and the queue (`gh issue list --label unit --state open`)
+  is where open work is counted. A dossier word that disagrees with the measured record is wrong,
+  and the record is not narrated around: "delivered" here means the unit closed, not that the
+  probe exists.
 - **A change is a data PR.** Adding, retiring or re-scoping a project is a reviewed change to
   `seed/programme.json` (and, where a plan exists, its brief), not an edit to this dossier alone;
   this file is a view over the register and is updated in the same change.

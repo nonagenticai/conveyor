@@ -47,7 +47,7 @@ path exists; every other statement is plan.
 | A page spec as a typed, reviewable content object | ABSENT | no page-spec action in `docs/design/data/actions.json`; no such table is claimed here |
 | A publish seam into the shared website harness | ABSENT | no `site.*`/`harness.*`/`web.*` publish action; `documents.publish` publishes a conveyor document only |
 | A site inventory of product applications and domains | ABSENT | no inventory action in `docs/design/data/actions.json`; no such table is claimed here |
-| A W1 programme row in the frozen seed | ABSENT | measured: no W1 row in `seed/programme.json`; the W1 definition lives in SPEC_V2 §12, and a seed row is a later reviewed data change |
+| A W1 programme row in the frozen seed | EXISTS | registered 2026-12-13 by #2450: `seed/programme.json` W1 (tranche 14); the row is the register and this plan is its definition |
 
 ## Scope
 
@@ -203,7 +203,7 @@ none is claimed until a delivery unit builds and registers it.
 
 | Project | Tranche | Benefit type | ADM phase / plateau | Evidence |
 |---|---|---|---|---|
-| W1 — Web presence | 14 | enabling | Preliminary and HLD (proposed) | SPEC_V2 §12 W1 row; the seed programme row is not yet present (`seed/programme.json` has no W1 row) |
+| W1 — Web presence | 14 | enabling | Preliminary and HLD (proposed) | SPEC_V2 §12 W1 row and `seed/programme.json` W1 (tranche 14, registered 2026-12-13 by #2450) |
 
 W1 starts after T17 and the M1/M2 definition increment (§12). It enables the marketing, sales and
 website-content benefits the product applications draw on; it does not itself realize a marketing or

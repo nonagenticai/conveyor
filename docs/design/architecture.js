@@ -623,6 +623,18 @@ erDiagram
       caption:
         "One binary on :8930. Channels call the API; the API, domain and workflow stay internal; every backend is reached through a typed rung (router, strata, broker) — never by an ad-hoc call.",
     },
+    "programme-capability-map": {
+      title: "Programme capability map — domains, projects and the outcome chain",
+      spec: "§0.2, D80",
+      caption:
+        "Five capability domains, each carried by registered projects, feeding one outcome chain. A capability is in scope only as a project with a plan and an owner; the coverage record states whether it is built.",
+    },
+    "outcome-chain": {
+      title: "Outcome chain — strategy to work package, and the improvement feedback",
+      spec: "§0.1, D86",
+      caption:
+        "Four layers over one record: strategy sets objectives, tactical management binds them to architecture and contracts, project execution gates them, work packages complete with proof. The CMMI-5 loop changes the configuration that produced the work.",
+    },
     "capability-envelope": {
       title: "Capability envelope — outcome chain, surfaces and the improvement loop",
       spec: "§0, D80–D86",

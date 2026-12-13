@@ -58,8 +58,8 @@ Every domain is a registered project in `seed/programme.json`; its live status i
 |---|---|---|
 | **Organisational management** | the model itself: positions, releases, bindings, decision ladder, forums, RACI | T0–T4, T7–T12, T19, T19F, T20 |
 | **Software delivery** | development projects, the coding estate, tool authoring and BYO | T6, T13–T17 |
-| **Marketing and sales** | pull-based campaigns, leads as typed cards, sales procedures | M1–M4 (definition: M0) |
-| **Content, web and media** | text, documents, stills and audio content; website content authoring and publishing; analysis and redesign | M5A–M5C, W1, the blog and asset-authoring registers |
+| **Marketing and sales** | pull-based campaigns, leads as typed cards, sales procedures, the growth/CRM disposition and the retirement of the old applications | M1–M4, M6–M7 (definition: M0) |
+| **Content, web and media** | text, documents, stills and audio content; the w2v content toolset and its editing studio; website content authoring and publishing; analysis and redesign | M5A–M5C, M5T, M5V, W1, the blog and asset-authoring registers |
 | **Measurement and improvement** | evals, benchmarks, metering, the CMMI-5 loop | T11, S17–S21, C1 |
 
 ### 0.3 Interaction surfaces

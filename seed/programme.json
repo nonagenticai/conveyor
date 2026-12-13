@@ -3192,7 +3192,8 @@
         "plan_status": "closed",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 14
+        "tranche": 14,
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
       },
       "name": "Programme registration \u2014 merqi consolidation increment",
       "programme_stage": "definition",
@@ -3328,7 +3329,8 @@
         "plan_status": "closed",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 14
+        "tranche": 14,
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
       },
       "name": "Full capability design \u2014 content workspace and fabric orchestration",
       "programme_stage": "definition",
@@ -3374,7 +3376,8 @@
         "plan_status": "closed",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 14
+        "tranche": 14,
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
       },
       "name": "As-is audit of the merqi applications",
       "programme_stage": "definition",
@@ -3829,7 +3832,8 @@
         "plan_status": "closed",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "agent",
-        "tranche": 13
+        "tranche": 13,
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
       },
       "name": "Agent layer capability record",
       "programme_stage": "capability",

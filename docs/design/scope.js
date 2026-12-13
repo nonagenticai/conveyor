@@ -32,7 +32,7 @@ window.ScopePack = (function () {
       {
         name: "Tactical programme and architecture management",
         purpose: "Blueprint, ADM phases and plateaus, contracts, compliance, change and the chain of command.",
-        rows: "architecture_artifact, architecture_contract, governance_body, position",
+        rows: "architecture_artifact, architecture_contract, governance_body",
         projects: ["T9", "T16", "T20"],
       },
       {
@@ -119,13 +119,13 @@ window.ScopePack = (function () {
       },
       {
         name: "Measurement and improvement",
-        projects: ["S17", "S18", "S19", "S20", "S21", "C1"],
+        projects: ["T11", "S17", "S18", "S19", "S20", "S21", "C1"],
       },
     ],
     loop: [
       {
         step: "Baseline",
-        records: "run, eval*, benchmark*, metric",
+        records: "run, approval, eval*, benchmark*, inference_call",
         note: "the process-performance baseline the change is measured against",
       },
       {

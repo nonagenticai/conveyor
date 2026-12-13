@@ -48,8 +48,8 @@ The gap, stated precisely: the loop is per instrument and per kata. There is no 
 that (a) records a named process-performance baseline per configuration subject, (b) opens a causal
 analysis when a metrics or instrument deviation crosses its band, (c) evaluates a configuration
 change on a held-out instrument, and (d) records the adoption as a decision with the before/after
-pair — for every subject, without a person remembering to start it. `seed/programme.json` carries
-57 projects and no C1 row; C1 is registered in SPEC_V2 §0.5 and §12 only.
+pair — for every subject, without a person remembering to start it. `seed/programme.json` now carries the C1 row (tranche 15) from the envelope registration #2450; the
+sections below are its definition, not a proposal for a row that does not exist.
 
 ## 3. The CMMI-5 shape
 

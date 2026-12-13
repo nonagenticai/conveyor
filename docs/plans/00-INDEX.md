@@ -109,7 +109,10 @@ and the in-flight `BLOG-PROGRAMME` and `ASSET` registers become project rows. Th
 units are relabelled to M5A–M5C so the tool-authoring project is not credited with content work.
 The programme-level target architecture is [`architecture/programme-architecture.md`](architecture/programme-architecture.md)
 and each new or updated project's scope and intermediate deliverables are in
-[`CAPABILITY-PROGRAMME-DOSSIER.md`](CAPABILITY-PROGRAMME-DOSSIER.md).
+[`CAPABILITY-PROGRAMME-DOSSIER.md`](CAPABILITY-PROGRAMME-DOSSIER.md). The owner's private development
+fleet is recorded as a reference input — its delivery machinery and its blog-authoring pipeline, by
+role and with the no-runtime-dependency boundary — in
+[`reuse/fleet-reference-inputs.md`](reuse/fleet-reference-inputs.md).
 
 ## Programme `conveyor-buildout`
 

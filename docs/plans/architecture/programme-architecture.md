@@ -242,7 +242,15 @@ decision ledger (`docs/SPEC_V2.md` §0.1).
   Phase-G compliance review is per delivery project, records one typed level, and a waiver names
   its accepting owner and reassessment date (`docs/SPEC_V2.md` §8.1).
 
-## 12. Not claimed
+## 12. Reference inputs
+
+The owner's private development fleet is a reference source, never a dependency: its delivery
+machinery informs the unit protocol and gate evidence, and its blog-authoring pipeline informs the
+content and web-presence projects. The mapping is
+[`../reuse/fleet-reference-inputs.md`](../reuse/fleet-reference-inputs.md); no fleet script,
+credential or private prompt is copied into this repository.
+
+## 13. Not claimed
 
 - **Not TOGAF certification or full conformance.** This is the tailored ADM profile for software
   delivery described in `docs/SPEC_V2.md` §8.1, not a claim against the full standard.
