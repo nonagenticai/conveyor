@@ -89,7 +89,7 @@ async fn killswitch_collapses_automatic() {
         .await
         .expect("scope the job-authority grant");
     conveyor_store::job_authority::set(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         "delivery",
         "blog.publish",
