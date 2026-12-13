@@ -1,9 +1,9 @@
 # merqi — programme pack index
 
 Status: active (M0 registration, issue #1513; envelope registration, issue #2450) · Measured
-against `main@2fd283f3a5`, 2026-12-13: 70 projects in the seed, D1–D11 on main, SPEC_V2 D80–D86
-stating the wider envelope. M0, M1 and M2 are recorded delivered; the M5A–M5C units are in
-flight; M3, M4 and M6 are gated by the owner's implementation decision after M2.
+against `main@2fd283f3a5`, 2026-12-13: 70 projects in the seed, D1–D10 on main with D11 in flight
+on #1749, and SPEC_V2 D80–D86 stating the wider envelope. M0, M1 and M2 are recorded delivered; the
+M5A–M5C units are in flight; M3 and M4 are gated by the owner's implementation decision after M2.
 
 This pack registers and defines the **merqi consolidation increment** of the `conveyor-buildout`
 programme: the marketing and sales capability, including the w2v production toolset it depends on,

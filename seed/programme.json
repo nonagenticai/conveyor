@@ -3198,7 +3198,7 @@
       "name": "Programme registration \u2014 merqi consolidation increment",
       "programme_stage": "definition",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "active"
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md)",
@@ -3335,7 +3335,7 @@
       "name": "Full capability design \u2014 content workspace and fabric orchestration",
       "programme_stage": "definition",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "closed"
+      "status": "paused"
     },
     {
       "description": "Analysis project (plan: docs/plans/merqi/M1/)",
@@ -3415,7 +3415,9 @@
           "definition-of-done"
         ],
         "gate": "a lead is a typed card with linked contact/company cards and a sales procedure runs end to end",
-        "issues": [],
+        "issues": [
+          2453
+        ],
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M3-sales-capability.md",
         "plan_status": "planned",
@@ -3459,7 +3461,9 @@
           "definition-of-done"
         ],
         "gate": "a campaign runs as an MSP programme with SAFe projects and measured pull-based content",
-        "issues": [],
+        "issues": [
+          2454
+        ],
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M4-marketing-capability.md",
         "plan_status": "planned",
@@ -3505,7 +3509,18 @@
         ],
         "gate": "text, stills and audio content is authored through governed produce actions with review gates",
         "issues": [
-          2415
+          2415,
+          2416,
+          2417,
+          2418,
+          2433,
+          2434,
+          2437,
+          2438,
+          2442,
+          2445,
+          2117,
+          2118
         ],
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M5A-content-creation.md",
@@ -3551,7 +3566,12 @@
           "definition-of-done"
         ],
         "gate": "production QC, campaign performance and market/audience analysis report as governed documents",
-        "issues": [],
+        "issues": [
+          2435,
+          2436,
+          2119,
+          2121
+        ],
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M5B-content-analysis.md",
         "plan_status": "active",
@@ -3596,7 +3616,10 @@
           "definition-of-done"
         ],
         "gate": "a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82)",
-        "issues": [],
+        "issues": [
+          2409,
+          2120
+        ],
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md",
         "plan_status": "active",
@@ -3641,7 +3664,9 @@
           "definition-of-done"
         ],
         "gate": "reopened only on a measured M1 case; no default port of Twenty or growth (D4)",
-        "issues": [],
+        "issues": [
+          2455
+        ],
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md",
         "plan_status": "planned",
@@ -3689,7 +3714,9 @@
           "definition-of-done"
         ],
         "gate": "the old applications are retired and the drop register is signed with live probes passing",
-        "issues": [],
+        "issues": [
+          2456
+        ],
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M7-cutover-decommission.md",
         "plan_status": "planned",
@@ -3735,7 +3762,8 @@
         ],
         "gate": "a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting",
         "issues": [
-          2383
+          2383,
+          2457
         ],
         "measured_status": "proposed",
         "plan": "docs/plans/web-presence.md",
@@ -3780,7 +3808,9 @@
           "definition-of-done"
         ],
         "gate": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence",
-        "issues": [],
+        "issues": [
+          2458
+        ],
         "measured_status": "proposed",
         "plan": "docs/plans/maturity/C1-measurement-and-improvement.md",
         "plan_status": "active",
@@ -3844,7 +3874,6 @@
       "description": "Programme-track project (plan: docs/plans/blog/00-INDEX.md)",
       "key": "BLOG-PROGRAMME",
       "meta": {
-        "adm_phase": "G",
         "closure_outputs": [
           "closure-review"
         ],
@@ -3877,12 +3906,13 @@
         "plan_status": "active",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "programme",
-        "tranche": 15
+        "tranche": 15,
+        "adm_phase_note": "assigned at the install; absent from the pre-install live record"
       },
       "name": "Blog programme",
       "programme_stage": "delivery",
       "repo_url": "https://github.com/nonagenticai/conveyor",
-      "status": "active"
+      "status": "draft"
     },
     {
       "description": "Programme-track project (plan: docs/plans/asset-authoring.md)",

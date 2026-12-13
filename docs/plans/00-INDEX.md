@@ -141,9 +141,9 @@ reviewed and changed by data PR; the live rows are the record after install:
   part by D8), the reuse and dependency map, the as-is evidence register, the project briefs
   (M1–M4, M5A–M5C, M6–M7), the owner-vision coverage map, the autonomy-governance coverage note and
   the session playbook that starts them. The four source repositories are read-only inputs; conveyor
-  takes no runtime dependency, and the old applications stay untouched. The increment's delivery
-  projects stay dossier candidates until their first unit is opened — the design-pack gate refuses a
-  non-built project with no open unit.
+  takes no runtime dependency, and the old applications stay untouched. The delivery projects are
+  now registered rows (2026-12-13, #2450): M1 and M2 are delivered, M3–M7 are planned with their
+  first units in the queue, and the gate's "no non-built project without an open unit" rule holds.
 - M2 — Full capability design: the content workspace and fabric orchestration
   (`docs/plans/merqi/M2/architecture-design.md`, issue #2104): the capability map over the 183 M1
   rows, the procedure/process/knowledge conversion, the orchestration mapping (no second
