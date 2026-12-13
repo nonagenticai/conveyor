@@ -22,10 +22,6 @@ def ProofOrder : Prop := ∀ (s : Step) (sl : Slice Step), Step.requires s = Res
     it (`u16::saturating_add`). -/
 def bumpedApprovals (a : U16) : U16 := core.num.U16.saturating_add a 1#u16
 
-/-- The status an approve/delegate resolves to at that bumped tally. -/
-def approveStatus (a r : U16) : ApprovalStatus :=
-  if bumpedApprovals a >= r then ApprovalStatus.Approved else ApprovalStatus.Pending
-
 def Wave1Approval : Prop := (∀ (st : ApprovalStatus) (k : DecisionKind) (a r : U16),
     st ≠ ApprovalStatus.Pending →
     conveyor_proof_core.decide st k a r
@@ -42,7 +38,9 @@ def Wave1Approval : Prop := (∀ (st : ApprovalStatus) (k : DecisionKind) (a r :
       (k = DecisionKind.Approve ∨ k = DecisionKind.Delegate) →
       r ≠ 0#u16 →
       conveyor_proof_core.decide ApprovalStatus.Pending k a r
-        = Result.ok (core.result.Result.Ok (approveStatus a r, bumpedApprovals a)))
+        = (if bumpedApprovals a >= r
+            then Result.ok (core.result.Result.Ok (ApprovalStatus.Approved, bumpedApprovals a))
+            else Result.ok (core.result.Result.Ok (ApprovalStatus.Pending, bumpedApprovals a))))
 
 /-- The documented data-arch §3.2 transition table as a predicate over the extracted
     `RunStatus`. This is the statement, not a model of `RunStatus.may_transition_to`. -/

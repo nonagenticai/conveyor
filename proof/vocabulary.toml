@@ -160,10 +160,6 @@ prologue = """
 /-- The tally after one approve/delegate decision, exactly as the extracted `decide` computes
     it (`u16::saturating_add`). -/
 def bumpedApprovals (a : U16) : U16 := core.num.U16.saturating_add a 1#u16
-
-/-- The status an approve/delegate resolves to at that bumped tally. -/
-def approveStatus (a r : U16) : ApprovalStatus :=
-  if bumpedApprovals a >= r then ApprovalStatus.Approved else ApprovalStatus.Pending
 """
 statement = """
 (∀ (st : ApprovalStatus) (k : DecisionKind) (a r : U16),
@@ -182,7 +178,9 @@ statement = """
       (k = DecisionKind.Approve ∨ k = DecisionKind.Delegate) →
       r ≠ 0#u16 →
       conveyor_proof_core.decide ApprovalStatus.Pending k a r
-        = Result.ok (core.result.Result.Ok (approveStatus a r, bumpedApprovals a)))
+        = (if bumpedApprovals a >= r
+            then Result.ok (core.result.Result.Ok (ApprovalStatus.Approved, bumpedApprovals a))
+            else Result.ok (core.result.Result.Ok (ApprovalStatus.Pending, bumpedApprovals a))))
 """
 
 [obligation.link]

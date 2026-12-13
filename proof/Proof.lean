@@ -40,3 +40,42 @@ theorem proof_order : ProofOrder := by
     simp only [Array.val_to_slice, Array.make_val, Array.from_val,
       Aeneas.Std.Array.empty, stepIndex] at hp ⊢
     split <;> simp_all
+
+/-! ## Wave 1 (#2422): the three gate decisions
+
+The statements are generated into `generated/Spec.lean` from `proof/vocabulary.toml`
+(`Wave1RunStatus`, `Wave1Approval`, `Wave1Version`) and `#check`-pinned to the Aeneas
+translation in `extracted/ProofCore.lean`. These theorems discharge them; nothing here restates
+the Rust. -/
+
+/-- WAVE1-RUN-STATUS: `may_transition_to` is exactly the documented data-arch §3.2 table, and no
+    status the extracted `is_terminal` calls terminal transitions anywhere. -/
+theorem wave1_run_status : Wave1RunStatus := by
+  constructor
+  · intro a b
+    cases a <;> cases b <;>
+      simp [RunStatus.may_transition_to, documentedRunTransition]
+  · intro a b h
+    cases a <;> cases b <;>
+      simp [RunStatus.is_terminal, RunStatus.may_transition_to, Result.ok.injEq] at h ⊢
+
+/-- WAVE1-APPROVAL: `decide` refuses a non-pending gate and a zero quorum, resolves a
+    reject/rework at any count without changing the tally, and resolves an approve/delegate
+    exactly when the bumped tally reaches the required count. -/
+theorem wave1_approval : Wave1Approval := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro st k a r h
+    cases st <;> simp_all [conveyor_proof_core.decide]
+  · intro k a
+    simp [conveyor_proof_core.decide]
+  · intro k a r hk hr
+    rcases hk with rfl | rfl <;> simp_all [conveyor_proof_core.decide]
+  · intro k a r hk hr
+    rcases hk with rfl | rfl <;>
+      simp_all [conveyor_proof_core.decide, lift, bumpedApprovals]
+
+/-- WAVE1-VERSION: every declared case is decided, and the two outcomes are the documented
+    fail-closed boundary (a newer applied version is tolerated; an edited applied migration is
+    not). -/
+theorem wave1_version : Wave1Version := by
+  constructor <;> simp [conveyor_proof_core.tolerated]
