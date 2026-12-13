@@ -338,6 +338,13 @@ jobs:
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 
+      # The route rule's own matrix (#2512): the classifier, the claim refusal, the executed
+      # harness/script routes, the head-bound produced record and the merge-time command equality.
+      # It runs here as well as through the attestation so the rule has a home outside a unit's
+      # own `@verify` ids.
+      - name: acceptance route fixtures
+        run: bash scripts/ci/tests/acceptance_routes.sh
+
       - name: checks-merge test profile carries no debug info
         run: bash scripts/ci/tests/checks_merge_profile.sh
 
@@ -1130,9 +1137,11 @@ jobs:
           fi
           gh issue view "$number" --repo "$REPO" --json body --jq .body > "$WORK/issue.md"
           args=(--issue-body "$WORK/issue.md" --pr-body "$WORK/pr.md" --head-sha "$HEAD_SHA")
-          # The DORGATE rows are proved by `scripts/ci/tests/*.sh` harnesses, not JUnit nodes:
-          # without the flag they are reported unrun and the gate can never pass.
-          args+=(--run-harness)
+          # The proof routes (#2512): `--run-exec` executes the declared harness and repository
+          # script routes bounded from the checkout; the JUnit files below prove `test:rust` and
+          # `test:web` rows. A `produced` row needs a record at this head from an allow-listed
+          # job, or an `acceptance-blocked-by` in the issue (then it is deferred, never passed).
+          args+=(--run-exec)
           for file in "$JUNIT_DIR"/junit-*/junit.xml; do
             if [ -e "$file" ]; then
               args+=(--junit "$file")
