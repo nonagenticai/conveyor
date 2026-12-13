@@ -234,7 +234,11 @@ def check_evidence(doc: dict) -> list[str]:
         )
     read_source(
         ".github/workflows/ci-public.yml",
-        ["PG_IMAGE: postgres:19", "docker run -d --rm --name ci-pg", "pg_isready"],
+        [
+            "PG_IMAGE: mirror.gcr.io/library/postgres:19",
+            "docker run -d --rm --name ci-pg",
+            "pg_isready",
+        ],
         "evidence database",
     )
     read_source("scripts/db-roles.sql", ["pg_advisory_xact_lock"],
