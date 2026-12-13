@@ -8,6 +8,8 @@
 //! @verify=M5V.6 — a ten-segment render; one clip then changes, and the second plan reuses the
 //!   nine unchanged segment artefacts, renders only the changed segment, and produces the final
 //!   film from their concatenation.
+//! @verify=CMP.P3.1 — the existing render_timeline and composition suites are the #2475
+//!   regression evidence: the overlay and still changes leave every pre-existing case green.
 //!
 //! ffmpeg is the executor's own tool; where the runner has no ffmpeg the end-to-end cases say so
 //! and skip, exactly as the music-bed suite does.
