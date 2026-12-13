@@ -1280,7 +1280,13 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/ci/fetch-design-pack.sh
-          docs/design/scripts/publish-standards.sh
+          # PACK_CARRY_REGISTER=1 matches the design-pack builder (#2005): a register-advancing
+          # branch (a new SPEC decision with no seeded row yet) derives packages the fetched ref,
+          # which only a prior publish can advance, cannot carry — the strict write guard deadlocks
+          # that branch here before the ratchet ever runs. The builder installs its own audit's
+          # register so the head scorecard is generated; the ratchet below still refuses artefact
+          # growth. The direct write-mode guard stays for a bare invocation.
+          PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh
       - name: the required-evidence ratchet
         run: |
           set -euo pipefail
