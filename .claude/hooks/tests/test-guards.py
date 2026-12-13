@@ -395,7 +395,7 @@ def main() -> int:
 
     # ---- over-cap lane guard ---------------------------------------------------------------
     # The WIP cap at branch creation (#1926; owner direction 2026-12-07, set at eight lanes on
-    # 2026-12-08, raised to twenty-four on 2026-12-10, #2008/#2066). The count is pinned through
+    # 2026-12-08; twenty-four on 2026-12-10; thirty on 2026-12-13, #2008/#2066). The count is pinned through
     # WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches GitHub,
     # and the override log is a temp file.
     # @verify=WIPCAP.1 the cap admits the live queue: cap-1 lanes admitted, cap refused
