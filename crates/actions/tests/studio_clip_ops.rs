@@ -93,7 +93,6 @@ struct Recorder {
     speech_hits: AtomicUsize,
     image_bodies: Mutex<Vec<Value>>,
     speech_bodies: Mutex<Vec<Value>>,
-    image_auth: Mutex<Option<String>>,
     speech_auth: Mutex<Option<String>>,
     speech_tenant: Mutex<Option<String>>,
 }
@@ -154,14 +153,6 @@ impl Providers {
             .unwrap_or(Value::Null)
     }
 
-    fn image_auth(&self) -> Option<String> {
-        self.recorder
-            .image_auth
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner())
-            .clone()
-    }
-
     fn speech_auth(&self) -> Option<String> {
         self.recorder
             .speech_auth
@@ -188,14 +179,9 @@ impl Drop for Providers {
 /// `POST /v1/images/generations` — the mlx_inference artefact envelope, different bytes per call.
 async fn image(
     State(recorder): State<Arc<Recorder>>,
-    headers: HeaderMap,
     axum::Json(body): axum::Json<Value>,
 ) -> axum::Json<Value> {
     let call = recorder.image_hits.fetch_add(1, Ordering::SeqCst) + 1;
-    *recorder
-        .image_auth
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner()) = bearer(&headers);
     recorder
         .image_bodies
         .lock()
