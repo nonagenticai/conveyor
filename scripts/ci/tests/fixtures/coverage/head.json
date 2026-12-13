@@ -1,0 +1,54 @@
+{
+  "rows": [
+    {
+      "id": "r1",
+      "kind": "stage",
+      "owner": {
+        "issue": 2434,
+        "kind": "issue"
+      },
+      "source_ref": "legacy:demo_video_gen",
+      "state": "open"
+    },
+    {
+      "id": "r3",
+      "kind": "stage",
+      "owner": {
+        "dr": "DR-02",
+        "kind": "drop"
+      },
+      "source_ref": "legacy:demo_video_gen",
+      "state": "open"
+    },
+    {
+      "id": "r4",
+      "kind": "stage",
+      "owner": {
+        "issue": 2435,
+        "kind": "issue"
+      },
+      "source_ref": "legacy:demo_video_gen",
+      "state": "open"
+    },
+    {
+      "id": "r5",
+      "kind": "stage",
+      "owner": {
+        "issue": 2436,
+        "kind": "issue"
+      },
+      "source_ref": "",
+      "state": "open"
+    },
+    {
+      "id": "r6",
+      "kind": "stage",
+      "owner": {
+        "kind": "pending"
+      },
+      "source_ref": "legacy:demo_video_gen",
+      "state": "open"
+    }
+  ],
+  "schema": "merqi.coverage-register/1"
+}

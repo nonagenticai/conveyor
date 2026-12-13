@@ -1,0 +1,4203 @@
+{
+  "schema": "merqi.coverage-register/1",
+  "source": {
+    "snapshot": "docs/plans/merqi/M5T/legacy-source.json",
+    "sha256": "a29c4a431faffa30dd372ba1f197067c5022c07ed4eba46d9014a31f1abd8ca7"
+  },
+  "m1": {
+    "procedure-inventory": [
+      "PR-P01",
+      "PR-P02",
+      "PR-P03",
+      "PR-P04",
+      "PR-P05",
+      "PR-P06",
+      "PR-P07",
+      "PR-P08",
+      "PR-P09",
+      "PR-P10",
+      "PR-P11",
+      "PR-P12",
+      "PR-P13",
+      "PR-P14",
+      "PR-P15",
+      "PR-P16",
+      "PR-P17",
+      "PR-P18",
+      "PR-P19",
+      "PR-P20",
+      "PR-P21",
+      "PR-P22",
+      "PR-P23",
+      "PR-P24",
+      "PR-P25",
+      "PR-P26",
+      "PR-P27",
+      "PR-P28",
+      "PR-P29",
+      "PR-P30",
+      "PR-P31",
+      "PR-P32",
+      "PR-P33",
+      "PR-P34",
+      "PR-P35",
+      "PR-P36",
+      "PR-P37",
+      "PR-P38",
+      "PR-P39",
+      "PR-P40",
+      "PR-P41",
+      "PR-P42",
+      "PR-P43",
+      "PR-P44",
+      "PR-P45",
+      "PR-P46",
+      "PR-P47",
+      "PR-P48",
+      "PR-P49",
+      "PR-P50",
+      "PR-P51",
+      "PR-P52",
+      "PR-P53",
+      "PR-P54",
+      "PR-P55",
+      "PR-P56",
+      "PR-P57",
+      "PR-P58",
+      "PR-P59",
+      "PR-P60",
+      "PR-P61",
+      "PR-P62",
+      "PR-P63",
+      "PR-P64",
+      "PR-P65",
+      "PR-P66",
+      "PR-P67",
+      "PR-P68",
+      "PR-P69",
+      "PR-P70",
+      "PR-P71",
+      "PR-P72",
+      "PR-P73",
+      "PR-P74",
+      "PR-P75",
+      "PR-P76",
+      "PR-P77",
+      "PR-P78",
+      "PR-P79",
+      "PR-P80",
+      "PR-P81",
+      "PR-P82",
+      "PR-P83",
+      "PR-P84",
+      "PR-P85",
+      "PR-P86",
+      "PR-P87",
+      "PR-P88",
+      "PR-P89",
+      "PR-P90",
+      "PR-P91",
+      "PR-P92",
+      "PR-P93",
+      "PR-P94",
+      "PR-P95",
+      "PR-P96",
+      "PR-P97",
+      "PR-P98",
+      "PR-P99",
+      "PR-P100",
+      "PR-P101",
+      "PR-P102",
+      "PR-P103",
+      "PR-P104",
+      "PR-P105",
+      "PR-P106",
+      "PR-P107",
+      "PR-P108",
+      "PR-P109",
+      "PR-P110",
+      "PR-P111",
+      "PR-P112",
+      "PR-P113",
+      "PR-P114",
+      "PR-P115",
+      "PR-P116",
+      "PR-P117",
+      "PR-P118",
+      "PR-P119",
+      "PR-P120",
+      "PR-P121",
+      "PR-P122",
+      "PR-P123",
+      "PR-P124",
+      "PR-P125",
+      "PR-P126",
+      "PR-P127",
+      "PR-P128",
+      "PR-P129",
+      "PR-P130",
+      "PR-P131",
+      "PR-P132",
+      "PR-P133",
+      "PR-P134",
+      "PR-P135",
+      "PR-P136",
+      "PR-P137",
+      "PR-P138",
+      "PR-P139",
+      "PR-P140",
+      "PR-P141",
+      "PR-P142",
+      "PR-P143",
+      "PR-P144",
+      "PR-P145",
+      "PR-P146",
+      "PR-P147",
+      "PR-P148",
+      "PR-P149",
+      "PR-P150",
+      "PR-P151",
+      "PR-P152",
+      "PR-P153",
+      "PR-P154",
+      "PR-P155",
+      "PR-P156",
+      "PR-P157",
+      "PR-P158",
+      "PR-P159",
+      "PR-P160",
+      "PR-P161",
+      "PR-P162",
+      "PR-P163",
+      "PR-P164",
+      "PR-P165",
+      "PR-P166",
+      "PR-P167",
+      "PR-P168",
+      "PR-P169",
+      "PR-P170",
+      "PR-P171",
+      "PR-P172",
+      "PR-P173",
+      "PR-P174",
+      "PR-P175",
+      "PR-P176",
+      "PR-P177",
+      "PR-P178",
+      "PR-P179",
+      "PR-P180",
+      "PR-P181",
+      "PR-P182",
+      "PR-P183"
+    ],
+    "disposition-register": [
+      "CI-A01",
+      "CI-A02",
+      "CI-A03",
+      "CI-A04",
+      "CI-A05",
+      "CI-A06",
+      "CI-A07",
+      "CI-A08",
+      "CI-A09",
+      "CI-A10",
+      "CI-A11",
+      "CI-A12",
+      "CI-A13",
+      "CI-A14",
+      "CI-A15",
+      "CI-A16",
+      "CI-A17",
+      "CI-A18",
+      "CI-A19",
+      "CI-A20",
+      "CI-A21",
+      "CI-A22",
+      "CI-A23",
+      "CI-A24",
+      "CI-A25",
+      "CI-A26",
+      "CI-A27",
+      "CI-A28",
+      "CI-A29",
+      "CI-A30",
+      "CI-A31",
+      "CI-A32",
+      "CI-A33",
+      "CI-A34",
+      "CI-A35",
+      "CI-A36",
+      "CI-A37",
+      "CI-A38",
+      "CI-A39",
+      "CI-A40",
+      "CI-A41",
+      "CI-A42",
+      "CI-A43",
+      "CI-A44",
+      "CI-A45",
+      "CI-A46",
+      "CI-A47",
+      "CI-A48",
+      "CI-A49",
+      "CI-A50",
+      "CI-B01",
+      "CI-B02",
+      "CI-B03",
+      "CI-B04",
+      "CI-B05",
+      "CI-B06",
+      "CI-B07",
+      "CI-B08",
+      "CI-B09",
+      "CI-B10",
+      "CI-B11",
+      "CI-B12",
+      "CI-B13",
+      "CI-B14",
+      "CI-B15",
+      "CI-B16",
+      "CI-B17",
+      "CI-C01",
+      "CI-C02",
+      "CI-C03",
+      "CI-C04",
+      "CI-C05",
+      "CI-C06",
+      "CI-C07",
+      "CI-C08",
+      "CI-C09",
+      "CI-C10",
+      "CI-D01",
+      "CI-D02",
+      "CI-D03",
+      "CI-D04",
+      "CI-D05",
+      "CI-D06",
+      "CI-D07",
+      "CI-D08",
+      "CI-D09",
+      "CI-D10",
+      "CI-D11",
+      "CI-D12",
+      "CI-D13",
+      "CI-D14",
+      "CI-D15",
+      "CI-D16",
+      "CI-D17",
+      "CI-D18",
+      "CI-D19",
+      "CI-D20",
+      "CI-D21",
+      "CI-D22",
+      "CI-D23",
+      "CI-D24",
+      "CI-D25",
+      "CI-D26",
+      "CI-D27",
+      "CI-D28",
+      "CI-D29",
+      "CI-D30"
+    ],
+    "drop-register": [
+      "DR-01",
+      "DR-02",
+      "DR-03",
+      "DR-04",
+      "DR-05",
+      "DR-06",
+      "DR-07",
+      "DR-08",
+      "DR-09"
+    ]
+  },
+  "rows": [
+    {
+      "id": "type|action_reel",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel",
+      "m1_refs": [
+        "PR-P01"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video family"
+    },
+    {
+      "id": "type|app_review",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/app_review",
+      "m1_refs": [
+        "PR-P02"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2121
+      },
+      "note": "app-review family"
+    },
+    {
+      "id": "type|audiobook",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/audiobook",
+      "m1_refs": [
+        "PR-P03"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video family"
+    },
+    {
+      "id": "type|course",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/course",
+      "m1_refs": [
+        "PR-P05"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video family"
+    },
+    {
+      "id": "type|cro_audit",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/cro_audit",
+      "m1_refs": [
+        "PR-P06"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    },
+    {
+      "id": "type|demo_video",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video",
+      "m1_refs": [
+        "PR-P07"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video family"
+    },
+    {
+      "id": "type|generic",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/generic",
+      "m1_refs": [
+        "PR-P08"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video family"
+    },
+    {
+      "id": "type|growth_bundle",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/growth_bundle",
+      "m1_refs": [
+        "PR-P09"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    },
+    {
+      "id": "type|lesson",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/lesson",
+      "m1_refs": [
+        "PR-P10"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video family"
+    },
+    {
+      "id": "type|marketing_scorecard",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/marketing_scorecard",
+      "m1_refs": [
+        "PR-P11"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    },
+    {
+      "id": "type|promo",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo",
+      "m1_refs": [
+        "PR-P12"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video family"
+    },
+    {
+      "id": "type|seo_audit",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/seo_audit",
+      "m1_refs": [
+        "PR-P13"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    },
+    {
+      "id": "type|showcase",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase",
+      "m1_refs": [
+        "PR-P14"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video family"
+    },
+    {
+      "id": "type|web_design",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/web_design",
+      "m1_refs": [
+        "PR-P15"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2120
+      },
+      "note": "design family"
+    },
+    {
+      "id": "type|web_design_v2",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/web_design_v2",
+      "m1_refs": [
+        "PR-P16"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2120
+      },
+      "note": "design family"
+    },
+    {
+      "id": "type|website_review",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review",
+      "m1_refs": [
+        "PR-P17"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    },
+    {
+      "id": "stage|action_reel|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel/stages/source_ingest",
+      "m1_refs": [
+        "PR-P18"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|action_reel|footage_probe",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel/stages/footage_probe",
+      "m1_refs": [
+        "PR-P19"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|action_reel|shot_analysis",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel/stages/shot_analysis",
+      "m1_refs": [
+        "PR-P20"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|action_reel|segment_select",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel/stages/segment_select",
+      "m1_refs": [
+        "PR-P21"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|action_reel|music_select",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel/stages/music_select",
+      "m1_refs": [
+        "PR-P22"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|action_reel|cut_plan",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel/stages/cut_plan",
+      "m1_refs": [
+        "PR-P23"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|action_reel|graphics_design",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel/stages/graphics_design",
+      "m1_refs": [
+        "PR-P24"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|action_reel|narrate",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel/stages/narrate",
+      "m1_refs": [
+        "PR-P25"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|action_reel|compile",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel/stages/compile",
+      "m1_refs": [
+        "PR-P26"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|action_reel|render_manifest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel/stages/render_manifest",
+      "m1_refs": [
+        "PR-P27"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|app_review|app_inspect",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/app_review/stages/app_inspect",
+      "m1_refs": [
+        "PR-P28"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2409
+      },
+      "note": "app-inspection unit"
+    },
+    {
+      "id": "stage|app_review|app_critique",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/app_review/stages/app_critique",
+      "m1_refs": [
+        "PR-P29"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "critique/QA"
+    },
+    {
+      "id": "stage|app_review|app_review_script",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/app_review/stages/app_review_script",
+      "m1_refs": [
+        "PR-P30"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|app_review|app_review_record",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/app_review/stages/app_review_record",
+      "m1_refs": [
+        "PR-P31"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|app_review|app_review_compile",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/app_review/stages/app_review_compile",
+      "m1_refs": [
+        "PR-P32"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|app_review|growth_bundle",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/app_review/stages/growth_bundle",
+      "m1_refs": [
+        "PR-P33"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2483
+      },
+      "note": "growth bundle"
+    },
+    {
+      "id": "stage|audiobook|audiobook_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/audiobook/stages/audiobook_ingest",
+      "m1_refs": [
+        "PR-P34"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|audiobook|audiobook_plan",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/audiobook/stages/audiobook_plan",
+      "m1_refs": [
+        "PR-P35"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|audiobook|audiobook_segment",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/audiobook/stages/audiobook_segment",
+      "m1_refs": [
+        "PR-P36"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|audiobook|audiobook_cast",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/audiobook/stages/audiobook_cast",
+      "m1_refs": [
+        "PR-P37"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|audiobook|audiobook_direct",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/audiobook/stages/audiobook_direct",
+      "m1_refs": [
+        "PR-P38"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|audiobook|audiobook_narrate",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/audiobook/stages/audiobook_narrate",
+      "m1_refs": [
+        "PR-P39"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|audiobook|audiobook_qa",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/audiobook/stages/audiobook_qa",
+      "m1_refs": [
+        "PR-P40"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "critique/QA"
+    },
+    {
+      "id": "stage|audiobook|audiobook_stitch",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/audiobook/stages/audiobook_stitch",
+      "m1_refs": [
+        "PR-P41"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|course|course_outline",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/course/stages/course_outline",
+      "m1_refs": [
+        "PR-P42"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|course|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/course/stages/source_ingest",
+      "m1_refs": [
+        "PR-P43"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|course|media_discovery",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/course/stages/media_discovery",
+      "m1_refs": [
+        "PR-P44"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|course|course_compile_lessons",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/course/stages/course_compile_lessons",
+      "m1_refs": [
+        "PR-P45"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|course|course_stitch",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/course/stages/course_stitch",
+      "m1_refs": [
+        "PR-P46"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|course|growth_bundle",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/course/stages/growth_bundle",
+      "m1_refs": [
+        "PR-P47"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2483
+      },
+      "note": "growth bundle"
+    },
+    {
+      "id": "stage|course|ai_image_gen",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/course/stages/ai_image_gen",
+      "m1_refs": [
+        "PR-P48"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|course|course_thumbnail",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/course/stages/course_thumbnail",
+      "m1_refs": [
+        "PR-P49"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|cro_audit|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/cro_audit/stages/source_ingest",
+      "m1_refs": [
+        "PR-P50"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|cro_audit|cro_audit_scan",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/cro_audit/stages/cro_audit_scan",
+      "m1_refs": [
+        "PR-P51"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|cro_audit|cro_audit_script",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/cro_audit/stages/cro_audit_script",
+      "m1_refs": [
+        "PR-P52"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|cro_audit|cro_audit_slides",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/cro_audit/stages/cro_audit_slides",
+      "m1_refs": [
+        "PR-P53"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2479
+      },
+      "note": "slides/motion"
+    },
+    {
+      "id": "stage|cro_audit|cro_audit_narrate",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/cro_audit/stages/cro_audit_narrate",
+      "m1_refs": [
+        "PR-P54"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|cro_audit|cro_audit_record",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/cro_audit/stages/cro_audit_record",
+      "m1_refs": [
+        "PR-P55"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|cro_audit|cro_audit_compile",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/cro_audit/stages/cro_audit_compile",
+      "m1_refs": [
+        "PR-P56"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|demo_video|demo_video_gen",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/demo_video_gen",
+      "m1_refs": [
+        "PR-P57"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|demo_video|script_doctor",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/script_doctor",
+      "m1_refs": [
+        "PR-P58"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|demo_video|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/source_ingest",
+      "m1_refs": [
+        "PR-P59"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|demo_video|claim_finish",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/claim_finish",
+      "m1_refs": [
+        "PR-P60"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|demo_video|retention_plan",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/retention_plan",
+      "m1_refs": [
+        "PR-P61"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|demo_video|reconcile_timeline",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/reconcile_timeline",
+      "m1_refs": [
+        "PR-P62"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|demo_video|voice_director",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/voice_director",
+      "m1_refs": [
+        "PR-P63"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2416
+      },
+      "note": "verbatim/voice direction unit"
+    },
+    {
+      "id": "stage|demo_video|demo_video_narrate",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/demo_video_narrate",
+      "m1_refs": [
+        "PR-P64"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|demo_video|demo_video_record",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/demo_video_record",
+      "m1_refs": [
+        "PR-P65"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|demo_video|demo_video_footage_direction",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/demo_video_footage_direction",
+      "m1_refs": [
+        "PR-P66"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|demo_video|demo_video_compile",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/demo_video_compile",
+      "m1_refs": [
+        "PR-P67"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|demo_video|demo_video_footage_critique",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/demo_video_footage_critique",
+      "m1_refs": [
+        "PR-P68"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "critique/QA"
+    },
+    {
+      "id": "stage|demo_video|demo_video_encode_master",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/demo_video_encode_master",
+      "m1_refs": [
+        "PR-P69"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|demo_video|final_critique",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/final_critique",
+      "m1_refs": [
+        "PR-P70"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "critique/QA"
+    },
+    {
+      "id": "stage|demo_video|growth_bundle",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/growth_bundle",
+      "m1_refs": [
+        "PR-P71"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2483
+      },
+      "note": "growth bundle"
+    },
+    {
+      "id": "stage|demo_video|render_manifest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/demo_video/stages/render_manifest",
+      "m1_refs": [
+        "PR-P72"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|generic|brief_intake",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/generic/stages/brief_intake",
+      "m1_refs": [
+        "PR-P73"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|generic|script_draft",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/generic/stages/script_draft",
+      "m1_refs": [
+        "PR-P74"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|generic|storyboard_draft",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/generic/stages/storyboard_draft",
+      "m1_refs": [
+        "PR-P75"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2433
+      },
+      "note": "storyboard unit"
+    },
+    {
+      "id": "stage|generic|narrate",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/generic/stages/narrate",
+      "m1_refs": [
+        "PR-P76"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|generic|video_render",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/generic/stages/video_render",
+      "m1_refs": [
+        "PR-P77"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|generic|ai_image_gen",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/generic/stages/ai_image_gen",
+      "m1_refs": [
+        "PR-P78"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|generic|ai_video_gen",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/generic/stages/ai_video_gen",
+      "m1_refs": [
+        "PR-P79"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|generic|motion_graphics_gen",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/generic/stages/motion_graphics_gen",
+      "m1_refs": [
+        "PR-P80"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2479
+      },
+      "note": "slides/motion"
+    },
+    {
+      "id": "stage|generic|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/generic/stages/source_ingest",
+      "m1_refs": [
+        "PR-P81"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|generic|media_discovery",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/generic/stages/media_discovery",
+      "m1_refs": [
+        "PR-P82"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|growth_bundle|growth_bundle",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/growth_bundle/stages/growth_bundle",
+      "m1_refs": [
+        "PR-P83"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2483
+      },
+      "note": "growth bundle"
+    },
+    {
+      "id": "stage|lesson|lesson_script",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/lesson/stages/lesson_script",
+      "m1_refs": [
+        "PR-P84"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|lesson|lesson_slides",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/lesson/stages/lesson_slides",
+      "m1_refs": [
+        "PR-P85"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2479
+      },
+      "note": "slides/motion"
+    },
+    {
+      "id": "stage|lesson|lesson_narrate",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/lesson/stages/lesson_narrate",
+      "m1_refs": [
+        "PR-P86"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|lesson|ai_image_gen",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/lesson/stages/ai_image_gen",
+      "m1_refs": [
+        "PR-P87"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|lesson|lesson_record",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/lesson/stages/lesson_record",
+      "m1_refs": [
+        "PR-P88"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|lesson|lesson_compile",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/lesson/stages/lesson_compile",
+      "m1_refs": [
+        "PR-P89"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|lesson|ai_video_gen",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/lesson/stages/ai_video_gen",
+      "m1_refs": [
+        "PR-P90"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|lesson|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/lesson/stages/source_ingest",
+      "m1_refs": [
+        "PR-P91"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|lesson|media_discovery",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/lesson/stages/media_discovery",
+      "m1_refs": [
+        "PR-P92"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|marketing_scorecard|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/marketing_scorecard/stages/source_ingest",
+      "m1_refs": [
+        "PR-P93"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|marketing_scorecard|marketing_scorecard_scan",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/marketing_scorecard/stages/marketing_scorecard_scan",
+      "m1_refs": [
+        "PR-P94"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|promo|promo_analyze",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_analyze",
+      "m1_refs": [
+        "PR-P95"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|promo|promo_script",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_script",
+      "m1_refs": [
+        "PR-P96"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|promo|promo_storyboard",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_storyboard",
+      "m1_refs": [
+        "PR-P97"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2433
+      },
+      "note": "storyboard unit"
+    },
+    {
+      "id": "stage|promo|promo_narrate",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_narrate",
+      "m1_refs": [
+        "PR-P98"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|promo|promo_render",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_render",
+      "m1_refs": [
+        "PR-P99"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|promo|promo_footage_critique",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_footage_critique",
+      "m1_refs": [
+        "PR-P100"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "critique/QA"
+    },
+    {
+      "id": "stage|promo|promo_review",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_review",
+      "m1_refs": [
+        "PR-P101"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "critique/QA"
+    },
+    {
+      "id": "stage|promo|growth_bundle",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/growth_bundle",
+      "m1_refs": [
+        "PR-P102"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2483
+      },
+      "note": "growth bundle"
+    },
+    {
+      "id": "stage|promo|promo_image_prompts",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_image_prompts",
+      "m1_refs": [
+        "PR-P103"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|promo|ai_image_gen",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/ai_image_gen",
+      "m1_refs": [
+        "PR-P104"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|promo|promo_visual_director",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_visual_director",
+      "m1_refs": [
+        "PR-P105"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|promo|promo_slides",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_slides",
+      "m1_refs": [
+        "PR-P106"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2479
+      },
+      "note": "slides/motion"
+    },
+    {
+      "id": "stage|promo|promo_footage_direction",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_footage_direction",
+      "m1_refs": [
+        "PR-P107"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|promo|promo_sound_director",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_sound_director",
+      "m1_refs": [
+        "PR-P108"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|promo|promo_html",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_html",
+      "m1_refs": [
+        "PR-P109"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|promo|ai_video_gen",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/ai_video_gen",
+      "m1_refs": [
+        "PR-P110"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|promo|promo_motion_brief",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/promo_motion_brief",
+      "m1_refs": [
+        "PR-P111"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|promo|motion_graphics_gen",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/motion_graphics_gen",
+      "m1_refs": [
+        "PR-P112"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2479
+      },
+      "note": "slides/motion"
+    },
+    {
+      "id": "stage|promo|site_capture",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/site_capture",
+      "m1_refs": [
+        "PR-P113"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|promo|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/source_ingest",
+      "m1_refs": [
+        "PR-P114"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|promo|media_discovery",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/promo/stages/media_discovery",
+      "m1_refs": [
+        "PR-P115"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|seo_audit|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/seo_audit/stages/source_ingest",
+      "m1_refs": [
+        "PR-P116"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|seo_audit|seo_audit_scan",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/seo_audit/stages/seo_audit_scan",
+      "m1_refs": [
+        "PR-P117"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|seo_audit|seo_audit_script",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/seo_audit/stages/seo_audit_script",
+      "m1_refs": [
+        "PR-P118"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|seo_audit|seo_audit_slides",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/seo_audit/stages/seo_audit_slides",
+      "m1_refs": [
+        "PR-P119"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2479
+      },
+      "note": "slides/motion"
+    },
+    {
+      "id": "stage|seo_audit|seo_audit_narrate",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/seo_audit/stages/seo_audit_narrate",
+      "m1_refs": [
+        "PR-P120"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|seo_audit|seo_audit_record",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/seo_audit/stages/seo_audit_record",
+      "m1_refs": [
+        "PR-P121"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|seo_audit|seo_audit_compile",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/seo_audit/stages/seo_audit_compile",
+      "m1_refs": [
+        "PR-P122"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|showcase|demo_video_gen",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/demo_video_gen",
+      "m1_refs": [
+        "PR-P123"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|showcase|script_doctor",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/script_doctor",
+      "m1_refs": [
+        "PR-P124"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|showcase|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/source_ingest",
+      "m1_refs": [
+        "PR-P125"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|showcase|claim_finish",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/claim_finish",
+      "m1_refs": [
+        "PR-P126"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|showcase|retention_plan",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/retention_plan",
+      "m1_refs": [
+        "PR-P127"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|showcase|reconcile_timeline",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/reconcile_timeline",
+      "m1_refs": [
+        "PR-P128"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|showcase|voice_director",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/voice_director",
+      "m1_refs": [
+        "PR-P129"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2416
+      },
+      "note": "verbatim/voice direction unit"
+    },
+    {
+      "id": "stage|showcase|demo_video_narrate",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/demo_video_narrate",
+      "m1_refs": [
+        "PR-P130"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2480
+      },
+      "note": "narration/audio"
+    },
+    {
+      "id": "stage|showcase|demo_video_record",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/demo_video_record",
+      "m1_refs": [
+        "PR-P131"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|showcase|showcase_slides",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/showcase_slides",
+      "m1_refs": [
+        "PR-P132"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2479
+      },
+      "note": "slides/motion"
+    },
+    {
+      "id": "stage|showcase|demo_video_sound_director",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/demo_video_sound_director",
+      "m1_refs": [
+        "PR-P133"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|showcase|demo_video_footage_direction",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/demo_video_footage_direction",
+      "m1_refs": [
+        "PR-P134"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|showcase|demo_video_compile",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/demo_video_compile",
+      "m1_refs": [
+        "PR-P135"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|showcase|demo_video_footage_critique",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/demo_video_footage_critique",
+      "m1_refs": [
+        "PR-P136"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "critique/QA"
+    },
+    {
+      "id": "stage|showcase|demo_video_encode_master",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/demo_video_encode_master",
+      "m1_refs": [
+        "PR-P137"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|showcase|final_critique",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/final_critique",
+      "m1_refs": [
+        "PR-P138"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "critique/QA"
+    },
+    {
+      "id": "stage|showcase|growth_bundle",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/growth_bundle",
+      "m1_refs": [
+        "PR-P139"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2483
+      },
+      "note": "growth bundle"
+    },
+    {
+      "id": "stage|showcase|render_manifest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/showcase/stages/render_manifest",
+      "m1_refs": [
+        "PR-P140"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|web_design|web_design",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/web_design/stages/web_design",
+      "m1_refs": [
+        "PR-P141"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2120
+      },
+      "note": "design family"
+    },
+    {
+      "id": "stage|web_design_v2|brand_extract",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/web_design_v2/stages/brand_extract",
+      "m1_refs": [
+        "PR-P142"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2435
+      },
+      "note": "brand unit"
+    },
+    {
+      "id": "stage|web_design_v2|design",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/web_design_v2/stages/design",
+      "m1_refs": [
+        "PR-P143"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2120
+      },
+      "note": "design family"
+    },
+    {
+      "id": "stage|web_design_v2|verify",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/web_design_v2/stages/verify",
+      "m1_refs": [
+        "PR-P144"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "critique/QA"
+    },
+    {
+      "id": "stage|web_design_v2|assemble",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/web_design_v2/stages/assemble",
+      "m1_refs": [
+        "PR-P145"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|website_review|website_critique",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/website_critique",
+      "m1_refs": [
+        "PR-P146"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "critique/QA"
+    },
+    {
+      "id": "stage|website_review|website_redesign",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/website_redesign",
+      "m1_refs": [
+        "PR-P147"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2120
+      },
+      "note": "design family"
+    },
+    {
+      "id": "stage|website_review|website_review_script",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/website_review_script",
+      "m1_refs": [
+        "PR-P148"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|website_review|website_review_record",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/website_review_record",
+      "m1_refs": [
+        "PR-P149"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|website_review|site_capture",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/site_capture",
+      "m1_refs": [
+        "PR-P150"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|website_review|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/source_ingest",
+      "m1_refs": [
+        "PR-P151"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|website_review|media_discovery",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/media_discovery",
+      "m1_refs": [
+        "PR-P152"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "capture/ingest/assets"
+    },
+    {
+      "id": "stage|website_review|website_review_visual_director",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/website_review_visual_director",
+      "m1_refs": [
+        "PR-P153"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2477
+      },
+      "note": ""
+    },
+    {
+      "id": "stage|website_review|website_review_slide_plan",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/website_review_slide_plan",
+      "m1_refs": [
+        "PR-P154"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2479
+      },
+      "note": "slides/motion"
+    },
+    {
+      "id": "stage|website_review|website_review_slides",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/website_review_slides",
+      "m1_refs": [
+        "PR-P155"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2479
+      },
+      "note": "slides/motion"
+    },
+    {
+      "id": "stage|website_review|website_review_compile",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/website_review_compile",
+      "m1_refs": [
+        "PR-P156"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2482
+      },
+      "note": "compile/render"
+    },
+    {
+      "id": "stage|website_review|growth_bundle",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/website_review/stages/growth_bundle",
+      "m1_refs": [
+        "PR-P157"
+      ],
+      "owner": {
+        "kind": "issue",
+        "issue": 2483
+      },
+      "note": "growth bundle"
+    },
+    {
+      "id": "client|ai_content_generation_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/ai_content_generation_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 1725
+      },
+      "note": "M5T catalogue client"
+    },
+    {
+      "id": "client|analysis_scorecard_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/analysis_scorecard_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit scorecard capability; audits family"
+    },
+    {
+      "id": "client|app_inspector_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/app_inspector_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2409
+      },
+      "note": "app inspection"
+    },
+    {
+      "id": "client|base",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/base",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python client library dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|bdd_playwright_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/bdd_playwright_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 1725
+      },
+      "note": "M5T catalogue tool client"
+    },
+    {
+      "id": "client|billing_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/billing_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python client library (DR-07); conveyor billing.* is native"
+    },
+    {
+      "id": "client|brand_extractor_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/brand_extractor_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2435
+      },
+      "note": "brand capability"
+    },
+    {
+      "id": "client|critique_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/critique_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2436
+      },
+      "note": "critique capability"
+    },
+    {
+      "id": "client|design_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/design_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2120
+      },
+      "note": "design family; produce.redesign carries the capability"
+    },
+    {
+      "id": "client|downstream_credential",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/downstream_credential",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python client library (DR-07); credential resolution is native"
+    },
+    {
+      "id": "client|frontend_test_runner_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/frontend_test_runner_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 1725
+      },
+      "note": "M5T catalogue tool client"
+    },
+    {
+      "id": "client|gpu_busy",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/gpu_busy",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python client library (DR-07); no orchestrator-local GPU lease is carried"
+    },
+    {
+      "id": "client|identity_inviter",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/identity_inviter",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python client library (DR-07); tenancy is native"
+    },
+    {
+      "id": "client|keycloak_admin",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/keycloak_admin",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python client library (DR-07); identity is native"
+    },
+    {
+      "id": "client|licenses_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/licenses_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python client library (DR-07); licences.get is native"
+    },
+    {
+      "id": "client|media_discovery_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/media_discovery_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2110
+      },
+      "note": "media capability"
+    },
+    {
+      "id": "client|ocr_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/ocr_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2484
+      },
+      "note": "the named analyse.ocr consumer unit (#2484); the legacy OCR tool client"
+    },
+    {
+      "id": "client|schemas.ai_content_generation",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.ai_content_generation",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.analysis_scorecard",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.analysis_scorecard",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.app_inspector",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.app_inspector",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.bdd_playwright",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.bdd_playwright",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.brand_extractor",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.brand_extractor",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.critique",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.critique",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.design",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.design",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.keycloak",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.keycloak",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.licenses",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.licenses",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.media_discovery",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.media_discovery",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.slide_service",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.slide_service",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.transcription_worker",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.transcription_worker",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.tts",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.tts",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.tts_gateway",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.tts_gateway",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|schemas.video_analyzer",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/schemas.video_analyzer",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)"
+    },
+    {
+      "id": "client|service_auth",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/service_auth",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-07"
+      },
+      "note": "shared Python client library (DR-07); service auth is native"
+    },
+    {
+      "id": "client|slide_service_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/slide_service_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 1725
+      },
+      "note": "M5T catalogue client"
+    },
+    {
+      "id": "client|transcription_worker_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/transcription_worker_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2110
+      },
+      "note": "media transcription capability"
+    },
+    {
+      "id": "client|tts_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/tts_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 1725
+      },
+      "note": "M5T catalogue client"
+    },
+    {
+      "id": "client|tts_gateway_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/tts_gateway_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 1725
+      },
+      "note": "M5T catalogue client"
+    },
+    {
+      "id": "client|video_analyzer_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/video_analyzer_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2110
+      },
+      "note": "media analysis capability"
+    },
+    {
+      "id": "client|video_compile",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/video_compile",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2110
+      },
+      "note": "media compile capability"
+    },
+    {
+      "id": "client|video_production_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/video_production_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2110
+      },
+      "note": "media production capability"
+    },
+    {
+      "id": "client|youtube_upload_client",
+      "kind": "client",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#clients/youtube_upload_client",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2442
+      },
+      "note": "youtube capability"
+    },
+    {
+      "id": "route|src/api/routes/admin.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/admin.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route of the orchestrator API (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/annotations.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/annotations.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2417
+      },
+      "note": "review inbox/annotations unit"
+    },
+    {
+      "id": "route|src/api/routes/artifact_proxy.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/artifact_proxy.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "orchestrator run-store artifact serving (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/audit.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/audit.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/auth.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/auth.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route (DR-08); identity is native"
+    },
+    {
+      "id": "route|src/api/routes/blueprints.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/blueprints.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video family blueprints"
+    },
+    {
+      "id": "route|src/api/routes/brand.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/brand.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2435
+      },
+      "note": "brand capability"
+    },
+    {
+      "id": "route|src/api/routes/critique.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/critique.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2436
+      },
+      "note": "critique capability"
+    },
+    {
+      "id": "route|src/api/routes/deliverables.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/deliverables.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2439
+      },
+      "note": "projects/deliverables capability"
+    },
+    {
+      "id": "route|src/api/routes/fixes.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/fixes.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2416
+      },
+      "note": "verbatim/fixes unit"
+    },
+    {
+      "id": "route|src/api/routes/health.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/health.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/internal_provider_slots.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/internal_provider_slots.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/media.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/media.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2110
+      },
+      "note": "media capability"
+    },
+    {
+      "id": "route|src/api/routes/media_understanding.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/media_understanding.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2110
+      },
+      "note": "media analysis/transcription capability"
+    },
+    {
+      "id": "route|src/api/routes/music.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/music.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2434
+      },
+      "note": "music capability"
+    },
+    {
+      "id": "route|src/api/routes/projects.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/projects.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2439
+      },
+      "note": "projects/deliverables capability"
+    },
+    {
+      "id": "route|src/api/routes/provider_requirements.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/provider_requirements.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/redesign.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/redesign.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2120
+      },
+      "note": "design family; produce.redesign carries the capability"
+    },
+    {
+      "id": "route|src/api/routes/review_inbox.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/review_inbox.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2417
+      },
+      "note": "review inbox/annotations unit"
+    },
+    {
+      "id": "route|src/api/routes/runs/events.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/runs/events.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "orchestrator run store events (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/runs/lifecycle.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/runs/lifecycle.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "orchestrator run store lifecycle (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/runs/read.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/runs/read.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "orchestrator run store read (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/runs/stages.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/runs/stages.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2417
+      },
+      "note": "stage annotations/elements/restamp belong to the annotation surface; run-store outputs are native"
+    },
+    {
+      "id": "route|src/api/routes/runs/usage.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/runs/usage.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "orchestrator usage route (DR-08); usage capture is native"
+    },
+    {
+      "id": "route|src/api/routes/service_lab.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/service_lab.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 1725
+      },
+      "note": "M5T catalogue service lab"
+    },
+    {
+      "id": "route|src/api/routes/signup_approvals.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/signup_approvals.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/storyboard.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/storyboard.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2433
+      },
+      "note": "storyboard unit"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/api_keys.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/api_keys.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/audit.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/audit.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/connections.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/connections.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native provider-connection administration (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/defaults.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/defaults.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/invites.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/invites.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/limits.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/limits.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/me.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/me.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/members.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/members.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/music.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/music.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2434
+      },
+      "note": "music library capability"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/offboarding.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/offboarding.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/partner.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/partner.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/tenancy/tenant.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tenancy/tenant.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "route|src/api/routes/tts.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/tts.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 1725
+      },
+      "note": "M5T catalogue speech client"
+    },
+    {
+      "id": "route|src/api/routes/uploads.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/uploads.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "content ingest surface"
+    },
+    {
+      "id": "route|src/api/routes/uploads_video.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/uploads_video.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2478
+      },
+      "note": "video-source ingest surface"
+    },
+    {
+      "id": "route|src/api/routes/verbatim.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/verbatim.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2416
+      },
+      "note": "verbatim/fixes unit"
+    },
+    {
+      "id": "route|src/api/routes/youtube.py",
+      "kind": "route",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#routes/src/api/routes/youtube.py",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2442
+      },
+      "note": "youtube capability"
+    },
+    {
+      "id": "ui|/active-runs",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/active-runs",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "orchestrator run store read (DR-08)"
+    },
+    {
+      "id": "ui|/admin/onboarding",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/admin/onboarding",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route of the orchestrator API (DR-08)"
+    },
+    {
+      "id": "ui|/audit",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/audit",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route (DR-08)"
+    },
+    {
+      "id": "ui|/provision",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/provision",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route of the orchestrator API (DR-08)"
+    },
+    {
+      "id": "ui|/request-audit",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/request-audit",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route of the orchestrator API (DR-08)"
+    },
+    {
+      "id": "ui|/tenants",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/tenants",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "ui|/admin",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/admin",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native administration route of the orchestrator API (DR-08)"
+    },
+    {
+      "id": "ui|/api-keys",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/api-keys",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "ui|/members",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/members",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "ui|/providers",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/providers",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native provider-connection administration (DR-08)"
+    },
+    {
+      "id": "ui|/services/[slot]",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/services/[slot]",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 1725
+      },
+      "note": "M5T catalogue service lab"
+    },
+    {
+      "id": "ui|/usage",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/usage",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "orchestrator usage route (DR-08); usage capture is native"
+    },
+    {
+      "id": "ui|/workspace-audit",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/workspace-audit",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "ui|/",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-01"
+      },
+      "note": "Studio SPA root; the SPA is not a target (DR-01)"
+    },
+    {
+      "id": "ui|/critique",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/critique",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2436
+      },
+      "note": "critique capability"
+    },
+    {
+      "id": "ui|/critique/[id]",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/critique/[id]",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2436
+      },
+      "note": "critique capability"
+    },
+    {
+      "id": "ui|/invite/accept",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/invite/accept",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "ui|/license-upgrade",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/license-upgrade",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "ui|/music",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/music",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2434
+      },
+      "note": "music capability"
+    },
+    {
+      "id": "ui|/no-workspace",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/no-workspace",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "ui|/projects",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/projects",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2439
+      },
+      "note": "projects/deliverables capability"
+    },
+    {
+      "id": "ui|/projects/[pid]",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/projects/[pid]",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2439
+      },
+      "note": "projects/deliverables capability"
+    },
+    {
+      "id": "ui|/projects/[pid]/deliverables/[did]",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/projects/[pid]/deliverables/[did]",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2439
+      },
+      "note": "projects/deliverables capability"
+    },
+    {
+      "id": "ui|/projects/[pid]/runs/[id]",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/projects/[pid]/runs/[id]",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "orchestrator run store read (DR-08)"
+    },
+    {
+      "id": "ui|/projects/[pid]/runs/[id]/stages/[stage]",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/projects/[pid]/runs/[id]/stages/[stage]",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2417
+      },
+      "note": "stage annotations/elements/restamp belong to the annotation surface; run-store outputs are native"
+    },
+    {
+      "id": "ui|/projects/[pid]/runs/[id]/studio",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/projects/[pid]/runs/[id]/studio",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-01"
+      },
+      "note": "Studio SPA; not a target (DR-01)"
+    },
+    {
+      "id": "ui|/projects/new",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/projects/new",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2439
+      },
+      "note": "projects/deliverables capability"
+    },
+    {
+      "id": "ui|/settings",
+      "kind": "ui",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#frontend_surfaces/route=/settings",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "native tenancy administration (DR-08)"
+    },
+    {
+      "id": "qa|evaluation/models",
+      "kind": "qa",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#qa_loops/evaluation/models",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "QA loops"
+    },
+    {
+      "id": "qa|evaluation/rubrics/_kernel",
+      "kind": "qa",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#qa_loops/evaluation/rubrics/_kernel",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "QA loops"
+    },
+    {
+      "id": "qa|evaluation/rubrics/_text",
+      "kind": "qa",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#qa_loops/evaluation/rubrics/_text",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "QA loops"
+    },
+    {
+      "id": "qa|evaluation/rubrics/script_craft",
+      "kind": "qa",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#qa_loops/evaluation/rubrics/script_craft",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "QA loops"
+    },
+    {
+      "id": "qa|evaluation/scoring",
+      "kind": "qa",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#qa_loops/evaluation/scoring",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "QA loops"
+    },
+    {
+      "id": "qa|stages/audiobook/qa",
+      "kind": "qa",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#qa_loops/stages/audiobook/qa",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2481
+      },
+      "note": "QA loops"
+    },
+    {
+      "id": "variant|action_reel_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/action_reel_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|app_review_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/app_review_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2121
+      },
+      "note": "app-review family"
+    },
+    {
+      "id": "variant|audiobook_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/audiobook_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|course_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/course_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|cro_audit_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/cro_audit_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    },
+    {
+      "id": "variant|demo_video_calibration",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/demo_video_calibration",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|demo_video_captions_only",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/demo_video_captions_only",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|demo_video_claim_finish",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/demo_video_claim_finish",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|demo_video_footage_relief",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/demo_video_footage_relief",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|demo_video_full_chain",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/demo_video_full_chain",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|demo_video_full_chain_todomvc",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/demo_video_full_chain_todomvc",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|demo_video_gen_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/demo_video_gen_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|demo_video_relief",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/demo_video_relief",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|dual_run_frame_md5",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/dual_run_frame_md5",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|generic_full_chain",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/generic_full_chain",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|growth_bundle_happy",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/growth_bundle_happy",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    },
+    {
+      "id": "variant|happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|icp_from_url_happy",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/icp_from_url_happy",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2435
+      },
+      "note": "ICP/brand"
+    },
+    {
+      "id": "variant|icp_from_url_no_token",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/icp_from_url_no_token",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2435
+      },
+      "note": "ICP/brand"
+    },
+    {
+      "id": "variant|lesson_motion_slides_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/lesson_motion_slides_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|lesson_two_voice_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/lesson_two_voice_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|marketing_scorecard_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/marketing_scorecard_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    },
+    {
+      "id": "variant|matrix",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/matrix",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|motion_graphics_gen_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/motion_graphics_gen_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|multi_source_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/multi_source_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|offline_smoke",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/offline_smoke",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|panel_image_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/panel_image_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|promo_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/promo_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|promo_resolution_2k_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/promo_resolution_2k_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|promo_shotlist_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/promo_shotlist_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|promo_shotlist_url_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/promo_shotlist_url_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|promo_title_card_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/promo_title_card_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|score_artifact_happy",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/score_artifact_happy",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2436
+      },
+      "note": "score/critique"
+    },
+    {
+      "id": "variant|score_artifact_no_token",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/score_artifact_no_token",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2436
+      },
+      "note": "score/critique"
+    },
+    {
+      "id": "variant|score_delta_happy",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/score_delta_happy",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2436
+      },
+      "note": "score/critique"
+    },
+    {
+      "id": "variant|seo_audit_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/seo_audit_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    },
+    {
+      "id": "variant|service_lab_image_generate",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/service_lab_image_generate",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2441
+      },
+      "note": "service lab"
+    },
+    {
+      "id": "variant|service_lab_ocr_extract",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/service_lab_ocr_extract",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2441
+      },
+      "note": "service lab"
+    },
+    {
+      "id": "variant|service_lab_video_generate",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/service_lab_video_generate",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2441
+      },
+      "note": "service lab"
+    },
+    {
+      "id": "variant|service_lab_vlm_unavailable",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/service_lab_vlm_unavailable",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2441
+      },
+      "note": "service lab"
+    },
+    {
+      "id": "variant|showcase_bed_tail_jazz",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/showcase_bed_tail_jazz",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|showcase_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/showcase_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|showcase_relief_overrun",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/showcase_relief_overrun",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2118
+      },
+      "note": "video/generic family"
+    },
+    {
+      "id": "variant|storyboard_merge",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/storyboard_merge",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2433
+      },
+      "note": "storyboard"
+    },
+    {
+      "id": "variant|tenant_isolation",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/tenant_isolation",
+      "m1_refs": [],
+      "owner": {
+        "kind": "drop",
+        "dr": "DR-08"
+      },
+      "note": "tenant isolation is native conveyor tenancy; the orchestrator test variant is not carried (DR-08)"
+    },
+    {
+      "id": "variant|web_design_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/web_design_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2120
+      },
+      "note": "design family"
+    },
+    {
+      "id": "variant|web_design_v2_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/web_design_v2_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2120
+      },
+      "note": "design family"
+    },
+    {
+      "id": "variant|website_review_50s",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/website_review_50s",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    },
+    {
+      "id": "variant|website_review_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/website_review_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    },
+    {
+      "id": "variant|website_review_variants_happy_path",
+      "kind": "variant",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#e2e_variants/website_review_variants_happy_path",
+      "m1_refs": [],
+      "owner": {
+        "kind": "issue",
+        "issue": 2119
+      },
+      "note": "audit family"
+    }
+  ]
+}
