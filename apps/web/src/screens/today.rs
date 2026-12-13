@@ -1,8 +1,9 @@
-//! Today — the landing route. It answers one question: what needs a person?
+//! Today — the work queue. It answers one question: what needs a person next?
 //!
-//! It composes existing reads only: `approvals.list` (pending, oldest first) and `runs.list`
-//! (failed/running). There is no `andon.get`, no `cards.list` and no expiry sweep: those are
-//! contract gaps recorded in the plan, not things this screen invents.
+//! It composes existing reads only: `approvals.list` (pending), `runs.list` (failed/running),
+//! `documents.list` (publish requested) and `review.inbox` (the needs-review queue). There is no
+//! `andon.get`, no `cards.list` and no expiry sweep: those are contract gaps recorded in the
+//! plan, not things this screen invents.
 //!
 //! It is also the reference page of the studio design-system migration: the root carries
 //! `data-ds="studio"` and the page uses the pack's `.page` / `.page-head` / `.metrics` / `.panel`
@@ -10,7 +11,7 @@
 
 use leptos::prelude::*;
 use leptos_router::components::A;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, age};
@@ -22,6 +23,26 @@ use crate::state::AppCtx;
 struct TodayData {
     approvals: Vec<ApprovalOut>,
     runs: Vec<RunOut>,
+    /// `documents.list { publish_requested: true }` — drafts their author asked to publish.
+    requests: Vec<Value>,
+    /// `review.inbox` — runs a reviewer queued for review.
+    reviews: Vec<Value>,
+}
+
+fn action_items(value: &Value) -> Vec<Value> {
+    value
+        .get("items")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+}
+
+fn text(value: &Value, key: &str) -> String {
+    value
+        .get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
 }
 
 fn load(ctx: AppCtx) -> LocalResource<Result<TodayData, ApiError>> {
@@ -63,11 +84,38 @@ fn load(ctx: AppCtx) -> LocalResource<Result<TodayData, ApiError>> {
         let running: Page<RunOut> = serde_json::from_value(running)
             .map_err(|error| ApiError::Network(format!("runs (running): {error}")))?;
 
+        // The two review sources: an action absent from the manifest is simply not read, so
+        // the panel names itself empty rather than claiming "nothing is waiting".
+        let requests = if ctx.has_action("documents.list") {
+            client
+                .invoke(
+                    "documents.list",
+                    json!({ "publish_requested": true, "limit": 50 }),
+                    InvokeOptions::default(),
+                )
+                .await
+                .map(|invocation| action_items(&invocation.output))
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let reviews = if ctx.has_action("review.inbox") {
+            client
+                .invoke("review.inbox", json!({}), InvokeOptions::default())
+                .await
+                .map(|invocation| action_items(&invocation.output))
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+
         let mut runs = failed.items;
         runs.extend(running.items);
         Ok(TodayData {
             approvals: approvals.items,
             runs,
+            requests,
+            reviews,
         })
     })
 }
@@ -88,13 +136,14 @@ pub fn Today() -> impl IntoView {
         let target = data;
         match sse::subscribe(
             ctx.client(),
-            "run,approval".to_owned(),
+            "run,approval,document".to_owned(),
             None,
             move |frame| match frame {
                 Ok(frame)
                     if frame.event == "resync"
                         || frame.event.starts_with("run.")
-                        || frame.event.starts_with("approval.") =>
+                        || frame.event.starts_with("approval.")
+                        || frame.event.starts_with("document.") =>
                 {
                     target.refetch();
                 }
@@ -168,28 +217,36 @@ fn TodayBody(data: TodayData) -> impl IntoView {
     };
     let approvals = data.approvals;
     let runs = data.runs;
+    let requests = data.requests;
+    let reviews = data.reviews;
     let approvals_count = approvals.len();
     let runs_count = runs.len();
+    let requests_count = requests.len();
+    let reviews_count = reviews.len();
     let stopped_count = runs.iter().filter(|run| run.status == "failed").count();
-    let in_flight_count = runs.iter().filter(|run| run.status == "running").count();
 
     view! {
         <p class="adv blk mono">{tenant_line}</p>
-        <div class="metrics metrics-3">
+        <div class="metrics">
             <div class="metric">
                 <div class="label"><i class="dot orange"></i>"Decisions waiting"</div>
                 <div class="metric-number">{approvals_count}</div>
                 <small>"Pending human gates in this tenant"</small>
             </div>
             <div class="metric">
+                <div class="label"><i class="dot green"></i>"Awaiting publication"</div>
+                <div class="metric-number">{requests_count}</div>
+                <small>"Drafts their author asked to publish"</small>
+            </div>
+            <div class="metric">
+                <div class="label"><i class="dot orange"></i>"Needs review"</div>
+                <div class="metric-number">{reviews_count}</div>
+                <small>"Runs a reviewer queued"</small>
+            </div>
+            <div class="metric">
                 <div class="label"><i class="dot red"></i>"Runs stopped"</div>
                 <div class="metric-number">{stopped_count}</div>
                 <small>"Failed runs that need a look"</small>
-            </div>
-            <div class="metric">
-                <div class="label"><i class="dot green"></i>"Runs in flight"</div>
-                <div class="metric-number">{in_flight_count}</div>
-                <small>"Executing right now"</small>
             </div>
         </div>
 
@@ -224,6 +281,78 @@ fn TodayBody(data: TodayData) -> impl IntoView {
                                             <StatusPill status=approval.status/>
                                         </div>
                                     </article>
+                                }).collect_view()}
+                            </div>
+                        }.into_any()
+                    }}
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="publication-title">
+                <div class="panel-head">
+                    <h2 id="publication-title">"Awaiting publication"</h2>
+                    <span class="badge green">{requests_count}</span>
+                </div>
+                <div class="panel-body">
+                    {if requests.is_empty() {
+                        view! { <Empty message="No draft is waiting for publication.".to_owned()/> }.into_any()
+                    } else {
+                        view! {
+                            <div class="rows">
+                                {requests.into_iter().map(|request| {
+                                    let id = text(&request, "id");
+                                    let title = text(&request, "title");
+                                    let author = text(&request, "updated_by_name");
+                                    let requested = text(&request, "publish_requested_at");
+                                    view! {
+                                        <article class="row-card">
+                                            <div class="row-main">
+                                                <div class="row-title">{title}</div>
+                                                <div class="row-sub">
+                                                    <span class="muted">{author}</span>
+                                                    <span class="mono muted">{requested}</span>
+                                                </div>
+                                            </div>
+                                            <div class="row-side">
+                                                <A href=format!("/outputs?view=review&doc={id}")>"Review"</A>
+                                            </div>
+                                        </article>
+                                    }
+                                }).collect_view()}
+                            </div>
+                        }.into_any()
+                    }}
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="review-title">
+                <div class="panel-head">
+                    <h2 id="review-title">"Needs review"</h2>
+                    <span class="badge orange">{reviews_count}</span>
+                </div>
+                <div class="panel-body">
+                    {if reviews.is_empty() {
+                        view! { <Empty message="No run is waiting for review.".to_owned()/> }.into_any()
+                    } else {
+                        view! {
+                            <div class="rows">
+                                {reviews.into_iter().map(|item| {
+                                    let run = text(&item, "run_id");
+                                    let requested_by = text(&item, "requested_by");
+                                    let created = text(&item, "created_at");
+                                    view! {
+                                        <article class="row-card">
+                                            <div class="row-main">
+                                                <div class="row-title">
+                                                    <A href=format!("/runs/{run}")>{short(&run)}</A>
+                                                </div>
+                                                <div class="row-sub">
+                                                    <span class="muted">{requested_by}</span>
+                                                    <span class="mono muted">{created}</span>
+                                                </div>
+                                            </div>
+                                        </article>
+                                    }
                                 }).collect_view()}
                             </div>
                         }.into_any()
