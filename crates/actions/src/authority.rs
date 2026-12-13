@@ -211,7 +211,12 @@ async fn authority_grant(
                 .await
                 .map_err(|error| position_error(error, action))?;
         if let Some(role) = family.as_deref() {
-            let above_write = class.rank() > crate::spec::Effect::Write.rank();
+            // The seat's meta-role may not widen what the action's own effect class permits; the
+            // class is the registry's, not the seat's decision class string.
+            let above_write = crate::registry()
+                .get(&name)
+                .map(|spec| spec.effect.rank() > crate::spec::Effect::Write.rank())
+                .unwrap_or(false);
             let allowed = store::job_authority::effective(
                 &mut *tx,
                 ctx.tenant,

@@ -1398,7 +1398,7 @@ pub async fn precheck(
     // Reads stay open so the halt can be inspected, and `authority.halt_set` stays open so the
     // halt can be released.
     if spec.effect.rank() > crate::spec::Effect::Read.rank()
-        && spec.name.as_ref() != "authority.halt_set"
+        && spec.name.as_str() != "authority.halt_set"
     {
         let mut tx = store::begin_scoped_read_only(pool, tenant)
             .await
