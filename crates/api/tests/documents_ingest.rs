@@ -611,6 +611,8 @@ async fn two_concurrent_ingests_push_exactly_once() {
     );
 }
 
+// @verify=INGEST.1 — the wire carries source_id = conveyor:<document id> by default,
+// and a caller-supplied id verbatim.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_default_source_id_is_the_document() {
     let _guard = env_lock().lock().await;
@@ -667,6 +669,8 @@ async fn the_default_source_id_is_the_document() {
     );
 }
 
+// @verify=INGEST.2 — after a post-202 local commit failure the retry sends the identical
+// source_id and the row commits exactly once.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_retry_after_a_post_202_commit_failure_lands_on_the_same_source() {
     let _guard = env_lock().lock().await;
