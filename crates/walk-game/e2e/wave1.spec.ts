@@ -53,7 +53,13 @@ type DestinationState = {
 };
 
 /** One issued request, recorded before any route answered it. */
-type Recorded = { method: string; url: string; pathname: string; body: string | null };
+type Recorded = {
+  method: string;
+  url: string;
+  pathname: string;
+  body: string | null;
+  ifMatch: string | null;
+};
 
 declare global {
   interface Window {
@@ -66,8 +72,9 @@ declare global {
 }
 
 // `/design/models/:model_id` is catalog level 1 and reads two actions in this order:
-// models.get (0), model_views.list (1). The views table is read index 1.
-const MODEL_PATH = "/design/models/:model_id";
+// models.get (0), model_views.list (1). The views table is read index 1. The destinations state
+// publishes the INSTANCE path (`/design/models/m-1`), not the catalog pattern.
+const MODEL_PATH = "/design/models/m-1";
 const MODEL_HASH = "#/floor/1/dest/design/models/m-1";
 const MODEL_READS = ["models.get", "model_views.list"] as const;
 const ADM_PATH = "/design/adm";
@@ -94,6 +101,7 @@ function record(page: Page): Recorded[] {
       url: request.url(),
       pathname: new URL(request.url()).pathname,
       body: request.postData(),
+      ifMatch: request.headers()["if-match"] ?? null,
     });
   });
   return rows;
@@ -398,6 +406,15 @@ test("@verify=W1.2 models.validate submits with the route's model id", async ({ 
   );
   await clickKey(page, "dest.action.models-validate.submit");
 
+  // The form is described by the action contract under the action's own name.
+  expect(
+    recorded.some(
+      (row) =>
+        row.pathname === "/api/actions/actions.describe/invocations" &&
+        (row.body ?? "").includes("models.validate"),
+    ),
+    "the form is described under the action's own name",
+  ).toBe(true);
   await expect
     .poll(
       () => recorded.some((row) => row.pathname === "/api/actions/models.validate/invocations"),
@@ -408,6 +425,7 @@ test("@verify=W1.2 models.validate submits with the route's model id", async ({ 
   expect(sent, "the validate must reach the action contract").toBeTruthy();
   const body = bodyOf(sent!) as { input?: { id?: string } };
   expect(body.input?.id, "the form carries the route's model id").toBe("m-1");
+  expect(sent!.ifMatch, "validate carries no precondition").toBeNull();
 });
 
 test("@verify=W1.3 model_views.generate carries the view row's id", async ({ page }) => {
@@ -418,10 +436,11 @@ test("@verify=W1.3 model_views.generate carries the view row's id", async ({ pag
   await mockRead(page, "models.get", [
     { id: "m-1", language: "archimate", version: 3 },
   ]);
-  // The views read (index 1) answers two rows: the second row's id must ride the form.
+  // The views read (index 1) answers two rows: the second row's id and version must ride the
+  // form (the action is version-guarded, so the clicked row's version is the If-Match).
   await mockRead(page, "model_views.list", [
-    { id: "view-a", name: "Context", kind: "dependency", status: "draft" },
-    { id: "view-b", name: "Layered", kind: "layered", status: "draft" },
+    { id: "view-a", name: "Context", kind: "dependency", status: "draft", version: 3 },
+    { id: "view-b", name: "Layered", kind: "layered", status: "draft", version: 7 },
   ]);
   await mockDescribe(page, {
     type: "object",
@@ -448,6 +467,15 @@ test("@verify=W1.3 model_views.generate carries the view row's id", async ({ pag
   );
   await clickKey(page, "dest.action.model-views-generate.submit");
 
+  // The form is described by the action contract under the action's own name.
+  expect(
+    recorded.some(
+      (row) =>
+        row.pathname === "/api/actions/actions.describe/invocations" &&
+        (row.body ?? "").includes("model_views.generate"),
+    ),
+    "the form is described under the action's own name",
+  ).toBe(true);
   await expect
     .poll(
       () =>
@@ -462,34 +490,48 @@ test("@verify=W1.3 model_views.generate carries the view row's id", async ({ pag
   const body = bodyOf(sent!) as { input?: { view_id?: string } };
   // The second row was clicked, so the carried key is `view-b`, never the first row's.
   expect(body.input?.view_id, "the row action carries its own row's id").toBe("view-b");
+  expect(sent!.ifMatch, "generate sends the clicked view's held version").toBe("7");
 });
 
 test("@verify=W1.4 an ungranted design action draws nothing", async ({ page }) => {
   test.setTimeout(t(180_000));
-  // The manifest grants the two reads and models.validate — never models.publish.
+  // The manifest grants the three ADM reads and six of the seven architecture controls —
+  // never architecture.profile_tailor.
   const recorded = record(page);
   await mockMe(page);
-  await mockManifest(page, [...MODEL_READS, "models.validate"]);
-  await mockRead(page, "models.get", [{ id: "m-1", language: "archimate", version: 3 }]);
-  await mockRead(page, "model_views.list", []);
+  await mockManifest(page, [
+    ...ADM_READS,
+    "architecture.phases_advance",
+    "architecture.artifacts_create",
+    "architecture.contracts_request",
+    "architecture.reviews_record",
+    "architecture.board_open",
+    "architecture.maturity_assess",
+  ]);
+  await mockRead(page, "architecture.profile_get", [
+    { key: "togaf", name: "TOGAF", status: "adopted", adopted_at: "2026-12-01T00:00:00Z" },
+  ]);
+  await mockRead(page, "architecture.board_list", []);
+  await mockRead(page, "architecture.contracts_list", []);
 
   await page.goto("/");
   await signedIn(page);
-  await openScreen(page, MODEL_HASH, MODEL_PATH);
-  await settle(page, MODEL_PATH, 2);
+  await openScreen(page, ADM_HASH, ADM_PATH);
+  await settle(page, ADM_PATH, ADM_READS.length);
 
-  await waitForNode(page, "dest.action.models-validate");
+  await waitForNode(page, "dest.action.architecture-phases-advance");
   const nodes = await uiNodes(page);
   // The ungranted action's control is absent, not disabled: the manifest is the contract.
   expect(
-    nodes["dest.action.models-publish"],
+    nodes["dest.action.architecture-profile-tailor"],
     "an ungranted action draws no control",
   ).toBeUndefined();
   // And it issues neither a describe nor an invoke — in the URL or in any request body.
   expect(
     recorded.some(
       (row) =>
-        row.url.includes("models.publish") || (row.body ?? "").includes("models.publish"),
+        row.url.includes("architecture.profile_tailor") ||
+        (row.body ?? "").includes("architecture.profile_tailor"),
     ),
     "an ungranted action issues no describe/invoke",
   ).toBe(false);

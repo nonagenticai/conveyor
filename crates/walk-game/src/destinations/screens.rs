@@ -200,6 +200,9 @@ pub struct RowActionSpec {
     pub field: String,
     /// The input key the row field's value fills.
     pub key: String,
+    /// The row property sent as `If-Match` (`version`), when the action is version-guarded.
+    #[serde(default)]
+    pub if_match_key: Option<String>,
     /// Other fixed input values, merged under the row value.
     #[serde(default)]
     pub input: Value,

@@ -25,9 +25,18 @@ validate a model, record a review — was unreachable from the game's design roo
     `requirements.compare`, each prefilled with the route's `$id`.
   - `/architecture` — no action: the parity client is read-only there (every `ctx.hasAction`
     gates a read), and the catalog must not invent a control.
+- **`screens.rs` / `state.rs`** — the precondition channel the schema already names:
+  `RowActionSpec` gains `if_match_key`; `ActionFormState` carries the resolved `if_match`; a
+  screen action resolves the held version from the read row the action is about, a row action
+  from the clicked row, and `action_submit` sends it as the invocation's `If-Match`. The
+  version-guarded actions (`models.update/publish`, `requirements.update`,
+  `model_views.generate`) declare `"if_match_key": "version"`; `models.validate`,
+  `requirements.transition` and `requirements.compare` are not gated and declare none.
+  Without this, those four actions were catalogued but would answer `412` live.
 - **`tests/wave1_catalog.rs`** — `@verify=W1.1`, the native catalog contract: routes load, order
   and labels match parity, the detail routes' prefills are present, the row action sits on the
-  views read with its field/key, and `/architecture` carries none.
+  views read with its field/key and version channel, the version-guarded actions declare their
+  `if_match_key`, and `/architecture` carries none.
 - **`e2e/wave1.spec.ts`** — `@verify=W1.2`–`W1.5`: the detail route's control carries its model
   id, the row action carries the clicked view row's id, an ungranted design action draws nothing
   and issues nothing, and the signed-out demo draws no design control and makes no `/api` request.
@@ -52,10 +61,11 @@ Non-compiling local gates: `cargo fmt --all -- --check` 0 · `cargo metadata --l
 
 ## Known boundary, recorded not hidden
 
-- The parity `requirements.update` sends `If-Match: requirement.version`; the shared screen-action
-  path does not yet carry If-Match (`state.rs::action_submit` passes `None`, and `RowActionSpec`
-  has no `if_match_key`), so the catalog declares the action without it. Making screen writes
-  version-guarded is a schema change, not this unit's data edit.
+- The version-guarded actions now send `If-Match` resolved from the record's held version (the
+  read row for a screen action, the clicked row for a row action), matching the parity client's
+  `ifMatch`. The e2e answers `200` to every invocation and asserts the `If-Match` header the
+  client sends (W1.3 requires the clicked view's version; W1.2 asserts validation sends none), so
+  the version channel is proved without a live server.
 - The detail routes keep their existing `write` (Edit) and add their ordered actions, exactly as
   `/jobs` did in #2352; the renderer draws both the write form and the action row.
 

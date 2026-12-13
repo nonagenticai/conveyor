@@ -107,6 +107,21 @@ fn the_wave1_actions_parse_in_parity_order() {
             action.action
         );
     }
+    // The version-guarded actions send the model's held version; validate is not gated.
+    assert_eq!(
+        model.actions[0].if_match_key.as_deref(),
+        Some("version"),
+        "models.update sends the model's held version"
+    );
+    assert_eq!(
+        model.actions[1].if_match_key, None,
+        "models.validate carries no precondition"
+    );
+    assert_eq!(
+        model.actions[2].if_match_key.as_deref(),
+        Some("version"),
+        "models.publish sends the model's held version"
+    );
 
     // The views read carries the per-view generate row action.
     let views = model
@@ -120,6 +135,11 @@ fn the_wave1_actions_parse_in_parity_order() {
     assert_eq!(row.label, "Generate");
     assert_eq!(row.field, "id", "the view row's own id fills the input");
     assert_eq!(row.key, "view_id");
+    assert_eq!(
+        row.if_match_key.as_deref(),
+        Some("version"),
+        "generate sends the clicked view's held version"
+    );
     assert!(!row.destructive);
 
     // `/design/requirements` — create, and the detail route's update/transition/compare.
@@ -154,4 +174,12 @@ fn the_wave1_actions_parse_in_parity_order() {
             action.action
         );
     }
+    // The edit is version-guarded; transition and compare are not.
+    assert_eq!(
+        requirement.actions[0].if_match_key.as_deref(),
+        Some("version"),
+        "requirements.update sends the requirement's held version"
+    );
+    assert_eq!(requirement.actions[1].if_match_key, None);
+    assert_eq!(requirement.actions[2].if_match_key, None);
 }

@@ -75,6 +75,8 @@ pub struct ActionFormState {
     pub input: Value,
     /// The describe-driven form state.
     pub form: ActionForm,
+    /// The row's held version (the action's `If-Match`), resolved at open time.
+    pub if_match: Option<i64>,
 }
 
 /// The state of the job-artefact read a console action produced (P2).
@@ -1049,6 +1051,30 @@ pub fn action_open(index: usize) {
 /// Resolves an action's prefill against the screen's reads and opens its form. Shared by a
 /// catalog action (`action_open`) and a table row's action (`row_action_open`).
 fn action_open_spec(spec: ActionSpec) {
+    action_open_spec_with(spec, None);
+}
+
+/// The row property's value sent as `If-Match`: the first row that carries it, across the
+/// screen's reads in catalog order. A screen action names the property (`version`) and the
+/// screen's reads carry the record it is about, so the first carrying row is its subject; a
+/// row action supplies the clicked row's value directly.
+fn resolve_if_match(key: Option<&str>, reads: &[ReadStatus]) -> Option<i64> {
+    let key = key?;
+    for read in reads {
+        if let ReadStatus::Ready(value) = read {
+            for row in screens::rows(value) {
+                if let Some(version) = row.get(key).and_then(Value::as_i64) {
+                    return Some(version);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// The shared open path: `explicit_if_match` carries a clicked row's version; a screen action
+/// resolves it from the reads through `ActionSpec::if_match_key`.
+fn action_open_spec_with(spec: ActionSpec, explicit_if_match: Option<i64>) {
     if with(|state| state.open.is_none()) {
         return;
     }
@@ -1063,9 +1089,12 @@ fn action_open_spec(spec: ActionSpec) {
                 _ => None,
             })
             .collect();
-        screens::resolve_input(&spec.input, &open.params, &borrowed)
+        let input = screens::resolve_input(&spec.input, &open.params, &borrowed)?;
+        let if_match = explicit_if_match
+            .or_else(|| resolve_if_match(spec.if_match_key.as_deref(), &state.reads));
+        Some((input, if_match))
     });
-    let Some(input) = resolved else {
+    let Some((input, if_match)) = resolved else {
         // The record the prefill points at has not loaded: keep the form open and say so.
         let mut form = action_form(&spec.action);
         form.describe =
@@ -1075,6 +1104,7 @@ fn action_open_spec(spec: ActionSpec) {
                 spec,
                 input: Value::Null,
                 form,
+                if_match: explicit_if_match,
             });
             state.revision += 1;
         });
@@ -1100,7 +1130,12 @@ fn action_open_spec(spec: ActionSpec) {
             }
         }
         with(|state| {
-            state.action = Some(ActionFormState { spec, input, form });
+            state.action = Some(ActionFormState {
+                spec,
+                input,
+                form,
+                if_match,
+            });
             state.revision += 1;
         });
         touch();
@@ -1117,6 +1152,7 @@ fn action_open_spec(spec: ActionSpec) {
             spec,
             input,
             form: action_form(&action),
+            if_match,
         });
         state.revision += 1;
     });
@@ -1191,6 +1227,12 @@ pub fn row_action_open(read_index: usize, row_index: usize, action_index: usize)
     else {
         return;
     };
+    // The clicked row's own version: a version-guarded row action sends it as `If-Match`.
+    let row_if_match = row_spec
+        .if_match_key
+        .as_deref()
+        .and_then(|key| row.get(key))
+        .and_then(Value::as_i64);
     // Keep the spec's fixed input keys; the row's value fills (or overwrites) its own key.
     let mut prefill = row_spec.input.clone();
     if !prefill.is_object() {
@@ -1199,16 +1241,19 @@ pub fn row_action_open(read_index: usize, row_index: usize, action_index: usize)
     if let Some(map) = prefill.as_object_mut() {
         map.insert(row_spec.key.clone(), json!(row_value));
     }
-    action_open_spec(ActionSpec {
-        action: row_spec.action,
-        label: row_spec.label,
-        destructive: row_spec.destructive,
-        input: prefill,
-        if_match_key: None,
-        move_to: None,
-        prefill_from_row: Vec::new(),
-        autofill: Vec::new(),
-    });
+    action_open_spec_with(
+        ActionSpec {
+            action: row_spec.action,
+            label: row_spec.label,
+            destructive: row_spec.destructive,
+            input: prefill,
+            if_match_key: row_spec.if_match_key,
+            move_to: None,
+            prefill_from_row: Vec::new(),
+            autofill: Vec::new(),
+        },
+        row_if_match,
+    );
 }
 
 /// The open action form's state (a screen action or a row action), for the renderer.
@@ -1257,8 +1302,9 @@ pub fn action_submit(mut object: Value) {
         return;
     }
     let action = action_state.spec.action.clone();
+    let if_match = action_state.if_match;
     spawn_local(async move {
-        match runtime::invoke_action(&action, object, None, None).await {
+        match runtime::invoke_action(&action, object, if_match, None).await {
             Ok(_) => {
                 set_action_outcome(None);
                 refetch();

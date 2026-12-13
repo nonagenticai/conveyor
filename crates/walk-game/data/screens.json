@@ -885,9 +885,9 @@
       "lede": "The model's identity and the views generated from it.",
       "level": 1,
       "actions": [
-        {"action": "models.update", "label": "Edit", "input": {"id": "$model_id"}},
+        {"action": "models.update", "label": "Edit", "input": {"id": "$model_id"}, "if_match_key": "version"},
         {"action": "models.validate", "label": "Validate", "input": {"id": "$model_id"}},
-        {"action": "models.publish", "label": "Publish", "input": {"id": "$model_id"}}
+        {"action": "models.publish", "label": "Publish", "input": {"id": "$model_id"}, "if_match_key": "version"}
       ],
       "reads": [
         {
@@ -936,7 +936,7 @@
             }
           ],
           "row_actions": [
-            {"action": "model_views.generate", "label": "Generate", "field": "id", "key": "view_id"}
+            {"action": "model_views.generate", "label": "Generate", "field": "id", "key": "view_id", "if_match_key": "version"}
           ]
         }
       ],
@@ -996,7 +996,7 @@
       "title": "Requirement",
       "level": 1,
       "actions": [
-        {"action": "requirements.update", "label": "Edit", "input": {"id": "$id"}},
+        {"action": "requirements.update", "label": "Edit", "input": {"id": "$id"}, "if_match_key": "version"},
         {"action": "requirements.transition", "label": "Transition", "input": {"id": "$id"}},
         {"action": "requirements.compare", "label": "Compare revisions", "input": {"id": "$id"}}
       ],
