@@ -43,6 +43,10 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #2503: ensure_all_links keys each artefact by authoring_key, not artifact_type_key, so every
+  # process flow of a repeated type receives its own derivation edge; the self-test's two-flow
+  # fixture and its fake Live pin both the two writes and the idempotent re-run.
+  "bash scripts/ci/tests/model_artefacts_link_key.sh"
   # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
   "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
   # #2099: every SPEC-V2 §15.2 open question this slice decides (#6, #14, #15, #16, #18, #20,
