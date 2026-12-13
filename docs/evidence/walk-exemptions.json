@@ -1393,6 +1393,20 @@
    "reason": "web-only: the M5V editor's per-clip uploaded voice-over (probed audio_seconds); the walk hosts no editing surface",
    "signer": "conveyor#2418 delivery author",
    "expires": "2027-03-13"
+  },
+  {
+   "surface": "run.gate",
+   "disposition": "exempt",
+   "reason": "agent/run machinery exercised by tests: run.gate is covered by the run-step gate suite and has no operator-console surface",
+   "signer": "conveyor#2359 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "tools.progress",
+   "disposition": "exempt",
+   "reason": "agent/run machinery exercised by tests: tools.progress progress reporting is covered by the tool-progress suite and has no operator-console surface",
+   "signer": "conveyor#2359 delivery author",
+   "expires": "2027-03-12"
   }
  ]
 }
