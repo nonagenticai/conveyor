@@ -1,4 +1,4 @@
--- 0174_tool_timeout_class.sql — a published tool may declare a timeout class (conveyor#2359 P5).
+-- 0175_tool_timeout_class.sql — a published tool may declare a timeout class (conveyor#2359 P5).
 --
 -- The class is a publish-time declaration, not a second timeout: `toolkits.publish` resolves it
 -- into the existing `tool.timeout_secs` column (fast = 30 s, standard = 300 s, slow = 1,200 s).

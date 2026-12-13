@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-13",
-    "git_sha": "d9b839d94d00df7c72b07885ae6771c9f34785fe",
+    "git_sha": "2fd283f3a5c9285463e36240a15dac6beb1d3fdc",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 68,
-    "actions": 920,
-    "attrs": 874,
+    "actions": 927,
+    "attrs": 881,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "99e9e5ee5d8945e935f8197bc0e2ce0deee7f004e0215f63bb710cd722599834",
-    "actions_sha256": "57a6879c41e780bc6f9c2c6efb3b077df2dfe4819fa6d4255b033089e4fbd35c",
-    "actions_json_sha256": "d838c7d0fd235544410808172bd06e4f7774fa23ab348b337160a2c534ee2436",
+    "actions_sha256": "ea69632c745d0eceaecca188246eade11f2daf80f9630f0842415fc4bfd34979",
+    "actions_json_sha256": "5b2f03d329fb7712aa0fd838f2e068ec4656c6b34e66fc11c81f6b75f0c4818d",
     "scope_map_entries": 83
   },
   "routes": [
@@ -2324,6 +2324,36 @@
       "status": "absent"
     },
     {
+      "name": "benefits.realization_plan",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "benefits.report",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "benefits.retire",
       "source": "attr",
       "kind": "internal",
@@ -2334,6 +2364,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "benefits.strategy",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -3107,6 +3152,21 @@
       "status": "absent"
     },
     {
+      "name": "cadences.demo",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "cadences.list",
       "source": "attr",
       "kind": "internal",
@@ -3123,6 +3183,51 @@
     },
     {
       "name": "cadences.materialise",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "cadences.plan",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "cadences.refine",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "cadences.retro",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

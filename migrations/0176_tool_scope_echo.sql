@@ -1,4 +1,4 @@
--- 0175_tool_scope_echo.sql — a declared scope echo on a tool (conveyor#2359 P7).
+-- 0176_tool_scope_echo.sql — a declared scope echo on a tool (conveyor#2359 P7).
 --
 -- A tool that reads a scoped set may require its destination to echo the scope it was sent. The
 -- declaration is `{sent_field, echo_pointer, required}` and lives on the published tool version,

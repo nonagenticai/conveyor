@@ -1,4 +1,4 @@
--- 0173_run_step_gate.sql — conveyor#2359 P4: the per-step fail-closed gate's verdict evidence.
+-- 0174_run_step_gate.sql — conveyor#2359 P4: the per-step fail-closed gate's verdict evidence.
 --
 -- The agent loop asks a tenant's external gate once before every step (see
 -- crates/actions/src/workflow/agent.rs and the `run.gate` action). This table is the verdict the

@@ -1,4 +1,4 @@
--- 0176_tool_credential_health.sql — a repeatedly refused credential alias is quarantined
+-- 0177_tool_credential_health.sql — a repeatedly refused credential alias is quarantined
 -- (SPEC_V2 §11.3; conveyor#2359 P8, ROTATE.1/ROTATE.2).
 --
 -- The external-call engine counts a classified 401/403 refusal per `(tenant, credential_alias)`
