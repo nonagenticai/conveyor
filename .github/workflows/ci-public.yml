@@ -306,6 +306,12 @@ jobs:
       - name: CI wiring fixtures
         run: bash scripts/ci/tests/ci_wiring.sh
 
+      # The aggregate that names every failing gate from the per-gate ci-report.json (#2470 P3).
+      # Offline and seconds; it gates the reader, the producer wiring lands once the package is on
+      # main, and `checks` runs the same reader over the declared artifacts.
+      - name: CI aggregate fixtures
+        run: bash scripts/ci/tests/ci_aggregate.sh
+
       # The merge-queue reporter gained the one bounded wait (#2048); its fixture matrix runs
       # offline against a fake `gh`, so it belongs on the fast path beside the board's.
       - name: merge-queue reporter fixtures
