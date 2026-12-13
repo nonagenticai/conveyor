@@ -10,7 +10,6 @@
 //! decision must be distinguishable from a human one after the fact.
 
 use std::fmt;
-use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -18,125 +17,12 @@ use serde_json::Value;
 use crate::Timestamp;
 use crate::ids::Version;
 
-/// The five approval statuses.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ApprovalStatus {
-    /// Awaiting decisions.
-    Pending,
-    /// The quorum was reached.
-    Approved,
-    /// Any reject resolves the gate.
-    Rejected,
-    /// The expiry job ran at `expires_at`.
-    Expired,
-    /// Withdrawn by `runs.cancel`; it will never be answered.
-    Voided,
-}
+// `ApprovalStatus` lives in the dependency-free leaf so the extractor can translate the
+// decision function; `conveyor-domain` keeps the same public path.
+pub use conveyor_proof_core::ApprovalStatus;
 
-impl ApprovalStatus {
-    /// Every status.
-    pub const ALL: [ApprovalStatus; 5] = [
-        ApprovalStatus::Pending,
-        ApprovalStatus::Approved,
-        ApprovalStatus::Rejected,
-        ApprovalStatus::Expired,
-        ApprovalStatus::Voided,
-    ];
-
-    /// The stored `approval.status`.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            ApprovalStatus::Pending => "pending",
-            ApprovalStatus::Approved => "approved",
-            ApprovalStatus::Rejected => "rejected",
-            ApprovalStatus::Expired => "expired",
-            ApprovalStatus::Voided => "voided",
-        }
-    }
-
-    /// True unless the gate is still awaiting decisions.
-    pub fn is_resolved(self) -> bool {
-        self != ApprovalStatus::Pending
-    }
-}
-
-impl fmt::Display for ApprovalStatus {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-/// Why a string is not an approval status.
-#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("unknown approval status {0:?}")]
-pub struct ApprovalStatusError(pub String);
-
-impl FromStr for ApprovalStatus {
-    type Err = ApprovalStatusError;
-    fn from_str(raw: &str) -> Result<Self, Self::Err> {
-        ApprovalStatus::ALL
-            .into_iter()
-            .find(|status| status.as_str() == raw)
-            .ok_or_else(|| ApprovalStatusError(raw.to_owned()))
-    }
-}
-
-/// What one approver decided.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum DecisionKind {
-    /// One step towards the quorum.
-    Approve,
-    /// Resolves the gate immediately.
-    Reject,
-    /// Sends the gated work back: a process gate records its step for a retry. It resolves the
-    /// gate like a rejection, but the step re-runs rather than closing the run (#2181 P1).
-    Rework,
-    /// The decision is taken under a published decision document (`delegation_ref`): recorded
-    /// as a rule acting under that document and counted towards the quorum like an approval
-    /// (#2181 P2).
-    Delegate,
-}
-
-impl DecisionKind {
-    /// Every kind — the server's decision vocabulary (`allowed_decisions` is checked against it).
-    pub const ALL: [DecisionKind; 4] = [
-        DecisionKind::Approve,
-        DecisionKind::Reject,
-        DecisionKind::Rework,
-        DecisionKind::Delegate,
-    ];
-
-    /// The decision's the server offers and accepts — the `as_str` set.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            DecisionKind::Approve => "approve",
-            DecisionKind::Reject => "reject",
-            DecisionKind::Rework => "rework",
-            DecisionKind::Delegate => "delegate",
-        }
-    }
-
-    /// The value stored in `approval_decision.decision`.
-    ///
-    /// The column's CHECK (`0002_domain.sql`) admits only the two quorum values and this unit
-    /// carries no migration: a rework is the rejection it resolves to and a delegate is the
-    /// approval it counts towards. The offered kind stays on the row in `via.decision`.
-    pub fn stored(self) -> DecisionKind {
-        match self {
-            DecisionKind::Rework => DecisionKind::Reject,
-            DecisionKind::Delegate => DecisionKind::Approve,
-            other => other,
-        }
-    }
-}
-
-impl fmt::Display for DecisionKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
+// `DecisionKind` lives in the dependency-free leaf with the decision function.
+pub use conveyor_proof_core::DecisionKind;
 
 /// Who (or what) decided. Carried from fr 211/219 (SPEC D18).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -290,27 +176,21 @@ impl Approval {
     /// `required_decisions`; it is passed explicitly because a decision carries the quorum it
     /// was evaluated under into the audit trail.
     pub fn decide(mut self, d: Decision, required: u16) -> Result<Self, ApprovalError> {
-        if self.status != ApprovalStatus::Pending {
-            return Err(ApprovalError::NotPending {
-                status: self.status,
-            });
-        }
-        if required == 0 {
-            return Err(ApprovalError::InvalidRequirement);
-        }
-        match d.kind {
-            DecisionKind::Reject | DecisionKind::Rework => {
-                self.status = ApprovalStatus::Rejected;
-            }
-            DecisionKind::Approve | DecisionKind::Delegate => {
-                // `d` is one of the approvals counted; `self.approvals` is the count before it.
-                let approvals = self.approvals.saturating_add(1);
-                self.approvals = approvals;
-                if approvals >= required {
-                    self.status = ApprovalStatus::Approved;
-                }
-            }
-        }
+        // The decision itself is the extracted pure function; this method only owns the
+        // version bump and the mapping onto the typed error.
+        let (status, approvals) =
+            conveyor_proof_core::decide(self.status, d.kind, self.approvals, required).map_err(
+                |refusal| match refusal {
+                    conveyor_proof_core::DecideRefusal::NotPending => ApprovalError::NotPending {
+                        status: self.status,
+                    },
+                    conveyor_proof_core::DecideRefusal::InvalidRequirement => {
+                        ApprovalError::InvalidRequirement
+                    }
+                },
+            )?;
+        self.status = status;
+        self.approvals = approvals;
         self.version = self.version.next();
         Ok(self)
     }

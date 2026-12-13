@@ -112,3 +112,313 @@ impl FromStr for Step {
             .ok_or(StepError)
     }
 }
+
+// ── the run lifecycle (data-arch §3.2) ──────────────────────────────────────────────────
+
+/// The six run statuses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum RunStatus {
+    /// Accepted, not started.
+    Queued,
+    /// Executing.
+    Running,
+    /// Blocked on an approval gate.
+    WaitingApproval,
+    /// Finished successfully; terminal.
+    Succeeded,
+    /// Finished with an error; terminal.
+    Failed,
+    /// Withdrawn before finishing; terminal.
+    Cancelled,
+}
+
+impl RunStatus {
+    /// Every status.
+    pub const ALL: [RunStatus; 6] = [
+        RunStatus::Queued,
+        RunStatus::Running,
+        RunStatus::WaitingApproval,
+        RunStatus::Succeeded,
+        RunStatus::Failed,
+        RunStatus::Cancelled,
+    ];
+
+    /// The terminal statuses. A run that holds one accepts no transition.
+    pub const TERMINAL: [RunStatus; 3] = [
+        RunStatus::Succeeded,
+        RunStatus::Failed,
+        RunStatus::Cancelled,
+    ];
+
+    /// The stored `run.status`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            RunStatus::Queued => "queued",
+            RunStatus::Running => "running",
+            RunStatus::WaitingApproval => "waiting_approval",
+            RunStatus::Succeeded => "succeeded",
+            RunStatus::Failed => "failed",
+            RunStatus::Cancelled => "cancelled",
+        }
+    }
+
+    /// True for `succeeded | failed | cancelled`.
+    ///
+    /// An explicit match, not `TERMINAL.contains(..)`: the extractor maps this to a finite
+    /// case split, while a generic slice membership would not be modelled.
+    pub fn is_terminal(self) -> bool {
+        match self {
+            RunStatus::Succeeded | RunStatus::Failed | RunStatus::Cancelled => true,
+            RunStatus::Queued | RunStatus::Running | RunStatus::WaitingApproval => false,
+        }
+    }
+
+    /// The documented transition table (data-arch §3.2).
+    ///
+    /// An explicit match over the ordered pair, so the extraction is a finite case split
+    /// rather than a `matches!` over a tuple the translator would have to reason about.
+    pub fn may_transition_to(self, to: RunStatus) -> bool {
+        match (self, to) {
+            (RunStatus::Queued, RunStatus::Running)
+            | (RunStatus::Queued, RunStatus::Cancelled)
+            | (RunStatus::Running, RunStatus::WaitingApproval)
+            | (RunStatus::Running, RunStatus::Succeeded)
+            | (RunStatus::Running, RunStatus::Failed)
+            | (RunStatus::Running, RunStatus::Cancelled)
+            | (RunStatus::WaitingApproval, RunStatus::Running)
+            | (RunStatus::WaitingApproval, RunStatus::Cancelled) => true,
+            _ => false,
+        }
+    }
+}
+
+impl fmt::Display for RunStatus {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// Why a string is not a run status.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunStatusError(pub String);
+
+impl fmt::Display for RunStatusError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "unknown run status {:?}", self.0)
+    }
+}
+
+impl std::error::Error for RunStatusError {}
+
+impl FromStr for RunStatus {
+    type Err = RunStatusError;
+    fn from_str(raw: &str) -> Result<Self, Self::Err> {
+        RunStatus::ALL
+            .into_iter()
+            .find(|status| status.as_str() == raw)
+            .ok_or_else(|| RunStatusError(raw.to_owned()))
+    }
+}
+
+// ── the approval gate's vocabulary and pure decision ────────────────────────────────────
+
+/// The five approval statuses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum ApprovalStatus {
+    /// Awaiting decisions.
+    Pending,
+    /// The quorum was reached.
+    Approved,
+    /// Any reject resolves the gate.
+    Rejected,
+    /// The expiry job ran at `expires_at`.
+    Expired,
+    /// Withdrawn by `runs.cancel`; it will never be answered.
+    Voided,
+}
+
+impl ApprovalStatus {
+    /// Every status.
+    pub const ALL: [ApprovalStatus; 5] = [
+        ApprovalStatus::Pending,
+        ApprovalStatus::Approved,
+        ApprovalStatus::Rejected,
+        ApprovalStatus::Expired,
+        ApprovalStatus::Voided,
+    ];
+
+    /// The stored `approval.status`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ApprovalStatus::Pending => "pending",
+            ApprovalStatus::Approved => "approved",
+            ApprovalStatus::Rejected => "rejected",
+            ApprovalStatus::Expired => "expired",
+            ApprovalStatus::Voided => "voided",
+        }
+    }
+
+    /// True unless the gate is still awaiting decisions.
+    pub fn is_resolved(self) -> bool {
+        self != ApprovalStatus::Pending
+    }
+}
+
+impl fmt::Display for ApprovalStatus {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// Why a string is not an approval status.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ApprovalStatusError(pub String);
+
+impl fmt::Display for ApprovalStatusError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "unknown approval status {:?}", self.0)
+    }
+}
+
+impl std::error::Error for ApprovalStatusError {}
+
+impl FromStr for ApprovalStatus {
+    type Err = ApprovalStatusError;
+    fn from_str(raw: &str) -> Result<Self, Self::Err> {
+        ApprovalStatus::ALL
+            .into_iter()
+            .find(|status| status.as_str() == raw)
+            .ok_or_else(|| ApprovalStatusError(raw.to_owned()))
+    }
+}
+
+/// What one approver decided.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum DecisionKind {
+    /// One step towards the quorum.
+    Approve,
+    /// Resolves the gate immediately.
+    Reject,
+    /// Sends the gated work back: a process gate records its step for a retry. It resolves the
+    /// gate like a rejection, but the step re-runs rather than closing the run (#2181 P1).
+    Rework,
+    /// The decision is taken under a published decision document (`delegation_ref`): recorded
+    /// as a rule acting under that document and counted towards the quorum like an approval
+    /// (#2181 P2).
+    Delegate,
+}
+
+impl DecisionKind {
+    /// Every kind — the server's decision vocabulary (`allowed_decisions` is checked against it).
+    pub const ALL: [DecisionKind; 4] = [
+        DecisionKind::Approve,
+        DecisionKind::Reject,
+        DecisionKind::Rework,
+        DecisionKind::Delegate,
+    ];
+
+    /// The decision's the server offers and accepts — the `as_str` set.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            DecisionKind::Approve => "approve",
+            DecisionKind::Reject => "reject",
+            DecisionKind::Rework => "rework",
+            DecisionKind::Delegate => "delegate",
+        }
+    }
+
+    /// The value stored in `approval_decision.decision`.
+    ///
+    /// The column's CHECK (`0002_domain.sql`) admits only the two quorum values and this unit
+    /// carries no migration: a rework is the rejection it resolves to and a delegate is the
+    /// approval it counts towards. The offered kind stays on the row in `via.decision`.
+    pub fn stored(self) -> DecisionKind {
+        match self {
+            DecisionKind::Rework => DecisionKind::Reject,
+            DecisionKind::Delegate => DecisionKind::Approve,
+            other => other,
+        }
+    }
+}
+
+impl fmt::Display for DecisionKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// Why the pure decision function refuses to record a decision.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DecideRefusal {
+    /// Only a pending gate accepts a decision.
+    NotPending,
+    /// A quorum of zero is not a gate.
+    InvalidRequirement,
+}
+
+/// Record one decision against a gate, purely.
+///
+/// A reject or rework resolves the gate immediately, leaving the tally unchanged. An approve
+/// or delegate advances the tally by one (`saturating_add`, so a gate at the maximum stays
+/// there) and resolves the gate exactly when the new tally reaches `required`. A non-pending
+/// gate, and a `required` of zero, are refused before anything changes.
+///
+/// The caller (`Approval::decide`) owns the version bump and maps [`DecideRefusal`] onto its
+/// typed error; this function is the whole decision and nothing else, so it can be extracted.
+#[must_use]
+pub fn decide(
+    status: ApprovalStatus,
+    kind: DecisionKind,
+    approvals: u16,
+    required: u16,
+) -> Result<(ApprovalStatus, u16), DecideRefusal> {
+    if status != ApprovalStatus::Pending {
+        return Err(DecideRefusal::NotPending);
+    }
+    if required == 0 {
+        return Err(DecideRefusal::InvalidRequirement);
+    }
+    match kind {
+        DecisionKind::Reject | DecisionKind::Rework => Ok((ApprovalStatus::Rejected, approvals)),
+        DecisionKind::Approve | DecisionKind::Delegate => {
+            let approvals = approvals.saturating_add(1);
+            if approvals >= required {
+                Ok((ApprovalStatus::Approved, approvals))
+            } else {
+                Ok((ApprovalStatus::Pending, approvals))
+            }
+        }
+    }
+}
+
+// ── the applied-version tolerance (issue #669) ─────────────────────────────────────────
+
+/// One case a migration ledger can present to a running binary.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AppliedVersionCase {
+    /// `_sqlx_migrations` carries a version this binary does not embed — a newer release
+    /// applied it after this binary was built.
+    NewerThanEmbedded,
+    /// A migration this binary *does* embed has a different checksum in the ledger: an applied
+    /// migration was edited after it ran.
+    EmbeddedChecksumChanged,
+}
+
+/// Whether the runtime migrator tolerates `case`.
+///
+/// Every variant is decided explicitly and the default is refusal: an added case must add its
+/// arm here before it can be tolerated. `APPLIED_VERSION_RULES` in `conveyor-domain` carries
+/// the reasons and a test asserts its `tolerated` column equals this function.
+#[must_use]
+pub fn tolerated(case: AppliedVersionCase) -> bool {
+    match case {
+        AppliedVersionCase::NewerThanEmbedded => true,
+        AppliedVersionCase::EmbeddedChecksumChanged => false,
+    }
+}

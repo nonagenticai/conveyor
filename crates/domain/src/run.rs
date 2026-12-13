@@ -6,103 +6,14 @@
 //! status this function rejects; the database's CHECK guards the vocabulary only (data-arch
 //! §3).
 
-use std::fmt;
-use std::str::FromStr;
-
 use serde::{Deserialize, Serialize};
 
 use crate::Timestamp;
 use crate::ids::Version;
 
-/// The six run statuses.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RunStatus {
-    /// Accepted, not started.
-    Queued,
-    /// Executing.
-    Running,
-    /// Blocked on an approval gate.
-    WaitingApproval,
-    /// Finished successfully; terminal.
-    Succeeded,
-    /// Finished with an error; terminal.
-    Failed,
-    /// Withdrawn before finishing; terminal.
-    Cancelled,
-}
-
-impl RunStatus {
-    /// Every status.
-    pub const ALL: [RunStatus; 6] = [
-        RunStatus::Queued,
-        RunStatus::Running,
-        RunStatus::WaitingApproval,
-        RunStatus::Succeeded,
-        RunStatus::Failed,
-        RunStatus::Cancelled,
-    ];
-
-    /// The terminal statuses. A run that holds one accepts no transition.
-    pub const TERMINAL: [RunStatus; 3] = [
-        RunStatus::Succeeded,
-        RunStatus::Failed,
-        RunStatus::Cancelled,
-    ];
-
-    /// The stored `run.status`.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            RunStatus::Queued => "queued",
-            RunStatus::Running => "running",
-            RunStatus::WaitingApproval => "waiting_approval",
-            RunStatus::Succeeded => "succeeded",
-            RunStatus::Failed => "failed",
-            RunStatus::Cancelled => "cancelled",
-        }
-    }
-
-    /// True for `succeeded | failed | cancelled`.
-    pub fn is_terminal(self) -> bool {
-        Self::TERMINAL.contains(&self)
-    }
-
-    /// The documented transition table (data-arch §3.2).
-    pub fn may_transition_to(self, to: RunStatus) -> bool {
-        matches!(
-            (self, to),
-            (RunStatus::Queued, RunStatus::Running)
-                | (RunStatus::Queued, RunStatus::Cancelled)
-                | (RunStatus::Running, RunStatus::WaitingApproval)
-                | (RunStatus::Running, RunStatus::Succeeded)
-                | (RunStatus::Running, RunStatus::Failed)
-                | (RunStatus::Running, RunStatus::Cancelled)
-                | (RunStatus::WaitingApproval, RunStatus::Running)
-                | (RunStatus::WaitingApproval, RunStatus::Cancelled)
-        )
-    }
-}
-
-impl fmt::Display for RunStatus {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-/// Why a string is not a run status.
-#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("unknown run status {0:?}")]
-pub struct RunStatusError(pub String);
-
-impl FromStr for RunStatus {
-    type Err = RunStatusError;
-    fn from_str(raw: &str) -> Result<Self, Self::Err> {
-        RunStatus::ALL
-            .into_iter()
-            .find(|status| status.as_str() == raw)
-            .ok_or_else(|| RunStatusError(raw.to_owned()))
-    }
-}
+// `RunStatus` and its decision function live in the dependency-free leaf so the extractor can
+// translate them; `conveyor-domain` keeps the same public path.
+pub use conveyor_proof_core::{RunStatus, RunStatusError};
 
 /// One execution of a card through a gate, process or workflow.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
