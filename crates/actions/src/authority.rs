@@ -401,6 +401,16 @@ pub struct AuthorityAutonomyOut {
     pub ceiling: String,
 }
 
+/// The approval target for `authority.autonomy_set` (#2377): the capability whose dial moves.
+fn target_autonomy_set(input: &AuthorityAutonomySetIn) -> Result<String, String> {
+    Ok(format!("capability/{}/autonomy", input.capability_id))
+}
+
+/// The approval target for `authority.halt_set` (#2377): the tenant's halt control.
+fn target_halt_set(_input: &AuthorityHaltSetIn) -> Result<String, String> {
+    Ok("tenant/halt".to_owned())
+}
+
 /// `authority.autonomy_set` — set one capability scope's autonomy ceiling.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AuthorityAutonomySetIn {
@@ -613,6 +623,7 @@ async fn authority_autonomy(
     timeout_ms = 30000,
     effect = "destructive",
     confirm = "none",
+    approval_target = "target_autonomy_set",
     tenancy = "tenant"
 )]
 async fn authority_autonomy_set(
@@ -703,6 +714,7 @@ fn halt_error(error: store::halt::HaltStoreError, action: &str) -> ActionError {
     timeout_ms = 30000,
     effect = "destructive",
     confirm = "none",
+    approval_target = "target_halt_set",
     tenancy = "tenant"
 )]
 async fn authority_halt_set(
