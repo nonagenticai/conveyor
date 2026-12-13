@@ -9,6 +9,8 @@
 # @verify=ci-policy.gate.1 the classify self-test proves the fail-safe and batch path gates
 # @verify=ci-policy.gate.2 design-pack and lean-model carry their path gates
 # @verify=ci-policy.protect.1 the workflow comment names the live required set
+# @verify=ci-policy.static.1 the four sub-second static checks run in the always-on policy job
+# @verify=ci-policy.fastfail.1 the cheap invariants refuse before the compile and the suites
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
 # referenced `check-skills.py` or `test-guards.py`. This fixture asserts the workflow carries both
@@ -89,7 +91,9 @@ staging_gaps() {
   policy="$(job_block policy "$wf")"
   for step in 'lint: registry invariants' 'dco: every commit is signed off' \
               'evidence-ratchet: the required-evidence ratchet' \
-              'delivery-governance: the data-architecture drift gate'; do
+              'delivery-governance: the data-architecture drift gate' \
+              'lint: perf budgets + platform evidence' 'lint: migration ledger' \
+              'lint: gate text' 'lint: workflow cancel guard'; do
     grep -qF -- "$step" <<<"$policy" || out+="policy has no step '$step'; "
   done
   # dco reads `BASE..HEAD` and evidence-ratchet reads a merge base, so the one policy checkout
@@ -125,12 +129,53 @@ sed 's/needs.classify.outputs.design_needed == .true./false/' "$workflow" > "$tm
 if staging_gaps "$tmpd/no-gate.yml" >/dev/null; then
   echo "FAIL: mutation control (b) was not refused"; fail=1
 fi
+# Mutation (d): the always-on static checks removed -> the static case must fail.
+sed '/name: "lint: perf budgets + platform evidence"/d' "$workflow" > "$tmpd/no-statics.yml"
+if staging_gaps "$tmpd/no-statics.yml" >/dev/null; then
+  echo "FAIL: mutation control (d) was not refused"; fail=1
+fi
 # Mutation (c): the stale required-set claim reintroduced -> the comment case must fail.
 sed 's/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/ruleset 27178695 (active) requires lint/' \
   "$workflow" > "$tmpd/stale-set.yml"
 if staging_gaps "$tmpd/stale-set.yml" >/dev/null; then
   echo "FAIL: mutation control (c) was not refused"; fail=1
 fi
+
+# ---- #2510 follow-up: the cheap invariants refuse before the compile and the two suites -------
+# A 0.045 s static check refused `checks-merge` at minute 73 (run 49120702549) because the block
+# ran last. The order is the gate: a static failure must refuse before the compile, and the early
+# `exit 1` itself — not merely its comment — must sit between the statics and the compile.
+gatesh=scripts/ci/gate-affected.sh
+fastfail_gaps() { # <gate-affected.sh> -> the missing parts, one per line
+  local g="$1" bl cl gl ge out=""
+  bl="$(grep -n 'perf-budgets.py --check --evidence' "$g" | head -1 | cut -d: -f1)"
+  cl="$(grep -n 'check 1: clippy' "$g" | head -1 | cut -d: -f1)"
+  gl="$(grep -n 'nothing below can change a static verdict' "$g" | head -1 | cut -d: -f1)"
+  if [ -z "$bl" ] || [ -z "$cl" ] || [ "$bl" -ge "$cl" ]; then
+    out+="statics do not precede the compile (budgets $bl vs clippy $cl)"$'\n'
+  fi
+  if [ -z "$gl" ]; then
+    out+="no early refusal after the statics"$'\n'
+  else
+    # the first `exit 1` after the guard comment is the early refusal
+    ge="$(awk -v s="$gl" 'NR>s && /^[[:space:]]*exit 1$/ {print NR; exit}' "$g")"
+    if [ -z "$ge" ] || [ "$ge" -ge "$cl" ]; then
+      out+="the early exit is not between the statics and the compile (guard $gl, exit $ge, clippy $cl)"$'\n'
+    fi
+  fi
+  printf '%s' "$out"
+}
+gaps="$(fastfail_gaps "$gatesh")"
+[ -z "$gaps" ] || { printf '%s' "$gaps"; fail=1; }
+# Mutation (e): the statics moved behind the compile -> the order case must fail.
+grep -v 'perf-budgets.py --check --evidence' "$gatesh" > "$tmpd/statics-late.sh"
+echo 'echo "check 5: perf budgets"; python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json' >> "$tmpd/statics-late.sh"
+[ -n "$(fastfail_gaps "$tmpd/statics-late.sh")" ] || { echo "FAIL: mutation control (e) was not refused"; fail=1; }
+# Mutation (f): the guard's exit moved behind the compile -> the guard case must fail, not pass
+# on the surviving comment text (a comment is not a gate).
+gl="$(grep -n 'nothing below can change a static verdict' "$gatesh" | head -1 | cut -d: -f1)"
+awk -v s="$gl" 'NR>s && /^[[:space:]]*exit 1$/ && !done {done=1; next} {print}' "$gatesh" > "$tmpd/exit-moved.sh"
+[ -n "$(fastfail_gaps "$tmpd/exit-moved.sh")" ] || { echo "FAIL: mutation control (f) was not refused"; fail=1; }
 
 [ "$fail" -eq 0 ] || exit 1
 echo "ci_wiring: OK"

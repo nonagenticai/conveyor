@@ -644,6 +644,23 @@ jobs:
         id: lint_zizmor
         run: uvx zizmor==1.32.0 --persona=auditor --min-severity=medium --format=plain .
 
+      # Four sub-second static invariants that only the merge-queue gate ran. A broken literal
+      # in one of them (#2451 moved PG_IMAGE behind mirror.gcr.io) refused every merge in the
+      # queue at minute 73 of `checks-merge`, and push-to-main CI could not see it at all. They
+      # read committed files only: no compile, no design pack, ~2 s together.
+      - name: "lint: perf budgets + platform evidence"
+        id: lint_budgets
+        run: python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json
+      - name: "lint: migration ledger"
+        id: lint_migration_ledger
+        run: python3 scripts/check-migration-ledger.py --check
+      - name: "lint: gate text"
+        id: lint_gate_text
+        run: bash scripts/ci/tests/gate_text.sh
+      - name: "lint: workflow cancel guard"
+        id: lint_cancel_guard
+        run: bash scripts/ci/tests/workflow_cancel_guard.sh
+
       # ===== dco =====
       # The event condition belonged to the old `dco` job; it stays on the step now.
       - name: "dco: every commit is signed off"
@@ -740,7 +757,7 @@ jobs:
           python3 scripts/check-registers.py --self-test
           python3 scripts/check-registers.py --check
 
-      # The policy job carries nine gate steps; this turns their outcomes into one
+      # The policy job carries thirteen gate steps; this turns their outcomes into one
       # `conveyor.ci-report/1` record so the `checks` aggregate can name every failing gate from
       # one artifact instead of one job log at a time. `always()` so an earlier failed step
       # (fast-stop) still produces the report; the reporter exits 0 because the red already came
@@ -755,6 +772,10 @@ jobs:
           --step lint_tranche=${{ steps.lint_tranche.outcome }}
           --step lint_actionlint=${{ steps.lint_actionlint.outcome }}
           --step lint_zizmor=${{ steps.lint_zizmor.outcome }}
+          --step lint_budgets=${{ steps.lint_budgets.outcome }}
+          --step lint_migration_ledger=${{ steps.lint_migration_ledger.outcome }}
+          --step lint_gate_text=${{ steps.lint_gate_text.outcome }}
+          --step lint_cancel_guard=${{ steps.lint_cancel_guard.outcome }}
           --step dco=${{ steps.dco.outcome }}
           --step design_pack=${{ steps.design_pack.outcome }}
           --step evidence_ratchet=${{ steps.evidence_ratchet.outcome }}
