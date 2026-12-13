@@ -11,8 +11,9 @@
 //!
 //! A branch this port cannot render is refused **by name** with a stable
 //! [`CapabilityError::refused`] code, never accepted and silently ignored: callouts, cursor and
-//! focus tracks and alpha-video overlay clips are rendered by the compositors below, and karaoke
-//! highlight is declared out of v1 (the delivered caption is the whole cue).
+//! focus tracks and alpha-video overlay clips are rendered by the compositors below, karaoke
+//! `{\k}` highlight renders in burned-in mode, and every captured `mastering.bitrate_mode` and the
+//! `finish.grade.glow` bloom render.
 //!
 //! Every input is already a file in the job's work directory (the runner fetches named inputs
 //! before dispatch), so `video_url` and `image_url` are read as **file names** inside
@@ -45,8 +46,8 @@
 //! * absolute temporary paths — never emitted; `output` is a bare file name.
 //!
 //! Everything else in the result (`output`, `bytes`, `sha256`, `width`, `height`, `fps`,
-//! `duration_seconds`, `shot_timeline`, `mastered_lufs`) is deterministic and asserted by the
-//! tests below.
+//! `duration_seconds`, `bitrate_mode`, `shot_timeline`, `mastered_lufs`) is deterministic and
+//! asserted by the tests below.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -411,6 +412,9 @@ struct Plan {
     /// The parsed `captions` entries; empty when the request carries none.
     captions: Vec<ShotCaptions>,
     captions_render: CaptionsRender,
+    /// `captions_karaoke`: render each cue's per-word `words` as ASS `{\k}` highlight. Only the
+    /// burned-in track carries karaoke; overlay mode is unaffected (the contract's rule).
+    karaoke: bool,
     caption_style: CaptionStyle,
     /// The parsed request-level music bed; absent when the request carries none.
     music: Option<music::MusicBed>,
@@ -460,9 +464,7 @@ struct Mastering {
     colorspace: Option<String>,
     deband: Option<String>,
     bitrate_mode: Option<String>,
-    /// Captured under a VBV rate-control mode, which this port refuses by name; kept so the
-    /// field is accepted rather than unknown.
-    #[allow(dead_code)]
+    /// The captured VBV peak ("12M"), consumed under `vbv`/`cbr`/`capped`.
     maxrate: Option<String>,
     platform: Option<String>,
 }
@@ -498,15 +500,8 @@ impl Mastering {
                 )));
             }
         }
-        match self.bitrate_mode.as_deref() {
-            None | Some("auto") => {}
-            Some(other) => {
-                return Err(CapabilityError::refused(
-                    code::GRADING,
-                    format!("mastering.bitrate_mode={other} is not implemented"),
-                ));
-            }
-        }
+        // `bitrate_mode` is validated by `effective_bitrate_mode`: an unknown or unusable value
+        // degrades to `auto` (the profile's own degrade rule), so there is no refusal here.
         if let Some(colour) = self.colorspace.as_deref()
             && !matches!(colour, "bt709" | "bt601" | "bt2020" | "srgb" | "none")
         {
@@ -519,6 +514,80 @@ impl Mastering {
 
     fn deband_on(&self) -> bool {
         matches!(self.deband.as_deref(), Some("auto" | "on"))
+    }
+
+    /// The rate-control mode after the captured profile's degrade rule: `auto`, `vbv`, `cbr` or
+    /// `capped`. An unknown value, or a VBV mode with no usable `maxrate`, degrades to `auto` —
+    /// the profile contract makes every optional field degrade to the service default rather
+    /// than fail.
+    fn effective_bitrate_mode(&self) -> &'static str {
+        match (self.maxrate_bits(), self.bitrate_mode.as_deref()) {
+            (Some(_), Some("vbv")) => "vbv",
+            (Some(_), Some("cbr")) => "cbr",
+            (Some(_), Some("capped")) => "capped",
+            _ => "auto",
+        }
+    }
+
+    /// `mastering.maxrate` ("12M", "800k", "1500000") in bits per second.
+    fn maxrate_bits(&self) -> Option<u64> {
+        let raw = self.maxrate.as_deref()?.trim();
+        let (digits, scale) = match raw.chars().last()? {
+            'k' | 'K' => (raw.get(..raw.len() - 1)?, 1_000_u64),
+            'm' | 'M' => (raw.get(..raw.len() - 1)?, 1_000_000_u64),
+            'g' | 'G' => (raw.get(..raw.len() - 1)?, 1_000_000_000_u64),
+            _ => (raw, 1_u64),
+        };
+        digits
+            .parse::<u64>()
+            .ok()
+            .filter(|bits| *bits > 0)
+            .and_then(|bits| bits.checked_mul(scale))
+    }
+
+    /// The ffmpeg encoder rate-control options for the effective mode. `auto` is the unchanged
+    /// CRF-only default; the others add the captured VBV peak:
+    /// - `vbv`: CRF inside a two-second peak window (`bufsize = 2 * maxrate`);
+    /// - `capped`: CRF under a one-second ceiling (`bufsize = maxrate`), the tighter cap;
+    /// - `cbr`: a constant bitrate (min = max = target) with x264's HRD filler, so the encoder
+    ///   holds the rate instead of merely capping it.
+    fn rate_control_options(&self, crf: u32) -> Vec<String> {
+        let Some(bits) = self.maxrate_bits() else {
+            return vec!["-crf".to_string(), crf.to_string()];
+        };
+        let rate = bits.to_string();
+        let doubled = bits.saturating_mul(2).to_string();
+        match self.effective_bitrate_mode() {
+            "vbv" => vec![
+                "-crf".to_string(),
+                crf.to_string(),
+                "-maxrate".to_string(),
+                rate,
+                "-bufsize".to_string(),
+                doubled,
+            ],
+            "capped" => vec![
+                "-crf".to_string(),
+                crf.to_string(),
+                "-maxrate".to_string(),
+                rate.clone(),
+                "-bufsize".to_string(),
+                rate,
+            ],
+            "cbr" => vec![
+                "-b:v".to_string(),
+                rate.clone(),
+                "-minrate".to_string(),
+                rate.clone(),
+                "-maxrate".to_string(),
+                rate,
+                "-bufsize".to_string(),
+                doubled,
+                "-x264-params".to_string(),
+                "nal-hrd=cbr".to_string(),
+            ],
+            _ => vec!["-crf".to_string(), crf.to_string()],
+        }
     }
 
     /// The ffmpeg delivery colour options, when the profile names a colourspace. All three are
@@ -1067,11 +1136,20 @@ struct CaptionCue {
     start: f64,
     end: f64,
     text: String,
-    /// Optional per-word karaoke timings. Karaoke is declared out of v1, so they are accepted (the
-    /// contract allows them) and the whole cue is rendered as one phrase.
-    #[serde(default, rename = "words")]
-    #[allow(dead_code)]
-    _words: Option<Value>,
+    /// Optional per-word karaoke timings (shot-local, seconds). Consumed only when the compile
+    /// sets `captions_karaoke` and renders `burned_in`; a cue with no words highlights as one
+    /// phrase.
+    #[serde(default)]
+    words: Option<Vec<CaptionWord>>,
+}
+
+/// One word's shot-local `[start, end)` timing (captured `CaptionWord`), for karaoke `{\k}`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CaptionWord {
+    text: String,
+    start: f64,
+    end: f64,
 }
 
 enum Source {
@@ -1097,6 +1175,7 @@ impl Plan {
         let mut music: Option<music::MusicBed> = None;
         let mut ambient: Vec<ambient::AmbientCue> = Vec::new();
         let mut captions_render = CaptionsRender::Overlay;
+        let mut karaoke = false;
         let mut caption_style = CaptionStyle::default();
         let mut finish = Finish::default();
         let mut mastering = Mastering::default();
@@ -1129,11 +1208,7 @@ impl Plan {
                     Value::Null => {}
                     Value::Bool(false) => {}
                     Value::Bool(true) => {
-                        return Err(refuse(
-                            code::CAPTIONS,
-                            "captions_karaoke is declared out of v1: a cue renders as one phrase \
-                             and no {\\k} highlight is drawn",
-                        ));
+                        karaoke = true;
                     }
                     _ => {
                         return Err(CapabilityError::Invalid(
@@ -1337,6 +1412,7 @@ impl Plan {
             shots,
             captions,
             captions_render,
+            karaoke,
             caption_style,
             music,
             ambient,
@@ -1495,6 +1571,16 @@ impl Plan {
         self.mastering.crf.unwrap_or(23).min(51)
     }
 
+    /// The encoder rate-control mode recorded in the result (`auto|vbv|cbr|capped`).
+    fn rate_control_mode(&self) -> &'static str {
+        self.mastering.effective_bitrate_mode()
+    }
+
+    /// The ffmpeg encoder rate-control options (see `Mastering::rate_control_options`).
+    fn rate_control_options(&self) -> Vec<String> {
+        self.mastering.rate_control_options(self.crf())
+    }
+
     /// The letterbox/pillarbox colour, as the ffmpeg filter's `color=` value.
     fn letterbox(&self) -> String {
         self.finish
@@ -1531,6 +1617,20 @@ impl Plan {
         }
         if self.mastering.deband_on() {
             parts.push("deband".to_string());
+        }
+        // The glow bloom runs last: a blurred copy of the finished picture is screen-blended
+        // back over it. The blur radius scales with the canvas so a 320p and a 1080p render look
+        // alike, and `glow = 0` (or a disabled grade) leaves the chain byte-identical.
+        if let Some(grade) = &self.finish.grade
+            && grade.enabled
+            && grade.glow > 0.0
+        {
+            let glow = grade.glow.clamp(0.0, 1.0);
+            let sigma = (glow * f64::from(self.width.min(self.height)) / 40.0).max(0.1);
+            parts.push(format!(
+                "split[bloom_a][bloom_b];[bloom_b]gblur=sigma={sigma:.3}[bloom_blur];\
+                 [bloom_a][bloom_blur]blend=all_mode=screen:all_opacity={glow:.3}"
+            ));
         }
         Ok(if parts.is_empty() {
             None
@@ -1971,6 +2071,35 @@ impl ShotCaptions {
                 return Err(CapabilityError::Invalid(format!(
                     "{field}.text: must not be empty"
                 )));
+            }
+            if let Some(words) = &cue.words {
+                for (word_index, word) in words.iter().enumerate() {
+                    let word_field = format!("{field}.words.{word_index}");
+                    if !(word.start.is_finite() && word.end.is_finite()) || word.start < 0.0 {
+                        return Err(CapabilityError::Invalid(format!(
+                            "{word_field}.start: must be a non-negative number"
+                        )));
+                    }
+                    if !matches!(
+                        word.end.partial_cmp(&word.start),
+                        Some(std::cmp::Ordering::Greater)
+                    ) {
+                        return Err(CapabilityError::Invalid(format!(
+                            "{word_field}.end: must be greater than start"
+                        )));
+                    }
+                    if word.end > shot.seconds {
+                        return Err(CapabilityError::Invalid(format!(
+                            "{word_field}.end: must not exceed the shot's seconds ({})",
+                            shot.seconds
+                        )));
+                    }
+                    if word.text.is_empty() {
+                        return Err(CapabilityError::Invalid(format!(
+                            "{word_field}.text: must not be empty"
+                        )));
+                    }
+                }
             }
         }
         Ok(parsed)
@@ -2593,23 +2722,10 @@ async fn encode_shot(shot: &Shot, plan: &Plan, output: &Path) -> Result<(), Capa
     args.push(seconds_text(shot.duration));
     args.push("-r".to_string());
     args.push(plan.cadence.to_string());
+    args.extend(strings(&["-c:v", "libx264", "-preset", "veryfast"]));
+    args.extend(plan.rate_control_options());
     args.extend(strings(&[
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        &plan.crf().to_string(),
-        "-pix_fmt",
-        "yuv420p",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "128k",
-        "-ar",
-        "48000",
-        "-ac",
-        "2",
+        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
     ]));
     args.push(output.display().to_string());
 
@@ -3281,13 +3397,9 @@ fn transition_video_args(plan: &Plan, parts: &[PathBuf], output: &Path) -> Vec<S
     args.push("-map".to_string());
     args.push(video);
     args.push("-an".to_string());
+    args.extend(strings(&["-c:v", "libx264", "-preset", "veryfast"]));
+    args.extend(plan.rate_control_options());
     args.extend(strings(&[
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        &plan.crf().to_string(),
         "-pix_fmt",
         "yuv420p",
         "-r",
@@ -3358,7 +3470,7 @@ fn transition_audio_args(
 
 /// The whole-film finish re-encode (grade and/or deband): picture re-encoded, audio copied.
 fn finish_args(plan: &Plan, input: &Path, output: &Path, chain: &str) -> Vec<String> {
-    strings(&[
+    let mut args = strings(&[
         "-y",
         "-hide_banner",
         "-loglevel",
@@ -3371,8 +3483,9 @@ fn finish_args(plan: &Plan, input: &Path, output: &Path, chain: &str) -> Vec<Str
         "libx264",
         "-preset",
         "veryfast",
-        "-crf",
-        &plan.crf().to_string(),
+    ]);
+    args.extend(plan.rate_control_options());
+    args.extend(strings(&[
         "-pix_fmt",
         "yuv420p",
         "-c:a",
@@ -3382,7 +3495,8 @@ fn finish_args(plan: &Plan, input: &Path, output: &Path, chain: &str) -> Vec<Str
         "-f",
         "mp4",
         &output.display().to_string(),
-    ])
+    ]));
+    args
 }
 
 /// The two-pass loudness master: the second pass applies the first pass's measurements with a
@@ -3530,7 +3644,7 @@ fn caption_mux_args(film: &Path, subtitles: &Path, output: &Path) -> Vec<String>
 /// [`write_caption_tracks`] before the stages run.
 fn caption_burn_args(plan: &Plan, film: &Path, captions: &Path, output: &Path) -> Vec<String> {
     let filter = format!("ass=filename={}", escape_filter_path(captions));
-    strings(&[
+    let mut args = strings(&[
         "-y",
         "-hide_banner",
         "-loglevel",
@@ -3543,8 +3657,9 @@ fn caption_burn_args(plan: &Plan, film: &Path, captions: &Path, output: &Path) -
         "libx264",
         "-preset",
         "veryfast",
-        "-crf",
-        &plan.crf().to_string(),
+    ]);
+    args.extend(plan.rate_control_options());
+    args.extend(strings(&[
         "-pix_fmt",
         "yuv420p",
         "-c:a",
@@ -3554,7 +3669,8 @@ fn caption_burn_args(plan: &Plan, film: &Path, captions: &Path, output: &Path) -
         "-f",
         "mp4",
         &output.display().to_string(),
-    ])
+    ]));
+    args
 }
 
 /// Write both caption tracks the render may need (ASS for burn-in, SRT for the overlay mux).
@@ -3581,7 +3697,35 @@ fn write_caption_tracks(plan: &Plan, work_dir: &Path) -> Result<(), CapabilityEr
     Ok(())
 }
 
-/// Render the cues as one SRT file on the film's absolute timeline.
+/// One cue's ASS event text: the plain phrase, or — when the compile sets `captions_karaoke` for
+/// a burned-in render — each word wrapped in a `{\k<centiseconds>}` highlight tag, its span mapped
+/// through the same ÷`speed` rule as the cue. A cue with no words stays one phrase.
+fn caption_event_text(plan: &Plan, shot: &Shot, cue: &CaptionCue) -> String {
+    if !plan.karaoke {
+        return ass_text(&cue.text);
+    }
+    let Some(words) = cue.words.as_deref().filter(|words| !words.is_empty()) else {
+        return ass_text(&cue.text);
+    };
+    let centis = |seconds: f64| (seconds.max(0.0) * 100.0).round() as u64;
+    let mut text = String::new();
+    let mut at = cue.start;
+    for word in words {
+        // A gap before the word renders as a highlight run with no text of its own, so the
+        // visible word still begins exactly at its cue timing.
+        let gap = (word.start - at).max(0.0) / shot.speed;
+        if gap > 0.0 {
+            text.push_str(&format!("{{\\k{}}}", centis(gap)));
+        }
+        let span = (word.end - word.start).max(0.0) / shot.speed;
+        text.push_str(&format!("{{\\k{}}}{}", centis(span), ass_text(&word.text)));
+        text.push(' ');
+        at = word.end;
+    }
+    text.trim_end().to_string()
+}
+
+/// The SRT track (the overlay mux): each cue as one phrase on the film timeline.
 fn config_srt(plan: &Plan) -> String {
     let mut srt = String::new();
     let mut number = 0;
@@ -3617,7 +3761,8 @@ fn cue_film_window(film_start: f64, shot: &Shot, cue: &CaptionCue) -> (f64, f64)
 }
 
 /// The burned-in caption track as one ASS script: the captured style keys become style fields,
-/// each cue lands on the film timeline, and karaoke is out of v1 so each cue is one phrase.
+/// each cue lands on the film timeline, and a karaoke compile turns each cue's words into
+/// `{\k}` highlight runs.
 fn caption_ass(plan: &Plan) -> String {
     use std::fmt::Write;
 
@@ -3689,7 +3834,7 @@ fn caption_ass(plan: &Plan) -> String {
                     "Dialogue: 0,{},{},Cap,,0,0,0,,{}",
                     ass_time(start),
                     ass_time(end),
-                    ass_text(&cue.text)
+                    caption_event_text(plan, shot, cue)
                 );
             }
         }
@@ -3825,12 +3970,6 @@ impl GradeSpec {
         if !self.enabled {
             return Ok(None);
         }
-        if self.glow > 0.0 {
-            return Err(CapabilityError::refused(
-                code::GRADING,
-                "finish.grade.glow is not implemented: the bloom compositor is out of v1",
-            ));
-        }
         let intensity = self.grade_intensity.clamp(0.0, 1.0);
         let mut contrast = 1.0 + (self.contrast - 1.0) * intensity;
         let gamma = 1.0 + (self.gamma - 1.0) * intensity;
@@ -3935,6 +4074,7 @@ fn result_document(plan: &Plan, bytes: u64, sha256: &str, mastered_lufs: Option<
         "height": plan.height,
         "fps": plan.cadence,
         "duration_seconds": round(plan.duration()),
+        "bitrate_mode": plan.rate_control_mode(),
         "shot_timeline": if plan.emit_shot_timeline { Value::Array(timeline) } else { Value::Null },
     });
     if let Some(measured) = mastered_lufs {
@@ -3955,10 +4095,6 @@ fn hex(bytes: &[u8]) -> String {
             let _ = write!(out, "{byte:02x}");
             out
         })
-}
-
-fn refuse(code: &str, message: impl Into<String>) -> CapabilityError {
-    CapabilityError::refused(code, message)
 }
 
 /// Tags and the delivery colourspace are written by the stage that writes the requested file.
@@ -4404,17 +4540,65 @@ mod tests {
         assert_eq!(plan.master_target(), Some(-16.0));
         assert_eq!(plan.crf(), 20);
 
-        // A mastering mode with no render behind it keeps its named refusal.
-        let error = Plan::parse(
+        // The default rate control is unchanged: a plain CRF pair, recorded as `auto`.
+        let auto = Plan::parse(
             &json!({
                 "shots": [{"id": "s1", "seconds": 1.0}],
-                "mastering": {"bitrate_mode": "cbr"}
+                "mastering": {"bitrate_mode": "auto"}
             }),
             &config.work_dir,
         )
-        .err()
-        .expect("an unimplemented bitrate mode is refused");
-        assert!(error.to_string().contains(code::GRADING), "{error}");
+        .expect("auto parses");
+        assert_eq!(auto.rate_control_mode(), "auto");
+        assert_eq!(
+            auto.rate_control_options(),
+            vec!["-crf".to_string(), auto.crf().to_string()]
+        );
+
+        // `cbr` holds a constant rate: min = max = the captured peak, with the HRD filler on.
+        let cbr = Plan::parse(
+            &json!({
+                "shots": [{"id": "s1", "seconds": 1.0}],
+                "mastering": {"bitrate_mode": "cbr", "maxrate": "5M"}
+            }),
+            &config.work_dir,
+        )
+        .expect("cbr parses");
+        assert_eq!(cbr.rate_control_mode(), "cbr");
+        let options = cbr.rate_control_options();
+        assert!(
+            options
+                .windows(2)
+                .any(|pair| pair[0] == "-b:v" && pair[1] == "5000000"),
+            "{options:?}"
+        );
+        assert!(
+            options
+                .windows(2)
+                .any(|pair| pair[0] == "-minrate" && pair[1] == "5000000"),
+            "{options:?}"
+        );
+        assert!(
+            options
+                .windows(2)
+                .any(|pair| pair[0] == "-maxrate" && pair[1] == "5000000"),
+            "{options:?}"
+        );
+        assert!(
+            options.iter().any(|arg| arg == "nal-hrd=cbr"),
+            "{options:?}"
+        );
+
+        // A VBV mode with no usable peak degrades to auto rather than failing the job.
+        let degraded = Plan::parse(
+            &json!({
+                "shots": [{"id": "s1", "seconds": 1.0}],
+                "mastering": {"bitrate_mode": "vbv"}
+            }),
+            &config.work_dir,
+        )
+        .expect("a mode without maxrate degrades");
+        assert_eq!(degraded.rate_control_mode(), "auto");
     }
 
     #[test]
@@ -4528,18 +4712,49 @@ mod tests {
             "the punch-in is a zoompan on the delivered timeline: {focus}"
         );
 
-        // Karaoke is declared out of v1 and keeps its named refusal.
-        let error = compile(
-            &json!({"shots": [{"id": "s1", "seconds": 1.0}], "captions_karaoke": true}),
-            &config,
+        // Karaoke renders each word's highlight instead of refusing: the ASS track carries one
+        // `{\k}` run per word, timed through the cue's mapping onto the film.
+        let karaoke = json!({
+            "shots": [{"id": "s1", "seconds": 2.0}],
+            "captions": [{
+                "shot_index": 0,
+                "cues": [{
+                    "start": 0.0,
+                    "end": 1.0,
+                    "text": "hello brave world",
+                    "words": [
+                        {"text": "hello", "start": 0.0, "end": 0.4},
+                        {"text": "brave", "start": 0.4, "end": 0.7},
+                        {"text": "world", "start": 0.7, "end": 1.0}
+                    ]
+                }]
+            }],
+            "captions_karaoke": true,
+            "captions_render": "burned_in"
+        });
+        let karaoke = Plan::parse(&karaoke, &config.work_dir).expect("the karaoke request parses");
+        assert!(karaoke.karaoke, "the karaoke flag is honoured, not refused");
+        let ass = caption_ass(&karaoke);
+        assert!(ass.contains("{\\k40}hello"), "{ass}");
+        assert!(ass.contains("{\\k30}brave"), "{ass}");
+        assert!(ass.contains("{\\k30}world"), "{ass}");
+
+        // Without the flag the same cue renders as one plain phrase.
+        let plain = Plan::parse(
+            &json!({
+                "shots": [{"id": "s1", "seconds": 2.0}],
+                "captions": [{
+                    "shot_index": 0,
+                    "cues": [{"start": 0.0, "end": 1.0, "text": "hello brave world"}]
+                }],
+                "captions_render": "burned_in"
+            }),
+            &config.work_dir,
         )
-        .await
-        .expect_err("karaoke must be refused");
-        assert!(
-            error.to_string().contains(code::CAPTIONS),
-            "expected {} in {error}",
-            code::CAPTIONS
-        );
+        .expect("the plain request parses");
+        let plain_ass = caption_ass(&plain);
+        assert!(plain_ass.contains("hello brave world"), "{plain_ass}");
+        assert!(!plain_ass.contains("{\\k"), "{plain_ass}");
     }
 
     #[test]
