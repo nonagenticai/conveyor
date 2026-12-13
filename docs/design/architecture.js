@@ -33,6 +33,378 @@ window.ArchitecturePack = (function () {
 
   /* ---------------------------------------------------------------- Mermaid sources */
   const SOURCES = {
+    "capability-resource-map": `%% Capability → resource map — docs/plans/architecture/capability-model.md §2–§4
+%% Layers are subgraphs; an edge runs capability → enabling resource. Solid = realization/access;
+%% dotted = assignment or serving (human seats, technology nodes, external systems).
+%% Palette matches docs/design/architecture/diagrams/context.mmd:
+%%   v1 = mechanism present in the live framework, v2 = registered / in-flight target, ext = external.
+%% Status is the coverage record, never this diagram (SPEC_V2 §0.2, §0.7).
+flowchart LR
+  subgraph STR["Strategy — business capabilities (SPEC_V2 §0.2)"]
+    C01["C-01 Portfolio and programme"]:::v2
+    C02["C-02 Architecture management (ADM)"]:::v2
+    C03["C-03 Project delivery"]:::v2
+    C04["C-04 Work-package completion"]:::v2
+    C05["C-05 Decision forums"]:::v2
+    C06["C-06 Accountability assignment (RACI)"]:::v2
+    C07["C-07 Measurement and improvement"]:::v2
+    C08["C-08 Tool governance"]:::v2
+    C09["C-09 Software delivery"]:::v2
+    C10["C-10 Marketing"]:::v2
+    C11["C-11 Sales"]:::v2
+    C12["C-12 Content production"]:::v2
+    C13["C-13 Content analysis"]:::v2
+    C14["C-14 Website review and redesign"]:::v2
+    C15["C-15 Web presence"]:::v2
+    C16["C-16 Knowledge and memory"]:::v2
+    C17["C-17 Agent integration"]:::v2
+  end
+
+  subgraph BUS["Business — human seats and jobs"]
+    H_SRO["R-H01/02/03<br/>SRO · BCM · programme manager"]:::v1
+    H_ARCH["R-H04/05<br/>programme architect · PMO · quality"]:::v1
+    H_PM["R-H06<br/>project manager · PM job"]:::v1
+    H_COACH["R-H07/08<br/>kanban coach · kata owner"]:::v1
+    H_OPS["R-H09<br/>operations / SRE"]:::v1
+    H_SEAT["R-H10/11/12<br/>implementer · tenant · accountable seat"]:::v1
+  end
+
+  subgraph APP["Application — components (one binary, no new port)"]
+    A01["R-A01 apps/server"]:::v1
+    A02["R-A02 apps/web"]:::v2
+    A03["R-A03 apps/walk"]:::v2
+    A04["R-A04 apps/media"]:::v2
+    A05["R-A05 crates/actions"]:::v1
+    A06["R-A06 crates/bus"]:::v1
+  end
+
+  subgraph DATA["Application — data objects"]
+    D_ORG["R-D01/02<br/>organisation spine · job_binding"]:::v1
+    D_WORK["R-D03/04<br/>work rows · project/programme rows"]:::v1
+    D_BEN["R-D05<br/>benefit rows"]:::v1
+    D_GOV["R-D06<br/>governance · meeting rows"]:::v1
+    D_POS["R-D07<br/>position · authority · RACI"]:::v1
+    D_DEC["R-D08/09<br/>decision · procedure/capability"]:::v1
+    D_DOC["R-D10<br/>document + bytes"]:::v1
+    D_TOOL["R-D11/12<br/>tool estate · lesson"]:::v1
+  end
+
+  subgraph TECH["Technology — nodes and services"]
+    T01["R-T01 PostgreSQL 19"]:::ext
+    T02["R-T02 MinIO"]:::ext
+    T03["R-T03 Redis bus"]:::ext
+    T04["R-T04 inference-router"]:::ext
+    T05["R-T05 laya"]:::ext
+    T06["R-T06 strata"]:::ext
+    T07["R-T07 Keycloak"]:::ext
+    T08["R-T08 Kubernetes"]:::ext
+    T09["R-T09 licenses / billing_service"]:::ext
+  end
+
+  subgraph EXT["External systems"]
+    E01["R-E01 agent platform (MCP consumer)"]:::ext
+    E02["R-E02 shared website harness"]:::ext
+    E03["R-E03 coding fleet · tool backends"]:::ext
+    E04["R-E04 fleet reference input"]:::ext
+    E05["R-E05 product applications"]:::ext
+  end
+
+  C01 --> A01
+  C01 --> A05
+  C01 --> D_BEN
+  C01 --> D_WORK
+  C01 -.-> H_SRO
+  C01 -.-> T01
+  C01 -.-> T09
+  C02 --> A01
+  C02 --> A05
+  C02 --> D_GOV
+  C02 -.-> H_ARCH
+  C02 -.-> T01
+  C02 -.-> T02
+  C03 --> A01
+  C03 --> D_WORK
+  C03 -.-> H_PM
+  C03 -.-> T01
+  C04 --> A01
+  C04 --> D_WORK
+  C04 --> D_DEC
+  C04 -.-> A02
+  C04 -.-> A03
+  C04 -.-> H_SEAT
+  C04 -.-> T03
+  C05 --> A01
+  C05 --> D_GOV
+  C05 --> D_WORK
+  C05 -.-> A02
+  C05 -.-> H_SEAT
+  C05 -.-> T01
+  C06 --> A01
+  C06 --> D_POS
+  C06 -.-> A02
+  C06 -.-> H_SEAT
+  C06 -.-> T01
+  C07 --> A01
+  C07 --> D_DEC
+  C07 --> D_TOOL
+  C07 -.-> H_COACH
+  C07 -.-> T09
+  C08 --> A01
+  C08 --> D_TOOL
+  C08 -.-> E03
+  C08 -.-> T01
+  C08 -.-> T02
+  C09 --> A01
+  C09 --> D_WORK
+  C09 -.-> E03
+  C09 -.-> T08
+  C10 --> A01
+  C10 --> A04
+  C10 --> D_DOC
+  C10 -.-> E02
+  C10 -.-> E05
+  C10 -.-> T04
+  C11 --> A01
+  C11 --> D_WORK
+  C11 -.-> E01
+  C11 -.-> E05
+  C11 -.-> T01
+  C12 --> A01
+  C12 --> A04
+  C12 --> D_DOC
+  C12 -.-> E05
+  C12 -.-> T02
+  C12 -.-> T04
+  C13 --> A01
+  C13 --> A04
+  C13 --> D_DOC
+  C13 -.-> T04
+  C13 -.-> T06
+  C14 --> A01
+  C14 --> A02
+  C14 --> D_DOC
+  C14 -.-> E02
+  C14 -.-> T04
+  C15 --> A01
+  C15 --> D_DOC
+  C15 -.-> E02
+  C15 -.-> E05
+  C15 -.-> T02
+  C16 --> A01
+  C16 --> D_TOOL
+  C16 -.-> H_COACH
+  C16 -.-> T06
+  C17 --> A01
+  C17 --> D_ORG
+  C17 --> D_WORK
+  C17 -.-> E01
+  C17 -.-> T07
+  E04 -.-> C10
+  E04 -.-> C12
+  E04 -.-> C15
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "layered-services": `%% Layered service map — docs/plans/architecture/capability-model.md §5
+%% Business service → application service → technology service. Each application service names the
+%% action family that exposes it (docs/design/data/actions.json, SPEC_V2 §10.4). A service with no
+%% action family is marked "ABSENT — gap" and is a design target, not a claim.
+%% Palette follows docs/design/architecture/diagrams/context.mmd; gap is the only added style.
+%% Status is the coverage record, never this diagram (SPEC_V2 §0.2, §0.7).
+flowchart TB
+  subgraph BS["Business services (SPEC_V2 §0.2, §8.1)"]
+    BS01["BS-01 Portfolio and programme"]:::v2
+    BS02["BS-02 Architecture management"]:::v2
+    BS03["BS-03 Project delivery"]:::v2
+    BS04["BS-04 Work-package completion"]:::v2
+    BS05["BS-05 Decision forums"]:::v2
+    BS06["BS-06 Accountability / RACI"]:::v2
+    BS07["BS-07 Measurement and improvement"]:::v2
+    BS08["BS-08 Tool governance"]:::v2
+    BS09["BS-09 Software delivery"]:::v2
+    BS10["BS-10 Marketing"]:::v2
+    BS11["BS-11 Sales"]:::v2
+    BS12["BS-12 Content production"]:::v2
+    BS13["BS-13 Content analysis"]:::v2
+    BS14["BS-14 Website review and redesign"]:::v2
+    BS15["BS-15 Web presence"]:::v2
+    BS16["BS-16 Knowledge and memory"]:::v2
+    BS17["BS-17 Agent integration"]:::v2
+  end
+
+  subgraph AS["Application services (one binary, action registry)"]
+    AS01["AS-01 Portfolio<br/>portfolios.* · portfolio.in_flight"]:::v2
+    AS02["AS-02 Programme / tranche<br/>programmes.* · tranches.*"]:::v2
+    AS03["AS-03 WBS / baseline / register<br/>wbs.* · baselines.* · registers.*"]:::v2
+    AS04["AS-04 Benefits<br/>benefits.*"]:::v2
+    AS05["AS-05 Capability register<br/>capabilities.* · business_capabilities.*"]:::v2
+    AS06["AS-06 Architecture repository / ADM<br/>architecture.*"]:::v2
+    AS07["AS-07 Models / elements / views<br/>models.* · model_elements.*"]:::v2
+    AS08["AS-08 Project lifecycle / PM<br/>projects.* · pm.*"]:::v2
+    AS09["AS-09 Delivery project record<br/>development_projects.*"]:::v2
+    AS10["AS-10 Board / card<br/>cards.* · boards.*"]:::v2
+    AS11["AS-11 Run<br/>runs.*"]:::v2
+    AS12["AS-12 Approval<br/>approvals.* · approval_policies.*"]:::v2
+    AS13["AS-13 Proof / evidence<br/>proofs.*"]:::v2
+    AS14["AS-14 Meeting<br/>meetings.*"]:::v2
+    AS15["AS-15 Architecture Board sitting<br/>architecture.board_*"]:::v2
+    AS16["AS-16 Position / authority<br/>positions.* · authority.*"]:::v2
+    AS17["AS-17 RACI<br/>raci.*"]:::v2
+    AS18["AS-18 Collaboration / messaging<br/>collaboration.* · messages.*"]:::v2
+    AS19["AS-19 Queues<br/>queues.*"]:::v2
+    AS20["AS-20 Metrics / metering<br/>metrics.* · billing.*"]:::v2
+    AS21["AS-21 Eval / benchmark<br/>evals.* · eval_* · benchmark_*"]:::v2
+    AS22["AS-22 Coach<br/>coach.*"]:::v2
+    AS23["AS-23 Kata<br/>kata.*"]:::v2
+    AS24["AS-24 Lessons<br/>lessons.* · programme_lessons.*"]:::v2
+    AS25["AS-25 Tool estate / broker<br/>tools.* · toolkits.* · tool_bindings.*"]:::v2
+    AS26["AS-26 Tool authoring<br/>tool_authoring.*"]:::v2
+    AS27["AS-27 Credentials / endpoints<br/>secrets.* · service_endpoint.*"]:::v2
+    AS28["AS-28 Procedures / asset authoring<br/>procedures.* · authoring.*"]:::v2
+    AS29["AS-29 Development execution<br/>dev.*"]:::v2
+    AS30["AS-30 Operations<br/>ops.*"]:::v2
+    AS31["AS-31 Marketing campaign / lead<br/>ABSENT — gap"]:::gap
+    AS32["AS-32 Blog<br/>blog.*"]:::v2
+    AS33["AS-33 Sales lead-to-order<br/>ABSENT — gap"]:::gap
+    AS34["AS-34 Production<br/>produce.*"]:::v2
+    AS35["AS-35 Media / studio<br/>media.* · studio.*"]:::v2
+    AS36["AS-36 Documents<br/>documents.*"]:::v2
+    AS37["AS-37 Decks / sheets / music<br/>decks.* · sheets.* · music.* · speech.*"]:::v2
+    AS38["AS-38 Analysis<br/>analyse.*"]:::v2
+    AS39["AS-39 Web design / scrape<br/>webdesign.* · webscraper.*"]:::v2
+    AS40["AS-40 Publication seam<br/>publish.start · publish.status"]:::v2
+    AS41["AS-41 Knowledge query<br/>knowledge.query · retrieval.query"]:::v2
+    AS42["AS-42 Memory<br/>memory.*"]:::v2
+    AS43["AS-43 MCP task surface<br/>projects.execute"]:::v2
+    AS44["AS-44 Channels / agent capability<br/>channels.* · capability_agents.*"]:::v2
+  end
+
+  subgraph TS["Technology services (SPEC_V2 §10.1, §10.6)"]
+    T01["TS-01 Application database<br/>PostgreSQL 19"]:::ext
+    T02["TS-02 Object storage<br/>MinIO"]:::ext
+    T03["TS-03 Event bus<br/>Redis"]:::ext
+    T04["TS-04 Text generation<br/>inference-router"]:::ext
+    T05["TS-05 System-1 choice/score<br/>laya"]:::ext
+    T06["TS-06 Domain knowledge<br/>strata"]:::ext
+    T07["TS-07 Identity<br/>Keycloak"]:::ext
+    T08["TS-08 Workload / operations<br/>Kubernetes"]:::ext
+    T09["TS-09 Entitlement / metering<br/>licenses · billing_service"]:::ext
+  end
+
+  BS01 --> AS01
+  BS01 --> AS02
+  BS01 --> AS03
+  BS01 --> AS04
+  BS01 --> AS05
+  BS02 --> AS06
+  BS02 --> AS07
+  BS03 --> AS08
+  BS03 --> AS09
+  BS04 --> AS10
+  BS04 --> AS11
+  BS04 --> AS12
+  BS04 --> AS13
+  BS05 --> AS14
+  BS05 --> AS15
+  BS06 --> AS16
+  BS06 --> AS17
+  BS06 --> AS18
+  BS06 --> AS19
+  BS07 --> AS20
+  BS07 --> AS21
+  BS07 --> AS22
+  BS07 --> AS23
+  BS07 --> AS24
+  BS08 --> AS25
+  BS08 --> AS26
+  BS08 --> AS27
+  BS08 --> AS28
+  BS09 --> AS29
+  BS09 --> AS30
+  BS10 --> AS31
+  BS10 --> AS32
+  BS11 --> AS33
+  BS12 --> AS34
+  BS12 --> AS35
+  BS12 --> AS36
+  BS12 --> AS37
+  BS13 --> AS38
+  BS14 --> AS39
+  BS15 --> AS40
+  BS16 --> AS41
+  BS16 --> AS42
+  BS17 --> AS43
+  BS17 --> AS44
+
+  AS01 --> T01
+  AS02 --> T01
+  AS03 --> T01
+  AS04 --> T01
+  AS05 --> T01
+  AS06 --> T01
+  AS06 --> T02
+  AS07 --> T01
+  AS07 --> T02
+  AS08 --> T01
+  AS09 --> T01
+  AS10 --> T01
+  AS10 --> T03
+  AS11 --> T01
+  AS11 --> T03
+  AS12 --> T01
+  AS13 --> T01
+  AS13 --> T02
+  AS14 --> T01
+  AS15 --> T01
+  AS16 --> T01
+  AS17 --> T01
+  AS18 --> T01
+  AS19 --> T01
+  AS20 --> T01
+  AS20 --> T09
+  AS21 --> T01
+  AS21 --> T04
+  AS21 --> T05
+  AS22 --> T01
+  AS23 --> T01
+  AS24 --> T01
+  AS25 --> T01
+  AS25 --> T08
+  AS26 --> T01
+  AS27 --> T01
+  AS27 --> T07
+  AS28 --> T01
+  AS28 --> T02
+  AS29 --> T01
+  AS29 --> T08
+  AS30 --> T01
+  AS30 --> T08
+  AS32 --> T01
+  AS32 --> T02
+  AS32 --> T04
+  AS34 --> T04
+  AS35 --> T02
+  AS36 --> T01
+  AS36 --> T02
+  AS37 --> T02
+  AS38 --> T04
+  AS38 --> T06
+  AS39 --> T04
+  AS40 --> T02
+  AS41 --> T04
+  AS41 --> T06
+  AS42 --> T01
+  AS42 --> T06
+  AS43 --> T01
+  AS43 --> T07
+  AS44 --> T01
+  AS44 --> T07
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24
+  classDef gap fill:#fdf0ee,stroke:#c98b7f,stroke-dasharray:4 3,color:#1f2a24`,
     "capability-envelope": `flowchart LR
   subgraph SURF["Three interaction surfaces"]
     WEB["Leptos web UI - apps/web"]:::v2
@@ -738,6 +1110,18 @@ erDiagram
       spec: "§10.1, §10.6",
       caption:
         "One binary on :8930. Channels call the API; the API, domain and workflow stay internal; every backend is reached through a typed rung (router, strata, broker) — never by an ad-hoc call.",
+    },
+    "capability-resource-map": {
+      title: "Capability → resource map — what enables each capability",
+      spec: "§0.2, §10.1, §10.3",
+      caption:
+        "Each business capability is realized by a set of resources: application components, technology services, data objects and seats. The model is the input to the service catalogue; a capability with no realizing resource is a gap.",
+    },
+    "layered-services": {
+      title: "Layered services — business, application and technology",
+      spec: "§0.2, §10.4",
+      caption:
+        "A business service is delivered by an application service exposed through one action family, which is served by technology services. A service with no action family is marked ABSENT; it is a design target, not a claim.",
     },
     "programme-capability-map": {
       title: "Programme capability map — domains, projects and the outcome chain",
@@ -1463,6 +1847,8 @@ erDiagram
       ${panel("Capability envelope — outcome chain, surfaces and the improvement loop", "§0, D80–D86", figure("capability-envelope"))}
       ${panel("Programme capability map — domains, projects and the outcome chain", "§0.2, D80", figure("programme-capability-map"))}
       ${panel("Outcome chain — strategy to work package, and the feedback", "§0.1, D86", figure("outcome-chain"))}
+      ${panel("Capability → resource map — what enables each capability", "§0.2, §10.1, §10.3", figure("capability-resource-map"))}
+      ${panel("Layered services — business, application and technology", "§0.2, §10.4", figure("layered-services"))}
     </div>`;
 
   const runtime = () =>
