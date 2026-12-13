@@ -1372,6 +1372,27 @@
    "reason": "server-side: the \u00a75.6 human-gated capability release (#2331); the walk hosts no capability-publication surface",
    "signer": "conveyor#2331 delivery author",
    "expires": "2027-03-12"
+  },
+  {
+   "surface": "studio.clip_regenerate",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip regenerate (one revisioned replacement); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
+   "surface": "studio.clip_renarrate",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip re-narrate (produce.speech through the tenant host); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
+   "surface": "studio.clip_voiceover",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip uploaded voice-over (probed audio_seconds); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
   }
  ]
 }

@@ -17,6 +17,7 @@
 //! CaptionEditor's two actions (§5.2 rows 16–17): the ASR transcription and the caption
 //! track's ordinary revision.
 pub mod captions;
+pub mod clip_ops;
 pub mod media;
 pub mod presence;
 pub mod project;

@@ -197,7 +197,10 @@ use serde_json::{Value, json};
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
 /// actions at the 2026-12-13 merge: **925 actions, 887 internal + 38 external**.
-const EXPECTED: [&str; 925] = [
+/// **#2418 adds the three internal per-clip studio operations**
+/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`): **928 actions, 890 internal + 38
+/// external**.
+const EXPECTED: [&str; 928] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -999,6 +1002,9 @@ const EXPECTED: [&str; 925] = [
     "strategic_themes.update",
     "studio.caption_transcribe",
     "studio.caption_update",
+    "studio.clip_regenerate",
+    "studio.clip_renarrate",
+    "studio.clip_voiceover",
     "studio.media_generate",
     "studio.media_import",
     "studio.media_list",
@@ -1284,8 +1290,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here:
-    // 885 internal + 38 external = 923.
-    assert_eq!((internal, external), (887, 38));
+    // 885 internal + 38 external = 923. #2418 adds the three internal
+    // `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations: 890 internal + 38
+    // external = 928.
+    assert_eq!((internal, external), (890, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
