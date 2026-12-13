@@ -387,7 +387,18 @@ impl WorkerChild {
     /// Spawn `binary` (the caller's `env!("CARGO_BIN_EXE_conveyor")`, which only the integration
     /// test target defines) against `db` with a short job lease.
     pub fn spawn(binary: impl AsRef<std::ffi::OsStr>, db: &TestDb) -> Self {
-        let child = Command::new(binary)
+        Self::spawn_with_env(binary, db, &[])
+    }
+
+    /// As [`WorkerChild::spawn`], plus extra environment for the child (a model stub's URL, a
+    /// feature flag) — the caller owns those values' lifetime.
+    pub fn spawn_with_env(
+        binary: impl AsRef<std::ffi::OsStr>,
+        db: &TestDb,
+        extra: &[(&str, &str)],
+    ) -> Self {
+        let mut command = Command::new(binary);
+        command
             .arg("worker")
             .env("APP_ENV", "test")
             .env("DATABASE_URL", &db.runtime_url)
@@ -397,9 +408,11 @@ impl WorkerChild {
             .env("JOB_LEASE_SECS", "2")
             .env("RUST_LOG", "info")
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .expect("spawn the conveyor worker binary");
+            .stderr(Stdio::null());
+        for (key, value) in extra {
+            command.env(key, value);
+        }
+        let child = command.spawn().expect("spawn the conveyor worker binary");
         Self { child }
     }
 }
