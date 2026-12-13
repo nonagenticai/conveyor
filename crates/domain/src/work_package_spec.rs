@@ -168,9 +168,20 @@ pub fn validate(input: &WorkPackageSpecIn) -> Result<Vec<Scenario>, SpecError> {
         return Err(SpecError::StoryIncomplete);
     }
 
+    parse_feature(&input.feature)
+}
+
+/// Parse one authored Gherkin feature into its acceptance scenarios.
+///
+/// This is [`validate`]'s feature half without the story clauses: it requires exactly one
+/// `Feature`, at least one scenario (after `Scenario Outline` expansion), non-empty
+/// Given/When/Then on every scenario, a non-blank `@verify=<id>` tag on every scenario, and one
+/// unique key per scenario. It is the entry point of the spec IR (conveyor#2335 C1), which turns
+/// committed feature files into the deterministic form later cards generate Lean statements from.
+pub fn parse_feature(feature: &str) -> Result<Vec<Scenario>, SpecError> {
     // `Feature::parse` appends a newline when the input lacks one, and the parsed span is an
     // offset into *that* string. Normalise here so the span also addresses our own text.
-    let mut document = input.feature.clone();
+    let mut document = feature.to_owned();
     if !document.ends_with('\n') {
         document.push('\n');
     }

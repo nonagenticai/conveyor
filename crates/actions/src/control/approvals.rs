@@ -641,6 +641,28 @@ async fn approvals_request(
             Value::String(pin.to_owned()),
         );
     }
+    // #2335: the gate may name the weakest link grade its certificate may carry. The grade is
+    // enforced by the same `lean_proof` resolver every other evidence path uses; the floor is
+    // recorded on the row so a reader sees what the certificate was judged against.
+    let required_link_grade = input
+        .required_link_grade
+        .as_deref()
+        .map(|raw| {
+            store::proof::LinkGrade::parse(raw.trim()).ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "gate_evidence_link_grade_unknown",
+                    "required_link_grade is `assumed`, `traced` or `extracted`",
+                )
+            })
+        })
+        .transpose()?;
+    if let Some(required) = required_link_grade {
+        meta.insert(
+            "required_link_grade".to_owned(),
+            Value::String(required.as_str().to_owned()),
+        );
+    }
     // T3: a gate resolves its typed evidence before it is opened, so an absent, draft,
     // superseded or non-typed reference never becomes a pending gate.
     //
@@ -721,6 +743,7 @@ async fn approvals_request(
         require_typed,
         &input.required_kinds,
         input.pinned_spec_sha256.as_deref(),
+        required_link_grade.as_ref(),
     )
     .await?;
     evidence.extend(scenario);
