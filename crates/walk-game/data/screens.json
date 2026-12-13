@@ -1483,6 +1483,11 @@
       "title": "Knowledge",
       "lede": "Retrieval from a capability's pinned knowledge packs, and the lesson lifecycle that turns a finding into organisational memory.",
       "level": 1,
+      "actions": [
+        {"action": "lessons.propose", "label": "Propose a lesson", "input": {}},
+        {"action": "lessons.review", "label": "Review a lesson", "input": {}},
+        {"action": "lessons.promote", "label": "Promote a lesson", "input": {}}
+      ],
       "reads": [
         {
           "action": "capabilities.list",
@@ -1517,6 +1522,11 @@
       "title": "Memory",
       "lede": "The hot rows a work package learned and the lesson lifecycle that can promote a finding to doctrine.",
       "level": 1,
+      "actions": [
+        {"action": "lessons.propose", "label": "Propose a lesson", "input": {}},
+        {"action": "lessons.review", "label": "Review a lesson", "input": {}},
+        {"action": "lessons.promote", "label": "Promote a lesson", "input": {}}
+      ],
       "write": {
         "action": "lessons.propose",
         "label": "Propose a lesson",

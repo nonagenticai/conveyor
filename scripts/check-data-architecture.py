@@ -106,6 +106,9 @@ CONTEXT_RULES: list[tuple[str, str]] = [
 
 # A name whose owning context the prefix rules cannot see (the rule list stays declarative).
 CONTEXT_OVERRIDES = {
+    # #2359 P4: the per-step gate verdict is a run's work record; the work prefix rule names
+    # `run`, `run_step` and `run_annotation` exactly, so this sibling needs the override.
+    "run_step_gate": "work",
     "interaction_dispatch": "spine",  # the channel send record, not a work item
     # A plan schedules benefit profiles: the edge belongs to the benefits context, not to the
     # architecture context its `governed_asset_` prefix would match.

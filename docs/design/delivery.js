@@ -3581,11 +3581,254 @@ window.CONVEYOR_DELIVERY = (function () {
     }${totals ? `<div class="record-totals">${totals}</div>` : ""}${dupes}${driftLine}</div>`;
   }
 
+  /* ------------------------------------------------------------------ the state of the build
+     #2388: the studio landing's honest band. It composes the same published assessment the
+     Delivery page renders in full — the proof funnel, the record's coverage, the flag register
+     and the plan gap — into one measured instrument panel. Every number names its source; a
+     fact the record cannot measure is NOT MEASURED, never zero. The manifest line is coverage
+     provenance, never a dead-link claim (the manifest is a bundle index, not the page set). */
+
+  function stateOfBuild(assessment, coverage) {
+    const stampText = (value) => (value ? String(value) : "not recorded");
+    if (!assessment || assessment.schema !== "design-pack-assessment/v1") {
+      const why =
+        (assessment && assessment.reason) || "the published assessment is not loaded";
+      return `<section class="build-state build-state-empty" aria-label="The state of the build"><div class="build-state-head"><div><span class="eyebrow">Measured, not narrated</span><h2>The state of the build</h2></div><span class="build-state-stamp">measured from the published record</span></div><p class="build-state-not-measured"><strong>NOT MEASURED</strong> — ${esc(
+        why,
+      )}. The landing states no number it cannot read.</p></section>`;
+    }
+    const tiers = assessment.tiers || {};
+    const plan = assessment.plan || {};
+    const clocks = assessment.clocks || {};
+    const record = assessment.record || null;
+    const tier = (id) => tiers[id] || {};
+    const measured = (row) => Boolean(row) && row.state !== "not_measured";
+    const value = (row) =>
+      measured(row) && row.count != null ? Number(row.count) : null;
+    const num = (n) => Number(n).toLocaleString("en-US");
+    const merged = tier("merged");
+    const verified = tier("verified");
+    const active = tier("active");
+    const claimed = tier("claimed_only");
+    const blocked = tier("blocked");
+    const documented = tier("documented_only");
+    const openRows = [active, claimed, blocked, documented];
+    const openTotal = openRows.every(measured)
+      ? openRows.reduce((sum, row) => sum + Number(value(row) || 0), 0)
+      : null;
+    const families = record && Array.isArray(record.families) ? record.families : [];
+    const family = (id) => families.find((row) => row && row.id === id) || null;
+    const standards = family("standards");
+    const standardCount =
+      standards && standards.state === "measured" && standards.record != null
+        ? Number(standards.record)
+        : null;
+    const flag = (id) => list(assessment.flags).find((row) => row && row.id === id) || null;
+    const overCap = flag("over_cap");
+    const verdictBits = [];
+    if (merged.total != null) verdictBits.push(`${num(merged.total)} closed unit issues`);
+    if (measured(merged) && merged.count != null) {
+      verdictBits.push(
+        `${num(merged.count)} of ${
+          merged.sampled == null ? "?" : num(merged.sampled)
+        } sampled link a merged PR`,
+      );
+    }
+    if (merged.unproven != null) verdictBits.push(`${num(merged.unproven)} unproven`);
+    verdictBits.push(
+      measured(verified)
+        ? `${num(value(verified) || 0)} verified`
+        : "0 verified (NOT MEASURED: the record carries no unit closure rows)",
+    );
+    const planLine = plan.baseline
+      ? `A schedule baseline exists: ${num(plan.planned_rows == null ? 0 : plan.planned_rows)} planned row(s).`
+      : `No schedule baseline: ${num(
+          plan.dated_baselines == null ? 0 : plan.dated_baselines,
+        )} of ${num(
+          plan.schedule_baseline_rows == null ? 0 : plan.schedule_baseline_rows,
+        )} schedule baseline(s) are dated, so no bar below is a plan.`;
+    // The funnel bar: the closed units split by what the sample proved. Not-sampled is the
+    // arithmetic remainder, labelled as such; the verified stage is not scaled by a count the
+    // record cannot measure.
+    const total = merged.total != null ? Number(merged.total) : null;
+    const sampled = merged.sampled != null ? Number(merged.sampled) : null;
+    const linked = measured(merged) ? Number(merged.count || 0) : null;
+    const unproven = merged.unproven != null ? Number(merged.unproven) : null;
+    const notSampled = total != null && sampled != null ? Math.max(0, total - sampled) : null;
+    const pct = (n) => (total ? ((Number(n) / total) * 100).toFixed(3) : "0");
+    const funnel =
+      total != null && sampled != null && linked != null
+        ? `<div class="build-funnel" role="img" aria-label="${esc(
+            `${num(total)} closed unit issues; ${num(sampled)} sampled; ${num(
+              linked,
+            )} link a merged PR; ${num(unproven)} unproven`,
+          )}"><span class="build-funnel-part muted" style="width:${pct(
+            notSampled,
+          )}%"></span><span class="build-funnel-part linked" style="width:${pct(
+            linked,
+          )}%"></span><span class="build-funnel-part unproven" style="width:${pct(
+            unproven,
+          )}%"></span></div><ul class="build-funnel-legend"><li><i class="sw muted"></i>${num(
+            notSampled,
+          )} closed, not sampled</li><li><i class="sw linked"></i>${num(
+            linked,
+          )} sampled · linked PR</li><li><i class="sw unproven"></i>${num(
+            unproven,
+          )} sampled · unproven</li></ul>`
+        : `<p class="build-state-not-measured"><strong>NOT MEASURED</strong> — the merged tier carries no closed-unit total.</p>`;
+    const verifiedChip = `<div class="build-verified${
+      measured(verified) ? "" : " not-measured"
+    }"><span>Verified / live</span><strong>${
+      measured(verified) ? num(value(verified) || 0) : "NOT MEASURED"
+    }</strong><small>${esc(
+      measured(verified)
+        ? "closed units with a live receipt"
+        : verified.reason || "the record carries no unit closure rows",
+    )}</small></div>`;
+    const familyRow = (row) => {
+      if (!row) return "";
+      const ok = row.state === "measured";
+      const rec = ok && row.record != null ? Number(row.record) : null;
+      const pages = ok && row.pages != null ? Number(row.pages) : null;
+      const dead = ok && row.dead != null ? Number(row.dead) : null;
+      const orphans = ok && row.orphans != null ? Number(row.orphans) : null;
+      const fill = rec ? Math.min(100, Math.round(((pages || 0) / rec) * 100)) : 0;
+      const deadPct = rec && dead ? Math.min(100, Math.round((dead / rec) * 100)) : 0;
+      const counts = ok
+        ? `${num(rec)} in record · ${num(pages)} page(s)${
+            dead ? ` · <strong class="bad">${num(dead)} dead</strong>` : " · 0 dead"
+          }${orphans ? ` · ${num(orphans)} orphan page(s)` : ""}`
+        : `NOT MEASURED${row.reason ? ` — ${esc(row.reason)}` : ""}`;
+      return `<li class="build-record-row"><span class="build-record-label">${esc(
+        row.label || row.id,
+      )}<small>${esc(row.source || "")}</small></span><span class="build-record-bar"><i style="width:${fill}%"></i>${
+        deadPct ? `<b class="dead" style="width:${deadPct}%"></b>` : ""
+      }</span><span class="build-record-counts">${counts}</span></li>`;
+    };
+    const recordRows = families.map(familyRow).join("");
+    const totalsStrip = list(record && record.totals)
+      .map((row) => {
+        if (!row) return "";
+        const shown = row.state === "measured" && row.count != null ? num(row.count) : "NOT MEASURED";
+        const body = `<strong>${esc(shown)}</strong> ${esc(row.label || row.id)}`;
+        return row.route
+          ? `<a class="build-record-total" href="${esc(row.route)}">${body}</a>`
+          : `<span class="build-record-total">${body}</span>`;
+      })
+      .join("");
+    const toneRank = { bad: 0, warn: 1, info: 2, ok: 3 };
+    const flags = list(assessment.flags)
+      .slice()
+      .sort(
+        (left, right) =>
+          (toneRank[left && left.tone] == null ? 9 : toneRank[left.tone]) -
+          (toneRank[right && right.tone] == null ? 9 : toneRank[right.tone]),
+      )
+      .map(
+        (row) =>
+          `<li class="build-flag ${esc((row && row.tone) || "info")}"><strong>${esc(
+            (row && (row.label || row.id)) || "flag",
+          )}</strong><span>${esc((row && row.value) || "")}</span><small>${esc(
+            (row && row.source) || "",
+          )}</small></li>`,
+      )
+      .join("");
+    const coverageLine =
+      coverage && coverage.state === "measured"
+        ? `Package manifest lists ${num(coverage.listed)} of ${num(
+            coverage.indexed,
+          )} indexed output row(s) · manifest ${esc(
+            stampText(coverage.generated_at),
+          )} · page reachability is probed live, not inferred from this index`
+        : `Package manifest NOT MEASURED${
+            coverage && coverage.reason ? ` — ${esc(coverage.reason)}` : ""
+          }`;
+    const tiles = [
+      {
+        id: "delivered",
+        label: "Delivered",
+        value: merged.total != null ? num(merged.total) : "NOT MEASURED",
+        note: measured(merged)
+          ? `${num(merged.count)} of ${
+              merged.sampled == null ? "?" : num(merged.sampled)
+            } sampled link a merged PR${merged.unproven ? ` · ${num(merged.unproven)} unproven` : ""}`
+          : merged.reason || "",
+        tone: "",
+      },
+      {
+        id: "verified",
+        label: "Verified / live",
+        value: measured(verified) ? num(value(verified) || 0) : "NOT MEASURED",
+        note: measured(verified)
+          ? "closed units with a live receipt"
+          : verified.reason || "the record carries no unit closure rows",
+        tone: measured(verified) ? "" : "not-measured",
+      },
+      {
+        id: "open",
+        label: "In flight",
+        value: openTotal == null ? "NOT MEASURED" : num(openTotal),
+        note:
+          openTotal == null
+            ? "one or more open tiers are not measured"
+            : `${num(value(active))} active · ${num(value(claimed))} claimed · ${num(
+                value(blocked),
+              )} blocked${
+                documented && value(documented) ? ` · ${num(value(documented))} documented only` : ""
+              }${overCap ? ` · ${esc(overCap.value)}` : ""}`,
+        tone: overCap && overCap.tone === "bad" ? "bad" : "",
+      },
+      {
+        id: "plan",
+        label: "Plan",
+        value: plan.baseline
+          ? `${num(plan.planned_rows == null ? 0 : plan.planned_rows)} planned`
+          : `${num(plan.dated_baselines == null ? 0 : plan.dated_baselines)} of ${num(
+              plan.schedule_baseline_rows == null ? 0 : plan.schedule_baseline_rows,
+            )}`,
+        note: plan.baseline
+          ? "planned rows exist in the record"
+          : "schedule baselines dated — no bar is a plan",
+        tone: plan.baseline ? "" : "bad",
+      },
+    ];
+    const tilesHtml = tiles
+      .map(
+        (tile) =>
+          `<div class="build-tile${tile.tone ? ` ${tile.tone}` : ""}" data-build="${
+            tile.id
+          }"><span class="build-tile-label">${esc(tile.label)}</span><strong>${esc(
+            tile.value,
+          )}</strong><small>${esc(tile.note || "")}</small></div>`,
+      )
+      .join("");
+    return `<section class="build-state" aria-label="The state of the build" data-state="measured"><div class="build-state-head"><div><span class="eyebrow">Measured, not narrated</span><h2>The state of the build</h2></div><span class="build-state-stamp">assessment ${esc(
+      stampText(assessment.generated_at),
+    )} · pack ${esc(
+      stampText((clocks.snapshot || {}).generated_at),
+    )} · control ${esc(stampText((clocks.control || {}).measured_at))}</span></div><p class="build-verdict"><strong>${esc(
+      verdictBits.join(" · "),
+    )}.</strong> ${esc(planLine)}</p><div class="build-tiles">${tilesHtml}</div><div class="build-grid"><div class="build-block"><h3>Proof funnel</h3>${funnel}${verifiedChip}</div><div class="build-block"><h3>What the record holds</h3>${
+      recordRows
+        ? `<ul class="build-record">${recordRows}</ul>${
+            totalsStrip ? `<div class="build-record-totals">${totalsStrip}</div>` : ""
+          }`
+        : `<p class="build-state-not-measured"><strong>NOT MEASURED</strong> — the published assessment carries no record section.</p>`
+    }</div></div>${
+      flags ? `<ul class="build-flags">${flags}</ul>` : ""
+    }<div class="build-foot"><span>${esc(
+      coverageLine,
+    )}</span><span class="build-links"><a href="#delivery">Full assessment and the three-level gantt</a><a href="#standards">${
+      standardCount != null ? `All ${num(standardCount)} artefacts` : "The standards record"
+    }</a></span></div></section>`;
+  }
+
   return {
     activityIndex,
     assessmentPanel,
     recordCoverage,
     manifestCoverage,
+    stateOfBuild,
     artefactJoin,
     projectRows,
     projectDeliveryRows,
