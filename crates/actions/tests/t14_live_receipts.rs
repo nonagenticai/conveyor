@@ -585,7 +585,7 @@ fn the_unlimited_svg_toolkit_carries_its_2026_12_13_receipts() {
 
     let manifest = manifests()
         .expect("the embedded toolkit manifests parse")
-        .into_iter()
+        .iter()
         .find(|manifest| manifest.key.as_str() == "unlimited_svg")
         .expect("the unlimited_svg manifest is embedded");
     assert_eq!(
