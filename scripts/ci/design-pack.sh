@@ -312,6 +312,9 @@ DATA=(
   "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
+  # #2380: a live `media.record_browser` on the deployed runner writes proof.mp4 — a named SKIP
+  # without a deployment and a bearer, never a pass on an unexercised runner.
+  "bash scripts/ci/tests/live_record_browser.sh"
   # #2303: the publish matrix's concurrency key is unique per row. Three rows share the
   # `conveyor-research` package; a package-keyed group cancelled one of them and made run
   # 48864673091 read `cancelled` while three checks shards failed.
