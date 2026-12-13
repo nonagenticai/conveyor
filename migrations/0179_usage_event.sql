@@ -1,4 +1,4 @@
--- 0174_usage_event.sql — the usage ledger for non-model spend (conveyor#2443 P1).
+-- 0179_usage_event.sql — the usage ledger for non-model spend (conveyor#2443 P1).
 --
 -- One row per metered unit: a **tool call** or a **turn**. Model spend stays in `inference_call`
 -- (migration 0024) and is priced there; writing a model call here would double-count it.

@@ -23,6 +23,26 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 
+/// The progress payload a `data:` frame carries, when it carries one.
+///
+/// A destination may interleave `data: {"progress": …}` frames with its completion chunks
+/// (conveyor#2359 P9). Such a frame is NOT a completion chunk: it is returned here so the caller
+/// can record it in the bounded progress sink, and it never touches
+/// [`CompletionAssembler`]'s state. Comments, blank lines, non-`data` fields and the terminator
+/// are not progress frames.
+pub fn feed_progress_line(line: &str) -> Option<Value> {
+    let line = line.trim_end_matches('\r');
+    let payload = line.strip_prefix("data:")?.trim();
+    if payload == "[DONE]" {
+        return None;
+    }
+    let chunk = serde_json::from_str::<Value>(payload).ok()?;
+    chunk
+        .get("progress")
+        .filter(|progress| !progress.is_null())
+        .cloned()
+}
+
 /// One chat completion, folded from SSE chunks in arrival order.
 #[derive(Default, Debug)]
 pub struct CompletionAssembler {

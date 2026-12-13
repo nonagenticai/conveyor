@@ -125,8 +125,19 @@ fn no_handler_calls_a_service_directly() {
     //     compositions no `HandlerRef::External` passthrough can express. The image and narration
     //     legs own their timeouts and redact the credential from any logged body; the video leg is
     //     `integrations/video.rs` itself. Added 2026-12-10.
+    //   * `run_gate.rs` — #2359 P4's per-step gate (`run.gate`). The tenant's gate destination is
+    //     DATA in `tenant.settings -> "run_gate" -> "destination"`, so no `HandlerRef::External`
+    //     (a compiled `&'static str` route) can carry it. The transport owns its own 2 s deadline,
+    //     fails closed with a typed `503 gate_unavailable` on any non-verdict answer, reads no
+    //     credential and is reachable only from the agent loop. Added 2026-12-12.
+    //   * `usage.rs` — #2443 P1's usage-ledger drain: it POSTs un-drained `usage_event` rows to the
+    //     billing shim (`/api/usage/rollup`, `CONVEYOR_EXTERNAL_BILLING_SHIM_URL`) and marks each
+    //     drained in the same `FOR UPDATE SKIP LOCKED` transaction. The send and the mark are local
+    //     ledger surgery no `HandlerRef::External` passthrough can express; a refused send rolls
+    //     the transaction back, so a failed call is retried with the row still un-drained.
+    //     Added 2026-12-13.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 19] = [
+    const ALLOWED: [&str; 21] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -146,6 +157,8 @@ fn no_handler_calls_a_service_directly() {
         "captions.rs",
         "video.rs",
         "providers.rs",
+        "run_gate.rs",
+        "usage.rs",
     ];
 
     let mut offenders = Vec::new();

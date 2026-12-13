@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-228 tables in 13 bounded contexts; 28 core entities.
+230 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -361,6 +361,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tool` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_binding` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_call` | inference | force | append-only (created, never updated) | `0055_tool_platform.sql` |
+| `tool_credential_health` | inference | force | mutable (updated in place) | `0177_tool_credential_health.sql` |
 | `tool_promotion` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `tool_source` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `toolkit` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
@@ -394,7 +395,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `storyboard_vo_line` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `app_licence` | licensing | force | mutable (updated in place) | `0001_platform.sql` |
 | `commercial_price` | licensing | none | mutable (updated in place) | `0045_commercial_price.sql` |
-| `usage_event` | licensing | force | mutable | `0174_usage_event.sql` |
+| `usage_event` | licensing | force | mutable | `0179_usage_event.sql` |
 | `andon_state` | operations | force | mutable (updated in place) | `0002_domain.sql` |
 | `coach_interruption` | operations | force | mutable (updated in place) | `0057_coach.sql` |
 | `coach_remedy` | operations | force | append-only (created, never updated) | `0057_coach.sql` |
@@ -480,6 +481,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `run_annotation` | work | force | mutable (updated in place) | `0159_run_annotation.sql` |
 | `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
+| `run_step_gate` | work | force | append-only (created, never updated) | `0174_run_step_gate.sql` |
 | `task` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `task_list` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `workflow` | work | force | mutable (updated in place) | `0019_s13_workflow.sql` |

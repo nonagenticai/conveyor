@@ -8,11 +8,16 @@ license.workspace = true
 publish.workspace = true
 
 # No workspace crate is a dependency: the bus carries an envelope, it does not know what a run or
-# a card is (CONTRACT §1's dependency direction stops here). `tokio` is absent on purpose — redis's
-# `tokio-comp` feature supplies the runtime, and this crate never names a tokio type.
+# a card is (CONTRACT §1's dependency direction stops here). `tokio` is here for the console
+# mirror's bounded queue and background drain task only (`spawn`, `mpsc`); the Redis I/O still uses
+# redis's own `tokio-comp` runtime features, and this crate names no other tokio type.
 [dependencies]
 redis = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+tokio = { workspace = true }
 uuid = { workspace = true }
+
+[dev-dependencies]
+futures-util = { workspace = true }
