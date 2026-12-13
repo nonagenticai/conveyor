@@ -34,12 +34,28 @@ const MALFORMED: usize = 3;
 struct Stub {
     base: String,
     mode: Arc<AtomicUsize>,
+    /// The last request body the stub received, so a test can assert the exact wire shape
+    /// (`WDN.1`/`WDN.2`: an absent model is omitted, a named one is forwarded).
+    last: Arc<std::sync::Mutex<Option<Value>>>,
+}
+
+/// The stub's shared state: how it must answer, and the last body it was asked.
+#[derive(Clone)]
+struct StubState {
+    mode: Arc<AtomicUsize>,
+    last: Arc<std::sync::Mutex<Option<Value>>>,
 }
 
 async fn answer(
-    axum::extract::State(mode): axum::extract::State<Arc<AtomicUsize>>,
+    axum::extract::State(state): axum::extract::State<StubState>,
     body: Option<axum::Json<Value>>,
 ) -> axum::response::Response {
+    if let Some(body) = &body
+        && let Ok(mut last) = state.last.lock()
+    {
+        *last = Some(body.0.clone());
+    }
+    let body = body;
     let user_turn = body
         .as_ref()
         .and_then(|axum::Json(body)| body.get("messages"))
@@ -63,7 +79,7 @@ async fn answer(
         })
         .is_some_and(|document| document.contains("data-webdesign=\"refine\""));
 
-    let mode = mode.load(Ordering::SeqCst);
+    let mode = state.mode.load(Ordering::SeqCst);
     if mode == MALFORMED {
         // A content string that is not JSON: the action must refuse it as 422, not 502.
         return axum::Json(json!({
@@ -110,9 +126,13 @@ async fn answer(
 impl Stub {
     async fn start() -> Stub {
         let mode = Arc::new(AtomicUsize::new(VALID));
+        let last = Arc::new(std::sync::Mutex::new(None));
         let app = axum::Router::new()
             .fallback(axum::routing::any(answer))
-            .with_state(mode.clone());
+            .with_state(StubState {
+                mode: mode.clone(),
+                last: last.clone(),
+            });
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind the destination stub");
@@ -123,7 +143,17 @@ impl Stub {
         Stub {
             base: format!("http://{addr}"),
             mode,
+            last,
         }
+    }
+
+    /// The last request body the stub answered.
+    fn last_body(&self) -> Value {
+        self.last
+            .lock()
+            .expect("the stub's recorder")
+            .clone()
+            .expect("the stub answered a request")
     }
 }
 
@@ -353,4 +383,65 @@ async fn rejects_unknown_members() {
         )
         .await;
     assert_eq!(status, 422, "refine refuses an unknown member: {body}");
+}
+
+/// @verify=WDN.1 — a caller that names no model sends NO `model` member. The router types
+/// `ChatCompletionRequest.model` as a `String`, so a JSON `null` is a 422 (measured live
+/// 2026-12-12: `502 inference answered 422`); an absent member is the router's own default.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_absent_model_is_omitted_from_the_router_request() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+
+    let source = fixture
+        .create_document(
+            "Captured page",
+            "text/html",
+            b"<html><body><h1>Old page</h1></body></html>",
+        )
+        .await;
+
+    let (status, body) = fixture
+        .invoke(
+            "webdesign.redesign",
+            json!({"document_id": source, "brief": "modernise the hero"}),
+        )
+        .await;
+    assert_eq!(status, 200, "webdesign.redesign: {body}");
+
+    let request = fixture.stub.last_body();
+    assert!(
+        request.get("model").is_none(),
+        "an absent model must not be on the wire at all: {request}"
+    );
+}
+
+/// @verify=WDN.2 — a caller that names a model has it forwarded unchanged.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_named_model_is_forwarded_to_the_router() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+
+    let source = fixture
+        .create_document(
+            "Captured page",
+            "text/html",
+            b"<html><body><h1>Old page</h1></body></html>",
+        )
+        .await;
+
+    let (status, body) = fixture
+        .invoke(
+            "webdesign.redesign",
+            json!({"document_id": source, "brief": "modernise the hero", "model": "local-llm"}),
+        )
+        .await;
+    assert_eq!(status, 200, "webdesign.redesign with a model: {body}");
+
+    let request = fixture.stub.last_body();
+    assert_eq!(
+        request.get("model").and_then(Value::as_str),
+        Some("local-llm"),
+        "the named model is forwarded unchanged: {request}"
+    );
 }
