@@ -32,6 +32,7 @@ class ClockTest(unittest.TestCase):
         self.assertFalse(review_overdue(day, day))
         self.assertTrue(review_overdue(day, day + dt.timedelta(days=1)))
 
+    # @verify=ci-foundation.clock.1
     def test_a_pinned_date_reproduces_the_overdue_finding(self) -> None:
         before = overdue_findings(_items(), dt.date(2026, 12, 7))
         self.assertEqual(before, [])

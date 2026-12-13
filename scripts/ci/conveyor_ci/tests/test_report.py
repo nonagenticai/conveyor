@@ -19,6 +19,7 @@ def _quiet(*args, **kwargs) -> int:
 
 
 class ReportTest(unittest.TestCase):
+    # @verify=ci-foundation.report.1
     def test_a_finding_is_reported_and_exits_one(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "ci-report.json"
@@ -35,6 +36,7 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(record["findings"][0]["check"], "demo.missing")
         self.assertEqual(record["schema"], "conveyor.ci-report/1")
 
+    # @verify=ci-foundation.report.2
     def test_an_unreadable_input_is_an_instrument_failure(self) -> None:
         def check():
             raise InstrumentError("the snapshot is missing")

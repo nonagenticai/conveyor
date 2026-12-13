@@ -26,10 +26,12 @@ def _env() -> dict[str, str]:
 
 
 class TimingTest(unittest.TestCase):
+    # @verify=ci-foundation.timing.1
     def test_the_recorded_fixture_measures_1163_seconds(self) -> None:
         raw = (FIXTURES / "jobs.json").read_text(encoding="utf-8")
         self.assertEqual(timing.queue_wait_seconds(CREATED, raw), 1163)
 
+    # @verify=ci-foundation.timing.2
     def test_a_quoted_timestamp_is_unmeasured_and_never_reds(self) -> None:
         raw = (FIXTURES / "jobs-quoted.json").read_text(encoding="utf-8")
         self.assertIsNone(timing.queue_wait_seconds(CREATED, raw))

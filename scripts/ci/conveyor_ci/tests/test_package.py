@@ -32,6 +32,7 @@ class PackageTest(unittest.TestCase):
         ]
         self.assertEqual(offenders, [], f"the package must not touch sys.path: {offenders}")
 
+    # @verify=ci-foundation.package.1
     def test_entrypoint_lists_its_commands(self) -> None:
         result = subprocess.run(
             [sys.executable, "-m", "conveyor_ci", "--help"],
@@ -45,9 +46,23 @@ class PackageTest(unittest.TestCase):
         for command in ("check-timing", "merge-verdict", "selftest", "overdue"):
             self.assertIn(command, result.stdout)
 
+    # @verify=ci-foundation.package.2
     def test_the_self_test_runner_discovers_cases(self) -> None:
         modules = sorted((PACKAGE / "tests").glob("test_*.py"))
         self.assertGreaterEqual(len(modules), 4, modules)
+
+    # @verify=ci-foundation.static.1
+    def test_the_static_gates_are_wired(self) -> None:
+        workflow = (REPO / ".github/workflows/ci-public.yml").read_text(encoding="utf-8")
+        self.assertIn("uvx ruff==0.17.6 check", workflow)
+        self.assertIn("uvx ty==0.0.115 check scripts/ci/conveyor_ci", workflow)
+        self.assertIn("uvx ruff==0.17.6 format --check scripts/ci/conveyor_ci", workflow)
+
+    # @verify=ci-foundation.static.2
+    def test_the_lint_mutation_control_is_wired(self) -> None:
+        workflow = (REPO / ".github/workflows/ci-public.yml").read_text(encoding="utf-8")
+        self.assertIn("mutation.py", workflow)
+        self.assertIn("the lint gate did not catch an unused import", workflow)
 
 
 if __name__ == "__main__":

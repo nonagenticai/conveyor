@@ -34,6 +34,7 @@ def _run(argv: list[str]) -> tuple[int, str]:
 
 
 class VerdictTest(unittest.TestCase):
+    # @verify=ci-foundation.verdict.1
     def test_a_red_shard_is_red_and_named(self) -> None:
         code, out = _run(["--run-json", str(RED), "--label", "2468"])
         self.assertEqual(code, 1)
@@ -41,6 +42,7 @@ class VerdictTest(unittest.TestCase):
         self.assertIn("checks-shard (2)", out)
         self.assertIn("9001", out)
 
+    # @verify=ci-foundation.verdict.2
     def test_an_all_green_run_is_green(self) -> None:
         code, out = _run(["--run-json", str(GREEN)])
         self.assertEqual(code, 0)
