@@ -1314,7 +1314,19 @@ pub async fn precheck(
                 tracing::error!(%error, run = %run_id, "scope the run's job authority read");
                 ActionError::internal()
             })?;
-        let above_write = spec.effect.rank() > crate::spec::Effect::Write.rank();
+        // #2377: "above write" is the *capability-governed* above-write cell. An action no
+        // capability covers keeps the prior-release fallback; the dial governs capabilities, and
+        // flipping the fallback for every spend action would refuse the engine's own
+        // `inference.chat` on every run whose capability declares no patterns.
+        let governed = match store::capability::resolve_action_tx(&mut tx, tenant, &spec.name).await
+        {
+            Ok(resolved) => resolved.is_some(),
+            Err(error) => {
+                tracing::error!(%error, action = %spec.name, "read the action's capability coverage");
+                return Err(ActionError::internal());
+            }
+        };
+        let above_write = spec.effect.rank() > crate::spec::Effect::Write.rank() && governed;
         let authority =
             store::job_authority::enforce_run_tx(&mut tx, tenant, run_id, &spec.name, above_write)
                 .await;
@@ -1359,8 +1371,11 @@ pub async fn precheck(
                         .await
                     {
                         Ok(patterns) => {
-                            if store::capability::best_pattern(&patterns, spec.name.as_ref())
-                                .is_none()
+                            // An empty pattern list is an undeclared capability (the legacy
+                            // tests and the pre-dial agents): it does not gate its run.
+                            if !patterns.is_empty()
+                                && store::capability::best_pattern(&patterns, spec.name.as_ref())
+                                    .is_none()
                             {
                                 refusal = Some(ActionError::new(
                                     403,
@@ -1890,8 +1905,10 @@ async fn invoke_imported(
                         .await
                     {
                         Ok(patterns) => {
-                            if store::capability::best_pattern(&patterns, action.name.as_str())
-                                .is_none()
+                            // An undeclared capability (empty patterns) does not gate its run.
+                            if !patterns.is_empty()
+                                && store::capability::best_pattern(&patterns, action.name.as_str())
+                                    .is_none()
                             {
                                 refusal = Some(ActionError::new(
                                     403,
