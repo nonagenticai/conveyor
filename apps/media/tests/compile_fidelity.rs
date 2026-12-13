@@ -121,6 +121,7 @@ fn differing_bytes(left: &[u8], right: &[u8], threshold: u8) -> usize {
         .count()
 }
 
+// @verify=MC.P1.1
 // @verify=MC.P1.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn karaoke_highlight_follows_cue_timing() {
@@ -163,6 +164,7 @@ async fn karaoke_highlight_follows_cue_timing() {
 
 // @verify=MC.P2.1
 // @verify=MC.P2.2
+// @verify=MC.P2.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_bitrate_mode_renders() {
     if !process::available("ffmpeg") {
@@ -194,6 +196,41 @@ async fn every_bitrate_mode_renders() {
             config.out_dir.join(name).is_file(),
             "the {mode} encode wrote its output"
         );
+    }
+}
+
+// @verify=MC.P2.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn default_rate_control_is_unchanged() {
+    if !process::available("ffmpeg") {
+        eprintln!("ffmpeg not installed; skipping the default rate-control case");
+        return;
+    }
+    let config = scratch("default-rate");
+    for (name, mastering) in [
+        ("absent.mp4", None),
+        (
+            "auto.mp4",
+            Some(json!({"bitrate_mode": "auto", "maxrate": "1M"})),
+        ),
+    ] {
+        let mut params = json!({
+            "name": name,
+            "shots": [{"id": "s1", "seconds": 0.5}]
+        });
+        if let Some(mastering) = mastering {
+            params["mastering"] = mastering;
+        }
+        let result = compile(&params, &config)
+            .await
+            .expect("the default rate control renders");
+        assert_eq!(result["status"], json!("completed"));
+        assert_eq!(
+            result["bitrate_mode"],
+            json!("auto"),
+            "the CRF-only default is recorded as auto"
+        );
+        assert!(config.out_dir.join(name).is_file());
     }
 }
 
