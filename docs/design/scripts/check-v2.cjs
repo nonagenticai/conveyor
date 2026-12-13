@@ -297,8 +297,18 @@ const controlStaleFixture = {
       // #1167: the Standards destination asks for the publisher's live record and falls back to
       // the pack's static global when the fetch fails. Under file:// it always fails; that is the
       // tested fallback path, not a missing asset.
+      // #2372/#2388: the Delivery page and the landing band ask for the publisher's assessment
+      // and package manifest the same way; under file:// those fetches fail and the pages render
+      // NOT MEASURED with the reason — also the tested fallback, not a missing asset.
       try {
-        if (new URL(r.url()).pathname.endsWith("/data/standards.json")) return;
+        const path = new URL(r.url()).pathname;
+        if (
+          path.endsWith("/data/standards.json") ||
+          path.endsWith("/data/assessment.json") ||
+          path.endsWith("/data/manifest.json")
+        ) {
+          return;
+        }
       } catch {
         // An unparseable URL is a real failure; fall through to the report below.
       }

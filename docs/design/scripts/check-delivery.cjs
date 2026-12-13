@@ -1182,6 +1182,9 @@ if (
   bad("RECSTATE.6 the drift line must report coverage, not dead links");
 }
 
+// @verify=BUILDSTATE.1 the band states every measured number with its clocks and source routes.
+// @verify=BUILDSTATE.2 an absent assessment is NOT MEASURED with its reason, never zero.
+// @verify=BUILDSTATE.4 the manifest is coverage provenance, never a dead-link claim.
 // #2388: the studio landing's state band. One measured fixture binds BUILDSTATE.1 (every
 // number states its source), BUILDSTATE.2 (an absent assessment is NOT MEASURED) and
 // BUILDSTATE.4 (manifest coverage is provenance, never a dead-link claim).

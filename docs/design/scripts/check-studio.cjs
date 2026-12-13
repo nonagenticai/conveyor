@@ -415,6 +415,7 @@ let browser;
     "global search includes new destinations",
   );
   await close();
+  // @verify=BUILDSTATE.3 the ?design=1 sidebar carries the Standards destination.
   // #2388: the study navigation reaches the standards record — the public sidebar always did,
   // and the 2,282 published artefacts were unreachable from the mock web UI's own nav.
   ok(
