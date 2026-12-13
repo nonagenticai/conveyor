@@ -634,3 +634,83 @@ async fn one_changed_clip_rerenders_only_its_segment() {
         "the changed clip changes the delivered film"
     );
 }
+
+/// The `@verify=AUD.P2.1` case: a 2.187 s high-crest narration muxed over a three-second plate
+/// masters to −14 LUFS ±0.5 with true peak at or below −1 dBTP.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_short_peaky_narration_masters_to_the_contract() {
+    // @verify=AUD.P2.1
+    if !process::available("ffmpeg") {
+        eprintln!("ffmpeg not installed; skipping the audio-master case");
+        return;
+    }
+    let config = scratch("master");
+    colour_clip(&config.work_dir, "plate.mp4", "0x101010", 320, 180, 30, 3.0).await;
+    // High-crest narration: three short word-like bursts over a quiet floor in 2.187 s — the
+    // short, peaky shape dynamic-mode loudnorm refused to settle on.
+    run(strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=1000:duration=2.187:sample_rate=48000",
+        "-af",
+        "volume='0.7*if(between(t,0.2,0.35)+between(t,0.9,1.05)+between(t,1.6,1.75),1,0)':eval=frame",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        &config.work_dir.join("voice.wav").display().to_string(),
+    ]))
+    .await;
+    let film = config.work_dir.join("film.mp4");
+    run(strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        &config.work_dir.join("plate.mp4").display().to_string(),
+        "-i",
+        &config.work_dir.join("voice.wav").display().to_string(),
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        &film.display().to_string(),
+    ]))
+    .await;
+
+    let mastered = config.out_dir.join("mastered.mp4");
+    let delivered = timeline::audio::master(&film, &mastered, &config)
+        .await
+        .expect("the short, high-crest film masters");
+    eprintln!(
+        "short high-crest master: {:.2} LUFS integrated, {:.2} dBTP",
+        delivered.integrated_lufs, delivered.true_peak_db
+    );
+    assert!(mastered.is_file(), "the master lands in out_dir");
+    assert!(
+        (delivered.integrated_lufs + 14.0).abs() <= 0.5,
+        "the master is {:.2} LUFS, not −14 ±0.5",
+        delivered.integrated_lufs
+    );
+    assert!(
+        delivered.true_peak_db <= -1.0,
+        "the master peaks at {:.2} dBTP, above the −1 dBTP ceiling",
+        delivered.true_peak_db
+    );
+}

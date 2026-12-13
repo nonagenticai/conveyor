@@ -107,11 +107,13 @@ Only the first row is a direct table write: `card_type` rows land in `card_type`
 
 Scored: **one immutable revision** (`entity_type='revision'`, `entity_id=<revision.id>`); re-scoring yields the same number, history per row. Rubric v1, weights summing to 1, `score = 100·Σ(w·raw/5)`:
 
-- **clarity (.20)** — title 15–80 chars, no vague-list term.
-- **testability (.30)** — ≥1 `acceptance` entry with `given/when/then` or a numeric threshold.
-- **atomicity (.20)** — ≤1 conjunction per sentence, mean ≤25 words.
-- **traceability (.15)** — 0 links → 0; 1 → 3; ≥2 including a card → 5.
-- **uniqueness (.15)** — same-kind trigram similarity: ≥0.9 → 0, ≤0.5 → 5.
+| criterion (weight) | raw rule |
+|---|---|
+| clarity (.20) | title 15–80 chars, no vague-list term. |
+| testability (.30) | ≥1 `acceptance` entry with `given/when/then` or a numeric threshold. |
+| atomicity (.20) | ≤1 conjunction per sentence, mean ≤25 words. |
+| traceability (.15) | 0 links → 0; 1 → 3; ≥2 including a card → 5. |
+| uniqueness (.15) | same-kind trigram similarity: ≥0.9 → 0, ≤0.5 → 5. |
 
 `criteria` stores the rubric version and each raw/weighted value. **Read-only:** scoring writes only `quality_evaluation` — never `governed_asset`, never a status change or blocked transition — as `job(kind='quality.score', dedupe_key='revision:<id>')` enqueued **after commit**.
 
@@ -205,12 +207,14 @@ proof is `crates/api/tests/search_index.rs`, which asserts the index **by name**
 
 ## 8. Traps
 
-1. **`entity_version_history` had no `tenant_id`.** Do not carry its RLS carve-out: `revision.tenant_id` is `NOT NULL`, so a bad join reaches no other tenant's history.
-2. **No Rust-side filtering.** 10k rows narrowed in memory is fatal in production; predicates are SQL, each arm carries `LIMIT`.
-3. **`tsvector` config.** The generated column needs a literal `'english'` (`current_setting(...)` is not immutable and is rejected) and `ts_rank_cd` must name the index's config or it scores 0.
-4. **Trigram ≠ full-text.** `gin(title gin_trgm_ops)` serves `%`, `ILIKE` and `similarity()`; `tsv @@ tsquery` needs `gin(tsv)`; `similarity()` ordering without a `%` predicate scans the table.
-5. **Quality inside the mutation transaction is a lock hazard.** Several trigram queries per criterion hold the asset's row lock.
-6. **RM's mounts are unprefixed and unversioned** (`/requirements`, `/search`); the contract's are `/api/<resource>` — no alias, no rewrite; the durable name is the action.
+| # | trap | rule |
+|---|---|---|
+| 1 | **`entity_version_history` had no `tenant_id`.** | Do not carry its RLS carve-out: `revision.tenant_id` is `NOT NULL`, so a bad join reaches no other tenant's history. |
+| 2 | **No Rust-side filtering.** | 10k rows narrowed in memory is fatal in production; predicates are SQL, each arm carries `LIMIT`. |
+| 3 | **`tsvector` config.** | The generated column needs a literal `'english'` (`current_setting(...)` is not immutable and is rejected) and `ts_rank_cd` must name the index's config or it scores 0. |
+| 4 | **Trigram ≠ full-text.** | `gin(title gin_trgm_ops)` serves `%`, `ILIKE` and `similarity()`; `tsv @@ tsquery` needs `gin(tsv)`; `similarity()` ordering without a `%` predicate scans the table. |
+| 5 | **Quality inside the mutation transaction is a lock hazard.** | Several trigram queries per criterion hold the asset's row lock. |
+| 6 | **RM's mounts are unprefixed and unversioned** (`/requirements`, `/search`). | The contract's are `/api/<resource>` — no alias, no rewrite; the durable name is the action. |
 
 ## 9. Decisions closed here
 

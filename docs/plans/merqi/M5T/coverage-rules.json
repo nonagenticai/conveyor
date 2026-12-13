@@ -1,0 +1,836 @@
+{
+  "clients": {
+    "ai_content_generation_client": {
+      "note": "M5T catalogue client",
+      "owner": {
+        "issue": 1725,
+        "kind": "issue"
+      }
+    },
+    "analysis_scorecard_client": {
+      "note": "audit scorecard capability; audits family",
+      "owner": {
+        "issue": 2119,
+        "kind": "issue"
+      }
+    },
+    "app_inspector_client": {
+      "note": "app inspection",
+      "owner": {
+        "issue": 2409,
+        "kind": "issue"
+      }
+    },
+    "base": {
+      "note": "shared Python client library dissolved into conveyor crates (DR-07)",
+      "owner": {
+        "dr": "DR-07",
+        "kind": "drop"
+      }
+    },
+    "bdd_playwright_client": {
+      "note": "M5T catalogue tool client",
+      "owner": {
+        "issue": 1725,
+        "kind": "issue"
+      }
+    },
+    "billing_client": {
+      "note": "shared Python client library (DR-07); conveyor billing.* is native",
+      "owner": {
+        "dr": "DR-07",
+        "kind": "drop"
+      }
+    },
+    "brand_extractor_client": {
+      "note": "brand capability",
+      "owner": {
+        "issue": 2435,
+        "kind": "issue"
+      }
+    },
+    "critique_client": {
+      "note": "critique capability",
+      "owner": {
+        "issue": 2436,
+        "kind": "issue"
+      }
+    },
+    "design_client": {
+      "note": "design family; produce.redesign carries the capability",
+      "owner": {
+        "issue": 2120,
+        "kind": "issue"
+      }
+    },
+    "downstream_credential": {
+      "note": "shared Python client library (DR-07); credential resolution is native",
+      "owner": {
+        "dr": "DR-07",
+        "kind": "drop"
+      }
+    },
+    "frontend_test_runner_client": {
+      "note": "M5T catalogue tool client",
+      "owner": {
+        "issue": 1725,
+        "kind": "issue"
+      }
+    },
+    "gpu_busy": {
+      "note": "shared Python client library (DR-07); no orchestrator-local GPU lease is carried",
+      "owner": {
+        "dr": "DR-07",
+        "kind": "drop"
+      }
+    },
+    "identity_inviter": {
+      "note": "shared Python client library (DR-07); tenancy is native",
+      "owner": {
+        "dr": "DR-07",
+        "kind": "drop"
+      }
+    },
+    "keycloak_admin": {
+      "note": "shared Python client library (DR-07); identity is native",
+      "owner": {
+        "dr": "DR-07",
+        "kind": "drop"
+      }
+    },
+    "licenses_client": {
+      "note": "shared Python client library (DR-07); licences.get is native",
+      "owner": {
+        "dr": "DR-07",
+        "kind": "drop"
+      }
+    },
+    "media_discovery_client": {
+      "note": "media capability",
+      "owner": {
+        "issue": 2110,
+        "kind": "issue"
+      }
+    },
+    "ocr_client": {
+      "note": "the named analyse.ocr consumer unit (#2484); the legacy OCR tool client",
+      "owner": {
+        "issue": 2484,
+        "kind": "issue"
+      }
+    },
+    "schemas.*": {
+      "note": "shared Python schema module dissolved into conveyor crates (DR-07)",
+      "owner": {
+        "dr": "DR-07",
+        "kind": "drop"
+      }
+    },
+    "service_auth": {
+      "note": "shared Python client library (DR-07); service auth is native",
+      "owner": {
+        "dr": "DR-07",
+        "kind": "drop"
+      }
+    },
+    "slide_service_client": {
+      "note": "M5T catalogue client",
+      "owner": {
+        "issue": 1725,
+        "kind": "issue"
+      }
+    },
+    "transcription_worker_client": {
+      "note": "media transcription capability",
+      "owner": {
+        "issue": 2110,
+        "kind": "issue"
+      }
+    },
+    "tts_client": {
+      "note": "M5T catalogue client",
+      "owner": {
+        "issue": 1725,
+        "kind": "issue"
+      }
+    },
+    "tts_gateway_client": {
+      "note": "M5T catalogue client",
+      "owner": {
+        "issue": 1725,
+        "kind": "issue"
+      }
+    },
+    "video_analyzer_client": {
+      "note": "media analysis capability",
+      "owner": {
+        "issue": 2110,
+        "kind": "issue"
+      }
+    },
+    "video_compile": {
+      "note": "media compile capability",
+      "owner": {
+        "issue": 2110,
+        "kind": "issue"
+      }
+    },
+    "video_production_client": {
+      "note": "media production capability",
+      "owner": {
+        "issue": 2110,
+        "kind": "issue"
+      }
+    },
+    "youtube_upload_client": {
+      "note": "youtube capability",
+      "owner": {
+        "issue": 2442,
+        "kind": "issue"
+      }
+    }
+  },
+  "qa": {
+    "note": "QA loops",
+    "owner": {
+      "kind": "unit",
+      "unit": "U5"
+    }
+  },
+  "routes": {
+    "admin": {
+      "note": "native administration route of the orchestrator API (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "annotations": {
+      "note": "review inbox/annotations unit",
+      "owner": {
+        "issue": 2417,
+        "kind": "issue"
+      }
+    },
+    "artifact_proxy": {
+      "note": "orchestrator run-store artifact serving (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "audit": {
+      "note": "native administration route (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "auth": {
+      "note": "native administration route (DR-08); identity is native",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "blueprints": {
+      "note": "video family blueprints",
+      "owner": {
+        "issue": 2118,
+        "kind": "issue"
+      }
+    },
+    "brand": {
+      "note": "brand capability",
+      "owner": {
+        "issue": 2435,
+        "kind": "issue"
+      }
+    },
+    "critique": {
+      "note": "critique capability",
+      "owner": {
+        "issue": 2436,
+        "kind": "issue"
+      }
+    },
+    "deliverables": {
+      "note": "projects/deliverables capability",
+      "owner": {
+        "issue": 2439,
+        "kind": "issue"
+      }
+    },
+    "fixes": {
+      "note": "verbatim/fixes unit",
+      "owner": {
+        "issue": 2416,
+        "kind": "issue"
+      }
+    },
+    "health": {
+      "note": "native administration route (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "internal_provider_slots": {
+      "note": "native administration route (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "media": {
+      "note": "media capability",
+      "owner": {
+        "issue": 2110,
+        "kind": "issue"
+      }
+    },
+    "media_understanding": {
+      "note": "media analysis/transcription capability",
+      "owner": {
+        "issue": 2110,
+        "kind": "issue"
+      }
+    },
+    "music": {
+      "note": "music capability",
+      "owner": {
+        "issue": 2434,
+        "kind": "issue"
+      }
+    },
+    "projects": {
+      "note": "projects/deliverables capability",
+      "owner": {
+        "issue": 2439,
+        "kind": "issue"
+      }
+    },
+    "provider_requirements": {
+      "note": "native administration route (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "redesign": {
+      "note": "design family; produce.redesign carries the capability",
+      "owner": {
+        "issue": 2120,
+        "kind": "issue"
+      }
+    },
+    "review_inbox": {
+      "note": "review inbox/annotations unit",
+      "owner": {
+        "issue": 2417,
+        "kind": "issue"
+      }
+    },
+    "runs/events": {
+      "note": "orchestrator run store events (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "runs/lifecycle": {
+      "note": "orchestrator run store lifecycle (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "runs/read": {
+      "note": "orchestrator run store read (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "runs/stages": {
+      "note": "stage annotations/elements/restamp belong to the annotation surface; run-store outputs are native",
+      "owner": {
+        "issue": 2417,
+        "kind": "issue"
+      }
+    },
+    "runs/usage": {
+      "note": "orchestrator usage route (DR-08); usage capture is native",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "service_lab": {
+      "note": "M5T catalogue service lab",
+      "owner": {
+        "issue": 1725,
+        "kind": "issue"
+      }
+    },
+    "signup_approvals": {
+      "note": "native administration route (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "storyboard": {
+      "note": "storyboard unit",
+      "owner": {
+        "issue": 2433,
+        "kind": "issue"
+      }
+    },
+    "tenancy/api_keys": {
+      "note": "native tenancy administration (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "tenancy/audit": {
+      "note": "native tenancy administration (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "tenancy/connections": {
+      "note": "native provider-connection administration (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "tenancy/defaults": {
+      "note": "native tenancy administration (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "tenancy/invites": {
+      "note": "native tenancy administration (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "tenancy/limits": {
+      "note": "native tenancy administration (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "tenancy/me": {
+      "note": "native tenancy administration (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "tenancy/members": {
+      "note": "native tenancy administration (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "tenancy/music": {
+      "note": "music library capability",
+      "owner": {
+        "issue": 2434,
+        "kind": "issue"
+      }
+    },
+    "tenancy/offboarding": {
+      "note": "native tenancy administration (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "tenancy/partner": {
+      "note": "native tenancy administration (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "tenancy/tenant": {
+      "note": "native tenancy administration (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    "tts": {
+      "note": "M5T catalogue speech client",
+      "owner": {
+        "issue": 1725,
+        "kind": "issue"
+      }
+    },
+    "uploads": {
+      "note": "content ingest surface",
+      "owner": {
+        "kind": "unit",
+        "unit": "U2"
+      }
+    },
+    "uploads_video": {
+      "note": "video-source ingest surface",
+      "owner": {
+        "kind": "unit",
+        "unit": "U2"
+      }
+    },
+    "verbatim": {
+      "note": "verbatim/fixes unit",
+      "owner": {
+        "issue": 2416,
+        "kind": "issue"
+      }
+    },
+    "youtube": {
+      "note": "youtube capability",
+      "owner": {
+        "issue": 2442,
+        "kind": "issue"
+      }
+    }
+  },
+  "schema": "merqi.coverage-rules/1",
+  "stage_default": {
+    "owner": {
+      "kind": "unit",
+      "unit": "U1"
+    }
+  },
+  "stage_overrides": {
+    "app_inspect": {
+      "note": "app-inspection unit",
+      "owner": {
+        "issue": 2409,
+        "kind": "issue"
+      }
+    },
+    "brand_extract": {
+      "note": "brand unit",
+      "owner": {
+        "issue": 2435,
+        "kind": "issue"
+      }
+    },
+    "design": {
+      "note": "design family",
+      "owner": {
+        "issue": 2120,
+        "kind": "issue"
+      }
+    },
+    "promo_storyboard": {
+      "note": "storyboard unit",
+      "owner": {
+        "issue": 2433,
+        "kind": "issue"
+      }
+    },
+    "storyboard_draft": {
+      "note": "storyboard unit",
+      "owner": {
+        "issue": 2433,
+        "kind": "issue"
+      }
+    },
+    "voice_director": {
+      "note": "verbatim/voice direction unit",
+      "owner": {
+        "issue": 2416,
+        "kind": "issue"
+      }
+    },
+    "web_design": {
+      "note": "design family",
+      "owner": {
+        "issue": 2120,
+        "kind": "issue"
+      }
+    },
+    "website_redesign": {
+      "note": "design family",
+      "owner": {
+        "issue": 2120,
+        "kind": "issue"
+      }
+    }
+  },
+  "stage_rules": [
+    {
+      "match": "promo_slides|lesson_slides|seo_audit_slides|cro_audit_slides|website_review_slides|showcase_slides|motion_graphics_gen|website_review_slide_plan",
+      "note": "slides/motion",
+      "owner": {
+        "kind": "unit",
+        "unit": "U3"
+      }
+    },
+    {
+      "match": "source_ingest|site_capture|media_discovery|ai_image_gen|ai_video_gen|demo_video_record|audiobook_ingest",
+      "note": "capture/ingest/assets",
+      "owner": {
+        "kind": "unit",
+        "unit": "U2"
+      }
+    },
+    {
+      "match": "narrate|demo_video_narrate|lesson_narrate|promo_narrate|seo_audit_narrate|cro_audit_narrate|audiobook_cast|audiobook_direct|audiobook_narrate|music_select",
+      "note": "narration/audio",
+      "owner": {
+        "kind": "unit",
+        "unit": "U4"
+      }
+    },
+    {
+      "match": "critique|_review$|^verify$|_qa$",
+      "note": "critique/QA",
+      "owner": {
+        "kind": "unit",
+        "unit": "U5"
+      }
+    },
+    {
+      "match": "compile|_render$|encode_master|_stitch$|^assemble$|render_manifest|promo_html|thumbnail",
+      "note": "compile/render",
+      "owner": {
+        "kind": "unit",
+        "unit": "U6"
+      }
+    },
+    {
+      "match": "^growth_bundle$",
+      "note": "growth bundle",
+      "owner": {
+        "kind": "unit",
+        "unit": "U7"
+      }
+    }
+  ],
+  "type_rules": [
+    {
+      "match": "^(seo_audit|cro_audit|marketing_scorecard|growth_bundle|website_review)$",
+      "note": "audit family",
+      "owner": {
+        "issue": 2119,
+        "kind": "issue"
+      }
+    },
+    {
+      "match": "^(web_design|web_design_v2)$",
+      "note": "design family",
+      "owner": {
+        "issue": 2120,
+        "kind": "issue"
+      }
+    },
+    {
+      "match": "^app_review$",
+      "note": "app-review family",
+      "owner": {
+        "issue": 2121,
+        "kind": "issue"
+      }
+    },
+    {
+      "match": "^(action_reel|audiobook|course|demo_video|generic|lesson|promo|showcase)$",
+      "note": "video family",
+      "owner": {
+        "issue": 2118,
+        "kind": "issue"
+      }
+    }
+  ],
+  "ui": {
+    "/": {
+      "note": "Studio SPA root; the SPA is not a target (DR-01)",
+      "owner": {
+        "dr": "DR-01",
+        "kind": "drop"
+      }
+    },
+    "/active-runs": {
+      "route": "runs/read"
+    },
+    "/admin": {
+      "route": "admin"
+    },
+    "/admin/onboarding": {
+      "route": "admin"
+    },
+    "/api-keys": {
+      "route": "tenancy/api_keys"
+    },
+    "/audit": {
+      "route": "audit"
+    },
+    "/critique": {
+      "route": "critique"
+    },
+    "/critique/[id]": {
+      "route": "critique"
+    },
+    "/invite/accept": {
+      "route": "tenancy/invites"
+    },
+    "/license-upgrade": {
+      "route": "tenancy/tenant"
+    },
+    "/members": {
+      "route": "tenancy/members"
+    },
+    "/music": {
+      "route": "music"
+    },
+    "/no-workspace": {
+      "route": "tenancy/tenant"
+    },
+    "/projects": {
+      "route": "projects"
+    },
+    "/projects/[pid]": {
+      "route": "projects"
+    },
+    "/projects/[pid]/deliverables/[did]": {
+      "route": "deliverables"
+    },
+    "/projects/[pid]/runs/[id]": {
+      "route": "runs/read"
+    },
+    "/projects/[pid]/runs/[id]/stages/[stage]": {
+      "route": "runs/stages"
+    },
+    "/projects/[pid]/runs/[id]/studio": {
+      "note": "Studio SPA; not a target (DR-01)",
+      "owner": {
+        "dr": "DR-01",
+        "kind": "drop"
+      }
+    },
+    "/projects/new": {
+      "route": "projects"
+    },
+    "/providers": {
+      "route": "tenancy/connections"
+    },
+    "/provision": {
+      "route": "admin"
+    },
+    "/request-audit": {
+      "route": "admin"
+    },
+    "/services/[slot]": {
+      "route": "service_lab"
+    },
+    "/settings": {
+      "route": "tenancy/tenant"
+    },
+    "/tenants": {
+      "route": "tenancy/tenant"
+    },
+    "/usage": {
+      "route": "runs/usage"
+    },
+    "/workspace-audit": {
+      "route": "tenancy/audit"
+    }
+  },
+  "units": {
+    "U1": "procedures/knowledge: planning, script, direction and other unclassified stages",
+    "U2": "capture/ingest/assets: source_ingest, site_capture, media_discovery, generated stills/video, recording, audiobook ingest",
+    "U3": "slides/motion: slide rendering and motion-graphics stages",
+    "U4": "narration/audio: narration, casting, direction and music selection",
+    "U5": "critique/QA: critique, review, verify and QA stages and the six QA loops",
+    "U6": "compile/render: compile, render, encode, stitch, assemble, manifest, HTML and thumbnail stages",
+    "U7": "growth bundle composition",
+    "U8": "frontend shell (reserved; no rule references it yet)"
+  },
+  "variant_default": {
+    "note": "video/generic family",
+    "owner": {
+      "issue": 2118,
+      "kind": "issue"
+    }
+  },
+  "variants": [
+    {
+      "match": "^service_lab_",
+      "note": "service lab",
+      "owner": {
+        "issue": 2441,
+        "kind": "issue"
+      }
+    },
+    {
+      "match": "^icp_",
+      "note": "ICP/brand",
+      "owner": {
+        "issue": 2435,
+        "kind": "issue"
+      }
+    },
+    {
+      "match": "^score_",
+      "note": "score/critique",
+      "owner": {
+        "issue": 2436,
+        "kind": "issue"
+      }
+    },
+    {
+      "match": "^storyboard_",
+      "note": "storyboard",
+      "owner": {
+        "issue": 2433,
+        "kind": "issue"
+      }
+    },
+    {
+      "match": "^tenant_isolation$",
+      "note": "tenant isolation is native conveyor tenancy; the orchestrator test variant is not carried (DR-08)",
+      "owner": {
+        "dr": "DR-08",
+        "kind": "drop"
+      }
+    },
+    {
+      "match": "^app_review",
+      "note": "app-review family",
+      "owner": {
+        "issue": 2121,
+        "kind": "issue"
+      }
+    },
+    {
+      "match": "^(seo_audit|cro_audit|marketing_scorecard|website_review|growth_bundle)",
+      "note": "audit family",
+      "owner": {
+        "issue": 2119,
+        "kind": "issue"
+      }
+    },
+    {
+      "match": "^web_design",
+      "note": "design family",
+      "owner": {
+        "issue": 2120,
+        "kind": "issue"
+      }
+    }
+  ]
+}
