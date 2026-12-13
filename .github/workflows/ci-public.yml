@@ -1072,9 +1072,11 @@ jobs:
         # Baseline and DORGATE.7b went red (measured on #2472 at 8cdc24cf). Neither a depth-1 nor
         # a depth-2 merge checkout gives it: the merge ref's parents are [base, head] and naming
         # one `main` would be a guess. Fetch the actual base branch under its own name instead.
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
           git fetch --no-tags --depth=1 origin \
-            "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+            "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: junit-*
