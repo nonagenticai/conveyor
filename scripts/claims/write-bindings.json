@@ -1851,15 +1851,15 @@
     },
     "narration.phrases_create": {
       "class": "write",
-      "target": "crates/actions/src/narration.rs::phrase_rows_round_trip"
+      "target": "crates/actions/tests/narration.rs::phrase_rows_round_trip"
     },
     "audiobook.direction": {
       "class": "write",
-      "target": "crates/actions/src/narration.rs::direction_and_cast_pin_round_trip"
+      "target": "crates/actions/tests/narration.rs::direction_and_cast_pin_round_trip"
     },
     "narration.pronunciation_accept": {
       "class": "write",
-      "target": "crates/actions/src/narration.rs::proposal_is_inert_until_accepted"
+      "target": "crates/actions/tests/narration.rs::proposal_is_inert_until_accepted"
     }
   },
   "residuals": {

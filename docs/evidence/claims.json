@@ -2198,8 +2198,8 @@
    "evidence": {
     "detail": {
      "effect": "write",
-     "target": "crates/actions/src/narration.rs::direction_and_cast_pin_round_trip",
-     "command": "cargo test -p conveyor-actions --lib narration",
+     "target": "crates/actions/tests/narration.rs::direction_and_cast_pin_round_trip",
+     "command": "cargo test -p conveyor-actions --test narration",
      "verify": "NAR.P3.1"
     },
     "probe_id": "read-proof",
@@ -2214,7 +2214,7 @@
    "subject": "audiobook.direction",
    "title": "audiobook.direction",
    "verdict": "UNPROVEN",
-   "verified_by": "crates/actions/src/narration.rs::direction_and_cast_pin_round_trip"
+   "verified_by": "crates/actions/tests/narration.rs::direction_and_cast_pin_round_trip"
   },
   {
    "claim": "the action audiobook.reroll is served and does what its schema says",
@@ -15087,8 +15087,8 @@
    "evidence": {
     "detail": {
      "effect": "write",
-     "target": "crates/actions/src/narration.rs::phrase_rows_round_trip",
-     "command": "cargo test -p conveyor-actions --lib narration",
+     "target": "crates/actions/tests/narration.rs::phrase_rows_round_trip",
+     "command": "cargo test -p conveyor-actions --test narration",
      "verify": "NAR.P1.1"
     },
     "probe_id": "read-proof",
@@ -15103,7 +15103,7 @@
    "subject": "narration.phrases_create",
    "title": "narration.phrases_create",
    "verdict": "UNPROVEN",
-   "verified_by": "crates/actions/src/narration.rs::phrase_rows_round_trip"
+   "verified_by": "crates/actions/tests/narration.rs::phrase_rows_round_trip"
   },
   {
    "claim": "the action narration.phrases_list is served and does what its schema says",
@@ -15111,8 +15111,8 @@
    "evidence": {
     "detail": {
      "effect": "read",
-     "target": "crates/actions/src/narration.rs::phrase_rows_round_trip",
-     "command": "cargo test -p conveyor-actions --lib narration",
+     "target": "crates/actions/tests/narration.rs::phrase_rows_round_trip",
+     "command": "cargo test -p conveyor-actions --test narration",
      "verify": "NAR.P1.1"
     },
     "probe_id": "read-proof",
@@ -15127,7 +15127,7 @@
    "subject": "narration.phrases_list",
    "title": "narration.phrases_list",
    "verdict": "UNPROVEN",
-   "verified_by": "crates/actions/src/narration.rs::phrase_rows_round_trip"
+   "verified_by": "crates/actions/tests/narration.rs::phrase_rows_round_trip"
   },
   {
    "claim": "the action narration.pronunciation_accept is served and does what its schema says",
@@ -15135,8 +15135,8 @@
    "evidence": {
     "detail": {
      "effect": "write",
-     "target": "crates/actions/src/narration.rs::proposal_is_inert_until_accepted",
-     "command": "cargo test -p conveyor-actions --lib narration",
+     "target": "crates/actions/tests/narration.rs::proposal_is_inert_until_accepted",
+     "command": "cargo test -p conveyor-actions --test narration",
      "verify": "NAR.P4.1"
     },
     "probe_id": "read-proof",
@@ -15151,7 +15151,7 @@
    "subject": "narration.pronunciation_accept",
    "title": "narration.pronunciation_accept",
    "verdict": "UNPROVEN",
-   "verified_by": "crates/actions/src/narration.rs::proposal_is_inert_until_accepted"
+   "verified_by": "crates/actions/tests/narration.rs::proposal_is_inert_until_accepted"
   },
   {
    "claim": "the action narration.pronunciation_propose is served and does what its schema says",

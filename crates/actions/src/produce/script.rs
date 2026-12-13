@@ -221,7 +221,7 @@ async fn produce_script(
 /// The instruction names the phrases' own bytes; it never cites a phrase id. A run with no
 /// injectable phrase carries no instruction at all — a "use these verbatim: (none)" line would
 /// still be a constraint the author never wrote.
-fn script_system_prompt(ids: &[&str], phrases: &[&ScriptPhrase]) -> String {
+pub fn script_system_prompt(ids: &[&str], phrases: &[&ScriptPhrase]) -> String {
     let id_list = ids.join(", ");
     let mut system = format!(
         "You write shot lists for short videos. Answer with a single JSON object and nothing \
@@ -276,108 +276,4 @@ async fn ask_the_model(
     )
     .await?;
     compose::parse("produce.script", &content)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::narration::{NarrationScope, PhraseStatus, ScriptPhrase};
-
-    fn phrase(
-        scope: NarrationScope,
-        scope_key: &str,
-        text: &str,
-        status: PhraseStatus,
-    ) -> ScriptPhrase {
-        ScriptPhrase {
-            id: Uuid::now_v7(),
-            scope,
-            scope_key: scope_key.to_owned(),
-            text: text.to_owned(),
-            status,
-        }
-    }
-
-    fn prompt_for(phrases: &[ScriptPhrase], chapter: Option<&str>) -> (String, Vec<String>) {
-        let brief = "a two-second teaser";
-        let skeleton = conveyor_produce::script::skeleton(brief, 2_000);
-        let ids: Vec<&str> = skeleton.iter().map(|shot| shot.id.as_str()).collect();
-        let matched = crate::narration::matching_script_phrases(phrases, chapter);
-        (
-            script_system_prompt(&ids, &matched),
-            ids.iter().map(|id| (*id).to_owned()).collect(),
-        )
-    }
-
-    /// @verify=NAR.P2.1 — the prompt carries the phrase and its verbatim instruction, and the
-    /// assembled script keeps the phrase byte-identical.
-    #[test]
-    fn prompt_carries_verbatim_phrases() {
-        let text = "read 1.0 as one point oh — “Kokoro”, exactly.";
-        let phrases = vec![phrase(
-            NarrationScope::Chapter,
-            "chapter-1",
-            text,
-            PhraseStatus::Placed,
-        )];
-        let (prompt, ids) = prompt_for(&phrases, Some("chapter-1"));
-        assert!(
-            prompt.contains(text),
-            "the phrase reaches the prompt byte-identically: {prompt}"
-        );
-        assert!(
-            prompt.to_lowercase().contains("verbatim"),
-            "the prompt carries the verbatim instruction: {prompt}"
-        );
-
-        let script = conveyor_produce::script::assemble(
-            "a two-second teaser",
-            2_000,
-            "a storyline",
-            &[(ids[0].clone(), text.to_owned())],
-        );
-        assert_eq!(
-            script.shots[0].description, text,
-            "the output keeps the phrase byte-identical"
-        );
-    }
-
-    /// @verify=NAR.P2.2 — a rejected phrase never reaches the prompt, and neither does the
-    /// instruction that would have carried it.
-    #[test]
-    fn rejected_phrase_is_not_injected() {
-        let text = "read 1.0 as one point oh";
-        let phrases = vec![phrase(
-            NarrationScope::Chapter,
-            "chapter-1",
-            text,
-            PhraseStatus::Rejected,
-        )];
-        let (prompt, _) = prompt_for(&phrases, Some("chapter-1"));
-        assert!(
-            !prompt.contains(text),
-            "a rejected phrase is absent: {prompt}"
-        );
-        assert!(
-            !prompt.to_lowercase().contains("verbatim"),
-            "no verbatim instruction when nothing is injectable: {prompt}"
-        );
-    }
-
-    /// @verify=NAR.P2.3 — another chapter's phrase is not this chapter's instruction.
-    #[test]
-    fn other_scope_phrase_is_not_injected() {
-        let text = "the other chapter's line";
-        let phrases = vec![phrase(
-            NarrationScope::Chapter,
-            "chapter-2",
-            text,
-            PhraseStatus::Placed,
-        )];
-        let (prompt, _) = prompt_for(&phrases, Some("chapter-1"));
-        assert!(
-            !prompt.contains(text),
-            "another chapter's phrase is absent: {prompt}"
-        );
-    }
 }
