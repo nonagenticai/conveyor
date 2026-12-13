@@ -9,14 +9,18 @@ The perf-budgets checker's contract (#2097), driven through its real exit codes:
     not turn the measurement into a failure (PERF.1–PERF.4);
   - an unmeasured budget exits non-zero naming it (PERF.1);
   - two consecutive preflight cache rows are recorded, and a stale row is refused (PERF.5);
-  - the database image is postgres:19 and a non-19 pin is refused (PERF.6);
+  - the database image is postgres:19 and a non-19 pin is refused (PERF.6); the PG_IMAGE needle
+    follows the version, not the registry prefix — a mirrored pin passes, a bare pin passes, and
+    a wrong version is refused (the #2451 break: a literal needle redded every merge in the queue);
   - the nextest/classifier rows are required, so a missing classifier is refused (PERF.7).
 
 Run: python3 scripts/ci/tests/test_perf_budgets.py
 """
 from __future__ import annotations
 
+import importlib.util
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -115,6 +119,34 @@ check(
     "PERF.6 a non-19 image pin is refused",
     result.returncode == 1 and "postgres:19" in result.stderr,
     result.stderr,
+)
+
+# the workflow needle follows the version, not the registry prefix (#2451: mirror.gcr.io redded
+# every merge in the queue when the literal needle still said `PG_IMAGE: postgres:19`)
+_spec = importlib.util.spec_from_file_location("perf_budgets", SCRIPT)
+assert _spec and _spec.loader
+_perf = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_perf)
+check(
+    "PERF.6 a mirrored PG_IMAGE pin passes the needle",
+    re.search(_perf.PG_IMAGE_PIN, "      PG_IMAGE: mirror.gcr.io/library/postgres:19\n", re.M)
+    is not None,
+    _perf.PG_IMAGE_PIN,
+)
+check(
+    "PERF.6 a bare PG_IMAGE pin passes the needle",
+    re.search(_perf.PG_IMAGE_PIN, "  PG_IMAGE: postgres:19\n", re.M) is not None,
+    _perf.PG_IMAGE_PIN,
+)
+check(
+    "PERF.6 a wrong-version PG_IMAGE pin is refused by the needle",
+    re.search(_perf.PG_IMAGE_PIN, "  PG_IMAGE: postgres:18\n", re.M) is None,
+    _perf.PG_IMAGE_PIN,
+)
+check(
+    "PERF.6 the live workflow satisfies the needle end to end",
+    run("--check", "--evidence", str(LEDGER)).returncode == 0,
+    "perf-budgets --check --evidence docs/evidence/platform-perf.json",
 )
 
 # ── PERF.7: the classifier final gate ─────────────────────────────────────────────────────────
