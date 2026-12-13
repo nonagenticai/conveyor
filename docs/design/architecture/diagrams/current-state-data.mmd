@@ -1,0 +1,193 @@
+%% Current-state data model - entities and aggregates as named in docs/SPEC_V2.md
+%% Sources: section 4.1, 4.4, 5.1, 5.5, 6.8, 7, 8.1-8.3, 9.1, 10.3, 11.8.
+%% No table is invented here; the four computed views (chain_of_command, position_queue,
+%% working_set, team_queue) are not drawn because section 10.3 makes them computed, never stored.
+%% v1 = table measured in coverage.json; v2 = specified, no measured table count;
+%% ext = bytes owned outside Postgres. Every edge endpoint is declared.
+flowchart TB
+  subgraph ORG["Organisation spine (SPEC 4.1, 4.4, 10.3)"]
+    INDUSTRY["industry"]:::v1
+    DEPARTMENT["department"]:::v1
+    JOB_CATALOGUE["job_catalogue"]:::v1
+    JOB_RELEASE["job_release"]:::v1
+    JOB_BINDING["job_binding"]:::v1
+  end
+
+  subgraph WORK["Work hierarchy (SPEC 5.1, 5.5, 10.3)"]
+    PORTFOLIO["portfolio"]:::v1
+    PROGRAMME["programme"]:::v1
+    PROJECT["project"]:::v1
+    WBS_NODE["wbs_node"]:::v1
+    CARD["card"]:::v1
+    RUN["run"]:::v1
+    APPROVAL["approval"]:::v1
+    APPROVAL_POLICY["approval_policy"]:::v1
+    PROJECT_BASELINE["project_baseline"]:::v1
+    REGISTER_ITEM["project_register_item"]:::v1
+    PROJECT_DEP["project_dependency"]:::v2
+  end
+
+  subgraph GOV["Governance and ADM (SPEC 8.1, 10.3)"]
+    GOV_BODY["governance_body"]:::v1
+    ADM_PROFILE["adm_profile"]:::v1
+    ARTIFACT_TYPE["artifact_type"]:::v1
+    ARCH_ARTIFACT["architecture_artifact"]:::v1
+    ARCH_ENTRY["architecture_artifact_entry"]:::v1
+    ARCH_LINK["architecture_artifact_link"]:::v1
+    ARCH_CONTRACT["architecture_contract"]:::v1
+    ARCH_REVIEW["architecture_compliance_review"]:::v1
+    ARCH_WAIVER["architecture_waiver"]:::v1
+    ARCH_MATURITY["architecture_maturity"]:::v1
+    ARCH_SKILLS["architecture_skill_assessment"]:::v1
+  end
+
+  subgraph FORUM["Decision forums (SPEC 6.8, 10.3)"]
+    MEETING_TYPE["meeting_type"]:::v1
+    MEETING["meeting"]:::v1
+    AGENDA_ITEM["meeting_agenda_item"]:::v1
+    ATTENDANCE["meeting_attendance"]:::v1
+    POSITION_STANCE["meeting_position"]:::v1
+  end
+
+  subgraph POS["Positions and authority (SPEC 4.7, 10.3)"]
+    POSITION["position"]:::v1
+    POS_AUTH["position_authority"]:::v1
+    POS_DELEG["position_delegation"]:::v1
+    RACI["raci_assignment"]:::v1
+    COLLAB["collaboration_request"]:::v1
+    MSG_THREAD["message_thread"]:::v1
+  end
+
+  subgraph DEC["Decision ledger (SPEC 7, 10.3)"]
+    DECISION["decision"]:::v2
+    DEC_OPTION["decision_option"]:::v2
+    DEC_POLICY["decision_policy"]:::v2
+    DEC_REFINE["decision_policy_refinement"]:::v2
+    LAYA_CONFIG["laya_inference_config"]:::v2
+  end
+
+  subgraph PROC["Procedure and capability (SPEC 5.6, 10.3)"]
+    BUSINESS_CAP["business_capability"]:::v1
+    CAPABILITY["capability"]:::v1
+    PROCEDURE["procedure"]:::v1
+    PROCEDURE_STEP["procedure_step"]:::v1
+  end
+
+  subgraph BEN["Programme and benefits (SPEC 8.2-8.3, 10.3)"]
+    TRANCHE["programme_tranche"]:::v2
+    CADENCE["programme_cadence"]:::v2
+    PROG_BASELINE["programme_baseline"]:::v2
+    BEN_PROFILE["benefit_profile"]:::v2
+    BEN_LINK["benefit_link"]:::v2
+    BEN_TRANSITION["benefit_transition"]:::v2
+    STAKEHOLDER["stakeholder_profile"]:::v2
+  end
+
+  subgraph TOOL["Tool estate (SPEC 11.8)"]
+    TOOL["tool"]:::v1
+    TOOLKIT["toolkit"]:::v1
+    TOOL_BINDING["tool_binding"]:::v1
+    TOOL_CALL["tool_call"]:::v1
+  end
+
+  subgraph BYTES["Documents and bytes (SPEC 10.1, 11.10)"]
+    DOCUMENT["document"]:::v1
+    MINIO_OBJ["MinIO object<br/>tenant-prefixed key"]:::ext
+  end
+
+  subgraph INSTR["Ledgers and instruments (SPEC 0.1, 10.1, 10.3)"]
+    INFERENCE_CALL["inference_call"]:::v1
+    ACTION_INVOCATION["action_invocation"]:::v1
+    EVENT["event"]:::v1
+    AUDIT_EVENT["audit_event"]:::v1
+    LESSON["lesson"]:::v1
+    EVAL_BENCH["eval* · benchmark*"]:::v1
+  end
+
+  INDUSTRY --> DEPARTMENT
+  DEPARTMENT --> JOB_CATALOGUE
+  JOB_CATALOGUE --> JOB_RELEASE
+  JOB_CATALOGUE --> JOB_BINDING
+  JOB_RELEASE --> JOB_BINDING
+  JOB_BINDING --> CAPABILITY
+  JOB_BINDING --> PROCEDURE
+  JOB_BINDING --> CARD
+
+  PORTFOLIO --> PROGRAMME
+  PORTFOLIO --> PROJECT
+  PROGRAMME --> PROJECT
+  PROJECT --> WBS_NODE
+  WBS_NODE --> CARD
+  CARD --> RUN
+  CARD --> APPROVAL
+  APPROVAL_POLICY --> APPROVAL
+  PROJECT --> PROJECT_BASELINE
+  PROJECT --> REGISTER_ITEM
+  PROJECT --> PROJECT_DEP
+  PROGRAMME --> TRANCHE
+  PROGRAMME --> CADENCE
+  PROGRAMME --> PROG_BASELINE
+  REGISTER_ITEM --> BEN_PROFILE
+  BEN_PROFILE --> BEN_LINK
+  BEN_PROFILE --> BEN_TRANSITION
+  PROJECT --> STAKEHOLDER
+
+  GOV_BODY --> MEETING_TYPE
+  GOV_BODY --> ARCH_MATURITY
+  GOV_BODY --> ARCH_SKILLS
+  MEETING_TYPE --> MEETING
+  MEETING --> AGENDA_ITEM
+  MEETING --> ATTENDANCE
+  MEETING --> CARD
+  AGENDA_ITEM --> POSITION_STANCE
+  AGENDA_ITEM --> APPROVAL
+  ADM_PROFILE --> ARTIFACT_TYPE
+  ARTIFACT_TYPE --> ARCH_ARTIFACT
+  ARCH_ARTIFACT --> ARCH_ENTRY
+  ARCH_ARTIFACT --> ARCH_LINK
+  ARCH_ARTIFACT --> ARCH_CONTRACT
+  ARCH_ARTIFACT --> DOCUMENT
+  ARCH_CONTRACT --> ARCH_REVIEW
+  ARCH_CONTRACT --> PROJECT
+  ARCH_REVIEW --> ARCH_WAIVER
+
+  POSITION --> POS_AUTH
+  POSITION --> POS_DELEG
+  POSITION --> RACI
+  POSITION --> COLLAB
+  POSITION --> MSG_THREAD
+  POS_AUTH --> DEC_POLICY
+  RACI --> DEC_POLICY
+  ATTENDANCE --> POSITION
+
+  DEC_POLICY --> DEC_REFINE
+  DEC_REFINE --> LAYA_CONFIG
+  DEC_POLICY --> DEC_OPTION
+  DEC_OPTION --> DECISION
+  DEC_POLICY --> DECISION
+  DECISION --> RUN
+
+  BUSINESS_CAP --> CAPABILITY
+  CAPABILITY --> PROCEDURE
+  PROCEDURE --> PROCEDURE_STEP
+
+  TOOLKIT --> TOOL
+  TOOLKIT --> TOOL_BINDING
+  TOOL --> TOOL_CALL
+  TOOL_BINDING --> TOOL_CALL
+  TOOL_CALL --> RUN
+
+  TRANCHE --> APPROVAL
+  DOCUMENT --> MINIO_OBJ
+
+  RUN --> ACTION_INVOCATION
+  RUN --> INFERENCE_CALL
+  RUN --> EVAL_BENCH
+  ACTION_INVOCATION --> EVENT
+  EVENT --> AUDIT_EVENT
+  LESSON --> EVENT
+  CARD --> DOCUMENT
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24
