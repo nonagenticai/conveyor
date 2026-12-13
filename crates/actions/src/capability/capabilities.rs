@@ -35,6 +35,62 @@ const CAPABILITY_UPDATED: &str = "capability.updated";
 /// The event a successful retire appends.
 const CAPABILITY_RETIRED: &str = "capability.retired";
 
+/// Refuse an `action_patterns` list the matcher could not read (#2377): every entry is `*` or a
+/// dotted lowercase pattern, and a duplicate is a caller mistake, not a silent dedupe. An empty
+/// list is legal — a capability may cover nothing yet.
+fn validate_action_patterns(patterns: &[String]) -> Result<(), ActionError> {
+    let mut seen = std::collections::HashSet::new();
+    for pattern in patterns {
+        if !matches_action_pattern(pattern) {
+            return Err(invalid(
+                "action_patterns",
+                "invalid_pattern",
+                format!(
+                    "{pattern:?} is not an action pattern: use `*`, or lowercase segments \
+                     separated by dots with an optional trailing `.*`"
+                ),
+            ));
+        }
+        if !seen.insert(pattern.as_str()) {
+            return Err(invalid(
+                "action_patterns",
+                "duplicate_pattern",
+                format!("{pattern:?} appears more than once in action_patterns"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// `^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*(\.\*)?$`, or exactly `*`.
+fn matches_action_pattern(pattern: &str) -> bool {
+    if pattern == "*" {
+        return true;
+    }
+    let base = match pattern.strip_suffix(".*") {
+        Some(base) if !base.is_empty() => base,
+        Some(_) => return false,
+        None => pattern,
+    };
+    let mut segments = base.split('.');
+    let Some(first) = segments.next() else {
+        return false;
+    };
+    let mut first_chars = first.chars();
+    if !matches!(first_chars.next(), Some(c) if c.is_ascii_lowercase()) {
+        return false;
+    }
+    if !first_chars.all(is_pattern_char) {
+        return false;
+    }
+    segments.all(|segment| !segment.is_empty() && segment.chars().all(is_pattern_char))
+}
+
+/// A character an action pattern segment may contain after the leading letter.
+fn is_pattern_char(c: char) -> bool {
+    c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'
+}
+
 /// Append the one capability event a mutation emits.
 async fn emit_capability_event(
     tx: &mut PgConnection,
@@ -264,6 +320,7 @@ async fn capabilities_design(
             description: input.description.unwrap_or_default(),
             status: "draft".to_owned(),
             meta: input.meta.unwrap_or_else(|| serde_json::json!({})),
+            action_patterns: Vec::new(),
         },
     )
     .await
@@ -436,6 +493,8 @@ async fn capabilities_create(
         Some(status) => parse_status(status)?.as_str().to_owned(),
         None => "draft".to_owned(),
     };
+    let action_patterns = input.action_patterns.unwrap_or_default();
+    validate_action_patterns(&action_patterns)?;
     let record = store::capability::create_capability_tx(
         &mut *tx,
         ctx.tenant,
@@ -448,6 +507,7 @@ async fn capabilities_create(
             description: input.description.unwrap_or_default(),
             status,
             meta: input.meta.unwrap_or_else(|| serde_json::json!({})),
+            action_patterns,
         },
     )
     .await
@@ -498,6 +558,9 @@ async fn capabilities_update(
         Some(status) => Some(parse_status(status)?.as_str().to_owned()),
         None => None,
     };
+    if let Some(patterns) = input.action_patterns.as_deref() {
+        validate_action_patterns(patterns)?;
+    }
     let patch = store::capability::CapabilityPatch {
         label,
         description: input.description,
@@ -505,6 +568,7 @@ async fn capabilities_update(
         domain_id: input.domain_id,
         status,
         meta: input.meta,
+        action_patterns: input.action_patterns,
     };
 
     let after = match store::capability::update_capability_tx(

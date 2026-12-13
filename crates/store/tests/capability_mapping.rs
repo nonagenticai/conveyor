@@ -35,6 +35,7 @@ async fn run_capability_fk_intact() {
             portfolio_id: None,
             parent_id: None,
             domain_id: None,
+            action_patterns: Vec::new(),
             code: "fk_probe".to_owned(),
             label: "FK probe".to_owned(),
             description: String::new(),
@@ -130,5 +131,110 @@ async fn run_capability_fk_intact() {
         still_linked,
         Some(capability.id),
         "retiring the capability leaves the run's foreign key intact"
+    );
+}
+
+/// @verify=capability-sequence-specificity
+#[tokio::test]
+async fn capability_specificity() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capability-specificity").await;
+    let tenant = TenantId::from_uuid(seed.tenant).expect("non-nil");
+
+    // 1. Two active capabilities that both cover `blog.*`: the exact one and the family wildcard.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let specific = capability::create_capability_tx(
+        &mut tx,
+        tenant,
+        &NewCapability {
+            portfolio_id: None,
+            parent_id: None,
+            domain_id: None,
+            code: "blog_specific".to_owned(),
+            label: "Blog publish".to_owned(),
+            description: String::new(),
+            status: "active".to_owned(),
+            meta: json!({}),
+            action_patterns: vec!["blog.publish".to_owned()],
+        },
+    )
+    .await
+    .expect("create blog_specific");
+    let broad = capability::create_capability_tx(
+        &mut tx,
+        tenant,
+        &NewCapability {
+            portfolio_id: None,
+            parent_id: None,
+            domain_id: None,
+            code: "blog_broad".to_owned(),
+            label: "Blog family".to_owned(),
+            description: String::new(),
+            status: "active".to_owned(),
+            meta: json!({}),
+            action_patterns: vec!["blog.*".to_owned()],
+        },
+    )
+    .await
+    .expect("create blog_broad");
+    tx.commit().await.expect("commit");
+
+    // 2. Resolution runs in a scoped transaction. The exact pattern outranks the wildcard on the
+    //    same action, the wildcard still covers the rest of the family, and an unrelated action
+    //    resolves to nothing.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+
+    let exact = capability::resolve_action_tx(&mut tx, tenant, "blog.publish")
+        .await
+        .expect("resolve blog.publish");
+    let (exact_id, exact_code, exact_pattern) = exact.expect("blog.publish resolves");
+    assert_eq!(exact_id, specific.id, "the exact capability wins");
+    assert_eq!(exact_code, "blog_specific");
+    assert_eq!(exact_pattern, "blog.publish");
+
+    let wildcard = capability::resolve_action_tx(&mut tx, tenant, "blog.anything")
+        .await
+        .expect("resolve blog.anything");
+    let (broad_id, broad_code, broad_pattern) = wildcard.expect("blog.anything resolves");
+    assert_eq!(broad_id, broad.id, "the wildcard capability wins");
+    assert_eq!(broad_code, "blog_broad");
+    assert_eq!(broad_pattern, "blog.*");
+
+    let unrelated = capability::resolve_action_tx(&mut tx, tenant, "cards.create")
+        .await
+        .expect("resolve cards.create");
+    assert!(unrelated.is_none(), "cards.create has no capability");
+    tx.commit().await.expect("commit");
+
+    // 3. The pure ranking: the longest literal prefix wins, `*` covers everything, `prefix.*`
+    //    needs a dotted non-empty remainder, and an equal-length tie keeps the first pattern.
+    let ranked = ["blog.*".to_owned(), "blog.publish".to_owned()];
+    assert_eq!(
+        capability::best_pattern(&ranked, "blog.publish"),
+        Some("blog.publish"),
+        "the exact pattern wins regardless of slice order"
+    );
+
+    let universal = ["*".to_owned()];
+    assert_eq!(
+        capability::best_pattern(&universal, "anything.at.all"),
+        Some("*"),
+        "`*` covers every action"
+    );
+
+    let cards_only = ["cards.*".to_owned()];
+    assert_eq!(
+        capability::best_pattern(&cards_only, "cards"),
+        None,
+        "`prefix.*` does not cover the bare prefix"
+    );
+
+    // `.*` and `*` both match `.x` with a literal prefix of 0 — an equal-length tie, so the first
+    // pattern in the slice wins.
+    let tie = [".*".to_owned(), "*".to_owned()];
+    assert_eq!(
+        capability::best_pattern(&tie, ".x"),
+        Some(".*"),
+        "an equal-length tie keeps the first pattern in the slice"
     );
 }

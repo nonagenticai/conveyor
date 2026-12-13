@@ -87,8 +87,14 @@ pub enum Effect {
     Read,
     /// Creates or updates.
     Write,
+    /// Publishes to a surface outside the tenant: a site, a feed, a repository. Ranked above
+    /// `write` because the change becomes visible beyond the tenant's own readers.
+    Publish,
+    /// Sends a message to a person or an outside channel. Ranked above `publish` because it
+    /// reaches a named recipient and cannot be recalled.
+    Send,
     /// Costs the tenant money without deleting anything: a model call, a render, a metered render
-    /// seconds. Ranked above `write` because an approval ceiling that permits writes must not
+    /// seconds. Ranked above `send` because an approval ceiling that permits sending must not
     /// silently permit spending, and below `destructive` because nothing is removed (§11.4).
     Spend,
     /// Deletes or irreversibly transitions.
@@ -101,12 +107,15 @@ impl Effect {
         match self {
             Self::Read => "read",
             Self::Write => "write",
+            Self::Publish => "publish",
+            Self::Send => "send",
             Self::Spend => "spend",
             Self::Destructive => "destructive",
         }
     }
 
-    /// How far up the scale this effect sits: `read < write < spend < destructive`.
+    /// How far up the scale this effect sits:
+    /// `read < write < publish < send < spend < destructive`.
     ///
     /// The order is the whole point of a binding's ceiling — a job bound to `read` may not reach a
     /// `write`, and comparisons are made on this rank, never on the string.
@@ -114,8 +123,10 @@ impl Effect {
         match self {
             Self::Read => 0,
             Self::Write => 1,
-            Self::Spend => 2,
-            Self::Destructive => 3,
+            Self::Publish => 2,
+            Self::Send => 3,
+            Self::Spend => 4,
+            Self::Destructive => 5,
         }
     }
 
@@ -125,6 +136,8 @@ impl Effect {
         match text {
             "read" => Some(Self::Read),
             "write" => Some(Self::Write),
+            "publish" => Some(Self::Publish),
+            "send" => Some(Self::Send),
             "spend" => Some(Self::Spend),
             "destructive" => Some(Self::Destructive),
             _ => None,

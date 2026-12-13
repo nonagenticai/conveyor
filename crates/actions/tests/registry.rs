@@ -194,10 +194,11 @@ use serde_json::{Value, json};
 /// benefits and capabilities verbs** (`produce.asset|deck|publish_youtube|render`,
 /// `benefits.baseline|close|transition`, `capabilities.design|publish`) — eight internal and
 /// one external — at this merge. #2345 adds the internal `speech.voices` catalogue and main's
-/// `decks.slide_preview|templates` at the 2026-12-12 merge: **915 actions, 877 internal + 38
+/// `decks.slide_preview|templates` at the 2026-12-12 merge: **920 actions, 882 internal + 38
 /// external**. #2377 removes the four `business_capabilities.*` actions and adds
-/// `capabilities.create|update|retire` (net one fewer internal action).
-const EXPECTED: [&str; 915] = [
+/// `capabilities.create|update|retire`, `capability_domains.list|update`,
+/// `authority.autonomy|autonomy_set|halt_set` (net five more internal actions).
+const EXPECTED: [&str; 920] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -279,7 +280,10 @@ const EXPECTED: [&str; 915] = [
     "authoring.intakes",
     "authoring.publish",
     "authoring.review",
+    "authority.autonomy",
+    "authority.autonomy_set",
     "authority.grant",
+    "authority.halt_set",
     "authority.list",
     "authority.resolve",
     "authority.revoke",
@@ -375,6 +379,8 @@ const EXPECTED: [&str; 915] = [
     "capability_agents.list",
     "capability_agents.update",
     "capability_agents.usage",
+    "capability_domains.list",
+    "capability_domains.update",
     "card_types.list",
     "cards.add_label",
     "cards.archive",
@@ -1276,8 +1282,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // external = 913. #2345 adds the internal speech.voices catalogue and main adds
     // decks.slide_preview and decks.templates at this merge: 878 internal + 38 external = 916.
     // #2377 removes four business_capabilities.* actions and adds capabilities.create|update|
-    // retire: 877 internal + 38 external = 915.
-    assert_eq!((internal, external), (877, 38));
+    // retire, capability_domains.list|update and authority.autonomy|autonomy_set|halt_set:
+    // 882 internal + 38 external = 920.
+    assert_eq!((internal, external), (882, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

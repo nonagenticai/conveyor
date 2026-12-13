@@ -459,7 +459,7 @@ pub async fn write_article_evidence(
     scopes = ["projects:write"],
     idempotent = false,
     timeout_ms = 120000,
-    effect = "write",
+    effect = "publish",
     confirm = "none",
     tenancy = "tenant"
 )]

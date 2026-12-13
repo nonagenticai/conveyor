@@ -1449,6 +1449,7 @@ pub async fn run_ingest_job(
                     portfolio_id: None,
                     parent_id: None,
                     domain_id: None,
+                    action_patterns: Vec::new(),
                     code: capability.code.clone(),
                     label: capability.label.clone(),
                     description: capability.description.clone(),

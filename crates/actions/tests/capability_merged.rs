@@ -183,3 +183,160 @@ async fn business_capabilities_absent() {
         );
     }
 }
+
+/// Resolve one action to the code of the active capability that covers it, in its own scoped
+/// transaction. `None` means no capability governs the action.
+async fn resolve_action_to_code(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    action: &str,
+) -> Option<String> {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("the scoped transaction");
+    let resolved = conveyor_store::capability::resolve_action_tx(&mut tx, tenant, action)
+        .await
+        .expect("resolve_action_tx");
+    tx.rollback().await.expect("roll back the read");
+    resolved.map(|(_id, code, _pattern)| code)
+}
+
+/// Every registered action resolves to at most one active capability, and a literal pattern wins
+/// over a broader pattern covering the same namespace (#2377).
+///
+/// @verify=capability-domain-seeded
+#[tokio::test]
+async fn capability_every_action_resolves() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    for definition in [
+        json!({
+            "code": "blog_specific",
+            "label": "Blog publish",
+            "action_patterns": ["blog.publish"],
+            "status": "active",
+        }),
+        json!({
+            "code": "blog_broad",
+            "label": "Blog",
+            "action_patterns": ["blog.*"],
+            "status": "active",
+        }),
+        json!({
+            "code": "cards",
+            "label": "Cards",
+            "action_patterns": ["cards.*"],
+            "status": "active",
+        }),
+    ] {
+        call(&pg, &seeded, "capabilities.create", definition)
+            .await
+            .expect("capabilities.create");
+    }
+
+    let registry = conveyor_actions::registry();
+    let names = registry.names();
+    // `resolve_action_tx` returns a single capability, so no name can resolve to two.
+    let mut resolved: std::collections::HashMap<String, Option<String>> =
+        std::collections::HashMap::with_capacity(names.len());
+    for name in names.iter().copied() {
+        let code = resolve_action_to_code(&pg, seeded.tenant, name).await;
+        resolved.insert(name.to_owned(), code);
+    }
+
+    let governed = resolved.values().filter(|code| code.is_some()).count();
+    let ungoverned: Vec<&String> = resolved
+        .iter()
+        .filter(|(_, code)| code.is_none())
+        .map(|(name, _)| name)
+        .collect();
+    assert_eq!(
+        governed + ungoverned.len(),
+        names.len(),
+        "every registry action is resolved to one capability or is ungoverned; \
+         ungoverned actions: {ungoverned:?}"
+    );
+
+    assert_eq!(
+        resolve_action_to_code(&pg, seeded.tenant, "blog.publish")
+            .await
+            .as_deref(),
+        Some("blog_specific"),
+        "the literal `blog.publish` pattern must win over the broader `blog.*`"
+    );
+    assert_eq!(
+        resolve_action_to_code(&pg, seeded.tenant, "blog.anything")
+            .await
+            .as_deref(),
+        Some("blog_broad"),
+        "the broader `blog.*` capability covers the rest of the namespace"
+    );
+}
+
+/// An agent's `allowed_actions` must be a subset of its capability's `action_patterns` (#2377).
+///
+/// @verify=capability-agent-subset
+#[tokio::test]
+async fn agent_subset_of_patterns() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let capability = call(
+        &pg,
+        &seeded,
+        "capabilities.create",
+        json!({
+            "code": "cards_coverage",
+            "label": "Cards coverage",
+            "action_patterns": ["cards.create"],
+            "status": "active",
+        }),
+    )
+    .await
+    .expect("capabilities.create");
+    let capability_id = capability["id"].clone();
+
+    let refused = call(
+        &pg,
+        &seeded,
+        "capability_agents.create",
+        json!({
+            "capability_id": capability_id.clone(),
+            "key": "cards-runner-out",
+            "model_ref": "test/model",
+            "allowed_actions": ["cards.create", "cards.archive"],
+        }),
+    )
+    .await
+    .expect_err("an allowed action outside the capability's patterns must be refused");
+    assert_eq!(refused.status, 422, "{}: {}", refused.code, refused.detail);
+    assert_eq!(
+        refused.code, "capability_out_of_coverage",
+        "detail: {}",
+        refused.detail
+    );
+    assert!(
+        refused.detail.contains("cards.archive"),
+        "the refusal names the offending action: {}",
+        refused.detail
+    );
+
+    let accepted = call(
+        &pg,
+        &seeded,
+        "capability_agents.create",
+        json!({
+            "capability_id": capability_id.clone(),
+            "key": "cards-runner-in",
+            "model_ref": "test/model",
+            "allowed_actions": ["cards.create"],
+        }),
+    )
+    .await
+    .expect("an in-coverage agent spec is accepted");
+    assert!(
+        accepted["id"].is_string(),
+        "the accepted agent carries an id: {accepted}"
+    );
+}

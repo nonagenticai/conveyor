@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::board::events::{RawEvent, append_raw_event};
 use crate::control::invalid;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::positions::position_error;
@@ -210,12 +211,19 @@ async fn authority_grant(
                 .await
                 .map_err(|error| position_error(error, action))?;
         if let Some(role) = family.as_deref() {
-            let allowed = store::job_authority::effective(&mut *tx, ctx.tenant, role, &name)
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, seat = %input.position_id, "read the seat's meta-role");
-                    ActionError::internal()
-                })?;
+            let above_write = class.rank() > crate::spec::Effect::Write.rank();
+            let allowed = store::job_authority::effective(
+                &mut *tx,
+                ctx.tenant,
+                role,
+                &name,
+                above_write,
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, seat = %input.position_id, "read the seat's meta-role");
+                ActionError::internal()
+            })?;
             if !allowed {
                 return Err(ActionError::new(
                     409,
@@ -353,6 +361,407 @@ async fn authority_resolve(
         via,
         max_effect: grant.max_effect,
     })
+}
+
+// ── P4b: capability autonomy ───────────────────────────────────────────────────────────────
+
+/// `authority.autonomy` — what the autonomy ladder resolves to for one capability scope.
+///
+/// The order is the ladder (SPEC_V2 §4.7): an explicit meta-role deny wins (`prohibited`); then
+/// the stored ceiling for the programme, else the tenant, wins (`off` when unset); then, absent a
+/// grant above `write`, the ladder stops at `assist`; only a meta-role grant above `write` lets
+/// the ceiling's own `assist | approval | automatic` stand.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AuthorityAutonomyIn {
+    /// The capability whose scope is asked about.
+    pub capability_id: Uuid,
+    /// The programme whose ceiling overrides the tenant default, when named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<Uuid>,
+}
+
+/// The resolved autonomy mode and why it resolved that way.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AuthorityAutonomyOut {
+    /// The capability asked about.
+    pub capability_id: Uuid,
+    /// The programme scope, when one was named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<Uuid>,
+    /// `prohibited | off | assist | approval | automatic`.
+    pub mode: String,
+    /// `deny | ceiling | grant`.
+    pub decided_by: String,
+    /// The ceiling in force (`off` unless a stored ceiling stands).
+    pub ceiling: String,
+}
+
+/// `authority.autonomy_set` — set one capability scope's autonomy ceiling.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AuthorityAutonomySetIn {
+    /// The capability whose ceiling is being set.
+    pub capability_id: Uuid,
+    /// The programme scope, when the ceiling is a programme override.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<Uuid>,
+    /// `off | assist | approval | automatic`.
+    pub ceiling: String,
+    /// The version the caller read, for optimistic concurrency.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<i64>,
+}
+
+/// The stored ceiling, echoed.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AuthorityAutonomySetOut {
+    /// The capability.
+    pub capability_id: Uuid,
+    /// The programme scope, when the ceiling is a programme override.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<Uuid>,
+    /// The stored ceiling.
+    pub ceiling: String,
+    /// The row's version after the write.
+    pub version: i64,
+}
+
+/// The ceilings the `capability_autonomy.ceiling` column accepts.
+const AUTONOMY_CEILINGS: [&str; 4] = ["off", "assist", "approval", "automatic"];
+
+/// Map a capability-store failure to the wire problem.
+fn capability_error(error: store::capability::CapabilityStoreError, action: &str) -> ActionError {
+    use store::capability::CapabilityStoreError;
+    match error {
+        CapabilityStoreError::UnknownCeiling(_) => invalid(
+            "ceiling",
+            "invalid_value",
+            "must be off, assist, approval or automatic",
+        ),
+        CapabilityStoreError::VersionMismatch { .. } => ActionError::new(
+            412,
+            "precondition_failed",
+            "the ceiling moved on since the caller read it".to_owned(),
+        ),
+        CapabilityStoreError::NotFound => ActionError::resource_not_found("such capability"),
+        other => {
+            tracing::error!(%other, action, "capability store failure");
+            ActionError::internal()
+        }
+    }
+}
+
+/// Resolve the autonomy ladder for one capability scope.
+#[crate::action(
+    name = "authority.autonomy",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn authority_autonomy(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AuthorityAutonomyIn,
+) -> Result<AuthorityAutonomyOut, ActionError> {
+    let action = "authority.autonomy";
+    // (a) the capability must exist, and its patterns govern which rows apply.
+    let capability =
+        store::capability::get_capability_tx(&mut *tx, ctx.tenant, input.capability_id)
+            .await
+            .map_err(|error| capability_error(error, action))?;
+    if capability.is_none() {
+        return Err(ActionError::resource_not_found("such capability"));
+    }
+    let patterns =
+        store::capability::capability_patterns_tx(&mut *tx, ctx.tenant, input.capability_id)
+            .await
+            .map_err(|error| capability_error(error, action))?;
+    let rows = store::job_authority::list(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "read the tenant's job authority matrix");
+            ActionError::internal()
+        })?;
+
+    // (b) an explicit deny is `prohibited` only when it is the last word for a covered action:
+    // a deny alongside an allow for the same action (another meta-role's grant) is not a
+    // capability-wide prohibition. Without this grouping, one role's deny would suppress the
+    // whole capability for every role.
+    let mut by_action: std::collections::HashMap<&str, (bool, bool)> =
+        std::collections::HashMap::new();
+    for row in &rows {
+        if store::capability::best_pattern(&patterns, &row.action).is_some() {
+            let cell = by_action
+                .entry(row.action.as_str())
+                .or_insert((false, false));
+            if row.allowed {
+                cell.0 = true;
+            } else {
+                cell.1 = true;
+            }
+        }
+    }
+    let denied = by_action
+        .values()
+        .any(|(allowed, denied)| *denied && !*allowed);
+    if denied {
+        return Ok(AuthorityAutonomyOut {
+            capability_id: input.capability_id,
+            programme_id: input.programme_id,
+            mode: "prohibited".to_owned(),
+            decided_by: "deny".to_owned(),
+            ceiling: "off".to_owned(),
+        });
+    }
+
+    // (c) the programme's ceiling first, else the tenant default; absent or `off` is `off`.
+    let mut stored = store::autonomy::get_ceiling_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.capability_id,
+        input.programme_id,
+    )
+    .await
+    .map_err(|error| capability_error(error, action))?;
+    if stored.is_none() && input.programme_id.is_some() {
+        stored = store::autonomy::get_ceiling_tx(&mut *tx, ctx.tenant, input.capability_id, None)
+            .await
+            .map_err(|error| capability_error(error, action))?;
+    }
+    let ceiling = stored
+        .as_ref()
+        .map(|record| record.ceiling.clone())
+        .unwrap_or_else(|| "off".to_owned());
+    if ceiling == "off" {
+        return Ok(AuthorityAutonomyOut {
+            capability_id: input.capability_id,
+            programme_id: input.programme_id,
+            mode: "off".to_owned(),
+            decided_by: "ceiling".to_owned(),
+            ceiling,
+        });
+    }
+
+    // (d) only a grant above `write`, matching a pattern, lifts the ladder past `assist`.
+    let registry = crate::registry();
+    let above_write = rows.iter().any(|row| {
+        row.allowed
+            && store::capability::best_pattern(&patterns, &row.action).is_some()
+            && registry
+                .get(&row.action)
+                .map(|spec| spec.effect.rank() > Effect::Write.rank())
+                .unwrap_or(false)
+    });
+    if !above_write {
+        return Ok(AuthorityAutonomyOut {
+            capability_id: input.capability_id,
+            programme_id: input.programme_id,
+            mode: "assist".to_owned(),
+            decided_by: "grant".to_owned(),
+            ceiling,
+        });
+    }
+
+    // (e) the stored ceiling stands.
+    let mode = match ceiling.as_str() {
+        "approval" => "approval",
+        "automatic" => "automatic",
+        _ => "assist",
+    };
+    // #2377 P5b: a tenant halt de-escalates an otherwise `automatic` mode to `approval`. The
+    // explicit deny above still wins, and a mode below `automatic` is never raised by the halt.
+    let halt = store::halt::get_halt_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "read the tenant halt");
+            ActionError::internal()
+        })?;
+    if halt.is_some() && mode == "automatic" {
+        return Ok(AuthorityAutonomyOut {
+            capability_id: input.capability_id,
+            programme_id: input.programme_id,
+            mode: "approval".to_owned(),
+            decided_by: "halt".to_owned(),
+            ceiling,
+        });
+    }
+    Ok(AuthorityAutonomyOut {
+        capability_id: input.capability_id,
+        programme_id: input.programme_id,
+        mode: mode.to_owned(),
+        decided_by: "ceiling".to_owned(),
+        ceiling,
+    })
+}
+
+/// Set one capability scope's autonomy ceiling. Admin-only; the vocabulary is validated first.
+#[crate::action(
+    name = "authority.autonomy_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "destructive",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn authority_autonomy_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AuthorityAutonomySetIn,
+) -> Result<AuthorityAutonomySetOut, ActionError> {
+    let action = "authority.autonomy_set";
+    if ctx.role != conveyor_auth::Role::Admin {
+        return Err(ActionError::new(
+            403,
+            "admin_required",
+            "authority.autonomy_set is admin-only".to_owned(),
+        ));
+    }
+    let ceiling = input.ceiling.trim().to_owned();
+    if !AUTONOMY_CEILINGS.contains(&ceiling.as_str()) {
+        return Err(invalid(
+            "ceiling",
+            "invalid_value",
+            "must be off, assist, approval or automatic",
+        ));
+    }
+    let record = store::autonomy::set_ceiling_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.capability_id,
+        input.programme_id,
+        &ceiling,
+        input.version,
+    )
+    .await
+    .map_err(|error| capability_error(error, action))?;
+    Ok(AuthorityAutonomySetOut {
+        capability_id: record.capability_id,
+        programme_id: record.programme_id,
+        ceiling: record.ceiling,
+        version: record.version,
+    })
+}
+
+// ── P5b: the tenant halt ─────────────────────────────────────────────────────────────────
+
+/// `authority.halt_set` — halt the tenant, or release it. Admin-only.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AuthorityHaltSetIn {
+    /// `true` halts the tenant; `false` releases it.
+    pub halted: bool,
+    /// Why; a halt needs a non-blank reason.
+    pub reason: String,
+}
+
+/// The tenant's halt state after the call.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AuthorityHaltOut {
+    /// Whether the tenant is halted after the call.
+    pub halted: bool,
+    /// When the tenant was first halted, while halted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub halted_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// Why the tenant is halted, while halted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// The halt row's version, while halted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<i64>,
+}
+
+/// Map a halt-store failure to the wire problem.
+fn halt_error(error: store::halt::HaltStoreError, action: &str) -> ActionError {
+    use store::halt::HaltStoreError;
+    match error {
+        HaltStoreError::BlankReason => invalid("reason", "required", "a halt needs a reason"),
+        HaltStoreError::Database(error) => {
+            tracing::error!(%error, action, "tenant halt store failure");
+            ActionError::internal()
+        }
+    }
+}
+
+/// Halt the tenant, or release it, and append the one audit event.
+#[crate::action(
+    name = "authority.halt_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "destructive",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn authority_halt_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AuthorityHaltSetIn,
+) -> Result<AuthorityHaltOut, ActionError> {
+    let action = "authority.halt_set";
+    if ctx.role != conveyor_auth::Role::Admin {
+        return Err(ActionError::new(
+            403,
+            "admin_required",
+            "authority.halt_set is admin-only".to_owned(),
+        ));
+    }
+    let output = if input.halted {
+        if input.reason.trim().is_empty() {
+            return Err(invalid("reason", "required", "a halt needs a reason"));
+        }
+        let row = store::halt::set_halt_tx(&mut *tx, ctx.tenant, Some(ctx.actor_id), &input.reason)
+            .await
+            .map_err(|error| halt_error(error, action))?;
+        AuthorityHaltOut {
+            halted: true,
+            halted_at: Some(row.halted_at),
+            reason: Some(row.reason),
+            version: Some(row.version),
+        }
+    } else {
+        store::halt::clear_halt_tx(&mut *tx, ctx.tenant)
+            .await
+            .map_err(|error| halt_error(error, action))?;
+        AuthorityHaltOut {
+            halted: false,
+            halted_at: None,
+            reason: None,
+            version: None,
+        }
+    };
+    let payload = serde_json::json!({
+        "halted": input.halted,
+        "reason": input.reason,
+        "actor_id": ctx.actor_id,
+    });
+    append_raw_event(
+        &mut *tx,
+        &ctx,
+        &RawEvent {
+            topic: format!("tenant_halt:{}", ctx.tenant.as_uuid()),
+            board_id: None,
+            aggregate_type: "tenant_halt",
+            aggregate_id: ctx.tenant.as_uuid(),
+            event_type: if input.halted {
+                "authority.halted"
+            } else {
+                "authority.released"
+            },
+            payload: payload.clone(),
+            data: payload,
+            prev_data: serde_json::Value::Null,
+        },
+    )
+    .await?;
+    Ok(output)
 }
 
 /// One authority row as the wire sees it.

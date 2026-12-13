@@ -82,12 +82,15 @@ pub mod blog_evidence;
 pub mod board;
 // S13/CONTRACT §7: the bus cursor — the unpublished `event` rows and the mark that records a
 // publication. The relay in `apps/server` is its only caller.
+pub mod autonomy;
 pub mod bus;
 pub mod capability;
+pub mod capability_domain;
 pub mod card;
 pub mod catalogue;
 pub mod channel;
 pub mod coach;
+pub mod halt;
 // T20 U4 (#1169, SPEC_V2 §4.7, §10.3): the collaboration layer — structured requests, the
 // card/approval-anchored threads and the seat-addressed notes over S06's `message`.
 pub mod collaboration;

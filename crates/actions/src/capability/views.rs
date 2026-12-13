@@ -36,6 +36,8 @@ pub struct CapabilityOut {
     pub status: String,
     /// Free-form metadata.
     pub meta: Value,
+    /// The dotted action patterns the capability covers (`*` when it covers everything).
+    pub action_patterns: Vec<String>,
     /// The optimistic-concurrency version the `ETag` carries.
     pub version: i64,
     /// Creation time.
@@ -192,6 +194,10 @@ pub struct CapabilityCreateIn {
     /// Free-form metadata.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,
+    /// The dotted action patterns this capability covers (`*` covers everything). An empty list
+    /// means the capability covers no action yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_patterns: Option<Vec<String>>,
 }
 
 /// `capabilities.update` — the editable fields. `If-Match` is the precondition; `code` and
@@ -218,6 +224,9 @@ pub struct CapabilityUpdateIn {
     /// The new metadata.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,
+    /// The new action patterns; absent leaves the column unchanged, an empty list clears it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_patterns: Option<Vec<String>>,
 }
 
 /// `capabilities.retire` — the capability to retire. `If-Match` is the precondition.
@@ -332,4 +341,34 @@ where
     D: serde::Deserializer<'de>,
 {
     Option::<T>::deserialize(deserializer).map(Some)
+}
+
+/// One capability domain as every read returns it (#2377).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DomainOut {
+    /// The row id.
+    pub id: Uuid,
+    /// The stable code (`^[a-z][a-z0-9_]*$`).
+    pub code: String,
+    /// The display label (the only editable field).
+    pub label: String,
+    /// The optimistic-concurrency version the `ETag` carries.
+    pub version: i64,
+    /// Creation time.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// `capability_domains.list` input: nothing — the list is the tenant's whole vocabulary.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityDomainListIn {}
+
+/// `capability_domains.update` input: rename one domain's label (#2377). The code is identity.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityDomainUpdateIn {
+    /// The domain to rename.
+    pub domain_id: Uuid,
+    /// The new display label.
+    pub label: String,
 }

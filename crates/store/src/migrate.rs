@@ -745,6 +745,16 @@ mod tests {
                 // the aggregate, with every `business_capability` row copied in
                 // (0173_capability_merge.sql; the business table is retained for one release).
                 (173, "capability merge".to_owned()),
+                // conveyor#2377 (D12, P3): the nine per-tenant domains, a required `domain_id`
+                // and the action patterns a capability covers
+                // (0174_capability_domain_patterns.sql).
+                (174, "capability domain patterns".to_owned()),
+                // conveyor#2377 (D12, P4): the autonomy ceiling per capability with an optional
+                // programme override (0175_capability_autonomy.sql).
+                (175, "capability autonomy".to_owned()),
+                // conveyor#2377 (D12, P5): the tenant halt row the invoke boundary reads before
+                // any effect (0176_tenant_halt.sql).
+                (176, "tenant halt".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
