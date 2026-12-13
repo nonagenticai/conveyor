@@ -8,6 +8,7 @@
 #   @verify=CI.4  the four new rules are registered and every gap names its rule and severity
 #   @verify=CI.5  the rework register owns the open classes; a reg-* package carries --registers
 #   @verify=CI.6  the register ratchet reads the checker's report and may not grow
+#   @verify=BASE.1  the accepted-gap baseline lists only gaps the fetched pack still carries
 #
 # Usage: bash scripts/ci/tests/conformance_instrument.sh [pack-dir]
 set -euo pipefail
@@ -77,4 +78,9 @@ PY
 # CI.6 — the ratchet reads the checker's report and may not grow.
 "$py" -I scripts/check-evidence-ratchet.py --registers "$tmp/registers.json" >/dev/null
 
-echo "conformance_instrument: OK — self-test, standard, register, rework and ratchet"
+# BASE.1 — the accepted-gap baseline is never stale against the fetched pack: an entry whose
+# gap the pack no longer carries is refused (conveyor#1010), so a prune is witnessed here too.
+"$py" -I scripts/audit-programme-conformance.py --snapshot "$pack" --stale-baseline-check \
+  --baseline docs/evidence/conformance-baseline.json >/dev/null
+
+echo "conformance_instrument: OK — self-test, standard, register, rework, ratchet and baseline"

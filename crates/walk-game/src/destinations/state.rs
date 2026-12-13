@@ -73,6 +73,9 @@ pub struct ActionFormState {
     pub spec: ActionSpec,
     /// The resolved base prefill; typed values override it on submit.
     pub input: Value,
+    /// The held version of the row this action acts on (the write's `If-Match`); `None` for a
+    /// screen action, which carries no row version.
+    pub if_match: Option<i64>,
     /// The describe-driven form state.
     pub form: ActionForm,
     /// The row's held version (the action's `If-Match`), resolved at open time.
@@ -1045,13 +1048,7 @@ pub fn action_open(index: usize) {
     }) else {
         return;
     };
-    action_open_spec(spec);
-}
-
-/// Resolves an action's prefill against the screen's reads and opens its form. Shared by a
-/// catalog action (`action_open`) and a table row's action (`row_action_open`).
-fn action_open_spec(spec: ActionSpec) {
-    action_open_spec_with(spec, None);
+    action_open_spec(spec, None);
 }
 
 /// The row property's value sent as `If-Match`: the first row that carries it, across the
@@ -1072,9 +1069,11 @@ fn resolve_if_match(key: Option<&str>, reads: &[ReadStatus]) -> Option<i64> {
     None
 }
 
-/// The shared open path: `explicit_if_match` carries a clicked row's version; a screen action
-/// resolves it from the reads through `ActionSpec::if_match_key`.
-fn action_open_spec_with(spec: ActionSpec, explicit_if_match: Option<i64>) {
+/// Resolves an action's prefill against the screen's reads and opens its form. Shared by a
+/// catalog action (`action_open`) and a table row's action (`row_action_open`). A screen action
+/// resolves its `If-Match` from the reads through `ActionSpec::if_match_key`; a row action
+/// carries the clicked row's version in `explicit_if_match`.
+fn action_open_spec(spec: ActionSpec, explicit_if_match: Option<i64>) {
     if with(|state| state.open.is_none()) {
         return;
     }
@@ -1220,6 +1219,12 @@ pub fn row_action_open(read_index: usize, row_index: usize, action_index: usize)
     }) else {
         return;
     };
+    // The row's held version travels beside the input, so no prefill key can overwrite it.
+    let if_match = row_spec
+        .if_match_key
+        .as_deref()
+        .and_then(|key| row.get(key))
+        .and_then(Value::as_i64);
     let Some(row_value) = row
         .get(row_spec.field.as_str())
         .and_then(Value::as_str)
@@ -1227,32 +1232,36 @@ pub fn row_action_open(read_index: usize, row_index: usize, action_index: usize)
     else {
         return;
     };
-    // The clicked row's own version: a version-guarded row action sends it as `If-Match`.
-    let row_if_match = row_spec
-        .if_match_key
-        .as_deref()
-        .and_then(|key| row.get(key))
-        .and_then(Value::as_i64);
-    // Keep the spec's fixed input keys; the row's value fills (or overwrites) its own key.
+    // Keep the spec's fixed input keys; the row's value fills (or overwrites) its own key, then
+    // the spec's column mappings fill theirs as strings.
     let mut prefill = row_spec.input.clone();
     if !prefill.is_object() {
         prefill = Value::Object(serde_json::Map::new());
     }
     if let Some(map) = prefill.as_object_mut() {
         map.insert(row_spec.key.clone(), json!(row_value));
+        for (input_key, row_field) in &row_spec.prefill_from_row {
+            if let Some(value) = row.get(row_field.as_str()) {
+                let text = value
+                    .as_str()
+                    .map(str::to_string)
+                    .unwrap_or_else(|| value.to_string());
+                map.insert(input_key.clone(), json!(text));
+            }
+        }
     }
-    action_open_spec_with(
+    action_open_spec(
         ActionSpec {
             action: row_spec.action,
             label: row_spec.label,
             destructive: row_spec.destructive,
             input: prefill,
-            if_match_key: row_spec.if_match_key,
+            if_match_key: None,
             move_to: None,
             prefill_from_row: Vec::new(),
             autofill: Vec::new(),
         },
-        row_if_match,
+        if_match,
     );
 }
 
@@ -1283,6 +1292,21 @@ pub fn action_submit(mut object: Value) {
             }
         }
     }
+    // The approval gate, exactly as the write path has it: a destructive action refuses an
+    // empty approval id with the shell's own words before anything is sent, and the id rides
+    // the invocation as `approval_id`, never inside the input.
+    let approval = object
+        .as_object_mut()
+        .and_then(|map| map.remove("approval_id"))
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default();
+    if action_state.form.destructive && approval.trim().is_empty() {
+        set_action_outcome(Some(
+            crate::ui::render::widgets::confirm::APPROVAL_REQUIRED.to_string(),
+        ));
+        return;
+    }
+    let approval = (!approval.trim().is_empty()).then_some(approval);
     with(|state| {
         if let Some(action_state) = state.action.as_mut() {
             action_state.form.attempts += 1;
@@ -1304,7 +1328,7 @@ pub fn action_submit(mut object: Value) {
     let action = action_state.spec.action.clone();
     let if_match = action_state.if_match;
     spawn_local(async move {
-        match runtime::invoke_action(&action, object, if_match, None).await {
+        match runtime::invoke_action(&action, object, if_match, approval.as_deref()).await {
             Ok(_) => {
                 set_action_outcome(None);
                 refetch();

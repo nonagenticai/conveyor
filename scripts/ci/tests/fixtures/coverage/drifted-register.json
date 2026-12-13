@@ -1,0 +1,8 @@
+{
+  "rows": [],
+  "schema": "merqi.coverage-register/1",
+  "source": {
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "snapshot": "docs/plans/merqi/M5T/legacy-source.json"
+  }
+}

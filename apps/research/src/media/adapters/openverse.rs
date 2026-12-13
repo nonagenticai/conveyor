@@ -18,6 +18,7 @@ use serde_json::{Map, Value};
 
 use super::{Adapter, AdapterError, BoxFuture, SearchItem};
 use crate::media::Config;
+use crate::media::license;
 
 /// The stable wire name. `scoring.rs` carries the same key in its source baseline.
 pub const NAME: &str = "openverse";
@@ -25,6 +26,8 @@ pub const NAME: &str = "openverse";
 pub const MEDIA_TYPE: &str = "image";
 /// The page-size ceiling the upstream accepts for one image search.
 const PAGE_SIZE_CAP: i32 = 20;
+/// The Openverse `license` filter value: the commercial allowlist (NC excluded).
+const COMMERCIAL_LICENSES: &str = "cc0,pdm,by,by-sa,by-nd";
 
 /// The adapter. One instance per process; it holds no credential.
 pub struct Openverse {
@@ -52,6 +55,10 @@ impl Openverse {
         let encoded = url::form_urlencoded::Serializer::new(String::new())
             .append_pair("q", query)
             .append_pair("page_size", &page_size)
+            // Commercial-safe licences only. NC is never usable on a page that sells;
+            // ND is allowed here (the bridge still refuses to trace it). The bridge
+            // classifies every hit regardless, because a provider can answer anything.
+            .append_pair("license", COMMERCIAL_LICENSES)
             .finish();
         format!("{}/v1/images/?{encoded}", self.api_base)
     }
@@ -206,6 +213,8 @@ fn search_item(result: ImageResult) -> Option<SearchItem> {
     if let Some(height) = result.height {
         tags.insert("height".to_string(), Value::from(height));
     }
+    // Commercial/derivative permission, classified once here for every caller.
+    license::insert_tags(&mut tags, result.license.as_deref());
 
     Some(SearchItem {
         title,

@@ -2,8 +2,9 @@
 //!
 //! @verify=captions-5 — a compile carrying per-shot cues and `captions_render: overlay` muxes a
 //!   selectable `mov_text` subtitle track, and the overlay variant is no longer refused.
-//! @verify=captions-6 — an uncaptioned compile is the baseline film, and karaoke (declared out of
-//!   v1) keeps its typed refusal; burned-in captions are proven drawn by
+//! @verify=captions-6 — an uncaptioned compile is the baseline film, and karaoke is a
+//!   burned-in-only feature: in the default overlay mode the flag is a no-op and the overlay
+//!   track still muxes; burned-in captions are proven drawn by
 //!   `burned_in_captions_render_into_the_frames`.
 //! @verify=MED.P2.1 — a compile with per-shot cues and `captions_render=burned_in` draws the cue
 //!   into the frames at the cue's window, applies the configured style colour, and carries no
@@ -157,23 +158,8 @@ async fn overlay_muxes_a_subtitle_track() {
 
 // @verify=captions-6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn absent_captions_and_unimplemented_variants_refused() {
+async fn absent_captions_and_karaoke_overlay_is_a_noop() {
     let config = scratch("absent");
-
-    // Karaoke is declared out of v1 and refuses at parse, before any media is touched.
-    let cue = json!([{"shot_index": 0, "cues": [{"start": 0.1, "end": 0.5, "text": "x"}]}]);
-    let karaoke = json!({
-        "shots": [{"id": "s1", "seconds": 1.0}],
-        "captions": cue,
-        "captions_karaoke": true
-    });
-    let error = compile(&karaoke, &config)
-        .await
-        .expect_err("karaoke must be refused");
-    assert!(
-        error.to_string().contains("captions_not_supported"),
-        "{error}"
-    );
 
     // An uncaptioned compile is the baseline film. Card shots need no input file; ffmpeg is
     // still required to encode, so the case skips where the tool is absent.
@@ -187,6 +173,21 @@ async fn absent_captions_and_unimplemented_variants_refused() {
         .expect("a captionless compile");
     assert_eq!(result["status"], json!("completed"));
     assert!(config.out_dir.join("plain.mp4").is_file());
+
+    // Karaoke is burned-in-only: in the default overlay mode it changes nothing, so the same
+    // cues still mux as a selectable soft subtitle track instead of being refused.
+    let karaoke = json!({
+        "name": "karaoke-overlay.mp4",
+        "shots": [{"id": "s1", "seconds": 1.0}],
+        "captions": [{"shot_index": 0, "cues": [{"start": 0.1, "end": 0.5, "text": "x",
+            "words": [{"text": "x", "start": 0.1, "end": 0.5}]}]}],
+        "captions_karaoke": true
+    });
+    let result = compile(&karaoke, &config)
+        .await
+        .expect("karaoke is a no-op in overlay mode");
+    assert_eq!(result["status"], json!("completed"));
+    assert!(config.out_dir.join("karaoke-overlay.mp4").is_file());
 }
 
 /// A decoded RGB24 frame, captured from ffmpeg's stdout.
