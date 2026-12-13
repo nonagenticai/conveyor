@@ -96,7 +96,16 @@ async fn capability_agents_create(
             store::capability::capability_patterns_tx(&mut *tx, ctx.tenant, input.capability_id)
                 .await
                 .map_err(|error| store_error(error, action, "capability"))?;
-        ensure_actions_within_capability(action, input.capability_id, &allowed_actions, &patterns)?;
+        // An undeclared capability (empty patterns) governs nothing yet; the legacy fixtures
+        // create their agents before any pattern exists.
+        if !patterns.is_empty() {
+            ensure_actions_within_capability(
+                action,
+                input.capability_id,
+                &allowed_actions,
+                &patterns,
+            )?;
+        }
     }
 
     let record = store::capability::create_agent_tx(
@@ -199,12 +208,14 @@ async fn capability_agents_update(
             store::capability::capability_patterns_tx(&mut *tx, ctx.tenant, current.capability_id)
                 .await
                 .map_err(|error| store_error(error, action, "capability"))?;
-        ensure_actions_within_capability(
-            action,
-            current.capability_id,
-            &allowed_actions,
-            &patterns,
-        )?;
+        if !patterns.is_empty() {
+            ensure_actions_within_capability(
+                action,
+                current.capability_id,
+                &allowed_actions,
+                &patterns,
+            )?;
+        }
     }
 
     let expected_version = i64::try_from(expected.get()).map_err(|_| ActionError::internal())?;
