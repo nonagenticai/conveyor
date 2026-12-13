@@ -13,8 +13,12 @@
 #
 # Safety: the crate source is backed up before the first mutation and restored on EXIT/INT/TERM;
 # the translation is regenerated from the restored source; and the script ends with
-# `git diff --exit-code -- crates/proof-core proof`, so the branch's source and generated Lean
-# are byte-identical to what was checked out.
+# `git diff --exit-code -- crates/proof-core proof/extracted/ProofCore.lean`, so the branch's
+# source and the Lean TRANSLATION are byte-identical to what was checked out. The `.llbc` binary
+# is NOT a reproducibility surface and is not compared: its bytes embed Charon's
+# `target_information` (`aarch64` on a developer host, `x86_64` on GitHub's `ubuntu-latest`), so a
+# fresh extraction differs across architectures even for identical Rust source. The script
+# restores the committed `.llbc` from git after the last re-extraction instead.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -40,6 +44,10 @@ restore() {
     cp -p "${BACKUP}" "${SRC}"
     bash "${PROOF}/scripts/extract.sh" >/dev/null 2>&1 || true
   fi
+  # The `.llbc` embeds Charon's `target_information`, so a fresh extraction never matches the
+  # committed bytes off-arch; the checked-out artefacts are the restoration truth. Restore both
+  # so an interrupt still leaves a clean tree.
+  git -C "${REPO_ROOT}" checkout -- proof/extracted/proof_core.llbc proof/extracted/ProofCore.lean 2>/dev/null || true
   rm -f "${BACKUP}" "${LOG}"
   exit "${rc}"
 }
@@ -83,9 +91,12 @@ echo "== restoring the shipped source and re-extracting"
 cp -p "${BACKUP}" "${SRC}"
 bash "${PROOF}/scripts/extract.sh"
 
+echo "== restoring the committed .llbc (its bytes embed the build target, not the source)"
+git -C "${REPO_ROOT}" checkout -- proof/extracted/proof_core.llbc
+
 echo "== lake build must be green again"
 lake_build
 
-echo "== the shipped source and generated Lean must be byte-identical to the branch"
-git -C "${REPO_ROOT}" diff --exit-code -- crates/proof-core proof
-echo "PASS: every mutation broke its statement, and the tree was restored byte-for-byte."
+echo "== the shipped source and the Lean translation must be byte-identical to the branch"
+git -C "${REPO_ROOT}" diff --exit-code -- crates/proof-core proof/extracted/ProofCore.lean
+echo "PASS: every mutation broke its statement; the source and translation were restored byte-for-byte."

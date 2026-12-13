@@ -189,9 +189,16 @@ a stale translation. `proof/scripts/extract.sh` regenerates
 Two scripts prove the theorem is both linked and non-vacuous. Both temporarily
 mutate the shipped source, re-extract, build, then restore. **Contract:** the
 source is backed up before mutation and restored on EXIT/INT/TERM; the
-translation is regenerated from the restored source; and each script ends with
-`git diff --exit-code -- crates/proof-core`, so the branch's source is
-byte-identical to what was checked out.
+translation is regenerated from the restored source; and each script ends with a
+`git diff --exit-code` over the restored tree — `crates/proof-core` for
+`negative-control.sh`, and `crates/proof-core` plus
+`proof/extracted/ProofCore.lean` for `mutation-check.sh` — so the branch's source
+and its Lean translation are byte-identical to what was checked out.
+`mutation-check.sh` restores the committed `.llbc` from git instead of comparing
+it: the binary embeds Charon's `target_information` (`aarch64` on a developer
+host, `x86_64` on GitHub's `ubuntu-latest`), so a fresh extraction differs across
+architectures even for identical Rust source. The binary is not a reproducibility
+surface; the translation is.
 
 | Script | Mutation | Assertion |
 |---|---|---|
@@ -199,7 +206,8 @@ byte-identical to what was checked out.
 | `proof/scripts/mutation-check.sh` (P4) | `Ci` requires `Merge` (index 3) instead of `PullRequest` (index 1) | `requires_precedes` is violated, so `lake build` **fails** |
 
 Each script exits 0 only when the mutated build fails *and* the restored build
-is green *and* `git diff` on the crate is empty.
+is green *and* the restored `git diff` is empty for the source (and, for
+`mutation-check.sh`, the translation).
 
 ## The BDD → Lean pipeline
 
