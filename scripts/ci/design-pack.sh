@@ -297,6 +297,14 @@ DATA=(
   # API outcomes, the verifier proves only from one or a declared snapshot, the static
   # destinations are labelled, meetings reads the tenant, and the toast-only controls are gone.
   "bash scripts/ci/tests/screen_truth.sh"
+  # #2498: the screen-control inventory is derived from the manifest (read/write/client per
+  # control), an unmapped control is refused, and the recording rule holds on fixtures — a bare
+  # load is UNPROVEN with a remediation, an exercised read control or a declared snapshot is
+  # PROVEN, and a failing control is FALSE naming the control and its status. The live re-probe
+  # (`claim_screens_inventory.py --controls` on the deployed build's evidence) is deployment-gated.
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --inventory"
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --unmapped"
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --self-test"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.

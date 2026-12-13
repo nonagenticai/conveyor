@@ -22,6 +22,10 @@
  *   PASSWORD_FILE  a 0600 file holding the password (required)
  *   SCREENS        comma-separated page keys (required; `verify-claims.py --screens` prints them)
  *   OUT            evidence directory (default: a fresh mkdtemp)
+ *   INVENTORY      the control inventory from scripts/ci/tests/claim_screens_inventory.py (JSON):
+ *                  every `data-v2` control, the manifest action(s) it invokes and its safety
+ *                  class (`read`/`write`/`client`). Only `read` controls are clicked for proof;
+ *                  a write control is observed as present, never triggered.
  *   CHROME_BIN     override the Chrome binary
  */
 "use strict";
@@ -54,23 +58,29 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const password = fs.readFileSync(PASSWORD_FILE, "utf8").trim();
 
-// A control that only writes is never clicked against a live tenant. The probe exercises the
-// controls a signed-in caller's manifest carries that are safe by construction: view switches,
-// filters, row selections and read loaders. Everything else (publish, archive, claim, approve,
-// cancel, create…) is observed as present, never triggered.
-const SAFE_CONTROLS = [
-  "tab",
-  "adm-type",
-  "dept",
-  "project-select",
-  "run-open",
-  "console-card",
-  "output-read",
-  "programme-load-boards",
-  "run-refresh",
-  "meeting",
-];
-const MAX_CONTROLS = 6;
+// The control inventory comes from the manifest (docs/design/data/actions.json) through
+// `scripts/ci/tests/claim_screens_inventory.py`, never a hand name list. Only a control whose
+// every manifest action is a read verb is clicked against the live tenant; a write control is
+// observed as present and never triggered; a client-only control (a tab, a filter, a selection)
+// invokes no API and proves nothing, so it is not clicked.
+const INVENTORY = (() => {
+  try {
+    return JSON.parse(process.env.INVENTORY || "{}");
+  } catch (error) {
+    console.error("claim-screens: INVENTORY is not valid JSON");
+    process.exit(2);
+  }
+})();
+const READ_CONTROLS = Object.keys(INVENTORY).filter(
+  (token) => INVENTORY[token] && INVENTORY[token].safety === "read",
+);
+if (READ_CONTROLS.length === 0) {
+  console.error("claim-screens: the inventory carries no read-safe control");
+  process.exit(2);
+}
+const MAX_CONTROLS = 8;
+
+const actionsOf = (kind) => (INVENTORY[kind] && INVENTORY[kind].actions) || [];
 
 async function exerciseControls(page) {
   const present = await page.evaluate(
@@ -83,11 +93,11 @@ async function exerciseControls(page) {
   let apiOk = 0;
   for (let i = 0; i < MAX_CONTROLS; i += 1) {
     const candidate = await page.evaluate(
-      ({ safe, attempted }) => {
+      ({ readSafe, attempted }) => {
         for (const el of document.querySelectorAll("[data-v2]")) {
           if (el.offsetParent === null || el.disabled) continue;
           const kind = el.dataset.v2;
-          if (!safe.includes(kind)) continue;
+          if (!readSafe.includes(kind)) continue;
           const label = (el.textContent || "").trim().slice(0, 60);
           const key = kind + "|" + label;
           if (attempted.includes(key)) continue;
@@ -95,7 +105,7 @@ async function exerciseControls(page) {
         }
         return null;
       },
-      { safe: SAFE_CONTROLS, attempted: [...attempted] },
+      { readSafe: READ_CONTROLS, attempted: [...attempted] },
     );
     if (!candidate) break;
     attempted.add(candidate.key);
@@ -128,12 +138,25 @@ async function exerciseControls(page) {
     const bad = seen.filter((status) => status >= 400).length;
     apiCalls += seen.length;
     apiOk += ok;
+    const actions = actionsOf(candidate.kind);
     if (threw) {
-      failures.push({ control: candidate.kind, label: candidate.label, error: threw });
+      failures.push({ control: candidate.kind, label: candidate.label, actions, error: threw });
     } else if (bad) {
-      failures.push({ control: candidate.kind, label: candidate.label, error: `API ${bad} non-2xx` });
+      failures.push({
+        control: candidate.kind,
+        label: candidate.label,
+        actions,
+        status: seen.find((status) => status >= 400),
+        error: `API non-2xx (${seen.join(", ")})`,
+      });
     } else {
-      exercised.push({ control: candidate.kind, label: candidate.label, api_calls: seen.length });
+      exercised.push({
+        control: candidate.kind,
+        label: candidate.label,
+        actions,
+        api_statuses: seen,
+        api_ok: ok,
+      });
     }
   }
   return { present, count: attempted.size, api_calls: apiCalls, api_ok: apiOk, exercised, failures };

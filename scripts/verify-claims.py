@@ -66,6 +66,7 @@ import datetime as dt
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -2879,6 +2880,20 @@ def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = N
     return unproven
 
 
+def screen_inventory(root: pathlib.Path) -> dict:
+    """The control inventory the probe exercises, derived from the manifest (#2498).
+
+    The inventory lives in `scripts/ci/tests/claim_screens_inventory.py` so the offline gate and
+    the live probe share one derivation: every `data-v2` control, the manifest action(s) it
+    invokes, and its read/write/client safety class.
+    """
+    path = root / "scripts" / "ci" / "tests" / "claim_screens_inventory.py"
+    spec = importlib.util.spec_from_file_location("claim_screens_inventory", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.build_inventory(root)
+
+
 def probe_screens(
     ledger: dict,
     root: pathlib.Path,
@@ -2888,14 +2903,15 @@ def probe_screens(
     username: str = "conveyor-approver",
     only: list[str] | None = None,
 ) -> int:
-    """Run the signed-in browser probe and record one row per screen from its evidence.
+    """Run the signed-in browser probe under the machine-wide lease and record one row per screen.
 
     The probe signs in as the designated approver (the password is read from `password_file` by
-    the script, never printed), visits each screen, exercises its safe controls and writes
-    `screens.json`. A screen is PROVEN only with either an exercised control that produced a
-    successful API call, or a visible published-snapshot declaration; a load-time API read with no
-    control exercised and no declared snapshot is UNPROVEN, rows rendered with no API read, no
-    exercised control and no snapshot are FALSE, and an empty screen is UNPROVEN.
+    the script, never printed), visits each screen, and exercises the read-safe controls its
+    manifest declares (the inventory, never a hand list) and writes `screens.json`. A screen is
+    PROVEN only with either an exercised read control that produced a successful API call, or a
+    declared published-snapshot source; a failing control is FALSE; a bare load with no control
+    and no snapshot is UNPROVEN. The probe refuses without the machine-wide browser lease so a
+    second Chrome never starts (SCR.P4.1).
     """
     rows = [row for row in ledger["rows"] if row["kind"] == "screen"]
     if only:
@@ -2904,25 +2920,64 @@ def probe_screens(
     if not rows:
         return 0
     out.mkdir(parents=True, exist_ok=True)
+    lease = pathlib.Path(
+        os.environ.get(
+            "BROWSER_LEASE",
+            str(pathlib.Path.home() / ".claude" / "scripts" / "browser-lease.py"),
+        )
+    )
+    if not lease.is_file():
+        raise ClaimError(
+            "the machine-wide browser lease (browser-lease.py) is unavailable; refusing to "
+            "launch a second Chrome"
+        )
+    inventory = screen_inventory(root)
     env = {
         "BASE": base,
         "USERNAME": username,
         "PASSWORD_FILE": str(password_file),
         "SCREENS": ",".join(row["subject"] for row in rows),
         "OUT": str(out),
+        "INVENTORY": json.dumps(inventory),
     }
-    code, log = run(["node", "docs/design/scripts/claim-screens.cjs"], root, timeout=900, env=env)
+    command = [
+        "python3",
+        str(lease),
+        "run",
+        "--owner",
+        f"claim-screens-{os.getpid()}",
+        "--wait",
+        "900",
+        "--",
+        "node",
+        "docs/design/scripts/claim-screens.cjs",
+    ]
+    code, log = run(command, root, timeout=900, env=env)
     evidence_file = out / "screens.json"
     if not evidence_file.exists():
         raise ClaimError(f"the screen probe wrote no evidence (exit {code}): {log[-400:]}")
     evidence = json.loads(read(evidence_file))
-    return record_screens(ledger, evidence, evidence_file, only={row["subject"] for row in rows})
+    return record_screens(
+        ledger, evidence, evidence_file, only={row["subject"] for row in rows}
+    )
+
+
+SCREEN_REMEDIATION = "#2498"
 
 
 def record_screens(
-    ledger: dict, evidence: dict, evidence_file: pathlib.Path, only: set[str] | None = None
+    ledger: dict,
+    evidence: dict,
+    evidence_file: pathlib.Path,
+    only: set[str] | None = None,
+    remediation: str = SCREEN_REMEDIATION,
 ) -> int:
-    """Turn one probe's evidence into ledger rows. Pure enough to re-record without a browser."""
+    """Turn one probe's evidence into ledger rows. Pure enough to re-record without a browser.
+
+    A screen is proven by a successful exercised read control (naming the control and its
+    manifest action) or a declared published snapshot; a failing control is FALSE naming the
+    control and its status; every UNPROVEN or FALSE row names this unit as its remediation.
+    """
     by_key = {item["key"]: item for item in evidence.get("screens", [])}
     rows = [row for row in ledger["rows"] if row["kind"] == "screen"]
     if only:
@@ -2933,9 +2988,14 @@ def record_screens(
         detail = screen or {}
         controls = detail.get("controls_exercised") if isinstance(detail, dict) else None
         controls = controls if isinstance(controls, dict) else {}
-        controls_count = controls.get("count", 0) or 0
-        controls_api = controls.get("api_ok", 0) or 0
-        controls_failures = controls.get("failures") or []
+        exercised = [
+            item
+            for item in (controls.get("exercised") or [])
+            if isinstance(item, dict) and item.get("api_ok")
+        ]
+        control_failures = [
+            item for item in (controls.get("failures") or []) if isinstance(item, dict)
+        ]
         snapshot_declared = bool(screen.get("snapshot_declared")) if screen else False
         row["verified_by"] = "claim-screens.cjs (signed-in browser)"
         row["evidence"] = {
@@ -2947,6 +3007,7 @@ def record_screens(
                 "signed_in": evidence.get("signed_in"),
             },
         }
+        row["remediation_issue"] = None
         if not evidence.get("signed_in"):
             row["verdict"] = "UNPROVEN"
             row["reason"] = "the probe did not reach a signed-in console"
@@ -2956,24 +3017,39 @@ def record_screens(
         elif snapshot_declared:
             row["verdict"] = "PROVEN"
             row["reason"] = "signed in; the page declares its source as a published snapshot"
-        elif controls_api > 0 and not controls_failures:
+        elif control_failures:
+            named = ", ".join(
+                f"{item.get('control')} ({item.get('status') or item.get('error') or 'failed'})"
+                for item in control_failures
+            )
+            row["verdict"] = "FALSE"
+            row["reason"] = f"signed in; control(s) answered non-2xx: {named}"
+            failures += 1
+        elif exercised:
+            control_names = ", ".join(str(item.get("control")) for item in exercised)
+            actions = sorted(
+                {
+                    action
+                    for item in exercised
+                    for action in (item.get("actions") or [])
+                }
+            )
             row["verdict"] = "PROVEN"
             row["reason"] = (
-                f"signed in; {controls_count} control(s) exercised, {controls_api} successful "
-                "API call(s)"
+                f"signed in; exercised {control_names} -> "
+                f"{', '.join(actions) or 'their read'} (2xx)"
             )
         elif screen.get("api_ok", 0) > 0:
             row["verdict"] = "UNPROVEN"
             row["reason"] = (
-                "signed in; loaded by API read but no control was exercised and the page "
+                "signed in; loaded by API read but no read control was exercised and the page "
                 "declares no published snapshot"
             )
         elif screen.get("rows", 0) > 0 and screen.get("snapshot_present"):
-            # The pack renders the published snapshot without an API call; the rows are the
-            # record's, but the screen is not proven to read live and declares no snapshot source.
             row["verdict"] = "UNPROVEN"
             row["reason"] = (
-                "signed in; rows render from the published snapshot, not from a live API read"
+                "signed in; rows render from the published snapshot, not from a live API read, "
+                "and the page declares no snapshot source"
             )
         elif screen.get("rows", 0) > 0:
             row["verdict"] = "FALSE"
@@ -2985,9 +3061,11 @@ def record_screens(
         else:
             row["verdict"] = "UNPROVEN"
             row["reason"] = (
-                "signed in; no API read, no exercised control and no published snapshot; the "
+                "signed in; no API read, no read control exercised and no declared snapshot; the "
                 "surface may read on interaction, which this pass did not observe"
             )
+        if row["verdict"] in ("UNPROVEN", "FALSE") and remediation:
+            row["remediation_issue"] = remediation
     return failures
 
 
