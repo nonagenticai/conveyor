@@ -117,7 +117,7 @@
     },
     "database": {
       "image": "postgres:19",
-      "image_source": ".github/workflows/ci-public.yml checks-shard and checks-merge env: PG_IMAGE: mirror.gcr.io/library/postgres:19 (the test harnesses short-circuit their own container on TEST_DATABASE_URL)",
+      "image_source": ".github/workflows/ci-public.yml checks-shard and checks-merge env: PG_IMAGE: mirror.gcr.io/library/postgres:19 (pulled through the mirror since #2451; the test harnesses short-circuit their own container on TEST_DATABASE_URL)",
       "service": {
         "start": "docker run -d --rm --name ci-pg --shm-size=1g -p 127.0.0.1:5432:5432 $PG_IMAGE -c fsync=off -c max_connections=300",
         "readiness": "docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres (retried up to 60 s)",
