@@ -48,6 +48,8 @@ for _ in 1 2 3; do
   if python3 scripts/build-coverage.py --check >/dev/null 2>&1; then break; fi
 done
 python3 scripts/build-coverage.py --check >/dev/null
+# #2495: the coverage document carries the claim feed; hold it to the ledger and the registry.
+python3 -I scripts/ci/check-claims-feed.py >/dev/null
 python3 scripts/build-v2-coverage.py >/dev/null
 python3 scripts/build-v2-coverage.py --check >/dev/null
 

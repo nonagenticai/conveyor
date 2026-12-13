@@ -18,9 +18,16 @@ Every status is measured from a committed artefact, never guessed:
 * a project's units from the frozen seed's `meta.issues` unioned with the open registry issues
   carrying the project-key label — the freeze means a new unit attaches by label (#782 P4).
 
-The output is deterministic: sorted arrays, no timestamps. `--check` recomputes and compares
-both committed files without writing; a drift is exit 1. `--self-test` asserts the unit union
-on fixtures and exits.
+The output is deterministic: sorted arrays, no wall-clock values. `--check` recomputes and
+compares both committed files without writing; a drift is exit 1. `--self-test` asserts the unit
+union on fixtures and exits.
+
+The document also carries a `claims` feed (#2495): every non-PROVEN ledger row, the issue that
+will finish its gap, and the per-kind verdict counts. The issue resolves from the row's own
+`remediation_issue`, else the committed class map at `scripts/claims/remediation-map.json` (a
+per-row issue the registry shows CLOSED yields to the class's live unit); a non-PROVEN row that
+resolves to nothing fails the build, named. The feed's `generated_at` is the ledger's newest
+observation, not build time, so two builds of one ledger stay byte-identical.
 
 Regenerate the action dump first, then the coverage:
 
@@ -35,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import pathlib
 import re
@@ -44,6 +52,11 @@ STATUSES = ("built", "partial", "planned", "absent", "proposed", "archived", "st
 SCREEN_STATUSES = ("live", "mixed", "proposed", "legacy", "unproven")
 # The ledger's own default; `claims.json` carries the authoritative value and build() reads it.
 EVIDENCE_WINDOW_DAYS = 30
+# The claim feed's vocabulary (#2495). The ledger fixes the kind and verdict names; the feed
+# carries them verbatim so the studio pages render one document, not a new served data file.
+CLAIM_KINDS = ("output", "output-category", "action", "project", "screen", "instrument")
+CLAIM_VERDICTS = ("PROVEN", "FALSE", "UNPROVEN", "MISSING", "HONEST-EMPTY")
+REMEDIATION_MAP = pathlib.PurePosixPath("scripts/claims/remediation-map.json")
 
 # A declared module absorbed under another name. The evidence is the code that carries it;
 # the gate verifies every path exists.
@@ -900,6 +913,172 @@ def tranches(projects: list[dict]) -> tuple[dict[str, int], list[list[str]]]:
     return level, cycles
 
 
+def normalise_issue(value) -> str | None:
+    """An issue reference as `#N`; an int, `N` or `#N` all normalise. Empty is `None`."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    digits = text.lstrip("#").strip()
+    if not digits.isdigit():
+        raise SystemExit(f"coverage.claims: {value!r} is not an issue number")
+    return f"#{int(digits)}"
+
+
+def read_ledger(root: pathlib.Path) -> tuple[dict, str]:
+    """The claim ledger and the sha256 of its exact bytes (the feed names its source)."""
+    path = root / "docs" / "evidence" / "claims.json"
+    raw = path.read_bytes() if path.exists() else b""
+    try:
+        document = json.loads(raw.decode("utf-8")) if raw else {"rows": []}
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        document = {"rows": []}
+    return document, hashlib.sha256(raw).hexdigest()
+
+
+def load_remediation_map(root: pathlib.Path) -> dict:
+    """The committed class→issue map; absent means every row must carry its own issue."""
+    path = root / REMEDIATION_MAP
+    if not path.exists():
+        return {}
+    try:
+        document = json.loads(read(path))
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"coverage.claims: {REMEDIATION_MAP} is not valid JSON: {error}")
+    return document if isinstance(document, dict) else {}
+
+
+def load_registry(root: pathlib.Path) -> dict[int, dict]:
+    """The committed issue registry the gate validates against, keyed by number."""
+    path = root / "docs" / "design" / "data" / "issues.json"
+    if not path.exists():
+        return {}
+    document = json.loads(read(path))
+    return {issue["number"]: issue for issue in document.get("issues", [])}
+
+
+def resolve_kind_issue(mapping: dict, kind: str, verdict: str) -> str | None:
+    """The class default for a `(kind, verdict)`; a verdict-specific row wins over the kind."""
+    by_verdict = mapping.get("by_kind_verdict") or {}
+    specific = (by_verdict.get(kind) or {}).get(verdict)
+    if specific is not None:
+        return normalise_issue(specific)
+    return normalise_issue((mapping.get("by_kind") or {}).get(kind))
+
+
+def resolve_row_issue(row: dict, mapping: dict, registry: dict[int, dict]) -> str | None:
+    """The owning issue for a non-PROVEN row.
+
+    A row's own `remediation_issue` is honoured unless the committed registry shows it CLOSED — a
+    closed issue cannot finish an open gap, so the class's live unit takes over. An issue the
+    registry does not yet know is still honoured: the open-check in `check-claims-feed` then names
+    the absence, so a lagging registry reds the gate rather than silently reassigning the gap.
+    """
+    candidate = normalise_issue(row.get("remediation_issue"))
+    if candidate is not None:
+        known = registry.get(int(candidate.lstrip("#")))
+        if known is None or known.get("state") == "OPEN":
+            return candidate
+    return resolve_kind_issue(mapping, row.get("kind"), row.get("verdict"))
+
+
+def category_sample(row: dict) -> dict | None:
+    """A category's sample size and its PROVEN count, from the row's evidence detail."""
+    evidence = row.get("evidence")
+    if not isinstance(evidence, dict):
+        return None
+    detail = evidence.get("detail")
+    if not isinstance(detail, dict):
+        return None
+    sample = detail.get("sample")
+    if isinstance(sample, dict):
+        size = sample.get("size", sample.get("total"))
+        proven = sample.get("proven", sample.get("proven_count"))
+    else:
+        size = detail.get("sample_size")
+        proven = detail.get("sample_proven")
+    try:
+        if size is None or proven is None:
+            return None
+        return {"size": int(size), "proven": int(proven)}
+    except (TypeError, ValueError):
+        return None
+
+
+def claims_feed(root: pathlib.Path, registry: dict[int, dict] | None = None) -> dict:
+    """The `claims-feed/v1` block: per-kind counts and every non-PROVEN row with its owner.
+
+    A row's own `remediation_issue` wins over the class default unless the registry shows it
+    CLOSED (see `resolve_row_issue`). A non-PROVEN row that resolves to no issue fails the build,
+    named — the record never publishes a gap without an owner. `sample` is carried only for a
+    category, from its evidence detail (size and how many were PROVEN).
+    """
+    document, sha = read_ledger(root)
+    mapping = load_remediation_map(root)
+    if registry is None:
+        registry = load_registry(root)
+    ledger_rows = [
+        row
+        for row in document.get("rows", [])
+        if isinstance(row, dict) and row.get("id")
+    ]
+
+    counts: dict[str, dict] = {}
+    for kind in sorted({row.get("kind") for row in ledger_rows}):
+        rows = [row for row in ledger_rows if row.get("kind") == kind]
+        entry = {verdict: 0 for verdict in CLAIM_VERDICTS}
+        for row in rows:
+            verdict = row.get("verdict") or "UNPROVEN"
+            entry[verdict] = entry.get(verdict, 0) + 1
+        entry["total"] = len(rows)
+        entry["issue"] = normalise_issue((mapping.get("by_kind") or {}).get(kind))
+        counts[kind] = entry
+
+    feed_rows: list[dict] = []
+    for row in sorted(ledger_rows, key=lambda item: item["id"]):
+        verdict = row.get("verdict")
+        if verdict == "PROVEN":
+            continue
+        kind = row.get("kind")
+        issue = resolve_row_issue(row, mapping, registry)
+        if issue is None:
+            raise SystemExit(
+                f"coverage.claims: {row['id']} ({kind}:{verdict}) resolves to no issue; "
+                f"add it to {REMEDIATION_MAP}"
+            )
+        feed_rows.append(
+            {
+                "id": row["id"],
+                "kind": kind,
+                "verdict": verdict if verdict in CLAIM_VERDICTS else "UNPROVEN",
+                "reason": row.get("reason") or "",
+                "issue": issue,
+                "title": row.get("title") or row.get("subject") or row["id"],
+                "category": row.get("category"),
+                "project_id": row.get("project_id") or row.get("project"),
+                "sample": category_sample(row) if kind == "output-category" else None,
+            }
+        )
+
+    generated_at = max(
+        (
+            str(evidence["recorded_at"])
+            for row in ledger_rows
+            if isinstance(row.get("evidence"), dict)
+            and (evidence := row["evidence"]).get("recorded_at")
+        ),
+        default=None,
+    )
+    return {
+        "schema": "claims-feed/v1",
+        "generated_at": generated_at,
+        "ledger_sha256": sha,
+        "counts": counts,
+        "rows": feed_rows,
+    }
+
+
 def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
     """The measured coverage record, with the claim ledger's proof rule applied by default.
 
@@ -1069,7 +1248,7 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
         },
         "actions_invoked": len(action_names),
     }
-    return {
+    document = {
         "version": 1,
         "summary": {"projects": summary_projects, "screens": summary_screens},
         "cycles": cycles,
@@ -1077,6 +1256,8 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
         "screens": page_rows,
         "actions_invoked": sorted(invoked, key=lambda item: (item["name"], item["line"])),
     }
+    document["claims"] = claims_feed(root, registry)
+    return document
 
 
 def measured_statuses(root: pathlib.Path) -> dict[str, str]:
