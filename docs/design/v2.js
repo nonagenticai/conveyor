@@ -279,6 +279,42 @@ window.installV2 = function (api, enterprise) {
     })[kind] || kind;
   const claimVerdictTone = (verdict) =>
     verdict === "PROVEN" ? "green" : verdict === "HONEST-EMPTY" ? "amber" : "bad";
+  // #2495 audit fix: `claims.proven` lists every PROVEN row by id. An id in neither `proven` nor
+  // `rows` is an unknown claim and is never rendered as PROVEN.
+  const claimProvenIds = () => {
+    const claims = coverageClaims();
+    const ids = new Set();
+    list(claims && claims.proven).forEach((entry) => {
+      if (entry && entry.id != null) ids.add(entry.id);
+    });
+    return ids;
+  };
+  // #2495 audit fix: a resolved issue may have been overridden because the recorded one closed.
+  // The page keeps the trace visible beside the live anchor.
+  const claimOverrideTrace = (row) => {
+    if (!row || !row.issue_overridden || row.recorded_issue == null) return "";
+    return ` <small class="muted mono">recorded ${E(String(row.recorded_issue))} (closed) → tracked in ${E(String(row.issue))}</small>`;
+  };
+  const claimRowAnchor = (row) => `${claimIssueAnchor(row && row.issue)}${claimOverrideTrace(row)}`;
+  // #2495 audit fix: no false precision. A category with no recorded sample says so; only a real
+  // sample renders its size and proven count.
+  const claimSampleText = (row) => {
+    if (!row || row.kind !== "output-category") return "";
+    if (row.sample == null) return `<small class="mono">sample not recorded</small>`;
+    const size = row.sample.size != null ? row.sample.size : 0;
+    const proven = row.sample.proven != null ? row.sample.proven : 0;
+    return `<small class="mono">sample of ${E(String(size))} · sample proven ${E(String(proven))}</small>`;
+  };
+  // A category's verdict never outranks its sample: a PROVEN category with a partial sample is
+  // rendered unproven.
+  const claimVerdict = (row) => {
+    if (row && row.kind === "output-category" && row.verdict === "PROVEN") {
+      const sample = row.sample;
+      if (!sample || sample.proven == null || sample.size == null || sample.proven < sample.size)
+        return "UNPROVEN";
+    }
+    return row ? row.verdict : "UNPROVEN";
+  };
   const consoleError = (error) =>
     (error && (error.detail || error.message)) || "The request failed.";
   const consoleRank = (key) =>
@@ -3008,6 +3044,7 @@ window.installV2 = function (api, enterprise) {
     }
     const pack = window.CONVEYOR_OUTPUTS || {};
     const claimMap = claimRowMap();
+    const provenIds = claimProvenIds();
     const all = signed
       ? cs.register.items
       : list(pack.outputs).map((row) => ({ ...row, publishable: true }));
@@ -3034,13 +3071,18 @@ window.installV2 = function (api, enterprise) {
       doc.publishable
         ? ` <a class="e-project-link" href="docs/output-${E(doc.id)}.html" target="_blank" rel="noopener">public ↗</a>`
         : "";
-    // #2495 P3: the output's ledger verdict, joined by `output:<id>`. A non-PROVEN output
-    // carries the unit that will finish it; an absent claim is named, never upgraded to PROVEN.
+    // #2495 P3: the output's ledger verdict, joined by `output:<id>`. A PROVEN id from
+    // `claims.proven` renders PROVEN; a non-PROVEN row carries the unit that will finish it; an
+    // id in neither list is an unknown claim, never upgraded to PROVEN.
     const claimCell = (doc) => {
-      const row = claimMap[`output:${doc.id}`];
-      if (!row) return `<span class="muted">no claim</span>`;
-      const owner = row.verdict === "PROVEN" ? "" : ` ${claimIssueAnchor(row.issue)}`;
-      return `${B(row.verdict, claimVerdictTone(row.verdict))}${owner}`;
+      const id = `output:${doc.id}`;
+      const row = claimMap[id];
+      if (row) {
+        const owner = row.verdict === "PROVEN" ? "" : ` ${claimRowAnchor(row)}`;
+        return `${B(row.verdict, claimVerdictTone(row.verdict))}${owner}`;
+      }
+      if (provenIds.has(id)) return B("PROVEN", "green");
+      return `<span class="muted">no claim</span>`;
     };
     const filters = signed
       ? `<div class="toolbar">
@@ -7678,6 +7720,7 @@ window.installV2 = function (api, enterprise) {
     const screens = cov.screens || [];
     const claims = coverageClaims();
     const claimMap = claimRowMap();
+    const provenIds = claimProvenIds();
     const tone = (status) =>
       status === "built" || status === "live" || status === "standing"
         ? "green"
@@ -7739,7 +7782,7 @@ window.installV2 = function (api, enterprise) {
             ["Kind", ...verdictKeys, "Total", "Owning issue"],
             claimSummaryRows,
           )}${note(
-            "The claims feed names only the non-PROVEN rows; an absent row is not proof of PROVEN. Every unfinished row carries the unit that will finish it.",
+            "The counts cover every ledger row: <span class='mono'>proven</span> lists the PROVEN ids, <span class='mono'>rows</span> the rest. An id in neither is an unknown claim, never rendered as PROVEN.",
           )}`
         : note(
             "No claim record is loaded in this pack. Run <span class='mono'>python3 scripts/build-coverage.py</span> so <span class='mono'>data/coverage.js</span> carries the claims feed.",
@@ -7769,11 +7812,9 @@ window.installV2 = function (api, enterprise) {
           return byKind !== 0 ? byKind : String(a.id || "").localeCompare(String(b.id || ""));
         });
         const body = groupRows.map((row) => {
-          const sample =
-            row.kind === "output-category"
-              ? `<small class="mono">sample of ${E(String(row.sample && row.sample.size != null ? row.sample.size : 0))} · sample proven ${E(String(row.sample && row.sample.proven != null ? row.sample.proven : 0))}</small>`
-              : "";
-          return `<tr><td>${E(claimKindLabel(row.kind))}</td><td><strong>${E(row.title || row.id || "")}</strong><small class="mono">${E(row.id || "")}</small></td><td>${B(row.verdict, claimVerdictTone(row.verdict))}</td><td><small>${row.reason ? E(row.reason) : "—"}${sample}</small></td><td>${claimIssueAnchor(row.issue)}</td></tr>`;
+          const verdict = claimVerdict(row);
+          const sample = claimSampleText(row);
+          return `<tr><td>${E(claimKindLabel(row.kind))}</td><td><strong>${E(row.title || row.id || "")}</strong><small class="mono">${E(row.id || "")}</small></td><td>${B(verdict, claimVerdictTone(verdict))}</td><td><small>${row.reason ? E(row.reason) : "—"}${sample}</small></td><td>${claimRowAnchor(row)}</td></tr>`;
         });
         return panel(
           `${key === "unowned" ? "No owning issue" : `Issue ${claimIssueAnchor(key)}`} · ${groupRows.length} unfinished`,
@@ -7791,10 +7832,14 @@ window.installV2 = function (api, enterprise) {
             ["Project", "Track", "Status", "Measured t/a/m", "Units", "Blocked by", "Gap"],
             rows.map(
               (p) => {
-                const claim = claimMap[`project:${p.key}`];
-                const gap = `<small>${p.gap ? E(p.gap) : "—"}</small>${
-                  claim ? ` ${claimIssueAnchor(claim.issue)}` : ""
-                }`;
+                const id = `project:${p.key}`;
+                const claim = claimMap[id];
+                const owner = claim
+                  ? ` ${claimRowAnchor(claim)}`
+                  : provenIds.has(id)
+                    ? ` ${B("PROVEN", "green")}`
+                    : "";
+                const gap = `<small>${p.gap ? E(p.gap) : "—"}</small>${owner}`;
                 return `<tr><td><strong>${E(p.key)}</strong><small>${E(p.name)}</small></td><td>${E(p.track)}</td><td>${B(p.status, tone(p.status))}</td><td class="mono">${p.measured.tables[0]}/${p.measured.tables[1]} · ${p.measured.actions[0]}/${p.measured.actions[1]} · ${p.measured.modules[0]}/${p.measured.modules[1]}</td><td>${E(units(p.units))}</td><td>${p.blocked_by.length ? p.blocked_by.map((k) => `<code>${E(k)}</code>`).join(" ") : "—"}</td><td>${gap}</td></tr>`;
               },
             ),
@@ -7806,8 +7851,14 @@ window.installV2 = function (api, enterprise) {
     const screenRows = table(
       ["Screen", "Status", "Evidence", "Gap"],
       screens.map((s) => {
-        const claim = claimMap[`screen:${s.key}`];
-        const gap = `<small>${s.gap ? E(s.gap) : "—"}</small>${claim ? ` ${claimIssueAnchor(claim.issue)}` : ""}`;
+        const id = `screen:${s.key}`;
+        const claim = claimMap[id];
+        const owner = claim
+          ? ` ${claimRowAnchor(claim)}`
+          : provenIds.has(id)
+            ? ` ${B("PROVEN", "green")}`
+            : "";
+        const gap = `<small>${s.gap ? E(s.gap) : "—"}</small>${owner}`;
         return `<tr><td><strong>${E(s.title)}</strong><small>${E(s.key)}</small></td><td>${B(s.status, tone(s.status))}</td><td><small>${s.evidence.map((e) => `<code>${E(e)}</code>`).join(" ")}</small></td><td>${gap}</td></tr>`;
       }),
     );
