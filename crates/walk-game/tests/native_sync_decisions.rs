@@ -282,8 +282,8 @@ fn zone_reconcile_matches_each_chip_by_its_key_ignoring_extra_present() {
     assert_eq!(plans[1].button_key, "floor.zone.kata");
     assert_eq!(plans[1].state_key, "floor.zone.kata.state");
     // Each chip answered for its own presence: ops matched, kata had to spawn.
-    assert_eq!(plans[0].spawn_button, false);
-    assert_eq!(plans[1].spawn_button, true);
+    assert!(!plans[0].spawn_button);
+    assert!(plans[1].spawn_button);
 }
 
 /// Against the floor's real palette: one chip is on and wears Primary, every other chip is a
