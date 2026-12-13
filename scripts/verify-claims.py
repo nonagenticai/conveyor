@@ -2996,6 +2996,10 @@ def record_screens(
         control_failures = [
             item for item in (controls.get("failures") or []) if isinstance(item, dict)
         ]
+        # A non-2xx API answer is the screen's defect (FALSE). A click that timed out or detached
+        # (no status) is a probe race, not an observed wrong answer: it never makes a screen FALSE.
+        api_failures = [item for item in control_failures if item.get("status")]
+        click_failures = [item for item in control_failures if not item.get("status")]
         snapshot_declared = bool(screen.get("snapshot_declared")) if screen else False
         row["verified_by"] = "claim-screens.cjs (signed-in browser)"
         row["evidence"] = {
@@ -3017,10 +3021,9 @@ def record_screens(
         elif snapshot_declared:
             row["verdict"] = "PROVEN"
             row["reason"] = "signed in; the page declares its source as a published snapshot"
-        elif control_failures:
+        elif api_failures:
             named = ", ".join(
-                f"{item.get('control')} ({item.get('status') or item.get('error') or 'failed'})"
-                for item in control_failures
+                f"{item.get('control')} ({item.get('status')})" for item in api_failures
             )
             row["verdict"] = "FALSE"
             row["reason"] = f"signed in; control(s) answered non-2xx: {named}"

@@ -82,6 +82,28 @@ const MAX_CONTROLS = 8;
 
 const actionsOf = (kind) => (INVENTORY[kind] && INVENTORY[kind].actions) || [];
 
+// A control that opens a detail dialog would leave the modal over the next control and the next
+// screen, so every click on it would fail on an intercepting `<dialog>`. Dismiss any open dialog
+// after each control and between screens; a blocked click then reflects the control, not the
+// previous screen's leftover.
+async function dismissDialogs(page) {
+  try {
+    await page.evaluate(() => {
+      for (const dialog of document.querySelectorAll("dialog[open]")) {
+        try {
+          dialog.close();
+        } catch (_) {
+          dialog.removeAttribute("open");
+        }
+      }
+    });
+  } catch (_) {
+    // A navigation may tear the DOM down between the click and this call; nothing to dismiss.
+  }
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(100);
+}
+
 async function exerciseControls(page) {
   const present = await page.evaluate(
     () => [...document.querySelectorAll("[data-v2]")].filter((el) => el.offsetParent !== null).length,
@@ -133,6 +155,7 @@ async function exerciseControls(page) {
     } catch (error) {
       threw = String(error && error.message ? error.message : error);
     }
+    await dismissDialogs(page);
     page.off("response", onResponse);
     const ok = seen.filter((status) => status >= 200 && status < 300).length;
     const bad = seen.filter((status) => status >= 400).length;
@@ -202,6 +225,8 @@ async function signIn(page) {
         window.location.hash = hashKey;
       }, key);
       await page.waitForTimeout(1800);
+      // Clear any dialog the previous screen's controls left open before reading this screen.
+      await dismissDialogs(page);
       const body = await page.content();
       const ribbon = body.includes("v2-ribbon live")
         ? "live"
