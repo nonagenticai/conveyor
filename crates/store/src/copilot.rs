@@ -473,20 +473,70 @@ pub async fn proposals_ready(
     Ok(ids)
 }
 
+/// Claim stale queued turns for one re-drive: set `queue.redriven = true` and return them.
+///
+/// A turn accepted with `?mode=async` is re-driven at most once. This claims only turns older than
+/// the bound that no live `copilot.turn.drain` job already covers, so a turn being drained (or
+/// waiting in the queue) is not claimed here.
+pub async fn claim_stale_queued_turns_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    older_than_secs: i64,
+) -> Result<Vec<Turn>, CopilotStoreError> {
+    let sql = format!(
+        "UPDATE conversation_turn t
+            SET meta = jsonb_set(t.meta, '{{queue,redriven}}', 'true'::jsonb),
+                updated_at = now()
+          WHERE t.tenant_id = $1
+            AND t.meta->>'status' = 'streaming'
+            AND t.meta ? 'queue'
+            AND coalesce((t.meta->'queue'->>'redriven')::boolean, false) = false
+            AND t.created_at < now() - ($2::bigint * interval '1 second')
+            AND NOT EXISTS (
+                SELECT 1 FROM job j
+                 WHERE j.tenant_id = t.tenant_id
+                   AND j.kind = 'copilot.turn.drain'
+                   AND j.dedupe_key = 'copilot.turn:' || t.id::text
+                   AND j.status IN ('pending', 'running')
+            )
+          RETURNING {TURN_COLUMNS}"
+    );
+    let rows: Vec<Turn> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(older_than_secs)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}
+
 /// Mark `streaming` turns older than `older_than_secs` as `interrupted`, returning them so the
 /// caller can emit each turn's `conversation_turn.created` event in the same transaction.
+///
+/// A queued turn is interrupted only after its one re-drive has been claimed, and a turn with a
+/// live drain job is never interrupted — a long drain is not a crash.
 pub async fn reap_streaming_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     older_than_secs: i64,
 ) -> Result<Vec<Turn>, CopilotStoreError> {
     let sql = format!(
-        "UPDATE conversation_turn
-            SET meta = jsonb_set(meta, '{{status}}', '\"interrupted\"'::jsonb),
+        "UPDATE conversation_turn t
+            SET meta = jsonb_set(t.meta, '{{status}}', '\"interrupted\"'::jsonb),
                 updated_at = now()
-          WHERE tenant_id = $1
-            AND meta->>'status' = 'streaming'
-            AND created_at < now() - ($2::bigint * interval '1 second')
+          WHERE t.tenant_id = $1
+            AND t.meta->>'status' = 'streaming'
+            AND t.created_at < now() - ($2::bigint * interval '1 second')
+            AND (
+                NOT (t.meta ? 'queue')
+                OR coalesce((t.meta->'queue'->>'redriven')::boolean, false)
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM job j
+                 WHERE j.tenant_id = t.tenant_id
+                   AND j.kind = 'copilot.turn.drain'
+                   AND j.dedupe_key = 'copilot.turn:' || t.id::text
+                   AND j.status IN ('pending', 'running')
+            )
           RETURNING {TURN_COLUMNS}"
     );
     let rows: Vec<Turn> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
