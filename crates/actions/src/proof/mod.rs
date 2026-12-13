@@ -31,7 +31,7 @@ use conveyor_domain::TenantId;
 use conveyor_domain::compare::content_hash;
 use conveyor_store as store;
 use conveyor_store::idempotency::{self, Lookup};
-use conveyor_store::proof::{self, NewProof, Proof, ProofStoreError, ProofTrust};
+use conveyor_store::proof::{self, LinkGrade, NewProof, Proof, ProofStoreError, ProofTrust};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -44,6 +44,16 @@ use crate::spec::HandlerOutput;
 /// The prover actions a certificate can be built from. The scope of the idempotency row is the
 /// action's own name, so these are also the scopes the lookup uses.
 const VERIFIABLE: [&str; 2] = ["lean4.check", "lean4.prove"];
+
+/// Derive a certificate's link grade from its facts `kind` (#2335).
+///
+/// Every facts kind this plane produces (`slice`, `programme`, `package`, `unit_record`,
+/// `unit_ledger`) describes a hand-written model, so the link is `assumed`. The grade is derived
+/// here from the producer's own document, never taken from the caller; a future producer of
+/// `traced` or `extracted` facts adds its arm to this function.
+fn derived_link_grade(_kind: &str) -> LinkGrade {
+    LinkGrade::Assumed
+}
 
 /// `proofs.record`'s input.
 ///
@@ -509,6 +519,26 @@ async fn proofs_record(
         )
     })?;
 
+    // A facts document cannot claim `extracted`: no producer on this plane extracts code. The
+    // extracted evidence is the cross-repo `lake build`, recorded by that path; until then a
+    // hand-written model's certificate must not masquerade as code-level evidence. Refuse the
+    // claim (`422 proof_link_grade_not_produced`) rather than silently downgrading it.
+    let claims_extracted = facts_value.get("link_grade").and_then(Value::as_str)
+        == Some("extracted")
+        || facts_value
+            .pointer("/link/link_grade")
+            .and_then(Value::as_str)
+            == Some("extracted")
+        || facts_value.pointer("/link/grade").and_then(Value::as_str) == Some("extracted");
+    if claims_extracted {
+        return Err(refuse(
+            "facts_canonical",
+            "proof_link_grade_not_produced",
+            "no producer on this plane emits `extracted` evidence; extraction is the cross-repo \
+             `lake build` result, recorded by that path, not by a facts claim",
+        ));
+    }
+
     // A unit's facts are the engine's, not the caller's: derive them again from the rows and
     // accept only the canonical text the engine derives. This is what makes "a caller cannot
     // author the facts" a property of the path rather than a comment.
@@ -610,6 +640,13 @@ async fn proofs_record(
         }),
         invocation_id: resolved.invocation_id,
         idempotency_key: input.idempotency_key.trim().to_owned(),
+        link_grade: derived_link_grade(
+            facts_value
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or(""),
+        ),
+        link: json!({}),
     };
 
     let row = proof::insert_tx(&mut *tx, ctx.tenant, &new)
@@ -749,6 +786,9 @@ async fn proofs_reverify(
         prover_identity: stored.prover_identity.clone(),
         invocation_id: resolved.invocation_id,
         idempotency_key: stored.idempotency_key.clone(),
+        // Re-verification re-states the stored metadata: it judged the source, not the link.
+        link_grade: LinkGrade::parse(&stored.link_grade).unwrap_or(LinkGrade::Assumed),
+        link: stored.link.clone(),
     };
     if proof::certificate_digest(&fresh) != stored.certificate_sha256 {
         return Err(refuse(

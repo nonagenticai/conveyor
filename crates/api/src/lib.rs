@@ -480,13 +480,16 @@ mod tests {
         // `architecture.artifacts_delete` at the 2026-12-12 merge: 867 internal + 37 external
         // (904). #2331 (U2) adds the nine §10.4 production/benefits/capabilities verbs
         // (`produce.asset|deck|publish_youtube|render`, `benefits.baseline|close|transition`,
-        // `capabilities.design|publish`): 875 internal + 38 external = 913. #2347 adds the two
-        // internal `webdesign.redesign|refine` actions, and main adds #2345's internal
-        // `speech.voices` catalogue plus `decks.slide_preview` and `decks.templates` at the
-        // 2026-12-12 merge: 880 internal + 38 external = 918.
+        // `capabilities.design|publish`): 875 internal + 38 external = 913. #2276 adds the seven
+        // internal cadence-cycle and MSP-track verbs (`cadences.plan|demo|retro|refine`,
+        // `benefits.strategy|realization_plan|report`); #2345 adds the internal `speech.voices`
+        // catalogue; main adds `decks.slide_preview` and `decks.templates` at the 2026-12-12
+        // merge; #2347 adds the two internal `webdesign.redesign|refine` actions at the
+        // 2026-12-13 merge; this lane adds the internal `media.inspect_app` action:
+        // 888 internal + 38 external = 926.
         assert_eq!(
             registry.len(),
-            919,
+            926,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \
