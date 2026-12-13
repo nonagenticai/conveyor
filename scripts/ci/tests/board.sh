@@ -76,7 +76,59 @@ import sys
 sys.path.insert(0, "scripts/ci")
 import board
 
-issue = {"number": 1743, "labels": [{"name": "unit"}, {"name": "status:ready"}], "createdAt": "2026-11-20T00:00:00Z", "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Tranche | 0 |\n| Brief | docs/plans/P0-programme-definition.md |\n| ADM phase/plateau | none |\n| Benefits | enabling |\n\nBlocker: #151\n"}
+# The body must be contract-complete: since #2472 `--dor` reads the one readiness verdict, so an
+# otherwise-unready body exits 1 whatever the blocker's state and would mask CLAIM.3.
+body = """## Goal
+The pickup gate refuses a claim while a named blocker is open.
+
+## Programme
+
+| Field | Value |
+|---|---|
+| Tranche | 0 |
+| Brief | docs/plans/P0-programme-definition.md |
+| ADM phase/plateau | none |
+| Benefits | enabling |
+
+## References
+
+| Kind | Reference | Resolves at |
+|---|---|---|
+| Contract | `docs/plans/03-DELIVERY.md` | main@abc1234 |
+
+## Baseline
+- Code: `main@abc1234`, measured 2026-11-20.
+
+## Parts and acceptance criteria
+
+### P1 — one part
+
+Verify: `bash scripts/ci/tests/board.sh`
+
+## Dependencies
+
+| Relation | Target | Source | State |
+|---|---|---|---|
+| related | #1 | this unit | open |
+
+## Definition of ready
+
+- [ ] **Independent** — no `blocked-by`; one file.
+- [ ] **Negotiable** — the outcome is fixed; the shape is settled at delivery.
+- [ ] **Valuable** — the pickup gate refuses a blocked claim.
+- [ ] **Estimable** — one fixture, one file.
+- [ ] **Small** — one issue, one PR.
+- [ ] **Testable** — this fixture proves the refusal.
+
+## Definition of done
+
+| Scenario | Evidence | Verify |
+|---|---|---|
+| CLAIM.3 | `bash scripts/ci/tests/board.sh` exit 0 at abc1234 | `bash scripts/ci/tests/board.sh` |
+
+Blocker: #151
+"""
+issue = {"number": 1743, "labels": [{"name": "unit"}, {"name": "status:ready"}], "createdAt": "2026-11-20T00:00:00Z", "body": body}
 board.gh = lambda *a: json.dumps(issue)
 board.blocker_states = lambda repo: (lambda n: "open")
 with contextlib.redirect_stdout(io.StringIO()):
