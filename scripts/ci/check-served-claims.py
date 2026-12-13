@@ -7,7 +7,8 @@ the ledger's counts and never a stronger claim:
 
 * the served per-kind verdict counts equal a fresh tally of `docs/evidence/claims.json` (P5.1);
 * no `output-category` row outranks its sample: `sample.proven <= sample.size`, and a category is
-  not `PROVEN` unless its sampled pages are all PROVEN (P5.2).
+  not `PROVEN` unless its sampled pages are all PROVEN; a category with no recorded sample fails
+  the check naming it (`sample not recorded`) instead of passing silently (P5.2).
 
 It reads the served `data/coverage.js` over the network by default; `--file` reads a local copy
 and `--base-url` retargets the fetch, so the self-test and CI never need the network.
@@ -80,18 +81,27 @@ def check(served: dict, ledger: dict) -> None:
             f"served {kind} total: page {entry.get('total')} ledger {tally['total']}"
         )
 
+    missing_samples = []
     for row in feed.get("rows", []):
         if row.get("kind") != "output-category":
             continue
         sample = row.get("sample")
-        if sample is not None:
-            assert sample.get("proven", 0) <= sample.get("size", 0), (
-                f"{row['id']}: sample proves {sample.get('proven')} of {sample.get('size')}"
-            )
+        if sample is None:
+            # A category with no recorded sample cannot be shown to be within one; the page says
+            # so. Passing silently would present an unsampled category as if it were checked.
+            missing_samples.append(row["id"])
+            continue
+        assert sample.get("proven", 0) <= sample.get("size", 0), (
+            f"{row['id']}: sample proves {sample.get('proven')} of {sample.get('size')}"
+        )
         if row.get("verdict") == "PROVEN":
-            assert sample is not None and sample.get("proven") == sample.get("size"), (
+            assert sample.get("proven") == sample.get("size"), (
                 f"{row['id']} is PROVEN beyond its sample"
             )
+    if missing_samples:
+        raise SystemExit(
+            "check-served-claims: sample not recorded for " + ", ".join(sorted(missing_samples))
+        )
 
     categories = [row for row in feed.get("rows", []) if row.get("kind") == "output-category"]
     print(
@@ -146,25 +156,32 @@ def self_test() -> None:
     assert parse_coverage(wrapped) == served, "the coverage.js wrapper did not parse"
     check(served, ledger)  # the clean fixture passes
 
-    def refuse(label: str, mutate) -> None:
+    def refuse(label: str, mutate, expect: str | None = None) -> None:
         copy = json.loads(json.dumps(served))
         mutate(copy["claims"])
         try:
             check(copy, ledger)
-        except (AssertionError, SystemExit):
-            pass
+        except (AssertionError, SystemExit) as error:
+            if expect is not None:
+                assert expect in str(error), (label, error)
         else:  # pragma: no cover - the fixture must refuse
             raise AssertionError(f"{label} must be refused")
 
     refuse("a count that disagrees with the ledger",
            lambda claims: claims["counts"]["output"].update({"UNPROVEN": 0, "total": 1}))
     refuse("a category proving more than its sample",
-           lambda claims: claims["rows"][0]["sample"].update({"proven": 6}))
+           lambda claims: claims["rows"][0]["sample"].update({"proven": 6}),
+           expect="sample proves")
     refuse("a category claimed PROVEN beyond its sample",
-           lambda claims: claims["rows"][0].update({"verdict": "PROVEN"}))
+           lambda claims: claims["rows"][0].update({"verdict": "PROVEN"}),
+           expect="PROVEN beyond its sample")
+    refuse("a category with no recorded sample",
+           lambda claims: claims["rows"][0].update({"sample": None}),
+           expect="sample not recorded")
     print(
         "check-served-claims: self-test OK — the wrapper parses, the served counts hold to the "
-        "ledger, and a count or sample that outranks its proof is refused"
+        "ledger, a category outside its sample or shown PROVEN beyond it is refused, and a "
+        "category with no recorded sample is refused as 'sample not recorded'"
     )
 
 

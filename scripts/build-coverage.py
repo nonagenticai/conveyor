@@ -983,36 +983,52 @@ def resolve_row_issue(row: dict, mapping: dict, registry: dict[int, dict]) -> st
     return resolve_kind_issue(mapping, row.get("kind"), row.get("verdict"))
 
 
-def category_sample(row: dict) -> dict | None:
-    """A category's sample size and its PROVEN count, from the row's evidence detail."""
+def category_sample(row: dict, members: list[dict]) -> dict | None:
+    """A category's sample, from its evidence detail or its member output rows.
+
+    The evidence sample wins when present. Otherwise the ledger's own `output` rows of the
+    category give `{size, proven, source: "ledger members"}`. With neither, the sample is `None`
+    — never `{0,0}`, which reads as "nothing sampled" and outranks nothing.
+    """
     evidence = row.get("evidence")
-    if not isinstance(evidence, dict):
-        return None
-    detail = evidence.get("detail")
-    if not isinstance(detail, dict):
-        return None
-    sample = detail.get("sample")
-    if isinstance(sample, dict):
-        size = sample.get("size", sample.get("total"))
-        proven = sample.get("proven", sample.get("proven_count"))
-    else:
-        size = detail.get("sample_size")
-        proven = detail.get("sample_proven")
-    try:
-        if size is None or proven is None:
-            return None
-        return {"size": int(size), "proven": int(proven)}
-    except (TypeError, ValueError):
-        return None
+    if isinstance(evidence, dict):
+        detail = evidence.get("detail")
+        if isinstance(detail, dict):
+            sample = detail.get("sample")
+            if isinstance(sample, dict):
+                size = sample.get("size", sample.get("total"))
+                proven = sample.get("proven", sample.get("proven_count"))
+            else:
+                size = detail.get("sample_size")
+                proven = detail.get("sample_proven")
+            try:
+                if size is not None and proven is not None:
+                    return {
+                        "size": int(size),
+                        "proven": int(proven),
+                        "source": "evidence",
+                    }
+            except (TypeError, ValueError):
+                pass
+    if members:
+        return {
+            "size": len(members),
+            "proven": sum(1 for member in members if member.get("verdict") == "PROVEN"),
+            "source": "ledger members",
+        }
+    return None
 
 
 def claims_feed(root: pathlib.Path, registry: dict[int, dict] | None = None) -> dict:
-    """The `claims-feed/v1` block: per-kind counts and every non-PROVEN row with its owner.
+    """The `claims-feed/v1` block: counts, every non-PROVEN row with its owner, and the PROVEN ids.
 
     A row's own `remediation_issue` wins over the class default unless the registry shows it
-    CLOSED (see `resolve_row_issue`). A non-PROVEN row that resolves to no issue fails the build,
-    named — the record never publishes a gap without an owner. `sample` is carried only for a
-    category, from its evidence detail (size and how many were PROVEN).
+    CLOSED (see `resolve_row_issue`); when it does, `issue` is the live class unit,
+    `recorded_issue` preserves the row's own pointer, and `issue_overridden` is true — the
+    override is visible, never silent. A non-PROVEN row that resolves to no issue fails the
+    build, named. `proven` carries every PROVEN row as `{id, kind}` so the Outputs page can render
+    a proven claim, not a blank; `rows` stays non-PROVEN only. `sample` is carried only for a
+    category (see `category_sample`).
     """
     document, sha = read_ledger(root)
     mapping = load_remediation_map(root)
@@ -1023,6 +1039,10 @@ def claims_feed(root: pathlib.Path, registry: dict[int, dict] | None = None) -> 
         for row in document.get("rows", [])
         if isinstance(row, dict) and row.get("id")
     ]
+    members_by_category: dict[str, list[dict]] = {}
+    for row in ledger_rows:
+        if row.get("kind") == "output" and row.get("category"):
+            members_by_category.setdefault(row["category"], []).append(row)
 
     counts: dict[str, dict] = {}
     for kind in sorted({row.get("kind") for row in ledger_rows}):
@@ -1036,17 +1056,21 @@ def claims_feed(root: pathlib.Path, registry: dict[int, dict] | None = None) -> 
         counts[kind] = entry
 
     feed_rows: list[dict] = []
+    proven_rows: list[dict] = []
     for row in sorted(ledger_rows, key=lambda item: item["id"]):
+        kind = row.get("kind")
         verdict = row.get("verdict")
         if verdict == "PROVEN":
+            proven_rows.append({"id": row["id"], "kind": kind})
             continue
-        kind = row.get("kind")
+        recorded = normalise_issue(row.get("remediation_issue"))
         issue = resolve_row_issue(row, mapping, registry)
         if issue is None:
             raise SystemExit(
                 f"coverage.claims: {row['id']} ({kind}:{verdict}) resolves to no issue; "
                 f"add it to {REMEDIATION_MAP}"
             )
+        category = row.get("category") or row.get("subject")
         feed_rows.append(
             {
                 "id": row["id"],
@@ -1054,10 +1078,16 @@ def claims_feed(root: pathlib.Path, registry: dict[int, dict] | None = None) -> 
                 "verdict": verdict if verdict in CLAIM_VERDICTS else "UNPROVEN",
                 "reason": row.get("reason") or "",
                 "issue": issue,
+                "recorded_issue": recorded,
+                "issue_overridden": recorded is not None and issue != recorded,
                 "title": row.get("title") or row.get("subject") or row["id"],
                 "category": row.get("category"),
                 "project_id": row.get("project_id") or row.get("project"),
-                "sample": category_sample(row) if kind == "output-category" else None,
+                "sample": (
+                    category_sample(row, members_by_category.get(category, []))
+                    if kind == "output-category"
+                    else None
+                ),
             }
         )
 
@@ -1076,6 +1106,7 @@ def claims_feed(root: pathlib.Path, registry: dict[int, dict] | None = None) -> 
         "ledger_sha256": sha,
         "counts": counts,
         "rows": feed_rows,
+        "proven": proven_rows,
     }
 
 
