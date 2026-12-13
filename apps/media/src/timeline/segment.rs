@@ -74,6 +74,37 @@ fn refused(code: &str, message: impl Into<String>) -> CapabilityError {
     CapabilityError::refused(code, message)
 }
 
+/// Milliseconds of the job's CPU quota per ffmpeg thread.
+pub const CPU_MILLIS_PER_THREAD: u32 = 500;
+
+/// The floor: even a job below one whole thread gets one encoder and one filter thread.
+pub const MIN_THREADS: u32 = 1;
+
+/// The ceiling: past this, x264's lookahead frame pool costs memory without buying speed.
+pub const MAX_THREADS: u32 = 8;
+
+/// The encoder and filter thread count for a job holding `cpu_millis` millicores of CPU quota.
+///
+/// One thread per [`CPU_MILLIS_PER_THREAD`] of quota — a 500m job gets one, a 2000m job four —
+/// clamped to [`MIN_THREADS`]..=[`MAX_THREADS`]. The quota is the pod's `limits.cpu` (the
+/// instruction's `cpu_millis`), never the host's core count: x264 derives its lookahead frame
+/// pool from its thread count, so an uncapped 12-core node sized a 500m render far past its
+/// memory limit (the mf1 memcg OOM, #2464).
+pub fn threads_for_cpu_millis(cpu_millis: u32) -> u32 {
+    (cpu_millis / CPU_MILLIS_PER_THREAD).clamp(MIN_THREADS, MAX_THREADS)
+}
+
+/// The `-threads` and `-filter_complex_threads` pair for a job's CPU quota.
+pub fn thread_args(cpu_millis: u32) -> Vec<String> {
+    let threads = threads_for_cpu_millis(cpu_millis).to_string();
+    vec![
+        "-threads".to_owned(),
+        threads.clone(),
+        "-filter_complex_threads".to_owned(),
+        threads,
+    ]
+}
+
 /// A clip's playable length: its source window, bounded by the segment duration.
 fn clip_seconds(clip: &Clip, segment_seconds: f64) -> f64 {
     let window = match clip.source_out_ticks {
@@ -271,6 +302,9 @@ pub async fn encode_film(
         }
     };
 
+    // The thread pools follow the job's CPU quota, not the host's core count, so the frame pool a
+    // modestly capped job allocates stays inside its memory limit (#2464).
+    args.extend(thread_args(process::cpu_millis()));
     args.push("-filter_complex".into());
     args.push(graph.join(";"));
     args.push("-map".into());
