@@ -11,9 +11,9 @@ use serde::{Deserialize, Serialize};
 use crate::Timestamp;
 use crate::ids::Version;
 
-// `RunStatus` and its decision function live in the dependency-free leaf so the extractor can
-// translate them; `conveyor-domain` keeps the same public path.
-pub use conveyor_proof_core::RunStatus;
+// `RunStatus`, `RunStatusError` and the decision function live in the dependency-free leaf so the
+// extractor can translate them; `conveyor-domain` keeps the same public path.
+pub use conveyor_proof_core::{RunStatus, RunStatusError};
 
 /// One execution of a card through a gate, process or workflow.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

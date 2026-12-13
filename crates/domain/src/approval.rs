@@ -17,9 +17,9 @@ use serde_json::Value;
 use crate::Timestamp;
 use crate::ids::Version;
 
-// `ApprovalStatus` lives in the dependency-free leaf so the extractor can translate the
-// decision function; `conveyor-domain` keeps the same public path.
-pub use conveyor_proof_core::ApprovalStatus;
+// `ApprovalStatus` and `ApprovalStatusError` live in the dependency-free leaf so the extractor can
+// translate the decision function; `conveyor-domain` keeps the same public path.
+pub use conveyor_proof_core::{ApprovalStatus, ApprovalStatusError};
 
 // `DecisionKind` lives in the dependency-free leaf with the decision function.
 pub use conveyor_proof_core::DecisionKind;
