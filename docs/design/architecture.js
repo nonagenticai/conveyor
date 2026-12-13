@@ -751,6 +751,7 @@ erDiagram
     ["Architecture & UML", "models", "ArchiMate/UML model study", "§8.1, §10.5", "R"],
     ["System architecture", "architecture", "This page: ArchiMate views, Mermaid design, UI map", "§3–§11", "design study"],
     ["Documents", "documents", "Tracked spec · plans · evidence · decisions rendered as HTML", "§10.5, docs/", "R"],
+    ["Standards", "standards", "MSP · TOGAF · SAFe · PMP artefact record · every published artefact page", "§10.5, docs/standards/", "R"],
     ["Knowledge design", "knowledge-design", "Effective configuration · inheritance · review queue", "§7.6, workbench", "R + P"],
     ["Sources & retrieval", "knowledge", "Source transformation · seven states · packs · retrieval", "§7.6, workbench", "R + P"],
     ["Memory explorer", "memory", "Hot/cold memory · record taxonomy · lessons", "§7.6, workbench", "R + P"],

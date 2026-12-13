@@ -1117,9 +1117,16 @@ jobs:
         run: |
           set -euo pipefail
           df -h /
+          du -sh /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+            /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
+            /usr/share/miniconda /usr/local/aws || true
+          du -sh /opt/microsoft /usr/lib/mono /usr/local/lib/node_modules /opt/google \
+            /usr/share/az_* /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
             /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
-            /usr/share/miniconda /usr/local/aws
+            /usr/share/miniconda /usr/local/aws /opt/microsoft /usr/lib/mono \
+            /usr/local/lib/node_modules /opt/google /usr/share/az_* /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL
           docker image prune -af || true
           df -h /
 

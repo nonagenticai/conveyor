@@ -255,6 +255,8 @@ if grep -Eq '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "$tmp/a.json"; then
 fi
 echo "ok   the assessment carries no email address"
 
+# @verify=BUILDSTATE.5 the served assessment carries the record the landing band states, and the
+# sampled output and standards pages resolve; the landing half is the browser check under the lease.
 # The live half is deployment-gated: run it after the post-merge design-pack publish with
 # CONVEYOR_LIVE_BASE=https://conveyor.nonagentic.ai. Unset, the tag is bound and the check
 # states why it did not reach the live site — the same pattern as portfolio_membership.sh.
