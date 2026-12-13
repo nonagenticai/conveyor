@@ -3967,9 +3967,10 @@ pub async fn delete_snapshot_tx(
     .bind(snapshot_id)
     .fetch_optional(&mut *conn)
     .await?;
-    deleted
-        .map(|_| ())
-        .ok_or(StoryboardStoreError::SnapshotNotFound)
+    if deleted.is_none() {
+        return Err(StoryboardStoreError::SnapshotNotFound);
+    }
+    Ok(())
 }
 
 /// Restore a snapshot into a draft, replacing its whole scene/panel row-set.

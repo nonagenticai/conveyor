@@ -114,52 +114,52 @@ async fn draft_refuses_unusable_brief() {
     let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
 
-    let cases: Vec<(&str, Value, &str)> = vec![
+    let cases: Vec<(&str, Value, &str, &str)> = vec![
         (
-            "subject",
+            "blank subject",
             json!({
                 "key": key("blank-subject"), "title": "x", "subject": "   ",
                 "target_duration_seconds": 10.0, "scene_budget": 2,
             }),
             "subject",
+            "required",
         ),
         (
-            "scene_budget",
+            "too many scenes",
             json!({
                 "key": key("too-many"), "title": "x", "subject": "the sea",
                 "target_duration_seconds": 10.0, "scene_budget": 51,
             }),
             "scene_budget",
+            "out_of_bounds",
         ),
         (
-            "scene_budget",
+            "no scenes",
             json!({
                 "key": key("no-scenes"), "title": "x", "subject": "the sea",
                 "target_duration_seconds": 10.0, "scene_budget": 0,
             }),
             "scene_budget",
+            "out_of_bounds",
         ),
         (
-            "target_duration_seconds",
+            "zero duration",
             json!({
                 "key": key("bad-duration"), "title": "x", "subject": "the sea",
                 "target_duration_seconds": 0.0, "scene_budget": 2,
             }),
             "target_duration_seconds",
+            "out_of_bounds",
         ),
     ];
-    for (label, input, field) in cases {
+    for (label, input, field, code) in cases {
         let board_key = input["key"].as_str().expect("the key").to_owned();
         let (status, body) = running
             .invoke("storyboards.draft", TOKEN, input, None, None, None)
             .await;
         assert_eq!(status, 422, "{label}: {body}");
         assert_eq!(body["errors"][0]["field"], json!(field), "{label}: {body}");
-        assert_eq!(
-            body["errors"][0]["code"],
-            json!("out_of_bounds"),
-            "{label}: {body}"
-        );
+        assert_eq!(body["errors"][0]["code"], json!(code), "{label}: {body}");
         assert_eq!(
             board_rows(&pg, &board_key).await,
             0,
