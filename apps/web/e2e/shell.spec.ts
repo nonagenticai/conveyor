@@ -255,3 +255,25 @@ test("the shell's computed type is IBM Plex and body keeps the legacy stack", as
     }
   }
 });
+
+// @verify=delivery-console-1 — the seven groups carry each destination once, and the two
+// consolidated destinations (Projects, Outputs) are real links (SPEC_V2 §10.5.1's order).
+test("no destination appears twice in the sidebar, and Projects and Outputs are linked", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const sidebar = page.locator(".sidebar");
+  const hrefs = await sidebar
+    .locator("a[href]")
+    .evaluateAll((elements) => elements.map((element) => element.getAttribute("href")));
+  const duplicates = hrefs.filter((href, index) => hrefs.indexOf(href) !== index);
+  expect(duplicates, `duplicated hrefs: ${duplicates.join(", ")}`).toEqual([]);
+  await expect(sidebar.getByRole("link", { name: "Outputs", exact: true })).toHaveAttribute(
+    "href",
+    "/outputs",
+  );
+  await expect(sidebar.getByRole("link", { name: "Projects", exact: true })).toHaveAttribute(
+    "href",
+    "/projects",
+  );
+});
