@@ -1372,6 +1372,13 @@
    "reason": "server-side: the \u00a75.6 human-gated capability release (#2331); the walk hosts no capability-publication surface",
    "signer": "conveyor#2331 delivery author",
    "expires": "2027-03-12"
+  },
+  {
+   "surface": "pm.get",
+   "disposition": "exempt",
+   "reason": "web-only: the operator console's project governance tab reads the charter, gate rail and baselines; the walk hosts no project governance surface (#2513)",
+   "signer": "conveyor#2513 delivery author",
+   "expires": "2027-03-13"
   }
  ]
 }
