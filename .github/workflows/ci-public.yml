@@ -596,6 +596,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # The dco and evidence-ratchet steps read `BASE..HEAD` and a merge base, so the full
+          # history must be in the clone. The four separate jobs each carried `fetch-depth: 0`;
+          # consolidation into one job must keep it, or dco passes vacuously on every PR.
+          fetch-depth: 0
           persist-credentials: false
 
       # The four mirrors a registered action must touch. Static (no Rust compile) and sub-second,

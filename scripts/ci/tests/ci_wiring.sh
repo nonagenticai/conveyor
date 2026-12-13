@@ -81,6 +81,10 @@ staging_gaps() {
               'delivery-governance: the data-architecture drift gate'; do
     grep -qF -- "$step" <<<"$policy" || out+="policy has no step '$step'; "
   done
+  # dco reads `BASE..HEAD` and evidence-ratchet reads a merge base, so the one policy checkout
+  # must fetch full history. The four separate jobs each carried `fetch-depth: 0`; without it
+  # here, `git rev-list BASE..HEAD` fails on a depth-1 clone and dco passes vacuously.
+  grep -q 'fetch-depth: 0' <<<"$policy" || out+="the policy checkout must fetch full history (fetch-depth: 0); "
   grep -q 'needs: \[classify, policy, no-private-refs, design-pack\]' "$wf" \
     || out+="checks-shard does not need policy; "
   checks_shard="$(job_block checks-shard "$wf")"
