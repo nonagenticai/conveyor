@@ -99,6 +99,32 @@ permission gate.
 `/settings/inference`, `/settings/admin`, `/copilot`, `/platform`. The V2 screens link into them;
 they are not re-implemented.
 
+### 4.4 The scope model
+
+One axis carries the PM console: **portfolio → programme → project → work package**, with the
+artefact type and the state as filters over it. A scope surface answers three questions in one
+glance — what is open here, what is missing here, what is waiting for a decision here — and it
+does so from measured server rows only.
+
+The URL is the state. The scope facets are `programme`, `project` and `wp`; a surface's own view
+is `tab`, `type`, `state` and `group`. Every link between scope surfaces carries the facets, so a
+selection survives the journey. No new route is added: the programme workspace is
+`/programme?programme=<id>` and the project workspace keeps `/projects/:id?tab=…`.
+
+| Tab | Programme | Project |
+|---|---|---|
+| **Overview** | programme row, projects, `metrics.programme`, pending gates, definition set | description, outcomes, boards, gate readiness |
+| **Work** | Tranches & reviews | Work packages (WBS) |
+| **Outputs** | programme-scoped deliverables | project deliverables + expected outputs |
+| **Registers** | programme + project RAID rows by kind | RAID + change control |
+| **Benefits / People** | profiles, map, measurements, realisation; stakeholders | — |
+| **Governance** | — | charter, gates, baselines |
+
+The shared `screens/scope.rs::ScopeHeader` renders the path, the measured chips and the
+scope-preserving links. A count is labelled *loaded* when its source is capped; an absent read is
+a named line; nothing is coloured without a fact.
+
+
 ## 5. Destination contracts
 
 Each contract names the read path, the write path, the states and the spec. Read paths use the
@@ -221,6 +247,16 @@ Files: `app.rs`, `screens/{adm,system_architecture,knowledge,sources,memory,meas
 e2e specs. Acceptance: the ADM phase rail, the artefact repository and compliance/waivers; the
 system architecture map; the knowledge/memory workbench; the retained evals/benchmarks/hillclimb/
 prompt audit; and the T12 organisation loop driven from the UI as the final spec.
+
+### W6 — The scope-first workbench (issues #2407, #2444 and their successors)
+
+Files: `screens/outputs.rs`, `outputs_data.rs`, `screens/scope.rs`,
+`screens/{v2,projects}.rs`, `style.css`, the matching e2e specs. Acceptance: `/outputs` is a
+programme → project → work-package workbench with a grouped register, KPI filters and one
+Open-items view that follows the selected scope; `/programme?programme=<id>` is a six-tab
+workspace (Overview, Tranches & reviews, Benefits, Stakeholders, Outputs, Registers); the project
+workspace gains Governance and Registers; `/portfolio` gains tabs with a dependency panel. Adds
+no route, action, table or migration; every count is a measured row.
 
 ## 8. Acceptance gate
 
