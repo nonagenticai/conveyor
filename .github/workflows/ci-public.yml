@@ -1059,6 +1059,11 @@ jobs:
       # gate's workspace-wide build then exhausted the runner disk — check-runs 150793238270 and
       # 150748616309 both died `No space left on device`; `checks-shard` carried this pair since #1868.
       CARGO_PROFILE_TEST_DEBUG: "0"
+      # ⛔ Incremental artefacts are a large share of a dev/test-profile target dir, and CI never
+      # reuses them: the queue gate builds the whole workspace's test binaries, so the cache buys
+      # nothing and costs disk. Run 49049277001 died after 38 minutes with the check-run annotation
+      # `System.IO.IOException: No space left on device` on the runner's Worker log (2026-12-13).
+      CARGO_INCREMENTAL: "0"
       CARGO_BUILD_JOBS: "4"
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
       REDIS_URL: redis://127.0.0.1:6379/
