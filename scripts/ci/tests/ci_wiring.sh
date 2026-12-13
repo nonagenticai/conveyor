@@ -5,6 +5,8 @@
 # @verify=pubconc.2 the edited workflow is still actionlint-clean
 # @verify=pubconc.3 no other job carries a concurrency key
 # @verify=ci-policy.consolidate.1 one policy job carries the four gates
+# @verify=ci-policy.consolidate.2 the policy job's data-architecture gate runs its own self-test
+# @verify=ci-policy.gate.1 the classify self-test proves the fail-safe and batch path gates
 # @verify=ci-policy.gate.2 design-pack and lean-model carry their path gates
 # @verify=ci-policy.protect.1 the workflow comment names the live required set
 #
@@ -59,6 +61,15 @@ python3 -I .claude/hooks/tests/test-guards.py > /tmp/ci-wiring-guards.out 2>&1 \
   || { cat /tmp/ci-wiring-guards.out; fail=1; }
 tail -1 /tmp/ci-wiring-guards.out
 rm -f /tmp/ci-wiring-guards.out
+
+# ---- #2470 Phase 0b: each gate the policy job carries ships an executed self-test --------------
+# The two tags above bind these runs. `check-data-architecture.py` is the delivery-governance
+# data-drift gate; its own `--self-test` proves the replay/scanner/lifecycle/wiring cases.
+# `classify_paths.py` computes the design/lean path gates; its `--self-test` proves the
+# fail-safe and batch cases. Running them here makes the tag an executed test, not a prose
+# mention, in a file this pull request changes.
+python3 -I scripts/check-data-architecture.py --self-test || fail=1
+python3 -I scripts/ci/classify_paths.py --self-test || fail=1
 
 # ---- #2470 Phase 0b: one policy job, two path gates, the reconciled required set --------------
 # One checker takes a workflow path so the three mutation controls below replay a refused edit.
