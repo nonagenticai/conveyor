@@ -553,7 +553,16 @@ def verify_route(command: str) -> tuple[str, str]:
     if HARNESS_RE.match(cmd):
         return ("harness", cmd)
     if CARGO_TEST_RE.match(cmd):
-        # The command names a test target; the JUnit corpus is what proves it, not a shell run.
+        # The JUnit corpus proves the scenario, not a shell run — and only a named target can be
+        # bound to it. A bare `cargo test -p <crate>` runs the crate's whole suite with nothing a
+        # scenario can be matched to, so the DoR refused it only after the merge gate already
+        # could not prove it (measured 2026-12-13).
+        if not re.search(r"(?:^|\s)--test[\s=]\S+", cmd):
+            return (
+                "refused",
+                f"`{cmd}` names no test target, so no executed node can prove the scenario; add "
+                "`--test <target>` or cite `path::test`",
+            )
         return ("test:rust", cmd)
     if SCRIPT_RE.match(cmd):
         return ("script", cmd)

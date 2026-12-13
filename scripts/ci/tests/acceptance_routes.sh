@@ -141,11 +141,19 @@ refused = [
     "grep -q needle docs/x.md",
     "curl -X POST https://example.test/api",
     "/tmp/probe.sh",
+    # A crate-wide `cargo test` names no target, so no executed node can prove the scenario (the
+    # attestation cannot bind it): the DoR must refuse it, not defer the failure to the merge.
+    "cargo test -p conveyor-actions",
+    "cargo-guard.py test -p conveyor-actions",
 ]
 for command in refused:
     route, detail = contract.verify_route(command)
     assert route == "refused", (command, route)
-    assert "scripts/ci/tests" in detail or "no `Verify:` command" in detail, (command, detail)
+    assert (
+        "scripts/ci/tests" in detail
+        or "no `Verify:` command" in detail
+        or "path::test" in detail
+    ), (command, detail)
 PY
   then
     ok "AROUTE.1a every declared style routes, inline shell and prose are refused"
@@ -565,12 +573,30 @@ fi
 
 # ---------------------------------------------------------------- AROUTE.12
 if runs AROUTE.12; then
-  if grep -q 'routed' docs/design/v2.js &&
-     grep -q 'routes' docs/design/v2.js &&
+  # The rendered row, not its source: load the panel's renderer with the typed record and assert
+  # the route and the proof state it publishes. A grep for the word "route" cannot fail on a panel
+  # that renders neither (measured 2026-12-13: it did not).
+  if node -e '
+global.window = {};
+require("./docs/design/v2.js");
+const assert = require("node:assert/strict");
+const scene = { name: "one", key: "X.1", given: ["g"], when: ["w"], then: ["t"] };
+const row = (route, dod) => window.v2ScenarioRow(scene, route, dod);
+const routed = row({ id: "X.1", route: "harness" }, { scenario: "X.1", evidenced: true });
+assert.match(routed, /data-route="harness"/);
+assert.match(routed, /data-proof="evidenced"/);
+assert.match(routed, /route<\/span> harness/);
+const refused = row({ id: "X.1", route: "refused", reason: "inline code" }, { scenario: "X.1", evidenced: false });
+assert.match(refused, /data-proof="unprovable"/);
+assert.match(refused, /inline code/);
+const open = row({ id: "X.1", route: "test:rust" }, { scenario: "X.1", evidenced: false });
+assert.match(open, /data-proof="open"/);
+assert.doesNotMatch(open, /evidenced/);
+' && grep -q 'window.v2ScenarioRow' docs/design/v2.js &&
      grep -q 'readiness_detail' scripts/fetch-issues.sh; then
-    ok "AROUTE.12a the unit panel renders the route and its data source"
+    ok "AROUTE.12a the unit panel renders the route and the proof state"
   else
-    bad "AROUTE.12a the panel does not render the route"
+    bad "AROUTE.12a the panel does not render the route and the proof state"
   fi
 fi
 

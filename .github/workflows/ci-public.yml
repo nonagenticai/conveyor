@@ -1102,6 +1102,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # The proof runs on the commit the record names. The default pull-request checkout is
+          # the synthetic merge of base+head, so a `harness`/`script` route would execute the
+          # merged tree while its row claims `head.sha` (#2512).
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: fetch the PR base branch (the DORGATE baseline ref)
         # The DORGATE harnesses derive the `main@<sha>` baseline from `origin/main`; a
