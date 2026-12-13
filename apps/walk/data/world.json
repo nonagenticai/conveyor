@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-13",
-    "git_sha": "2fd283f3a5c9285463e36240a15dac6beb1d3fdc",
+    "git_sha": "e310f26d17ac46bc1f014db6b2234e87a06acb2f",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -353,6 +353,13 @@
       "owner": "T20"
     },
     {
+      "route": "/outputs",
+      "walk": "/outputs",
+      "room": "portfolio",
+      "view": "OutputsScreen",
+      "owner": "T18"
+    },
+    {
       "route": "/plan",
       "walk": "/plan",
       "room": "portfolio",
@@ -400,6 +407,20 @@
       "room": "organisation",
       "view": "ProjectTypesScreen",
       "owner": "S1"
+    },
+    {
+      "route": "/projects",
+      "walk": "/projects",
+      "room": "portfolio",
+      "view": "ProjectsIndex",
+      "owner": "T18"
+    },
+    {
+      "route": "/projects/:project_id",
+      "walk": "/projects/:project_id",
+      "room": "portfolio",
+      "view": "ProjectWorkspace",
+      "owner": "T18"
     },
     {
       "route": "/recipes",

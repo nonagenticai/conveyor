@@ -122,6 +122,27 @@ export default [
     load: () => import("../../destinations/plan.js"),
   },
   {
+    walk: "/outputs",
+    app: "/outputs",
+    room: "portfolio",
+    spec: "e2e/portfolio/outputs.spec.ts",
+    load: () => import("../../destinations/outputs.js"),
+  },
+  {
+    walk: "/projects",
+    app: "/projects",
+    room: "portfolio",
+    spec: "e2e/portfolio/projects.spec.ts",
+    load: () => import("../../destinations/projects.js"),
+  },
+  {
+    walk: "/projects/:project_id",
+    app: "/projects/:project_id",
+    room: "portfolio",
+    spec: "e2e/portfolio/projects.spec.ts",
+    load: () => import("../../destinations/projects.js"),
+  },
+  {
     walk: "/board/:board_id",
     app: "/board/:board_id",
     room: "portfolio",
