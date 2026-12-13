@@ -2840,8 +2840,9 @@ mod declared {
     ///
     /// M5V W5 added the three timeline kinds below; each declares the one file §6.3 names, so
     /// this table had to grow with them. W6 adds the proxy and waveform kinds, whose executors
-    /// write one file each.
-    const ONE_ARTEFACT: [&str; 10] = [
+    /// write one file each. `media.inspect_app` archives one `screenshots.zip` per run, so it
+    /// writes exactly one artefact too.
+    const ONE_ARTEFACT: [&str; 11] = [
         RENDER_HTML,
         COMPILE_VIDEO,
         PRODUCE_VIDEO,
@@ -2852,6 +2853,7 @@ mod declared {
         EXPORT_CAPTIONS,
         PROXY,
         WAVEFORM,
+        INSPECT_APP,
     ];
 
     #[test]
