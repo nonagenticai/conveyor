@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "e68f3a6a1c0ce951bbe6b2a765544a1b6d409bf11dd9d7a628ddc3c6a5b3f655",
+    "GET /api/actions": "f9cca9c7d6a4ccf2490a40534616cd8086daf93a19f15483dc367a817f0d6e86",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -827,6 +827,9 @@
     "POST /api/actions/strategic_themes.update/invocations": "e0ccf2dfdd2310c82ffd36c8a5e022ccb9c338b0586a6fd7b68d3d705d2de7c0",
     "POST /api/actions/studio.caption_transcribe/invocations": "3e82f91157b2c23f0485ffd06be1345673cc80b107b965252ff79fef087be652",
     "POST /api/actions/studio.caption_update/invocations": "496f2ad46a202c3e41a0f1f09d5c0e231ab6773a11c1de692a626e6f6dbb334d",
+    "POST /api/actions/studio.clip_regenerate/invocations": "4914e837a52a58aa96cd12104c51cf6f6938661ad30a84c19d824e988fa7dc87",
+    "POST /api/actions/studio.clip_renarrate/invocations": "c0ecdd0229b438621ce8e19f433765110d98af4218ae2a457e37317be61c5fe2",
+    "POST /api/actions/studio.clip_voiceover/invocations": "1f669f35bebadc8a61622f116a96f92d71d865eba950b5989f392ba7248bb20c",
     "POST /api/actions/studio.media_generate/invocations": "b86034125bc6332b40faf7768c100ceb494b1c02680dab1ec3ebb25ad92453f8",
     "POST /api/actions/studio.media_import/invocations": "2a825dc090c4198f11fcd819ac7fba7c1e36c920c44278d0efa22da9f75393bb",
     "POST /api/actions/studio.media_list/invocations": "c2c246e0338cc380e3ccf6049151ab956e346fe4fa3ae80501769a6dd3e7b432",
