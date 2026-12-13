@@ -241,6 +241,44 @@ window.installV2 = function (api, enterprise) {
     `https://github.com/nonagenticai/conveyor/issues/${encodeURIComponent(number)}`;
   const consoleIssueOf = (card) =>
     card.issue != null ? card.issue : card.meta ? card.meta.issue : null;
+  // #2495 P2/P3: the claims feed the coverage document carries (`data/coverage.js`). `rows`
+  // holds only the non-PROVEN rows, each with the unit that will finish it; an absent row is
+  // never rendered as proof of PROVEN. These helpers are shared by the Validation and Outputs
+  // pages, so the gap, its verdict and its owner are read from one feed.
+  const coverageClaims = () => {
+    const cov = window.CONVEYOR_COVERAGE;
+    const claims = cov && cov.claims;
+    return claims && Array.isArray(claims.rows) ? claims : null;
+  };
+  const claimIssueNumber = (issue) => {
+    const match = String(issue == null ? "" : issue).match(/\d+/);
+    return match ? match[0] : null;
+  };
+  const claimIssueAnchor = (issue) => {
+    const number = claimIssueNumber(issue);
+    return number
+      ? `<a class="e-project-link" href="${E(consoleIssueUrl(number))}" target="_blank" rel="noopener">#${E(number)} ↗</a>`
+      : `<span class="muted">no owning issue</span>`;
+  };
+  const claimRowMap = () => {
+    const map = {};
+    const claims = coverageClaims();
+    list(claims && claims.rows).forEach((row) => {
+      if (row && row.id != null) map[row.id] = row;
+    });
+    return map;
+  };
+  const claimKindLabel = (kind) =>
+    ({
+      output: "Outputs",
+      "output-category": "Output categories",
+      action: "Actions",
+      project: "Projects",
+      screen: "Screens",
+      instrument: "Instruments",
+    })[kind] || kind;
+  const claimVerdictTone = (verdict) =>
+    verdict === "PROVEN" ? "green" : verdict === "HONEST-EMPTY" ? "amber" : "bad";
   const consoleError = (error) =>
     (error && (error.detail || error.message)) || "The request failed.";
   const consoleRank = (key) =>
@@ -2969,6 +3007,7 @@ window.installV2 = function (api, enterprise) {
       consoleLoadRegister();
     }
     const pack = window.CONVEYOR_OUTPUTS || {};
+    const claimMap = claimRowMap();
     const all = signed
       ? cs.register.items
       : list(pack.outputs).map((row) => ({ ...row, publishable: true }));
@@ -2995,6 +3034,14 @@ window.installV2 = function (api, enterprise) {
       doc.publishable
         ? ` <a class="e-project-link" href="docs/output-${E(doc.id)}.html" target="_blank" rel="noopener">public ↗</a>`
         : "";
+    // #2495 P3: the output's ledger verdict, joined by `output:<id>`. A non-PROVEN output
+    // carries the unit that will finish it; an absent claim is named, never upgraded to PROVEN.
+    const claimCell = (doc) => {
+      const row = claimMap[`output:${doc.id}`];
+      if (!row) return `<span class="muted">no claim</span>`;
+      const owner = row.verdict === "PROVEN" ? "" : ` ${claimIssueAnchor(row.issue)}`;
+      return `${B(row.verdict, claimVerdictTone(row.verdict))}${owner}`;
+    };
     const filters = signed
       ? `<div class="toolbar">
           <label class="e-select">Project <select data-v2-input="outputs-filter" data-key="outputsProject"><option value="">Every project</option>${consoleProjects()
@@ -3071,18 +3118,18 @@ window.installV2 = function (api, enterprise) {
           : "",
       ].join("");
       const state = outputStateOf(doc);
-      return `<tr><td><strong>${E(doc.title)}</strong><small class="mono">v${E(doc.version)}</small></td><td>${E(projectName(doc))}</td><td>${E(outputUnitOf(doc) || "—")}</td><td>${E(outputCategoryOf(doc) || "—")}</td><td>${E(outputAuthorOf(doc) || "—")}</td><td>${B(state, doc.publishable ? "green" : "")}${pageLink(doc)}</td><td><div class="console-actions">${actions}</div></td></tr>`;
+      return `<tr><td><strong>${E(doc.title)}</strong><small class="mono">v${E(doc.version)}</small></td><td>${E(projectName(doc))}</td><td>${E(outputUnitOf(doc) || "—")}</td><td>${E(outputCategoryOf(doc) || "—")}</td><td>${E(outputAuthorOf(doc) || "—")}</td><td>${B(state, doc.publishable ? "green" : "")}${pageLink(doc)}</td><td>${claimCell(doc)}</td><td><div class="console-actions">${actions}</div></td></tr>`;
     });
     const publicRows = rows.map(
       (doc) =>
-        `<tr><td><a class="e-project-link" href="${E(doc.path || `docs/output-${doc.id}.html`)}" target="_blank" rel="noopener"><strong>${E(doc.title)}</strong></a></td><td>${E(doc.project_key || doc.project_name || "—")}</td><td><small>${E(short(doc.updated_at, 16))}</small></td></tr>`,
+        `<tr><td><a class="e-project-link" href="${E(doc.path || `docs/output-${doc.id}.html`)}" target="_blank" rel="noopener"><strong>${E(doc.title)}</strong></a></td><td>${E(doc.project_key || doc.project_name || "—")}</td><td><small>${E(short(doc.updated_at, 16))}</small></td><td>${claimCell(doc)}</td></tr>`,
     );
     const body = signed
       ? table(
-          ["Output", "Project", "Unit", "Category", "Author", "State", "Operate"],
+          ["Output", "Project", "Unit", "Category", "Author", "State", "Claim", "Operate"],
           signedRows,
         )
-      : table(["Output", "Project", "Updated"], publicRows);
+      : table(["Output", "Project", "Updated", "Claim"], publicRows);
     const more =
       signed && cs.register.next_cursor
         ? `<div class="row" style="margin-top:10px">${button("Load more", "outputs-more", "", "small", "arrow")}</div>`
@@ -7629,6 +7676,8 @@ window.installV2 = function (api, enterprise) {
     }
     const projects = cov.projects || [];
     const screens = cov.screens || [];
+    const claims = coverageClaims();
+    const claimMap = claimRowMap();
     const tone = (status) =>
       status === "built" || status === "live" || status === "standing"
         ? "green"
@@ -7662,6 +7711,76 @@ window.installV2 = function (api, enterprise) {
         "ok",
       )}`,
     )}</div></div>`;
+    // #2495 P2: the claim record the coverage document carries. The summary names every kind's
+    // verdict counts and its owning issue; the Unfinished tab lists each non-PROVEN row grouped by
+    // the issue that will finish it. Absent a feed the page still renders, with the gap named.
+    const claimKinds = ["output", "output-category", "action", "project", "screen", "instrument"];
+    const verdictKeys = ["PROVEN", "FALSE", "UNPROVEN", "MISSING", "HONEST-EMPTY"];
+    const claimCounts = (claims && claims.counts) || {};
+    const claimKindOrder = claims
+      ? claimKinds
+          .concat(Object.keys(claimCounts).filter((kind) => !claimKinds.includes(kind)))
+          .filter((kind) => claimCounts[kind])
+      : [];
+    const claimSummaryRows = claimKindOrder.map((kind) => {
+      const record = claimCounts[kind] || {};
+      const cell = (verdict) =>
+        `<td data-verdict="${verdict}">${E(String(record[verdict] == null ? 0 : record[verdict]))}</td>`;
+      return `<tr data-kind="${E(kind)}"><td><strong>${E(claimKindLabel(kind))}</strong><small class="mono">${E(kind)}</small></td>${verdictKeys
+        .map(cell)
+        .join("")}<td>${E(String(record.total == null ? 0 : record.total))}</td><td>${
+        record.issue ? claimIssueAnchor(record.issue) : "<span class='muted'>—</span>"
+      }</td></tr>`;
+    });
+    const claimRecord = `<div id="validation-claim-record">${panel(
+      "Claim record",
+      claims
+        ? `${table(
+            ["Kind", ...verdictKeys, "Total", "Owning issue"],
+            claimSummaryRows,
+          )}${note(
+            "The claims feed names only the non-PROVEN rows; an absent row is not proof of PROVEN. Every unfinished row carries the unit that will finish it.",
+          )}`
+        : note(
+            "No claim record is loaded in this pack. Run <span class='mono'>python3 scripts/build-coverage.py</span> so <span class='mono'>data/coverage.js</span> carries the claims feed.",
+            "amber",
+          ),
+      claims ? B(`${list(claims.rows).length} unfinished`, "") : "",
+    )}</div>`;
+    const kindRank = (kind) => {
+      const at = claimKinds.indexOf(kind);
+      return at === -1 ? claimKinds.length : at;
+    };
+    const groupedClaims = new Map();
+    list(claims && claims.rows).forEach((row) => {
+      const key = row && row.issue ? String(row.issue) : "unowned";
+      if (!groupedClaims.has(key)) groupedClaims.set(key, []);
+      groupedClaims.get(key).push(row);
+    });
+    const issueOrder = (key) => {
+      const number = claimIssueNumber(key);
+      return number ? Number(number) : Number.MAX_SAFE_INTEGER;
+    };
+    const unfinishedBody = [...groupedClaims.keys()]
+      .sort((a, b) => issueOrder(a) - issueOrder(b))
+      .map((key) => {
+        const groupRows = groupedClaims.get(key).sort((a, b) => {
+          const byKind = kindRank(a.kind) - kindRank(b.kind);
+          return byKind !== 0 ? byKind : String(a.id || "").localeCompare(String(b.id || ""));
+        });
+        const body = groupRows.map((row) => {
+          const sample =
+            row.kind === "output-category"
+              ? `<small class="mono">sample of ${E(String(row.sample && row.sample.size != null ? row.sample.size : 0))} · sample proven ${E(String(row.sample && row.sample.proven != null ? row.sample.proven : 0))}</small>`
+              : "";
+          return `<tr><td>${E(claimKindLabel(row.kind))}</td><td><strong>${E(row.title || row.id || "")}</strong><small class="mono">${E(row.id || "")}</small></td><td>${B(row.verdict, claimVerdictTone(row.verdict))}</td><td><small>${row.reason ? E(row.reason) : "—"}${sample}</small></td><td>${claimIssueAnchor(row.issue)}</td></tr>`;
+        });
+        return panel(
+          `${key === "unowned" ? "No owning issue" : `Issue ${claimIssueAnchor(key)}`} · ${groupRows.length} unfinished`,
+          table(["Kind", "Row", "Verdict", "Reason / gap", "Owner"], body),
+        );
+      })
+      .join("");
     const tranches = [...new Set(projects.map((p) => p.tranche))].sort((a, b) => a - b);
     const programme = tranches
       .map((tranche) => {
@@ -7671,8 +7790,13 @@ window.installV2 = function (api, enterprise) {
           table(
             ["Project", "Track", "Status", "Measured t/a/m", "Units", "Blocked by", "Gap"],
             rows.map(
-              (p) =>
-                `<tr><td><strong>${E(p.key)}</strong><small>${E(p.name)}</small></td><td>${E(p.track)}</td><td>${B(p.status, tone(p.status))}</td><td class="mono">${p.measured.tables[0]}/${p.measured.tables[1]} · ${p.measured.actions[0]}/${p.measured.actions[1]} · ${p.measured.modules[0]}/${p.measured.modules[1]}</td><td>${E(units(p.units))}</td><td>${p.blocked_by.length ? p.blocked_by.map((k) => `<code>${E(k)}</code>`).join(" ") : "—"}</td><td><small>${p.gap ? E(p.gap) : "—"}</small></td></tr>`,
+              (p) => {
+                const claim = claimMap[`project:${p.key}`];
+                const gap = `<small>${p.gap ? E(p.gap) : "—"}</small>${
+                  claim ? ` ${claimIssueAnchor(claim.issue)}` : ""
+                }`;
+                return `<tr><td><strong>${E(p.key)}</strong><small>${E(p.name)}</small></td><td>${E(p.track)}</td><td>${B(p.status, tone(p.status))}</td><td class="mono">${p.measured.tables[0]}/${p.measured.tables[1]} · ${p.measured.actions[0]}/${p.measured.actions[1]} · ${p.measured.modules[0]}/${p.measured.modules[1]}</td><td>${E(units(p.units))}</td><td>${p.blocked_by.length ? p.blocked_by.map((k) => `<code>${E(k)}</code>`).join(" ") : "—"}</td><td>${gap}</td></tr>`;
+              },
             ),
           ),
           B(`${rows.filter((p) => p.status === "built").length} built`, "green"),
@@ -7681,10 +7805,11 @@ window.installV2 = function (api, enterprise) {
       .join("");
     const screenRows = table(
       ["Screen", "Status", "Evidence", "Gap"],
-      screens.map(
-        (s) =>
-          `<tr><td><strong>${E(s.title)}</strong><small>${E(s.key)}</small></td><td>${B(s.status, tone(s.status))}</td><td><small>${s.evidence.map((e) => `<code>${E(e)}</code>`).join(" ")}</small></td><td><small>${s.gap ? E(s.gap) : "—"}</small></td></tr>`,
-      ),
+      screens.map((s) => {
+        const claim = claimMap[`screen:${s.key}`];
+        const gap = `<small>${s.gap ? E(s.gap) : "—"}</small>${claim ? ` ${claimIssueAnchor(claim.issue)}` : ""}`;
+        return `<tr><td><strong>${E(s.title)}</strong><small>${E(s.key)}</small></td><td>${B(s.status, tone(s.status))}</td><td><small>${s.evidence.map((e) => `<code>${E(e)}</code>`).join(" ")}</small></td><td>${gap}</td></tr>`;
+      }),
     );
     const actionRows = table(
       ["Action", "Invoked at"],
@@ -7698,7 +7823,17 @@ window.installV2 = function (api, enterprise) {
         ? `<div>${programme}</div>`
         : tab === "Screens"
           ? panel("Surfaces", `${screenRows}${note("Every row resolves in the pack; a missing page or an unknown status fails <span class='mono'>check-coverage.cjs</span>.")}`)
-          : panel("Actions invoked by the pack", `${actionRows}${note("Every name resolves in the compiled registry dump <span class='mono'>docs/design/data/actions.json</span>.")}`);
+          : tab === "Unfinished"
+            ? `<div id="validation-unfinished">${
+                claims
+                  ? unfinishedBody ||
+                    note("Every claim in the feed is PROVEN — there is no unfinished row.")
+                  : note(
+                      "No claim record is loaded in this pack, so there is nothing to list. Run <span class='mono'>python3 scripts/build-coverage.py</span>.",
+                      "amber",
+                    )
+              }</div>`
+            : panel("Actions invoked by the pack", `${actionRows}${note("Every name resolves in the compiled registry dump <span class='mono'>docs/design/data/actions.json</span>.")}`);
     return `<div class="page enterprise">${heading(
       "Validation",
       "The programme measured against its own plans: every project's status with evidence, its tranche, its units and its gap; every screen's real-versus-proposed state.",
@@ -7706,7 +7841,7 @@ window.installV2 = function (api, enterprise) {
       "PLAN",
     )}${snapshotStatement(
       "Every status is derived from the slice frontmatter, the migrations, the compiled registry dump and this pack, published as <span class='mono'>docs/design/data/coverage.json</span>; <span class='mono'>check-coverage.cjs</span> is the gate.",
-    )}${summary}${tabs(["Programme", "Screens", "Actions"], tab, "validation")}${content}</div>`;
+    )}${summary}${claimRecord}${tabs(["Programme", "Screens", "Actions", "Unfinished"], tab, "validation")}${content}</div>`;
   }
 
   /* ------------------------------------------------------------------ Plan */

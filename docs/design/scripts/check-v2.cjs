@@ -144,6 +144,31 @@ const controlFixture = (() => {
   };
 })();
 
+// #2495: the claims feed the coverage document carries. `rows` holds only the non-PROVEN rows,
+// each with the unit that will finish it; the counts carry distinct numbers per kind so the
+// Validation summary assertion binds every one of the five verdict cells, not a coincidental
+// total. One row is an output-category with a five-member sample of which two are PROVEN — the
+// page must show that sample and never claim the category beyond it.
+const claimsFixture = {
+  schema: "claims-feed/v1",
+  generated_at: "2026-12-13T00:00:00Z",
+  ledger_sha256: "0".repeat(64),
+  counts: {
+    output: { PROVEN: 7, FALSE: 3, UNPROVEN: 2, MISSING: 1, "HONEST-EMPTY": 0, total: 13, issue: "#2414" },
+    "output-category": { PROVEN: 0, FALSE: 0, UNPROVEN: 4, MISSING: 0, "HONEST-EMPTY": 0, total: 4, issue: "#2408" },
+    action: { PROVEN: 5, FALSE: 0, UNPROVEN: 6, MISSING: 1, "HONEST-EMPTY": 2, total: 14, issue: "#2408" },
+    project: { PROVEN: 2, FALSE: 0, UNPROVEN: 8, MISSING: 0, "HONEST-EMPTY": 3, total: 13, issue: "#2408" },
+    screen: { PROVEN: 12, FALSE: 0, UNPROVEN: 9, MISSING: 0, "HONEST-EMPTY": 0, total: 21, issue: "#2408" },
+    instrument: { PROVEN: 3, FALSE: 0, UNPROVEN: 0, MISSING: 0, "HONEST-EMPTY": 0, total: 3, issue: null },
+  },
+  rows: [
+    { id: "output-cat:1", kind: "output-category", verdict: "UNPROVEN", reason: "the category's sample is not all proven", issue: "#2408", title: "Case study", category: "Case study", project_id: null, sample: { size: 5, proven: 2 } },
+    { id: "output:o-1", kind: "output", verdict: "FALSE", reason: "the pages it claims are absent", issue: "#2414", title: "Published note", category: "Note", project_id: "p-1", sample: null },
+    { id: "project:S02", kind: "project", verdict: "UNPROVEN", reason: "no built artefact proves the project", issue: "#2408", title: "Skeleton", category: null, project_id: null, sample: null },
+    { id: "screen:outputs", kind: "screen", verdict: "UNPROVEN", reason: "the page reads a fixture", issue: "#2408", title: "Outputs", category: null, project_id: null, sample: null },
+  ],
+};
+
 // #2388: the landing band's fixtures. The assessment mirrors the issue's scenario (1,054
 // closed / 120 sampled / 118 linked / 2 unproven; verified NOT MEASURED; 0 of 44 dated) so the
 // landing assertion binds the same contract as the pure-renderer fixtures in check-delivery.
@@ -1023,6 +1048,62 @@ const controlStaleFixture = {
       validation.includes(String(measuredTotal)),
       `the Validation page carries the measured ${measuredTotal} projects`,
     );
+    // #2495 P2: inject the claims feed into the coverage document and re-render the Validation
+    // page. The feed carries only the non-PROVEN rows; every row names its owning issue.
+    await page.evaluate((claims) => {
+      window.CONVEYOR_COVERAGE = Object.assign({}, window.CONVEYOR_COVERAGE || {}, { claims });
+    }, claimsFixture);
+    await page.locator('#sidebar [data-page="validation"]').first().click();
+    await page.waitForTimeout(200);
+    // P2.1: each kind shows its PROVEN, FALSE, UNPROVEN, MISSING and HONEST-EMPTY counts.
+    const claimGrid = await page.evaluate(() => {
+      const grid = {};
+      document.querySelectorAll("#validation-claim-record tr[data-kind]").forEach((tr) => {
+        const kind = tr.getAttribute("data-kind");
+        grid[kind] = {};
+        tr.querySelectorAll("td[data-verdict]").forEach((td) => {
+          grid[kind][td.getAttribute("data-verdict")] = td.textContent.trim();
+        });
+      });
+      return grid;
+    });
+    const verdictKeys = ["PROVEN", "FALSE", "UNPROVEN", "MISSING", "HONEST-EMPTY"];
+    for (const kind of Object.keys(claimsFixture.counts)) {
+      const record = claimsFixture.counts[kind];
+      const shown = claimGrid[kind] || {};
+      check(
+        verdictKeys.every((verdict) => shown[verdict] === String(record[verdict])),
+        `P2.1 the ${kind} kind shows its five verdict counts`,
+      );
+    }
+    // P2.2 / P2.3: the Unfinished tab lists every row grouped by issue, each with its link.
+    await page
+      .locator('[data-v2="tab"][data-key="validation"][data-value="Unfinished"]')
+      .first()
+      .click();
+    await page.waitForTimeout(200);
+    const unfinishedAnchors = await page
+      .locator("#validation-unfinished tbody a.e-project-link")
+      .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+    check(
+      unfinishedAnchors.length === claimsFixture.rows.length,
+      `P2.2 every unfinished row carries its issue link (${unfinishedAnchors.length} of ${claimsFixture.rows.length})`,
+    );
+    check(
+      unfinishedAnchors.every((href) =>
+        /^https:\/\/github\.com\/nonagenticai\/conveyor\/issues\/\d+$/.test(href),
+      ),
+      "P2.2 every unfinished row's issue link is the conveyor issues URL",
+    );
+    const unfinishedText = await page.locator("#validation-unfinished").innerText();
+    check(
+      unfinishedText.includes("sample of 5") && unfinishedText.includes("sample proven 2"),
+      "P2.3 the category row shows its sample size and the proven part of it",
+    );
+    check(
+      unfinishedText.includes("UNPROVEN"),
+      "P2.3 the category is rendered at the verdict of its sample, never above it",
+    );
     await nav("contribute");
     check(
       (await content()).includes("No ready unit is published right now"),
@@ -1165,6 +1246,25 @@ const controlStaleFixture = {
     check(
       (await page.locator('a[href="docs/output-o-1.html"]').count()) === 1,
       "the public Outputs page links the output's page",
+    );
+    // #2495 P3: the Outputs page joins each output's claim by id and shows its verdict; a
+    // non-PROVEN output carries the owning issue beside its document state.
+    await page.evaluate((claims) => {
+      window.CONVEYOR_COVERAGE = Object.assign({}, window.CONVEYOR_COVERAGE || {}, { claims });
+    }, claimsFixture);
+    await page.locator('#sidebar [data-page="outputs"]').first().click();
+    await page.waitForTimeout(200);
+    check(
+      (await content()).includes("FALSE"),
+      "P3.1 the output row shows its ledger verdict",
+    );
+    check(
+      (await page
+        .locator(
+          '#main a.e-project-link[href="https://github.com/nonagenticai/conveyor/issues/2414"]',
+        )
+        .count()) >= 1,
+      "P3.1 a non-PROVEN output shows its owning issue",
     );
 
     // 7b. Build Control (#1568) reads the publish-time snapshot: open pull requests grouped by
