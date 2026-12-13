@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -37,6 +38,11 @@ from pathlib import Path
 LEDGER = "docs/evidence/platform-perf.json"
 CLASSES = ("heavy-queue", "warm-full", "docs-only")
 STALE_DAYS = 30
+
+# The CI Postgres pin. The contract is the version (the estate standard is postgres:19); the
+# registry prefix is transport — #2451 moved it behind mirror.gcr.io and a literal needle refused
+# every merge in the queue. A prefix (or its absence) must not change the verdict; the version must.
+PG_IMAGE_PIN = r"PG_IMAGE:\s+\S*postgres:19\b"
 
 
 class CheckError(Exception):
@@ -149,6 +155,15 @@ def read_source(path: str, needles: list[str], where: str) -> None:
             raise CheckError(f"{where}: {path} no longer contains {needle!r}")
 
 
+def read_source_re(path: str, pattern: str, where: str) -> None:
+    try:
+        text = Path(path).read_text()
+    except FileNotFoundError:
+        raise CheckError(f"{where}: {path} is missing")
+    if not re.search(pattern, text, re.MULTILINE):
+        raise CheckError(f"{where}: {path} no longer matches {pattern!r}")
+
+
 def check_evidence(doc: dict) -> list[str]:
     """Validate the cache/database/concurrency evidence; return verdict lines."""
     lines: list[str] = []
@@ -234,9 +249,10 @@ def check_evidence(doc: dict) -> list[str]:
         )
     read_source(
         ".github/workflows/ci-public.yml",
-        ["PG_IMAGE: mirror.gcr.io/library/postgres:19", "docker run -d --rm --name ci-pg", "pg_isready"],
+        ["docker run -d --rm --name ci-pg", "pg_isready"],
         "evidence database",
     )
+    read_source_re(".github/workflows/ci-public.yml", PG_IMAGE_PIN, "evidence database")
     read_source("scripts/db-roles.sql", ["pg_advisory_xact_lock"],
                 "evidence database guard")
     lines.append(
