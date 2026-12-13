@@ -43,3 +43,13 @@ max-threads = 1
 [[profile.default.overrides]]
 filter = 'package(conveyor-media) & test(/browser/)'
 test-group = 'serial-browser-cdp'
+
+# The scenario attestation (#2472). `checks-shard` runs this profile so each of the four shards
+# writes a JUnit file beside its normal output; `scenario-attest` reads the four files and proves
+# every DoD row's `@verify` id against the test that actually ran at the PR head. The profile
+# inherits `default`, so the serial test groups above apply unchanged.
+[profile.ci]
+inherits = "default"
+
+[profile.ci.junit]
+path = "junit.xml"
