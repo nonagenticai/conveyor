@@ -857,6 +857,7 @@ erDiagram
   /* ---------------------------------------------------------------- UI map fixtures */
   const UI_ROWS = [
     ["Programme control", "overview", "Portfolio read model · programme cadence", "§5.1, §8.2", "R"],
+    ["Capability scope", "scope", "The envelope: the outcome chain · the three surfaces · product applications · the capability domains with measured status · the CMMI-5 loop", "§0, D80–D86", "design study"],
     ["Portfolio", "portfolio", "Computed portfolio · programme shared config · dependencies · WSJF · metering", "§5.1, §5.5, §8.2, D49", "P"],
     ["Delivery", "delivery", "delivery unit · step · gate · closure · project_baseline · card/run evidence · programme_health · observed gantt", "§5.1–§5.8, §10.5.9, §12, D69", "R + P"],
     ["Programme definition", "programme", "Mandate · brief · business case · benefit_profile · benefit_link · programme_tranche · benefit_transition", "§8.3, D62", "P"],
