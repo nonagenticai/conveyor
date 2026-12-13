@@ -71,6 +71,8 @@ pub mod sheets;
 // T14 (#83): the estate import wave, its probe and the zero-use report — the toolkit catalogue
 // `tools.call` resolves against.
 pub mod toolkits;
+// #2443 P1: the usage-ledger drain to the billing shim (the ledger itself is `store::usage`).
+pub mod usage;
 // S16: the inference-ledger read surface.
 pub mod inference;
 pub mod ingest;
