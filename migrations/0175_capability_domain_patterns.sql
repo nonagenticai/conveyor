@@ -1,7 +1,7 @@
--- 0174_capability_domain_patterns.sql — capabilities carry a domain and their action coverage
+-- 0175_capability_domain_patterns.sql — capabilities carry a domain and their action coverage
 -- (#2377 P3a).
 --
--- `capability.domain_id` was added nullable by 0173. This migration gives it a vocabulary: nine
+-- `capability.domain_id` was added nullable by 0174. This migration gives it a vocabulary: nine
 -- domains per tenant, ensured lazily by the store, plus the action patterns a capability covers
 -- (`action_patterns`), the input to the action → capability resolver.
 --
@@ -33,7 +33,7 @@ CREATE POLICY tenant_isolation ON capability_domain FOR ALL
 
 ALTER TABLE capability ADD COLUMN action_patterns text[] NOT NULL DEFAULT '{}';
 
--- ── FORCE off for the data move only (0173's pattern) ───────────────────────────────────
+-- ── FORCE off for the data move only (0174's pattern) ───────────────────────────────────
 ALTER TABLE capability        NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE portfolio         NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE capability_domain NO FORCE ROW LEVEL SECURITY;
