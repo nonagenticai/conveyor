@@ -386,12 +386,14 @@ def self_test() -> int:
         if not condition:
             failures.append(label)
 
+    # @verify=SCR.P2.2
     check(
         "SCR.P2.2 an exercised read control is PROVEN naming the control and action",
         by_key["proven-by-control"]["verdict"] == "PROVEN"
         and "run-open" in by_key["proven-by-control"]["reason"]
         and "runs.get" in by_key["proven-by-control"]["reason"],
     )
+    # @verify=SCR.P2.1
     check(
         "SCR.P2.1 a declared snapshot is PROVEN",
         by_key["proven-by-snapshot"]["verdict"] == "PROVEN"
@@ -402,6 +404,7 @@ def self_test() -> int:
         by_key["bare"]["verdict"] == "UNPROVEN"
         and by_key["bare"]["remediation_issue"] == REMEDIATION,
     )
+    # @verify=SCR.P3.2
     check(
         "SCR.P3.2 a failing control is FALSE naming the control and status, with remediation",
         by_key["failing"]["verdict"] == "FALSE"
@@ -411,6 +414,7 @@ def self_test() -> int:
     )
     # The per-control evidence is preserved on the PROVEN row.
     detail = by_key["proven-by-control"]["evidence"]["detail"]["controls_exercised"]["exercised"][0]
+    # @verify=SCR.P3.1
     check(
         "SCR.P3.1 the PROVEN row carries per-control evidence (control, action, status)",
         detail["control"] == "run-open"
@@ -440,6 +444,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         return self_test()
 
+    # @verify=SCR.P1.2
     if args.unmapped:
         # A synthetic dispatch whose control calls an action the manifest does not carry.
         fixture = (
@@ -483,6 +488,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {problem}", file=sys.stderr)
         return 1
 
+    # @verify=SCR.P1.1
     if args.inventory:
         inventory = build_inventory(ROOT)
         problems = inventory_problems(inventory, read(V2))
