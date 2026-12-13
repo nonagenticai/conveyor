@@ -144,9 +144,17 @@
       "class": "write",
       "target": "crates/actions/tests/authoring.rs::a_reviewed_catalogue_publishes_with_its_decisions"
     },
+    "authority.autonomy_set": {
+      "class": "destructive",
+      "target": "crates/actions/tests/autonomy_read.rs::autonomy_ceiling_derived"
+    },
     "authority.grant": {
       "class": "write",
       "target": "apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance"
+    },
+    "authority.halt_set": {
+      "class": "destructive",
+      "target": "crates/actions/tests/kill_switch.rs::killswitch_audited"
     },
     "authority.revoke": {
       "class": "write",
@@ -263,6 +271,10 @@
     "capabilities.bind_knowledge": {
       "class": "write",
       "target": "crates/actions/tests/capability.rs::binding_is_an_upsert_and_appends_the_event"
+    },
+    "capabilities.create": {
+      "class": "write",
+      "target": "crates/actions/tests/capability_merged.rs::agent_subset_of_patterns"
     },
     "capability_agents.create": {
       "class": "write",

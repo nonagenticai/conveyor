@@ -126,15 +126,13 @@ async fn programme_override() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let capability_id = capability_with_blog_publish(&pg, &seeded, "programme_override").await;
 
-    let programme_id: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme (tenant_id, key, name) VALUES ($1, $2, $3) RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .bind(format!("PRG-{}", Uuid::now_v7().simple()))
-    .bind("Autonomy programme")
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("insert the programme");
+    let programme_id: Uuid =
+        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
+            .bind(seeded.tenant_id)
+            .bind(format!("Autonomy programme {}", Uuid::now_v7().simple()))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("insert the programme");
 
     // A delivery grant above `write` lets the stored ceiling stand on both scopes.
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)

@@ -89,8 +89,8 @@ async fn one_definition_covers_run_and_dial() {
         "the capability takes the default portfolio: {created}"
     );
     assert!(
-        created["domain_id"].is_null(),
-        "no domain was named, so none is set: {created}"
+        created["domain_id"].is_string(),
+        "no domain was named, so the tenant's `operations` domain is set: {created}"
     );
 
     // `runs.create` cannot carry a capability (#2377) — the store binds it, so the run is

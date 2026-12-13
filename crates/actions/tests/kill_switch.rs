@@ -259,10 +259,10 @@ async fn killswitch_audited() {
     .expect("authority.halt_set release");
 
     let events: Vec<(String, Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT event_type, payload->>'reason', payload->>'actor_id'
-           FROM outbox
+        "SELECT type, payload->>'reason', payload->>'actor_id'
+           FROM event
           WHERE tenant_id = $1 AND aggregate_type = 'tenant_halt'
-          ORDER BY created_at, event_type",
+          ORDER BY created_at, type",
     )
     .bind(seeded.tenant_id)
     .fetch_all(&pg.super_pool)
