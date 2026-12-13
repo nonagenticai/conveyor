@@ -291,6 +291,33 @@ jobs:
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
 
+      # The CI package's own cases, types and lint (conveyor#2468). One runner replaces the
+      # per-script invocation pattern. The package targets Python 3.14.6+ (PEP 758
+      # `except A, B:`), which a hosted runner's system python3 predates, so uv supplies the
+      # interpreter and the version floor is asserted, never assumed. ruff and ty are pinned.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          python-version: "3.14.10"
+
+      - name: the CI package (self-test, types and lint)
+        run: |
+          set -euo pipefail
+          uv run --no-project --python 3.14.10 python -c 'import sys; assert sys.version_info >= (3, 14, 6), sys.version'
+          PYTHONPATH=scripts/ci uv run --no-project --python 3.14.10 python -m conveyor_ci selftest --all
+          uvx ruff==0.17.6 check scripts/ci/conveyor_ci scripts/ci/ci_timing.py scripts/ci/merge_verdict.py scripts/ci/gh_shards.py
+          uvx ruff==0.17.6 format --check scripts/ci/conveyor_ci
+          uvx ty==0.0.115 check scripts/ci/conveyor_ci
+          # Mutation control: a linter that cannot fail has gated nothing. An unused import must
+          # produce a non-zero ruff exit.
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "${tmp}"' EXIT
+          printf 'import os\n' > "${tmp}/mutation.py"
+          if uvx ruff==0.17.6 check "${tmp}/mutation.py"; then
+            echo "::error::the lint gate did not catch an unused import"
+            exit 1
+          fi
+
       # The repo's own controls are source, so CI runs them (#2032): the skill/agent contract and
       # its set-level rules, and the guard fixtures that drive every PreToolUse hook. Both are
       # offline and seconds; before this they ran only inside a local gate a session can skip.
@@ -926,8 +953,11 @@ jobs:
       TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
       # Public images, named once. A literal `name:tag` in a `docker` line trips the estate's
       # upstream-ref lint; a variable is the pattern the archetype itself uses.
-      PG_IMAGE: postgres:19
-      REDIS_IMAGE: library/redis:8.10.1-alpine
+      # Pulled through mirror.gcr.io (#2449): Docker Hub's anonymous pull limit is shared across a
+      # GitHub-hosted runner pool's egress IP and reddened the sibling repo's rust/sqlcheck jobs
+      # (`toomanyrequests`); the retry helper cannot outlast a quota window. Same images, no quota.
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
       # The disk account (#1907): one script, invoked by a step before the suite and again by an
       # `if: failure()` step at the end of the job. Its job is to name the consumer of the disk
       # on the next `53100 ... No space left on device` (runner filesystem, Docker layers,
@@ -1129,8 +1159,11 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379/
       # The FLUSHALL rehearsal never shares the server: bus_delivery's private URL is this one.
       TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
-      PG_IMAGE: postgres:19
-      REDIS_IMAGE: library/redis:8.10.1-alpine
+      # Pulled through mirror.gcr.io (#2449): Docker Hub's anonymous pull limit is shared across a
+      # GitHub-hosted runner pool's egress IP and reddened the sibling repo's rust/sqlcheck jobs
+      # (`toomanyrequests`); the retry helper cannot outlast a quota window. Same images, no quota.
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
       # The disk account (#1907): the shard job's script, invoked before the gate and again by
       # the `if: failure()` step at the end of the job. Its job is to name the consumer of the
       # disk (runner filesystem, Docker layers, PGDATA/WAL, database count) instead of leaving a
