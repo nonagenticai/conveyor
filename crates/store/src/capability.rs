@@ -556,7 +556,7 @@ pub async fn update_capability_tx(
           WHERE tenant_id = $1 AND id = $2 AND version = $9
          RETURNING {CAPABILITY_COLUMNS}"
     );
-    let row: Option<CapabilityRow> = sqlx::query_as(AssertSqlSafe(sql))
+    let row: Option<CapabilityRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
         .bind(patch.label.as_deref())
@@ -606,7 +606,7 @@ pub async fn retire_capability_tx(
           WHERE tenant_id = $1 AND id = $2 AND version = $3
           RETURNING {CAPABILITY_COLUMNS}"
     );
-    let row: Option<CapabilityRow> = sqlx::query_as(AssertSqlSafe(sql))
+    let row: Option<CapabilityRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
         .bind(expected_version)
