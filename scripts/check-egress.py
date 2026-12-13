@@ -54,6 +54,7 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",
     "crates/actions/src/channel/connectors/webhook.rs": "declared transport: channel webhook",
     "crates/actions/src/control/channels.rs": "declared transport: channel control",
+    "crates/actions/src/control/run_gate.rs": "declared transport: the per-step run gate's tenant gate endpoint",
     # The integrations are the product's declared external clients; each carries its own
     # timeout and is exercised through the engine's audit path.
     "crates/actions/src/integrations/audio.rs": "declared transport: integration",

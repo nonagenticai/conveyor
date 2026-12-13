@@ -196,9 +196,10 @@ use serde_json::{Value, json};
 /// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
-/// actions at the 2026-12-13 merge. This lane adds the internal `media.inspect_app` action.
-/// At the merged head: **926 actions, 888 internal + 38 external**.
-const EXPECTED: [&str; 926] = [
+/// actions at the 2026-12-13 merge; the #2359 lane adds the internal `run.gate` and
+/// `tools.progress` actions, and this lane adds the internal `media.inspect_app` action.
+/// At the merged head: **928 actions, 890 internal + 38 external**.
+const EXPECTED: [&str; 928] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -942,6 +943,7 @@ const EXPECTED: [&str; 926] = [
     "roles.policy_get",
     "roles.policy_reset",
     "roles.policy_set",
+    "run.gate",
     "runbooks.list",
     "runbooks.mark",
     "runs.cancel",
@@ -1054,6 +1056,7 @@ const EXPECTED: [&str; 926] = [
     "tools.get",
     "tools.list",
     "tools.probe",
+    "tools.progress",
     "tools.publish",
     "tools.resume",
     "tools.retire",
@@ -1286,9 +1289,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here, then #2347's
-    // two internal `webdesign.*` actions at the 2026-12-13 merge: 887 internal + 38 external =
-    // 925. This lane adds the internal media.inspect_app action: 888 internal + 38 external = 926.
-    assert_eq!((internal, external), (888, 38));
+    // two internal `webdesign.*` actions and the #2359 lane's internal run.gate and tools.progress
+    // actions at the 2026-12-13 merge; this lane adds the internal media.inspect_app action:
+    // 890 internal + 38 external = 928.
+    assert_eq!((internal, external), (890, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

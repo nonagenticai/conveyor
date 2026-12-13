@@ -26,7 +26,7 @@
 //! row, so a call after the job has finished starts a new job; `idempotent = true` declares exactly
 //! the live-window coalescing that is implemented.
 
-use conveyor_domain::runner::{Input, JobEnvelope, Output};
+use conveyor_domain::runner::{Input, JobEnvelope, Limits, Output};
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -300,18 +300,44 @@ fn require_media_source(field: &str, value: &str) -> Result<(), ActionError> {
 /// compress/record kinds were captured with; a kind that can exceed it must say so here.
 const MAX_ARTEFACT_BYTES: i64 = 256 * 1024 * 1024;
 
+/// The runner limits a media job declares, restated from
+/// `apps/server/src/runner_dispatch.rs::default_limits`.
+///
+/// A payload that declares `limits` must state every one of them, so a media envelope cannot
+/// declare only `max_output_bytes` and leave the rest at a zero the executor would read as
+/// "unbounded". These three mirror the dispatcher's defaults; only the output total is widened,
+/// to cover the whole declared artefact set.
+const JOB_CPU_MILLIS: u32 = 500;
+/// `runner_dispatch::default_limits`' memory default, restated.
+const JOB_MEMORY_BYTES: i64 = 512 * 1024 * 1024;
+/// `runner_dispatch::default_limits`' wall-clock default, restated.
+const JOB_WALL_SECS: i64 = 900;
+
 /// The typed envelope the runner dispatch reads: the params, the inputs and the closed output set.
 ///
 /// `JobEnvelope` is the SAME type `apps/server/src/runner_dispatch.rs::instruction_for`
 /// deserializes, so a key cannot be written here and ignored there (the #185 defect: `params` went
 /// out, `inputs`/`outputs` never did). The byte lists are always serialized, empty included, so the
 /// dispatcher sees a declared empty set rather than an absent key.
+///
+/// The declared `limits` carry a `max_output_bytes` covering the WHOLE declared output set, not
+/// one artefact: `media.render_timeline` declares the final render plus a `segment-<index>.mp4` per
+/// segment, and the dispatcher refuses a job whose declared total exceeds `max_output_bytes`
+/// (`crates/domain/src/runner.rs`). With every artefact at `MAX_ARTEFACT_BYTES`, the total is the
+/// sum of the declared set — one artefact's worth when the set is empty, so an empty declaration
+/// still states the same ceiling it was built with.
 fn job_payload(params: Value, inputs: Vec<Input>, outputs: Vec<Output>) -> JobEnvelope {
+    let max_output_bytes = MAX_ARTEFACT_BYTES.saturating_mul(outputs.len().max(1) as i64);
     JobEnvelope {
         params: Some(params),
         inputs,
         outputs,
-        limits: None,
+        limits: Some(Limits {
+            cpu_millis: JOB_CPU_MILLIS,
+            memory_bytes: JOB_MEMORY_BYTES,
+            wall_secs: JOB_WALL_SECS,
+            max_output_bytes,
+        }),
         correlation_id: None,
     }
 }
@@ -2454,6 +2480,33 @@ mod tests {
     use crate::spec::Effect;
     use conveyor_auth::Role;
     use serde_json::json;
+
+    #[test]
+    // @verify=DSO.P1.1
+    fn a_multi_output_envelope_declares_its_total() {
+        let outputs = vec![
+            Output {
+                name: "render.mp4".to_owned(),
+                content_type: "video/mp4".to_owned(),
+                max_bytes: MAX_ARTEFACT_BYTES,
+            },
+            Output {
+                name: "segment-0.mp4".to_owned(),
+                content_type: "video/mp4".to_owned(),
+                max_bytes: MAX_ARTEFACT_BYTES,
+            },
+        ];
+        let envelope = job_payload(json!({}), Vec::new(), outputs.clone());
+        let max_output_bytes = envelope.limits.expect("limits declared").max_output_bytes;
+        assert_eq!(max_output_bytes, 2 * MAX_ARTEFACT_BYTES);
+        assert!(
+            max_output_bytes >= outputs.iter().map(|o| o.max_bytes).sum::<i64>(),
+            "the declared total must cover every artefact: {max_output_bytes}"
+        );
+
+        let empty = job_payload(json!({}), Vec::new(), Vec::new());
+        assert_eq!(empty.limits.unwrap().max_output_bytes, MAX_ARTEFACT_BYTES);
+    }
 
     #[test]
     fn the_input_debug_never_prints_the_session() {
