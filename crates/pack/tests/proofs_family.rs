@@ -98,8 +98,8 @@ async fn the_proofs_family_carries_every_column_and_is_deterministic() {
         .expect("the tenant id");
 
     // A second tenant's certificate must never reach this tenant's family. It is seeded as the
-    // superuser (bypassing RLS), so the assertion proves the `WHERE tenant_id` clause rather than
-    // leaning on the row-level policy alone.
+    // superuser (bypassing RLS); the extra run at the end of this test uses that same bypassing
+    // pool, so the `WHERE tenant_id` clause — not the row-level policy — is what keeps it out.
     sqlx::query("INSERT INTO tenant (slug, name) VALUES ('other', 'Other')")
         .execute(&db.super_pool)
         .await
@@ -180,6 +180,32 @@ async fn the_proofs_family_carries_every_column_and_is_deterministic() {
             .iter()
             .all(|row| row["certificate_sha256"] != digest('e')),
         "another tenant's certificate must never appear in this tenant's family"
+    );
+
+    // Run once more as the SUPERUSER, which bypasses row-level security: with the policy out of
+    // the way, only the query's own `WHERE tenant_id` can keep the other tenant out. This run is
+    // what makes the clause load-bearing; the runtime runs above additionally exercise the policy.
+    let bypass = std::env::temp_dir().join(format!("conveyor-proofs-family-c-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&bypass).expect("snapshot dir");
+    run_with_pool(&db.super_pool, args(&bypass, "nonagentic"))
+        .await
+        .expect("the bypassing snapshot");
+    let bypass_family: Value =
+        serde_json::from_slice(&std::fs::read(bypass.join("proofs.json")).expect("proofs.json"))
+            .expect("proofs.json is JSON");
+    let bypass_certificates = bypass_family["certificates"]
+        .as_array()
+        .expect("a certificates array");
+    assert_eq!(
+        bypass_certificates.len(),
+        3,
+        "the WHERE clause, not the policy, keeps the other tenant out"
+    );
+    assert!(
+        bypass_certificates
+            .iter()
+            .all(|row| row["certificate_sha256"] != digest('e')),
+        "another tenant's certificate must never appear even with RLS bypassed"
     );
 
     // Newest first (the extracted row at :03 precedes the assumed row at :01).
