@@ -410,11 +410,12 @@ test("@verify=W3.3 tool_bindings.retire refuses without the approval id", async 
 
   // Submit without the approval id: the destructive gate refuses locally, nothing is sent.
   await clickKey(page, "dest.action.tool-bindings-retire.submit");
+  // The refusal is the JS shell's own words (`shell.js` throws exactly this sentence), never an
+  // error code: the outcome line is what a player reads, so it is asserted verbatim.
   await page.waitForFunction(
     () =>
-      /APPROVAL_REQUIRED/.test(
-        window.__walkGame?.destinations?.()?.action?.outcome ?? "",
-      ),
+      window.__walkGame?.destinations?.()?.action?.outcome ===
+      "an approval id is required for a destructive action",
     undefined,
     { timeout: t(20_000) },
   );
