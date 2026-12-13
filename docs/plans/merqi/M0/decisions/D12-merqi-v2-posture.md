@@ -54,8 +54,8 @@ restated.
 10. **English-first cutover on the new stack.** Localized pages stay on the old hosts until conveyor
     re-authors them per locale; the Wave 0 inventory records a per-host, per-locale disposition. No
     locale is deleted, only re-homed.
-11. **v1 outbound keeps the Microsoft 365 sender** (OAuth client credentials, From
-    `george@nonagentic.ai`) behind the governed `email.send` action; maddy is deferred to bulk. One
+11. **v1 outbound keeps the Microsoft 365 sender** (OAuth client credentials, From the
+    owner's nonagentic.ai sender address) behind the governed `email.send` action; maddy is deferred to bulk. One
     usage row per send either way.
 12. **One `commonpractice` site**: books and coaching are sections/routes of one site and one
     channel; `coaching.nonagentic.ai` 301s to it.

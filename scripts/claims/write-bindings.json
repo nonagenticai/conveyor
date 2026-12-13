@@ -1843,6 +1843,10 @@
     "youtube.upload": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::upload_enqueues_one_job_carrying_the_validated_parameters"
+    },
+    "capabilities.create": {
+      "class": "write",
+      "target": "crates/actions/tests/capability_merged.rs::one_definition_covers_run_and_dial"
     }
   },
   "live_probes": {
@@ -1904,19 +1908,7 @@
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test"
     },
-    "business_capabilities.update": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "capabilities.retire": {
-      "class": "write",
-      "reason": "action added by conveyor#2377 on 2026-12-13; the autonomy-console unit (stage 3) is its first caller and binds an execution test then"
-    },
     "capabilities.update": {
-      "class": "write",
-      "reason": "action added by conveyor#2377 on 2026-12-13; the autonomy-console unit (stage 3) is its first caller and binds an execution test then"
-    },
-    "capability_domains.update": {
       "class": "write",
       "reason": "action added by conveyor#2377 on 2026-12-13; the autonomy-console unit (stage 3) is its first caller and binds an execution test then"
     },
