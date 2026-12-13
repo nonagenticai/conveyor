@@ -44,17 +44,22 @@ validate a model, record a review — was unreachable from the game's design roo
 
 ## Verification
 
-Head measured: `PENDING` (filled at the PR head). The official e2e verdict is the `bevy.yml`
-interaction dispatch on the branch (`e2e_project=interaction`, `e2e_grep` = the W1 ids); the push
-run's native/wasm/smoke jobs and `preflight.yml` are the compile half.
+Head measured: `e36a9d8d22`. Runs at that head: `preflight.yml`
+[49075379941](https://github.com/nonagenticai/conveyor/actions/runs/49075379941) **success**; the
+push run [49075379652](https://github.com/nonagenticai/conveyor/actions/runs/49075379652)
+(`bevy.yml`, paths-filtered) **native success · wasm success · e2e (render/boot smoke) success**;
+the interaction dispatch
+[49075393030](https://github.com/nonagenticai/conveyor/actions/runs/49075393030)
+(`e2e_profile=full`, `e2e_project=interaction`, `e2e_grep=@verify=W1\.`) ran exactly the four W1
+specs — **4 passed (9.6 min)**.
 
 | Scenario | Result |
 |---|---|
-| W1.1 | the tagged integration test `crates/walk-game/tests/wave1_catalog.rs` in the native job; `python3 scripts/build-walk-coverage.py --check --game` reports routes 68, actions 916, gaps 0 |
-| W1.2 | `wave1.spec.ts` — models.validate submits with the route's `model_id` |
-| W1.3 | `wave1.spec.ts` — model_views.generate submits the clicked view row's `id` as `view_id` |
-| W1.4 | `wave1.spec.ts` — the ungranted models.publish draws no control and issues no request |
-| W1.5 | `wave1.spec.ts` — the signed-out demo draws none of the seven controls, zero `/api` requests |
+| W1.1 | PASS — the tagged native test `crates/walk-game/tests/wave1_catalog.rs` in the native job; `python3 scripts/build-walk-coverage.py --check --game` reports routes 68, actions 916, gaps 0 |
+| W1.2 | PASS 3.5 min — models.validate described under its own name, submits the route's `model_id`, no precondition sent |
+| W1.3 | PASS 3.6 min — the clicked view row's id rides as `view_id`, its held version as `If-Match: 7` |
+| W1.4 | PASS 1.8 min — on `/design/adm` without `architecture.profile_tailor`, no control is drawn and no describe/invoke names it |
+| W1.5 | PASS 33.5s — the signed-out demo draws none of the seven controls and makes zero `/api` requests |
 
 Non-compiling local gates: `cargo fmt --all -- --check` 0 · `cargo metadata --locked` 0 ·
 `bash scripts/ci/tests/walk_game_e2e.sh` 0 · `git diff --check` 0 · coverage instrument 0 gaps.
