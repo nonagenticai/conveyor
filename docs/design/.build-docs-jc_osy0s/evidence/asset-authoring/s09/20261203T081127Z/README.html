@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S09 — documents, integrations and metrics' two diagrams, live · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/s09/20261203T081127Z/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s09--documents-integrations-and-metrics-two-diagrams-live">S09 — documents, integrations and metrics' two diagrams, live</h1>
+<p>Unit: conveyor#1327 · branch <code>issue/1327-retrofit-sweep</code> · slice P12 (register row 27) Measured 2026-12-03 against the live record (operator path, tenant <code>nonagentic</code>).</p>
+<h2 id="what-was-created">What was created</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Artefact</th>
+<th>Document</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solution_concept</code></td>
+<td><code>01a23afb-f067-7633-8a49-24baae6839d8</code> (approved)</td>
+<td><code>01a23afb-ccc9-757b-ad73-91caa44d37db</code></td>
+<td><code>models/a_psa.archimate.json</code> / <code>view-solution-concept</code></td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td><code>01a23b01-2dc9-7a2c-815c-c0ecc7757b91</code> (approved)</td>
+<td><code>01a23b01-0d5c-77af-9da4-0fb87fe362b1</code></td>
+<td><code>models/b_hld.archimate.json</code> / <code>view-capability-map</code></td>
+</tr>
+</tbody>
+</table>
+<p>Both rows supersede the approved prose rows they replace. The capability map carries a <code>derivation</code> link to the solution concept (<code>01a23b01-804e-79fa-adb5-339491184fd4</code>).</p>
+<p>Models: <code>s09-archimate-a-psa-v1</code> <code>01a23af5-7a8a-7be6-b236-ead0babc4fa7</code> (graph <code>c6f383c9f32ce31d4763f87bea2bea62aabe9a5a66376470ea0669038b34f68c</code>, render <code>4e90adf8d716e1a9378ea28c78fbc29bb8e16c5c1dcc4fa83bba59fdfd78c108</code>); <code>s09-archimate-b-hld-v1</code> <code>01a23afc-3d13-795a-a6a9-660ce0bb263a</code> (graph <code>3bc8729dc3b430cdff70c5b587412e3370b4dbe36d92b1430209c83c9b14a77a</code>, render <code>8bd7bc6f5a55f3b6b6581047065ca0e9075878153b2e920bec6b7dbffead69e1</code>).</p>
+<h2 id="acts-and-verification">Acts and verification</h2>
+<p><code>models.create</code> → elements/relationships → views → <code>models.validate</code> → <code>models.publish</code> → <code>models.render</code> → <code>documents.create</code> → <code>artifacts_supersede</code> → <code>artifacts_update</code> → <code>artifacts_link</code> → <code>artifacts_approve</code>. First apply <code>writes=125 reads=29</code> (run <code>20261203T081127Z</code>, exit 0). <code>--verify --project S09</code>: OK ×2, <code>verify S09: ok</code>. Second apply <code>writes=0</code> (run <code>20261203T082610Z</code>).</p>
+<h2 id="discrepancies-named-not-repaired">Discrepancies named (not repaired)</h2>
+<ol type="1">
+<li><strong>The renders are attachments, not published pages.</strong> The two documents (<code>01a23afb-ccc9-…</code>, <code>01a23b01-0d5c-…</code>) stay unpublished; the engine publishes text-bodied outputs only. The artefact metadata and entries are the public record.</li>
+<li><strong>The pack lags the live record.</strong> The register's <code>backed</code> column follows the committed pack; <code>--verify</code> is the truth until the pack lane refreshes.</li>
+</ol>
+<p><strong>Addendum (2026-12-03):</strong> since #1352 the harness publishes the stored document; the <code>--publish-documents</code> heal (run 20261203T090221Z) published both documents of this project. The statement above records the state at apply time.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/s09/20261203T081127Z/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

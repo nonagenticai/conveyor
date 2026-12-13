@@ -207,6 +207,8 @@ DATA=(
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
+  # conveyor#2506: the S15 record reports step 5 as proven, and stays that way.
+  "python3 -I scripts/ci/tests/s15_step5_record.py"
   # conveyor#2037: the walk-gate decision names the census, and the suite is never vetoed by it.
   "bash scripts/ci/tests/walk_gate_decision.sh"
   # conveyor#2038: the committed v2 coverage must be the generator's projection (COV.1).

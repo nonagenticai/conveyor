@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Presence, stop and nudge — the design record (U2, conveyor#1259) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-PRESENCE.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="presence-stop-and-nudge--the-design-record-u2-conveyor1259">Presence, stop and nudge — the design record (U2, conveyor#1259)</h1>
+<p>Status: design, 2026-12-02. Owner requirement: <code>docs/SPEC_V2.md</code> D78. HUD context: <code>docs/design/GEMBA-WALK-SPEC.md</code> §2 and §5. This record fixes the four decisions the build needs: the presence store and stream, the stop, the nudge, and the agent-to-agent bound. It records nothing as built; the parts land on the unit's own branch.</p>
+<h2 id="1-presence--a-computed-read-never-a-stored-heartbeat">1. Presence — a computed read, never a stored heartbeat</h2>
+<p>Presence is what the live run and lease state already say, projected for the tenant. There is no <code>presence</code> table and no heartbeat of its own: a row that has to be renewed is a second truth, and a crashed writer leaves a ghost. The sources are the <code>run</code> row (<code>status</code>, <code>started_at</code>, <code>job_binding_id</code>, <code>release_hash</code>, <code>executor_kind</code>) and the <code>job</code> lease (<code>lease_until</code>, <code>lease_token</code>) that already proves liveness (<code>crates/store/src/run.rs:1328-1342</code>).</p>
+<p><code>presence.list</code> (scopes <code>runs:read</code>, tenancy <code>tenant</code>) returns one item per live run:</p>
+<table>
+<thead>
+<tr>
+<th>field</th>
+<th>source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run_id</code>, <code>card_id</code>, <code>job_binding_id</code></td>
+<td><code>run</code></td>
+</tr>
+<tr>
+<td><code>agent</code></td>
+<td>the binding's job/agent display name</td>
+</tr>
+<tr>
+<td><code>executor_kind</code></td>
+<td><code>run.executor_kind</code></td>
+</tr>
+<tr>
+<td><code>started_at</code>, <code>status</code></td>
+<td><code>run</code></td>
+</tr>
+<tr>
+<td><code>lease_until</code></td>
+<td><code>job</code> (the lease that makes the run live)</td>
+</tr>
+<tr>
+<td><code>working</code></td>
+<td><code>status = running</code> and <code>lease_until &gt; now()</code></td>
+</tr>
+</tbody>
+</table>
+<p>The read reports <code>working: true</code> only for a running run with an unexpired lease; a queued or waiting run is listed with <code>working: false</code> and its status, so the HUD can say <em>waiting</em>, not <em>idle</em>. A long-running run is a live run whose <code>started_at</code> is older than the tenant's threshold (default 600 s); the HUD badges it. The threshold is read from the tenant config, never hard-coded in a client.</p>
+<h2 id="2-the-stream--one-new-topic-on-the-existing-sse-surface">2. The stream — one new topic on the existing SSE surface</h2>
+<p><code>GET /api/events</code> already serves per-aggregate topics with replay (<code>crates/api/src/routes/events.rs</code> — <code>&lt;aggregate&gt;[:uuid]</code>). Presence adds one tenant-wide topic, <code>presence:&lt;tenant&gt;</code>, published on every run transition (<code>run.queued</code>, <code>run.started</code>, <code>run.finished</code>, <code>run.cancelled</code>) in the same transaction that appends the run's own <code>run:&lt;id&gt;</code> event. The event is a pointer (<code>{run_id, status, working}</code>), never the whole projection; a client that missed transitions re-reads <code>presence.list</code> and continues from the stream. The stream carries both the start and the finish (P2.2); it replaces the walk's explicit presence gate (<code>GEMBA-WALK-SPEC.md:199-202</code>).</p>
+<h2 id="3-stop--runscancel-observed-at-a-boundary">3. Stop — <code>runs.cancel</code>, observed at a boundary</h2>
+<p>Stop is the existing <code>runs.cancel</code> (<code>crates/actions/src/control/runs.rs:463-555</code>): the run moves to <code>cancelled</code>, queued steps are skipped, approvals are voided and <code>run.cancelled</code> is emitted; the presence read then reports it finished. The executor must observe the stop at its next boundary: today <code>drive()</code> never re-reads the run status (<code>crates/actions/src/workflow/agent.rs:789-971</code>), so a cancelled run can keep spending until its job ends. The boundary check below reads both the stop and a pending nudge once per iteration.</p>
+<h2 id="4-nudge--pause-inject-resume-at-the-step-boundary">4. Nudge — pause, inject, resume at the step boundary</h2>
+<p><code>runs.nudge</code> (scopes <code>runs:write</code>, effect <code>write</code>, input <code>{run_id, message}</code>) is the steering action. It is refused <code>409 run_not_live</code> when the run is not live, so a nudge to a finished run is refused with its state named (P3.3). The message is bounded (2,000 characters, one message per call) and is stored in a new <code>run_nudge</code> row, not in the <code>message</code> family: a nudge is executor input, not a delivered conversation.</p>
+<p>The executor applies it at the <strong>pause</strong> boundary — the top of the loop in <code>crates/actions/src/workflow/agent.rs:789</code>, before the next <code>Plan::CallModel</code>/<code>Plan::CallTool</code>. The loop reads the run's pending nudges (and the run status) through one store call; for each pending nudge it does not take the next call until it has <strong>injected</strong> the message as a steering user turn into the model context, marked the row <code>injected</code>, and then it <strong>resumes</strong> the loop. The boundary is step/tool-granular: a nudge never interrupts an in-flight model call or tool execution, and the executor never fabricates a partial step. A nudge that arrives after the run finished is refused by the action, never delivered late.</p>
+<p>Migration: <code>0128_run_nudge.sql</code> (0122 landed as #1169's collaboration tables; 0123/0124 landed as #1257's portfolio hierarchy and default, 0125 as #1258's andon scope and 0126 as #1212's record snapshot, so the nudge renumbered clear of all of them at the integration merge). Columns: <code>tenant_id, id, run_id, message, requested_by, status (pending|injected), created_at, injected_at</code>; the tenant-scoped read is by <code>(tenant_id, run_id, status)</code>.</p>
+<h2 id="5-agent-to-agent--bound-at-a-message-never-a-decision">5. Agent-to-agent — bound at a message, never a decision</h2>
+<p>An agent-to-agent message uses the collaboration layer: today <code>messages.send</code> with its <code>correlation_id</code> (it appends <code>message</code> + <code>delivery</code> and emits <code>message.sent</code>, and creates no decision row — <code>crates/actions/src/control/messages.rs:58-68,115-154</code>), and #1169's <code>message_thread</code>/seat addressing when that lane lands. The <strong>bound</strong> is explicit and stays fixed whichever seam is live:</p>
+<ul>
+<li>a message creates message/delivery rows and <code>message.sent</code>; it never creates an <code>approval</code> or <code>approval_decision</code> row and never moves a card, run or gate;</li>
+<li>the recipient is a seat (a position), never a generic "everyone"; a message with no resolvable seat is refused;</li>
+<li>a decision remains a person's act (<code>approvals.decide</code>); an agent can ask, answer and hand off, never decide.</li>
+</ul>
+<p>P4.1's Given — the collaboration layer — is #1169's, still open at this design; the seam above is what exists now, and the unit adopts the thread when #1169 lands. Until then P4.1 is acceptance-blocked, and this record says so rather than pretending the layer is there.</p>
+<h2 id="6-both-clients">6. Both clients</h2>
+<ul>
+<li><strong>Walk</strong> (<code>apps/walk/src/destinations/execution.js</code>): the Execution room gains the presence panel (who is working, the long-running badge) and, on a live run, Stop and Nudge, each naming the action and showing the server's verbatim refusal; the HUD's connection/stream state includes the <code>presence:&lt;tenant&gt;</code> subscription.</li>
+<li><strong>Web</strong> (<code>apps/web/src/screens/run_detail.rs</code>): the existing Cancel keeps its gate; Nudge is added beside it with the same refusal-first presentation, and the run detail shows the presence item for its run.</li>
+<li>The HUD is keyboard-reachable and the controls are never optimistic: the state moves when the stream says so.</li>
+</ul>
+<h2 id="7-what-this-record-refuses">7. What this record refuses</h2>
+<ul>
+<li>A presence heartbeat table or a client-side "who is online" fabrication.</li>
+<li>A nudge that interrupts an in-flight call, or one delivered to a finished run.</li>
+<li>An agent-to-agent message that becomes an approval, a decision, or a card move.</li>
+<li>A stop that only changes the row while the executor keeps spending: the boundary check reads it.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/design/GEMBA-WALK-PRESENCE.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

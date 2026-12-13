@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0033 — Seed catalogue decisions (#2115 package C, absorbed unit #2098) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0033-seed-catalogue-decisions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0033--seed-catalogue-decisions-2115-package-c-absorbed-unit-2098">0033 — Seed catalogue decisions (#2115 package C, absorbed unit #2098)</h1>
+<p><strong>Status:</strong> Accepted · Date: 2026-12-10</p>
+<ul>
+<li><strong>Delivery:</strong> the #2115 delivery; the live halves remain gated and are never claimed</li>
+<li><strong>Scope:</strong> the open questions and named gaps of absorbed unit #2098 (S11, S13, S16, S17)</li>
+<li><strong>Checks:</strong> <code>scripts/ci/check_seed_workflows.py</code> and <code>scripts/ci/tests/seed_workflows.sh</code>; <code>tools/seed-benchmark/reproduce.py</code></li>
+</ul>
+<h2 id="context">Context</h2>
+<p>#2098 bundles five asserted-closure gaps: the unshipped workflow catalogue, the laya/bus/map open questions, the seed reproduction and sandbox gaps, the two missing prune schedule rows, and the procedure defaults and record items. The workflow catalogue now ships (<code>seed/processes/workflows/ catalogue.yaml</code>, four workflows) and the <code>v1-s13-1</code> row carries its commit, tests and evidence. The remaining items are decided here so no plan default or standing delegation alone carries them.</p>
+<h2 id="decisions">Decisions</h2>
+<h3 id="d-cat-1--a-map-node-does-not-carry-live-status-s13-10-q1">D-CAT-1 — a map node does not carry live status (S13 §10 Q1)</h3>
+<p>The UI derives a process's live status per card from <code>process_maps.get</code> plus the existing run reads. There is no second status store and no node-level status field.</p>
+<h3 id="d-cat-2--layas-request-shape-s13-10-q2">D-CAT-2 — laya's request shape (S13 §10 Q2)</h3>
+<p>The conveyor side sends the <code>laya.invoke</code> action envelope (<code>{"action":"laya.invoke","output":{...}}</code>). The provider wire shape is pinned only by the first live call, whose request/response receipt is written under <code>docs/evidence/seed-workflows/</code>. <code>seed_workflows.sh --laya</code> exits 2 without <code>CONVEYOR_SESSION</code>; until a receipt exists the stub fixes the conveyor side and no live call is claimed.</p>
+<h3 id="d-cat-3--the-tenant-map-node-s13-10-q3">D-CAT-3 — the tenant map node (S13 §10 Q3)</h3>
+<p>A <code>process_map</code> node refs a process or a capability. A tenant-authored process needs no dedicated node; the capability node can reach it.</p>
+<h3 id="d-seed-1--the-pinned-parquet-is-absent-the-reproduction-validates-the-json-locks">D-SEED-1 — the pinned parquet is absent; the reproduction validates the JSON locks</h3>
+<p>No <code>*.parquet</code> is committed in this tree (S17 named gap <code>v1-s17-1</code>). The accepted absence is recorded here so <code>tools/seed-benchmark/reproduce.py --byte-compare</code> validates the committed locks <code>seed/benchmark/images-verified50-v1.lock.json</code> and <code>seed/benchmark/verified50-v1.json</code>, hashes them, and writes <code>docs/evidence/seed-workflows/seed-reproduce-receipt.json</code>. The receipt states <code>byte_compare: false</code> and the reason; a byte comparison is never claimed. If a pinned parquet is later committed, the check refuses until the byte comparison is pinned.</p>
+<h3 id="d-seed-2--the-live-sandbox-proof-is-carried-never-claimed-seed9">D-SEED-2 — the live sandbox proof is carried, never claimed (SEED.9)</h3>
+<p>At this baseline <code>apps/server/tests/sandbox_live.rs</code> exists but is deployment-gated (<code>#[ignore]</code>, requires <code>SANDBOX_LIVE_IMAGE</code>, <code>SANDBOX_NAMESPACE</code> and the driver credential), and no grading node is recorded. The gap is tracked by the findings row <code>v1-s17-1</code> and this decision: no live run, no exit-0 receipt, and the check <code>--sandbox</code> exits non-zero if a live receipt or an ungated test appears without a re-decision.</p>
+<h3 id="d-seed-3--the-default-procedure-seed-is-zero">D-SEED-3 — the default procedure seed is zero</h3>
+<p>Under George's 2026-11-09 decision, <code>migrate --seed</code> writes no procedures (<code>seed/procedures.json</code> is absent). The count is 0 by decision; the derivation path remains S11 §5.6.</p>
+<h3 id="d-seed-4--the-7-two-process-gate-is-not-executed-it-is-tracked-by-s11-r1">D-SEED-4 — the §7 two-process gate is not executed; it is tracked by S11-R1</h3>
+<p>The S11 §7 gate is the live acceptance (process sequence plus its SOP). It is not executed at this baseline: risk <code>S11-R1</code> (<code>docs/evidence/register-1483-apply.jsonl:36</code>) records the response — run the block against <code>dev-a</code> at the tranche-6 review (<code>review_at</code> 2026-12-11), retain the run id and the three succeeded <code>run_step</code> rows. <code>check_seed_workflows.py --procedure-defaults</code> refuses until that receipt is recorded. The static drift half is closed: the plan's refusal slugs now match the tree (<code>process.template_unresolved</code>, <code>process.action_unknown</code>) and migration <code>0015_s11_procedure.sql</code> exists.</p>
+<h3 id="d-seed-5--the-s15-executor-scoping-arm-stays-unresolved-by-design">D-SEED-5 — the S15 executor-scoping arm stays unresolved by design</h3>
+<p>The arm (<code>S11-R3</code>, D22/CONTRACT §17) is S15's; S11 changes no behaviour and adds no executor scope.</p>
+<h3 id="d-seed-6--tranche-6s-authorisation-lives-in-the-delegation-and-the-tranche-review">D-SEED-6 — Tranche 6's authorisation lives in the delegation and the tranche review</h3>
+<p>It is not a tranche-approval row in the record. This decision records where the authorisation lives; it creates no approval row and claims no signature.</p>
+<h3 id="d-seed-7--the-live-prerequisites-for-seed3-and-seed6">D-SEED-7 — the live prerequisites for SEED.3 and SEED.6</h3>
+<p><code>seed_workflows.sh --laya</code> requires <code>CONVEYOR_SESSION</code> (optional <code>CONVEYOR_ACTIONS_URL</code>). <code>seed_workflows.sh --router-rehearsal</code> requires <code>CONVEYOR_ROUTER_URL</code>, <code>CONVEYOR_ROUTER_TOKEN</code> and <code>CONVEYOR_ROUTER_MODEL</code>. Each exits 2 naming the missing prerequisite and writes its receipt only after a successful call.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The two ninety-day prune rows (<code>inference_call.prune</code>, <code>prompt_audit.prune</code>) are enabled in <code>seed/tenant-install.json</code>; the jobs are implemented and tested in <code>apps/server/tests/prune.rs</code>.</li>
+<li>The bus proof beside the build is the committed test <code>crates/actions/tests/bus_delivery.rs</code>, with its receipt note at <code>docs/evidence/seed-workflows/bus-proof.md</code>; CI still runs it.</li>
+<li>No decision here claims a live run, an approval signature or a grading node.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0033-seed-catalogue-decisions.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

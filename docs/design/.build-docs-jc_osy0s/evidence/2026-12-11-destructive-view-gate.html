@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>conveyor#2011 — the destructive view gate, live refusal receipt · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-12-11-destructive-view-gate.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor2011--the-destructive-view-gate-live-refusal-receipt">conveyor#2011 — the destructive view gate, live refusal receipt</h1>
+<p>Measured 2026-12-11 (UTC) against the live <code>nonagentic</code> record through the sanctioned recorder transport (<code>scripts/programme-record.py</code> → pod <code>conveyor admin action invoke</code>). Code under test: <code>scripts/model-artefacts.py</code> at branch <code>issue/2011-destructive-view-gate</code>, at the head that carries this receipt; the refusal message and the journal seam are asserted by <code>python3 -I scripts/model-artefacts.py --self-test</code> in the same commit.</p>
+<h2 id="why-the-refusal-not-the-approved-rebuild-is-the-live-half">Why the refusal, not the approved rebuild, is the live half</h2>
+<p><code>python3 -I scripts/model-artefacts.py --plan --project BLOG-PROGRAMME</code> (live record <code>01a24d28-ff17-713e-9270-5e00b83ee86a</code>) measured <strong>29 artefact rows, every model <code>current</code></strong> — the apply skips each model, so a plain <code>--apply</code> today performs no view sync and no destructive rebuild is required. The approved rebuild path is proven by the self-test fixture (VIEWGATE.2); forcing it against the live record would delete and recreate a live view the record does not need rebuilt, which is the act the gate exists to require a decision for, so it was not performed.</p>
+<p>To exercise the gate on the live record without mutating it, the <strong>local</strong> source <code>docs/architecture/blog-programme/models/c_hld.archimate.json</code> had the first two objects of <code>view-app-communication</code> swapped (file sha <code>622b9f42…</code> → <code>dc55606d…</code>). That makes the model non-current and the journal's recorded placement differ from the source, so <code>--apply</code> reaches <code>sync_views</code>. The perturbation was reverted with <code>git checkout --</code> immediately after the run; it is not part of the branch.</p>
+<h2 id="the-run">The run</h2>
+<pre><code>CONVEYOR_SSH_KEY=&lt;operator key&gt; CONVEYOR_HOST=&lt;operator host&gt; TENANT=nonagentic \
+  python3 -I scripts/model-artefacts.py --apply --project BLOG-PROGRAMME</code></pre>
+<p>Exit <code>1</code>. Output (abridged to the refusal; the three earlier models reported <code>SKIP ... current</code>):</p>
+<pre><code>FAIL: c_hld.archimate.json: view &#39;view-app-communication&#39; exists with a different placement;
+rebuilding a placed view is destructive. Open `approvals.request` for gate model_views.delete with
+action &quot;model_views.delete&quot; and input {&quot;id&quot;: &quot;01a26142-f392-76b9-b230-2f7423016ea2&quot;}, have the
+designated approver decide it (the `conveyor-gate-approval` skill), then re-run --apply
+--approval-id &lt;id&gt;. The placed view was not changed.</code></pre>
+<h2 id="the-live-record-was-not-changed">The live record was not changed</h2>
+<ul>
+<li>Live view <code>view-app-communication</code> id <code>01a26142-f392-76b9-b230-2f7423016ea2</code>, version <code>1</code> before and after; the other two <code>c_hld</code> views also unchanged (ids and versions identical).</li>
+<li><code>docs/evidence/asset-authoring/blog-programme/journal.jsonl</code> last row is <code>2026-12-10T18:49:17.692603+00:00</code> (a prior run); the run directory for this attempt is empty — no write, no evidence file, no journal row.</li>
+<li>The apply's output carries no write line; the refusal is raised before <code>model_views.delete</code>.</li>
+</ul>
+<h2 id="the-live-approval-policy-the-gate-will-read">The live approval policy the gate will read</h2>
+<p><code>conveyor admin action invoke --tenant nonagentic --name approval_policies.get</code> with <code>{"input":{"action":"model_views.delete"}}</code> answered:</p>
+<pre><code>{&quot;action&quot;:&quot;model_views.delete&quot;,&quot;approval&quot;:&quot;required&quot;,&quot;approver_kind&quot;:&quot;human&quot;,
+ &quot;conditions&quot;:{},&quot;expires_at&quot;:null,&quot;required_decisions&quot;:1,&quot;self_approval&quot;:&quot;forbidden&quot;}</code></pre>
+<p>So an approved rebuild would need one decision by a human actor other than the requester — the <code>conveyor-approver</code> path the refusal names.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/2026-12-11-destructive-view-gate.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

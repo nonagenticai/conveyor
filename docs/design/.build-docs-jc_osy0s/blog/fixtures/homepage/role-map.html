@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Role map · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/blog/fixtures/homepage/role-map.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="role-map">Role map</h1>
+<p>The roles conveyor defines, and the line that defines each one. This is a <strong>lens, not a series</strong>: an article is written for an audience and a question, and afterwards is judged more or less relevant to a set of roles. Nothing here is a target list — no role is required to have an article, and an article claiming more than three <code>primary</code> roles is claiming it helps everyone, which means it helps no one.</p>
+<p>Ids are prefixed by group so they stay unique (<code>member</code> is both a principal and a board role, and a forum seat). An article's manifest carries <code>roles: principal-admin:primary, job-product-owner:secondary</code>.</p>
+<h2 id="provenance">Provenance</h2>
+<p>Taken from the conveyor repository on <strong>2026-12-06</strong>. If conveyor's specification has moved since, this table must be re-derived before the role labels are trusted — a stale role map silently mislabels articles. Source column is <code>path:line</code> in the conveyor repo.</p>
+<h2 id="principals--who-can-act-in-the-system">Principals — who can act in the system</h2>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>role</th>
+<th>source</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>principal-admin</code></td>
+<td>admin</td>
+<td><code>crates/auth/src/principal.rs:18</code></td>
+<td>full administration of a tenant</td>
+</tr>
+<tr>
+<td><code>principal-member</code></td>
+<td>member</td>
+<td><code>crates/auth/src/principal.rs:18</code></td>
+<td>acts within assigned work</td>
+</tr>
+<tr>
+<td><code>principal-viewer</code></td>
+<td>viewer</td>
+<td><code>crates/auth/src/principal.rs:18</code></td>
+<td>reads, decides nothing</td>
+</tr>
+<tr>
+<td><code>principal-kata-executor</code></td>
+<td>kata-executor</td>
+<td><code>crates/auth/src/principal.rs:18</code></td>
+<td>runs kata rounds; the improvement lane</td>
+</tr>
+</tbody>
+</table>
+<h2 id="board--who-is-shown-as-responsible-at-board-level">Board — who is shown as responsible at board level</h2>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>role</th>
+<th>source</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>board-owner</code></td>
+<td>owner</td>
+<td><code>migrations/0004_board.sql:27</code></td>
+<td>display role; <code>owner</code> was retired from RBAC in <code>0028_rbac_provisioning.sql:117</code></td>
+</tr>
+<tr>
+<td><code>board-admin</code></td>
+<td>admin</td>
+<td><code>migrations/0004_board.sql:27</code></td>
+<td>display only, distinct from <code>principal-admin</code></td>
+</tr>
+<tr>
+<td><code>board-member</code></td>
+<td>member</td>
+<td><code>migrations/0004_board.sql:27</code></td>
+<td>display only</td>
+</tr>
+<tr>
+<td><code>board-viewer</code></td>
+<td>viewer</td>
+<td><code>migrations/0004_board.sql:27</code></td>
+<td>display only</td>
+</tr>
+</tbody>
+</table>
+<h2 id="approver-kinds--who-or-what-may-decide-a-gate">Approver kinds — who (or what) may decide a gate</h2>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>role</th>
+<th>source</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gate-human</code></td>
+<td>human</td>
+<td><code>crates/domain/src/development.rs:39</code></td>
+<td>the default; <code>human_only</code> gates can never be reassigned</td>
+</tr>
+<tr>
+<td><code>gate-auto</code></td>
+<td>auto</td>
+<td><code>crates/domain/src/development.rs:39</code></td>
+<td>earned autonomy, granted on record</td>
+</tr>
+<tr>
+<td><code>gate-triage-agent</code></td>
+<td>triage-agent</td>
+<td><code>crates/domain/src/development.rs:39</code></td>
+<td>routes and classifies, decides narrowly</td>
+</tr>
+<tr>
+<td><code>gate-rule</code></td>
+<td>rule</td>
+<td><code>crates/domain/src/development.rs:39</code></td>
+<td>a stated condition, not a judgement</td>
+</tr>
+<tr>
+<td><code>gate-agent</code></td>
+<td>agent</td>
+<td><code>crates/domain/src/development.rs:39</code></td>
+<td>an assigned agent acting within its brief</td>
+</tr>
+<tr>
+<td><code>gate-service</code></td>
+<td>service</td>
+<td><code>crates/domain/src/development.rs:39</code></td>
+<td>a system actor (CI, scanner, scheduler)</td>
+</tr>
+</tbody>
+</table>
+<p>Note: the requester of a gate can never decide it (<code>crates/domain/src/approval.rs:241</code>). That is a property of the role, not a configurable policy, and it is one of the load-bearing transfers in RQ-2.</p>
+<h2 id="forum-seats--decision-forums">Forum seats — decision forums</h2>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>role</th>
+<th>source</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>seat-chair</code></td>
+<td>chair</td>
+<td><code>docs/SPEC_V2.md:883</code></td>
+<td>runs the forum and rules on procedure</td>
+</tr>
+<tr>
+<td><code>seat-member</code></td>
+<td>member</td>
+<td><code>docs/SPEC_V2.md:883</code></td>
+<td>decides</td>
+</tr>
+<tr>
+<td><code>seat-presenter</code></td>
+<td>presenter</td>
+<td><code>docs/SPEC_V2.md:883</code></td>
+<td>brings the case, cannot decide their own</td>
+</tr>
+<tr>
+<td><code>seat-observer</code></td>
+<td>observer</td>
+<td><code>docs/SPEC_V2.md:883</code></td>
+<td>may see, may not decide</td>
+</tr>
+<tr>
+<td><code>seat-delegate</code></td>
+<td>delegate</td>
+<td><code>docs/SPEC_V2.md:883</code></td>
+<td>acts for an absent decider, within limits</td>
+</tr>
+</tbody>
+</table>
+<h2 id="raci--how-authority-is-expressed">RACI — how authority is expressed</h2>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>role</th>
+<th>source</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>raci-responsible</code></td>
+<td>responsible</td>
+<td><code>docs/SPEC_V2.md:372</code></td>
+<td>does the work</td>
+</tr>
+<tr>
+<td><code>raci-accountable</code></td>
+<td>accountable</td>
+<td><code>docs/SPEC_V2.md:372</code></td>
+<td>owns the outcome; exactly one per work package</td>
+</tr>
+<tr>
+<td><code>raci-consulted</code></td>
+<td>consulted</td>
+<td><code>docs/SPEC_V2.md:372</code></td>
+<td>asked before the decision</td>
+</tr>
+<tr>
+<td><code>raci-informed</code></td>
+<td>informed</td>
+<td><code>docs/SPEC_V2.md:372</code></td>
+<td>told after it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="department-jobs">Department jobs</h2>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>role</th>
+<th>source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>job-product-owner</code></td>
+<td>product owner</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-architect</code></td>
+<td>architect</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-tech-lead</code></td>
+<td>tech lead</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-backend-engineer</code></td>
+<td>backend engineer</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-frontend-engineer</code></td>
+<td>frontend engineer</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-data-engineer</code></td>
+<td>data engineer</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-platform-engineer</code></td>
+<td>platform engineer</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-reviewer</code></td>
+<td>reviewer</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-release-manager</code></td>
+<td>release manager</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-technical-writer</code></td>
+<td>technical writer</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-qa-engineer</code></td>
+<td>QA engineer</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-security-reviewer</code></td>
+<td>security reviewer</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-performance-engineer</code></td>
+<td>performance engineer</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-incident-commander</code></td>
+<td>incident commander</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-sre</code></td>
+<td>SRE / on-call</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-platform-operator</code></td>
+<td>platform operator</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-pm</code></td>
+<td>PM</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-programme-manager</code></td>
+<td>programme manager</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-portfolio-analyst</code></td>
+<td>portfolio analyst</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-kanban-coach</code></td>
+<td>kanban coach</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-kata-facilitator</code></td>
+<td>kata facilitator</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+<tr>
+<td><code>job-measurement-engineer</code></td>
+<td>measurement engineer</td>
+<td><code>docs/SPEC_V2.md:319</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="programme-governance--the-msp-shaped-layer">Programme governance — the MSP-shaped layer</h2>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>role</th>
+<th>source</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gov-sponsoring-group</code></td>
+<td>sponsoring group</td>
+<td><code>docs/SPEC_V2.md:1276</code></td>
+<td>owns the benefit case</td>
+</tr>
+<tr>
+<td><code>gov-sro</code></td>
+<td>senior responsible owner</td>
+<td><code>docs/SPEC_V2.md:1276</code></td>
+<td>accountable to the group for the programme</td>
+</tr>
+<tr>
+<td><code>gov-programme-board</code></td>
+<td>programme board</td>
+<td><code>docs/SPEC_V2.md:1276</code></td>
+<td>decides at tranche boundaries</td>
+</tr>
+<tr>
+<td><code>gov-programme-office</code></td>
+<td>programme office</td>
+<td><code>docs/SPEC_V2.md:1276</code></td>
+<td>keeps the truth: plan, risks, dependencies</td>
+</tr>
+<tr>
+<td><code>gov-programme-architect</code></td>
+<td>programme architect</td>
+<td><code>docs/SPEC_V2.md:1276</code></td>
+<td>coherence across projects</td>
+</tr>
+<tr>
+<td><code>gov-bcm</code></td>
+<td>business change manager</td>
+<td><code>docs/SPEC_V2.md:1276</code></td>
+<td>lands the change in the operation</td>
+</tr>
+<tr>
+<td><code>gov-pmo-lead</code></td>
+<td>PMO lead</td>
+<td><code>docs/SPEC_V2.md:1276</code></td>
+<td>runs the office</td>
+</tr>
+<tr>
+<td><code>gov-quality-manager</code></td>
+<td>quality manager</td>
+<td><code>docs/SPEC_V2.md:1276</code></td>
+<td>owns the quality bar and its evidence</td>
+</tr>
+</tbody>
+</table>
+<p>Seeded values: <code>seed/programme-definition.json:7</code> (<code>sro</code>, <code>bcm</code>, <code>sponsoring_group</code>, <code>board</code>), <code>seed/organisation.json:147</code>.</p>
+<h2 id="how-a-role-label-is-assigned">How a role label is assigned</h2>
+<ol type="1">
+<li>Write the article for an audience and a question. Do not start from a role.</li>
+<li>After the draft, ask of each candidate role: <em>would this role decide differently after reading it?</em> Yes → <code>primary</code>. They need it to understand someone else's decision → <code>secondary</code>. Background only → <code>context</code>.</li>
+<li>Cap <code>primary</code> at three. If more than three qualify, the article is too broad — split it or narrow the claim.</li>
+<li>Roles are revisable. When a later article reveals an earlier labelling was wrong, fix the manifest; the labels are data, not history.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/blog/fixtures/homepage/role-map.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

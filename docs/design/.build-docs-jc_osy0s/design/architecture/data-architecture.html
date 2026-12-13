@@ -1,0 +1,1839 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Data architecture — the conveyor record · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/data-architecture.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="data-architecture--the-conveyor-record">Data architecture — the conveyor record</h1>
+<p>The conveyor record is one Postgres database owned by the conveyor server. It is born-locked: every service keeps its own database and its own user, and no service reaches into another's tables. This document is the TOGAF Phase C data architecture for that record — its principles, its conceptual and logical model, its tenancy boundary, its lifecycle and its invariants. The machine-readable catalogue is <code>data-entities.json</code>; the physical table list below and the canonical ERD are generated from it, so the picture and the record cannot disagree.</p>
+<h2 id="1-scope-and-sources">1. Scope and sources</h2>
+<table>
+<thead>
+<tr>
+<th>In scope</th>
+<th>Out of scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The tables created by the root <code>migrations/*.sql</code> — the conveyor record DB</td>
+<td>The four <code>apps/*</code> services' own databases (the research, licensing, inference-router and scientific stores); see §11</td>
+</tr>
+<tr>
+<td>The catalogue <code>docs/design/architecture/data-entities.json</code></td>
+<td>The published snapshot <code>docs/design/data/architecture.json</code>, which is generated from the live record and must never be hand-edited</td>
+</tr>
+<tr>
+<td>The generated physical catalogue and ERD</td>
+<td>Cluster-level storage (Postgres roles, backups, the standby); that is the estate's data runbook, not this record's model</td>
+</tr>
+</tbody>
+</table>
+<p>Sources: <code>docs/SPEC_V2.md</code> §8.1 (the artefact standard's Phase C data set), the T9 architecture plan's artefact standard, and the migrations themselves — every table fact in this document is derived by replaying those files, never typed from memory.</p>
+<p>The catalogue is <code>docs/design/architecture/data-entities.json</code>: one entry per current table carrying its bounded <code>context</code>, its <code>created_in</code> migration, its <code>tenancy</code> state, its <code>lifecycle</code> note, whether it is a <code>core</code> entity, and its foreign-key <code>relationships</code>. <code>scripts/check-data-architecture.py</code> derives the physical half (the table set, the RLS state, the foreign keys) from the migrations and refuses any disagreement; the authored half is what the SQL cannot say.</p>
+<h2 id="11-the-data-familys-owner">1.1 The data family's owner</h2>
+<p>The data family has one owner: the ArchiMate <code>data_entity_catalog</code> in <code>docs/design/architecture/data-entities.json</code> (the 66 live catalogue rows). The UML <code>logical_data</code> form is <strong>derived</strong> from that catalogue and is not authored independently; the one live draft <code>logical_data</code> artefact is retired in favour of it, because a second form would be a second owner (conveyor#1578).</p>
+<h2 id="2-data-principles">2. Data principles</h2>
+<ul>
+<li><strong>P1 — One record database, born-locked.</strong> Every service owns exactly one database and one user. A delivery service never reuses another's credentials and never queries another's tables. Exchange is by typed action, not by join.</li>
+<li><strong>P2 — Tenant isolation is a database policy, not a query convention.</strong> Every tenant-scoped table enables and forces row-level security with a <code>tenant_isolation</code> policy keyed on <code>app_current_tenant()</code>. A table without a tenant column is a deliberate global, named in the catalogue's <code>tenancy_allowlist</code> with its reason; the gate refuses an un-explained table.</li>
+<li><strong>P3 — Identity and concurrency are explicit.</strong> Rows carry <code>uuidv7()</code> primary keys (time-ordered), natural keys where the domain has one (<code>tenant.slug</code>, <code>project.key</code>, <code>programme.key</code>), and a <code>version</code> column on mutable aggregates for <code>If-Match</code>. An append-only fact carries <code>created_at</code> and no <code>version</code>.</li>
+<li><strong>P4 — The outbox is the only fan-out source.</strong> <code>event</code> is the transactional outbox: a state change and its event commit together, and every consumer reads the outbox rather than another domain's tables.</li>
+<li><strong>P5 — Append-only facts are told apart from mutable aggregates.</strong> The catalogue's <code>lifecycle</code> column records which shape a table has, derived from its columns: <code>deleted_at</code> is a soft delete, <code>updated_at</code> is an in-place mutable aggregate, <code>created_at</code> alone is append-only, and a table with none of them is mutable without history.</li>
+<li><strong>P6 — Generated artefacts are never hand-edited.</strong> The physical catalogue section of this document and <code>diagrams/er-canonical.mmd</code> are written by <code>--write</code>; a hand edit fails <code>--check</code>. The same rule applies to the published design snapshot, which only the publisher writes.</li>
+</ul>
+<h2 id="3-the-conceptual-model">3. The conceptual model</h2>
+<h3 id="31-tenancy-and-identity">3.1 Tenancy and identity</h3>
+<p><code>tenant</code> is the scoping root: its id is the key every scoped row carries. <code>app_user</code> is a <strong>global</strong> identity (a person, an agent or a service), deliberately not tenant-scoped; <code>membership</code> joins a user to a tenant and is the row that scopes them. <code>platform_admin</code> is a platform-level operator grant, also global. <code>invite</code> and <code>tenant_role_scope</code> carry onboarding and role scope; <code>secret</code> holds write-only credentials; <code>host_registry</code> names the hosts an action may reach (a name a caller can use, never an address a caller can supply).</p>
+<h3 id="32-programme-and-delivery">3.2 Programme and delivery</h3>
+<p>The delivery spine is <code>programme</code> → <code>programme_tranche</code> → <code>project</code> → <code>development_project</code>. A tranche review is a <code>programme_tranche_review</code>; baselines are <code>programme_baseline</code> and <code>project_baseline</code>; dependencies are <code>project_dependency</code>; the register is <code>project_register_item</code>. The work breakdown is <code>wbs_node</code>, and a unit's proof policy is <code>proof_policy</code> with its certificate <code>proof</code>. <code>repository</code> and <code>project_repository</code> bind the delivery to its source; <code>stakeholder_profile</code> is the MSP stakeholder analysis, distinct from <code>project_stakeholder</code> (who is involved). <code>lesson</code> is the lessons register.</p>
+<h3 id="33-architecture">3.3 Architecture</h3>
+<p>The ADM record is <code>artifact_type</code> (the seeded standard), <code>adm_profile</code> (the tailored phase/plateau requirement set), <code>architecture_artifact</code> with its entries and links, <code>architecture_contract</code>, <code>architecture_compliance_review</code>, <code>architecture_waiver</code> and <code>architecture_maturity</code>. Models are <code>model</code>, <code>model_element</code>, <code>model_relationship</code>, <code>model_validation_run</code> and <code>model_view</code>; a view's connectors are <code>view_connection</code>/<code>view_object</code>. <code>governed_asset</code> holds requirements, principles and ADRs under one lifecycle; <code>revision</code> is their one history table; <code>principle_conflict</code>, <code>quality_evaluation</code>, <code>governance_body</code> and <code>trace_link</code> complete the governance web.</p>
+<h3 id="34-work-and-execution">3.4 Work and execution</h3>
+<p>A <code>board</code> holds <code>list</code>s; a <code>list</code> holds <code>card</code>s of a <code>card_type</code>, with labels and custom fields. The <code>card_ledger</code> is the append-only transition record. Execution is <code>run</code> → <code>run_step</code>, against a <code>process</code> → <code>process_step</code>; <code>workflow</code> names the run's workflow. <code>task</code>/<code>task_list</code> are the lightweight checklist; <code>conversation</code>/<code>conversation_turn</code> hold the interaction with the copilot.</p>
+<h3 id="35-governance-and-decisions">3.5 Governance and decisions</h3>
+<p><code>approval</code> is the gate; <code>approval_decision</code> is one person's decision on it; <code>approval_policy</code> sets the gate rules. <code>decision</code> is the decision ladder's record, with option sets and policy refinements; <code>gate_refusal</code> records a refused gate. The approval ladder is the only route to a state transition.</p>
+<h3 id="36-knowledge-and-procedures">3.6 Knowledge and procedures</h3>
+<p><code>document</code> is the authored content attached to cards, projects and artefacts. <code>authoring_asset</code> and <code>authoring_intake</code> carry the authoring pipeline; <code>knowledge_retrieval</code> records what was retrieved. <code>procedure</code> is the SOP a step is judged against — distinct from <code>process</code>, the ordered work a card executes.</p>
+<h3 id="37-benefits">3.7 Benefits</h3>
+<p><code>benefit_profile</code> defines a benefit; <code>benefit_link</code> maps it to the delivery that realises it; <code>benefit_measurement</code> records a measured value against a baseline and target; <code>benefit_transition</code> records the move between measured states.</p>
+<h3 id="38-inference-and-tools">3.8 Inference and tools</h3>
+<p><code>tenant_inference_endpoint</code> and <code>laya_inference_config</code> bind a tenant's model route; <code>inference_call</code> records one routed call. The prompt registry is <code>prompt</code> (with its audits and sections); the tool estate is <code>tool</code>/<code>toolkit</code>/<code>tool_source</code>/<code>tool_binding</code>, and <code>tool_call</code> is the broker's ledger entry for one call. <code>runner_run</code>/<code>runner_artefact</code> record the executor; <code>capability</code> with its agent, knowledge and relation rows is the configured agent capability.</p>
+<h3 id="39-improvement-and-evaluation">3.9 Improvement and evaluation</h3>
+<p><code>kata</code> is one improvement cycle, with adoption, candidate, get, measurement, propagation and revert rows. <code>eval</code> is the evaluation suite: cases, runs, results, grades, metrics, traces and versions. <code>benchmark_*</code> holds the benchmark suites, cases, instances and runs.</p>
+<h3 id="310-operations-and-licensing">3.10 Operations and licensing</h3>
+<p><code>andon_state</code> is the flow-protection signal; <code>coach_interruption</code> and <code>coach_remedy</code> are the coach's records; <code>feedback</code> is the feedback intake; <code>metric_threshold</code> and <code>metric_reconciliation</code> are the measured-level thresholds and the reconciliation record. <code>app_licence</code> and <code>commercial_price</code> are the licensing and commercial records.</p>
+<h2 id="4-the-logical-model">4. The logical model</h2>
+<h3 id="41-keys-scope-and-versioning">4.1 Keys, scope and versioning</h3>
+<ul>
+<li>Every table has a <code>uuidv7()</code> primary key unless it is a natural-key table (<code>tenant.slug</code>, <code>artifact_type.key</code>, <code>commercial_price.model</code>).</li>
+<li>A tenant-scoped row carries <code>tenant_id uuid NOT NULL DEFAULT app_current_tenant()</code>, and the RLS policy enforces it. The catalogue's <code>tenancy</code> column is the per-table truth.</li>
+<li>A mutable aggregate carries <code>version bigint</code> and is updated with an <code>If-Match</code> check; an append-only fact carries <code>created_at</code> only (and is never updated in place).</li>
+<li>A foreign key is the relationship of record: the catalogue's <code>relationships</code> are the actual <code>REFERENCES</code> edges, resolved through renames, with dropped tables removed.</li>
+</ul>
+<h3 id="42-cardinalities-the-schema-enforces">4.2 Cardinalities the schema enforces</h3>
+<ul>
+<li>One membership per (tenant, user); one platform-admin grant per user.</li>
+<li>One published <code>process</code> per (tenant, card type, key): the partial unique index is the invariant, not a handler check.</li>
+<li>One live root <code>run</code> per card; one live child run per (parent run, step); run depth is capped at 3.</li>
+<li>One live <code>schedule</code> row per (tenant, kind, dedupe_key): a re-enqueue while one is pending or running is a no-op, never a second worker.</li>
+<li>One governance body membership per (tenant, body, user); one approval decision per gate and user.</li>
+<li>A <code>card</code> may name a parent card; a <code>wbs_node</code> may name a parent node; an <code>architecture_artifact</code> may supersede another of the same key. These self-references are parent/supersession edges, not second entities, and the ERD draws them as notes rather than loops.</li>
+</ul>
+<h3 id="43-the-core-erd">4.3 The core ERD</h3>
+<p><code>diagrams/er-canonical.mmd</code> is generated from the catalogue's <code>core</code> entities and their foreign keys. The ERD is the readable backbone — tenancy, the delivery hierarchy, the work and execution model, the architecture record, governance, benefits, the tool ledger — not every table; the full table graph is the catalogue's <code>relationships</code> field. It is rendered to light and dark SVGs by <code>docs/design/scripts/build-architecture-diagrams.sh</code> and shown on the architecture page.</p>
+<h3 id="44-ownership-the-bounded-contexts">4.4 Ownership: the bounded contexts</h3>
+<p>Each table belongs to exactly one bounded context; the catalogue is grouped by it.</p>
+<table>
+<thead>
+<tr>
+<th>Context</th>
+<th>Owns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spine</code></td>
+<td>Tenancy, identity, the control plane, messaging and the approval ladder</td>
+</tr>
+<tr>
+<td><code>architecture</code></td>
+<td>ADM artefacts, models, governance, requirements and their revisions</td>
+</tr>
+<tr>
+<td><code>delivery</code></td>
+<td>Programme, tranche, project and unit delivery records</td>
+</tr>
+<tr>
+<td><code>organisation</code></td>
+<td>Jobs, departments, positions, authority and decision forums</td>
+</tr>
+<tr>
+<td><code>work</code></td>
+<td>Boards, cards, runs, processes and conversations</td>
+</tr>
+<tr>
+<td><code>knowledge</code></td>
+<td>Documents, authoring, procedures (SOPs) and knowledge retrieval</td>
+</tr>
+<tr>
+<td><code>inference</code></td>
+<td>Model providers, prompts, tools, runners and agent capabilities</td>
+</tr>
+<tr>
+<td><code>benefits</code></td>
+<td>Benefit profiles, links, measurements and transitions</td>
+</tr>
+<tr>
+<td><code>kata</code></td>
+<td>Continuous-improvement cycles and their measurements</td>
+</tr>
+<tr>
+<td><code>operations</code></td>
+<td>Andon, coaching, feedback and operational metrics</td>
+</tr>
+<tr>
+<td><code>benchmark</code></td>
+<td>Benchmark suites, cases and runs</td>
+</tr>
+<tr>
+<td><code>eval</code></td>
+<td>Evaluation cases, runs, grades and traces</td>
+</tr>
+<tr>
+<td><code>licensing</code></td>
+<td>App licences and commercial pricing</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-tenancy-and-the-rls-boundary">5. Tenancy and the RLS boundary</h2>
+<p>Every tenant-scoped table in the record runs <code>ALTER TABLE … ENABLE ROW LEVEL SECURITY</code> and <code>ALTER TABLE … FORCE ROW LEVEL SECURITY</code> with one <code>tenant_isolation</code> policy; <code>FORCE</code> matters because the table owner is then subject to the policy too. A migration that backfills across tenants temporarily uses <code>NO FORCE</code> and restores <code>FORCE</code>, the pattern the Phase C artefact seed follows.</p>
+<p>Five tables are deliberately global, and the catalogue's <code>tenancy_allowlist</code> names them with the reason: <code>tenant</code> (the root itself — its id is the scoping key), <code>app_user</code> (a global identity; the tenant scope is carried by <code>membership</code>), <code>platform_admin</code> (a platform operator grant), <code>host_registry</code> (the estate host registry) and <code>commercial_price</code> (a global price list). The gate refuses a table with no RLS statement and no reason, and refuses an allowlisted table that does carry RLS — so the boundary cannot drift in either direction.</p>
+<h2 id="6-lifecycle-retention-and-deletion">6. Lifecycle, retention and deletion</h2>
+<p>The catalogue's <code>lifecycle</code> column is the per-table truth, derived from the columns:</p>
+<table>
+<thead>
+<tr>
+<th>Shape</th>
+<th>Derived from</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Soft delete</td>
+<td><code>deleted_at</code></td>
+<td>The row remains; readers filter it out</td>
+</tr>
+<tr>
+<td>Mutable aggregate</td>
+<td><code>updated_at</code></td>
+<td>In-place update with <code>version</code> and <code>If-Match</code></td>
+</tr>
+<tr>
+<td>Append-only fact</td>
+<td><code>created_at</code> only</td>
+<td>Never updated in place; history is the rows</td>
+</tr>
+<tr>
+<td>Mutable, no history</td>
+<td>neither</td>
+<td>A configuration or join row</td>
+</tr>
+</tbody>
+</table>
+<p>Retention follows the record's purpose: <code>revision</code> is the single history table for governed assets, and a job prunes model revisions to the last 50; <code>card_ledger</code>, <code>tool_call</code>, <code>audit_event</code> and <code>event</code> are the append-only evidence trail and are retained; <code>message</code> is written once per send and never edited. A table that needs a different retention is a catalogue <code>lifecycle</code>/<code>notes</code> change and a migration, not a query-time convention.</p>
+<h2 id="7-invariants-the-schema-holds">7. Invariants the schema holds</h2>
+<ul>
+<li>A state transition passes through a gate: <code>decision</code> and <code>approval</code> are the only route, and the dual-control rule refuses the same person satisfying both sides of a governed asset's approval.</li>
+<li>An approved <code>architecture_artifact</code> that is a diagram carries a document and a viewpoint; a catalogue carries entries (the Phase C completeness gate added with the artefact standard).</li>
+<li>The outbox <code>event</code> is the only fan-out; a consumer that queries another domain's tables is a defect, not an optimisation.</li>
+<li>Migrations are forward-only: a schema change is a new numbered file, and the migration ledger is checked before every push.</li>
+</ul>
+<h2 id="8-lineage-and-provenance">8. Lineage and provenance</h2>
+<p>The record carries its own evidence chain: <code>card_ledger</code> (card transitions), <code>decision</code> and <code>approval</code> (the ladder), <code>run</code>/<code>run_step</code> and <code>tool_call</code> (execution and broker calls), <code>revision</code> (governed-asset history), <code>audit_event</code> (control-plane actions), <code>eval_trace</code> (evaluation) and <code>event</code> (the outbox). <code>trace_link</code> is the one many-to-many across governed assets, cards and model elements. A provenance question is answered by joining those ledgers, never by a second shadow history.</p>
+<h2 id="9-the-canonical-erd">9. The canonical ERD</h2>
+<p>The ERD below is generated from the catalogue's core entities and foreign keys. The source is <code>diagrams/er-canonical.mmd</code>; the light and dark SVGs are rendered by <code>docs/design/scripts/build-architecture-diagrams.sh</code> and the architecture page displays them. The diagram changes only when the catalogue's core set or the migrations' foreign keys change.</p>
+<h2 id="10-physical-catalogue-generated">10. Physical catalogue (generated)</h2>
+<!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
+
+<p>227 tables in 13 bounded contexts; 28 core entities.</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Context</th>
+<th>Tenancy</th>
+<th>Lifecycle</th>
+<th>Created in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>adm_profile</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0054_architecture.sql</code></td>
+</tr>
+<tr>
+<td><code>architecture_artifact</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0054_architecture.sql</code></td>
+</tr>
+<tr>
+<td><code>architecture_artifact_entry</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0054_architecture.sql</code></td>
+</tr>
+<tr>
+<td><code>architecture_artifact_link</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0054_architecture.sql</code></td>
+</tr>
+<tr>
+<td><code>architecture_compliance_review</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0054_architecture.sql</code></td>
+</tr>
+<tr>
+<td><code>architecture_contract</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0054_architecture.sql</code></td>
+</tr>
+<tr>
+<td><code>architecture_iteration</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0141_project_stage_iterations.sql</code></td>
+</tr>
+<tr>
+<td><code>architecture_iteration_focus</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0141_project_stage_iterations.sql</code></td>
+</tr>
+<tr>
+<td><code>architecture_maturity</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0054_architecture.sql</code></td>
+</tr>
+<tr>
+<td><code>architecture_skill_assessment</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0054_architecture.sql</code></td>
+</tr>
+<tr>
+<td><code>architecture_waiver</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0054_architecture.sql</code></td>
+</tr>
+<tr>
+<td><code>artifact_type</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0054_architecture.sql</code></td>
+</tr>
+<tr>
+<td><code>governance_body</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0054_architecture.sql</code></td>
+</tr>
+<tr>
+<td><code>governed_asset</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0009_s08_models.sql</code></td>
+</tr>
+<tr>
+<td><code>model_element</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0009_s08_models.sql</code></td>
+</tr>
+<tr>
+<td><code>model_relationship</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0009_s08_models.sql</code></td>
+</tr>
+<tr>
+<td><code>model_validation_run</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0009_s08_models.sql</code></td>
+</tr>
+<tr>
+<td><code>model_view</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0009_s08_models.sql</code></td>
+</tr>
+<tr>
+<td><code>principle_conflict</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0007_requirements.sql</code></td>
+</tr>
+<tr>
+<td><code>quality_evaluation</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0007_requirements.sql</code></td>
+</tr>
+<tr>
+<td><code>revision</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>trace_link</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>view_connection</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0009_s08_models.sql</code></td>
+</tr>
+<tr>
+<td><code>view_object</code></td>
+<td>architecture</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0009_s08_models.sql</code></td>
+</tr>
+<tr>
+<td><code>benchmark_case</code></td>
+<td>benchmark</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0025_s17_benchmark.sql</code></td>
+</tr>
+<tr>
+<td><code>benchmark_instance</code></td>
+<td>benchmark</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0025_s17_benchmark.sql</code></td>
+</tr>
+<tr>
+<td><code>benchmark_run</code></td>
+<td>benchmark</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0025_s17_benchmark.sql</code></td>
+</tr>
+<tr>
+<td><code>benchmark_suite</code></td>
+<td>benchmark</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0025_s17_benchmark.sql</code></td>
+</tr>
+<tr>
+<td><code>benefit_dependency</code></td>
+<td>benefits</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0136_benefit_plan_structures.sql</code></td>
+</tr>
+<tr>
+<td><code>benefit_link</code></td>
+<td>benefits</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0044_plan_spine.sql</code></td>
+</tr>
+<tr>
+<td><code>benefit_measurement</code></td>
+<td>benefits</td>
+<td>force</td>
+<td>mutable</td>
+<td><code>0089_benefit_measurement.sql</code></td>
+</tr>
+<tr>
+<td><code>benefit_profile</code></td>
+<td>benefits</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0044_plan_spine.sql</code></td>
+</tr>
+<tr>
+<td><code>benefit_transition</code></td>
+<td>benefits</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0044_plan_spine.sql</code></td>
+</tr>
+<tr>
+<td><code>governed_asset_benefit_binding</code></td>
+<td>benefits</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0136_benefit_plan_structures.sql</code></td>
+</tr>
+<tr>
+<td><code>business_capability</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0145_safe_work_items.sql</code></td>
+</tr>
+<tr>
+<td><code>development_closure</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0068_development_project.sql</code></td>
+</tr>
+<tr>
+<td><code>development_project</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0068_development_project.sql</code></td>
+</tr>
+<tr>
+<td><code>development_step</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0068_development_project.sql</code></td>
+</tr>
+<tr>
+<td><code>epic</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0145_safe_work_items.sql</code></td>
+</tr>
+<tr>
+<td><code>feature</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0145_safe_work_items.sql</code></td>
+</tr>
+<tr>
+<td><code>lesson</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0056_cadence_tranche.sql</code></td>
+</tr>
+<tr>
+<td><code>nonfunctional_requirement</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0148_safe_runway.sql</code></td>
+</tr>
+<tr>
+<td><code>pi_confidence_vote</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0146_safe_cadence.sql</code></td>
+</tr>
+<tr>
+<td><code>pi_objective</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0146_safe_cadence.sql</code></td>
+</tr>
+<tr>
+<td><code>pi_risk</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0146_safe_cadence.sql</code></td>
+</tr>
+<tr>
+<td><code>portfolio</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0123_portfolio_hierarchy.sql</code></td>
+</tr>
+<tr>
+<td><code>programme</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>programme_baseline</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0044_plan_spine.sql</code></td>
+</tr>
+<tr>
+<td><code>programme_cadence</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0044_plan_spine.sql</code></td>
+</tr>
+<tr>
+<td><code>programme_demo_credit</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable</td>
+<td><code>0056_cadence_tranche.sql</code></td>
+</tr>
+<tr>
+<td><code>programme_stream</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0140_programme_streams.sql</code></td>
+</tr>
+<tr>
+<td><code>programme_tranche</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0044_plan_spine.sql</code></td>
+</tr>
+<tr>
+<td><code>programme_tranche_review</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable</td>
+<td><code>0051_tranche_review.sql</code></td>
+</tr>
+<tr>
+<td><code>project</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>project_baseline</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0044_plan_spine.sql</code></td>
+</tr>
+<tr>
+<td><code>project_dependency</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0044_plan_spine.sql</code></td>
+</tr>
+<tr>
+<td><code>project_register_item</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0044_plan_spine.sql</code></td>
+</tr>
+<tr>
+<td><code>project_repository</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0013_documents.sql</code></td>
+</tr>
+<tr>
+<td><code>project_request</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0007_requirements.sql</code></td>
+</tr>
+<tr>
+<td><code>project_stakeholder</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0008_s08_portfolio.sql</code></td>
+</tr>
+<tr>
+<td><code>project_stream_membership</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0140_programme_streams.sql</code></td>
+</tr>
+<tr>
+<td><code>project_tranche_membership</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0140_programme_streams.sql</code></td>
+</tr>
+<tr>
+<td><code>proof</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0076_lean_proof.sql</code></td>
+</tr>
+<tr>
+<td><code>proof_policy</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0081_unit_proof_policy.sql</code></td>
+</tr>
+<tr>
+<td><code>record_page</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0133_record_page.sql</code></td>
+</tr>
+<tr>
+<td><code>record_refresh</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable</td>
+<td><code>0126_record_snapshot.sql</code></td>
+</tr>
+<tr>
+<td><code>record_snapshot</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0126_record_snapshot.sql</code></td>
+</tr>
+<tr>
+<td><code>record_state</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0126_record_snapshot.sql</code></td>
+</tr>
+<tr>
+<td><code>repository</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0013_documents.sql</code></td>
+</tr>
+<tr>
+<td><code>stakeholder_profile</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0044_plan_spine.sql</code></td>
+</tr>
+<tr>
+<td><code>strategic_theme</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0147_safe_portfolio_governance.sql</code></td>
+</tr>
+<tr>
+<td><code>team</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0144_safe_levels.sql</code></td>
+</tr>
+<tr>
+<td><code>tranche_team</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0144_safe_levels.sql</code></td>
+</tr>
+<tr>
+<td><code>value_stream</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0144_safe_levels.sql</code></td>
+</tr>
+<tr>
+<td><code>value_stream_budget</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0147_safe_portfolio_governance.sql</code></td>
+</tr>
+<tr>
+<td><code>wbs_node</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0044_plan_spine.sql</code></td>
+</tr>
+<tr>
+<td><code>work_package_spec</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0112_work_package_spec.sql</code></td>
+</tr>
+<tr>
+<td><code>eval</code></td>
+<td>eval</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0026_s19_eval.sql</code></td>
+</tr>
+<tr>
+<td><code>eval_attempt_error</code></td>
+<td>eval</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0026_s19_eval.sql</code></td>
+</tr>
+<tr>
+<td><code>eval_audit</code></td>
+<td>eval</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0026_s19_eval.sql</code></td>
+</tr>
+<tr>
+<td><code>eval_audit_finding</code></td>
+<td>eval</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0026_s19_eval.sql</code></td>
+</tr>
+<tr>
+<td><code>eval_case</code></td>
+<td>eval</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0026_s19_eval.sql</code></td>
+</tr>
+<tr>
+<td><code>eval_case_result</code></td>
+<td>eval</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0026_s19_eval.sql</code></td>
+</tr>
+<tr>
+<td><code>eval_climb</code></td>
+<td>eval</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0026_s19_eval.sql</code></td>
+</tr>
+<tr>
+<td><code>eval_grade</code></td>
+<td>eval</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0036_s19_output_grade.sql</code></td>
+</tr>
+<tr>
+<td><code>eval_metric</code></td>
+<td>eval</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0026_s19_eval.sql</code></td>
+</tr>
+<tr>
+<td><code>eval_run</code></td>
+<td>eval</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0026_s19_eval.sql</code></td>
+</tr>
+<tr>
+<td><code>eval_trace</code></td>
+<td>eval</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0026_s19_eval.sql</code></td>
+</tr>
+<tr>
+<td><code>eval_version</code></td>
+<td>eval</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0026_s19_eval.sql</code></td>
+</tr>
+<tr>
+<td><code>capability</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0020_capability.sql</code></td>
+</tr>
+<tr>
+<td><code>capability_agent</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0020_capability.sql</code></td>
+</tr>
+<tr>
+<td><code>capability_knowledge</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0020_capability.sql</code></td>
+</tr>
+<tr>
+<td><code>capability_relation</code></td>
+<td>inference</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0020_capability.sql</code></td>
+</tr>
+<tr>
+<td><code>inference_call</code></td>
+<td>inference</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0024_s16_inference_audit.sql</code></td>
+</tr>
+<tr>
+<td><code>laya_inference_config</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0040_organisation.sql</code></td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0030_prompt_catalogue.sql</code></td>
+</tr>
+<tr>
+<td><code>prompt_audit</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0024_s16_inference_audit.sql</code></td>
+</tr>
+<tr>
+<td><code>prompt_audit_finding</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0024_s16_inference_audit.sql</code></td>
+</tr>
+<tr>
+<td><code>prompt_section</code></td>
+<td>inference</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0030_prompt_catalogue.sql</code></td>
+</tr>
+<tr>
+<td><code>runner_artefact</code></td>
+<td>inference</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0041_runner.sql</code></td>
+</tr>
+<tr>
+<td><code>runner_run</code></td>
+<td>inference</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0041_runner.sql</code></td>
+</tr>
+<tr>
+<td><code>tenant_service_endpoint</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0157_tenant_service_endpoint.sql</code></td>
+</tr>
+<tr>
+<td><code>tool</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0055_tool_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>tool_binding</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0055_tool_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>tool_call</code></td>
+<td>inference</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0055_tool_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>tool_promotion</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0070_tool_authoring.sql</code></td>
+</tr>
+<tr>
+<td><code>tool_source</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0070_tool_authoring.sql</code></td>
+</tr>
+<tr>
+<td><code>toolkit</code></td>
+<td>inference</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0055_tool_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>work_package_memory</code></td>
+<td>inference</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0020_capability.sql</code></td>
+</tr>
+<tr>
+<td><code>kata</code></td>
+<td>kata</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0066_kata.sql</code></td>
+</tr>
+<tr>
+<td><code>kata_adoption</code></td>
+<td>kata</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0067_kata_gate.sql</code></td>
+</tr>
+<tr>
+<td><code>kata_candidate</code></td>
+<td>kata</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0094_kata_union.sql</code></td>
+</tr>
+<tr>
+<td><code>kata_get</code></td>
+<td>kata</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0066_kata.sql</code></td>
+</tr>
+<tr>
+<td><code>kata_measurement</code></td>
+<td>kata</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0066_kata.sql</code></td>
+</tr>
+<tr>
+<td><code>kata_propagation</code></td>
+<td>kata</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0094_kata_union.sql</code></td>
+</tr>
+<tr>
+<td><code>kata_revert</code></td>
+<td>kata</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0067_kata_gate.sql</code></td>
+</tr>
+<tr>
+<td><code>app_capture</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0165_app_review.sql</code></td>
+</tr>
+<tr>
+<td><code>authoring_asset</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0064_authoring.sql</code></td>
+</tr>
+<tr>
+<td><code>authoring_intake</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0064_authoring.sql</code></td>
+</tr>
+<tr>
+<td><code>blog_artefact</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0167_blog_evidence.sql</code></td>
+</tr>
+<tr>
+<td><code>blog_article_evidence</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0167_blog_evidence.sql</code></td>
+</tr>
+<tr>
+<td><code>blog_claim</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0167_blog_evidence.sql</code></td>
+</tr>
+<tr>
+<td><code>blog_open_question</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0167_blog_evidence.sql</code></td>
+</tr>
+<tr>
+<td><code>blog_review</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0167_blog_evidence.sql</code></td>
+</tr>
+<tr>
+<td><code>document</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0013_documents.sql</code></td>
+</tr>
+<tr>
+<td><code>knowledge_retrieval</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0104_knowledge_retrieval_ledger.sql</code></td>
+</tr>
+<tr>
+<td><code>music_attachment</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0155_music_track.sql</code></td>
+</tr>
+<tr>
+<td><code>music_track</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0155_music_track.sql</code></td>
+</tr>
+<tr>
+<td><code>procedure</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0035_process_tree.sql</code></td>
+</tr>
+<tr>
+<td><code>storyboard</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0154_storyboard.sql</code></td>
+</tr>
+<tr>
+<td><code>storyboard_asset</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0154_storyboard.sql</code></td>
+</tr>
+<tr>
+<td><code>storyboard_branch</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0161_storyboard_branch.sql</code></td>
+</tr>
+<tr>
+<td><code>storyboard_merge</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0161_storyboard_branch.sql</code></td>
+</tr>
+<tr>
+<td><code>storyboard_panel</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0154_storyboard.sql</code></td>
+</tr>
+<tr>
+<td><code>storyboard_scene</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0154_storyboard.sql</code></td>
+</tr>
+<tr>
+<td><code>storyboard_vo_line</code></td>
+<td>knowledge</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0154_storyboard.sql</code></td>
+</tr>
+<tr>
+<td><code>app_licence</code></td>
+<td>licensing</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0001_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>commercial_price</code></td>
+<td>licensing</td>
+<td>none</td>
+<td>mutable (updated in place)</td>
+<td><code>0045_commercial_price.sql</code></td>
+</tr>
+<tr>
+<td><code>andon_state</code></td>
+<td>operations</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>coach_interruption</code></td>
+<td>operations</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0057_coach.sql</code></td>
+</tr>
+<tr>
+<td><code>coach_remedy</code></td>
+<td>operations</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0057_coach.sql</code></td>
+</tr>
+<tr>
+<td><code>feedback</code></td>
+<td>operations</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0080_feedback.sql</code></td>
+</tr>
+<tr>
+<td><code>metric_reconciliation</code></td>
+<td>operations</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0059_metrics.sql</code></td>
+</tr>
+<tr>
+<td><code>metric_threshold</code></td>
+<td>operations</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0059_metrics.sql</code></td>
+</tr>
+<tr>
+<td><code>collaboration_request</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0122_collaboration.sql</code></td>
+</tr>
+<tr>
+<td><code>department</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0001_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>industry</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0040_organisation.sql</code></td>
+</tr>
+<tr>
+<td><code>job</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0001_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>job_authority</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0095_job_authority.sql</code></td>
+</tr>
+<tr>
+<td><code>job_binding</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0040_organisation.sql</code></td>
+</tr>
+<tr>
+<td><code>job_catalogue</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0040_organisation.sql</code></td>
+</tr>
+<tr>
+<td><code>job_department</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0040_organisation.sql</code></td>
+</tr>
+<tr>
+<td><code>job_release</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0040_organisation.sql</code></td>
+</tr>
+<tr>
+<td><code>meeting</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0065_meetings.sql</code></td>
+</tr>
+<tr>
+<td><code>meeting_agenda_item</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0065_meetings.sql</code></td>
+</tr>
+<tr>
+<td><code>meeting_attendance</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0065_meetings.sql</code></td>
+</tr>
+<tr>
+<td><code>meeting_position</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0065_meetings.sql</code></td>
+</tr>
+<tr>
+<td><code>meeting_type</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0065_meetings.sql</code></td>
+</tr>
+<tr>
+<td><code>message_thread</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0122_collaboration.sql</code></td>
+</tr>
+<tr>
+<td><code>organisation_layer</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0074_organisation_layers.sql</code></td>
+</tr>
+<tr>
+<td><code>organisation_layer_setting</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0109_release_layers.sql</code></td>
+</tr>
+<tr>
+<td><code>position</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0119_organisation_position.sql</code></td>
+</tr>
+<tr>
+<td><code>position_authority</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0119_organisation_position.sql</code></td>
+</tr>
+<tr>
+<td><code>position_delegation</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0119_organisation_position.sql</code></td>
+</tr>
+<tr>
+<td><code>raci_assignment</code></td>
+<td>organisation</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0121_organisation_raci.sql</code></td>
+</tr>
+<tr>
+<td><code>action_invocation</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0001_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>action_registry</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0003_action_registry.sql</code></td>
+</tr>
+<tr>
+<td><code>app_user</code></td>
+<td>spine</td>
+<td>none</td>
+<td>mutable (updated in place)</td>
+<td><code>0001_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>approval</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>approval_decision</code></td>
+<td>spine</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>approval_policy</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0050_approval_policies.sql</code></td>
+</tr>
+<tr>
+<td><code>async_invocation</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0063_async_invocation.sql</code></td>
+</tr>
+<tr>
+<td><code>audit_event</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0001_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>catalogue_entry</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>channel_action_grant</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0038_s06d_connector_standard.sql</code></td>
+</tr>
+<tr>
+<td><code>channel_binding</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0005_control_plane.sql</code></td>
+</tr>
+<tr>
+<td><code>channel_preference</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0005_control_plane.sql</code></td>
+</tr>
+<tr>
+<td><code>decision</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0040_organisation.sql</code></td>
+</tr>
+<tr>
+<td><code>decision_option</code></td>
+<td>spine</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0040_organisation.sql</code></td>
+</tr>
+<tr>
+<td><code>decision_option_entry</code></td>
+<td>spine</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0071_ladder_option_sets.sql</code></td>
+</tr>
+<tr>
+<td><code>decision_option_refinement</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0103_ladder_option_set_union.sql</code></td>
+</tr>
+<tr>
+<td><code>decision_option_set</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0071_ladder_option_sets.sql</code></td>
+</tr>
+<tr>
+<td><code>decision_policy</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0040_organisation.sql</code></td>
+</tr>
+<tr>
+<td><code>decision_policy_refinement</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0040_organisation.sql</code></td>
+</tr>
+<tr>
+<td><code>delivery</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0005_control_plane.sql</code></td>
+</tr>
+<tr>
+<td><code>dependency_registry</code></td>
+<td>spine</td>
+<td>none</td>
+<td>mutable (updated in place)</td>
+<td><code>0152_dependency_registry.sql</code></td>
+</tr>
+<tr>
+<td><code>event</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0001_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>gate_kind</code></td>
+<td>spine</td>
+<td>none</td>
+<td>append-only (created, never updated)</td>
+<td><code>0149_gate_kind.sql</code></td>
+</tr>
+<tr>
+<td><code>gate_refusal</code></td>
+<td>spine</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0105_gate_refusal_ledger.sql</code></td>
+</tr>
+<tr>
+<td><code>host_registry</code></td>
+<td>spine</td>
+<td>none</td>
+<td>mutable (updated in place)</td>
+<td><code>0048_host_registry.sql</code></td>
+</tr>
+<tr>
+<td><code>idempotency_key</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0001_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>interaction_dispatch</code></td>
+<td>spine</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0038_s06d_connector_standard.sql</code></td>
+</tr>
+<tr>
+<td><code>invite</code></td>
+<td>spine</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0028_rbac_provisioning.sql</code></td>
+</tr>
+<tr>
+<td><code>membership</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0001_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td>spine</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0005_control_plane.sql</code></td>
+</tr>
+<tr>
+<td><code>platform_admin</code></td>
+<td>spine</td>
+<td>none</td>
+<td>mutable</td>
+<td><code>0028_rbac_provisioning.sql</code></td>
+</tr>
+<tr>
+<td><code>schedule</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0001_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>secret</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0013_documents.sql</code></td>
+</tr>
+<tr>
+<td><code>tenant</code></td>
+<td>spine</td>
+<td>none</td>
+<td>mutable (updated in place)</td>
+<td><code>0001_platform.sql</code></td>
+</tr>
+<tr>
+<td><code>tenant_role_scope</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0028_rbac_provisioning.sql</code></td>
+</tr>
+<tr>
+<td><code>webhook_subscription</code></td>
+<td>spine</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0004_board.sql</code></td>
+</tr>
+<tr>
+<td><code>app_review</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0165_app_review.sql</code></td>
+</tr>
+<tr>
+<td><code>board</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>board_membership</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0004_board.sql</code></td>
+</tr>
+<tr>
+<td><code>card</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>card_label</code></td>
+<td>work</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0004_board.sql</code></td>
+</tr>
+<tr>
+<td><code>card_ledger</code></td>
+<td>work</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0053_card_ledger.sql</code></td>
+</tr>
+<tr>
+<td><code>card_type</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>comment</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0004_board.sql</code></td>
+</tr>
+<tr>
+<td><code>conversation</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0018_copilot.sql</code></td>
+</tr>
+<tr>
+<td><code>conversation_turn</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0018_copilot.sql</code></td>
+</tr>
+<tr>
+<td><code>custom_field</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0004_board.sql</code></td>
+</tr>
+<tr>
+<td><code>custom_field_value</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0004_board.sql</code></td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0004_board.sql</code></td>
+</tr>
+<tr>
+<td><code>list</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>process</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0015_s11_procedure.sql</code></td>
+</tr>
+<tr>
+<td><code>process_map</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0035_process_tree.sql</code></td>
+</tr>
+<tr>
+<td><code>process_step</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0015_s11_procedure.sql</code></td>
+</tr>
+<tr>
+<td><code>review_item</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0156_review_item.sql</code></td>
+</tr>
+<tr>
+<td><code>run</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0002_domain.sql</code></td>
+</tr>
+<tr>
+<td><code>run_annotation</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0159_run_annotation.sql</code></td>
+</tr>
+<tr>
+<td><code>run_nudge</code></td>
+<td>work</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0128_run_nudge.sql</code></td>
+</tr>
+<tr>
+<td><code>run_step</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0015_s11_procedure.sql</code></td>
+</tr>
+<tr>
+<td><code>task</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0004_board.sql</code></td>
+</tr>
+<tr>
+<td><code>task_list</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0004_board.sql</code></td>
+</tr>
+<tr>
+<td><code>workflow</code></td>
+<td>work</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0019_s13_workflow.sql</code></td>
+</tr>
+</tbody>
+</table>
+<!-- END GENERATED: physical-catalogue -->
+
+<h2 id="11-external-stores-the-dissemination-view">11. External stores (the dissemination view)</h2>
+<p>The four applications under <code>apps/</code> keep their own databases and their own migrations: the research service, the licensing service, the inference router and the scientific client. They are outside this catalogue by design — the record DB never joins across them. The conveyor reaches each through its typed actions; a data-dissemination view that needs their rows is a Phase C artefact for that project, not a table in this record.</p>
+<h2 id="12-how-this-stays-true">12. How this stays true</h2>
+<ol type="1">
+<li>A schema change is a new <code>migrations/*.sql</code> file. <code>scripts/check-data-architecture.py --check</code> derives the new table set and fails unless the catalogue documents it, with a context, a tenancy state and a lifecycle note.</li>
+<li><code>--write</code> merges the derived facts into <code>data-entities.json</code>, preserving every authored field, then regenerates the physical catalogue above and the ERD.</li>
+<li>The gate runs in <code>scripts/ci/design-pack.sh</code> (the one local/CI command list) and in the required <code>delivery-governance</code> CI job, which fails the <code>checks</code> context — including on a docs-only PR, so an architecture change cannot merge around it.</li>
+<li>The PR template's architecture/data-impact row and <code>issue-deliver</code>'s Definition of Done make the update part of the unit's evidence, not a follow-up.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/design/architecture/data-architecture.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
