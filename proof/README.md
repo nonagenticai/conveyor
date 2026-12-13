@@ -200,3 +200,92 @@ byte-identical to what was checked out.
 
 Each script exits 0 only when the mutated build fails *and* the restored build
 is green *and* `git diff` on the crate is empty.
+
+## The BDD → Lean pipeline
+
+A committed Gherkin scenario tagged `@verify=<id>` becomes a machine statement
+when, and only when, the vocabulary binds it. The chain is deterministic end to
+end:
+
+```
+proof/features/*.feature
+  │  cargo run -p conveyor-spec-ir -- build
+  ▼
+proof/generated/spec.ir.json          (+ proof/vocabulary.toml)
+  │  cargo run -p conveyor-spec-ir -- emit-lean
+  ▼
+proof/generated/Spec.lean + proof/generated/manifest.json
+  │  bash proof/scripts/check.sh      →   lake build
+  ▼
+evidence: the generated `#check` pins each link, the hand theorem in
+          Proof.lean proves the generated `def`, the manifest records the grade
+```
+
+`Proof.lean` is the only hand-written theorem layer. It imports `Spec`; the
+generated file supplies the `def` (`ProofOrder` for `PROOF-ORDER`) and one
+`#check` per distinct link, so a rename or signature change in the extracted
+Lean breaks elaboration rather than proving a theorem about a stale copy.
+
+### Vocabulary schema
+
+`proof/vocabulary.toml` binds exact step text to a typed action and a
+`@verify` id to a Lean `Prop`. Matching is byte-for-byte after trimming; v1 has
+no pattern, outline placeholder or whitespace-insensitive form.
+
+| Table | Key | Value |
+|---|---|---|
+| `[[step]]` | `id` | a dotted atom naming the step's typed action |
+| `[[step]]` | `text` | the scenario step's exact text after trimming (one line); a step matches only this string |
+| `[[obligation]]` | `verify` | the `@verify=<id>` it binds; it must match a committed scenario |
+| `[[obligation]]` | `statement` | a Lean `Prop` expression (a multiline string is allowed) |
+| `[[obligation]]` | `prologue` | optional Lean declarations the statement needs (multiline string) |
+| `[[obligation.link]]` | `backend` | how the statement is tied to its subject: `extracted`, `traced` or `model` |
+| `[[obligation.link]]` | `name` | the linked Lean declaration, e.g. `Step.requires` |
+| `[[obligation.link]]` | `type` | that declaration's Lean type, e.g. `Step → Result (Slice Step)` |
+
+A scenario is `formal` only when every one of its steps matches a `[[step]]`
+**and** an `[[obligation]]` exists for its `@verify` id. A step with no entry is
+never dropped: it is reported `formal=false` with the reason (no `[[step]]` in
+the vocabulary matches its text), and `report` prints that per-scenario line
+and the totals.
+
+### Link backends and grades
+
+| Backend | What the statement is tied to | Plane | Evidence |
+|---|---|---|---|
+| `extracted` | a shipped Rust function through Charon → Aeneas (`Step.requires` today) | plane 2 | `lake build` |
+| `traced` | any language, through an argued translation (future, not built) | plane 1 | none yet |
+| `model` | a hand-written Lean definition | plane 1 | `lake build` over the model |
+
+`link_grade` on a certificate (`proof.link_grade`,
+`migrations/0173_proof_link_grade.sql`) is a **separate axis**: `extracted`,
+`traced` or `assumed` (`model` grades as `assumed`). An `assumed` policy
+changes nothing; a stricter `proof_policy.required_link_grade` refuses weaker
+evidence with `422 gate_evidence_proof_link_grade`. It is distinct from the
+corpus's Instance / Universal / Bundle grades in `docs/spec/lean/README.md`,
+which say what a hand-written certificate proves; `link_grade` says how
+strongly its statement is tied to the code.
+
+### Determinism
+
+Both generated artefacts are checked, never trusted:
+
+```bash
+cargo run -p conveyor-spec-ir -- build --check
+cargo run -p conveyor-spec-ir -- emit-lean --check
+```
+
+`proof.yml` re-runs both on a change to the spec inputs (`proof/features/**`,
+`proof/vocabulary.toml`, `crates/spec-ir/**`, `scripts/proof/**`, `Cargo.toml`,
+`Cargo.lock`), then runs `git diff --exit-code proof/generated`. A change that
+alters `spec.ir.json`, `Spec.lean` or `manifest.json` without regenerating them
+fails the job.
+
+### Honesty boundary
+
+Plane 2 evidence is not a gate-admissible `proof` row until a Lean 4.36 +
+Aeneas prover image exists (cross-repo, out of scope here). The manifest is
+evidence for CI and readers, not a certificate. An unlinked scenario is a
+**named gap** — a `-- GAP <verify>: <reason>` comment in the generated Lean and
+an entry in the manifest's `gaps` list — never a `def … : Prop`, which would
+read like evidence without being any.

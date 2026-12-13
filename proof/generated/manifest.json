@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "verify": "PROOF-ORDER",
+      "theorem": "proof_order",
+      "statement": "∀ (s : Step) (sl : Slice Step), Step.requires s = Result.ok sl → ∀ p : Step, p ∈ sl.val → stepIndex p < stepIndex s",
+      "link": {
+        "backend": "extracted",
+        "name": "Step.requires",
+        "type": "Step → Result (Slice Step)"
+      },
+      "grade": "extracted",
+      "evidence_command": "bash proof/scripts/check.sh",
+      "lean_sha256": "0da68d4fdc294cd0559998823ea43e12035a17f915d64c7113d30c197a5b707d",
+      "extracted_sha256": "cc7c1dc95a6c3e71f146c57faaf32fab424e4da8ef9abc3cce94bf4417f8461f"
+    }
+  ],
+  "gaps": [
+    {
+      "verify": "PROOF-LINK",
+      "reason": "no [[step]] in the vocabulary matches \"the extracted definition and a #check ascription in proof/lean/Spec.lean\""
+    },
+    {
+      "verify": "PROOF-MUTATION",
+      "reason": "no [[step]] in the vocabulary matches \"Deploy requires Merge and RollbackPlan in the extracted code\""
+    },
+    {
+      "verify": "PROOF-TOOLCHAIN",
+      "reason": "no [[step]] in the vocabulary matches \"a host with Docker and no Lean, OCaml or Aeneas installed\""
+    }
+  ]
+}
