@@ -378,8 +378,11 @@ pub fn decide(
     approvals: u16,
     required: u16,
 ) -> Result<(ApprovalStatus, u16), DecideRefusal> {
-    if status != ApprovalStatus::Pending {
-        return Err(DecideRefusal::NotPending);
+    // An explicit match, not `status != Pending`: the extractor then needs no derived
+    // `PartialEq` on a user enum, only a discriminant case split.
+    match status {
+        ApprovalStatus::Pending => {}
+        _ => return Err(DecideRefusal::NotPending),
     }
     if required == 0 {
         return Err(DecideRefusal::InvalidRequirement);

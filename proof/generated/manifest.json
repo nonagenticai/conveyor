@@ -12,8 +12,50 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "0da68d4fdc294cd0559998823ea43e12035a17f915d64c7113d30c197a5b707d",
-      "extracted_sha256": "cc7c1dc95a6c3e71f146c57faaf32fab424e4da8ef9abc3cce94bf4417f8461f"
+      "lean_sha256": "55f0f5e8bf481c34b24e5bce2f5f33d53c9603f6d3a2b28ba023a2bd9696d260",
+      "extracted_sha256": "85c19a2de67f569ac3e20edbbb023d0f7cd3e3fb0ef4f55c51c67fda9c56c3ac"
+    },
+    {
+      "verify": "WAVE1-APPROVAL",
+      "theorem": "wave1_approval",
+      "statement": "(∀ (st : ApprovalStatus) (k : DecisionKind) (a r : U16),\n    st ≠ ApprovalStatus.Pending →\n    conveyor_proof_core.decide st k a r\n      = Result.ok (core.result.Result.Err DecideRefusal.NotPending))\n  ∧ (∀ (k : DecisionKind) (a : U16),\n      conveyor_proof_core.decide ApprovalStatus.Pending k a 0#u16\n        = Result.ok (core.result.Result.Err DecideRefusal.InvalidRequirement))\n  ∧ (∀ (k : DecisionKind) (a r : U16),\n      (k = DecisionKind.Reject ∨ k = DecisionKind.Rework) →\n      r ≠ 0#u16 →\n      conveyor_proof_core.decide ApprovalStatus.Pending k a r\n        = Result.ok (core.result.Result.Ok (ApprovalStatus.Rejected, a)))\n  ∧ (∀ (k : DecisionKind) (a r : U16),\n      (k = DecisionKind.Approve ∨ k = DecisionKind.Delegate) →\n      r ≠ 0#u16 →\n      conveyor_proof_core.decide ApprovalStatus.Pending k a r\n        = Result.ok (core.result.Result.Ok (approveStatus a r, bumpedApprovals a)))",
+      "link": {
+        "backend": "extracted",
+        "name": "conveyor_proof_core.decide",
+        "type": "ApprovalStatus → DecisionKind → U16 → U16 → Result (core.result.Result (ApprovalStatus × U16) DecideRefusal)"
+      },
+      "grade": "extracted",
+      "evidence_command": "bash proof/scripts/check.sh",
+      "lean_sha256": "55f0f5e8bf481c34b24e5bce2f5f33d53c9603f6d3a2b28ba023a2bd9696d260",
+      "extracted_sha256": "85c19a2de67f569ac3e20edbbb023d0f7cd3e3fb0ef4f55c51c67fda9c56c3ac"
+    },
+    {
+      "verify": "WAVE1-RUN-STATUS",
+      "theorem": "wave1_run_status",
+      "statement": "(∀ (a b : RunStatus), RunStatus.may_transition_to a b = Result.ok (documentedRunTransition a b))\n  ∧ (∀ (a b : RunStatus),\n      RunStatus.is_terminal a = Result.ok true →\n      RunStatus.may_transition_to a b = Result.ok false)",
+      "link": {
+        "backend": "extracted",
+        "name": "RunStatus.may_transition_to",
+        "type": "RunStatus → RunStatus → Result Bool"
+      },
+      "grade": "extracted",
+      "evidence_command": "bash proof/scripts/check.sh",
+      "lean_sha256": "55f0f5e8bf481c34b24e5bce2f5f33d53c9603f6d3a2b28ba023a2bd9696d260",
+      "extracted_sha256": "85c19a2de67f569ac3e20edbbb023d0f7cd3e3fb0ef4f55c51c67fda9c56c3ac"
+    },
+    {
+      "verify": "WAVE1-VERSION",
+      "theorem": "wave1_version",
+      "statement": "conveyor_proof_core.tolerated AppliedVersionCase.NewerThanEmbedded = Result.ok true\n  ∧ conveyor_proof_core.tolerated AppliedVersionCase.EmbeddedChecksumChanged = Result.ok false",
+      "link": {
+        "backend": "extracted",
+        "name": "conveyor_proof_core.tolerated",
+        "type": "AppliedVersionCase → Result Bool"
+      },
+      "grade": "extracted",
+      "evidence_command": "bash proof/scripts/check.sh",
+      "lean_sha256": "55f0f5e8bf481c34b24e5bce2f5f33d53c9603f6d3a2b28ba023a2bd9696d260",
+      "extracted_sha256": "85c19a2de67f569ac3e20edbbb023d0f7cd3e3fb0ef4f55c51c67fda9c56c3ac"
     }
   ],
   "gaps": [

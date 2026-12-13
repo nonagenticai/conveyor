@@ -86,4 +86,183 @@ def Step.requires (self : Step) : Result (Slice Step) := do
   | Step.RollbackExercise =>
     ok (Array.to_slice (Array.make 1#usize [ Step.Deploy ]))
 
+/-- [conveyor_proof_core::RunStatus]
+    Source: 'crates/proof-core/src/lib.rs', lines 122:0-135:1
+    Visibility: public -/
+@[discriminant isize]
+inductive RunStatus where
+| Queued : RunStatus
+| Running : RunStatus
+| WaitingApproval : RunStatus
+| Succeeded : RunStatus
+| Failed : RunStatus
+| Cancelled : RunStatus
+
+/-- [conveyor_proof_core::{conveyor_proof_core::RunStatus}::ALL]
+    Source: 'crates/proof-core/src/lib.rs', lines 139:4-146:6
+    Visibility: public -/
+@[global_simps, irreducible]
+def RunStatus.ALL : Array RunStatus 6#usize :=
+  Array.make 6#usize [
+    RunStatus.Queued, RunStatus.Running, RunStatus.WaitingApproval,
+    RunStatus.Succeeded, RunStatus.Failed, RunStatus.Cancelled
+    ]
+
+/-- [conveyor_proof_core::{conveyor_proof_core::RunStatus}::TERMINAL]
+    Source: 'crates/proof-core/src/lib.rs', lines 149:4-153:6
+    Visibility: public -/
+@[global_simps, irreducible]
+def RunStatus.TERMINAL : Array RunStatus 3#usize :=
+  Array.make 3#usize [
+    RunStatus.Succeeded, RunStatus.Failed, RunStatus.Cancelled
+    ]
+
+/-- [conveyor_proof_core::{conveyor_proof_core::RunStatus}::is_terminal]:
+    Source: 'crates/proof-core/src/lib.rs', lines 171:4-176:5
+    Visibility: public -/
+def RunStatus.is_terminal (self : RunStatus) : Result Bool := do
+  match self with
+  | RunStatus.Queued => ok false
+  | RunStatus.Running => ok false
+  | RunStatus.WaitingApproval => ok false
+  | RunStatus.Succeeded => ok true
+  | RunStatus.Failed => ok true
+  | RunStatus.Cancelled => ok true
+
+/-- [conveyor_proof_core::{conveyor_proof_core::RunStatus}::may_transition_to]:
+    Source: 'crates/proof-core/src/lib.rs', lines 182:4-194:5
+    Visibility: public -/
+def RunStatus.may_transition_to
+  (self : RunStatus) («to» : RunStatus) : Result Bool := do
+  match self with
+  | RunStatus.Queued =>
+    match «to» with
+    | RunStatus.Queued => ok false
+    | RunStatus.Running => ok true
+    | RunStatus.WaitingApproval => ok false
+    | RunStatus.Succeeded => ok false
+    | RunStatus.Failed => ok false
+    | RunStatus.Cancelled => ok true
+  | RunStatus.Running =>
+    match «to» with
+    | RunStatus.Queued => ok false
+    | RunStatus.Running => ok false
+    | RunStatus.WaitingApproval => ok true
+    | RunStatus.Succeeded => ok true
+    | RunStatus.Failed => ok true
+    | RunStatus.Cancelled => ok true
+  | RunStatus.WaitingApproval =>
+    match «to» with
+    | RunStatus.Queued => ok false
+    | RunStatus.Running => ok true
+    | RunStatus.WaitingApproval => ok false
+    | RunStatus.Succeeded => ok false
+    | RunStatus.Failed => ok false
+    | RunStatus.Cancelled => ok true
+  | RunStatus.Succeeded => ok false
+  | RunStatus.Failed => ok false
+  | RunStatus.Cancelled => ok false
+
+/-- [conveyor_proof_core::ApprovalStatus]
+    Source: 'crates/proof-core/src/lib.rs', lines 231:0-242:1
+    Visibility: public -/
+@[discriminant isize]
+inductive ApprovalStatus where
+| Pending : ApprovalStatus
+| Approved : ApprovalStatus
+| Rejected : ApprovalStatus
+| Expired : ApprovalStatus
+| Voided : ApprovalStatus
+
+/-- [conveyor_proof_core::{conveyor_proof_core::ApprovalStatus}::ALL]
+    Source: 'crates/proof-core/src/lib.rs', lines 246:4-252:6
+    Visibility: public -/
+@[global_simps, irreducible]
+def ApprovalStatus.ALL : Array ApprovalStatus 5#usize :=
+  Array.make 5#usize [
+    ApprovalStatus.Pending, ApprovalStatus.Approved, ApprovalStatus.Rejected,
+    ApprovalStatus.Expired, ApprovalStatus.Voided
+    ]
+
+/-- [conveyor_proof_core::DecisionKind]
+    Source: 'crates/proof-core/src/lib.rs', lines 303:0-315:1
+    Visibility: public -/
+@[discriminant isize]
+inductive DecisionKind where
+| Approve : DecisionKind
+| Reject : DecisionKind
+| Rework : DecisionKind
+| Delegate : DecisionKind
+
+/-- [conveyor_proof_core::{conveyor_proof_core::DecisionKind}::ALL]
+    Source: 'crates/proof-core/src/lib.rs', lines 319:4-324:6
+    Visibility: public -/
+@[global_simps, irreducible]
+def DecisionKind.ALL : Array DecisionKind 4#usize :=
+  Array.make 4#usize [
+    DecisionKind.Approve, DecisionKind.Reject, DecisionKind.Rework,
+    DecisionKind.Delegate
+    ]
+
+/-- [conveyor_proof_core::DecideRefusal]
+    Source: 'crates/proof-core/src/lib.rs', lines 358:0-363:1
+    Visibility: public -/
+@[discriminant isize]
+inductive DecideRefusal where
+| NotPending : DecideRefusal
+| InvalidRequirement : DecideRefusal
+
+/-- [conveyor_proof_core::decide]:
+    Source: 'crates/proof-core/src/lib.rs', lines 375:0-401:1
+    Visibility: public -/
+def decide
+  (status : ApprovalStatus) (kind : DecisionKind) (approvals : Std.U16)
+  (required : Std.U16) :
+  Result (core.result.Result (ApprovalStatus × Std.U16) DecideRefusal)
+  := do
+  match status with
+  | ApprovalStatus.Pending =>
+    if required = 0#u16
+    then ok (core.result.Result.Err DecideRefusal.InvalidRequirement)
+    else
+      match kind with
+      | DecisionKind.Approve =>
+        let approvals1 ← lift (core.num.U16.saturating_add approvals 1#u16)
+        if approvals1 >= required
+        then ok (core.result.Result.Ok (ApprovalStatus.Approved, approvals1))
+        else ok (core.result.Result.Ok (ApprovalStatus.Pending, approvals1))
+      | DecisionKind.Reject =>
+        ok (core.result.Result.Ok (ApprovalStatus.Rejected, approvals))
+      | DecisionKind.Rework =>
+        ok (core.result.Result.Ok (ApprovalStatus.Rejected, approvals))
+      | DecisionKind.Delegate =>
+        let approvals1 ← lift (core.num.U16.saturating_add approvals 1#u16)
+        if approvals1 >= required
+        then ok (core.result.Result.Ok (ApprovalStatus.Approved, approvals1))
+        else ok (core.result.Result.Ok (ApprovalStatus.Pending, approvals1))
+  | ApprovalStatus.Approved =>
+    ok (core.result.Result.Err DecideRefusal.NotPending)
+  | ApprovalStatus.Rejected =>
+    ok (core.result.Result.Err DecideRefusal.NotPending)
+  | ApprovalStatus.Expired =>
+    ok (core.result.Result.Err DecideRefusal.NotPending)
+  | ApprovalStatus.Voided =>
+    ok (core.result.Result.Err DecideRefusal.NotPending)
+
+/-- [conveyor_proof_core::AppliedVersionCase]
+    Source: 'crates/proof-core/src/lib.rs', lines 407:0-414:1
+    Visibility: public -/
+@[discriminant isize]
+inductive AppliedVersionCase where
+| NewerThanEmbedded : AppliedVersionCase
+| EmbeddedChecksumChanged : AppliedVersionCase
+
+/-- [conveyor_proof_core::tolerated]:
+    Source: 'crates/proof-core/src/lib.rs', lines 422:0-427:1
+    Visibility: public -/
+def tolerated (case : AppliedVersionCase) : Result Bool := do
+  match case with
+  | AppliedVersionCase.NewerThanEmbedded => ok true
+  | AppliedVersionCase.EmbeddedChecksumChanged => ok false
+
 end conveyor_proof_core

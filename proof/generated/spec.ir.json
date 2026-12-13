@@ -16,6 +16,18 @@
     {
       "path": "proof/features/proof-toolchain.feature",
       "sha256": "0be1df4a44d0159207c6bd8ba7be967888a19c64ef27a82e30a4a6e88a2f5072"
+    },
+    {
+      "path": "proof/features/wave1-approval.feature",
+      "sha256": "daab6b1a89b0da5aa401efa558740855bddb0d5c5d72fb556efb00c0d1c98d90"
+    },
+    {
+      "path": "proof/features/wave1-run-status.feature",
+      "sha256": "234539b3c8ac747bf26a9fe238119620083a71ac0f99acf29708c3389ffabb2a"
+    },
+    {
+      "path": "proof/features/wave1-version.feature",
+      "sha256": "efa795e593abcf760e739843c98ead8085fd717fd0582620783abb702a1cecea"
     }
   ],
   "scenarios": [
@@ -176,6 +188,183 @@
       ],
       "formal": false,
       "obligation": null
+    },
+    {
+      "verify": "WAVE1-APPROVAL",
+      "key": "reject-resolves-approve-needs-the-quorum-and-a-resolved-gate-is-refused",
+      "feature": "the approval decision proved over the extracted Rust",
+      "file": "proof/features/wave1-approval.feature",
+      "steps": [
+        {
+          "kind": "given",
+          "text": "the ApprovalStatus and DecisionKind types extracted by Aeneas",
+          "docstring": null,
+          "table": null,
+          "action": "approval.types_extracted",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "when",
+          "text": "the generated statement quantifies over pending and non-pending gates, both decision families and every quorum count",
+          "docstring": null,
+          "table": null,
+          "action": "approval.decision_quantification",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "a reject or rework resolves the gate at any count",
+          "docstring": null,
+          "table": null,
+          "action": "approval.reject_always",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "an approve or delegate resolves it exactly when the tally reaches the required count",
+          "docstring": null,
+          "table": null,
+          "action": "approval.approve_at_quorum",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "a decision on a non-pending gate is refused without changing it",
+          "docstring": null,
+          "table": null,
+          "action": "approval.non_pending_refused",
+          "formal": true,
+          "reason": null
+        }
+      ],
+      "formal": true,
+      "obligation": {
+        "verify": "WAVE1-APPROVAL",
+        "statement": "(∀ (st : ApprovalStatus) (k : DecisionKind) (a r : U16),\n    st ≠ ApprovalStatus.Pending →\n    conveyor_proof_core.decide st k a r\n      = Result.ok (core.result.Result.Err DecideRefusal.NotPending))\n  ∧ (∀ (k : DecisionKind) (a : U16),\n      conveyor_proof_core.decide ApprovalStatus.Pending k a 0#u16\n        = Result.ok (core.result.Result.Err DecideRefusal.InvalidRequirement))\n  ∧ (∀ (k : DecisionKind) (a r : U16),\n      (k = DecisionKind.Reject ∨ k = DecisionKind.Rework) →\n      r ≠ 0#u16 →\n      conveyor_proof_core.decide ApprovalStatus.Pending k a r\n        = Result.ok (core.result.Result.Ok (ApprovalStatus.Rejected, a)))\n  ∧ (∀ (k : DecisionKind) (a r : U16),\n      (k = DecisionKind.Approve ∨ k = DecisionKind.Delegate) →\n      r ≠ 0#u16 →\n      conveyor_proof_core.decide ApprovalStatus.Pending k a r\n        = Result.ok (core.result.Result.Ok (approveStatus a r, bumpedApprovals a)))\n",
+        "prologue": "/-- The tally after one approve/delegate decision, exactly as the extracted `decide` computes\n    it (`u16::saturating_add`). -/\ndef bumpedApprovals (a : U16) : U16 := core.num.U16.saturating_add a 1#u16\n\n/-- The status an approve/delegate resolves to at that bumped tally. -/\ndef approveStatus (a r : U16) : ApprovalStatus :=\n  if bumpedApprovals a >= r then ApprovalStatus.Approved else ApprovalStatus.Pending\n",
+        "theorem": "wave1_approval",
+        "link": {
+          "backend": "extracted",
+          "name": "conveyor_proof_core.decide",
+          "type": "ApprovalStatus → DecisionKind → U16 → U16 → Result (core.result.Result (ApprovalStatus × U16) DecideRefusal)"
+        }
+      }
+    },
+    {
+      "verify": "WAVE1-RUN-STATUS",
+      "key": "a-terminal-run-accepts-no-transition-and-the-accepted-pairs-are-exactly-the-documented-table",
+      "feature": "the run lifecycle proved over the extracted Rust",
+      "file": "proof/features/wave1-run-status.feature",
+      "steps": [
+        {
+          "kind": "given",
+          "text": "RunStatus extracted by Aeneas from crates/proof-core",
+          "docstring": null,
+          "table": null,
+          "action": "run.status_extracted",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "when",
+          "text": "the generated statement quantifies over every ordered pair of run statuses",
+          "docstring": null,
+          "table": null,
+          "action": "run.pair_quantification",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "no terminal status transitions to any status",
+          "docstring": null,
+          "table": null,
+          "action": "run.terminal_no_transition",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "the accepted pairs are exactly the documented data-arch 3.2 table",
+          "docstring": null,
+          "table": null,
+          "action": "run.table_exact",
+          "formal": true,
+          "reason": null
+        }
+      ],
+      "formal": true,
+      "obligation": {
+        "verify": "WAVE1-RUN-STATUS",
+        "statement": "(∀ (a b : RunStatus), RunStatus.may_transition_to a b = Result.ok (documentedRunTransition a b))\n  ∧ (∀ (a b : RunStatus),\n      RunStatus.is_terminal a = Result.ok true →\n      RunStatus.may_transition_to a b = Result.ok false)\n",
+        "prologue": "/-- The documented data-arch §3.2 transition table as a predicate over the extracted\n    `RunStatus`. This is the statement, not a model of `RunStatus.may_transition_to`. -/\ndef documentedRunTransition : RunStatus → RunStatus → Bool\n  | RunStatus.Queued, RunStatus.Running => true\n  | RunStatus.Queued, RunStatus.Cancelled => true\n  | RunStatus.Running, RunStatus.WaitingApproval => true\n  | RunStatus.Running, RunStatus.Succeeded => true\n  | RunStatus.Running, RunStatus.Failed => true\n  | RunStatus.Running, RunStatus.Cancelled => true\n  | RunStatus.WaitingApproval, RunStatus.Running => true\n  | RunStatus.WaitingApproval, RunStatus.Cancelled => true\n  | _, _ => false\n",
+        "theorem": "wave1_run_status",
+        "link": {
+          "backend": "extracted",
+          "name": "RunStatus.may_transition_to",
+          "type": "RunStatus → RunStatus → Result Bool"
+        }
+      }
+    },
+    {
+      "verify": "WAVE1-VERSION",
+      "key": "every-declared-case-is-decided-and-the-table-agrees-with-the-function",
+      "feature": "the applied-version tolerance proved over the extracted Rust",
+      "file": "proof/features/wave1-version.feature",
+      "steps": [
+        {
+          "kind": "given",
+          "text": "AppliedVersionCase extracted by Aeneas from crates/proof-core",
+          "docstring": null,
+          "table": null,
+          "action": "version.case_extracted",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "when",
+          "text": "the generated statement quantifies over every case",
+          "docstring": null,
+          "table": null,
+          "action": "version.case_quantification",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "each case is decided in case order",
+          "docstring": null,
+          "table": null,
+          "action": "version.case_decided",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "the rule table's tolerated column equals the function for every case",
+          "docstring": null,
+          "table": null,
+          "action": "version.table_agrees",
+          "formal": true,
+          "reason": null
+        }
+      ],
+      "formal": true,
+      "obligation": {
+        "verify": "WAVE1-VERSION",
+        "statement": "conveyor_proof_core.tolerated AppliedVersionCase.NewerThanEmbedded = Result.ok true\n  ∧ conveyor_proof_core.tolerated AppliedVersionCase.EmbeddedChecksumChanged = Result.ok false\n",
+        "prologue": null,
+        "theorem": "wave1_version",
+        "link": {
+          "backend": "extracted",
+          "name": "conveyor_proof_core.tolerated",
+          "type": "AppliedVersionCase → Result Bool"
+        }
+      }
     }
   ]
 }
