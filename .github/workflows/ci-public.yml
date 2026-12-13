@@ -380,6 +380,9 @@ jobs:
       - name: PR and queue gate equivalence fixtures
         run: bash scripts/ci/tests/ci_shard_contract.sh
 
+      - name: checks-shard reclaims the runner disk (ENOSPC class)
+        run: bash scripts/ci/tests/checks_shard_disk_reclaim.sh
+
       - name: BPMN process census fixtures
         run: bash scripts/ci/tests/bpmn_census.sh
 
@@ -940,13 +943,19 @@ jobs:
       # remaining disk is not enough to LINK the test binaries (measured 2026-12-08 on #1868:
       # "couldn't create a temp dir: No space left on device", "ld terminated with signal 7").
       # Reclaiming them is cheaper and more reliable than shrinking the suite.
+      # Still red on 2026-12-13 with this step in place: run 49156094128 job 151217728376 logged
+      # "0 GB free on / (threshold 8 GB)", and run 49161736466 shards 3/4 died `cc` link failure and
+      # "rustc-LLVM ERROR: IO failure on output stream: No space left on device". The suite builds
+      # the Rust workspace only and invokes no node/npm/npx, so the image's global node modules are
+      # dead weight here too (it removes `/usr/local/lib/node_modules`, never the `node` binary).
+      # `scripts/ci/tests/checks_shard_disk_reclaim.sh` pins this step and its paths.
       - name: reclaim the runner disk (toolchains this job does not use)
         run: |
           set -euo pipefail
           df -h /
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
             /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
-            /usr/share/miniconda /usr/local/aws
+            /usr/local/lib/node_modules /usr/share/miniconda /usr/local/aws
           docker image prune -af || true
           df -h /
 
