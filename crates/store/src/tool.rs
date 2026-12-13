@@ -886,6 +886,7 @@ pub async fn usage_since(
            JOIN toolkit k ON k.id = t.toolkit_id AND k.tenant_id = t.tenant_id
            LEFT JOIN tool_call c
                   ON c.tool_id = t.id AND c.tenant_id = t.tenant_id AND c.created_at >= $2
+                 AND c.status <> 'refused'
           WHERE t.tenant_id = $1 AND t.status = 'published' AND k.status = 'published'
           GROUP BY k.key, t.key, k.owner, k.toolkit_version, t.id
           ORDER BY k.key, t.key, k.toolkit_version",
