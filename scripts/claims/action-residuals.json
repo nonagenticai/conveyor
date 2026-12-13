@@ -729,6 +729,12 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "run.gate": {
+      "class": "unclassified",
+      "reason": "declared by conveyor#2359 after the 10:28 intake sweep; the local scenario tests pass but no probe has run against a deployed build serving it - the next sweep intakes it",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "scientific_formal.translate": {
       "class": "upstream",
       "reason": "upstream entitlement refusal (403 action-upstream-unauthenticated)",
@@ -985,6 +991,12 @@
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no tool in this tenant)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "tools.progress": {
+      "class": "unclassified",
+      "reason": "declared by conveyor#2359 after the 10:28 intake sweep; the local scenario tests pass but no probe has run against a deployed build serving it - the next sweep intakes it",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "tools.publish": {
