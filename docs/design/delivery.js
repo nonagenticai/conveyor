@@ -3318,8 +3318,26 @@ window.CONVEYOR_DELIVERY = (function () {
           `<div class="assess-tile${bad ? " not-measured" : ""}" data-tier="${esc(id)}"><span class="assess-label">${esc(label)}</span><strong class="assess-value">${esc(value)}</strong>${why ? `<small>${esc(why)}</small>` : ""}</div>`,
       )
       .join("");
-    // #2065: the verdict comes before the tiles. One sentence states what is proven, what is
-    // unproven and what the record cannot measure, and the plan line says no bar below is a plan.
+    // #2065/#2473: the verdict comes before the tiles. One sentence states what is proven,
+    // what is unproven and what the record cannot measure. The plan is the kanban model:
+    // effort, the longest dependency chain and the widest parallel layer; dates are not used.
+    const kanban = plan.kanban || {};
+    const kEffort = kanban.effort || {};
+    const kSequence = kanban.sequence || {};
+    const kParallel = kanban.parallel || {};
+    const kanbanMeasured =
+      kanban.state === "measured" &&
+      kEffort.state === "measured" &&
+      kSequence.state === "measured" &&
+      kSequence.chain_length != null &&
+      kParallel.state === "measured" &&
+      kParallel.width != null;
+    const kanbanReason =
+      kanban.reason ||
+      kEffort.reason ||
+      kSequence.reason ||
+      kParallel.reason ||
+      "the record carries no kanban plan block";
     const bit = (tier, label, missing) => {
       if (!tier || tier.state === "not_measured" || tier.count == null) return missing;
       return `${Number(tier.count)} ${label}`;
@@ -3337,11 +3355,13 @@ window.CONVEYOR_DELIVERY = (function () {
         ? `0 verified (NOT MEASURED: ${verified.reason || "the record carries no closure rows"})`
         : `${Number(verified.count || 0)} verified`,
     );
-    const planVerdict = plan.baseline
-      ? `A schedule baseline exists: ${plan.planned_rows == null ? "?" : Number(plan.planned_rows)} planned row(s).`
-      : `No planned dates exist: ${plan.dated_baselines == null ? "?" : Number(plan.dated_baselines)} of ${
-          plan.schedule_baseline_rows == null ? "?" : Number(plan.schedule_baseline_rows)
-        } schedule baselines are dated, so no bar below is a plan.`;
+    const planVerdict = kanbanMeasured
+      ? `Plan model (kanban): ${Number(kEffort.sized)} of ${Number(
+          kEffort.nodes,
+        )} WBS nodes sized (${Number(kEffort.points)} pts) · longest dependency chain ${Number(
+          kSequence.chain_length,
+        )} · widest parallel layer ${Number(kParallel.width)}; dates not used.`
+      : `Plan model (kanban) NOT MEASURED: ${kanbanReason}.`;
     const openBits = [
       bit(active, "active", "active NOT MEASURED"),
       bit(claimed, "claimed", "claimed NOT MEASURED"),
@@ -3375,7 +3395,16 @@ window.CONVEYOR_DELIVERY = (function () {
             ? `${Math.floor(seconds / 3600)} h`
             : `${Math.floor(seconds / 60)} m`;
     const provenance = `<div class="assess-provenance${controlStale ? " bad" : snapshotStale ? " warn" : ""}"><span><strong>Assessment</strong> ${esc(data.generated_at || "not recorded")}</span><span><strong>Pack</strong> ${esc((clocks.snapshot || {}).generated_at || "not recorded")} · ${esc(ageText(snapshotAge))}${snapshotStale ? " · STALE" : ""}</span><span><strong>Control</strong> ${esc((clocks.control || {}).measured_at || "not recorded")} · ${esc(ageText(controlAge))}${controlStale ? " · STALE" : ""}</span><span><strong>GitHub</strong> ${esc((data.sources || {}).github || "not measured")}</span></div>`;
-    const planHtml = `<div class="assess-plan ${plan.baseline ? "ok" : "bad"}"><strong>${plan.baseline ? "Schedule baseline present" : "No schedule baseline"}</strong><span>${esc(plan.note || "")} · ${esc(String(plan.planned_rows == null ? "?" : plan.planned_rows))} planned row(s); ${esc(String(plan.schedule_baseline_rows == null ? "?" : plan.schedule_baseline_rows))} schedule baseline(s), ${esc(String(plan.dated_baselines == null ? "?" : plan.dated_baselines))} dated.</span></div>`;
+    const planHtml = `<div class="assess-plan info"><strong>Plan model (kanban)</strong><span>${esc(
+      kanban.note ||
+        "kanban: work is done when it is done — effort, sequencing and parallel width are the plan; dates are not required",
+    )} · ${esc(
+      String(plan.planned_rows == null ? "?" : plan.planned_rows),
+    )} planned row(s); ${esc(
+      String(plan.schedule_baseline_rows == null ? "?" : plan.schedule_baseline_rows),
+    )} schedule baseline(s), ${esc(
+      String(plan.dated_baselines == null ? "?" : plan.dated_baselines),
+    )} dated — secondary information only.</span></div>`;
     const units = list(data.units);
     const unitRows = units
       .map((unit) => {
@@ -3584,9 +3613,10 @@ window.CONVEYOR_DELIVERY = (function () {
   /* ------------------------------------------------------------------ the state of the build
      #2388: the studio landing's honest band. It composes the same published assessment the
      Delivery page renders in full — the proof funnel, the record's coverage, the flag register
-     and the plan gap — into one measured instrument panel. Every number names its source; a
-     fact the record cannot measure is NOT MEASURED, never zero. The manifest line is coverage
-     provenance, never a dead-link claim (the manifest is a bundle index, not the page set). */
+     and the kanban plan model (effort, longest chain, widest layer; dates not used) — into one
+     measured instrument panel. Every number names its source; a fact the record cannot measure
+     is NOT MEASURED, never zero. The manifest line is coverage provenance, never a dead-link
+     claim (the manifest is a bundle index, not the page set). */
 
   function stateOfBuild(assessment, coverage) {
     const stampText = (value) => (value ? String(value) : "not recorded");
@@ -3640,13 +3670,30 @@ window.CONVEYOR_DELIVERY = (function () {
         ? `${num(value(verified) || 0)} verified`
         : "0 verified (NOT MEASURED: the record carries no unit closure rows)",
     );
-    const planLine = plan.baseline
-      ? `A schedule baseline exists: ${num(plan.planned_rows == null ? 0 : plan.planned_rows)} planned row(s).`
-      : `No schedule baseline: ${num(
-          plan.dated_baselines == null ? 0 : plan.dated_baselines,
-        )} of ${num(
-          plan.schedule_baseline_rows == null ? 0 : plan.schedule_baseline_rows,
-        )} schedule baseline(s) are dated, so no bar below is a plan.`;
+    const kanban = plan.kanban || {};
+    const kEffort = kanban.effort || {};
+    const kSequence = kanban.sequence || {};
+    const kParallel = kanban.parallel || {};
+    const kanbanMeasured =
+      kanban.state === "measured" &&
+      kEffort.state === "measured" &&
+      kSequence.state === "measured" &&
+      kSequence.chain_length != null &&
+      kParallel.state === "measured" &&
+      kParallel.width != null;
+    const kanbanReason =
+      kanban.reason ||
+      kEffort.reason ||
+      kSequence.reason ||
+      kParallel.reason ||
+      "the record carries no kanban plan block";
+    const planLine = kanbanMeasured
+      ? `Plan model (kanban): ${num(kEffort.sized)} of ${num(
+          kEffort.nodes,
+        )} WBS nodes sized (${num(kEffort.points)} pts) · longest dependency chain ${num(
+          kSequence.chain_length,
+        )} · widest parallel layer ${num(kParallel.width)}; dates not used.`
+      : `Plan model (kanban) NOT MEASURED: ${kanbanReason}.`;
     // The funnel bar: the closed units split by what the sample proved. Not-sampled is the
     // arithmetic remainder, labelled as such; the verified stage is not scaled by a count the
     // record cannot measure.
@@ -3781,15 +3828,13 @@ window.CONVEYOR_DELIVERY = (function () {
       {
         id: "plan",
         label: "Plan",
-        value: plan.baseline
-          ? `${num(plan.planned_rows == null ? 0 : plan.planned_rows)} planned`
-          : `${num(plan.dated_baselines == null ? 0 : plan.dated_baselines)} of ${num(
-              plan.schedule_baseline_rows == null ? 0 : plan.schedule_baseline_rows,
-            )}`,
-        note: plan.baseline
-          ? "planned rows exist in the record"
-          : "schedule baselines dated — no bar is a plan",
-        tone: plan.baseline ? "" : "bad",
+        value: kanbanMeasured ? `${num(kEffort.sized)} sized` : "NOT MEASURED",
+        note: kanbanMeasured
+          ? `${num(kEffort.points)} points · longest chain ${num(
+              kSequence.chain_length,
+            )} · widest layer ${num(kParallel.width)} · dates not used`
+          : kanbanReason,
+        tone: kanbanMeasured ? "" : "not-measured",
       },
     ];
     const tilesHtml = tiles

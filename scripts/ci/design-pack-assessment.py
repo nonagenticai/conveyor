@@ -587,6 +587,218 @@ def _has_date_key(value, depth=0):
     return False
 
 
+KANBAN_NOTE = (
+    "kanban: work is done when it is done — effort, sequencing and parallel width "
+    "are the plan; dates are not required"
+)
+
+
+def _kanban_effort(msp):
+    """WBS effort: sized nodes and points. Zeros are real; absence is not measured."""
+    raw = msp.get("wbs_nodes")
+    if not isinstance(raw, list):
+        return {"state": "not_measured", "reason": "msp.wbs_nodes is absent"}
+    well_formed = [node for node in raw if isinstance(node, dict)]
+    sized = []
+    for node in well_formed:
+        size = _num(node.get("job_size"))
+        if size is not None and size > 0:
+            sized.append((node, size))
+    points = sum(size for _, size in sized)
+    open_points = sum(size for node, size in sized if node.get("status") != "accepted")
+    return {
+        "state": "measured",
+        "nodes": len(well_formed),
+        "sized": len(sized),
+        "unsized": len(well_formed) - len(sized),
+        "unreadable": len(raw) - len(well_formed),
+        "points": points,
+        "open_points": open_points,
+    }
+
+
+def _kanban_graph(msp):
+    """(project-key edge pairs, None) or (None, reason). Edges are from → to."""
+    dependencies = _dict(msp.get("dependencies"))
+    edges = dependencies.get("edges")
+    if not isinstance(edges, list):
+        return None, "msp.dependencies.edges is absent"
+    pairs = []
+    malformed = 0
+    for edge in edges:
+        if not isinstance(edge, dict):
+            malformed += 1
+            continue
+        source, target = edge.get("from"), edge.get("to")
+        if isinstance(source, str) and source and isinstance(target, str) and target:
+            pairs.append((source, target))
+        else:
+            malformed += 1
+    if malformed:
+        noun = "edge" if malformed == 1 else "edges"
+        return None, (
+            f"msp.dependencies.edges carries {malformed} malformed {noun}: "
+            "from and to must be non-empty strings; no chain or width is computed"
+        )
+    return pairs, None
+
+
+def _kanban_sequence(pairs):
+    """The longest dependency chain in edges over project keys; cycles are guarded."""
+    nodes = set()
+    successors = {}
+    for source, target in pairs:
+        nodes.update((source, target))
+        successors.setdefault(source, []).append(target)
+    for targets in successors.values():
+        targets.sort()
+    WHITE, GREY, BLACK = 0, 1, 2
+    color = {node: WHITE for node in nodes}
+    span = {}
+    following = {}
+    cycle = False
+
+    def visit(node):
+        nonlocal cycle
+        color[node] = GREY
+        best, best_next = 0, None
+        for target in successors.get(node, []):
+            if color.get(target) == GREY:
+                cycle = True
+                continue
+            if color.get(target) == WHITE:
+                visit(target)
+            candidate = span.get(target, 0) + 1
+            if candidate > best:
+                best, best_next = candidate, target
+        color[node] = BLACK
+        span[node] = best
+        following[node] = best_next
+
+    for node in sorted(nodes):
+        if color[node] == WHITE:
+            visit(node)
+    base = {"state": "measured", "edges": len(pairs), "projects": len(nodes)}
+    if cycle:
+        base.update(
+            {
+                "cycle": True,
+                "chain_length": None,
+                "chain": [],
+                "reason": (
+                    "the dependency graph carries a cycle; no longest chain is computed"
+                ),
+            }
+        )
+        return base
+    chain_length = max(span.values(), default=0)
+    chain = []
+    if chain_length:
+        start = min(node for node in nodes if span[node] == chain_length)
+        while start is not None:
+            chain.append(start)
+            start = following.get(start)
+    base.update({"cycle": False, "chain_length": chain_length, "chain": chain})
+    return base
+
+
+def _kanban_parallel(pairs):
+    """The widest parallel layer and the number of layers (longest path from a root)."""
+    nodes = set()
+    successors = {}
+    predecessors = {}
+    for source, target in pairs:
+        nodes.update((source, target))
+        successors.setdefault(source, set()).add(target)
+        predecessors.setdefault(target, set()).add(source)
+    level = {node: 1 for node in nodes}
+    pending = {node: len(predecessors.get(node, ())) for node in nodes}
+    queue = sorted(node for node in nodes if pending[node] == 0)
+    layers = {}
+    placed = 0
+    while queue:
+        node = queue.pop(0)
+        placed += 1
+        layers[level[node]] = layers.get(level[node], 0) + 1
+        for target in sorted(successors.get(node, ())):
+            level[target] = max(level[target], level[node] + 1)
+            pending[target] -= 1
+            if pending[target] == 0:
+                queue.append(target)
+    projects = len(nodes)
+    if placed < projects:
+        return {
+            "state": "measured",
+            "cycle": True,
+            "projects": projects,
+            "width": None,
+            "depth": None,
+            "reason": (
+                "the dependency graph carries a cycle; no parallel width is computed"
+            ),
+        }
+    return {
+        "state": "measured",
+        "cycle": False,
+        "projects": projects,
+        "width": max(layers.values(), default=0),
+        "depth": max(layers, default=0),
+    }
+
+
+def _measure_kanban(msp):
+    if not msp:
+        reason = "snapshot.msp is absent"
+        return {
+            "state": "not_measured",
+            "reason": reason,
+            "effort": {"state": "not_measured", "reason": reason},
+            "sequence": {"state": "not_measured", "reason": reason},
+            "parallel": {"state": "not_measured", "reason": reason},
+            "note": KANBAN_NOTE,
+        }
+    pairs, graph_reason = _kanban_graph(msp)
+    if pairs is None:
+        sequence = {"state": "not_measured", "reason": graph_reason}
+        parallel = {"state": "not_measured", "reason": graph_reason}
+    else:
+        sequence = _kanban_sequence(pairs)
+        parallel = _kanban_parallel(pairs)
+    return {
+        "state": "measured",
+        "effort": _kanban_effort(msp),
+        "sequence": sequence,
+        "parallel": parallel,
+        "note": KANBAN_NOTE,
+    }
+
+
+def _kanban_flag_value(kanban):
+    kanban = _dict(kanban)
+    if kanban.get("state") != "measured":
+        reason = kanban.get("reason") or "the record carries no kanban plan block"
+        return f"NOT MEASURED: {reason}"
+    effort = _dict(kanban.get("effort"))
+    sequence = _dict(kanban.get("sequence"))
+    parallel = _dict(kanban.get("parallel"))
+    if effort.get("state") == "measured":
+        effort_text = (
+            f"{effort.get('sized')} of {effort.get('nodes')} WBS nodes sized "
+            f"({effort.get('points')} pts)"
+        )
+    else:
+        effort_text = f"effort NOT MEASURED: {effort.get('reason')}"
+    if sequence.get("state") == "measured" and sequence.get("chain_length") is not None:
+        sequence_text = f"longest chain {sequence.get('chain_length')}"
+    else:
+        sequence_text = f"longest chain NOT MEASURED: {sequence.get('reason')}"
+    if parallel.get("state") == "measured" and parallel.get("width") is not None:
+        parallel_text = f"widest layer {parallel.get('width')}"
+    else:
+        parallel_text = f"widest layer NOT MEASURED: {parallel.get('reason')}"
+    return f"{effort_text} · {sequence_text} · {parallel_text}"
+
+
 def _measure_plan(snapshot):
     msp = _dict(snapshot.get("msp"))
     programme = _dict(snapshot.get("programme"))
@@ -608,6 +820,7 @@ def _measure_plan(snapshot):
         "planned_rows": planned,
         "schedule_baseline_rows": len(schedule_rows),
         "dated_baselines": dated_baselines,
+        "kanban": _measure_kanban(msp),
         "note": (
             "No project or tranche planned start/end exists in the pack"
             if planned == 0
@@ -973,13 +1186,9 @@ def assess(pack: Path, repo: str, token: str | None, fixtures=None, no_github=Fa
     flags.append(
         {
             "id": "no_baseline",
-            "label": "Schedule baseline",
-            "value": (
-                f"{plan['planned_rows']} planned rows; "
-                f"{plan['schedule_baseline_rows']} schedule baselines carry "
-                f"{plan['dated_baselines']} dated"
-            ),
-            "tone": "bad" if not plan["baseline"] else "ok",
+            "label": "Plan model (kanban)",
+            "value": _kanban_flag_value(plan.get("kanban")),
+            "tone": "info",
             "source": "snapshot.programme + snapshot.msp",
         }
     )
