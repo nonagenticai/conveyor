@@ -55,7 +55,6 @@ async fn answer(
     {
         *last = Some(body.0.clone());
     }
-    let body = body;
     let user_turn = body
         .as_ref()
         .and_then(|axum::Json(body)| body.get("messages"))
