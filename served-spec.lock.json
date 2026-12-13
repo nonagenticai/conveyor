@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "9f79ed2d1e0247fadc4d16f66a60c4f03f757aa9a4e883d6a6992d3f48d82bb5",
+    "GET /api/actions": "f9cca9c7d6a4ccf2490a40534616cd8086daf93a19f15483dc367a817f0d6e86",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
