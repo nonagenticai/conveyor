@@ -13,7 +13,7 @@ fn strings(values: &[&str]) -> Vec<String> {
 
 #[test]
 fn threads_follow_the_cpu_cap() {
-    // A 500m job — the dispatcher default the mf1 OOM was measured at — gets one encoder thread
+    // A 500m job — the dispatcher default the OOM was measured at — gets one encoder thread
     // and one filter thread: within the scenario's "at most 2 each".
     let low = threads_for_cpu_millis(500);
     assert_eq!(low, 1, "a 500m cap runs one thread per pool");

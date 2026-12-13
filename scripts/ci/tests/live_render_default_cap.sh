@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# @verify=THR.P2.1 — media.render_timeline renders at the dispatcher's 512 MiB default on the DEPLOYED media image and succeeds without an mf1 memcg OOM (#2464).
+# @verify=THR.P2.1 — media.render_timeline renders at the dispatcher's 512 MiB default on the DEPLOYED media image and succeeds without a memcg OOM (#2464).
 #
 # What a pass proves. The script sets no memory limit, so the dispatcher's 512 MiB default applies
 # to the job. The encoder's ffmpeg thread pools follow the job's CPU quota (one thread per 500m,
 # #2464), so this one-segment render stays inside that limit. A succeeded job IS the no-OOM
-# evidence: an mf1 memcg OOM kills ffmpeg and fails the job. The check is only meaningful against
+# evidence: a memcg OOM kills ffmpeg and fails the job. The check is only meaningful against
 # a DEPLOYED media image that carries this fix; a pre-fix image at this cap is expected to OOM.
 #
 # The live half needs a deployment and a bearer, so without them this check is a named SKIP and
@@ -133,7 +133,7 @@ done
 rm -f /tmp/live_render_default_cap.code
 
 if [ "$status" != "succeeded" ]; then
-  echo "FAIL live_render_default_cap: job $job_id ended '$status' (HTTP $code) — an mf1 memcg OOM on a pre-fix image reads here: $(printf '%s' "$result" | head -c 400)" >&2
+  echo "FAIL live_render_default_cap: job $job_id ended '$status' (HTTP $code) — a memcg OOM on a pre-fix image reads here: $(printf '%s' "$result" | head -c 400)" >&2
   exit 1
 fi
 

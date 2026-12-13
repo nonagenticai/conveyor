@@ -89,7 +89,7 @@ pub const MAX_THREADS: u32 = 8;
 /// clamped to [`MIN_THREADS`]..=[`MAX_THREADS`]. The quota is the pod's `limits.cpu` (the
 /// instruction's `cpu_millis`), never the host's core count: x264 derives its lookahead frame
 /// pool from its thread count, so an uncapped 12-core node sized a 500m render far past its
-/// memory limit (the mf1 memcg OOM, #2464).
+/// memory limit (the memcg OOM measured in deployment, #2464).
 pub fn threads_for_cpu_millis(cpu_millis: u32) -> u32 {
     (cpu_millis / CPU_MILLIS_PER_THREAD).clamp(MIN_THREADS, MAX_THREADS)
 }
