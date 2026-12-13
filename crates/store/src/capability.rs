@@ -103,11 +103,11 @@ const AGENT_COLUMNS: &str = "id, capability_id, key, status, model_ref, prompt_r
 pub struct CapabilityRecord {
     /// The row id.
     pub id: Uuid,
-    /// The portfolio the capability belongs to (migration 0173; `default` when unspecified).
+    /// The portfolio the capability belongs to (migration 0174; `default` when unspecified).
     pub portfolio_id: Uuid,
     /// The parent capability, when the capability is decomposed.
     pub parent_id: Option<Uuid>,
-    /// The capability domain (seeded in 0174); `None` until the domain is assigned.
+    /// The capability domain (seeded in 0175); `None` until the domain is assigned.
     pub domain_id: Option<Uuid>,
     /// The tenant-wide unique code (`analysis`, `architecture`, …).
     pub code: String,
@@ -119,7 +119,7 @@ pub struct CapabilityRecord {
     pub status: String,
     /// Free-form metadata.
     pub meta: Value,
-    /// The action patterns this capability covers (`repo.read`, `repo.*`; 0174).
+    /// The action patterns this capability covers (`repo.read`, `repo.*`; 0175).
     pub action_patterns: Vec<String>,
     /// The optimistic-concurrency version.
     pub version: i64,
@@ -389,7 +389,7 @@ pub struct NewCapability {
     pub portfolio_id: Option<Uuid>,
     /// The parent capability, when the capability is decomposed.
     pub parent_id: Option<Uuid>,
-    /// The capability domain, when the caller assigns one (0174 seeds the vocabulary).
+    /// The capability domain, when the caller assigns one (0175 seeds the vocabulary).
     pub domain_id: Option<Uuid>,
     /// The tenant-unique code.
     pub code: String,
@@ -483,7 +483,7 @@ pub async fn create_capability_tx(
     if let Some(parent) = capability.parent_id {
         ensure_capability_parent_tx(&mut *conn, tenant, portfolio_id, None, parent).await?;
     }
-    // 0174 made `domain_id` NOT NULL: a caller that names none gets the tenant's `operations`
+    // 0175 made `domain_id` NOT NULL: a caller that names none gets the tenant's `operations`
     // domain, and a named domain is resolved inside the tenant (the FK cannot see RLS).
     let domain_id = match capability.domain_id {
         Some(id) => {
@@ -540,7 +540,7 @@ pub struct CapabilityPatch {
     pub description: Option<String>,
     /// The new parent.
     pub parent_id: Option<Uuid>,
-    /// The new domain (0174's vocabulary).
+    /// The new domain (0175's vocabulary).
     pub domain_id: Option<Uuid>,
     /// The new status.
     pub status: Option<String>,

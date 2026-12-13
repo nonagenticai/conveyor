@@ -24,7 +24,7 @@ pub struct CapabilityOut {
     pub portfolio_id: Uuid,
     /// The parent capability, when the capability is decomposed.
     pub parent_id: Option<Uuid>,
-    /// The capability domain (0174 seeds the nine).
+    /// The capability domain (0175 seeds the nine).
     pub domain_id: Option<Uuid>,
     /// The tenant-unique code (`analysis`, `architecture`, …).
     pub code: String,
@@ -178,7 +178,7 @@ pub struct CapabilityCreateIn {
     /// The parent capability, when decomposed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_id: Option<Uuid>,
-    /// The capability domain (0174 seeds the nine).
+    /// The capability domain (0175 seeds the nine).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub domain_id: Option<Uuid>,
     /// The tenant-unique code.

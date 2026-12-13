@@ -741,20 +741,25 @@ mod tests {
                 // a new `toolkit_version`, never an edit (0172_toolkit_publication_immutable.sql;
                 // renumbered above the same 0169-0171 set).
                 (172, "toolkit publication immutable".to_owned()),
+                // conveyor#2335 C5: a certificate records how its statement links to the thing
+                // it is about, and a gate can require stronger evidence than `assumed`
+                // (0173_proof_link_grade.sql; renumbered above main's 0170-0172 at the
+                // 2026-12-12 merge).
+                (173, "proof link grade".to_owned()),
                 // conveyor#2377 (D12): one capability definition — portfolio, parent and domain on
                 // the aggregate, with every `business_capability` row copied in
-                // (0173_capability_merge.sql; the business table is retained for one release).
-                (173, "capability merge".to_owned()),
+                // (0174_capability_merge.sql; renumbered above main's 0173 proof link grade).
+                (174, "capability merge".to_owned()),
                 // conveyor#2377 (D12, P3): the nine per-tenant domains, a required `domain_id`
                 // and the action patterns a capability covers
-                // (0174_capability_domain_patterns.sql).
-                (174, "capability domain patterns".to_owned()),
+                // (0175_capability_domain_patterns.sql).
+                (175, "capability domain patterns".to_owned()),
                 // conveyor#2377 (D12, P4): the autonomy ceiling per capability with an optional
-                // programme override (0175_capability_autonomy.sql).
-                (175, "capability autonomy".to_owned()),
+                // programme override (0176_capability_autonomy.sql).
+                (176, "capability autonomy".to_owned()),
                 // conveyor#2377 (D12, P5): the tenant halt row the invoke boundary reads before
-                // any effect (0176_tenant_halt.sql).
-                (176, "tenant halt".to_owned()),
+                // any effect (0177_tenant_halt.sql).
+                (177, "tenant halt".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -1,10 +1,12 @@
 # The Lean refinement proof (conveyor#2311).
 #
-# The PR pipeline proves the build. This job proves the *statement*: it builds the pinned
-# Rust->Lean toolchain image, the Aeneas-extracted definitions and the theorem stated over the
-# shipped decision function, then runs the two controls that make the proof mean something —
-# a rename of the function must break the link, and a one-line mutation in the Rust must turn
-# the proof red.
+# The PR pipeline proves the build. This job proves the *statement*: it re-derives the generated
+# spec artefacts (`proof/generated/spec.ir.json`, `Spec.lean`, `manifest.json`) so a hand edit
+# fails, builds the pinned Rust->Lean toolchain image, the Aeneas-extracted definitions and the
+# theorem stated over the shipped decision function, then runs the controls that make the proof
+# mean something — a rename of the function must break the link, a one-line mutation in the Rust
+# must turn the proof red, and the spec negative control must downgrade a scenario and break the
+# build.
 #
 # Path-filtered on purpose: it is not on any PR's critical path and it is not a required context.
 # A fork PR can edit `runs-on`, so — like ci-public.yml — the job runs only on GitHub-hosted
@@ -17,9 +19,9 @@ on:
   workflow_dispatch:
   push:
     branches: ['issue/**', 'lane/**', 'slice/**']
-    paths: ['proof/**', 'crates/proof-core/**', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
   pull_request:
-    paths: ['proof/**', 'crates/proof-core/**', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
 
 permissions:
   contents: read
@@ -37,11 +39,23 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: the committed spec IR must be re-derived, not hand edited
+        run: cargo run --locked -p conveyor-spec-ir -- build --check
+
+      - name: the committed Lean and manifest must be re-derived, not hand edited
+        run: cargo run --locked -p conveyor-spec-ir -- emit-lean --check
+
+      - name: a hand edit must leave proof/generated dirty
+        run: git diff --exit-code proof/generated
+
       - name: build the pinned Rust-to-Lean toolchain image
         run: bash proof/scripts/build.sh
 
       - name: lake build the extracted definitions and the theorem
         run: bash proof/scripts/check.sh
+
+      - name: the spec negative control must downgrade and break the build
+        run: bash proof/scripts/spec-negative-control.sh
 
       - name: the rename control must fail the build
         run: bash proof/scripts/negative-control.sh
