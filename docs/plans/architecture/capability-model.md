@@ -81,8 +81,8 @@ defined, managed, measured).
 | **C-13** | Content analysis | Analyses the content it was asked to look at — QC, performance and research — as evidence for a gate. | M5B accountable seat (§0.2; §10.4.1) | M5B | 4 — managed |
 | **C-14** | Website review and redesign | Reviews an existing site or application and produces a redesign, without owning the runtime. | M5C accountable seat (§0.2, D82) | M5C, W1 | 3 — defined |
 | **C-15** | Web presence | Authors a page spec, reviews it and publishes versioned content into the shared website harness. | W1 accountable seat (§0.4, D82) | W1 | 3 — defined |
-| **C-16** | Knowledge and memory | Pins knowledge packs, queries domain knowledge and promotes lessons into reviewed organisational memory. | knowledge owner; T8 job (§7.6, §9.1) | T8, T16, S17–S21 | 4 — managed |
-| **C-17** | Agent integration | Serves the agent platform as an MCP consumer and binds agent capabilities through channels, without absorbing its runtime. | A1 accountable seat; channel owner (§0.3, §10.2, D81) | A1, T0, T19 | 4 — managed |
+| **C-16** | Knowledge and memory | Pins knowledge packs, queries domain knowledge and promotes lessons into reviewed organisational memory. | knowledge owner; T8 job (§7.6, §9.1) | T8, T16, S15 | 4 — managed |
+| **C-17** | Agent integration | Serves the agent platform as an MCP consumer and binds agent capabilities through channels, without absorbing its runtime. | A1 accountable seat; channel owner (§0.3, §10.2, D81) | A1, S06b, S06c, S06d | 4 — managed |
 
 ## 3. Resource catalogue
 

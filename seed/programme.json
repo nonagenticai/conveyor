@@ -3255,7 +3255,8 @@
         "plan": "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md",
         "track": "merqi",
         "issues": [
-          1749
+          1749,
+          2418
         ],
         "depends_on": [
           "M0"
@@ -3512,7 +3513,6 @@
           2415,
           2416,
           2417,
-          2418,
           2433,
           2434,
           2437,
