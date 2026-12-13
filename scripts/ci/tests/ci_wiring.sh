@@ -4,6 +4,9 @@
 # @verify=pubconc.1 the publish job carries its own concurrency group, keyed on the sha
 # @verify=pubconc.2 the edited workflow is still actionlint-clean
 # @verify=pubconc.3 no other job carries a concurrency key
+# @verify=ci-policy.consolidate.1 one policy job carries the four gates
+# @verify=ci-policy.gate.2 design-pack and lean-model carry their path gates
+# @verify=ci-policy.protect.1 the workflow comment names the live required set
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
 # referenced `check-skills.py` or `test-guards.py`. This fixture asserts the workflow carries both
@@ -56,6 +59,63 @@ python3 -I .claude/hooks/tests/test-guards.py > /tmp/ci-wiring-guards.out 2>&1 \
   || { cat /tmp/ci-wiring-guards.out; fail=1; }
 tail -1 /tmp/ci-wiring-guards.out
 rm -f /tmp/ci-wiring-guards.out
+
+# ---- #2470 Phase 0b: one policy job, two path gates, the reconciled required set --------------
+# One checker takes a workflow path so the three mutation controls below replay a refused edit.
+# A fixture that cannot fail is not a gate; each mutant removes exactly what its case asserts.
+workflow=.github/workflows/ci-public.yml
+job_block() {
+  awk -v job="$1" '
+    $0 ~ "^  " job ":$" {f=1; next} f && /^  [A-Za-z0-9_-]+:$/ {exit} f' "$2"
+}
+staging_gaps() {
+  local wf="$1" out=""
+  grep -qx '  policy:' "$wf" || out+="no policy job; "
+  for gone in lint dco evidence-ratchet delivery-governance; do
+    grep -qx "  $gone:" "$wf" && out+="job $gone still exists; "
+  done
+  local policy checks_shard
+  policy="$(job_block policy "$wf")"
+  for step in 'lint: registry invariants' 'dco: every commit is signed off' \
+              'evidence-ratchet: the required-evidence ratchet' \
+              'delivery-governance: the data-architecture drift gate'; do
+    grep -qF -- "$step" <<<"$policy" || out+="policy has no step '$step'; "
+  done
+  grep -q 'needs: \[classify, policy, no-private-refs, design-pack\]' "$wf" \
+    || out+="checks-shard does not need policy; "
+  checks_shard="$(job_block checks-shard "$wf")"
+  grep -q 'needs.policy.result' <<<"$checks_shard" || out+="checks-shard does not read policy; "
+  grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-pack "$wf")" \
+    || out+="design-pack carries no design_needed gate; "
+  grep -q 'needs.classify.outputs.lean_needed' <<<"$(job_block lean-model "$wf")" \
+    || out+="lean-model carries no lean_needed gate; "
+  grep -q 'classify_paths.py design' "$wf" || out+="classify does not compute design_needed; "
+  grep -q 'classify_paths.py lean' "$wf" || out+="classify does not compute lean_needed; "
+  grep -q 'checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate' "$wf" \
+    || out+="the required-set comment does not name seven contexts; "
+  grep -q 'ruleset 27178695 (active) requires' "$wf" \
+    && out+="the stale required-set claim is back; "
+  [ -z "$out" ] || { echo "$out"; return 1; }
+}
+staging_gaps "$workflow" || fail=1
+tmpd="$(mktemp -d)"
+trap 'rm -rf "$tmpd"' EXIT
+# Mutation (a): the policy job removed -> the first case must fail.
+grep -v '^  policy:$' "$workflow" > "$tmpd/no-policy.yml"
+if staging_gaps "$tmpd/no-policy.yml" >/dev/null; then
+  echo "FAIL: mutation control (a) was not refused"; fail=1
+fi
+# Mutation (b): design-pack loses its gate -> the gate case must fail.
+sed 's/needs.classify.outputs.design_needed == .true./false/' "$workflow" > "$tmpd/no-gate.yml"
+if staging_gaps "$tmpd/no-gate.yml" >/dev/null; then
+  echo "FAIL: mutation control (b) was not refused"; fail=1
+fi
+# Mutation (c): the stale required-set claim reintroduced -> the comment case must fail.
+sed 's/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/ruleset 27178695 (active) requires lint/' \
+  "$workflow" > "$tmpd/stale-set.yml"
+if staging_gaps "$tmpd/stale-set.yml" >/dev/null; then
+  echo "FAIL: mutation control (c) was not refused"; fail=1
+fi
 
 [ "$fail" -eq 0 ] || exit 1
 echo "ci_wiring: OK"

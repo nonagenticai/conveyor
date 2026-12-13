@@ -298,7 +298,8 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         "needs.classify.outputs.docs_only": docs,
         "needs.classify.outputs.generated_only": gen,
         "github.event_name": event,
-        # The shard waits on the fast gates (#B3) — `lint` and `no-private-refs` only.
+        # The shard waits on the fast gates (#B3) — `policy` and `no-private-refs` only;
+        # #2470 folded lint, dco, the ratchet and the governance gate into `policy`.
         # `pr-contract` is deliberately NOT a need (#1910, the PR #1909 deadlock), so a red
         # contract must leave the shard's selection alone. The value is still modelled, with the
         # per-event default, so the matrix would fail if the clause were ever re-added.
@@ -307,7 +308,7 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         # the shards, because `checks` is already red for those PRs through the skipped-shard
         # branch.
         "needs.design-pack.result": contract[1] if len(contract) > 1 else "success",
-        "needs.lint.result": "success",
+        "needs.policy.result": "success",
         "needs.no-private-refs.result": "success",
     }
     actual = evaluate(conditions[job], case)
@@ -353,29 +354,31 @@ BASE=(
   FAST_RESULT=success
   SHARD_RESULT=skipped
   CHECKS_MERGE_RESULT=skipped
-  RATCHET_RESULT=success
-  GOVERNANCE_RESULT=success
+  POLICY_RESULT=success
   PR_CONTRACT_RESULT=success
   LEAN_RESULT=success
   DOCS_ONLY=false
   GENERATED_ONLY=false
   EVENT_NAME=pull_request
-  LINT_RESULT=success
   NO_PRIVATE_REFS_RESULT=success
 )
 
 run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
 # The shard now waits on the fast gates (#B3), so a skip must name the upstream cause.
 # @verify=ci-throughput.3
-run_case 1 "a skipped shard names the failed fast gate" "lint=failure" \
-  "${BASE[@]}" LINT_RESULT=failure
+run_case 1 "a skipped shard names the failed fast gate" "policy finished 'failure'" \
+  "${BASE[@]}" POLICY_RESULT=failure
 run_case 0 "a PR whose shards passed is green" "" "${BASE[@]}" SHARD_RESULT=success
 run_case 0 "a docs-only PR still passes on the classify short-circuit" "" \
   "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped
 run_case 0 "a generated-only PR still passes on the classify short-circuit" "" \
   "${BASE[@]}" GENERATED_ONLY=true FAST_RESULT=skipped
-run_case 1 "a docs-only PR still fails a red ratchet" "evidence-ratchet" \
-  "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped RATCHET_RESULT=failure
+run_case 1 "a docs-only PR still fails a red policy job" "policy" \
+  "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped POLICY_RESULT=failure
+# #2470: `policy` is not advisory. A skipped job would leave lint, dco, the ratchet and the
+# governance gate unrun, so it is a red aggregate, never a pass.
+run_case 1 "a skipped policy job is red, not a pass" "policy" \
+  "${BASE[@]}" POLICY_RESULT=skipped
 # #1885: the queue's verdict is `checks-merge`; the shards are skipped there by design.
 run_case 0 "a merge_group with checks-merge successful is green" "merge queue" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped
@@ -394,7 +397,7 @@ run_case 1 "a failed fast gate is red" "checks-fast" \
 run_case 1 "a failed lean-model aggregate is red" "lean-model" \
   "${BASE[@]}" LEAN_RESULT=failure
 run_case 0 "a superseded need cancelled is not a verdict" "" \
-  "${BASE[@]}" RATCHET_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled
+  "${BASE[@]}" POLICY_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled
 
 if [ "$fail" -ne 0 ]; then
   echo "ci_shard_contract: FAILED"

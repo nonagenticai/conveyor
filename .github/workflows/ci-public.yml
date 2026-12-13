@@ -79,6 +79,9 @@ jobs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       generated_only: ${{ steps.classify.outputs.generated_only }}
       image_needed: ${{ steps.classify.outputs.image_needed }}
+      # #2470: the two heavy conditional jobs run only when their inputs changed (or on main).
+      design_needed: ${{ steps.classify.outputs.design_needed }}
+      lean_needed: ${{ steps.classify.outputs.lean_needed }}
       # #1201: the publish-service-images matrix for this push, one line of JSON.
       service_matrix: ${{ steps.classify.outputs.service_matrix }}
     steps:
@@ -103,6 +106,10 @@ jobs:
             # Fail safe: an unreadable or empty diff builds the image. Only a readable diff
             # whose paths touch nothing packaging-related may skip it on a pull request.
             echo "image_needed=true"
+            # #2470 fail safe: an unreadable or empty diff keeps both heavy jobs. A gate that
+            # cannot see the diff has not seen that the paths are untouched.
+            echo "design_needed=true"
+            echo "lean_needed=true"
             # Fail safe: every service image, until the changed-path list says otherwise. A
             # workflow_dispatch (a manual republish) and an unreadable or empty diff keep it.
             echo "service_matrix=$(python3 scripts/ci/service-images-affected.py --all)"
@@ -134,6 +141,12 @@ jobs:
             esac
           done <<< "$changed"
           echo "image_needed=$image_needed" >> "$GITHUB_OUTPUT"
+          # #2470: one tested predicate decides the two conditional heavy jobs. It is fail-safe
+          # on its own input and its `--self-test` carries the mutation control.
+          {
+            echo "design_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py design)"
+            echo "lean_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py lean)"
+          } >> "$GITHUB_OUTPUT"
           generated_only=true
           while IFS= read -r path; do
             if [ -z "$path" ]; then
@@ -189,8 +202,9 @@ jobs:
     needs: classify
     # merge_group re-runs every entry whenever the queue base moves (54 runs/hour measured
     # 2026-12-10); these five are advisory, the PR head already ran them, and the merge commit
-    # only combines two trees.
-    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
+    # only combines two trees. #2470: and the model runs only when a Lean input changed (or on
+    # main) — a pull request touching none of them never pays the ten-minute toolchain.
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && (needs.classify.outputs.lean_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
     # The ARC runner image carries no rustup and no rsync: `checks-fast` died with
     # `rustup: command not found` and `evidence-ratchet` with `rsync: command not found`, both
     # exit 127 (2026-12-11). These jobs return to the hosted pool until the image carries those
@@ -492,20 +506,102 @@ jobs:
           path: served-spec.lock.json
           if-no-files-found: ignore
 
-  # DCO 1.1. Every contributor commit in the PR carries a `Signed-off-by:` trailer; GitHub's own
-  # merge commit is not a contributor commit (`--no-merges`). A failure names each offending sha.
-  # Runs on the queue too: a required context that never reports on `merge_group` stalls every
-  # entry until timeout, so `dco` could not become required until this job ran there.
-  dco:
-    if: ${{ !github.event.repository.private && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
+  # Secret scan. Dir-mode fingerprints are what `.betterleaksignore` holds (see its header), and a
+  # full-tree scan is the honest one for a repo whose whole point is being public.
+  secret-scan:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: every commit is signed off
+      - name: install betterleaks 1.10.1 (pinned, sha256-verified)
+        run: |
+          set -euo pipefail
+          version=1.10.1
+          sha=c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/betterleaks.tgz" \
+            "https://github.com/betterleaks/betterleaks/releases/download/v${version}/betterleaks_${version}_linux_x64.tar.gz"
+          echo "${sha}  $RUNNER_TEMP/betterleaks.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/betterleaks.tgz" -C "$RUNNER_TEMP" betterleaks
+      - name: scan the tree
+        run: |
+          set -euo pipefail
+          # ⛔ --config IS REQUIRED. betterleaks only auto-loads a target's own
+          # config under --unsafe-auto-load-config, so a bare `betterleaks dir`
+          # scans with the BUILT-IN defaults — which are not gitleaks' defaults:
+          # measured on this tree, 605 findings (600 generic-credential-uri on
+          # local dev DSNs, 5 generic-password on compose placeholders), none of
+          # them real. Passing the repo's config gives 0 AND makes CI agree with
+          # the local pre-commit/pre-push hooks, which have always used it.
+          "$RUNNER_TEMP/betterleaks" dir --redact --exit-code 1 --no-banner \
+            --config=.betterleaks.toml \
+            --gitleaks-ignore-path .betterleaksignore .
+
+  # ONE POLICY JOB (#2470): `lint`, `dco`, `evidence-ratchet` and `delivery-governance` were
+  # four jobs, each paying its own checkout and runner slot. They are now named steps of one job,
+  # and the design pack is materialised once for the two steps that read it. Every step keeps its
+  # command and its event condition, and none writes (`--apply`, labels, comments) — the actors
+  # live in their own workflows. `pr-contract` deliberately stays its own job: #1910 measured that
+  # gating the shard on it deadlocks a PR whose DoD cites a shard result (PR #1909), and the shard
+  # must keep its cheap fast-stop.
+  policy:
+    needs: classify
+    # Runs on the queue too: a required context that never reports on `merge_group` stalls every
+    # entry until timeout, so the DCO step could not become required until this job ran there.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # The four mirrors a registered action must touch. Static (no Rust compile) and sub-second,
+      # so a missed mirror fails here — in the required policy context — instead of consuming a
+      # check shard: #854/PR #986 spent two rounds on a missing parity sample and a stale
+      # `registry.len()` literal. The self-test replays both reds as fixtures; the generator test
+      # proves `--write` reproduces the committed mirrors and that one registration reaches all
+      # four (#1473). `--write` itself never runs in CI: it mutates tracked files.
+      - name: "lint: registry invariants (a new action must touch its mirrors)"
+        run: |
+          python3 scripts/check-registry-invariants.py --self-test
+          bash scripts/ci/tests/registry_gen.sh
+          python3 scripts/check-registry-invariants.py
+
+      # #1449: the tranche-review artefacts name the terminal close the application supports.
+      # A docs-only change is exactly the kind that skips the shards, so this wording gate lives
+      # in the always-on policy job rather than in checks-fast.
+      - name: "lint: tranche-review artefacts (the terminal close is named)"
+        run: bash scripts/ci/tests/tranche_close_artefacts.sh
+
+      - name: "lint: actionlint (pinned release tarball, checksum verified)"
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          url="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 60 "$url" -o "$tmp/actionlint.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $tmp/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/actionlint.tar.gz" -C "$tmp" actionlint
+          "$tmp/actionlint" -color
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: "lint: zizmor (pinned, auditor persona, gates medium and above)"
+        run: uvx zizmor==1.32.0 --persona=auditor --min-severity=medium --format=plain .
+
+      # ===== dco =====
+      # The event condition belonged to the old `dco` job; it stays on the step now.
+      - name: "dco: every commit is signed off"
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
         env:
           BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha }}
@@ -551,90 +647,47 @@ jobs:
           fi
           echo "DCO: $count commit(s) signed off"
 
-  # Secret scan. Dir-mode fingerprints are what `.betterleaksignore` holds (see its header), and a
-  # full-tree scan is the honest one for a repo whose whole point is being public.
-  secret-scan:
-    if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - name: install betterleaks 1.10.1 (pinned, sha256-verified)
+      # ===== one design-pack materialisation =====
+      - name: "design pack: materialise once for the ratchet and the governance gate"
+        if: ${{ github.event_name != 'merge_group' }}
         run: |
           set -euo pipefail
-          version=1.10.1
-          sha=c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e
-          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/betterleaks.tgz" \
-            "https://github.com/betterleaks/betterleaks/releases/download/v${version}/betterleaks_${version}_linux_x64.tar.gz"
-          echo "${sha}  $RUNNER_TEMP/betterleaks.tgz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/betterleaks.tgz" -C "$RUNNER_TEMP" betterleaks
-      - name: scan the tree
+          bash scripts/ci/fetch-design-pack.sh
+          docs/design/scripts/publish-standards.sh
+
+      # ===== evidence ratchet =====
+      # The pack is materialised once above; the scorecard is a build output (#1215) and the base
+      # ref still supplies the committed copy from history (fetch-depth: 0 above).
+      - name: "evidence-ratchet: the required-evidence ratchet"
+        if: ${{ github.event_name != 'merge_group' }}
         run: |
           set -euo pipefail
-          # ⛔ --config IS REQUIRED. betterleaks only auto-loads a target's own
-          # config under --unsafe-auto-load-config, so a bare `betterleaks dir`
-          # scans with the BUILT-IN defaults — which are not gitleaks' defaults:
-          # measured on this tree, 605 findings (600 generic-credential-uri on
-          # local dev DSNs, 5 generic-password on compose placeholders), none of
-          # them real. Passing the repo's config gives 0 AND makes CI agree with
-          # the local pre-commit/pre-push hooks, which have always used it.
-          "$RUNNER_TEMP/betterleaks" dir --redact --exit-code 1 --no-banner \
-            --config=.betterleaks.toml \
-            --gitleaks-ignore-path .betterleaksignore .
-
-  # Static analysis of these workflow files themselves: actionlint + zizmor, the same
-  # gate and the same pins as ci-workflows' `lint` job. zizmor runs with the auditor
-  # persona at medium and above — a finding here is a supply-chain defect, not style.
-  lint:
-    if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      # The four mirrors a registered action must touch. Static (no Rust compile) and sub-second,
-      # so a missed mirror fails here — in the required lint context — instead of consuming a
-      # check shard: #854/PR #986 spent two rounds on a missing parity sample and a stale
-      # `registry.len()` literal. The self-test replays both reds as fixtures; the generator test
-      # proves `--write` reproduces the committed mirrors and that one registration reaches all
-      # four (#1473). `--write` itself never runs in CI: it mutates tracked files.
-      - name: registry invariants (a new action must touch its mirrors)
-        run: |
-          python3 scripts/check-registry-invariants.py --self-test
-          bash scripts/ci/tests/registry_gen.sh
-          python3 scripts/check-registry-invariants.py
-
-      # #1449: the tranche-review artefacts name the terminal close the application supports.
-      # A docs-only change is exactly the kind that skips the shards, so this wording gate lives
-      # in the always-on lint job rather than in checks-fast.
-      - name: tranche-review artefacts (the terminal close is named)
-        run: bash scripts/ci/tests/tranche_close_artefacts.sh
-
-      - name: actionlint (pinned release tarball, checksum verified)
-        env:
-          ACTIONLINT_VERSION: 1.7.12
-          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          python3 scripts/check-evidence-ratchet.py --self-test
+          # The base repository's main, never the fork's: a fork PR's `origin` is the fork.
+          git fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" \
+            main:refs/remotes/base/main
+          # The base is where this branch diverged from main, not main's moving tip: a branch cut
+          # before main resolved rows must not be charged with main's later progress.
+          BASE="$(git merge-base HEAD refs/remotes/base/main)"
+          python3 scripts/check-evidence-ratchet.py --base "$BASE"
+      # ===== delivery governance =====
+      # The registers read the snapshot data materialised above (#1215), not a tree main no
+      # longer carries.
+      - name: "delivery-governance: the data-architecture drift gate"
+        if: ${{ github.event_name != 'merge_group' }}
         run: |
           set -euo pipefail
-          tmp="$(mktemp -d)"
-          url="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 60 "$url" -o "$tmp/actionlint.tar.gz"
-          echo "${ACTIONLINT_SHA256}  $tmp/actionlint.tar.gz" | sha256sum -c -
-          tar -xzf "$tmp/actionlint.tar.gz" -C "$tmp" actionlint
-          "$tmp/actionlint" -color
-
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-
-      - name: zizmor (pinned, auditor persona, gates medium and above)
-        run: uvx zizmor==1.32.0 --persona=auditor --min-severity=medium --format=plain .
+          python3 scripts/check-data-architecture.py --self-test
+          python3 scripts/check-data-architecture.py --check
+      # #1157: an open register row without an owner or a review date is a blocker the programme
+      # cannot chase. #1557: the gate covers every group now that all four measure zero P0/P1 on
+      # the published pack; a scope flag can no longer hide a benefit, risk or ADR finding.
+      - name: "delivery-governance: every register group is owned and dated"
+        if: ${{ github.event_name != 'merge_group' }}
+        run: |
+          set -euo pipefail
+          python3 scripts/check-registers.py --self-test
+          python3 scripts/check-registers.py --check
 
   # Private infrastructure must not be published. The secret scan catches credentials; this catches
   # the other half of the rule: internal hostnames, tailnet addresses and private repo paths.
@@ -666,13 +719,14 @@ jobs:
   # seconds for setup. `scripts/ci/tests/design_pack_cap.sh` asserts the cap, the single cache
   # step and the per-check timing at the head; it runs in the data list below.
   design-pack:
-    # Runs on the merge queue so the pack is checked on the exact queued tree (#789). It IS a
-    # ruleset-required context: ruleset 27178695 (active) requires checks, image, no-private-refs,
-    # secret-scan, service-image, lint, dco, design-pack, web-gate, walk-gate. That is why a red
-    # design-pack reds `checks` through the skipped-shard branch, and the evidence ratchet also
-    # lives in `checks` below. The setup measurement and the three killed runs are in the block
-    # above.
-    if: ${{ !github.event.repository.private }}
+    needs: classify
+    # Runs when a design input changed, and on the merge queue so the pack is checked on the
+    # exact queued tree (#789). It is NOT a required context: classic protection on `main` requires
+    # checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate (live
+    # 2026-12-13; ruleset 27178695 contributes only the merge queue). A red design-pack still reds
+    # `checks` through the skipped-shard branch. The setup measurement and the three killed runs
+    # are in the block above.
+    if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # #1675 re-audit: the dry run writes the control snapshot the publish would commit, so it
@@ -805,11 +859,11 @@ jobs:
   # context that can never report. The aggregator below carries the required name and is
   # deliberately independent of the shard count: add or drop a shard and `checks` never changes.
   checks-shard:
-    # The cheap gates run first (#B3): a lint error or a private ref stops the 10-120 minute shard
+    # The cheap gates run first (#B3): a policy failure or a private ref stops the 10-120 minute shard
     # before it is paid for. The cost is the ~30 s the fast gates take; the saving is the whole
     # shard on a body-only defect, which was the largest single class of red (measured 2026-12-07:
     # 3 of 10 open PRs red on a body rule alone). `skipped` is allowed for a gate that does not run
-    # on this event (lint and no-private-refs skip on a private repo, where this job is skipped
+    # on this event (policy and no-private-refs skip on a private repo, where this job is skipped
     # too).
     # ⛔ `pr-contract` is deliberately NOT a need (#1910). #1846/#1845 put it here to fail fast on
     # a broken body, but a Definition of Done that cites a test result only the shards produce can
@@ -818,7 +872,7 @@ jobs:
     # passing result ... for db-guard.1 / db-guard.2" while `checks-shard` was `skipping` on the
     # same run. The contract still gates merge: the `checks` aggregate below requires it on
     # `pull_request`; only the shard's ordering changed.
-    needs: [classify, lint, no-private-refs, design-pack]
+    needs: [classify, policy, no-private-refs, design-pack]
     # THE PR AND MAIN SUITE (#1152, extended to the PR by #1489, narrowed by #1885). It runs on
     # `pull_request` (the PR's required verdict), `push` to main (the deploy gate) and a manual
     # dispatch. `merge_group` runs `checks-merge` below instead: one compile-once gate over the
@@ -830,7 +884,7 @@ jobs:
     # Admission control (#2101): 22 of the 35 open PRs are red on design-pack from one base
     # defect; 4 shards each is ~88 job-slots spent on runs that cannot merge, and `checks` is
     # already red for those PRs because design-pack is a required check.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && github.event_name != 'merge_group' && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-pack.result == 'success' || needs.design-pack.result == 'skipped') }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && github.event_name != 'merge_group' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-pack.result == 'success' || needs.design-pack.result == 'skipped') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -1264,75 +1318,6 @@ jobs:
           bash -c "$DISK_ACCOUNT" || true
           exit 0
 
-  # The evidence ratchet (#928). Deliberately NOT in design-pack: design-pack is not a required
-  # context (the ruleset names checks, image, no-private-refs, secret-scan, service-image), so a
-  # rule placed only there would be advice. This job runs on every PR and merge group, including
-  # docs-only and generated-only changes — a standard change is exactly a docs/data change — and
-  # the required `checks` context below fails when it fails.
-  evidence-ratchet:
-    needs: classify
-    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      # The scorecard is a build output (#1215): the head file is regenerated from source, while
-      # the base ref still supplies the committed copy from history (fetch-depth: 0 above).
-      - name: the pack's build output (the scorecard is generated now)
-        run: |
-          set -euo pipefail
-          bash scripts/ci/fetch-design-pack.sh
-          docs/design/scripts/publish-standards.sh
-      - name: the required-evidence ratchet
-        run: |
-          set -euo pipefail
-          python3 scripts/check-evidence-ratchet.py --self-test
-          # The base repository's main, never the fork's: a fork PR's `origin` is the fork.
-          git fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" \
-            main:refs/remotes/base/main
-          # The base is where this branch diverged from main, not main's moving tip: a branch cut
-          # before main resolved rows must not be charged with main's later progress.
-          BASE="$(git merge-base HEAD refs/remotes/base/main)"
-          python3 scripts/check-evidence-ratchet.py --base "$BASE"
-
-  # The data-architecture drift gate (#1147). It runs on every PR and merge group, including
-  # docs-only and generated-only changes — a schema-affecting change is exactly when it must
-  # speak — and the required `checks` context below fails when it fails. `design-pack` is not a
-  # required context, so this job is the enforcement.
-  delivery-governance:
-    needs: classify
-    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      # The registers read the snapshot data, a build output now (#1215); materialise it before
-      # the checks rather than reading a tree main no longer carries.
-      - name: the pack's build output (the registers read the snapshot)
-        run: bash scripts/ci/fetch-design-pack.sh
-      - name: the data-architecture drift gate
-        run: |
-          set -euo pipefail
-          python3 scripts/check-data-architecture.py --self-test
-          python3 scripts/check-data-architecture.py --check
-      # #1157: an open register row without an owner or a review date is a blocker the programme
-      # cannot chase. #1557: the gate covers every group now that all four measure zero P0/P1 on
-      # the published pack; a scope flag can no longer hide a benefit, risk or ADR finding.
-      - name: every register group is owned and dated
-        run: |
-          set -euo pipefail
-          python3 scripts/check-registers.py --self-test
-          python3 scripts/check-registers.py --check
-
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
   # proves the brief; this job proves the pull request used it — the story, the Gherkin
   # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The body
@@ -1406,15 +1391,16 @@ jobs:
             --head-sha "${{ github.event.pull_request.head.sha }}" \
             --commit-shas "$work/commits.txt"
 
-  # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
-  # verdict for the fast gate, every shard, the evidence ratchet and the PR contract, so the
+  # The REQUIRED context (classic protection on main; ruleset 27178695 adds the queue). It runs
+  # no tests of its own: its job is to name the verdict for the fast gate, every shard, the policy
+  # job and the PR contract, so the
   # ruleset never has to know how many shards exist or which event runs what.
   #
   # `always()` so a failed job still produces a red `checks` rather than a missing context —
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the code gates by design and passes.
   checks:
-    needs: [classify, checks-fast, checks-shard, checks-merge, evidence-ratchet, delivery-governance, pr-contract, lean-model, lint, no-private-refs]
+    needs: [classify, checks-fast, checks-shard, checks-merge, policy, pr-contract, lean-model, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -1432,12 +1418,9 @@ jobs:
           FAST_RESULT: ${{ needs.checks-fast.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
           CHECKS_MERGE_RESULT: ${{ needs.checks-merge.result }}
-          RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
-          GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
+          POLICY_RESULT: ${{ needs.policy.result }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
           LEAN_RESULT: ${{ needs.lean-model.result }}
-          # Only to name the upstream cause when a shard was skipped because a fast gate failed.
-          LINT_RESULT: ${{ needs.lint.result }}
           NO_PRIVATE_REFS_RESULT: ${{ needs.no-private-refs.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
@@ -1451,19 +1434,17 @@ jobs:
           # below and is not folded into the tolerance.)
           # The ratchet is checked before the docs-only short-circuit on purpose: a standard
           # change is docs/data-only, and that is exactly when the ratchet must speak.
-          # These five (checks-fast, lean-model, evidence-ratchet, delivery-governance, pr-contract)
-          # are advisory and skip by design on `merge_group`; on a pull_request they skip only on
-          # the documented docs-only/generated-only paths, so `skipped` is never a failure signal
-          # for them (measured 2026-12-11: PR #2251's merge generation was all-success-or-skipped
-          # and `checks` still failed).
-          if [ "${RATCHET_RESULT}" != "success" ] && [ "${RATCHET_RESULT}" != "cancelled" ] && [ "${RATCHET_RESULT}" != "skipped" ]; then
-            echo "::error::evidence-ratchet finished '${RATCHET_RESULT}', not 'success'"
-            exit 1
-          fi
-          # The data-architecture gate is read before the docs-only short-circuit for the same
-          # reason: the catalogue is docs/data, and a docs-only change must still be checked.
-          if [ "${GOVERNANCE_RESULT}" != "success" ] && [ "${GOVERNANCE_RESULT}" != "cancelled" ] && [ "${GOVERNANCE_RESULT}" != "skipped" ]; then
-            echo "::error::delivery-governance finished '${GOVERNANCE_RESULT}', not 'success'"
+          # These three (checks-fast, lean-model, pr-contract) are advisory and skip by design on
+          # `merge_group`; on a pull_request they skip only on the documented docs-only/
+          # generated-only paths, so `skipped` is never a failure signal for them (measured
+          # 2026-12-11: PR #2251's merge generation was all-success-or-skipped and `checks` still
+          # failed). `policy` is not advisory: it runs on every non-private event and must pass.
+          # #2470: one policy job carries lint, dco, the evidence ratchet and the
+          # data-architecture gate. It runs on every non-private event and must pass; a `skipped`
+          # policy is a defect, never a pass. Read before the docs-only short-circuit because the
+          # catalogue is docs/data and a docs-only change must still be checked.
+          if [ "${POLICY_RESULT}" != "success" ] && [ "${POLICY_RESULT}" != "cancelled" ]; then
+            echo "::error::policy finished '${POLICY_RESULT}', not 'success' (lint, dco, evidence-ratchet, delivery-governance)"
             exit 1
           fi
           # The PR contract is read before the docs-only/generated short-circuit on purpose: a
@@ -1513,10 +1494,11 @@ jobs:
             exit 0
           fi
           if [ "${SHARD_RESULT}" = "skipped" ] && [ "${EVENT_NAME}" = "pull_request" ]; then
-            # The shard waits on the fast gates (#B3) — `lint` and `no-private-refs` only;
-            # `pr-contract` is deliberately NOT a need (#1910, the PR #1909 deadlock) and is read
-            # on its own above. Name the gate that failed rather than reporting a bare skip.
-            echo "::error::checks-shard did not run: an upstream gate finished (lint=${LINT_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT})"
+            # The shard waits on the fast gates (#B3) — `policy` (lint, dco, ratchet and the
+            # data-architecture gate) and `no-private-refs`; `pr-contract` is deliberately NOT a
+            # need (#1910, the PR #1909 deadlock) and is read on its own above. Name the gate
+            # that failed rather than reporting a bare skip.
+            echo "::error::checks-shard did not run: an upstream gate finished (policy=${POLICY_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT})"
             exit 1
           fi
           if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
