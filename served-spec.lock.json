@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "91795bd1d065343bda843cbaa9ca482308400a61dcf52063a457537600c4ba5f",
+    "GET /api/actions": "e68f3a6a1c0ce951bbe6b2a765544a1b6d409bf11dd9d7a628ddc3c6a5b3f655",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -466,7 +466,6 @@
     "POST /api/actions/media.generate_image/invocations": "e0b2ac02af1e4265fef28143627bd37f0628413b8fb7743921f9b7660ea985a1",
     "POST /api/actions/media.generate_svg/invocations": "24697a190df498b803018b79f66cde139d1185cd9b9dce39a3abe2d32b8d856e",
     "POST /api/actions/media.generate_video/invocations": "75b3957716836c67d1a7f819d538381659f94b5de59290896d9d4962fc2a3a89",
-    "POST /api/actions/media.inspect_app/invocations": "16376f3dfdd42c8533e01898906ef60b5c9d7724c358302b535bfe0675f6d8eb",
     "POST /api/actions/media.mux_video/invocations": "19d1a1b7a147bbd1f5b8eb1833dd945cdef0e49b719c442a1e663920724ca6f5",
     "POST /api/actions/media.ocr/invocations": "d943b48408f8997a69370b5528c418be5b1fba3d2aed087336de405c261a3ba5",
     "POST /api/actions/media.probe_video/invocations": "ec3642669aa93934118dff2b7ab260357f7566a3213c2ff112d81f103a663193",
