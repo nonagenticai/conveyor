@@ -198,6 +198,11 @@ DATA=(
   # #1950: every absent, due epic owes a published package; the register must carry them all.
   "bash scripts/ci/tests/epic_register_keys.sh --self-test"
   "bash scripts/ci/tests/epic_register_keys.sh"
+  # #2411: the live conformance view supplies the tracked record inputs, and the demo-credit
+  # check counts the same deliverable set the credit action does.
+  "python3 -I scripts/ci/tests/test_rework_register_inputs.py"
+  "python3 -I scripts/ci/tests/test_demo_credit_kind.py"
+  "bash scripts/ci/tests/rework_live_inputs_evidence.sh"
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
