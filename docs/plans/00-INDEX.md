@@ -275,8 +275,12 @@ ruling): S15 owns it** — no new slice. S15 builds the card-scoped ledger as `w
   naming the credential). Also added: `each_tenant_pushes_under_its_own_token` (two tenants, two tokens — the
   cross-tenant claim was previously asserted only for a tenant with NO token), and a deterministic
   `source_id = conveyor:<document id>` so the at-least-once retry below lands on the same upstream source.
-  ⚠️ **Known and unclosed:** the 202-commit window (upstream accepted, local commit fails) is an at-least-once
-  boundary inherent to pushing inside the caller's transaction; closing it needs a push job outside the tx.
+  **Measured (2026-12-13, #2504):** the 202-commit window (upstream accepted, local commit fails) is an
+  at-least-once boundary inherent to pushing inside the caller's transaction; closing it needs a push job
+  outside the tx. The retry identity on that boundary is proved: `the_default_source_id_is_the_document`
+  asserts the wire carries `conveyor:<document id>` by default and a supplied id verbatim, and
+  `the_retry_after_a_post_202_commit_failure_lands_on_the_same_source` injects a deferred-constraint commit
+  failure after the stub's 202 and proves the retry re-pushes the same `source_id` and commits exactly once.
 
 **S11 (2026-11-08, in progress — build-order steps 1–3 of 12):** migrations `0015`–`0017` create `procedure`,
 `procedure_step` and `run_step` (all ENABLE+FORCE RLS with `tenant_isolation` policies), add
