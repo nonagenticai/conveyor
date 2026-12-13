@@ -212,6 +212,10 @@ pub struct DevelopmentProofPolicyIn {
     /// Whether the unit's Definition of done requires the certificate.
     #[serde(default)]
     pub required: bool,
+    /// The weakest link grade the unit certificate may carry (`assumed`, `traced` or
+    /// `extracted`). Absent means `assumed`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required_link_grade: Option<String>,
 }
 
 /// The normalized policy, before the development project row exists.
@@ -219,6 +223,7 @@ struct ProofPolicySpec {
     spec_name: String,
     spec_sha256: String,
     required: bool,
+    required_link_grade: Option<String>,
 }
 
 /// One recorded step.
@@ -942,10 +947,24 @@ async fn development_projects_charter(
                     "a required unit gate must pin the specification digest",
                 ));
             }
+            let required_link_grade = match policy.required_link_grade.as_deref() {
+                None => None,
+                Some(raw) => {
+                    let parsed = store::proof::LinkGrade::parse(raw.trim()).ok_or_else(|| {
+                        ActionError::new(
+                            422,
+                            "proof_policy.required_link_grade",
+                            "required_link_grade is `assumed`, `traced` or `extracted`",
+                        )
+                    })?;
+                    Some(parsed.as_str().to_owned())
+                }
+            };
             Some(ProofPolicySpec {
                 spec_name: spec_name.to_owned(),
                 spec_sha256: spec_sha256.to_owned(),
                 required: policy.required,
+                required_link_grade,
             })
         }
     };
@@ -1006,9 +1025,14 @@ async fn development_projects_charter(
                 let policy_matches = match (&proof_policy, &existing_policy) {
                     (None, None) => true,
                     (Some(requested), Some(existing)) => {
+                        let requested_grade = requested
+                            .required_link_grade
+                            .as_deref()
+                            .unwrap_or("assumed");
                         requested.spec_name == existing.spec_name
                             && requested.spec_sha256 == existing.spec_sha256
                             && requested.required == existing.required
+                            && requested_grade == existing.required_link_grade.as_str()
                     }
                     _ => false,
                 };
@@ -1096,6 +1120,7 @@ async fn development_projects_charter(
                 spec_name: policy.spec_name.clone(),
                 spec_sha256: policy.spec_sha256.clone(),
                 required: policy.required,
+                required_link_grade: policy.required_link_grade.clone(),
             },
         )
         .await
@@ -1736,8 +1761,18 @@ async fn unit_dod(
         }));
     };
 
-    match crate::pm::resolve_lean_proof(&mut *conn, tenant, proof.id, Some(&policy.spec_sha256))
-        .await
+    // The policy's link-grade floor (#2335). Every row written before the column existed reads
+    // as `assumed`, so this changes nothing for today's units.
+    let required_link_grade = store::proof::LinkGrade::parse(&policy.required_link_grade)
+        .unwrap_or(store::proof::LinkGrade::Assumed);
+    match crate::pm::resolve_lean_proof(
+        &mut *conn,
+        tenant,
+        proof.id,
+        Some(&policy.spec_sha256),
+        Some(&required_link_grade),
+    )
+    .await
     {
         Ok(evidence) => Ok(json!({
             "required": policy.required,
