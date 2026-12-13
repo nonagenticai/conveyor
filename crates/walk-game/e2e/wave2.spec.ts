@@ -388,6 +388,15 @@ test("@verify=W2.2 lessons.propose describes and submits its form's input", asyn
   await typeInto(page, "dest.action.lessons-propose.title", "A learned lesson");
   await clickKey(page, "dest.action.lessons-propose.submit");
 
+  // The form is described by the action contract under the action's own name.
+  expect(
+    recorded.some(
+      (row) =>
+        row.pathname === "/api/actions/actions.describe/invocations" &&
+        (row.body ?? "").includes("lessons.propose"),
+    ),
+    "the form is described under the action's own name",
+  ).toBe(true);
   await expect
     .poll(
       () => recorded.some((row) => row.pathname === "/api/actions/lessons.propose/invocations"),
