@@ -133,6 +133,9 @@ pub mod pm;
 pub mod procedure;
 // SPEC D30 / CONTRACT §21: the user-facing process map — two read actions.
 pub mod process_map;
+// conveyor#2359 P9 (§11.3): a long call's bounded progress — the in-process sink the broker
+// registers, and the `tools.progress` read that surfaces the events it leaves on the run topic.
+pub mod progress;
 
 /// Programme ordering: the dependency gate shared by the two run-start paths.
 mod programme;

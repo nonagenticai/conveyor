@@ -1,0 +1,7 @@
+# ty (astral) configuration for the CI package.
+#
+# Deliberately NOT a root `pyproject.toml`: the fleet's git hooks activate their Python gate on a
+# root pyproject.toml and run `uv run` inside this Rust repository. A standalone `ty.toml` carries
+# the same settings without flipping that gate.
+[environment]
+python-version = "3.14"

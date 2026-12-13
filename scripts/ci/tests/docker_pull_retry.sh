@@ -6,6 +6,14 @@
 #   @verify=PULL.1 — a transient 504 is retried until the image pulls
 #   @verify=PULL.2 — a persistent failure is propagated after exactly the bounded attempts
 #   @verify=PULL.3 — both workflow image start steps pull through the helper before any docker run
+#   @verify=PULL.4 — no image is named from Docker Hub; both jobs name the mirror (#2449)
+#
+# conveyor#2449 binds to the same assertions (the images' registry, not the helper's behaviour):
+#   @verify=CIIMG.1 — both PG_IMAGE/REDIS_IMAGE values start with mirror.gcr.io/library/, twice over
+#   @verify=CIIMG.2 — the start steps pull the mirrored images through the helper before any docker run
+# The mirror is used because Docker Hub's anonymous pull limit is shared across a GitHub-hosted
+# runner pool's egress IP; `mirror.gcr.io` serves the same images without that quota, and the
+# retry helper stays for the mirror's own transient 504s.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -143,13 +151,26 @@ for index, start in enumerate(starts):
             f"FAIL: PULL.3 start step {index + 1} runs a container before pulling the images"
         )
 
-# The images are named once each and pulled by tag: no tag drift and no fallback literal.
-for pinned in ("PG_IMAGE: postgres:19", "REDIS_IMAGE: library/redis:8.10.1-alpine"):
+# The images are named once each and pulled by tag: no tag drift and no fallback literal. Both name the
+# quota-free mirror (#2449): Docker Hub's anonymous limit is the runner pool's egress IP, which a retry
+# cannot outlast.
+for pinned in ("PG_IMAGE: mirror.gcr.io/library/postgres:19",
+               "REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine"):
     count = sum(1 for line in lines if line.strip() == pinned)
     if count != 2:
         raise SystemExit(f"FAIL: PULL.3 expected {pinned!r} twice (both jobs), found {count}")
 
+# @verify=PULL.4 — no image is named from Docker Hub any more, in either job
+for bare in ("PG_IMAGE: postgres:19", "REDIS_IMAGE: library/redis:8.10.1-alpine"):
+    left = sum(1 for line in lines if line.strip() == bare)
+    if left:
+        raise SystemExit(f"FAIL: PULL.4 Docker Hub image still named: {bare!r} x{left}")
+mirrored = [line.strip() for line in lines if re.match(r"^\s+(PG|REDIS)_IMAGE:", line)]
+if len(mirrored) != 4 or not all("mirror.gcr.io/library/" in m for m in mirrored):
+    raise SystemExit(f"FAIL: PULL.4 expected 4 mirrored image values, found {mirrored}")
+
 print("ok: PULL.3 both image start steps pull through the helper before any docker run")
+print("ok: PULL.4 both jobs name the mirror; no Docker Hub reference remains")
 PY
 
 if [ "$fail" -ne 0 ]; then
