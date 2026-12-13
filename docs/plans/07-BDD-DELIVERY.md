@@ -143,7 +143,10 @@ a second baseline.
 9. **Public record** — each unit's typed artefacts (story, scenarios with Given/When/Then and
    `@verify`, INVEST rows, DoD rows), served live; never a raw body, author or private reference.
 10. **Non-goals** — no second workflow engine, no prose DoD, no in-conveyor scenario runner, no
-    second store.
+    second store. The tests are the repo's own; `scripts/ci/scenario_attest.py` (#2472) *attests*
+    them at the PR head — it reads nextest's JUnit, runs a declared `scripts/ci/tests/*.sh`
+    harness bounded, and accepts a produced `unit-verification/v1` row for the Lean and live
+    kinds — and never becomes a scenario engine.
 
 ## Units
 

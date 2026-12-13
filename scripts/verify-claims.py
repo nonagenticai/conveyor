@@ -2,11 +2,14 @@
 """The claim ledger — every delivered claim carries a live probe, or is downgraded.
 
 The programme publishes a delivery verdict for three kinds of thing: a studio destination
-("live"), a project ("built") and a governance output (a closure review that says the work is
-done). Until this ledger existed, those verdicts were earned by the existence of a file:
-`scripts/build-coverage.py` defaults a page with no `ribbon()` call to `live`, and a project is
-`built` when its plan is committed. The owner's 2026-12-10 direction is the opposite rule: a
-verdict is earned by observed behaviour, and a claim without a probe is `UNPROVEN`.
+("live"), a project ("built") and a published output (a governance document that says the work is
+done, or a project-level artefact that presents it). Until this ledger existed, those verdicts
+were earned by the existence of a file: `scripts/build-coverage.py` defaults a page with no
+`ribbon()` call to `live`, and a project is `built` when its plan is committed. The owner's
+2026-12-10 direction is the opposite rule: a verdict is earned by observed behaviour, and a claim
+without a probe is `UNPROVEN`. The owner's 2026-12-12 direction widens the claim set: the page
+lists every published output, so every output is a claim, and an output authored by a test
+identity is FALSE rather than a delivered artefact (#2408).
 
 This script is the record and the gate:
 
@@ -51,8 +54,8 @@ output and gate; the ledger never manufactures a probe on the project's behalf.
 
     python3 -I scripts/verify-claims.py --build
     python3 -I scripts/verify-claims.py --check
-    python3 -I scripts/verify-claims.py --record screen:portfolio --verdict PROVEN \
-        --evidence /tmp/portfolio.json --verified-by browser-tester
+    python3 -I scripts/verify-claims.py --record screen:portfolio --verdict UNPROVEN \
+        --reason "the probe did not reach the surface" --verified-by browser-tester
     python3 -I scripts/verify-claims.py --actions --live --token-file /tmp/t.token
     python3 -I scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json
     python3 -I scripts/verify-claims.py --writes --record-runs scripts/claims/write-runs.json
@@ -101,6 +104,9 @@ GOVERNANCE = (
     "evidence",
 )
 EVIDENCE_WINDOW_DAYS = 30
+# One category claim is a stratified sample of its own pages: three pages, or every page where
+# the category holds fewer (#2408 P3; a category with no sampled page is never PROVEN).
+CATEGORY_SAMPLE = 3
 SKELETON = "The record the section derives from, or an explicit absence."
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 # The classes that need an execution, not a declaration. The measured effect is recorded by the
@@ -491,27 +497,30 @@ def html_text(page: str) -> str:
 
 
 def output_claims(index: dict) -> list[dict]:
-    """One row per governance output; one row per category for the supporting documents."""
+    """One row per published output; one row per category for the stratified sample.
+
+    The page the owner reads lists every output, so every output is a claim. A capability
+    outside the claim set cannot be reported, and a test fixture inside it cannot hide: the
+    earlier six-category set judged 258 of 2,180 pages (measured 2026-12-12).
+    """
     rows: list[dict] = []
     groups: dict[str, list[dict]] = {}
     for item in index.get("outputs", []):
         category = item.get("category") or "uncategorised"
-        if category in GOVERNANCE:
-            rows.append(
-                {
-                    "id": f"output:{item['id']}",
-                    "kind": "output",
-                    "subject": item["id"],
-                    "title": item.get("title") or item["id"],
-                    "category": category,
-                    "source": "published outputs index",
-                    "claim": f"the {category} '{item.get('title')}' is true of the live record",
-                    "probe": "read the page fact by fact against the live record and map each "
-                    "acceptance row to a PROVEN action or screen claim",
-                }
-            )
-        else:
-            groups.setdefault(category, []).append(item)
+        groups.setdefault(category, []).append(item)
+        rows.append(
+            {
+                "id": f"output:{item['id']}",
+                "kind": "output",
+                "subject": item["id"],
+                "title": item.get("title") or item["id"],
+                "category": category,
+                "source": "published outputs index",
+                "claim": f"the {category} '{item.get('title')}' is true of the live record",
+                "probe": "read the page fact by fact against the live record and map each "
+                "acceptance row to a PROVEN action or screen claim",
+            }
+        )
     for category in sorted(groups):
         items = groups[category]
         rows.append(
@@ -522,7 +531,8 @@ def output_claims(index: dict) -> list[dict]:
                 "title": f"{len(items)} {category} outputs",
                 "category": category,
                 "source": "published outputs index",
-                "claim": f"every {category} output is substantive and its provenance is recorded",
+                "claim": f"a stratified sample of the {category} outputs is substantive and "
+                "their provenance is recorded",
                 "probe": "a stratified sample per category: page served, provenance recorded, "
                 "no template skeleton",
             }
@@ -755,6 +765,7 @@ def check_rows(
     staleness: bool,
     now: dt.datetime | None = None,
     write_rows: dict[str, str] | None = None,
+    root: pathlib.Path | None = None,
 ) -> list[str]:
     """Every rule the ledger must satisfy. Pure, so the self-test drives it with fixtures."""
     failures: list[str] = []
@@ -812,6 +823,19 @@ def check_rows(
                 failures.append(
                     f"{row_id}: PROVEN is { (now - at).days } days old (window {window}); re-probe"
                 )
+            if at > now + dt.timedelta(minutes=5):
+                # A future timestamp passes every age window for as long as it is ahead of the
+                # clock; it is a typing defect, not evidence (#2408 P4.2).
+                failures.append(f"{row_id}: PROVEN recorded_at is in the future")
+            file = evidence.get("file")
+            if root is not None and isinstance(file, str) and file:
+                path = root / file
+                if not path.is_file():
+                    failures.append(f"{row_id}: PROVEN evidence file {file} does not exist")
+                elif sha256_file(path) != digest:
+                    failures.append(
+                        f"{row_id}: PROVEN evidence file {file} does not hash to its recorded sha256"
+                    )
             if row.get("kind") == "action" and row_id not in write_class_ids:
                 failures.extend(receipt_failures(row_id, evidence))
                 # A read is proven by an observed conformance, not by a receipt alone: a row
@@ -2316,7 +2340,7 @@ def make_resolver(token: str, base: str, tenant: str | None):
     return resolve
 
 
-# The authors a governance output may not carry: a test identity is not a person behind a gate.
+# The authors a published output may not carry: a test identity is not a person behind a gate.
 TEST_IDENTITY_AUTHORS = {"conveyor-e2e", "FR Test"}
 
 
@@ -2329,7 +2353,7 @@ def classify_output_gate(
     `resolved` is None when the run carried no bearer and could not check the approval.
     """
     if author in TEST_IDENTITY_AUTHORS:
-        return "FALSE", f"a test identity ({author}) authors a governance output"
+        return "FALSE", f"a test identity ({author}) authors a published output"
     if gate is None:
         return None, None
     if resolved is None:
@@ -2615,6 +2639,113 @@ def fetch(url: str) -> tuple[int, bytes]:
         return 0, b""
 
 
+def stratified_sample(items: list[dict], count: int) -> list[dict]:
+    """`count` items spread evenly across the category, not the first `count`.
+
+    Index order clusters one project's outputs, so a sample of the first three describes one
+    project, not the category (#2408 P3; found by the PR audit).
+    """
+    if len(items) <= count:
+        return list(items)
+    step = len(items) / count
+    return [items[int(index * step)] for index in range(count)]
+
+
+def category_sample_verdict(observations: list[dict]) -> tuple[str, str, dict]:
+    """The verdict a category earns from its sampled pages' observations.
+
+    `observations` are the probed `detail` dicts of up to CATEGORY_SAMPLE pages, each carrying
+    the row's own verdict. No sample is no proof; a sampled page that is FALSE (a test identity
+    or a contradiction), not served, still skeleton, or authorless is a named gap — a category
+    is never PROVEN over a sample its own ledger marks undelivered (#2408 P3).
+    """
+    served = sum(1 for item in observations if item.get("status") == 200)
+    skeletons = sum(1 for item in observations if item.get("skeleton"))
+    no_provenance = sum(1 for item in observations if not item.get("author"))
+    false_sample = sum(1 for item in observations if item.get("verdict") == "FALSE")
+    not_proven = sum(1 for item in observations if item.get("verdict") != "PROVEN")
+    detail = {
+        "sample": len(observations),
+        "served": served,
+        "skeletons": skeletons,
+        "unprovenance": no_provenance,
+        "false_sample": false_sample,
+        "not_proven": not_proven,
+    }
+    if not observations:
+        return "UNPROVEN", "no published output to sample in this category", detail
+    if false_sample:
+        return (
+            "UNPROVEN",
+            f"{false_sample} sampled page(s) are FALSE: a test identity authors the output",
+            detail,
+        )
+    if not_proven:
+        # A category never outranks its own sample: if the ledger records no proof for a
+        # sampled page, the category is not proved either (#2408 P3; PR audit, second finding).
+        return (
+            "UNPROVEN",
+            f"{not_proven} of {len(observations)} sampled page(s) are not PROVEN in the ledger",
+            detail,
+        )
+    if served < len(observations):
+        return (
+            "UNPROVEN",
+            f"{len(observations) - served} of {len(observations)} sampled page(s) were not served",
+            detail,
+        )
+    if skeletons:
+        return (
+            "UNPROVEN",
+            "a sampled page still carries the template skeleton sentence",
+            detail,
+        )
+    if no_provenance:
+        return "UNPROVEN", "a sampled page records no provenance (author)", detail
+    return (
+        "PROVEN",
+        f"{len(observations)} sampled page(s) served, no skeleton, provenance recorded",
+        detail,
+    )
+
+
+def recategorize_outputs(ledger: dict) -> int:
+    """Re-derive every category row from the ledger's recorded output observations.
+
+    The category verdict is a pure function of the sampled shots the probe recorded, so it can
+    be recomputed offline after a rule change without re-fetching 2,180 pages (#2408 P3). The
+    evidence names its source, so a derived row is never mistaken for a fresh probe.
+    """
+    by_category: dict[str, list[dict]] = {}
+    for row in ledger["rows"]:
+        if row["kind"] == "output":
+            by_category.setdefault(row.get("category") or "uncategorised", []).append(row)
+    changed = 0
+    for row in ledger["rows"]:
+        if row["kind"] != "output-category":
+            continue
+        sample = stratified_sample(by_category.get(row["subject"], []), CATEGORY_SAMPLE)
+        observations: list[dict] = []
+        for item in sample:
+            detail = dict((item.get("evidence") or {}).get("detail") or {})
+            detail["verdict"] = item.get("verdict")
+            observations.append(detail)
+        verdict, reason, detail = category_sample_verdict(observations)
+        detail["category"] = row["subject"]
+        detail["derived_from"] = "the ledger's recorded output observations"
+        row["verdict"] = verdict
+        row["reason"] = reason
+        row["verified_by"] = "verify-claims --outputs --recategorize"
+        row["evidence"] = {
+            "probe_id": "outputs-category",
+            "recorded_at": iso_now(),
+            "sha256": hashlib.sha256(json.dumps(detail, sort_keys=True).encode()).hexdigest(),
+            "detail": detail,
+        }
+        changed += 1
+    return changed
+
+
 def probe_outputs(
     ledger: dict,
     base: str,
@@ -2709,6 +2840,9 @@ def probe_outputs(
             }
             if verdict in ("MISSING", "FALSE"):
                 failures += 1
+    # The category claim is executed, never asserted: a stratified sample of the category's
+    # own recorded pages decides it, and a category with no sampled page is never PROVEN.
+    recategorize_outputs(ledger)
     return failures, {"outputs": len(index.get("outputs", [])), "probed": len(rows)}
 
 
@@ -2947,9 +3081,19 @@ def probe_screens(
 
 
 def record_screens(
-    ledger: dict, evidence: dict, evidence_file: pathlib.Path, only: set[str] | None = None
+    ledger: dict,
+    evidence: dict,
+    evidence_file: pathlib.Path,
+    only: set[str] | None = None,
+    *,
+    record_only: bool = False,
 ) -> int:
-    """Turn one probe's evidence into ledger rows. Pure enough to re-record without a browser."""
+    """Turn one probe's evidence into ledger rows. Pure enough to re-record without a browser.
+
+    A record-only replay (`--screens-record-only`) is not a new observation: it may repair the
+    rows from an existing evidence file, but it never mints PROVEN, because the file could have
+    been written by hand (#2408 P4.3).
+    """
     by_key = {item["key"]: item for item in evidence.get("screens", [])}
     rows = [row for row in ledger["rows"] if row["kind"] == "screen"]
     if only:
@@ -3015,6 +3159,12 @@ def record_screens(
                 "signed in; no API read, no exercised control and no published snapshot; the "
                 "surface may read on interaction, which this pass did not observe"
             )
+        if record_only and row["verdict"] == "PROVEN":
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = (
+                "re-recorded from an existing evidence file without a browser; only the live "
+                "probe proves a screen"
+            )
     return failures
 
 
@@ -3056,12 +3206,13 @@ def record(ledger: dict, subject: str, verdict: str, evidence: pathlib.Path | No
         raise ClaimError(f"{subject}: unknown verdict {verdict!r}")
     if evidence is not None and not evidence.exists():
         raise ClaimError(f"{subject}: evidence file {evidence} does not exist")
-    if verdict == "PROVEN" and row.get("kind") == "action":
-        # A read action is proven only by the sweep, which observes the 2xx, checks the output
-        # schema and writes the receipt. A hand-recorded PROVEN would be the instrument
-        # certifying itself; it is refused outright (measured 2026-12-10 by a fresh audit).
+    if verdict == "PROVEN":
+        # A PROVEN verdict is earned by the probe that owns the claim's kind, never typed by a
+        # caller. A hand-recorded PROVEN is the instrument certifying itself (#2408 P4.1).
         raise ClaimError(
-            f"{subject}: a read action is proven only by --actions --live; --record cannot prove one"
+            f"{subject}: a PROVEN verdict is earned by its probe, never typed; run the probe "
+            "that owns a " + str(row.get("kind") or "claim") + " (--actions --live, --writes, "
+            "--projects, --outputs --live, --screens --live, --instruments)"
         )
     row["verdict"] = verdict
     row["reason"] = reason
@@ -3210,6 +3361,131 @@ def self_test() -> None:
         pass
     else:
         raise AssertionError("record() accepted a hand-written PROVEN read")
+
+    # #2408 — the claim set is the whole record, and no verdict can be typed.
+    index = {
+        "outputs": [
+            {"id": "o1", "category": "closure-review", "title": "A", "path": "docs/a.html"},
+            {"id": "o2", "category": "user-stories", "title": "B", "path": "docs/b.html"},
+        ]
+    }
+    rows = output_claims(index)
+    ids = {row["id"] for row in rows}
+    assert ids == {
+        "output:o1",
+        "output:o2",
+        "output-category:closure-review",
+        "output-category:user-stories",
+    }, ids
+    later = output_claims(
+        {"outputs": index["outputs"] + [
+            {"id": "o3", "category": "decision", "title": "C", "path": "docs/c.html"}
+        ]}
+    )
+    assert "output:o3" in {row["id"] for row in later}
+    # A category claim is executed from its sample, never asserted.
+    assert category_sample_verdict([])[0] == "UNPROVEN"
+    assert category_sample_verdict(
+        [{"status": 200, "author": "georgiedekker", "skeleton": False, "verdict": "PROVEN"}]
+    )[0] == "PROVEN"
+    assert category_sample_verdict(
+        [{"status": 404, "author": "x", "skeleton": False}]
+    )[0] == "UNPROVEN"
+    assert category_sample_verdict(
+        [{"status": 200, "author": "x", "skeleton": True}]
+    )[0] == "UNPROVEN"
+    assert category_sample_verdict(
+        [{"status": 200, "author": None, "skeleton": False}]
+    )[0] == "UNPROVEN"
+    # A category is never PROVEN over a sample its own ledger marks undelivered: neither a
+    # FALSE page nor an UNPROVEN one.
+    assert category_sample_verdict(
+        [{"status": 200, "author": "conveyor-e2e", "skeleton": False, "verdict": "FALSE"}]
+    )[1].find("FALSE") != -1
+    assert category_sample_verdict(
+        [{"status": 200, "author": "georgiedekker", "skeleton": False, "verdict": "UNPROVEN"}]
+    )[0] == "UNPROVEN"
+    # The sample is stratified across the category, not the first three rows.
+    spread = [{"id": f"o{index}"} for index in range(9)]
+    assert stratified_sample(spread, 3) == [spread[0], spread[3], spread[6]]
+    assert stratified_sample(spread, 10) == spread
+    # A verdict is earned by its probe: --record cannot type PROVEN for any kind.
+    for kind in ("screen", "output", "project", "instrument", "output-category"):
+        typed = {
+            "id": f"{kind}:s",
+            "kind": kind,
+            "verdict": "UNPROVEN",
+            "reason": "x",
+            "evidence": None,
+            "verified_by": None,
+            "remediation_issue": None,
+        }
+        try:
+            record({"rows": [typed]}, f"{kind}:s", "PROVEN", None, "hand", "", None)
+        except ClaimError:
+            pass
+        else:
+            raise AssertionError(f"record() accepted a typed PROVEN {kind}")
+    # The check recomputes the receipt file and refuses a future timestamp.
+    future = {
+        **good,
+        "evidence": {"sha256": "0" * 64, "recorded_at": "2027-01-01T00:00:00+00:00"},
+    }
+    assert any(
+        "future" in failure
+        for failure in check_rows({"schema": SCHEMA, "rows": [future]}, staleness=False, now=now)
+    )
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        (root / "e.json").write_text("{}", encoding="utf-8")
+        wrong = {
+            **good,
+            "evidence": {
+                "sha256": "0" * 64,
+                "recorded_at": "2026-12-09T10:00:00+00:00",
+                "file": "e.json",
+            },
+        }
+        failures = check_rows({"schema": SCHEMA, "rows": [wrong]}, staleness=False, now=now, root=root)
+        assert any("does not hash" in failure for failure in failures), failures
+        absent = {
+            **good,
+            "evidence": {
+                "sha256": "0" * 64,
+                "recorded_at": "2026-12-09T10:00:00+00:00",
+                "file": "nope.json",
+            },
+        }
+        failures = check_rows({"schema": SCHEMA, "rows": [absent]}, staleness=False, now=now, root=root)
+        assert any("does not exist" in failure for failure in failures), failures
+        # A record-only replay of a screen never mints PROVEN.
+        screen_row = {
+            "id": "screen:s",
+            "kind": "screen",
+            "subject": "s",
+            "verdict": "UNPROVEN",
+            "reason": "x",
+        }
+        evidence = {
+            "signed_in": True,
+            "screens": [
+                {
+                    "key": "s",
+                    "api_ok": 1,
+                    "controls_exercised": {"count": 1, "api_ok": 1, "failures": []},
+                }
+            ],
+        }
+        path = root / "screens.json"
+        path.write_text(json.dumps(evidence), encoding="utf-8")
+        replay = {"schema": SCHEMA, "rows": [dict(screen_row)]}
+        record_screens(replay, evidence, path, record_only=True)
+        assert replay["rows"][0]["verdict"] == "UNPROVEN", replay["rows"][0]
+        live = {"schema": SCHEMA, "rows": [dict(screen_row)]}
+        record_screens(live, evidence, path)
+        assert live["rows"][0]["verdict"] == "PROVEN", live["rows"][0]
     literal, missing = synth_field(
         {"type": "string"}, {"type": "string"}, "actions.describe", "name", {},
         lambda action, field, values: (None, f"no fixture ({field})"),
@@ -4001,6 +4277,11 @@ def main() -> None:
         help="with --remediate-residuals: the owning unit every non-PROVEN action row names",
     )
     parser.add_argument(
+        "--remediate-category",
+        metavar="CATEGORY",
+        help="with --issue: link every FALSE row of a category (or * for all) to its unit",
+    )
+    parser.add_argument(
         "--domain",
         help="with --actions: one action domain (the name before the dot) and with --summary",
     )
@@ -4011,7 +4292,12 @@ def main() -> None:
     )
     parser.add_argument("--command", default="", help="with --record: the command the receipt names")
     parser.add_argument("--exit", type=int, help="with --record: that command's exit code")
-    parser.add_argument("--outputs", action="store_true", help="probe the published governance outputs")
+    parser.add_argument("--outputs", action="store_true", help="probe every published output and its category sample")
+    parser.add_argument(
+        "--recategorize",
+        action="store_true",
+        help="with --outputs and no --live: re-derive the category rows from the recorded observations",
+    )
     parser.add_argument("--instruments", action="store_true", help="mutation-test the claim-bearing checks")
     parser.add_argument(
         "--projects",
@@ -4163,6 +4449,25 @@ def main() -> None:
         )
         return
 
+    if args.remediate_category:
+        if not args.issue:
+            raise SystemExit("--remediate-category needs --issue #N")
+        target = args.issue if args.issue.startswith("#") else f"#{args.issue}"
+        category = args.remediate_category
+        linked = 0
+        for row in ledger["rows"]:
+            if row["verdict"] != "FALSE":
+                continue
+            if category != "*" and (row.get("category") or "") != category:
+                continue
+            row["remediation_issue"] = target
+            linked += 1
+        if not linked:
+            raise SystemExit(f"--remediate-category {category}: no FALSE row in that category")
+        write_ledger(ledger)
+        print(f"claims: {linked} FALSE row(s) of {category} -> remediation {target}")
+        return
+
     if args.remediate:
         if not args.issue:
             raise SystemExit("--remediate needs --issue #N")
@@ -4243,6 +4548,12 @@ def main() -> None:
             print_summary(ledger, args.domain)
         return
 
+    if args.outputs and args.recategorize and not args.live:
+        changed = recategorize_outputs(ledger)
+        write_ledger(ledger)
+        print(f"claims: re-derived {changed} category rows from the recorded observations")
+        return
+
     if args.outputs and args.live:
         token = (
             bearer(args.token_file)
@@ -4282,7 +4593,7 @@ def main() -> None:
             if not evidence_file.exists():
                 raise ClaimError(f"{evidence_file} does not exist; run the browser probe first")
             evidence = json.loads(read(evidence_file))
-            failures = record_screens(ledger, evidence, evidence_file)
+            failures = record_screens(ledger, evidence, evidence_file, record_only=True)
             write_ledger(ledger)
             print(f"claims: re-recorded the screen rows from {evidence_file}; {failures} FALSE")
             return
@@ -4331,7 +4642,7 @@ def main() -> None:
             if isinstance(live_probes, dict):
                 for name in live_probes:
                     write_rows.pop(f"action:{name}", None)
-        failures = check_rows(ledger, staleness=args.staleness, write_rows=write_rows)
+        failures = check_rows(ledger, staleness=args.staleness, write_rows=write_rows, root=ROOT)
         # The observation file is not the claim set. The set is enumerated from the sources at
         # read time, so a pull request that adds an action cannot red this one by adding a source
         # the ledger could not have known (measured 2026-12-10: the merge queue merged #2025's
