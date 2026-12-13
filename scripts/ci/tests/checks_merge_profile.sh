@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Asserts the merge-queue gate's test binaries carry no debug info (#2404).
+#
+# @verify=CHECKSMERGE.1 — a large merge-group entry completes the gate without exhausting the runner disk
+#
+# The `checks-merge` job in `.github/workflows/ci-public.yml` must set BOTH
+# `CARGO_PROFILE_DEV_DEBUG: "0"` and `CARGO_PROFILE_TEST_DEBUG: "0"`: cargo's `test` profile does
+# not inherit an env override aimed at `dev`, so nextest would otherwise build every test binary
+# with `[profile.dev] debug = 1` (Cargo.toml:251). The workspace-wide build then exhausted the
+# runner disk — check-runs 150793238270 and 150748616309 both died `No space left on device`.
+# The job must still carry `timeout-minutes: 120`: the cap bounds a hang, not a compile.
+# Offline and seconds: the workflow file is parsed directly, no network, no compilation.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+WORKFLOW=.github/workflows/ci-public.yml
+
+python3 - "$WORKFLOW" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+lines = open(path, encoding="utf-8").read().splitlines()
+
+
+def job_block(name):
+    start = None
+    for index, line in enumerate(lines):
+        if line.startswith("  ") and not line.startswith("    ") and line.strip() == f"{name}:":
+            start = index
+            break
+    if start is None:
+        sys.exit(f"FAIL: {path} has no `{name}:` job")
+    end = len(lines)
+    for index in range(start + 1, len(lines)):
+        if re.match(r"^  \S", lines[index]) and not lines[index].startswith("    "):
+            end = index
+            break
+    return lines[start:end]
+
+
+block = job_block("checks-merge")
+fail = False
+
+for variable in ("CARGO_PROFILE_DEV_DEBUG", "CARGO_PROFILE_TEST_DEBUG"):
+    expected = f'{variable}: "0"'
+    if not any(line.strip() == expected for line in block):
+        print(
+            f"FAIL: the `checks-merge` job does not set {expected} "
+            "(nextest builds every test binary with debuginfo without it)",
+            file=sys.stderr,
+        )
+        fail = True
+
+caps = [
+    line.strip()
+    for line in block
+    if re.match(r"^    timeout-minutes:\s*\S+", line)
+]
+if not caps:
+    print("FAIL: the `checks-merge` job carries no timeout-minutes", file=sys.stderr)
+    fail = True
+else:
+    value = caps[0].split(":", 1)[1].strip()
+    if value != "120":
+        print(
+            f"FAIL: `checks-merge` timeout-minutes is {value}, expected 120 "
+            "(the cap bounds a hang, not a compile)",
+            file=sys.stderr,
+        )
+        fail = True
+    else:
+        print(f"ok: `checks-merge` timeout-minutes is {value}")
+
+if fail:
+    sys.exit(1)
+print("ok: `checks-merge` sets CARGO_PROFILE_DEV_DEBUG=0 and CARGO_PROFILE_TEST_DEBUG=0")
+PY

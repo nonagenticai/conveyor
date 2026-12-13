@@ -194,9 +194,10 @@ use serde_json::{Value, json};
 /// benefits and capabilities verbs** (`produce.asset|deck|publish_youtube|render`,
 /// `benefits.baseline|close|transition`, `capabilities.design|publish`) — eight internal and
 /// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
-/// verbs and #2345's internal `speech.voices` catalogue plus main's `decks.slide_preview|templates`
-/// additions at the 2026-12-12 merge: **923 actions, 885 internal + 38 external**.
-const EXPECTED: [&str; 923] = [
+/// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
+/// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
+/// actions at the 2026-12-13 merge: **925 actions, 887 internal + 38 external**.
+const EXPECTED: [&str; 925] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -1092,6 +1093,8 @@ const EXPECTED: [&str; 923] = [
     "wbs.get",
     "wbs.list",
     "wbs.update",
+    "webdesign.redesign",
+    "webdesign.refine",
     "webhooks.create",
     "webhooks.delete",
     "webhooks.test",
@@ -1282,7 +1285,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here:
     // 885 internal + 38 external = 923.
-    assert_eq!((internal, external), (885, 38));
+    assert_eq!((internal, external), (887, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
