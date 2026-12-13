@@ -289,3 +289,27 @@ evidence for CI and readers, not a certificate. An unlinked scenario is a
 **named gap** — a `-- GAP <verify>: <reason>` comment in the generated Lean and
 an entry in the manifest's `gaps` list — never a `def … : Prop`, which would
 read like evidence without being any.
+
+## Publication
+
+The recorded evidence is published as one contract, so a reader sees what was proved, how
+strongly it is linked to the code, and what is not proved — without reading `proof/` or
+querying a database (#2423).
+
+| Surface | What it carries | Produced by |
+|---|---|---|
+| `docs/design/data/proofs.json` | each certificate's subject, specification digest, theorem, verdict, trust, link grade, link and digest — SHA-256 values only, never the Lean source body | `conveyor snapshot` (the pack's DB-derived half) |
+| `docs/design/data/extraction.json` | the proof manifests flattened: verify id, theorem, statement, link, grade, evidence command, digests, CI identity, and the named `gaps` | `scripts/proof/extraction-index.py` (a build output, no database, no clock) |
+| `proofs.catalogue` | `{certificates, extractions, gaps}`: the tenant's certificates newest-first and bounded, plus the installed index's extractions and gaps | `crates/actions/src/proof/mod.rs` |
+
+The extraction index is **derived, never authored**: `scripts/ci/build-design-pack.sh` regenerates
+it before the pack's manifest rehash, and `python3 scripts/proof/extraction-index.py --check`
+fails an absent or hand-edited file. A scenario the pipeline could not formalise stays under
+`gaps` with its reason and is never promoted into `extractions`; a gap is a publishable absence,
+not a weaker proof. The catalogue reads the installed index from the site root
+(`CONVEYOR_WEB_ROOT`, else `/srv/site`) and, when it is absent, publishes an empty extraction
+list plus one named gap rather than an error that would hide the absence.
+
+`link_grade` here is the same evidence-metadata axis the certificate table records (`extracted`,
+`traced`, `assumed`). Publishing a grade never changes a gate: `resolve_lean_proof` still refuses
+`extracted` as gate evidence until the Lean 4.36 + Aeneas prover image exists (unit C).
