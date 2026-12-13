@@ -23,7 +23,6 @@ use conveyor_media::timeline::captions::{self, Format};
 use conveyor_media::timeline::plan::{
     Clip, Cue, Edl, Plan, Segment, Settings, TICKS_PER_SECOND, Track, TrackKind, Transform, Word,
 };
-use conveyor_media::timeline::segment::Quality;
 use serde_json::json;
 
 fn strings(values: &[&str]) -> Vec<String> {
@@ -79,6 +78,33 @@ async fn colour_clip(
         "lavfi",
         "-i",
         &format!("color=c={colour}:s={width}x{height}:d={seconds}:r={fps}"),
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        &directory.join(name).display().to_string(),
+    ]))
+    .await;
+}
+
+/// A two-second overlay video: red in its first second, blue in its second, so the source window
+/// each segment composes is visible in the pixels.
+async fn two_tone_clip(directory: &Path, name: &str, width: u32, height: u32, fps: u32) {
+    run(strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        &format!("color=c=0xff0000:s={width}x{height}:d=1:r={fps}"),
+        "-f",
+        "lavfi",
+        "-i",
+        &format!("color=c=0x0000ff:s={width}x{height}:d=1:r={fps}"),
+        "-filter_complex",
+        "[0:v][1:v]concat=n=2:v=1:a=0",
         "-c:v",
         "libx264",
         "-pix_fmt",
@@ -735,8 +761,8 @@ async fn one_changed_clip_rerenders_only_its_segment() {
     );
 }
 
-/// The `@verify=CMP.P1.1` case: a final segment draws an overlay clip in its transform box, and
-/// the base picture stays visible outside that box.
+/// The `@verify=CMP.P1.1` case: a final segment draws an overlay clip at its declared opacity in
+/// its translated transform box, and the base picture stays visible outside that box.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn overlay_track_composes_final() {
     if !process::available("ffmpeg") {
@@ -757,12 +783,12 @@ async fn overlay_track_composes_final() {
     };
     let mut badge = clip("badge.png", 2);
     badge.transform = Some(Transform {
-        x: 0.0,
-        y: 0.0,
+        x: 0.25,
+        y: -0.25,
         scale: 0.5,
         rotation_deg: 0.0,
     });
-    badge.opacity = Some(1.0);
+    badge.opacity = Some(0.5);
     let edl = Edl {
         tracks: vec![
             Track {
@@ -801,22 +827,27 @@ async fn overlay_track_composes_final() {
         .expect("the final render composes the overlay");
     assert_eq!(result["status"], json!("completed"));
     let output = config.out_dir.join("overlay.mp4");
-    // A centred half-size box at 320x180 is 160x90 at (80, 45).
-    let inside = pixel(&output, 1.0, 160, 90).await;
-    let outside = pixel(&output, 1.0, 10, 10).await;
+    // A half-size box at 320x180 is 160x90; x=+0.25 and y=-0.25 place it at (160, 0).
+    let inside = pixel(&output, 1.0, 240, 45).await;
+    let outside = pixel(&output, 1.0, 80, 45).await;
     eprintln!("overlay box {inside:?}, base {outside:?}");
     assert!(
-        inside[0] > 150 && inside[1] < 100 && inside[2] < 100,
-        "the red overlay is drawn in its transform box: {inside:?}"
+        inside[0] > 100 && inside[0] < 180 && (50..120).contains(&inside[1]) && inside[2] < 60,
+        "the half-opaque red overlay is blended in its translated box: {inside:?}"
     );
     assert!(
-        outside[1] > 100 && outside[0] < 100 && outside[2] < 100,
-        "the green base picture is visible outside the overlay box: {outside:?}"
+        outside[1] > 120 && outside[0] < 80 && outside[2] < 60,
+        "the green base picture is visible where the untranslated box would have been: {outside:?}"
+    );
+    let corner = pixel(&output, 1.0, 10, 10).await;
+    assert!(
+        corner[1] > 120 && corner[0] < 80 && corner[2] < 60,
+        "the base picture is visible outside the overlay box: {corner:?}"
     );
 }
 
-/// The `@verify=CMP.P1.2` case: an overlay crossing a segment cut contributes its own window to
-/// each segment, so the joined film shows it continuously.
+/// The `@verify=CMP.P1.2` case: a video overlay crossing a segment cut contributes its own source
+/// window to each segment, so the joined film advances through the overlay continuously.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn overlay_spans_segment_boundary() {
     if !process::available("ffmpeg") {
@@ -825,7 +856,7 @@ async fn overlay_spans_segment_boundary() {
     }
     let config = scratch("overlay-boundary");
     colour_clip(&config.work_dir, "base.mp4", "0x00a000", 320, 180, 30, 1.0).await;
-    still_image(&config.work_dir, "badge.png", "0xff0000", 320, 180).await;
+    two_tone_clip(&config.work_dir, "swatch.mp4", 320, 180, 30).await;
     tone(&config.work_dir, "tone.wav", 1.0).await;
 
     let settings = Settings {
@@ -835,13 +866,9 @@ async fn overlay_spans_segment_boundary() {
         sample_rate: 48_000,
         name: Some("boundary.mp4".to_string()),
     };
-    let mut badge = clip("badge.png", 2); // a two-second window across two one-second segments
-    badge.transform = Some(Transform {
-        x: 0.0,
-        y: 0.0,
-        scale: 0.5,
-        rotation_deg: 0.0,
-    });
+    // A two-second overlay window across two one-second segments: each segment must compose the
+    // half of the overlay its own window covers.
+    let swatch = clip("swatch.mp4", 2);
     let edl = Edl {
         tracks: vec![
             Track {
@@ -854,7 +881,7 @@ async fn overlay_spans_segment_boundary() {
                 kind: TrackKind::Overlay,
                 muted: false,
                 hidden: false,
-                clips: vec![badge],
+                clips: vec![swatch],
             },
             Track {
                 kind: TrackKind::Audio,
@@ -874,7 +901,7 @@ async fn overlay_spans_segment_boundary() {
         "settings": settings,
         "sources": [
             {"name": "base.mp4"},
-            {"name": "badge.png"},
+            {"name": "swatch.mp4"},
             {"name": "tone.wav"}
         ],
         "segments": segments,
@@ -888,13 +915,17 @@ async fn overlay_spans_segment_boundary() {
         result["duration_seconds"]
     );
     let output = config.out_dir.join("boundary.mp4");
-    for at in [0.5, 1.5] {
-        let inside = pixel(&output, at, 160, 90).await;
-        assert!(
-            inside[0] > 150 && inside[1] < 100 && inside[2] < 100,
-            "the overlay is drawn on both sides of the cut at {at}s: {inside:?}"
-        );
-    }
+    let first = pixel(&output, 0.5, 160, 90).await;
+    let second = pixel(&output, 1.5, 160, 90).await;
+    eprintln!("overlay windows: first {first:?}, second {second:?}");
+    assert!(
+        first[0] > 150 && first[2] < 100,
+        "the first segment shows the overlay's first second: {first:?}"
+    );
+    assert!(
+        second[2] > 150 && second[0] < 100,
+        "the second segment shows the overlay's second second: {second:?}"
+    );
 }
 
 /// The `@verify=CMP.P1.3` case: an overlay the final compositor cannot draw is refused by name
@@ -966,6 +997,72 @@ async fn overlay_final_unsupported_refused() {
     );
     assert!(
         !config.out_dir.join("rotated.mp4").exists(),
+        "no output is written"
+    );
+}
+
+/// A rotated video-track clip is refused by name through the public renderer, so the final
+/// compositor never silently drops the rotation the timeline declared (CMP.P1.3's contract,
+/// extended to the video track).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn video_rotation_unsupported_refused() {
+    if !process::available("ffmpeg") {
+        eprintln!("ffmpeg not installed; skipping the end-to-end case");
+        return;
+    }
+    let config = scratch("video-unsupported");
+    colour_clip(&config.work_dir, "base.mp4", "0x00a000", 320, 180, 30, 1.0).await;
+    tone(&config.work_dir, "tone.wav", 1.0).await;
+
+    let settings = Settings {
+        width: 320,
+        height: 180,
+        fps: 30,
+        sample_rate: 48_000,
+        name: Some("rotated-video.mp4".to_string()),
+    };
+    let mut base = clip("base.mp4", 1);
+    base.transform = Some(Transform {
+        x: 0.0,
+        y: 0.0,
+        scale: 1.0,
+        rotation_deg: 45.0,
+    });
+    let edl = Edl {
+        tracks: vec![
+            Track {
+                kind: TrackKind::Video,
+                muted: false,
+                hidden: false,
+                clips: vec![base],
+            },
+            Track {
+                kind: TrackKind::Audio,
+                muted: false,
+                hidden: false,
+                clips: vec![clip("tone.wav", 1)],
+            },
+        ],
+        captions: vec![],
+    };
+    let plan = json!({
+        "schema": "studio.render-plan/1",
+        "settings": settings,
+        "sources": [
+            {"name": "base.mp4"},
+            {"name": "tone.wav"}
+        ],
+        "segments": [segment(0, edl, &settings, 1)],
+    });
+    let error = render_plan(&config, &plan, "rotated-video.mp4")
+        .await
+        .expect_err("a rotated video-track clip is refused");
+    assert!(
+        error.to_string().contains("video_rotation_unsupported"),
+        "{error}"
+    );
+    assert!(
+        !config.out_dir.join("rotated-video.mp4").exists(),
         "no output is written"
     );
 }
@@ -1046,8 +1143,9 @@ async fn still_image_holds_duration() {
     );
 }
 
-/// The `@verify=CMP.P2.2` case: a still image with a zero timeline window is refused by name,
-/// and the error names the clip.
+/// The `@verify=CMP.P2.2` case: a still image with a zero timeline window is refused by name
+/// through the public renderer, on the video track and on an overlay track, and the error names
+/// the clip.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn still_image_requires_duration() {
     if !process::available("ffmpeg") {
@@ -1062,31 +1160,26 @@ async fn still_image_requires_duration() {
         height: 180,
         fps: 30,
         sample_rate: 48_000,
-        name: None,
+        name: Some("still-video.mp4".to_string()),
     };
-    let slide = clip("slide.png", 0); // source_out == source_in: a zero window
-    let edl = Edl {
+    let video_edl = Edl {
         tracks: vec![Track {
             kind: TrackKind::Video,
             muted: false,
             hidden: false,
-            clips: vec![slide],
+            clips: vec![clip("slide.png", 0)], // source_out == source_in: a zero window
         }],
         captions: vec![],
     };
-    let refused_segment = Segment {
-        index: 0,
-        start_ticks: 0,
-        end_ticks: TICKS_PER_SECOND,
-        key: "a".repeat(64),
-        cached_input: None,
-        edl,
-    };
-    let film = config.work_dir.join("segment-0-film.mp4");
-    let error =
-        timeline::segment::encode_film(&refused_segment, &settings, Quality::Final, &config, &film)
-            .await
-            .expect_err("an image clip with no declared duration is refused");
+    let plan = json!({
+        "schema": "studio.render-plan/1",
+        "settings": settings,
+        "sources": [{"name": "slide.png"}],
+        "segments": [segment(0, video_edl, &settings, 1)],
+    });
+    let error = render_plan(&config, &plan, "still-video.mp4")
+        .await
+        .expect_err("a video-track image clip with no declared duration is refused");
     assert!(
         error.to_string().contains("still_clip_duration_required"),
         "{error}"
@@ -1095,5 +1188,44 @@ async fn still_image_requires_duration() {
         error.to_string().contains("slide.png"),
         "the error names the clip: {error}"
     );
-    assert!(!film.exists(), "no film is written");
+    assert!(
+        !config.out_dir.join("still-video.mp4").exists(),
+        "no output is written"
+    );
+
+    // The same rule covers an overlay-track still, refused before any compositing runs.
+    let overlay_settings = Settings {
+        name: Some("still-overlay.mp4".to_string()),
+        ..settings
+    };
+    let overlay_edl = Edl {
+        tracks: vec![Track {
+            kind: TrackKind::Overlay,
+            muted: false,
+            hidden: false,
+            clips: vec![clip("slide.png", 0)],
+        }],
+        captions: vec![],
+    };
+    let plan = json!({
+        "schema": "studio.render-plan/1",
+        "settings": overlay_settings,
+        "sources": [{"name": "slide.png"}],
+        "segments": [segment(0, overlay_edl, &overlay_settings, 1)],
+    });
+    let error = render_plan(&config, &plan, "still-overlay.mp4")
+        .await
+        .expect_err("an overlay-track image clip with no declared duration is refused");
+    assert!(
+        error.to_string().contains("still_clip_duration_required"),
+        "{error}"
+    );
+    assert!(
+        error.to_string().contains("slide.png"),
+        "the error names the clip: {error}"
+    );
+    assert!(
+        !config.out_dir.join("still-overlay.mp4").exists(),
+        "no output is written"
+    );
 }
