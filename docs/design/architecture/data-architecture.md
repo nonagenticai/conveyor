@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-230 tables in 13 bounded contexts; 28 core entities.
+232 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -347,8 +347,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `eval_version` | eval | force | append-only (created, never updated) | `0026_s19_eval.sql` |
 | `capability` | inference | force | mutable (updated in place) | `0020_capability.sql` |
 | `capability_agent` | inference | force | mutable (updated in place) | `0020_capability.sql` |
-| `capability_autonomy` | inference | force | mutable (updated in place) | `0176_capability_autonomy.sql` |
-| `capability_domain` | inference | force | mutable (updated in place) | `0175_capability_domain_patterns.sql` |
+| `capability_autonomy` | inference | force | mutable (updated in place) | `0181_capability_autonomy.sql` |
+| `capability_domain` | inference | force | mutable (updated in place) | `0180_capability_domain_patterns.sql` |
 | `capability_knowledge` | inference | force | mutable (updated in place) | `0020_capability.sql` |
 | `capability_relation` | inference | force | append-only (created, never updated) | `0020_capability.sql` |
 | `inference_call` | inference | force | append-only (created, never updated) | `0024_s16_inference_audit.sql` |
@@ -363,6 +363,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tool` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_binding` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_call` | inference | force | append-only (created, never updated) | `0055_tool_platform.sql` |
+| `tool_credential_health` | inference | force | mutable (updated in place) | `0177_tool_credential_health.sql` |
 | `tool_promotion` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `tool_source` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `toolkit` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
@@ -457,7 +458,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `schedule` | spine | force | mutable (updated in place) | `0001_platform.sql` |
 | `secret` | spine | force | mutable (updated in place) | `0013_documents.sql` |
 | `tenant` | spine | none | mutable (updated in place) | `0001_platform.sql` |
-| `tenant_halt` | spine | force | mutable (updated in place) | `0177_tenant_halt.sql` |
+| `tenant_halt` | spine | force | mutable (updated in place) | `0182_tenant_halt.sql` |
 | `tenant_role_scope` | spine | force | mutable (updated in place) | `0028_rbac_provisioning.sql` |
 | `webhook_subscription` | spine | force | mutable (updated in place) | `0004_board.sql` |
 | `app_review` | work | force | mutable (updated in place) | `0165_app_review.sql` |
@@ -482,6 +483,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `run_annotation` | work | force | mutable (updated in place) | `0159_run_annotation.sql` |
 | `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
+| `run_step_gate` | work | force | append-only (created, never updated) | `0174_run_step_gate.sql` |
 | `task` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `task_list` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `workflow` | work | force | mutable (updated in place) | `0019_s13_workflow.sql` |

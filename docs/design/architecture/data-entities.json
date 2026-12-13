@@ -882,7 +882,7 @@
     {
       "table": "capability_autonomy",
       "context": "inference",
-      "created_in": "0176_capability_autonomy.sql",
+      "created_in": "0181_capability_autonomy.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -901,7 +901,7 @@
     {
       "table": "capability_domain",
       "context": "inference",
-      "created_in": "0175_capability_domain_patterns.sql",
+      "created_in": "0180_capability_domain_patterns.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -3801,6 +3801,25 @@
       ]
     },
     {
+      "table": "run_step_gate",
+      "context": "work",
+      "created_in": "0174_run_step_gate.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "runner_artefact",
       "context": "inference",
       "created_in": "0041_runner.sql",
@@ -4065,7 +4084,7 @@
     {
       "table": "tenant_halt",
       "context": "spine",
-      "created_in": "0177_tenant_halt.sql",
+      "created_in": "0182_tenant_halt.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -4196,6 +4215,21 @@
         },
         {
           "to": "tool_binding",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "tool_credential_health",
+      "context": "inference",
+      "created_in": "0177_tool_credential_health.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
           "kind": "foreign_key"
         }
       ]

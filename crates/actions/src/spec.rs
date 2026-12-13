@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use conveyor_auth::{Role, Session};
+use conveyor_domain::organisation::SideEffect;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use serde::{Deserialize, Serialize};
@@ -142,6 +143,25 @@ impl Effect {
             "destructive" => Some(Self::Destructive),
             _ => None,
         }
+    }
+
+    /// Whether this tool effect sits within a release grant's stored `max_side_effect` ceiling.
+    ///
+    /// The ceiling is a [`SideEffect`] — the coarse stored vocabulary, `read < write < spend <
+    /// destructive` — while the tool effect is an `Effect`, which also carries `publish` and
+    /// `send` between `write` and `spend`. The two are distinct enums in distinct crates, so
+    /// comparing their raw [`rank`](Self::rank)s drifts the moment either gains a variant: #2377
+    /// re-ranked `spend`/`destructive` to make room for `publish`/`send`, and every grant whose
+    /// ceiling was `spend` or `destructive` began refusing an equal-effect tool because `3 < 5`.
+    /// Map the ceiling onto the `Effect` scale and compare like with like, never the raw ranks.
+    pub fn admitted_by(self, ceiling: SideEffect) -> bool {
+        let ceiling = match ceiling {
+            SideEffect::Read => Self::Read,
+            SideEffect::Write => Self::Write,
+            SideEffect::Spend => Self::Spend,
+            SideEffect::Destructive => Self::Destructive,
+        };
+        self.rank() <= ceiling.rank()
     }
 }
 
