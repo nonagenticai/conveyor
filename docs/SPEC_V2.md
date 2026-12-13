@@ -713,11 +713,27 @@ intended behaviour.
 
 **The buildout's instance.** The conveyor's own development process uses the same standard: every unit issue carries
 one `## User story`, Gherkin scenarios per part with a `Verify:`, the six INVEST rows with issue-specific evidence, and
-a DoD table with one row per scenario. `board.py --contract/--dor` is the claim gate; the unit certificate adds the
-story and scenario facts beside `verifyParts`. The issue is the work package for that process; the card is the work
+a DoD table with one row per scenario. The unit certificate adds the story and scenario facts beside `verifyParts`. The issue is the work package for that process; the card is the work
 package for the application. The pull request carries the same four artefacts — the issue's story, its Gherkin
-scenarios, the six INVEST rows and a Definition-of-done table with one evidence row per scenario — and the required
-`checks` context refuses a PR body that leaves a scenario's evidence empty.
+scenarios, the six INVEST rows and a Definition-of-done table with one evidence row per scenario.
+
+The buildout's gates are executable, in the application's shape (conveyor#2472). **G1, the claim**: `board.py
+--contract N --json` emits `unit-contract/v1` (`{schema, issue, ready, gaps[], at}`), and `--claim-check` reads the
+verdict before the WIP cap; the branch-creation hook
+(`.claude/hooks/block-unready-claim.py`) refuses `issue/<n>-*` on a `ready:false` unit with an audited
+`DOR_OVERRIDE`, and the board workflow names the gaps on the `create` event. **G2, the merge gate**: `pr_contract.py`
+refuses a PR whose linked unit's DoR still has gaps (`unit_dor_unmet`) and a PR whose own DoD table leaves an
+evidence cell unfilled (`unit_dod_unfilled`) — the issue may carry the placeholder while it is authored, but the
+evidence is judged where it exists. **G3, the DoD**: `scenario_attest.py` proves
+every scenario's `@verify` id against an executed result at the PR head — nextest's JUnit for a `path::test` target, a
+bounded run of a declared `scripts/ci/tests/*.sh` harness, or a produced `unit-verification/v1` record for the `lean`
+and `live` kinds — and refuses an absent, skipped or failed node (`unit_scenario_unverified`). Prose is not evidence:
+a backticked command and the word `pass` prove nothing. **G4, the repair**: `ready_repair.py` derives what the body's
+own facts determine (the baseline, path resolution, the Tranche, the per-scenario DoD skeleton with its `Verify:`
+commands) and names what only a person can supply; it never writes to GitHub. **Measurement**: the not-ready comment
+carries the verdict, `board.py --not-ready` orders the readiness queue by fewest gaps, and `--dor-metrics` reports the
+gap histogram that improves the DoR itself — a criterion that never gates is rewritten or retired. The two refusals
+are forward-only on their recorded dates, so a lane in flight when a rule lands is never reddened by it.
 
 **The public record.** The public progress record publishes each unit's typed delivery artefacts, served live by the
 server: the story text; every scenario with its steps and its `@verify` id; the six INVEST rows with their evidence;
