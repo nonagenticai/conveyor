@@ -99,6 +99,83 @@ async fn required_flag(pg: &support::Pg, tenant_id: Uuid, development_project_id
     .expect("the policy row")
 }
 
+/// Charter a unit whose proof policy carries an explicit link-grade floor.
+async fn charter_with_grade(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    grade: &str,
+) -> Result<conveyor_actions::InvokeOutcome, conveyor_actions::ActionError> {
+    conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        proof::request(
+            "development_projects.charter",
+            seeded.user_id,
+            json!({
+                "title": format!("grade floor {}", Uuid::now_v7().simple()),
+                "repo": "nonagenticai/conveyor",
+                "lane": format!("issue/2335-{}", Uuid::now_v7().simple()),
+                "implementer_id": seeded.user_id,
+                "acceptance_command": "cargo test -p conveyor-actions --test pm_gate_unit_proof",
+                "proof_policy": {
+                    "spec_name": proof::UNIT_SPEC,
+                    "spec_sha256": proof::spec_sha256(),
+                    "required": true,
+                    "required_link_grade": grade,
+                },
+            }),
+            None,
+        ),
+    )
+    .await
+}
+
+async fn link_grade(pg: &support::Pg, tenant_id: Uuid, development_project_id: &str) -> String {
+    sqlx::query_scalar(
+        "SELECT required_link_grade FROM proof_policy
+          WHERE tenant_id = $1 AND development_project_id = $2",
+    )
+    .bind(tenant_id)
+    .bind(Uuid::parse_str(development_project_id).expect("a development project id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the policy row")
+}
+
+/// #2335 — the charter persists the policy's link-grade floor, so `close` judges the floor the
+/// charter named instead of the always-`assumed` default.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn charter_persists_required_link_grade() {
+    let (pg, seeded) = fixture().await;
+    let outcome = charter_with_grade(&pg, &seeded, "extracted")
+        .await
+        .expect("a charter with an extracted floor");
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    let development_project_id = output(&outcome.body)["id"]
+        .as_str()
+        .expect("a development project id");
+    assert_eq!(
+        link_grade(&pg, seeded.tenant_id, development_project_id).await,
+        "extracted"
+    );
+}
+
+/// #2335 — an unparseable floor is refused 422 with the policy field named, never defaulted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn charter_refuses_unknown_required_link_grade() {
+    let (pg, seeded) = fixture().await;
+    let refused = charter_with_grade(&pg, &seeded, "vibes")
+        .await
+        .expect_err("an unknown link grade is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "proof_policy.required_link_grade");
+    assert!(
+        refused.detail.contains("extracted"),
+        "the refusal names the accepted values: {refused:?}"
+    );
+}
+
 /// P3.1 — advisory mode reports the missing certificate and lets the close proceed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn advisory_reports_missing_lean_proof() {
