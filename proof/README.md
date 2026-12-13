@@ -253,7 +253,7 @@ and the totals.
 
 | Backend | What the statement is tied to | Plane | Evidence |
 |---|---|---|---|
-| `extracted` | a shipped Rust function through Charon → Aeneas (`Step.requires` today) | plane 2 | `lake build` |
+| `extracted` | a shipped Rust function through Charon → Aeneas (`Step.requires`; `RunStatus.may_transition_to` and `is_terminal`; `conveyor_proof_core::decide`; `conveyor_proof_core::tolerated`) | plane 2 | `lake build` |
 | `traced` | any language, through an argued translation (future, not built) | plane 1 | none yet |
 | `model` | a hand-written Lean definition | plane 1 | `lake build` over the model |
 

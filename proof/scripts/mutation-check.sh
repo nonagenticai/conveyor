@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# P4 mutation control: the theorem is not vacuous.
+# P4 mutation control: each extracted decision is non-vacuous (#2422 wave 1).
 #
-# Mutate one arm of `Step::requires` so the proven order is violated, re-extract
-# and build. `requires_precedes` must no longer be provable, so `lake build`
-# FAILS. Then restore the crate, re-extract and assert green again.
+# Three mutations, one per new decision function, each flipping the comparison or the verdict
+# the generated theorem is about:
+#   run      : `RunStatus::may_transition_to`'s wildcard `=> false` becomes `=> true`
+#   approval : `decide`'s `approvals >= required` becomes `approvals > required`
+#   version  : `tolerated`'s `EmbeddedChecksumChanged => false` becomes `=> true`
 #
-# The mutation used is `Ci` requiring `Merge` instead of `PullRequest`: the
-# extracted slice then contains a step (index 3) that does not precede `Ci`
-# (index 2), which is exactly what the theorem forbids.
+# For each: mutate the shipped source, re-extract (Charon → Aeneas) and run `lake build`; the
+# build MUST FAIL, because the corresponding generated statement is now false. The `step` control
+# (`Ci` requires `Merge`) is kept from #2311 so PROOF-ORDER stays covered too.
 #
-# Safety: same shape as negative-control.sh — the crate source is backed up and
-# restored on EXIT/INT/TERM, the translation is regenerated from the restored
-# source, and `git diff` on `crates/proof-core` must be empty at the end.
+# Safety: the crate source is backed up before the first mutation and restored on EXIT/INT/TERM;
+# the translation is regenerated from the restored source; and the script ends with
+# `git diff --exit-code -- crates/proof-core proof`, so the branch's source and generated Lean
+# are byte-identical to what was checked out.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -42,26 +45,39 @@ restore() {
 }
 trap restore EXIT INT TERM
 
-echo "== mutation control: Ci requires Merge instead of PullRequest"
-perl -0pi -e 's/Self::Ci => &\[Self::PullRequest\]/Self::Ci => &[Self::Merge]/' "${SRC}"
-if ! grep -q 'Self::Ci => &\[Self::Merge\]' "${SRC}"; then
-  echo "FAIL: the mutation did not apply to ${SRC}"
-  exit 1
-fi
+# name|perl substitution|string that must appear after the substitution
+MUTATIONS=(
+  "run: may_transition_to wildcard := true|s/            _ => false,/            _ => true,/|_ => true,"
+  "approval: decide >= becomes >|s/if approvals >= required \{/if approvals > required {/|if approvals > required {"
+  "version: tolerated EmbeddedChecksumChanged := true|s/AppliedVersionCase::EmbeddedChecksumChanged => false,/AppliedVersionCase::EmbeddedChecksumChanged => true,/|AppliedVersionCase::EmbeddedChecksumChanged => true,"
+  "order: Ci requires Merge|s/Self::Ci => &\[Self::PullRequest\]/Self::Ci => &[Self::Merge]/|Self::Ci => &[Self::Merge]"
+)
 
-echo "== re-extracting the mutated crate"
-bash "${PROOF}/scripts/extract.sh"
+for entry in "${MUTATIONS[@]}"; do
+  IFS='|' read -r name perl_expr marker <<<"${entry}"
+  echo "== mutation control: ${name}"
+  # Start every mutation from the pristine source.
+  cp -p "${BACKUP}" "${SRC}"
+  perl -0pi -e "${perl_expr}" "${SRC}"
+  if ! grep -qF -- "${marker}" "${SRC}"; then
+    echo "FAIL: the mutation '${name}' did not apply to ${SRC}"
+    exit 1
+  fi
 
-echo "== lake build must FAIL: requires_precedes is no longer provable"
-if lake_build >"${LOG}" 2>&1; then
-  echo "FAIL: lake build succeeded on the mutated requires; the theorem is vacuous"
-  echo "---- build tail ----"
-  tail -20 "${LOG}"
-  exit 1
-fi
-echo "control fired: the build failed as required."
-echo "---- first error line ----"
-grep -m1 -E "^(error|Error)" "${LOG}" || tail -5 "${LOG}"
+  echo "== re-extracting the mutated crate"
+  bash "${PROOF}/scripts/extract.sh"
+
+  echo "== lake build must FAIL: the statement is now false"
+  if lake_build >"${LOG}" 2>&1; then
+    echo "FAIL: lake build succeeded on mutation '${name}'; the theorem is vacuous"
+    echo "---- build tail ----"
+    tail -20 "${LOG}"
+    exit 1
+  fi
+  echo "control fired: the build failed as required."
+  echo "---- first error line ----"
+  grep -m1 -E "^(error|Error)" "${LOG}" || tail -5 "${LOG}"
+done
 
 echo "== restoring the shipped source and re-extracting"
 cp -p "${BACKUP}" "${SRC}"
@@ -70,6 +86,6 @@ bash "${PROOF}/scripts/extract.sh"
 echo "== lake build must be green again"
 lake_build
 
-echo "== the shipped source must be byte-identical to the branch"
-git -C "${REPO_ROOT}" diff --exit-code -- crates/proof-core
-echo "PASS: the mutation broke the theorem, and the source was restored byte-for-byte."
+echo "== the shipped source and generated Lean must be byte-identical to the branch"
+git -C "${REPO_ROOT}" diff --exit-code -- crates/proof-core proof
+echo "PASS: every mutation broke its statement, and the tree was restored byte-for-byte."
