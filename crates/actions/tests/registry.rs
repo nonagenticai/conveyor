@@ -969,6 +969,7 @@ const EXPECTED: [&str; 925] = [
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "site.plan",
     "speech.voices",
     "stakeholders.create",
     "stakeholders.delete",
@@ -1284,8 +1285,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here:
-    // 885 internal + 38 external = 923.
-    assert_eq!((internal, external), (887, 38));
+    // 885 internal + 38 external = 923. The site-authoring lane adds one internal action
+    // (`site.plan`): 887 -> 888 internal; external stays 38.
+    assert_eq!((internal, external), (888, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
