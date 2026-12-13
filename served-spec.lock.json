@@ -249,7 +249,7 @@
     "POST /api/actions/coach.list/invocations": "95b6eecd974ca0ec002dbbb162b7de4b341359164838e5e87498b0a61e37c8c5",
     "POST /api/actions/coach.remedy/invocations": "32a3b6e42baee545f8d77592f45fc1b06763e3b198ebac519f2d8cb9ad048275",
     "POST /api/actions/coach.triage/invocations": "03b460efcbecb7e532ce4888e4e4e575c8ea8ba0da6769acd7cef15cccd15841",
-    "POST /api/actions/coding_jobs.create/invocations": "7e4a84c830676b83200bec8481561868a639c6317e7674ea8d431ef0098a6eb6",
+    "POST /api/actions/coding_jobs.create/invocations": "0664f39abdc5a9ab1019c49b5e154ca86d4c90a804c9a8fdbd71f7c2019f3f5d",
     "POST /api/actions/coding_jobs.get/invocations": "9717271fc39999e45c683bc188c1f8ed9acec7044f8ac5c485df2d9f03990bdc",
     "POST /api/actions/collaboration.answer/invocations": "251fb4df000e232a4f74efe4f940bde6e42682da09fbd3d98ef993e5b7dd2516",
     "POST /api/actions/collaboration.list/invocations": "232e5d46c6138c31938262d00c7745a4851cf46f5980f6734123d2f51f6ac6dc",
