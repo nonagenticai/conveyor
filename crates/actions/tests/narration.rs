@@ -220,13 +220,13 @@ fn phrase_input(
 }
 
 async fn create_phrase(
-    mut tx: &mut PgConnection,
+    tx: &mut PgConnection,
     tenant: TenantId,
     input: PhraseCreateIn,
 ) -> PhraseOut {
     decode::<PhraseOut>(
         call(
-            &mut tx,
+            tx,
             tenant,
             "narration.phrases_create",
             serde_json::to_value(input).expect("phrase input"),
@@ -236,14 +236,10 @@ async fn create_phrase(
     )
 }
 
-async fn list_project(
-    mut tx: &mut PgConnection,
-    tenant: TenantId,
-    project: Uuid,
-) -> Vec<PhraseOut> {
+async fn list_project(tx: &mut PgConnection, tenant: TenantId, project: Uuid) -> Vec<PhraseOut> {
     decode::<Vec<PhraseOut>>(
         call(
-            &mut tx,
+            tx,
             tenant,
             "narration.phrases_list",
             json!({"project_id": project}),
