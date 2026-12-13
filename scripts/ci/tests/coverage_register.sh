@@ -285,7 +285,19 @@ def main(argv):
         return diff(argv[1], argv[2])
     if argv[0] == "--source-check":
         snapshot = argv[1] if len(argv) > 1 else DEFAULT_SNAPSHOT
-        register = load_json(DEFAULT_REGISTER) if Path(DEFAULT_REGISTER).exists() else {"source": {"snapshot": snapshot}}
+        if len(argv) > 2:
+            register = load_json(argv[2])
+        elif Path(DEFAULT_REGISTER).exists():
+            register = load_json(DEFAULT_REGISTER)
+        else:
+            register = None
+        if register is None:
+            result = subprocess.run(
+                ["python3", "-I", "scripts/ci/legacy_coverage.py", "--check", snapshot],
+                capture_output=True, text=True,
+            )
+            print((result.stdout + result.stderr).strip())
+            return 0 if result.returncode == 0 else 1
         register.setdefault("source", {})["snapshot"] = snapshot
         errors = validate_source(register)
         for error in errors:
