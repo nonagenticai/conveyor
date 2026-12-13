@@ -1,0 +1,15 @@
+# Ruff configuration for conveyor's Python (the CI package and, when run explicitly, the rest).
+#
+# Deliberately NOT a root `pyproject.toml`: the fleet's git hooks activate their Python gate on a
+# root pyproject.toml and then run `uv run ruff` inside this Rust repository, which resolves and
+# writes a uv environment/lock at commit time. A standalone `ruff.toml` carries the same config
+# without flipping that gate; the pre-push hook checks pyproject.toml/requirements.txt only.
+target-version = "py314"
+line-length = 100
+src = ["scripts/ci"]
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[lint.isort]
+known-first-party = ["conveyor_ci"]
