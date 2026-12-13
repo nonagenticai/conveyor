@@ -11,6 +11,9 @@
 # conveyor#2449 binds to the same assertions (the images' registry, not the helper's behaviour):
 #   @verify=CIIMG.1 — both PG_IMAGE/REDIS_IMAGE values start with mirror.gcr.io/library/, twice over
 #   @verify=CIIMG.2 — the start steps pull the mirrored images through the helper before any docker run
+# The mirror is used because Docker Hub's anonymous pull limit is shared across a GitHub-hosted
+# runner pool's egress IP; `mirror.gcr.io` serves the same images without that quota, and the
+# retry helper stays for the mirror's own transient 504s.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
