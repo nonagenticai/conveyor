@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 import sys
@@ -142,8 +143,24 @@ def repair_report(body: str, labels: set[str] | None = None) -> dict:
     gaps = contract.contract_gaps(
         body, require_invest=True, require_story=True, require_evidence=True
     )
-    ref = "origin/main"
-    sha = git("rev-parse", ref)
+    # The baseline ref: a maintainer's clone has `origin/main`; a pull-request CI checkout has only
+    # the synthetic merge ref, so the workflow fetches the PR's base branch under its own
+    # remote-tracking name first (measured on #2472 at 8cdc24cf: without it the DORGATE.7b fixture
+    # derived no Baseline and the job went red). The merge ref's parents are [base, head], so
+    # neither parent can be taken as `main` without guessing; only a named ref is used. Never
+    # invent one: an absent baseline stays absent and the gap stays named for a person.
+    candidates: list[str] = []
+    base = os.environ.get("GITHUB_BASE_REF", "").strip()
+    if base:
+        candidates.append(f"refs/remotes/origin/{base}")
+    candidates += ["origin/main", "refs/remotes/origin/main", "main"]
+    ref = ""
+    sha = ""
+    for candidate in candidates:
+        sha = git("rev-parse", "--verify", candidate)
+        if sha:
+            ref = candidate
+            break
     derived: dict[str, str] = {}
     if sha:
         derived["Baseline"] = f"- Code: `main@{sha[:10]}`, measured {dt.date.today()}."
