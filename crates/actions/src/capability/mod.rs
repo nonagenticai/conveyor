@@ -31,6 +31,9 @@ pub(crate) const DEFAULT_ITERATIONS: i32 = 8;
 pub(crate) fn capability_out(record: &CapabilityRecord) -> CapabilityOut {
     CapabilityOut {
         id: record.id,
+        portfolio_id: record.portfolio_id,
+        parent_id: record.parent_id,
+        domain_id: record.domain_id,
         code: record.code.clone(),
         label: record.label.clone(),
         description: record.description.clone(),
@@ -142,8 +145,18 @@ pub(crate) fn store_error(error: CapabilityStoreError, action: &str, what: &str)
             "that code already names another capability in this tenant",
         ),
         CapabilityStoreError::VersionMismatch { current } => ActionError::precondition(format!(
-            "the capability agent moved to version {current} before this call"
+            "the capability moved to version {current} before this call"
         )),
+        CapabilityStoreError::ParentOutsidePortfolio { .. } => invalid(
+            "parent_id",
+            "invalid_value",
+            "the parent is not in the capability's portfolio",
+        ),
+        CapabilityStoreError::ParentCycle { .. } => invalid(
+            "parent_id",
+            "invalid_value",
+            "the parent is a descendant of this capability",
+        ),
         CapabilityStoreError::NotDraft(status) => ActionError::new(
             409,
             "capability.not_draft",

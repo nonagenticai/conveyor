@@ -16,9 +16,10 @@ use conveyor_store as store;
 
 use crate::board::events::{KNOWLEDGE_BOUND, RawEvent, append_raw_event};
 use crate::capability::{
-    BindKnowledgeIn, CapabilityDesignIn, CapabilityDetailOut, CapabilityGetIn, CapabilityListIn,
-    CapabilityOut, CapabilityPublishIn, KnowledgeOut, capability_out, decode_key_cursor, invalid,
-    key_cursor, knowledge_out, parse_min_score, parse_status, store_error,
+    BindKnowledgeIn, CapabilityCreateIn, CapabilityDesignIn, CapabilityDetailOut, CapabilityGetIn,
+    CapabilityListIn, CapabilityOut, CapabilityPublishIn, CapabilityRetireIn, CapabilityUpdateIn,
+    KnowledgeOut, capability_out, decode_key_cursor, invalid, key_cursor, knowledge_out,
+    parse_min_score, parse_status, store_error,
 };
 use crate::control::{etag_of, require_precondition_with};
 use crate::invoke::{ActionError, HandlerCtx};
@@ -27,6 +28,41 @@ use crate::views::Page;
 
 /// The event a successful publish appends.
 const CAPABILITY_PUBLISHED: &str = "capability.published";
+/// The event a successful create appends.
+const CAPABILITY_CREATED: &str = "capability.created";
+/// The event a successful update appends.
+const CAPABILITY_UPDATED: &str = "capability.updated";
+/// The event a successful retire appends.
+const CAPABILITY_RETIRED: &str = "capability.retired";
+
+/// Append the one capability event a mutation emits.
+async fn emit_capability_event(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    event_type: &str,
+    record: &store::capability::CapabilityRecord,
+) -> Result<(), ActionError> {
+    let out = capability_out(record);
+    append_raw_event(
+        &mut *tx,
+        ctx,
+        &RawEvent {
+            topic: format!("capability:{}", record.id),
+            board_id: None,
+            aggregate_type: "capability",
+            aggregate_id: record.id,
+            event_type,
+            payload: serde_json::json!({
+                "capability_id": record.id,
+                "code": record.code,
+                "status": record.status,
+            }),
+            data: serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
+            prev_data: serde_json::Value::Null,
+        },
+    )
+    .await
+}
 
 /// The gate name the publication approval carries — the action's own name, the same convention
 /// `processes.publish` uses for its derived-artefact gate.
@@ -220,6 +256,9 @@ async fn capabilities_design(
         &mut *tx,
         ctx.tenant,
         &store::capability::NewCapability {
+            portfolio_id: None,
+            parent_id: None,
+            domain_id: None,
             code: input.code.trim().to_owned(),
             label: input.label.trim().to_owned(),
             description: input.description.unwrap_or_default(),
@@ -365,4 +404,206 @@ async fn capabilities_publish(
     .await?;
 
     Ok(HandlerOutput::ok(out).with_etag(etag_of(record.version)))
+}
+
+/// Create one durable capability definition (#2377, D12 ruling 2).
+#[crate::action(
+    name = "capabilities.create",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn capabilities_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CapabilityCreateIn,
+) -> Result<HandlerOutput<CapabilityOut>, ActionError> {
+    let action = "capabilities.create";
+    let code = input.code.trim();
+    if code.is_empty() {
+        return Err(invalid("code", "required", "must not be empty"));
+    }
+    let label = input.label.trim();
+    if label.is_empty() {
+        return Err(invalid("label", "required", "must not be empty"));
+    }
+    let status = match input.status.as_deref() {
+        Some(status) => parse_status(status)?.as_str().to_owned(),
+        None => "draft".to_owned(),
+    };
+    let record = store::capability::create_capability_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::capability::NewCapability {
+            portfolio_id: input.portfolio_id,
+            parent_id: input.parent_id,
+            domain_id: input.domain_id,
+            code: code.to_owned(),
+            label: label.to_owned(),
+            description: input.description.unwrap_or_default(),
+            status,
+            meta: input.meta.unwrap_or_else(|| serde_json::json!({})),
+        },
+    )
+    .await
+    .map_err(|error| store_error(error, action, "capability"))?;
+    emit_capability_event(&mut *tx, &ctx, CAPABILITY_CREATED, &record).await?;
+    Ok(HandlerOutput::created(capability_out(&record)).with_etag(etag_of(record.version)))
+}
+
+/// Edit a capability; `If-Match` is required and a stale version writes nothing.
+#[crate::action(
+    name = "capabilities.update",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn capabilities_update(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CapabilityUpdateIn,
+) -> Result<HandlerOutput<CapabilityOut>, ActionError> {
+    let action = "capabilities.update";
+    let before = store::capability::get_capability_tx(&mut *tx, ctx.tenant, input.capability_id)
+        .await
+        .map_err(|error| store_error(error, action, "capability"))?
+        .ok_or_else(|| ActionError::resource_not_found("capability"))?;
+    let expected = require_precondition_with(
+        &ctx,
+        action,
+        serde_json::to_value(capability_out(&before)).unwrap_or(serde_json::Value::Null),
+    )?;
+
+    let label = match input.label {
+        Some(label) => {
+            let label = label.trim();
+            if label.is_empty() {
+                return Err(invalid("label", "required", "must not be empty"));
+            }
+            Some(label.to_owned())
+        }
+        None => None,
+    };
+    let status = match input.status.as_deref() {
+        Some(status) => Some(parse_status(status)?.as_str().to_owned()),
+        None => None,
+    };
+    let patch = store::capability::CapabilityPatch {
+        label,
+        description: input.description,
+        parent_id: input.parent_id,
+        domain_id: input.domain_id,
+        status,
+        meta: input.meta,
+    };
+
+    let after = match store::capability::update_capability_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.capability_id,
+        i64::try_from(expected.get()).unwrap_or(i64::MAX),
+        &patch,
+    )
+    .await
+    {
+        Ok(record) => record,
+        Err(store::capability::CapabilityStoreError::VersionMismatch { current }) => {
+            // The row moved between our read and the store's lock. Nothing was written; re-read
+            // so the `412` still carries the current representation (CONTRACT §3).
+            return match store::capability::get_capability_tx(
+                &mut *tx,
+                ctx.tenant,
+                input.capability_id,
+            )
+            .await
+            .map_err(|error| store_error(error, action, "capability"))?
+            {
+                Some(latest) => Err(ActionError::precondition_with(
+                    serde_json::to_value(capability_out(&latest))
+                        .unwrap_or(serde_json::Value::Null),
+                    format!(
+                        "{action}: the capability is at version {current}, not the version the \
+                         caller supplied"
+                    ),
+                )),
+                None => Err(ActionError::resource_not_found("capability")),
+            };
+        }
+        Err(error) => return Err(store_error(error, action, "capability")),
+    };
+    emit_capability_event(&mut *tx, &ctx, CAPABILITY_UPDATED, &after).await?;
+    Ok(HandlerOutput::ok(capability_out(&after)).with_etag(etag_of(after.version)))
+}
+
+/// Retire a capability under `If-Match`. The row and its run history stay; a new run cannot name
+/// a retired capability.
+#[crate::action(
+    name = "capabilities.retire",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn capabilities_retire(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CapabilityRetireIn,
+) -> Result<HandlerOutput<CapabilityOut>, ActionError> {
+    let action = "capabilities.retire";
+    let before = store::capability::get_capability_tx(&mut *tx, ctx.tenant, input.capability_id)
+        .await
+        .map_err(|error| store_error(error, action, "capability"))?
+        .ok_or_else(|| ActionError::resource_not_found("capability"))?;
+    let expected = require_precondition_with(
+        &ctx,
+        action,
+        serde_json::to_value(capability_out(&before)).unwrap_or(serde_json::Value::Null),
+    )?;
+    let after = match store::capability::retire_capability_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.capability_id,
+        i64::try_from(expected.get()).unwrap_or(i64::MAX),
+    )
+    .await
+    {
+        Ok(record) => record,
+        Err(store::capability::CapabilityStoreError::VersionMismatch { current }) => {
+            return match store::capability::get_capability_tx(
+                &mut *tx,
+                ctx.tenant,
+                input.capability_id,
+            )
+            .await
+            .map_err(|error| store_error(error, action, "capability"))?
+            {
+                Some(latest) => Err(ActionError::precondition_with(
+                    serde_json::to_value(capability_out(&latest))
+                        .unwrap_or(serde_json::Value::Null),
+                    format!(
+                        "{action}: the capability is at version {current}, not the version the \
+                         caller supplied"
+                    ),
+                )),
+                None => Err(ActionError::resource_not_found("capability")),
+            };
+        }
+        Err(error) => return Err(store_error(error, action, "capability")),
+    };
+    emit_capability_event(&mut *tx, &ctx, CAPABILITY_RETIRED, &after).await?;
+    Ok(HandlerOutput::ok(capability_out(&after)).with_etag(etag_of(after.version)))
 }

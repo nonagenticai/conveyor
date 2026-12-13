@@ -1446,6 +1446,9 @@ pub async fn run_ingest_job(
                 &mut *tx,
                 tenant,
                 &store::capability::NewCapability {
+                    portfolio_id: None,
+                    parent_id: None,
+                    domain_id: None,
                     code: capability.code.clone(),
                     label: capability.label.clone(),
                     description: capability.description.clone(),

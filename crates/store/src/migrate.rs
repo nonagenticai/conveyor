@@ -741,6 +741,10 @@ mod tests {
                 // a new `toolkit_version`, never an edit (0172_toolkit_publication_immutable.sql;
                 // renumbered above the same 0169-0171 set).
                 (172, "toolkit publication immutable".to_owned()),
+                // conveyor#2377 (D12): one capability definition — portfolio, parent and domain on
+                // the aggregate, with every `business_capability` row copied in
+                // (0173_capability_merge.sql; the business table is retained for one release).
+                (173, "capability merge".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

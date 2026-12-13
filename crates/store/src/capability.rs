@@ -44,6 +44,25 @@ pub enum CapabilityStoreError {
     /// A referenced capability does not exist in this tenant.
     #[error(transparent)]
     Parent(#[from] ParentError),
+    /// A referenced portfolio does not exist in this tenant.
+    #[error(transparent)]
+    Portfolio(#[from] crate::portfolio::PortfolioStoreError),
+    /// The parent capability belongs to another portfolio.
+    #[error("capability {parent} is not in portfolio {portfolio}")]
+    ParentOutsidePortfolio {
+        /// The named parent.
+        parent: Uuid,
+        /// The portfolio the child is being written into.
+        portfolio: Uuid,
+    },
+    /// The parent edge would close a cycle.
+    #[error("capability {parent} is a descendant of {child}")]
+    ParentCycle {
+        /// The named parent.
+        parent: Uuid,
+        /// The capability being edited.
+        child: Uuid,
+    },
     /// A stored version was not a valid [`conveyor_domain::Version`] (impossible under the schema).
     #[error(transparent)]
     Id(#[from] IdError),
@@ -67,8 +86,8 @@ pub enum CapabilityStoreError {
     Database(#[from] sqlx::Error),
 }
 
-const CAPABILITY_COLUMNS: &str =
-    "id, code, label, description, status, meta, version, created_at, updated_at";
+const CAPABILITY_COLUMNS: &str = "id, portfolio_id, parent_id, domain_id, code, label, \
+     description, status, meta, version, created_at, updated_at";
 
 const AGENT_COLUMNS: &str = "id, capability_id, key, status, model_ref, prompt_ref, params, \
      allowed_actions, max_iterations, timeout_secs, version, created_at, updated_at";
@@ -78,6 +97,12 @@ const AGENT_COLUMNS: &str = "id, capability_id, key, status, model_ref, prompt_r
 pub struct CapabilityRecord {
     /// The row id.
     pub id: Uuid,
+    /// The portfolio the capability belongs to (migration 0173; `default` when unspecified).
+    pub portfolio_id: Uuid,
+    /// The parent capability, when the capability is decomposed.
+    pub parent_id: Option<Uuid>,
+    /// The capability domain (seeded in 0174); `None` until the domain is assigned.
+    pub domain_id: Option<Uuid>,
     /// The tenant-wide unique code (`analysis`, `architecture`, …).
     pub code: String,
     /// The display label.
@@ -99,6 +124,9 @@ pub struct CapabilityRecord {
 #[derive(FromRow)]
 struct CapabilityRow {
     id: Uuid,
+    portfolio_id: Uuid,
+    parent_id: Option<Uuid>,
+    domain_id: Option<Uuid>,
     code: String,
     label: String,
     description: String,
@@ -113,6 +141,9 @@ impl From<CapabilityRow> for CapabilityRecord {
     fn from(row: CapabilityRow) -> Self {
         Self {
             id: row.id,
+            portfolio_id: row.portfolio_id,
+            parent_id: row.parent_id,
+            domain_id: row.domain_id,
             code: row.code,
             label: row.label,
             description: row.description,
@@ -342,8 +373,14 @@ pub async fn list_capabilities_tx(
 
 /// A capability to create. The code is unique per tenant, so a second create is a typed conflict
 /// rather than an upsert: a caller that meant to update must say so with an If-Match.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct NewCapability {
+    /// The portfolio; the tenant's `default` portfolio when absent.
+    pub portfolio_id: Option<Uuid>,
+    /// The parent capability, when the capability is decomposed.
+    pub parent_id: Option<Uuid>,
+    /// The capability domain, when the caller assigns one (0174 seeds the vocabulary).
+    pub domain_id: Option<Uuid>,
     /// The tenant-unique code.
     pub code: String,
     /// The display label.
@@ -354,6 +391,56 @@ pub struct NewCapability {
     pub status: String,
     /// Free-form metadata.
     pub meta: Value,
+}
+
+/// Refuse a parent in another portfolio, or an edge that would close a cycle.
+async fn ensure_capability_parent_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    portfolio_id: Uuid,
+    child: Option<Uuid>,
+    parent: Uuid,
+) -> Result<(), CapabilityStoreError> {
+    let parent_portfolio: Option<Uuid> =
+        sqlx::query_scalar("SELECT portfolio_id FROM capability WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(parent)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some(parent_portfolio) = parent_portfolio else {
+        return Err(CapabilityStoreError::Parent(ParentError::NotFound {
+            parent: Parent::Capability,
+        }));
+    };
+    if parent_portfolio != portfolio_id {
+        return Err(CapabilityStoreError::ParentOutsidePortfolio {
+            parent,
+            portfolio: portfolio_id,
+        });
+    }
+    if let Some(child) = child {
+        // Walking up from the new parent, meeting the child means the edge closes a cycle.
+        let closes: bool = sqlx::query_scalar(
+            "WITH RECURSIVE ancestors (id, parent_id) AS (
+                 SELECT id, parent_id FROM capability WHERE tenant_id = $1 AND id = $2
+                 UNION ALL
+                 SELECT c.id, c.parent_id
+                   FROM capability c
+                   JOIN ancestors a ON a.parent_id = c.id
+                  WHERE c.tenant_id = $1
+             )
+             SELECT EXISTS (SELECT 1 FROM ancestors WHERE id = $3)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(parent)
+        .bind(child)
+        .fetch_one(&mut *conn)
+        .await?;
+        if closes {
+            return Err(CapabilityStoreError::ParentCycle { parent, child });
+        }
+    }
+    Ok(())
 }
 
 /// Create one capability.
@@ -370,13 +457,31 @@ pub async fn create_capability_tx(
     if capability.label.trim().is_empty() {
         return Err(CapabilityStoreError::Blank("label"));
     }
+    let portfolio_id = match capability.portfolio_id {
+        Some(id) => {
+            crate::portfolio::ensure_portfolio_tx(&mut *conn, tenant, id)
+                .await
+                .map_err(CapabilityStoreError::Portfolio)?;
+            id
+        }
+        None => crate::portfolio::ensure_default_portfolio_tx(&mut *conn, tenant)
+            .await
+            .map_err(CapabilityStoreError::Portfolio)?,
+    };
+    if let Some(parent) = capability.parent_id {
+        ensure_capability_parent_tx(&mut *conn, tenant, portfolio_id, None, parent).await?;
+    }
     let sql = format!(
-        "INSERT INTO capability (tenant_id, code, label, description, status, meta)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        "INSERT INTO capability
+             (tenant_id, portfolio_id, parent_id, domain_id, code, label, description, status, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING {CAPABILITY_COLUMNS}"
     );
     let row: CapabilityRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
+        .bind(portfolio_id)
+        .bind(capability.parent_id)
+        .bind(capability.domain_id)
         .bind(&capability.code)
         .bind(&capability.label)
         .bind(&capability.description)
@@ -386,6 +491,142 @@ pub async fn create_capability_tx(
         .await
         .map_err(map_unique)?;
     Ok(row.into())
+}
+
+/// The editable fields of a capability. `None` leaves the column unchanged; `code` and
+/// `portfolio_id` are identity, not editable fields.
+#[derive(Clone, Debug, Default)]
+pub struct CapabilityPatch {
+    /// The new display label.
+    pub label: Option<String>,
+    /// The new description.
+    pub description: Option<String>,
+    /// The new parent.
+    pub parent_id: Option<Uuid>,
+    /// The new domain (0174's vocabulary).
+    pub domain_id: Option<Uuid>,
+    /// The new status.
+    pub status: Option<String>,
+    /// The new metadata.
+    pub meta: Option<Value>,
+}
+
+/// Apply an edit guarded by `expected_version`, or write nothing.
+pub async fn update_capability_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: i64,
+    patch: &CapabilityPatch,
+) -> Result<CapabilityRecord, CapabilityStoreError> {
+    let current = get_capability_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(CapabilityStoreError::NotFound)?;
+    if current.version != expected_version {
+        return Err(CapabilityStoreError::VersionMismatch {
+            current: current.version,
+        });
+    }
+    let status = match patch.status.as_deref() {
+        Some(status) => Some(
+            CapabilityStatus::parse(status)
+                .ok_or_else(|| CapabilityStoreError::UnknownStatus(status.to_owned()))?,
+        ),
+        None => None,
+    };
+    if let Some(label) = patch.label.as_deref()
+        && label.trim().is_empty()
+    {
+        return Err(CapabilityStoreError::Blank("label"));
+    }
+    if let Some(parent) = patch.parent_id {
+        ensure_capability_parent_tx(&mut *conn, tenant, current.portfolio_id, Some(id), parent)
+            .await?;
+    }
+    let sql = format!(
+        "UPDATE capability
+            SET label = COALESCE($3, label),
+                description = COALESCE($4, description),
+                parent_id = COALESCE($5::uuid, parent_id),
+                domain_id = COALESCE($6::uuid, domain_id),
+                status = COALESCE($7, status),
+                meta = COALESCE($8, meta),
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $9
+         RETURNING {CAPABILITY_COLUMNS}"
+    );
+    let row: Option<CapabilityRow> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(patch.label.as_deref())
+        .bind(patch.description.as_deref())
+        .bind(patch.parent_id)
+        .bind(patch.domain_id)
+        .bind(status.map(|status| status.as_str()))
+        .bind(patch.meta.as_ref())
+        .bind(expected_version)
+        .fetch_optional(&mut *conn)
+        .await?;
+    match row {
+        Some(row) => Ok(row.into()),
+        None => {
+            let latest = get_capability_tx(&mut *conn, tenant, id)
+                .await?
+                .ok_or(CapabilityStoreError::NotFound)?;
+            Err(CapabilityStoreError::VersionMismatch {
+                current: latest.version,
+            })
+        }
+    }
+}
+
+/// Retire one capability under the caller's `If-Match` version. A retired capability keeps its
+/// row (and its run history) but cannot be named by a new run.
+pub async fn retire_capability_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: i64,
+) -> Result<CapabilityRecord, CapabilityStoreError> {
+    let current = get_capability_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(CapabilityStoreError::NotFound)?;
+    if current.status == "retired" {
+        return Ok(current);
+    }
+    if current.version != expected_version {
+        return Err(CapabilityStoreError::VersionMismatch {
+            current: current.version,
+        });
+    }
+    let sql = format!(
+        "UPDATE capability
+            SET status = 'retired', version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          RETURNING {CAPABILITY_COLUMNS}"
+    );
+    let row: Option<CapabilityRow> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected_version)
+        .fetch_optional(&mut *conn)
+        .await?;
+    match row {
+        Some(row) => Ok(row.into()),
+        None => {
+            let latest = get_capability_tx(&mut *conn, tenant, id)
+                .await?
+                .ok_or(CapabilityStoreError::NotFound)?;
+            if latest.status == "retired" {
+                Ok(latest)
+            } else {
+                Err(CapabilityStoreError::VersionMismatch {
+                    current: latest.version,
+                })
+            }
+        }
+    }
 }
 
 /// Publish one capability draft: `draft → active` under the caller's `If-Match` version (#2331,
@@ -457,12 +698,17 @@ pub async fn import_capability_tx(
         return Err(CapabilityStoreError::Blank("label"));
     }
     let inserted: Option<Uuid> = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label, description, status, meta)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        "INSERT INTO capability (tenant_id, portfolio_id, code, label, description, status, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          ON CONFLICT (tenant_id, code) DO NOTHING
          RETURNING id",
     )
     .bind(tenant.as_uuid())
+    .bind(
+        crate::portfolio::ensure_default_portfolio_tx(&mut *conn, tenant)
+            .await
+            .map_err(CapabilityStoreError::Portfolio)?,
+    )
     .bind(&row.code)
     .bind(&row.label)
     .bind(&row.description)

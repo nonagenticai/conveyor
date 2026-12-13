@@ -604,9 +604,9 @@ pub async fn snapshot_tx(
     let business_capabilities = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.portfolio_id, t.key, t.id), '[]'::jsonb) FROM (
-             SELECT id, portfolio_id, parent_id, key, name, description, status, meta, version,
-                    created_at, updated_at
-               FROM business_capability WHERE tenant_id = $1
+             SELECT id, portfolio_id, parent_id, code AS key, label AS name, description, status,
+                    meta, version, created_at, updated_at
+               FROM capability WHERE tenant_id = $1
          ) t",
         tenant_id,
     )

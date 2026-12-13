@@ -20,6 +20,12 @@ use crate::views::PageIn;
 pub struct CapabilityOut {
     /// The row id.
     pub id: Uuid,
+    /// The portfolio the capability belongs to.
+    pub portfolio_id: Uuid,
+    /// The parent capability, when the capability is decomposed.
+    pub parent_id: Option<Uuid>,
+    /// The capability domain (0174 seeds the nine).
+    pub domain_id: Option<Uuid>,
     /// The tenant-unique code (`analysis`, `architecture`, …).
     pub code: String,
     /// The display label.
@@ -158,6 +164,66 @@ pub struct CapabilityDesignIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct CapabilityPublishIn {
     /// The capability draft.
+    pub capability_id: Uuid,
+}
+
+/// `capabilities.create` — one durable capability definition (#2377).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityCreateIn {
+    /// The portfolio; the tenant's `default` portfolio when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+    /// The parent capability, when decomposed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<Uuid>,
+    /// The capability domain (0174 seeds the nine).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub domain_id: Option<Uuid>,
+    /// The tenant-unique code.
+    pub code: String,
+    /// The display label.
+    pub label: String,
+    /// The description (`''` when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// `draft | active`; `draft` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Free-form metadata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `capabilities.update` — the editable fields. `If-Match` is the precondition; `code` and
+/// `portfolio_id` are identity, not editable.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityUpdateIn {
+    /// The capability to edit.
+    pub capability_id: Uuid,
+    /// The new display label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// The new description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The new parent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<Uuid>,
+    /// The new domain.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub domain_id: Option<Uuid>,
+    /// The new status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The new metadata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `capabilities.retire` — the capability to retire. `If-Match` is the precondition.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityRetireIn {
+    /// The capability to retire.
     pub capability_id: Uuid,
 }
 
