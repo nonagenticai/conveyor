@@ -434,6 +434,21 @@ class Dataset:
         )
 
     def class_for(self, project: dict[str, Any]) -> dict[str, Any] | None:
+        # #2489: a recorded `meta.output_class` is the programme's class determination and
+        # outranks the fact derivation — the key is programme-owned and written through
+        # `projects.programme_meta`. `none` is the recorded determination that no class
+        # applies (the exception on the check below); a name the standard does not declare
+        # resolves to no class, and the check reports the recorded name rather than falling
+        # back to a fact match that would hide the mistake.
+        meta = project.get("meta") or {}
+        declared = str(meta.get("output_class") or "").strip()
+        if declared:
+            if declared == "none":
+                return None
+            for cls in self.output_standard.get("classes", []):
+                if cls.get("name") == declared:
+                    return cls
+            return None
         facts = {
             "key": project.get("key"),
             "track": project.get("meta", {}).get("track"),
@@ -1083,14 +1098,20 @@ class Audit:
             key = str(project.get("key") or "")
             if not key or key == programme_key:
                 continue
+            # #2489: `output_class: none` is the recorded determination that the standard's
+            # class obligations do not apply (a probe, a demonstration). It is a deliberate
+            # programme row, not an absence: the finding it excuses is stated in the record.
+            declared = str((project.get("meta") or {}).get("output_class") or "").strip()
+            if declared == "none":
+                continue
             cls = self.data.class_for(project)
             if cls is None:
-                self.add(
-                    "project_class_outputs",
-                    "P2",
-                    key,
-                    "no output-standard class matches the project's facts",
-                )
+                detail = "no output-standard class matches the project's facts"
+                if declared:
+                    detail = (
+                        f"the recorded output_class {declared!r} names no class in the standard"
+                    )
+                self.add("project_class_outputs", "P2", key, detail)
                 continue
             required = list(cls.get("now") or [])
             if project.get("status") == "closed":

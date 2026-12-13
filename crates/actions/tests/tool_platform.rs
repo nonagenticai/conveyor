@@ -377,6 +377,21 @@ impl Fixture {
         tx.commit().await.expect("commit the redact fields");
     }
 
+    /// Declare the scope the destination must echo (P7, #2359). The fixture writes the tool row
+    /// directly, so the declaration is test input exactly like the verification path.
+    async fn set_scope_echo(&self, decl: Value) {
+        let mut tx = begin_scoped(&self.pg.owner, self.tenant)
+            .await
+            .expect("a scoped write");
+        sqlx::query("UPDATE tool SET scope_echo = $2, updated_at = now() WHERE tenant_id = $1")
+            .bind(self.tenant.as_uuid())
+            .bind(&decl)
+            .execute(&mut *tx)
+            .await
+            .expect("set the tool's scope echo");
+        tx.commit().await.expect("commit the scope echo");
+    }
+
     /// Seal one tenant secret, exactly as a tenant's BYO credential is written. Two named
     /// secrets let a test prove WHICH one the engine opened.
     async fn seal_secret(&self, name: &str, value: &str) {
@@ -611,6 +626,109 @@ async fn a_declared_redact_field_is_replaced() {
         body["output"], "[redacted]",
         "the tool's declared field is replaced in the result: {body}"
     );
+
+    fixture.running.shutdown().await;
+}
+
+// ── P7 — a scoped read must echo its scope (conveyor#2359) ───────────────────────────────
+
+// @verify=SCOPE.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn scope_echo_absent_is_refused() {
+    let _serial = SERIAL.lock().await;
+    // The destination answers without the scope it was sent: a scoped read dropped its scope.
+    let fixture = Fixture::new_with_reply(
+        "coding",
+        "jobs.get",
+        "coding_jobs.get",
+        "read",
+        "read",
+        coding_get_schema(),
+        json!({"ok": true}),
+    )
+    .await;
+    fixture
+        .set_scope_echo(json!({
+            "sent_field": "id",
+            "echo_pointer": "/id",
+            "required": true
+        }))
+        .await;
+
+    let (status, body) = fixture
+        .call("coding.jobs.get", json!({"id": "job-1"}))
+        .await;
+
+    assert_eq!(status, 422, "a missing echo is refused: {body}");
+    assert_eq!(body["type"], "scope_not_confirmed", "{body}");
+    let rows = fixture.ledger().await;
+    assert_eq!(rows.len(), 1, "exactly one ledger row: {rows:?}");
+    assert_eq!(rows[0].status, "check_failed");
+    assert_eq!(
+        fixture.stub.hits(),
+        1,
+        "the destination was called before the echo was judged"
+    );
+
+    fixture.running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn scope_echo_match_passes() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new_with_reply(
+        "coding",
+        "jobs.get",
+        "coding_jobs.get",
+        "read",
+        "read",
+        coding_get_schema(),
+        json!({"id": "job-1"}),
+    )
+    .await;
+    fixture
+        .set_scope_echo(json!({
+            "sent_field": "id",
+            "echo_pointer": "/id",
+            "required": true
+        }))
+        .await;
+
+    let (status, body) = fixture
+        .call("coding.jobs.get", json!({"id": "job-1"}))
+        .await;
+
+    assert_eq!(status, 200, "a matching echo is accepted: {body}");
+    assert_eq!(body["output"]["id"], "job-1", "{body}");
+    let rows = fixture.ledger().await;
+    assert_eq!(rows[0].status, "ok");
+
+    fixture.running.shutdown().await;
+}
+
+// @verify=SCOPE.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn undeclared_tool_unchecked() {
+    let _serial = SERIAL.lock().await;
+    // No scope_echo declared: the answer carries no echo, yet the call is unchanged (opt-in).
+    let fixture = Fixture::new_with_reply(
+        "coding",
+        "jobs.get",
+        "coding_jobs.get",
+        "read",
+        "read",
+        coding_get_schema(),
+        json!({"ok": true}),
+    )
+    .await;
+
+    let (status, body) = fixture
+        .call("coding.jobs.get", json!({"id": "job-1"}))
+        .await;
+
+    assert_eq!(status, 200, "an undeclared tool is unchecked: {body}");
+    let rows = fixture.ledger().await;
+    assert_eq!(rows[0].status, "ok");
 
     fixture.running.shutdown().await;
 }

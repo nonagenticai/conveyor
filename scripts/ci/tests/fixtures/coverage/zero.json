@@ -1,0 +1,12 @@
+{
+  "rows": [
+    {
+      "id": "video|demo_video|produce.script",
+      "kind": "stage",
+      "owner": null,
+      "source_ref": "legacy:demo_video_gen",
+      "state": "open"
+    }
+  ],
+  "schema": "merqi.coverage-register/1"
+}

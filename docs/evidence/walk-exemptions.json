@@ -1379,6 +1379,20 @@
    "reason": "web-only: the operator console's project governance tab reads the charter, gate rail and baselines; the walk hosts no project governance surface (#2513)",
    "signer": "conveyor#2513 delivery author",
    "expires": "2027-03-13"
+  },
+  {
+   "surface": "run.gate",
+   "disposition": "exempt",
+   "reason": "agent/run machinery exercised by tests: run.gate is covered by the run-step gate suite and has no operator-console surface",
+   "signer": "conveyor#2359 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "tools.progress",
+   "disposition": "exempt",
+   "reason": "agent/run machinery exercised by tests: tools.progress progress reporting is covered by the tool-progress suite and has no operator-console surface",
+   "signer": "conveyor#2359 delivery author",
+   "expires": "2027-03-12"
   }
  ]
 }

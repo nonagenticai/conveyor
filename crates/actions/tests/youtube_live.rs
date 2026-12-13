@@ -1,4 +1,6 @@
-//! @verify=P9.5.1 — the live YouTube leg: one video up, made unlisted, then retracted.
+//! @verify=P9.5.1 @verify=PUB.P1.1 @verify=PUB.P2.1 @verify=PUB.P3.1 @verify=PUB.P3.2
+//! @verify=PUB.P4.1 — the live YouTube leg: one private upload, `private` read back at the
+//! provider, then retracted. #2442 completes #2116's NOT-RUN live scenario.
 //!
 //! `#[ignore]`: this test publishes to a **real** channel. It needs the owner's Google OAuth
 //! client, a completed consent for the dedicated test channel, and a small sample video:
@@ -12,10 +14,10 @@
 //!
 //! Run with `cargo nextest run -p conveyor-actions --test youtube_live -- --ignored`.
 //!
-//! At `issue/2116` (2026-12-11) none of the four is supplied, so the scenario is **NOT-RUN**:
+//! At `issue/2116` (2026-12-11) none of the four was supplied, so the scenario was **NOT-RUN**:
 //! the test fails naming the first absent variable, which is the honest record, never a pass.
-//! The issue carries `acceptance-blocked-by` for the owner's credential; the main channel is
-//! never the subject (open question 1: a dedicated test channel).
+//! #2442 (2026-12-13) supplies the owner's recorded grant and runs the leg live; the main
+//! channel is never the subject (open question 1: a dedicated test channel).
 //!
 //! The upload is the same provider call the upload worker performs (`videos.insert`); the
 //! privacy and retract legs are the registered actions through the real router. After each leg
@@ -40,6 +42,8 @@ fn required(name: &str) -> String {
     })
 }
 
+// The name is historical (#2116 names it in its Verify lines): the run now sets and reads back
+// `private` at the provider (#2442 P3.1).
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs the owner's Google OAuth client, consent and a sample video (YOUTUBE_LIVE_*)"]
 async fn one_video_is_uploaded_made_unlisted_and_retracted() {
@@ -84,6 +88,13 @@ async fn one_video_is_uploaded_made_unlisted_and_retracted() {
         "the import response echoed a sealed value"
     );
 
+    // 1b. The registered status action reports the imported connection (#2442 P1).
+    let (status, body) = running
+        .invoke("youtube.status", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "youtube.status: {body}");
+    assert_eq!(body["output"]["connected"], true, "youtube.status: {body}");
+
     // 2. Refresh through the same provider the worker uses, then upload one video.
     let provider = GoogleTokenProvider::new();
     let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
@@ -104,7 +115,7 @@ async fn one_video_is_uploaded_made_unlisted_and_retracted() {
                     uuid::Uuid::now_v7().simple()
                 ),
                 description: Some(
-                    "Uploaded, made unlisted and retracted by the #2116 acceptance proof.".into(),
+                    "Uploaded, kept private and retracted by the #2442 acceptance proof.".into(),
                 ),
                 privacy: "private".into(),
                 tags: vec!["conveyor".into(), "acceptance".into()],
@@ -116,26 +127,26 @@ async fn one_video_is_uploaded_made_unlisted_and_retracted() {
         .expect("the live videos.insert");
     assert!(!video_id.is_empty(), "the provider returned no video id");
 
-    // 3. Make it unlisted through the registered action, then read the provider's own state.
+    // 3. Keep it private through the registered action, then read the provider's own state.
     let (status, body) = running
         .invoke(
             "youtube.privacy",
             "dev:alice",
-            json!({"video_id": video_id, "privacy": "unlisted"}),
+            json!({"video_id": video_id, "privacy": "private"}),
             None,
             None,
             None,
         )
         .await;
     assert_eq!(status, 200, "youtube.privacy: {body}");
-    assert_eq!(body["output"]["privacy"], "unlisted", "{body}");
+    assert_eq!(body["output"]["privacy"], "private", "{body}");
     let state = provider
         .video_state(&token, &video_id)
         .await
         .expect("the live status read")
         .expect("the video exists after the privacy change");
     assert_eq!(
-        state.privacy, "unlisted",
+        state.privacy, "private",
         "the provider reports the requested privacy"
     );
 
@@ -164,7 +175,7 @@ async fn one_video_is_uploaded_made_unlisted_and_retracted() {
     // The provider id is the evidence. The tenant id names the channel's owner; neither secret
     // is printed.
     eprintln!(
-        "youtube_live: video_id={video_id} privacy=unlisted retracted=true tenant={}",
+        "youtube_live: video_id={video_id} privacy=private retracted=true tenant={}",
         seeded.tenant
     );
 

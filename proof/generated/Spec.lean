@@ -18,7 +18,61 @@ def stepIndex : Step → Nat
 
 def ProofOrder : Prop := ∀ (s : Step) (sl : Slice Step), Step.requires s = Result.ok sl → ∀ p : Step, p ∈ sl.val → stepIndex p < stepIndex s
 
+/-- The tally after one approve/delegate decision, exactly as the extracted `decide` computes
+    it (`u16::saturating_add`). -/
+def bumpedApprovals (a : U16) : U16 := core.num.U16.saturating_add a 1#u16
+
+def Wave1Approval : Prop := (∀ (st : ApprovalStatus) (k : DecisionKind) (a r : U16),
+    st ≠ ApprovalStatus.Pending →
+    conveyor_proof_core.decide st k a r
+      = Result.ok (core.result.Result.Err DecideRefusal.NotPending))
+  ∧ (∀ (k : DecisionKind) (a : U16),
+      conveyor_proof_core.decide ApprovalStatus.Pending k a 0#u16
+        = Result.ok (core.result.Result.Err DecideRefusal.InvalidRequirement))
+  ∧ (∀ (k : DecisionKind) (a r : U16),
+      (k = DecisionKind.Reject ∨ k = DecisionKind.Rework) →
+      r ≠ 0#u16 →
+      conveyor_proof_core.decide ApprovalStatus.Pending k a r
+        = Result.ok (core.result.Result.Ok (ApprovalStatus.Rejected, a)))
+  ∧ (∀ (k : DecisionKind) (a r : U16),
+      (k = DecisionKind.Approve ∨ k = DecisionKind.Delegate) →
+      r ≠ 0#u16 →
+      conveyor_proof_core.decide ApprovalStatus.Pending k a r
+        = (if bumpedApprovals a >= r
+            then Result.ok (core.result.Result.Ok (ApprovalStatus.Approved, bumpedApprovals a))
+            else Result.ok (core.result.Result.Ok (ApprovalStatus.Pending, bumpedApprovals a))))
+
+/-- The documented data-arch §3.2 transition table as a predicate over the extracted
+    `RunStatus`. This is the statement, not a model of `RunStatus.may_transition_to`. -/
+def documentedRunTransition : RunStatus → RunStatus → Bool
+  | RunStatus.Queued, RunStatus.Running => true
+  | RunStatus.Queued, RunStatus.Cancelled => true
+  | RunStatus.Running, RunStatus.WaitingApproval => true
+  | RunStatus.Running, RunStatus.Succeeded => true
+  | RunStatus.Running, RunStatus.Failed => true
+  | RunStatus.Running, RunStatus.Cancelled => true
+  | RunStatus.WaitingApproval, RunStatus.Running => true
+  | RunStatus.WaitingApproval, RunStatus.Cancelled => true
+  | _, _ => false
+
+def Wave1RunStatus : Prop := (∀ (a b : RunStatus), RunStatus.may_transition_to a b = Result.ok (documentedRunTransition a b))
+  ∧ (∀ (a b : RunStatus),
+      RunStatus.is_terminal a = Result.ok true →
+      RunStatus.may_transition_to a b = Result.ok false)
+
+/-- The documented tolerance table as a predicate over the extracted `AppliedVersionCase`.
+    Both current constructors are named, so adding a Rust variant leaves this match incomplete
+    and the generated `Spec.lean` fails to elaborate — that is the control. -/
+def documentedTolerated : AppliedVersionCase → Bool
+  | AppliedVersionCase.NewerThanEmbedded => true
+  | AppliedVersionCase.EmbeddedChecksumChanged => false
+
+def Wave1Version : Prop := ∀ c : AppliedVersionCase, conveyor_proof_core.tolerated c = Result.ok (documentedTolerated c)
+
 #check (Step.requires : Step → Result (Slice Step))
+#check (conveyor_proof_core.decide : ApprovalStatus → DecisionKind → U16 → U16 → Result (core.result.Result (ApprovalStatus × U16) DecideRefusal))
+#check (RunStatus.may_transition_to : RunStatus → RunStatus → Result Bool)
+#check (conveyor_proof_core.tolerated : AppliedVersionCase → Result Bool)
 
 -- GAP PROOF-LINK: no [[step]] in the vocabulary matches "the extracted definition and a #check ascription in proof/lean/Spec.lean"
 -- GAP PROOF-MUTATION: no [[step]] in the vocabulary matches "Deploy requires Merge and RollbackPlan in the extracted code"
