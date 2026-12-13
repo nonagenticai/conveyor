@@ -152,6 +152,19 @@ window.ScopePack = (function () {
     ],
   };
 
+  // The architecture and analysis set, published as rendered documents beside the diagrams on the
+  // System architecture page. Each row links to the build-time render; a missing render is the
+  // build's failure, not this page's claim.
+  const ASSESSMENTS = [
+    ["Programme architecture", "The programme-level target architecture across the layers", "docs/plans/architecture/programme-architecture.html"],
+    ["Capability model", "Capabilities C-01…C-17, their resources and the layered service map", "docs/plans/architecture/capability-model.html"],
+    ["Resource-gap analysis", "The ranked resource gaps against the updated plans, with the plan-impact table", "docs/plans/architecture/resource-gap-analysis.html"],
+    ["Service catalogue and BDD", "The layered services, their contracts and the per-service BDD handoff", "docs/plans/architecture/service-catalogue.html"],
+    ["Current state (TOGAF B–D)", "The measured as-is across business, application, data and technology", "docs/plans/architecture/current-state.html"],
+    ["Future state (TOGAF E)", "The target across the same four domains and the gap-closure matrix", "docs/plans/architecture/future-state.html"],
+    ["State by tranche and project", "Every tranche 0–16 and every project's current → future state", "docs/plans/architecture/state-by-tranche.html"],
+  ];
+
   const TONE = {
     built: "green",
     live: "green",
@@ -251,6 +264,7 @@ ${api.header(
 <section class="docs-group"><h2>Product applications<span class="docs-count">${SCOPE.products.length}</span></h2><table><thead><tr><th>Application</th><th>Conveyor authors</th><th>Boundary</th></tr></thead><tbody>${products}</tbody></table></section>
 <section class="docs-group"><h2>Capability domains and their projects<span class="docs-count">${SCOPE.domains.length}</span></h2>${domainTable()}</section>
 <section class="docs-group"><h2>The measurement and improvement loop<span class="docs-count">CMMI-5</span></h2><table><thead><tr><th>Step</th><th>Rows</th><th>What it means</th></tr></thead><tbody>${loop}</tbody></table><p class="muted">A configuration change without an instrument is refused (P5, D85–D86).</p></section>
+<section class="docs-group"><h2>Architecture and analysis<span class="docs-count">${ASSESSMENTS.length}</span></h2><table><thead><tr><th>Document</th><th>What it answers</th><th>Read</th></tr></thead><tbody>${ASSESSMENTS.map(([name, what, href]) => `<tr><td><strong>${esc(name)}</strong></td><td>${esc(what)}</td><td><a href="${esc(href)}">open</a></td></tr>`).join("")}</tbody></table><p class="muted">The diagrams — capability→resource, layered services, current/future state and the transition — are on the <button class="link" data-page="architecture">System architecture</button> page's Capability envelope tab.</p></section>
 <section class="docs-group"><h2>Non-goals<span class="docs-count">${SCOPE.non_goals.length}</span></h2><ul class="docs-list">${nonGoals}</ul></section>
 </div>`;
   }
