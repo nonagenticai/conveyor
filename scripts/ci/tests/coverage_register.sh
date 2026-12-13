@@ -242,6 +242,7 @@ def fixtures(directory):
     root = Path(directory)
     cases = [
         ("valid.json", 0, None),
+        ("valid-strict.json", 0, None),
         ("zero.json", 1, "no owner"),
         ("two.json", 1, "more than one owner"),
         ("unknown.json", 1, "unknown action"),
@@ -250,11 +251,8 @@ def fixtures(directory):
     failures = 0
     for name, expected, needle in cases:
         register = load_json(root / name)
-        errors = validate_rows(register, strict=False)
-        if name == "unknown-verify.json":
-            # The strict check is the one that knows the test tags; run it in strict mode but
-            # without the M1/source checks, and keep the action real.
-            errors = validate_rows(register, strict=True)
+        strict = name in ("valid-strict.json", "unknown-verify.json")
+        errors = validate_rows(register, strict=strict)
         got = 0 if not errors else 1
         text = "\n".join(errors)
         ok = got == expected and (needle is None or needle in text)

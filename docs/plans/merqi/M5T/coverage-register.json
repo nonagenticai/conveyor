@@ -2523,9 +2523,9 @@
       "m1_refs": [],
       "owner": {
         "kind": "issue",
-        "issue": 2110
+        "issue": 2484
       },
-      "note": "media analysis capability"
+      "note": "the named analyse.ocr consumer unit (#2484); the legacy OCR tool client"
     },
     {
       "id": "client|schemas.ai_content_generation",

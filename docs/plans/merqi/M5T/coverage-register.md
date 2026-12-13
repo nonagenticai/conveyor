@@ -29,7 +29,7 @@ One row, one owner; the gate is `scripts/ci/tests/coverage_register.sh`.
 | drop DR-07 | 23 |
 | drop DR-08 | 41 |
 | issue #1725 | 9 |
-| issue #2110 | 8 |
+| issue #2110 | 7 |
 | issue #2118 | 38 |
 | issue #2119 | 13 |
 | issue #2120 | 9 |
@@ -51,6 +51,7 @@ One row, one owner; the gate is `scripts/ci/tests/coverage_register.sh`.
 | issue #2481 | 16 |
 | issue #2482 | 21 |
 | issue #2483 | 7 |
+| issue #2484 | 1 |
 
 ## Unmatched rows
 
