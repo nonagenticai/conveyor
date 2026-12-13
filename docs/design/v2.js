@@ -606,9 +606,10 @@ window.installV2 = function (api, enterprise) {
   }
 
   // SPEC_V2 §5.8 (D69): the public-safe readiness a `unit` registry row carries. The detail
-  // (`unit-readiness-detail/v1`) carries the story, the Gherkin scenarios, the six INVEST rows
-  // and the DoD rows; an older row carries the summary counts and booleans. Values only, never
-  // the body; an issue the registry carries no readiness for reads "—".
+  // (`unit-readiness-detail/v1`) carries the story, the Gherkin scenarios, the six INVEST rows,
+  // the DoD rows and the proof routes (conveyor#2512: `{id, route}` per scenario, `refused` with
+  // its reason); an older row carries the summary counts and booleans. Values only, never the
+  // body; an issue the registry carries no readiness for reads "—".
   const isReadinessDetail = (row) =>
     !!row &&
     typeof row === "object" &&
@@ -623,9 +624,12 @@ window.installV2 = function (api, enterprise) {
       const dod = list(row.dod);
       const met = invest.filter((item) => item && item.met === true).length;
       const evidenced = dod.filter((item) => item && item.evidenced === true).length;
+      const routes = list(row.routes);
+      const routed = routes.filter((item) => item && item.route && item.route !== "refused").length;
+      const routeText = routes.length ? ` · ${routed}/${routes.length} routed` : "";
       return `story · ${scenarios.length} scenario${
         scenarios.length === 1 ? "" : "s"
-      } · ${met}/${invest.length} INVEST · ${evidenced}/${dod.length} evidenced`;
+      } · ${met}/${invest.length} INVEST · ${evidenced}/${dod.length} evidenced${routeText}`;
     }
     const dor = row.dor || {};
     const dod = row.dod || {};
