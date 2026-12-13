@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-12",
-    "git_sha": "90532f9dfc8a240ac4002e5c1471f113bf5c5361",
+    "date": "2026-12-13",
+    "git_sha": "f2ac6e045f75819403eb95b09d346630405ca729",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 68,
-    "actions": 917,
-    "attrs": 871,
+    "actions": 919,
+    "attrs": 873,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "99e9e5ee5d8945e935f8197bc0e2ce0deee7f004e0215f63bb710cd722599834",
-    "actions_sha256": "7b3cf937c135009aa08b51b450964d032b62e904dc75aafb7b59ce2951837480",
-    "actions_json_sha256": "a83df422d4bb373435c4803a69b2d7f4ddb6c8eda9ecb7c4af169889c746d16a",
+    "actions_sha256": "338e5924771613bec120bcb6fc38fd03f7e924bce293fca205f18ffb6941a96b",
+    "actions_json_sha256": "f58f91a35a0f883894bab57755d605195bdfffab7ac6bc9eeb372aac66c2f6e7",
     "scope_map_entries": 83
   },
   "routes": [
@@ -13921,6 +13921,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "webdesign.redesign",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "model:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "webdesign.refine",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "model:write"
       ],
       "metadata_complete": true,
       "status": "absent"
