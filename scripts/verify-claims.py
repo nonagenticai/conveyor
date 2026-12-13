@@ -3558,7 +3558,14 @@ def self_test() -> None:
                 {
                     "key": "s",
                     "api_ok": 1,
-                    "controls_exercised": {"count": 1, "api_ok": 1, "failures": []},
+                    "controls_exercised": {
+                        "count": 1,
+                        "api_ok": 1,
+                        "failures": [],
+                        "exercised": [
+                            {"control": "rows", "api_ok": True, "actions": ["actions.list"]}
+                        ],
+                    },
                 }
             ],
         }
