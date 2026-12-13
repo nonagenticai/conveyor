@@ -1,3 +1,4 @@
+// @verify=ASYNC-ACCEPT.1
 //! S10 §5.4 — a turn accepted with `?mode=async` is recorded and queued, and the request returns
 //! before the model runs.
 //!

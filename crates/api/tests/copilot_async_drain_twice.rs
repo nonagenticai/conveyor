@@ -1,3 +1,4 @@
+// @verify=ASYNC-DRAIN.2
 //! S10 §5.4 / S10-D4 — a second delivery of a finished turn is a no-op: no model call and no
 //! second event.
 

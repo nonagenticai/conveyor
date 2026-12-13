@@ -1,3 +1,4 @@
+// @verify=ASYNC-REAP.1
 //! S10 §5.4 — a queued turn whose drain job was lost is re-driven once by the sweep.
 
 mod copilot;

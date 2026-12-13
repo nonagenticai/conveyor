@@ -1,3 +1,4 @@
+// @verify=ASYNC-DRAIN.1
 //! S10 §5.4 / S10-D4 — a drained turn finishes once and publishes one event.
 
 mod copilot;

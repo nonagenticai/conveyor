@@ -189,15 +189,13 @@ pub fn CopilotScreen() -> impl IntoView {
             match ctx
                 .client()
                 .post(
-                    &format!("/api/copilot/conversations/{id}/turns?mode=async"),
+                    &format!("/api/copilot/conversations/{id}/turns"),
                     json!({"body": body}),
                 )
                 .await
             {
                 Ok(value) => {
                     draft.set(String::new());
-                    // The 202 carries the accepted turn, not a terminal one: the answer and any
-                    // proposal arrive on the conversation topic and refetch this screen.
                     proposal.set(
                         value
                             .get("proposal_id")
