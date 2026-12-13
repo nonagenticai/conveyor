@@ -90,3 +90,24 @@ pub async fn mark_drained_tx(
     .await?;
     Ok(())
 }
+
+/// Count the tenant's `usage_event` rows of `kind` in the current calendar month (UTC).
+///
+/// The period boundary is computed in SQL with an explicit UTC conversion, so the count cannot
+/// depend on the session's time zone. Only the ledger is read: model units live in
+/// `inference_call` and are never counted here (conveyor#2443 P2).
+pub async fn count_period_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    kind: &str,
+) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM usage_event
+          WHERE tenant_id = $1 AND kind = $2
+            AND at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(kind)
+    .fetch_one(conn)
+    .await
+}
