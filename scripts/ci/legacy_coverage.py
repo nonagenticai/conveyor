@@ -1121,3 +1121,5 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# @verify=COV.P1.1 the snapshot enumerates all 16 types and every stage

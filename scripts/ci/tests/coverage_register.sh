@@ -316,3 +316,10 @@ def main(argv):
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
 PY
+
+# @verify=COV.P2.1 every committed row carries exactly one owner
+# @verify=COV.P2.2 a row with zero or two owners is refused
+# @verify=COV.P2.3 an unknown action or @verify id is refused
+# @verify=COV.P3.1 the diff reports ADDED/REMOVED/OWNER_CHANGED/UNOWNED/ORPHAN
+# @verify=COV.P4.1 a source snapshot that no longer matches is refused
+# @verify=COV.P4.2 every M1 row appears once and every drop is signed
