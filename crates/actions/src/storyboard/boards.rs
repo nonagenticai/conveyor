@@ -72,6 +72,16 @@ async fn storyboards_create(
         .await
         .map_err(|error| storyboard_error(error, "storyboards.create"))?
         .ok_or_else(not_found)?;
+    store::storyboard::record_view_events_tx(
+        &mut *tx,
+        ctx.tenant,
+        &view,
+        "created",
+        &ctx.actor_id.to_string(),
+        &serde_json::json!({"source": "storyboards.create"}),
+    )
+    .await
+    .map_err(|error| storyboard_error(error, "storyboards.create"))?;
     Ok(HandlerOutput::created(board_view(&view)).with_etag(etag_of(view.storyboard.lock_version)))
 }
 
@@ -209,6 +219,16 @@ async fn storyboards_update(
         .await
         .map_err(|error| storyboard_error(error, "storyboards.update"))?
         .ok_or_else(not_found)?;
+    store::storyboard::record_view_events_tx(
+        &mut *tx,
+        ctx.tenant,
+        &updated,
+        "updated",
+        &ctx.actor_id.to_string(),
+        &serde_json::json!({"source": "storyboards.update"}),
+    )
+    .await
+    .map_err(|error| storyboard_error(error, "storyboards.update"))?;
     Ok(HandlerOutput::ok(board_view(&updated)).with_etag(etag_of(updated.storyboard.lock_version)))
 }
 
@@ -370,5 +390,15 @@ async fn storyboards_restore(
         .await
         .map_err(|error| storyboard_error(error, "storyboards.restore"))?
         .ok_or_else(not_found)?;
+    store::storyboard::record_view_events_tx(
+        &mut *tx,
+        ctx.tenant,
+        &view,
+        "restored",
+        &ctx.actor_id.to_string(),
+        &serde_json::json!({"source_version_id": input.source_version_id.to_string()}),
+    )
+    .await
+    .map_err(|error| storyboard_error(error, "storyboards.restore"))?;
     Ok(HandlerOutput::created(board_view(&view)).with_etag(etag_of(view.storyboard.lock_version)))
 }

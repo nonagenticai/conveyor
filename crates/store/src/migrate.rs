@@ -746,6 +746,10 @@ mod tests {
                 // (0173_proof_link_grade.sql; renumbered above main's 0170-0172 at the
                 // 2026-12-12 merge).
                 (173, "proof link grade".to_owned()),
+                // conveyor#2433 M5A: storyboard authoring — board-scoped assets, panel images,
+                // named snapshots and the panel/scene event feed (0174_storyboard_authoring.sql;
+                // renumbered above main's 0169-0173 at the 2026-12-13 merge).
+                (174, "storyboard authoring".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

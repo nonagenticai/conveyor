@@ -3884,6 +3884,21 @@
       ]
     },
     {
+      "table": "storyboard_event",
+      "context": "knowledge",
+      "created_in": "0174_storyboard_authoring.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "storyboard",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "storyboard_merge",
       "context": "knowledge",
       "created_in": "0161_storyboard_branch.sql",
@@ -3926,6 +3941,29 @@
       ]
     },
     {
+      "table": "storyboard_panel_image",
+      "context": "knowledge",
+      "created_in": "0174_storyboard_authoring.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "storyboard",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "storyboard_panel",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "storyboard_scene",
       "context": "knowledge",
       "created_in": "0154_storyboard.sql",
@@ -3939,6 +3977,16 @@
           "kind": "foreign_key"
         }
       ]
+    },
+    {
+      "table": "storyboard_snapshot",
+      "context": "knowledge",
+      "created_in": "0174_storyboard_authoring.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": []
     },
     {
       "table": "storyboard_vo_line",
