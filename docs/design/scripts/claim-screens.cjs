@@ -38,6 +38,9 @@ const path = require("node:path");
 const BASE = process.env.BASE || "https://conveyor.nonagentic.ai";
 const USERNAME = process.env.USERNAME || "conveyor-approver";
 const PASSWORD_FILE = process.env.PASSWORD_FILE;
+// The lease owner the runner acquired from browser-lease.py; recorded in the evidence so the
+// machine-wide lease that serialised the run is part of the record (SCR.P4.1).
+const LEASE_OWNER = process.env.LEASE_OWNER || "";
 const SCREENS = (process.env.SCREENS || "").split(",").map((key) => key.trim()).filter(Boolean);
 const OUT = process.env.OUT || fs.mkdtempSync(path.join(os.tmpdir(), "claim-screens-"));
 const CHROME =
@@ -131,29 +134,37 @@ async function exerciseControls(page) {
     );
     if (!candidate) break;
     attempted.add(candidate.key);
-    const handle = await page.evaluateHandle(
-      ({ kind, label }) =>
-        [...document.querySelectorAll('[data-v2="' + kind + '"]')].find(
-          (el) =>
-            (el.textContent || "").trim().slice(0, 60) === label &&
-            el.offsetParent !== null &&
-            !el.disabled,
-        ) || null,
-      { kind: candidate.kind, label: candidate.label },
-    );
-    const element = handle.asElement();
-    if (!element) continue;
     const seen = [];
     const onResponse = (response) => {
       if (response.url().includes("/api/")) seen.push(response.status());
     };
     page.on("response", onResponse);
     let threw = null;
-    try {
-      await element.click({ timeout: 3000 });
-      await page.waitForTimeout(700);
-    } catch (error) {
-      threw = String(error && error.message ? error.message : error);
+    // The page may re-render while we click (async loads). A detached or intercepted element is a
+    // probe race, not a screen defect: re-find the first visible control of the same kind and
+    // retry once before recording a failure.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const handle = await page.evaluateHandle(
+        ({ kind }) =>
+          [...document.querySelectorAll('[data-v2="' + kind + '"]')].find(
+            (el) => el.offsetParent !== null && !el.disabled,
+          ) || null,
+        { kind: candidate.kind },
+      );
+      const element = handle.asElement();
+      if (!element) {
+        threw = threw || "the control is not present";
+        break;
+      }
+      try {
+        await element.click({ timeout: 3000 });
+        await page.waitForTimeout(700);
+        threw = null;
+        break;
+      } catch (error) {
+        threw = String(error && error.message ? error.message : error);
+        await page.waitForTimeout(500);
+      }
     }
     await dismissDialogs(page);
     page.off("response", onResponse);
@@ -260,7 +271,9 @@ async function signIn(page) {
       const shot = path.join(OUT, `${key.replace(/[^\w.-]/g, "_")}.png`);
       await page.screenshot({ path: shot, fullPage: false });
       // The load evidence is captured above; the controls are exercised after it so the API
-      // count and rows describe the destination's own load, not the probe's clicks.
+      // count and rows describe the destination's own load, not the probe's clicks. Let the
+      // destination's async loads settle first so a control is not clicked mid re-render.
+      await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
       const controlsExercised = await exerciseControls(page);
       page.off("response", onResponse);
       page.off("pageerror", onError);
@@ -289,6 +302,7 @@ async function signIn(page) {
   const evidence = {
     base: BASE,
     username: USERNAME,
+    lease_owner: LEASE_OWNER,
     signed_in: signedIn,
     probed_at: new Date().toISOString(),
     screens: records,

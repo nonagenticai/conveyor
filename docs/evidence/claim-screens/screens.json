@@ -1,14 +1,29 @@
 {
   "base": "https://conveyor.nonagentic.ai",
   "username": "conveyor-approver",
+  "lease_owner": "claim-screens-1793",
   "signed_in": true,
-  "probed_at": "2026-12-13T16:45:16.545Z",
+  "probed_at": "2026-12-13T17:26:53.611Z",
   "screens": [
     {
       "key": "adm",
-      "api_calls": 9,
-      "api_ok": 9,
+      "api_calls": 23,
+      "api_ok": 22,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        400,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200,
@@ -23,8 +38,10 @@
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
-        "present": 4,
+        "present": 5,
         "count": 0,
         "api_calls": 0,
         "api_ok": 0,
@@ -36,25 +53,15 @@
     },
     {
       "key": "agents",
-      "api_calls": 11,
-      "api_ok": 11,
-      "api_statuses": [
-        200,
-        200,
-        200,
-        200,
-        200,
-        200,
-        200,
-        200,
-        200,
-        200,
-        200
-      ],
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
       "rows": 0,
       "ribbon": "v1",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -75,6 +82,8 @@
       "ribbon": "proposed",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -95,6 +104,8 @@
       "ribbon": "proposed",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 5,
         "count": 0,
@@ -108,13 +119,20 @@
     },
     {
       "key": "constraints",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
+      "api_calls": 4,
+      "api_ok": 4,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
       "rows": 0,
       "ribbon": "v1",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -131,10 +149,12 @@
       "api_calls": 0,
       "api_ok": 0,
       "api_statuses": [],
-      "rows": 4,
+      "rows": 7,
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": true,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -148,9 +168,10 @@
     },
     {
       "key": "control",
-      "api_calls": 2,
-      "api_ok": 2,
+      "api_calls": 3,
+      "api_ok": 3,
       "api_statuses": [
+        200,
         200,
         200
       ],
@@ -158,6 +179,8 @@
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -171,10 +194,9 @@
     },
     {
       "key": "delivery",
-      "api_calls": 5,
-      "api_ok": 5,
+      "api_calls": 4,
+      "api_ok": 4,
       "api_statuses": [
-        200,
         200,
         200,
         200,
@@ -184,6 +206,8 @@
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -210,6 +234,8 @@
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": true,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -223,9 +249,10 @@
     },
     {
       "key": "execution",
-      "api_calls": 20,
-      "api_ok": 20,
+      "api_calls": 21,
+      "api_ok": 21,
       "api_statuses": [
+        200,
         200,
         200,
         200,
@@ -251,11 +278,13 @@
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 57,
         "count": 8,
-        "api_calls": 15,
-        "api_ok": 15,
+        "api_calls": 17,
+        "api_ok": 17,
         "exercised": [
           {
             "control": "run-refresh",
@@ -265,9 +294,23 @@
               "runs.list"
             ],
             "api_statuses": [
+              200,
               200
             ],
-            "api_ok": 1
+            "api_ok": 2
+          },
+          {
+            "control": "run-open",
+            "label": "01a2704e",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200
+            ],
+            "api_ok": 3
           },
           {
             "control": "run-open",
@@ -289,10 +332,9 @@
             ],
             "api_statuses": [
               200,
-              200,
               200
             ],
-            "api_ok": 3
+            "api_ok": 2
           },
           {
             "control": "run-open",
@@ -302,14 +344,25 @@
             ],
             "api_statuses": [
               200,
-              200,
               200
             ],
-            "api_ok": 3
+            "api_ok": 2
           },
           {
             "control": "run-open",
             "label": "01a26c59",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
+          {
+            "control": "run-open",
+            "label": "01a266e9",
             "actions": [
               "runs.get"
             ],
@@ -330,40 +383,18 @@
               200
             ],
             "api_ok": 2
-          },
-          {
-            "control": "run-open",
-            "label": "01a266e6",
-            "actions": [
-              "runs.get"
-            ],
-            "api_statuses": [
-              200
-            ],
-            "api_ok": 1
           }
         ],
-        "failures": [
-          {
-            "control": "run-open",
-            "label": "01a266e9",
-            "actions": [
-              "runs.get"
-            ],
-            "error": "elementHandle.click: Element is not attached to the DOM\nCall log:\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is not stable\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n"
-          }
-        ]
+        "failures": []
       },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/execution.png"
     },
     {
       "key": "improve",
-      "api_calls": 6,
-      "api_ok": 6,
+      "api_calls": 4,
+      "api_ok": 4,
       "api_statuses": [
-        200,
-        200,
         200,
         200,
         200,
@@ -373,6 +404,8 @@
       "ribbon": "proposed",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 8,
         "count": 0,
@@ -397,6 +430,8 @@
       "ribbon": "v1",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -410,9 +445,10 @@
     },
     {
       "key": "jobs",
-      "api_calls": 3,
-      "api_ok": 3,
+      "api_calls": 4,
+      "api_ok": 4,
       "api_statuses": [
+        200,
         200,
         200,
         200
@@ -421,6 +457,8 @@
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 39,
         "count": 0,
@@ -446,6 +484,8 @@
       "ribbon": "v1",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -459,10 +499,9 @@
     },
     {
       "key": "knowledge",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 3,
+      "api_ok": 3,
       "api_statuses": [
-        200,
         200,
         200,
         200
@@ -471,6 +510,8 @@
       "ribbon": "proposed",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -497,6 +538,8 @@
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 6,
         "count": 0,
@@ -510,20 +553,24 @@
     },
     {
       "key": "metering",
-      "api_calls": 6,
-      "api_ok": 5,
+      "api_calls": 8,
+      "api_ok": 7,
       "api_statuses": [
         200,
         200,
         200,
         200,
+        503,
         200,
-        503
+        200,
+        200
       ],
       "rows": 12,
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -537,9 +584,10 @@
     },
     {
       "key": "operations",
-      "api_calls": 3,
-      "api_ok": 3,
+      "api_calls": 4,
+      "api_ok": 4,
       "api_statuses": [
+        200,
         200,
         200,
         200
@@ -548,6 +596,8 @@
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 11,
         "count": 0,
@@ -561,12 +611,9 @@
     },
     {
       "key": "organisation",
-      "api_calls": 7,
-      "api_ok": 7,
+      "api_calls": 4,
+      "api_ok": 4,
       "api_statuses": [
-        200,
-        200,
-        200,
         200,
         200,
         200,
@@ -576,6 +623,8 @@
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 5,
         "count": 0,
@@ -589,9 +638,11 @@
     },
     {
       "key": "outputs",
-      "api_calls": 11,
-      "api_ok": 11,
+      "api_calls": 13,
+      "api_ok": 13,
       "api_statuses": [
+        200,
+        200,
         200,
         200,
         200,
@@ -608,25 +659,16 @@
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
-        "present": 553,
+        "present": 566,
         "count": 3,
-        "api_calls": 6,
-        "api_ok": 6,
+        "api_calls": 7,
+        "api_ok": 7,
         "exercised": [
           {
             "control": "request-read",
-            "label": "Read",
-            "actions": [
-              "documents.get"
-            ],
-            "api_statuses": [
-              200
-            ],
-            "api_ok": 1
-          },
-          {
-            "control": "output-read",
             "label": "Read",
             "actions": [
               "documents.get"
@@ -638,10 +680,10 @@
             "api_ok": 2
           },
           {
-            "control": "outputs-more",
-            "label": "Load more",
+            "control": "output-read",
+            "label": "Read",
             "actions": [
-              "documents.list"
+              "documents.get"
             ],
             "api_statuses": [
               200,
@@ -649,6 +691,18 @@
               200
             ],
             "api_ok": 3
+          },
+          {
+            "control": "outputs-more",
+            "label": "Load more",
+            "actions": [
+              "documents.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
           }
         ],
         "failures": []
@@ -671,6 +725,8 @@
       "ribbon": "v1",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -684,10 +740,9 @@
     },
     {
       "key": "plan",
-      "api_calls": 6,
-      "api_ok": 6,
+      "api_calls": 5,
+      "api_ok": 5,
       "api_statuses": [
-        200,
         200,
         200,
         200,
@@ -698,6 +753,8 @@
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 7,
         "count": 1,
@@ -726,19 +783,22 @@
     },
     {
       "key": "portfolio",
-      "api_calls": 5,
-      "api_ok": 5,
+      "api_calls": 6,
+      "api_ok": 6,
       "api_statuses": [
+        200,
         200,
         200,
         200,
         200,
         200
       ],
-      "rows": 249,
+      "rows": 250,
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 6,
         "count": 1,
@@ -764,10 +824,9 @@
     },
     {
       "key": "procedures",
-      "api_calls": 6,
-      "api_ok": 6,
+      "api_calls": 5,
+      "api_ok": 5,
       "api_statuses": [
-        200,
         200,
         200,
         200,
@@ -778,6 +837,8 @@
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 57,
         "count": 0,
@@ -803,6 +864,8 @@
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 8,
         "count": 0,
@@ -816,9 +879,12 @@
     },
     {
       "key": "projects",
-      "api_calls": 14,
-      "api_ok": 14,
+      "api_calls": 17,
+      "api_ok": 17,
       "api_statuses": [
+        200,
+        200,
+        200,
         200,
         200,
         200,
@@ -838,11 +904,13 @@
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 274,
         "count": 1,
-        "api_calls": 6,
-        "api_ok": 6,
+        "api_calls": 7,
+        "api_ok": 7,
         "exercised": [
           {
             "control": "output-read",
@@ -856,9 +924,10 @@
               200,
               200,
               200,
+              200,
               200
             ],
-            "api_ok": 6
+            "api_ok": 7
           }
         ],
         "failures": []
@@ -868,11 +937,9 @@
     },
     {
       "key": "standards",
-      "api_calls": 6,
-      "api_ok": 6,
+      "api_calls": 4,
+      "api_ok": 4,
       "api_statuses": [
-        200,
-        200,
         200,
         200,
         200,
@@ -882,6 +949,8 @@
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -906,6 +975,8 @@
       "ribbon": "proposed",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 18,
         "count": 0,
@@ -919,10 +990,9 @@
     },
     {
       "key": "tools",
-      "api_calls": 3,
-      "api_ok": 3,
+      "api_calls": 2,
+      "api_ok": 2,
       "api_statuses": [
-        200,
         200,
         200
       ],
@@ -930,6 +1000,8 @@
       "ribbon": "v1",
       "snapshot_present": true,
       "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 0,
         "count": 0,
@@ -943,11 +1015,9 @@
     },
     {
       "key": "validation",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 2,
+      "api_ok": 2,
       "api_statuses": [
-        200,
-        200,
         200,
         200
       ],
@@ -955,6 +1025,8 @@
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": true,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
       "controls_exercised": {
         "present": 3,
         "count": 0,

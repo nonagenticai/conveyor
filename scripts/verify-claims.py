@@ -2932,6 +2932,7 @@ def probe_screens(
             "launch a second Chrome"
         )
     inventory = screen_inventory(root)
+    owner = f"claim-screens-{os.getpid()}"
     env = {
         "BASE": base,
         "USERNAME": username,
@@ -2939,13 +2940,16 @@ def probe_screens(
         "SCREENS": ",".join(row["subject"] for row in rows),
         "OUT": str(out),
         "INVENTORY": json.dumps(inventory),
+        # The lease owner the probe acquires; the probe records it in the evidence so the lease
+        # that serialised the run is part of the record (SCR.P4.1).
+        "LEASE_OWNER": owner,
     }
     command = [
         "python3",
         str(lease),
         "run",
         "--owner",
-        f"claim-screens-{os.getpid()}",
+        owner,
         "--wait",
         "900",
         "--",
@@ -3032,6 +3036,7 @@ def record_screens(
             "detail": {
                 **detail,
                 "signed_in": evidence.get("signed_in"),
+                "lease_owner": evidence.get("lease_owner"),
             },
         }
         row["remediation_issue"] = None

@@ -305,6 +305,10 @@ DATA=(
   "python3 -I scripts/ci/tests/claim_screens_inventory.py --inventory"
   "python3 -I scripts/ci/tests/claim_screens_inventory.py --unmapped"
   "python3 -I scripts/ci/tests/claim_screens_inventory.py --self-test"
+  # #2498: the recorded per-control evidence is well-shaped — every exercised control names its
+  # control, manifest action and API status; every failure names its control and status. A shape
+  # check, not coverage: an UNPROVEN screen is the measured truth, never a problem here.
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --controls"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
