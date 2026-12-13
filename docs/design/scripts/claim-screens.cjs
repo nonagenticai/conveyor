@@ -238,10 +238,25 @@ async function signIn(page) {
       const rows = (body.match(/<tr\b/g) || []).length;
       const snapshotPresent = await page.evaluate(() => window.CONVEYOR_SNAPSHOT != null);
       // A page that renders a published snapshot, not the live record, marks it visibly with
-      // `data-source="snapshot"`; the probe reads the declaration, never the prose.
-      const snapshotDeclared = await page.evaluate(
-        () => !!document.querySelector('[data-source="snapshot"]'),
-      );
+      // `data-source="snapshot"` AND names the snapshot revision it renders with
+      // `data-snapshot-revision`. Presence alone is not a proof: #2498's open question 1 requires
+      // a rendered declaration naming the revision, which the probe matches against the revision
+      // of the snapshot actually served. The probe reads the machine-readable marks, never the
+      // prose; a page with no revision declaration cannot be proven from a snapshot.
+      const snapshot = await page.evaluate(() => {
+        const served = window.CONVEYOR_SNAPSHOT;
+        const servedRevision =
+          served && typeof served === "object"
+            ? String(served.git_sha || served.revision || served.payload_sha256 || served.generated_at || "")
+            : "";
+        const el = document.querySelector('[data-source="snapshot"]');
+        const declared =
+          el && el.getAttribute("data-snapshot-revision")
+            ? String(el.getAttribute("data-snapshot-revision"))
+            : "";
+        return { declared: !!el, revision: declared, served_revision: servedRevision };
+      });
+      const snapshotDeclared = snapshot.declared;
       const shot = path.join(OUT, `${key.replace(/[^\w.-]/g, "_")}.png`);
       await page.screenshot({ path: shot, fullPage: false });
       // The load evidence is captured above; the controls are exercised after it so the API
@@ -258,6 +273,8 @@ async function signIn(page) {
         ribbon,
         snapshot_present: snapshotPresent,
         snapshot_declared: snapshotDeclared,
+        snapshot_revision: snapshot.revision,
+        served_revision: snapshot.served_revision,
         controls_exercised: controlsExercised,
         errors,
         screenshot: shot,

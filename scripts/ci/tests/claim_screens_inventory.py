@@ -254,7 +254,15 @@ def validate_controls(evidence: dict) -> list[str]:
             continue
         exercised = controls.get("exercised") or []
         failures = controls.get("failures") or []
-        snapshot = bool(screen.get("snapshot_declared"))
+        # A snapshot proves only when the declaration names the revision the probe saw served.
+        declared_revision = str(screen.get("snapshot_revision") or "")
+        served_revision = str(screen.get("served_revision") or "")
+        snapshot = bool(
+            screen.get("snapshot_declared")
+            and declared_revision
+            and served_revision
+            and declared_revision == served_revision
+        )
         for item in exercised:
             if not isinstance(item, dict):
                 problems.append(f"{key}: an exercised control is not an object")
@@ -279,7 +287,7 @@ def validate_controls(evidence: dict) -> list[str]:
             confirmed += 1
         else:
             problems.append(
-                f"{key}: no exercised read control answered 2xx and no snapshot is declared"
+                f"{key}: no exercised read control answered 2xx and no matched snapshot revision"
             )
     print(
         f"claim_screens_inventory: {confirmed}/{len(screens)} screen(s) carry a control-level "
@@ -318,7 +326,14 @@ def _screen_row(key: str) -> dict:
 def self_test() -> int:
     """Prove the recording rule on fixtures, offline (the live probe is deployment-gated)."""
     verifier = _load_verifier()
-    rows = [_screen_row("proven-by-control"), _screen_row("proven-by-snapshot"), _screen_row("bare"), _screen_row("failing")]
+    rows = [
+        _screen_row("proven-by-control"),
+        _screen_row("proven-by-snapshot"),
+        _screen_row("attr-only"),
+        _screen_row("mismatch"),
+        _screen_row("bare"),
+        _screen_row("failing"),
+    ]
     ledger = {"schema": verifier.SCHEMA, "summary": {}, "rows": rows}
     evidence = {
         "signed_in": True,
@@ -344,6 +359,28 @@ def self_test() -> int:
                 "rows": 12,
                 "snapshot_present": True,
                 "snapshot_declared": True,
+                "snapshot_revision": "rev-2026-12-13",
+                "served_revision": "rev-2026-12-13",
+                "controls_exercised": {"count": 0, "api_ok": 0, "exercised": [], "failures": []},
+            },
+            {
+                "key": "attr-only",
+                "api_ok": 0,
+                "rows": 12,
+                "snapshot_present": True,
+                "snapshot_declared": True,
+                "snapshot_revision": "",
+                "served_revision": "rev-2026-12-13",
+                "controls_exercised": {"count": 0, "api_ok": 0, "exercised": [], "failures": []},
+            },
+            {
+                "key": "mismatch",
+                "api_ok": 0,
+                "rows": 12,
+                "snapshot_present": True,
+                "snapshot_declared": True,
+                "snapshot_revision": "rev-stale",
+                "served_revision": "rev-2026-12-13",
                 "controls_exercised": {"count": 0, "api_ok": 0, "exercised": [], "failures": []},
             },
             {
@@ -395,9 +432,19 @@ def self_test() -> int:
     )
     # @verify=SCR.P2.1
     check(
-        "SCR.P2.1 a declared snapshot is PROVEN",
+        "SCR.P2.1 a declared snapshot whose revision matches the served one is PROVEN",
         by_key["proven-by-snapshot"]["verdict"] == "PROVEN"
-        and "snapshot" in by_key["proven-by-snapshot"]["reason"],
+        and "rev-2026-12-13" in by_key["proven-by-snapshot"]["reason"],
+    )
+    check(
+        "SCR.P2.1 an attribute-only snapshot (no revision) is UNPROVEN",
+        by_key["attr-only"]["verdict"] == "UNPROVEN"
+        and "revision" in by_key["attr-only"]["reason"],
+    )
+    check(
+        "SCR.P2.1 a mismatched snapshot revision is UNPROVEN naming the mismatch",
+        by_key["mismatch"]["verdict"] == "UNPROVEN"
+        and "rev-stale" in by_key["mismatch"]["reason"],
     )
     check(
         "a bare load is UNPROVEN with a remediation",

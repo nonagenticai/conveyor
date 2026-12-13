@@ -3001,6 +3001,29 @@ def record_screens(
         api_failures = [item for item in control_failures if item.get("status")]
         click_failures = [item for item in control_failures if not item.get("status")]
         snapshot_declared = bool(screen.get("snapshot_declared")) if screen else False
+        # A snapshot proves a screen only when the rendered declaration names the snapshot
+        # revision AND it matches the revision actually served (#2498 open question 1). Attribute
+        # presence alone, an unnamed revision, or a mismatch is not a proof.
+        snapshot_revision = str(screen.get("snapshot_revision") or "") if screen else ""
+        served_revision = str(screen.get("served_revision") or "") if screen else ""
+        snapshot_proven = bool(
+            snapshot_declared
+            and snapshot_revision
+            and served_revision
+            and snapshot_revision == served_revision
+        )
+        if snapshot_declared and not snapshot_proven:
+            if not snapshot_revision:
+                snapshot_gap = "the declaration names no snapshot revision (data-snapshot-revision)"
+            elif not served_revision:
+                snapshot_gap = "the served snapshot names no revision to match"
+            else:
+                snapshot_gap = (
+                    f"the declared revision {snapshot_revision!r} does not match the served "
+                    f"snapshot {served_revision!r}"
+                )
+        else:
+            snapshot_gap = ""
         row["verified_by"] = "claim-screens.cjs (signed-in browser)"
         row["evidence"] = {
             "probe_id": "screens",
@@ -3018,9 +3041,6 @@ def record_screens(
         elif screen is None:
             row["verdict"] = "UNPROVEN"
             row["reason"] = "the probe produced no record for this screen"
-        elif snapshot_declared:
-            row["verdict"] = "PROVEN"
-            row["reason"] = "signed in; the page declares its source as a published snapshot"
         elif api_failures:
             named = ", ".join(
                 f"{item.get('control')} ({item.get('status')})" for item in api_failures
@@ -3042,11 +3062,20 @@ def record_screens(
                 f"signed in; exercised {control_names} -> "
                 f"{', '.join(actions) or 'their read'} (2xx)"
             )
+        elif snapshot_proven:
+            row["verdict"] = "PROVEN"
+            row["reason"] = (
+                "signed in; the page declares its source as the published snapshot "
+                f"{snapshot_revision} (matches the served snapshot)"
+            )
+        elif snapshot_declared:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = f"signed in; the page declares a published snapshot but {snapshot_gap}"
         elif screen.get("api_ok", 0) > 0:
             row["verdict"] = "UNPROVEN"
             row["reason"] = (
                 "signed in; loaded by API read but no read control was exercised and the page "
-                "declares no published snapshot"
+                "declares no proven published snapshot"
             )
         elif screen.get("rows", 0) > 0 and screen.get("snapshot_present"):
             row["verdict"] = "UNPROVEN"

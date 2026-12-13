@@ -132,8 +132,14 @@ check(
 )
 check(
     "SCREEN.1",
-    verdict({**base, "snapshot_declared": True}) == "PROVEN",
-    "a declared published snapshot proves its declared source",
+    verdict({**base, "snapshot_declared": True, "snapshot_revision": "rev-1", "served_revision": "rev-1"})
+    == "PROVEN",
+    "a published snapshot whose declared revision matches the served one proves the screen",
+)
+check(
+    "SCREEN.1",
+    verdict({**base, "snapshot_declared": True}) == "UNPROVEN",
+    "attribute-only presence with no snapshot revision is not a proof",
 )
 
 # ── SCREEN.2 — a static destination is labelled ────────────────────────────────────────────
