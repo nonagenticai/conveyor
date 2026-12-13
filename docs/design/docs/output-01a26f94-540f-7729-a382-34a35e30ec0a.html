@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Brief — M2 the merqi consolidation increment&#39;s target architecture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="7c3c993b9012f1dbd374f91c08e821477dfaa3c7b2a657dc9a0786dd596efe1c" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f94-5baa-7be6-ab6b-2109f09b7fc0" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>7c3c993b9012f1dbd374f91c08e821477dfaa3c7b2a657dc9a0786dd596efe1c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f94-5baa-7be6-ab6b-2109f09b7fc0</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — M2 the merqi consolidation increment's target architecture</h1>
+<p>Project M2 (<code>01a260f9-567f-7bf9-a803-d62df315f434</code>), key <code>M2</code>, live status <code>paused</code>, ADM phase
+A, tranche 14, track <code>merqi</code>. Plan: <code>docs/plans/merqi/M0/briefs/M2-target-architecture.md</code>;
+project type <code>development</code>; measured status <code>proposed</code>.</p>
+<h2>Outcome</h2>
+<p>One live architecture contract and typed artefacts exist for the whole merqi capability: every
+marketing and sales flow; the lead/contact/company card model and pipeline board; M5A–M5C;
+the converted w2v procedures; the client-surface reuse map; action families, data model,
+procedures, licence gates and budget; and any autonomy-governance gap. The design is validated
+and approved (D6).</p>
+<h2>Boundary</h2>
+<ul>
+<li><strong>In:</strong> TOGAF ADM A–F artefacts (PSA/HLD/SD sets) through the modeller skills; the
+<code>architecture_contract</code>; the full capability design (flows, destinations, action families,
+aggregates/tables, procedures, tools, schemas, licence gates, budget); the client-surface
+reuse map; the input-only confirmation; the validation evidence.</li>
+<li><strong>Out:</strong> implementation, migrations, UI code, new walk rooms/new org units (D5), any Twenty or
+growth runtime (D4), and any implementation decision — the owner decides after validation (D6).</li>
+<li><strong>Fixed owner directions:</strong> D2 w2v tools plus database-resident procedures/knowledge; D4 the
+four repositories are read-only, Twenty/growth default to no; D5 Marketing/Sales are work plus
+role presets, leads are typed cards linked to contact/company cards; D6 M1, then one design,
+then fresh-agent validation and the owner's decision; D7/D10 video/render in v1 via
+<code>media.generate_video</code>, <code>produce.render</code> deferred to M5V (CR-M5T-004); D8 M5A–M5C; D9 budget.</li>
+</ul>
+<h2>Reuse sources</h2>
+<table><thead><tr><th>Source</th><th>Question the analysis answers</th></tr></thead><tbody>
+<tr><td>M1 inventory and disposition register</td><td>what the design must carry, what is dropped</td></tr>
+<tr><td>Conveyor primitives (typed cards, custom fields, trace links, boards, programmes, WBS, approvals, documents)</td><td>which aggregates are genuinely new and which gaps must close</td></tr>
+<tr><td><code>analyse.*</code>, <code>media.*</code>, <code>produce.*</code>, <code>decks.*</code>, <code>youtube.*</code>, <code>webscraper.*</code></td><td>which capability rides on them unchanged</td></tr>
+<tr><td><code>docs/design/GEMBA-WALK-SPEC.md</code> §3, §4.1, §13</td><td>existing destinations and role presets; the completeness gate</td></tr>
+<tr><td><code>docs/plans/T9-architecture-capability.md</code>; M0 decisions D4–D10 and the coverage note</td><td>the artefact standard, Phase-G compliance and the fixed posture</td></tr>
+</tbody></table>
+<h2>Inception units</h2>
+<p><code>analysis</code> (current-state rationale) and <code>architecture</code> (contract and artefacts); without both published there is an inception gap and no build unit is claimed.</p>
+<h2>Dependencies</h2>
+<table><thead><tr><th>Relation</th><th>Issue</th><th>Why</th></tr></thead><tbody>
+<tr><td>blocked-by</td><td>M0</td><td>the definition set (<code>meta.depends_on: needs M0</code>)</td></tr>
+<tr><td>blocked-by</td><td>M1</td><td>the measured current state and signed drops</td></tr>
+<tr><td>blocks</td><td>M3, M4, M5A, M5B, M5C</td><td>no delivery starts without the live contract and owner decision</td></tr>
+<tr><td>related</td><td>M6</td><td>only if M1 confirms a gap the design cannot close</td></tr>
+</tbody></table>
+<h2>Acceptance</h2>
+<ul>
+<li><code>@verify=M2.1</code> contract live and fits the blueprint; <code>@verify=M2.2</code> artefacts typed and valid;
+<code>@verify=M2.3</code> every screen reuses an existing destination; <code>@verify=M2.4</code> input-only posture
+confirmed; <code>@verify=M2.5</code> a fresh agent validates before implementation.</li>
+<li>Verify: the five <code>docs/plans/merqi/M2/*.md</code> checks plus
+<code>python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2-target-architecture.md --require-model</code>;
+an empty file fails. Evidence: contract live, four artefacts approved v2, three draft, <code>paused</code>.</li>
+</ul>
+<h2>Capabilities</h2>
+<p>Architecture (TOGAF), modelling (ArchiMate/UML/BPMN), programme architecture.</p>
+<h2>Plan</h2>
+<p><code>docs/plans/merqi/M0/blueprint-delta.md</code>; the project registers when its first unit is opened.
+Session starter: <code>docs/plans/merqi/M0/session-playbook.md</code> §M2. The live row records creation
+2026-12-10, <code>card_count</code> 2, <code>board_count</code> 1 and sixteen expected outputs from brief through
+contract, compliance, WBS, baseline, registers, change control, stories and both definitions.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

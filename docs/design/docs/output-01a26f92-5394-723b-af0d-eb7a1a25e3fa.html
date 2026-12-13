@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project brief — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="a07ff5ea5e9672f20e1508c0ee3f9071010cd037bcfb20eac1c3f650d7cc70b9" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f92-5b16-733c-aacb-e39788b59c78" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a07ff5ea5e9672f20e1508c0ee3f9071010cd037bcfb20eac1c3f650d7cc70b9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f92-5b16-733c-aacb-e39788b59c78</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project brief — M0 Programme registration</h1>
+<p>M0 is the programme-level unit; its brief follows the P0 §4 template it defines (<code>M0-programme-registration.md</code> §4).</p>
+<h2>Outcome</h2>
+<p>The merqi consolidation increment is registered in the <code>conveyor-buildout</code> programme and its
+definition set is published and adopted: mandate, programme brief, blueprint delta, projects
+dossier, tranche plan, governance, stakeholder profiles, reuse and dependency map, as-is evidence
+register, analysis plan, project briefs, decision register and session playbook. After M0, M1 and M2
+can be claimed; before it, none can (<code>M0-programme-registration.md</code> §1–§3).</p>
+<h2>Boundary</h2>
+<p><strong>In:</strong> the definition set; the M0 seed row with issue #1513; tranches 14–16; the
+<code>merqi-definition</code>/<code>merqi-proposed</code>/<code>merqi-built</code> output classes; the decision register D1–D11; the
+session playbook.</p>
+<p><strong>Out:</strong> building the capability; any aggregate, table, action-family or RLS decision (M2's); benefit
+profiles before a measured baseline (P0 §6); a new UI client or walk room (D5); changes to the four
+applications (D4); cutover, migration or decommission; private hosts, credentials or repository paths.</p>
+<h2>Reuse sources</h2>
+<table><thead><tr><th>Source</th><th>Question it answers</th></tr></thead><tbody>
+<tr><td>P0's blueprint and §4/§5/§6/§7</td><td>the template, inception standard and benefit rule M0 applies</td></tr>
+<tr><td><code>docs/plans/05-W2V-ABSORPTION.md</code></td><td>which w2v components are absorbed, out or owed</td></tr>
+<tr><td><code>docs/design/GEMBA-WALK-SPEC.md</code> §3, §4.1</td><td>the walk's marketing/sales surfaces and honest gate</td></tr>
+<tr><td><code>seed/programme.json</code>, <code>seed/programme-definition.json</code></td><td>the 53 existing projects and tranches 0–13</td></tr>
+<tr><td><code>seed/output-standard.json</code></td><td>the category templates and merqi output classes</td></tr>
+<tr><td><code>docs/design/data/actions.json</code></td><td>the measured action inventory M2 reuses</td></tr>
+</tbody></table>
+<h2>Inception units</h2>
+<p>M0's own inception pair is the increment-level analysis and architecture:</p>
+<ul>
+<li><strong>Analysis:</strong> <code>M0/analysis-plan.md</code> (M1's method) and <code>M0/as-is-evidence-register.md</code> (measured vs
+unverified facts). M1 executes this analysis for the five sources.</li>
+<li><strong>Architecture:</strong> <code>M0/blueprint-delta.md</code> (amends P0's blueprint, does not replace it), with
+<code>M0/owner-vision-coverage.md</code> and <code>M0/autonomy-governance-coverage.md</code>; M2 produces the contract.</li>
+</ul>
+<p>A brief without both is an inception gap and its build units are not claimed (§5).</p>
+<h2>Dependencies</h2>
+<table><thead><tr><th>Relation</th><th>Target</th><th>Why</th></tr></thead><tbody>
+<tr><td>blocks</td><td>M1, M2</td><td>they start from the definition set and analysis plan</td></tr>
+<tr><td>blocks (via M2)</td><td>M3, M4, M5A, M5B, M5C, M6</td><td>the design gate (D6)</td></tr>
+<tr><td>relation</td><td>M5T (#1725), M5V (#1749)</td><td>seed rows today; M5T's definition unit is authorised by D10</td></tr>
+<tr><td>none</td><td>upstream</td><td>M0 depends on no project</td></tr>
+</tbody></table>
+<h2>Acceptance</h2>
+<p>From §9: the pack lands with frontmatter, <code>Programme project:</code> lines and doctrine; M0 is registered
+with issue #1513 and tranches 14–16 exist with no benefit row; the merqi output classes pass
+<code>check-output-standard.py</code>; <code>00-INDEX.md</code> and <code>build-docs.py --check</code> are green; the playbook and
+decision register are asserted by the acceptance test; the owner accepts the set at the tranche-14
+review, and only then are M1/M2 units created.</p>
+<h2>Capabilities</h2>
+<p>Programme management, project management, business analysis and architecture (M0 frontmatter), delivered with MSP, TOGAF ADM, SAFe and BDD under the skills named in <code>M0/governance.md</code> §3.</p>
+<h2>Plan</h2>
+<p><code>docs/plans/merqi/M0-programme-registration.md</code>; project row <code>01a249bc-6ac5-7a1d-afc3-1dca46207ebf</code>
+(<code>programme.json</code> <code>/projects[4]</code>), tranche 14, issue #1513, <code>measured_status: proposed</code>; the
+operational start sequence is <code>M0/session-playbook.md</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — T20 Org charts, the chain of command and RACI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="234f4c1fd37d84fd9876dd45296d952ed22fa15591dd6049b2e9f66beb7e7383" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f90-3462-7c8f-9bff-45cf0a1c8e45" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>234f4c1fd37d84fd9876dd45296d952ed22fa15591dd6049b2e9f66beb7e7383</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f90-3462-7c8f-9bff-45cf0a1c8e45</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of ready — T20 Org charts, the chain of command and RACI</h1>
+<h2>Independent</h2>
+<p>Each unit is one issue, one branch and one PR, and lands only its own files (<code>docs/plans/T20/bdd-pack.md</code>, per-unit INVEST rows).</p>
+<ul>
+<li>U1: blocked-by none; lands <code>migrations/0119</code> and the position store/domain/actions files.</li>
+<li>U2: blocked-by U1; lands <code>crates/actions/src/invoke.rs</code>, <code>spec.rs</code>, the <code>escalate_for</code> action and the implementer reframe.</li>
+<li>U3: blocked-by U1 (<code>raci_assignment.position_id</code>); lands <code>migrations/0121</code> and the raci modules only.</li>
+<li>U4: blocked-by U1 and U3; its registry/mirror sequencing follows U2; lands <code>migrations/0122</code> and the collaboration/messages/queues modules.</li>
+<li>U5: blocked-by U1–U4; lands <code>apps/web/src/screens/org_chart.rs</code>, the two sibling routes, three Playwright specs and the walk route set.</li>
+<li>U6: blocked-by U1–U5 and U7; lands one seed row and the acceptance record.</li>
+<li>U7: blocked-by U3 and U2; lands the sole-holder mode, <code>benefits.accountable_seat</code> and their tests.</li>
+</ul>
+<h2>Negotiable</h2>
+<p>The outcome is fixed in every unit (the refusals, the resolution order, the states); the mechanics are settled at delivery. Examples: U1's view SQL and store split; U2's precheck insertion point and delegation-clock test shape; U3's split between the partial index and the action check; U4's <code>thread_id</code>-only membership and <code>meta</code> refs; U5's scope-switcher shape and DOM-tree rendering; U6's tranche-review wording; U7's definition of "active human member" and where the mode lives.</p>
+<h2>Valuable</h2>
+<p>Each story's <code>so that</code> names a measured gap from plan §2: no report-to/chain/org-chart product hit (U1); escalation is prose and separation of duties is one column (U2); <code>grep -rn "raci"</code> returns zero (U3); messaging must not become chat (U4); <code>/organisation</code> lists jobs, no chart or RACI, and no production screen may render a fixture (U5); the seed, spec and live record must not disagree (U6); a solo tenant must operate without weakening dual control (U7).</p>
+<h2>Estimable</h2>
+<p>Baseline <code>main@831e63929</code>; each unit names its files and command shapes. U1: <code>0119_organisation_position.sql</code>, position modules, <code>positions.*</code>, <code>chain_of_command</code>. U2: <code>invoke.rs</code>, <code>spec.rs</code>, positions module, HTTP harness. U3: <code>0121_organisation_raci.sql</code>, raci modules, <code>raci.*</code>. U4: <code>0122_collaboration.sql</code>, message columns, collaboration/messages/queues modules and views. U5: <code>org_chart.rs</code>, two routes, three specs, walk routes. U6: the T20 seed row, <code>seed_programme.rs</code>, the T12 instrument, the tranche record. U7: the RACI action, the authority resolver, <code>benefits.accountable_seat</code>.</p>
+<h2>Small</h2>
+<p>Every unit is one run scale: U1 one migration set and one action family; U2 one resolution step, one action, one column reframe; U3 one migration and one action family; U4 one migration and three read actions; U5 three screens, three specs and the walk route set; U6 one seed row and one acceptance re-run; U7 one mode and one read.</p>
+<h2>Testable</h2>
+<p>Scenario counts are unique per <code>@verify</code>: U1 5, U2 6, U3 4, U4 5, U5 14, U6 4, U7 6 (44 total). Every refusal is its own scenario; U2's primary withholding refusal has an HTTP shape, not a unit-call shape; U4.2 compares the card's lane, assignee and version before and after the note; every U5 state asserts against the live read.</p>
+<h2>Dependencies</h2>
+<p>U1 → U2, U3; U2 → U4; U4 → U7; U3 → U7; U7 → U5; U1–U4 + U7 → U5; U1–U5 + U7 → U6. Programme dependencies: T0, T1 (#72), T2 (#73), T9 (#81), T10 (#82), T19 (#606), P0 (#120), with T12 related. A blocking dependency that is not merged means the unit is not ready to start. Source: <code>docs/plans/T20/project-wbs-baseline-registers.md</code> §4.3 and the bdd-pack INVEST rows.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

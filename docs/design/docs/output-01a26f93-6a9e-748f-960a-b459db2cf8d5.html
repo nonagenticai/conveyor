@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture design — M2 the merqi consolidation increment&#39;s target architecture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="b3aecd093faa605727eded34fe5ac1da6d85a9434338af4da418c98fc8a18010" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f93-7233-72a2-8cf9-6ae695be1242" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b3aecd093faa605727eded34fe5ac1da6d85a9434338af4da418c98fc8a18010</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f93-7233-72a2-8cf9-6ae695be1242</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture design — M2 the merqi consolidation increment's target architecture</h1>
+<p>The to-be design for the merqi content capability, held to the conveyor blueprint and the M0
+blueprint delta. Project <code>01a260f9-567f-7bf9-a803-d62df315f434</code>; plan
+<code>docs/plans/merqi/M0/briefs/M2-target-architecture.md</code>; live status <code>paused</code>.</p>
+<h2>Context and boundary</h2>
+<ul>
+<li>The design owns one architecture contract and typed artefacts for the whole capability: every
+marketing and sales flow; the typed lead/contact/company card model and pipeline board;
+content creation (M5A), analysis (M5B) and website review/redesign (M5C); the converted w2v
+procedures; the client-surface reuse map; action families, data model, procedures, licence
+gates and the per-programme budget.</li>
+<li>It must not duplicate an existing conveyor aggregate or store, introduce a runtime dependency
+on sales, marketing, growth or Twenty (D4), add a walk room or GEMBA amendment (D5), or adopt
+a Twenty/growth runtime (D4). Implementation, migrations, UI code and new org units are out.</li>
+</ul>
+<h2>Aggregates, tables and actions</h2>
+<ul>
+<li>Aggregates are the existing primitives: <code>projects.*</code> (the content project; its type row selects
+the process), <code>work_packages.*</code>, <code>processes.*</code>/<code>process_runs.*</code>, <code>procedures.*</code>, <code>runs.*</code>,
+<code>documents.*</code>, <code>knowledge.query</code>, <code>service_endpoint.*</code>, and the M5V <code>video_project</code> card plus
+timeline document. A needed field is a contract change, not a new store.</li>
+<li>Baseline action families: <code>analyse.*</code> 9, <code>annotations.*</code> 5, <code>decks.*</code> 1, <code>media.*</code> 19,
+<code>media_discovery.*</code> 5, <code>music.*</code> 3, <code>procedures.*</code> 6+7 ingest, <code>processes.*</code> 6, <code>produce.*</code> 9,
+<code>review.*</code> 6, <code>runs.*</code> 7, <code>service_endpoint.*</code> 5, <code>storyboards.*</code> 11, <code>webscraper.*</code> 2,
+<code>youtube.*</code> 10.</li>
+<li>Gaps: #2105 fabric procedures/processes/knowledge; #2106 BYO vlm/ocr, video dialect/URLs;
+#2107 analysis actions; #2108 executor fidelity; #2109 browser capture; #2110 stills/SVG/video;
+#2111 decks; #2112 storyboard/annotation/review; #2121 app-review proof; #2122 artifact review.</li>
+<li>Run lifecycle maps to <code>runs.*</code>/<code>process_runs.*</code>: create/start, status/list/tree, cancel and
+nudge exist; pause/resume rides <code>waiting_approval</code> plus the approvals gate; checkpoint,
+restart and regenerate are the fabric-run gap, never an in-place mutation.</li>
+</ul>
+<h2>Decisions</h2>
+<ul>
+<li>D2 (owner): w2v tools plus database-resident converted procedures and knowledge.</li>
+<li>D4 (owner 2026-12-04): the four repositories are read-only inputs; Twenty/growth default no.</li>
+<li>D5: Marketing/Sales are work plus role presets; a lead is a typed card with linked contact and
+company cards; campaigns ride existing Portfolio &amp; plan destinations.</li>
+<li>D6: M1 first, then one full design, then fresh-agent validation and the owner's implementation
+decision.</li>
+<li>D7 as amended by D10 (2026-12-06): v1 text/documents, stills, audio, website review/redesign;
+video/render via <code>media.generate_video</code>; <code>produce.render</code> deferred to M5V (#1749), CR-M5T-004.</li>
+<li>D8: the three content projects M5A–M5C. D9: autonomous generation with audit and a
+per-programme budget enforced by <code>enforce_run_budget</code> (D45).</li>
+<li>A deviation from D2/D4/D5/D6/D7/D9/D10 is a decision record, never a silent fork.</li>
+</ul>
+<h2>Acceptance</h2>
+<ul>
+<li>M2.1 contract live and fitting the blueprint; M2.2 typed artefacts valid and
+<code>check-modelling-skills</code> green; M2.3 every capability screen reuses an <code>apps/web</code> or walk
+destination; M2.4 input-only posture confirmed; M2.5 fresh-agent verdict recorded before the
+owner's implementation decision.</li>
+<li>Current evidence: the contract is <code>live</code>; four artefact rows are approved v2 and three are
+draft; M2.3–M2.5 are paused or unevidenced, so the design is not an approved build authority.</li>
+</ul>
+<h2>Architecture artefacts</h2>
+<ul>
+<li><code>01a26f72-4526-7471-9cbc-bc4944b823bb</code> — Architecture artifact, M2 set document, version 1,
+active, SHA-256 <code>a91cf0cd…37cee6</code>, rendered from <code>e490ddfe…</code>, published 2026-12-13T13:30:00Z.</li>
+<li>Approved v2: Stakeholder map <code>01a26f72-c696-71cb-8a67-f29d9525648b</code>; Drivers
+<code>01a26f72-9105-7b64-a365-a80b1f8fd16c</code>; Requirements <code>01a26f72-ac28-7d81-bf28-8490792491b0</code>;
+Solution concept <code>01a26186-9685-7403-97a9-3204ba512eae</code> (SVG
+<code>01a26186-8a18-70c6-913b-a4b1c0a5dd78</code>).</li>
+<li>Draft: Capability map <code>01a260fa-6e53-704a-96ce-2d3ef382b150</code> (183 entries, B/HLD); Client
+surfaces <code>01a260ff-f65e-77ad-a04d-a9a341eeb1d9</code> (SVG <code>01a260ff-cf3b-7450-ab0e-2c6e1953c2d0</code>,
+C/HLD); Content run orchestration <code>01a260fd-7e99-7e6a-972b-7f098c56d620</code> (SVG
+<code>01a260fd-582d-7168-bad5-525aaef11cfe</code>, C/HLD). The set document records A–B / PSA; the HLD
+rows are the recorded extension.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

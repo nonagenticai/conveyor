@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project WBS — T20 Org charts, the chain of command and RACI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-wbs" data-provenance-version="1" data-provenance-hash="a352d7aebca6f28e56be123a0572bed2db9254aecbee0e73e2ce0677c742311d" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f91-092a-7947-8a20-49275bfd3963" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-wbs</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a352d7aebca6f28e56be123a0572bed2db9254aecbee0e73e2ce0677c742311d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f91-092a-7947-8a20-49275bfd3963</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project WBS — T20 Org charts, the chain of command and RACI</h1>
+<h2>Work packages</h2>
+<p>From <code>docs/plans/T20/project-wbs-baseline-registers.md</code> §2. One unit node = one issue = one branch = one PR.</p>
+<table><thead><tr><th>WBS</th><th>Node</th><th>Content</th><th>State</th></tr></thead><tbody>
+<tr><td>0.1</td><td>Project registration</td><td>Live <code>development_projects</code> row and the T20 pack (brief, inception, architecture, typed artefacts, SoAW, delivery contract, compliance review, WBS/baseline/registers, BDD pack)</td><td>Row measured live; pack draft v1; live artefact ids, contracts and approvals to record</td></tr>
+<tr><td>1.1</td><td>U1 positions data model</td><td><code>0119</code>: <code>position</code>, <code>position_authority</code>, <code>position_delegation</code>; line and change chains; <code>chain_of_command</code></td><td>Delivered #1130</td></tr>
+<tr><td>1.2</td><td>U2 resolver and escalation</td><td>Resolution step at <code>precheck</code> (position → <code>job_authority</code> → <code>Scope::granted_to</code> → refuse); <code>positions.escalate_for</code>; <code>implementer_id</code> reframed</td><td>Delivered #1136</td></tr>
+<tr><td>1.3</td><td>U3 RACI</td><td><code>0121</code>: <code>raci_assignment</code>, partial unique <code>A</code> index; <code>raci.matrix</code></td><td>Delivered #1141</td></tr>
+<tr><td>1.4</td><td>U4 collaboration and queues</td><td><code>0122</code>: <code>collaboration_request</code>, <code>message_thread</code>, <code>message</code> seat columns; <code>queues.position|working_set|team</code></td><td>Delivered #1169 (PR #1294)</td></tr>
+<tr><td>1.5</td><td>U7 sole holder and accountable seat</td><td>Sole-holder rule; <code>benefits.accountable_seat</code> via RACI <code>A</code> or change-chain <code>approve</code></td><td>Delivered #1194 (PR #1309)</td></tr>
+<tr><td>1.6</td><td>U5 UI destinations</td><td><code>/organisation/chart</code>, <code>/organisation/raci</code>, <code>/organisation/positions/:id</code>; walk Organisation routes</td><td>Delivered #1182 (PR #1323)</td></tr>
+<tr><td>1.7</td><td>U6 registration and acceptance</td><td><code>seed/programme.json</code> T20 row; SPEC_V2 §12 determination; acceptance re-run</td><td>Delivered #1183 (PR #1353)</td></tr>
+<tr><td>2.1</td><td>Closure review</td><td>T20-A17 closure review and T20-A1 evidence read against the delivery contract</td><td>To record</td></tr>
+<tr><td>2.2</td><td>Project close</td><td>#302 close gate and T10 tranche-review receipt</td><td>To record</td></tr>
+</tbody></table>
+<p>No node starts before its dependencies are merged. A unit that cannot meet its acceptance stops and raises a change request; it does not redefine acceptance.</p>
+<h2>Acceptance</h2>
+<p>The acceptance column is the plan §8 text; the plan §9 gate applies per unit: U1's migration applied forward-only on real Postgres; U2's refusal proved through HTTP, not a unit call; U3's three refusals as three separate scenarios; U4 proves a note cannot move a card; U5 proved with Playwright asserting empty, error, happy and one refusal; U6 records T12's re-run in the tranche review.</p>
+<p>Unit-level refusals: U1 <code>422 position_scope_violation</code>, <code>422 position_cycle</code>, <code>409 position_vacant</code>; U2 <code>409 authority_escalation_denied</code>, <code>409 no_authority_in_chain</code>; U3 <code>409 accountable_exists</code>, <code>422 responsible_required</code>, <code>422 dual_control_same_holder</code>; U4 <code>409 position_vacant</code> and a refused consultation without a <code>C</code> row; U5 the four states per destination; U7 the sole-holder success plus <code>422 dual_control_same_holder</code>, <code>409 position_vacant</code>, <code>409 no_authority_in_chain</code>.</p>
+<h2>Status</h2>
+<p>All seven build units are merged on <code>origin/main</code> (U1 #1130/PR #1133/<code>83651b379</code>; U2 #1136/PR #1164/<code>793e7c9e4</code>; U3 #1141/PR #1150/<code>20262412a</code>; U4 #1169/PR #1294/<code>04bb6f531</code>; U5 #1182/PR #1323/<code>577580027</code>; U6 #1183/PR #1353/<code>c9f052929</code>; U7 #1194/PR #1309/<code>86adde91b</code>). Migration ledger rows 119, 121, 122 are recorded; live-Postgres application and all per-unit pass results are <strong>to record</strong>.</p>
+<p>The live record carries one T20 <code>wbs_node</code>: <code>01a26f28-ed8e-7c0e-a1d3-5f958eeecd58</code>, title "Deliver T20's org charts, chain of command and RACI", kind <code>work_package</code>, status <code>open</code>, with three acceptance criteria all <code>met: false</code> (charts published; chain resolves every role to one reporting line; RACI assigns R/A/C/I). Closure nodes 2.1 and 2.2 are <strong>to record</strong>; the baseline is draft v1.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

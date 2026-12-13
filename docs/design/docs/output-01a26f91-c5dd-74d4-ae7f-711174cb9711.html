@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Blueprint — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="blueprint" data-provenance-version="1" data-provenance-hash="10d02d74eb6637caec4997c435d5fb150846154ca327b50f58f24f1950c02b7f" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f91-cd8a-7cd1-a131-bdaf44f45bba" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>blueprint</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>10d02d74eb6637caec4997c435d5fb150846154ca327b50f58f24f1950c02b7f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f91-cd8a-7cd1-a131-bdaf44f45bba</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Blueprint — M0 Programme registration</h1>
+<p>Source: <code>docs/plans/merqi/M0/blueprint-delta.md</code>. It <strong>amends</strong> the programme blueprint (P0's to-be
+architecture); it does not replace it. The aggregates, action registry, data model and deployment
+estate remain P0's.</p>
+<h2>Aggregates and services</h2>
+<p>The delta decides no new aggregate name; M2 decides the tables and actions. It fixes the operating model each capability rides on:</p>
+<table><thead><tr><th>Capability</th><th>Rides on</th><th>New surface (M2 names it)</th></tr></thead><tbody>
+<tr><td>Target discovery and enrichment</td><td><code>webscraper.*</code>, <code>analyse.*</code>, inference, runs</td><td>target/company/contact records and runs</td></tr>
+<tr><td>Multi-channel engagement</td><td>channels, messages, procedures, schedules</td><td>campaign and sequence state</td></tr>
+<tr><td>Lead qualification and handover</td><td>typed cards and linked contact/company cards, runs, approvals</td><td>lead records and handover procedure</td></tr>
+<tr><td>Demo, pricing, proposal, contract</td><td>cards, documents, approvals, templates</td><td>sales procedure and document templates</td></tr>
+<tr><td>Content creation</td><td>M5T: <code>produce.script</code>/<code>produce.speech</code>, <code>produce.still</code>, <code>media.*</code>, <code>decks.*</code>, documents</td><td>blueprint-driven creation procedures</td></tr>
+<tr><td>Content analysis</td><td>M5T: <code>produce.qc</code>, <code>analyse.*</code>, <code>webscraper.*</code>, runs</td><td>analysis procedures and documents</td></tr>
+<tr><td>Website review/redesign</td><td>website blueprints, <code>analyse.site</code>, <code>analyse.app</code>, <code>media.render_html</code></td><td>review report and redesign specification</td></tr>
+</tbody></table>
+<h2>Action registry and data model</h2>
+<p>The primitives measured on <code>main@251640e2</code> (<code>M0/reuse-and-dependency-map.md</code> §1): <code>analyse.*</code> (six),
+<code>media.*</code> (14), <code>produce.script</code>, <code>produce.speech</code>, <code>decks.render</code>, <code>youtube.*</code> (eight),
+<code>webscraper.*</code> (two), cards/runs/procedures/approvals/documents/knowledge/memory, <code>inference.*</code>,
+licences/billing/usage. The manifest type and sixteen blueprints exist in <code>crates/produce/</code>.</p>
+<p><strong>Measured drift to reconcile in M2:</strong> the M2 contract's <code>present_at_baseline</code> records <code>analyse.*: 9</code>
+and <code>media.*: 19</code>; M0 measured six and 14. M2 owns the live counts, the action-family names, tables
+and RLS (<code>blueprint-delta.md</code> §5).</p>
+<h2>Deployment estate</h2>
+<p><strong>Determination: M0 changes no deployment estate and records none.</strong> It remains P0's. The one
+estate-shaped decision is M5T's per-tenant endpoint registry (tenant row → environment →
+<code>unconfigured</code>, credentials sealed per tenant, D10). Video is a tenant-registered external provider;
+no local video service is claimed. The four applications are not deployed, migrated or
+decommissioned (D4), and no host, port or manifest is cited.</p>
+<h2>The to-be the projects deliver</h2>
+<table><thead><tr><th>Project</th><th>Delivers</th><th>Tranche</th></tr></thead><tbody>
+<tr><td>M3</td><td>sales pipeline actions, procedures, typed lead cards, documents</td><td>15</td></tr>
+<tr><td>M4</td><td>pull-based marketing engine on analysis, scraping, inference, runs</td><td>15</td></tr>
+<tr><td>M5A</td><td><code>produce.still</code>, text/asset/audio path, converted procedures, budget</td><td>15</td></tr>
+<tr><td>M5B</td><td><code>produce.qc</code>, <code>analyse.*</code>/<code>webscraper.*</code> wiring, analysis procedures</td><td>15</td></tr>
+<tr><td>M5C</td><td>website review report and redesign specification as documents</td><td>15</td></tr>
+<tr><td>M5T</td><td>per-tenant endpoint registry, production/analysis tools, licences</td><td>15</td></tr>
+<tr><td>M5V</td><td>multi-track video editing studio; <code>produce.render</code> under CR-M5T-004</td><td>15</td></tr>
+<tr><td>M6</td><td>native cards for the used CRM facts; confirmed governance gap or retirement</td><td>15</td></tr>
+<tr><td>M7</td><td>remaining v1 w2v services retired with parity evidence</td><td>16</td></tr>
+</tbody></table>
+<h2>Organisation and skills</h2>
+<p>No positions are created; governance roles are in <code>governance.md</code> §1. Marketing and Sales are role
+presets in the Gemba Walk, not new rooms (D5). Delivery capabilities are programme management,
+project management, business analysis and architecture (M0 frontmatter), with Rust, SAFe and BDD in
+the delivery tranche.</p>
+<h2>Current, intermediate and target states</h2>
+<ul>
+<li><strong>Current:</strong> the sales application (Python/FastAPI, own PostgreSQL), marketing (FastAPI, pgvector,
+Redis, Celery, SvelteKit), growth (TypeScript Twenty BFF) and the Twenty CRM fork, plus the w2v
+Studio stack — all unverified inputs.</li>
+<li><strong>Intermediate:</strong> M2's design and contract, the M5T tool estate and endpoint registry, M5A–M5C
+producing and analysing content, w2v services still running.</li>
+<li><strong>Target:</strong> conveyor actions and database-resident procedures and knowledge (D2); CRM facts as
+native typed cards (D5); no external CRM runtime; w2v retired (M7); the old applications untouched
+(D4); the Leptos app remains the accessible path.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

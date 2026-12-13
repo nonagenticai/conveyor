@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture analysis — T20 Org charts, the chain of command and RACI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="6ac0d15d946088d816778e8da5ad2fa470364055e0dc639bfe18e0c8161d19c1" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f8f-9c46-7a75-925b-389e53ea8663" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6ac0d15d946088d816778e8da5ad2fa470364055e0dc639bfe18e0c8161d19c1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f8f-9c46-7a75-925b-389e53ea8663</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture analysis — T20 Org charts, the chain of command and RACI</h1>
+<h2>Current state</h2>
+<p>Measured by the plan at <code>main@831e63929</code> (2026-11-30), restated in <code>docs/plans/T20/inception-analysis.md</code>:</p>
+<table><thead><tr><th>Part</th><th>State</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>Reporting line</td><td>absent</td><td><code>department(id, parent_id)</code> is a tree with no seats (<code>migrations/0001_platform.sql:60</code>); <code>job_binding</code> has no scope or parent (<code>migrations/0040_organisation.sql:162</code>)</td></tr>
+<tr><td>Position-scoped authority</td><td>absent</td><td><code>job_authority(tenant_id, meta_role, action, allowed)</code> keys on a role kind (<code>migrations/0095_job_authority.sql:23</code>); gate <code>Scope::granted_to</code> (<code>crates/actions/src/spec.rs:548</code>) reached from <code>precheck</code> (<code>crates/actions/src/invoke.rs:1120</code>)</td></tr>
+<tr><td>RACI</td><td>absent</td><td><code>grep -rn "raci" migrations/ crates/</code> returns zero</td></tr>
+<tr><td>Separation of duties</td><td>one column</td><td><code>development_project.implementer_id</code> (<code>migrations/0068_development_project.sql:46</code>)</td></tr>
+<tr><td>Escalation</td><td>prose only</td><td>SPEC_V2 §6.6 rule 6; <code>charter.escalation_path</code> free text (§4.2)</td></tr>
+<tr><td>Scope chain</td><td>exists</td><td><code>programme</code> → <code>project.programme_id</code> → <code>wbs_node(kind='work_package')</code> → <code>card</code> → <code>run</code></td></tr>
+<tr><td>Delegation vocabulary</td><td>one precedent</td><td><code>meeting_attendance.delegated_from</code></td></tr>
+<tr><td>UI</td><td>absent</td><td><code>/organisation</code> lists jobs; no chart, no RACI (<code>docs/design/GEMBA-WALK-SPEC.md:75</code>)</td></tr>
+</tbody></table>
+<h2>Options considered</h2>
+<p>The inception analysis weighs the alternatives per decision.</p>
+<ol>
+<li><strong>Chart structure.</strong> Keep the <code>department</code> tree and add holder columns (fails: the tree has no seats, so it cannot carry authority, delegation or a holder); author one stored chart per scope (fails: two authored charts drift); model the change chain only as WBS edges (fails: no line overlay, no vacant seat, no portfolio root). Chosen: one <code>position</code> graph read by four projections.</li>
+<li><strong>Authority.</strong> Replace <code>job_authority</code> with position rows (a second role store); let position grants add upward (org authors mint privilege, contradicting §4.2); check only some routes (leaves the common gate unrefined). Chosen: resolver order position → meta-role default → compiled scope → refuse, downward only.</li>
+<li><strong>Escalation.</strong> Keep the hardcoded §6.6 order; keep charter free text authoritative; build a routing table. Chosen: compute the lowest ancestor holding the class from <code>chain_of_command</code>, or <code>409 no_authority_in_chain</code>.</li>
+<li><strong>Charts, RACI, messaging, queues</strong> are all derived reads; storing any of them is the named anti-pattern (plan §4, §10).</li>
+</ol>
+<h2>Risks</h2>
+<p>From the plan §10 and <code>project-wbs-baseline-registers.md</code> §4.1:</p>
+<ul>
+<li><strong>R-T20-1</strong> a second role store grows beside <code>membership</code>/<code>tenant_role_scope</code> — controlled by the fixed resolver order and U2's withholding refusal.</li>
+<li><strong>R-T20-2</strong> the four charts drift via a stored structure — <code>positions.chart</code> is the only chart read; views are not tables.</li>
+<li><strong>R-T20-3</strong> messaging becomes a chat — a note carries no assignment and moves no card; a thread resolves into a card or an approval.</li>
+<li><strong>R-T20-4</strong> the seed row and SPEC_V2 §12 disagree — both written in U6 in one PR, with a seed test.</li>
+<li><strong>R-T20-5</strong> a delegation is forgotten into permanence — <code>ends_at</code> mandatory, lapsed rows ignored.</li>
+<li>Inception gap risks add: the resolver regresses the common gate; legacy <code>implementer_id</code> rows; the vacancy definition tension; the sole-holder exception widening dual control.</li>
+</ul>
+<h2>Dependency map</h2>
+<table><thead><tr><th>Relation</th><th>Dependency</th><th>What T20 consumes</th></tr></thead><tbody>
+<tr><td>needs</td><td>T0</td><td><code>job</code>, <code>job_binding</code>, <code>job_authority</code>; the <code>0074</code> five-nullable-scope-FK pattern</td></tr>
+<tr><td>needs</td><td>T1 (#72)</td><td>plan spine, registers, <code>project_dependency</code></td></tr>
+<tr><td>needs</td><td>T2 (#73)</td><td>decision ladder and policy evaluation; the <code>approve</code> class</td></tr>
+<tr><td>needs</td><td>T9 (#81)</td><td><code>governance_body</code>; typed-artefact repository</td></tr>
+<tr><td>needs</td><td>T10 (#82)</td><td><code>programme_cadence</code> and benefit profiles; the tranche review</td></tr>
+<tr><td>needs</td><td>T19 (#606)</td><td>meetings and the approval primitive; <code>delegated_from</code> vocabulary</td></tr>
+<tr><td>needs</td><td>P0 (#120)</td><td>the programme gate and the artefact standard</td></tr>
+<tr><td>related</td><td>T12</td><td>the organisation-loop acceptance re-runs with the chart in place</td></tr>
+</tbody></table>
+<p>Unit dependencies: U2 and U3 need U1; U4 follows U2; U7 follows U4 and precedes U5; U5 needs U1–U4 and U7; U6 closes the sequence. Source: <code>docs/plans/T20/project-wbs-baseline-registers.md</code> §4.3.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

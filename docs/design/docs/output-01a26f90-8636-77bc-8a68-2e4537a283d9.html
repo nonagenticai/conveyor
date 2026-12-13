@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception analysis — T20 Org charts, the chain of command and RACI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="bc84d8469ce766b29eea39a66fc5c322bc3bcecea760e19bf21bb9087bd3d553" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f90-8e59-7531-a8f9-1f542fd750fd" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>bc84d8469ce766b29eea39a66fc5c322bc3bcecea760e19bf21bb9087bd3d553</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f90-8e59-7531-a8f9-1f542fd750fd</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception analysis — T20 Org charts, the chain of command and RACI</h1>
+<h2>Current state</h2>
+<p>Measured by the plan at <code>main@831e63929</code> (2026-11-30), read-only in <code>docs/plans/T20/inception-analysis.md</code>:</p>
+<ul>
+<li>Reporting line <strong>absent</strong>: <code>department(id, parent_id)</code> is a department tree with no seats (<code>migrations/0001_platform.sql:60</code>); <code>job_binding</code> has no scope and no parent (<code>migrations/0040_organisation.sql:162</code>); no product hit for <code>report_to</code>, <code>chain_of_command</code> or <code>org_chart</code> under <code>crates/</code>.</li>
+<li>Position-scoped authority <strong>absent</strong>: <code>job_authority(tenant_id, meta_role, action, allowed)</code> (<code>migrations/0095_job_authority.sql:23</code>); the gate is <code>Scope::granted_to</code> (<code>crates/actions/src/spec.rs:548</code>) reached from <code>precheck</code> (<code>crates/actions/src/invoke.rs:1120</code>).</li>
+<li>RACI <strong>absent</strong>: <code>grep -rn "raci" migrations/ crates/</code> returns zero.</li>
+<li>Separation of duties <strong>one column</strong>: <code>development_project.implementer_id</code> (<code>migrations/0068_development_project.sql:46</code>).</li>
+<li>Escalation <strong>prose only</strong>: SPEC_V2 §6.6 rule 6 and <code>charter.escalation_path</code> free text (§4.2).</li>
+<li>Scope chain <strong>exists</strong>: <code>programme</code> → <code>project.programme_id</code> → <code>wbs_node(kind='work_package')</code> → <code>card</code> → <code>run</code>.</li>
+<li>Delegation vocabulary <strong>one precedent</strong>: <code>meeting_attendance.delegated_from</code>.</li>
+<li>UI <strong>absent</strong>: <code>/organisation</code> lists jobs; no chart, no RACI (<code>docs/design/GEMBA-WALK-SPEC.md:75</code>).</li>
+</ul>
+<p>Assessed honestly, the primitives T20 composes already exist: the change scope chain, the card and run, the approval and its decision rows, the job binding, the meeting attendance row. The missing pieces are the edge (a seat's parent), the refinement (authority below the meta-role), the assignment surface (RACI) and the read (charts and queues).</p>
+<h2>Reuse sources</h2>
+<table><thead><tr><th>Source</th><th>Path:symbol</th><th>Question answered</th></tr></thead><tbody>
+<tr><td>Department tree</td><td><code>migrations/0001_platform.sql:60</code> <code>department(parent_id)</code></td><td>can a department carry a seat? No — a new table is required</td></tr>
+<tr><td>Job placement</td><td><code>migrations/0040_organisation.sql:162</code> <code>job_binding</code></td><td>does a binding have a scope or a parent? No</td></tr>
+<tr><td>Authority default</td><td><code>migrations/0095_job_authority.sql:23</code> <code>job_authority</code></td><td>can authority key on a seat? No — a position grant refines it</td></tr>
+<tr><td>Gate</td><td><code>crates/actions/src/spec.rs:548</code> <code>Scope::granted_to</code>; <code>crates/actions/src/invoke.rs:1120</code> <code>precheck</code></td><td>where does the resolver insert?</td></tr>
+<tr><td>SoD precedent</td><td><code>migrations/0068_development_project.sql:46</code> <code>implementer_id</code></td><td>what does the <code>R ≠ A</code> rule generalise?</td></tr>
+<tr><td>Delegation vocabulary</td><td><code>meeting_attendance.delegated_from</code></td><td>can the vocabulary be reused? Yes</td></tr>
+<tr><td>Scope chain</td><td><code>migrations/0002_domain.sql</code>, <code>0044_plan_spine.sql</code>, <code>0097_work_package_card.sql</code></td><td>what does a queue join?</td></tr>
+<tr><td>Scoped-row shape</td><td><code>migrations/0074</code> <code>organisation_layer</code></td><td>is the five-nullable-FK pattern proven? Yes</td></tr>
+<tr><td>Action registry</td><td><code>crates/actions/src/control/approvals.rs</code>; <code>crates/actions/tests/</code></td><td>declaration → HTTP/MCP/OpenAPI pattern</td></tr>
+<tr><td>Console</td><td><code>apps/web/src/app.rs</code>; <code>docs/design/v2.js</code> §10.5</td><td>route and screen contract</td></tr>
+</tbody></table>
+<h2>Build vs reuse</h2>
+<p>The project is viable and incremental, not a rewrite. Build: one <code>position</code> graph (seat, parent, authority set, holder) with two chains; six new tables plus the <code>message</code> seat-addressing columns; the recursive read views <code>chain_of_command</code>, <code>position_queue</code>, <code>working_set</code>, <code>team_queue</code>; the resolver step at <code>precheck</code>; <code>positions.escalate_for</code>; the RACI surface and its three refusals; the three destinations and walk routes; the sole-holder rule and <code>benefits.accountable_seat</code>.</p>
+<p>Reuse, never replace: <code>membership.role</code>, <code>tenant_role_scope</code> and <code>job_authority</code> remain the principals and defaults; <code>organisation_layer</code> stays configuration inheritance; the T19 approval row remains the only decision; <code>meeting_attendance.delegated_from</code> supplies the delegation vocabulary; the existing image, service, database and migration runner carry the change. Decline: a second role store, a stored chart or queue, a chat or second decision store, a second frontend, and a tenancy change.</p>
+<h2>Risks</h2>
+<p>From <code>docs/plans/T20/inception-analysis.md</code> "Gap risks" and the plan §10:</p>
+<ul>
+<li><strong>Portfolio scope postdates the plan.</strong> D78 (2026-12-02) makes portfolios first-class; the plan's <code>scope_kind</code> omits <code>portfolio</code>. Resolved (owner, 2026-12-07): <code>portfolio</code> joins vocabulary and chain validation in the design only, no migration; portfolio mechanics are D78/U2–U16.</li>
+<li><strong>Resolver regression at the common gate.</strong> <code>precheck</code> is on every action; a wrong first step can withhold what a principal holds. Control: define the no-seat fallback (meta-role path unchanged) and prove one withhold through HTTP in U2.</li>
+<li><strong>Legacy implementer rows.</strong> The reframe checks <code>raci_assignment</code> "where present"; rows before T20 carry only the column. Control: census and a backfill/no-backfill decision; keep the column.</li>
+<li><strong>Vacancy definition tension.</strong> §4.7's field comment says <code>holder_user_id</code> null = vacant, while the queue paragraph says holder <strong>and</strong> binding null. Control: state in the design that a binding-holding seat is addressable and may decide through its job binding.</li>
+<li><strong>Second role store / sole-holder widening / messaging becoming chat.</strong> Controlled by the fixed resolver order, the visible <code>sole_holder</code> mode, and <code>resolution_kind ∈ card|approval</code>.</li>
+<li><strong>R-T20-1..5</strong> (role store, chart drift, chat, seed/spec disagreement, forgotten delegation) carry to the registers with the plan's mitigations.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

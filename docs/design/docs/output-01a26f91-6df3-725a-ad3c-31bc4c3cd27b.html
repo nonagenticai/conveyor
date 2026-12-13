@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Benefit profile — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="benefit-profile" data-provenance-version="1" data-provenance-hash="ed7319f1e07d8835e60da79d65284ec7faabda5a44128f421f83f2a9f92a3b55" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f91-75dc-7921-8b08-32b251960188" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>benefit-profile</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ed7319f1e07d8835e60da79d65284ec7faabda5a44128f421f83f2a9f92a3b55</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f91-75dc-7921-8b08-32b251960188</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Benefit profile — M0 Programme registration</h1>
+<h2>Identification and purpose</h2>
+<p><strong>Determination: M0 creates no MSP benefit profile.</strong> The plan of record
+(<code>docs/plans/merqi/M0-programme-registration.md</code> §3, lines 93–97) states that "the MSP business
+case and benefit profiles are <strong>not</strong> in this set": P0 §6 refuses a profile without a measured
+baseline, and M1 measures the baselines while the old practice is still observable. The M0 project
+row (<code>programme.json</code> <code>/projects[4]</code>, id <code>01a249bc-6ac5-7a1d-afc3-1dca46207ebf</code>) lists
+<code>benefit-profile</code> among <code>meta.expected_outputs</code> because it is a required category of the
+<code>merqi-definition</code> class in <code>seed/output-standard.json</code>, not because a profile is produced.</p>
+<p>What M0 does record is the set of <strong>benefit candidates</strong> in <code>docs/plans/merqi/M0/programme-brief.md</code>
+§2: lead response time, campaign-to-lead conversion, manual touches per closed deal, cost per
+produced asset, and incident rate on marketing/sales flows. Reference: M0, issue #1513.</p>
+<p>The candidate "duplicated surfaces retired" is withdrawn (programme brief §2): D4 leaves the old
+applications untouched, so the programme cannot claim their retirement as a benefit.</p>
+<h2>Performance</h2>
+<p>No profile carries a baseline, target or KPI. The candidates and their intended measures are:</p>
+<table><thead><tr><th>Candidate</th><th>Baseline</th><th>Target</th><th>Measure</th></tr></thead><tbody>
+<tr><td>Lead response time</td><td>unmeasured — M1</td><td>fixed after M1</td><td>inbound lead to first recorded outreach</td></tr>
+<tr><td>Campaign-to-lead conversion</td><td>unmeasured — M1</td><td>fixed after M1</td><td>qualified leads per campaign / spend</td></tr>
+<tr><td>Manual touches per closed deal</td><td>unmeasured — M1</td><td>fixed after M1</td><td>recorded manual interventions per deal</td></tr>
+<tr><td>Cost per produced asset</td><td>unmeasured — M1</td><td>fixed after M1</td><td>metered cost per produced asset</td></tr>
+<tr><td>Incident rate on marketing/sales flows</td><td>unmeasured — M1</td><td>fixed after M1</td><td>failed runs and silent-failure reports per week</td></tr>
+</tbody></table>
+<p><code>unmeasured</code> is reported literally, never as zero (programme brief §2; governance.md §5). The live
+<code>msp.json</code> <code>benefit_profiles</code> collection holds nine rows and none is tagged <code>merqi</code> or <code>M0</code>.</p>
+<h2>Cost</h2>
+<p><strong>Determination: no cost figure is recorded.</strong> The programme brief §3 marks cost, timescale and
+effort "Unmeasured"; M1 inventories the surfaces and M2 estimates the delivery, after which the
+brief is re-baselined at the tranche-14 review. The known cost classes are the v1 content gap
+(<code>produce.still</code>, <code>produce.qc</code>, the unresolved text/asset/audio phases), the marketing and sales
+domain actions, the native typed-card model, and any confirmed autonomy-governance gap. The cost of
+measuring the baselines is M1's audit effort (<code>M0/analysis-plan.md</code> §2.5).</p>
+<h2>Conditions</h2>
+<p>A benefit profile may be created only after M1 has measured its baseline with a value, method,
+window and source (<code>M0/analysis-plan.md</code> §2 and <code>@verify=M1.4</code>). The old applications must remain in
+service for the baseline window (D4), and the benefit owner is the BCM (<code>governance.md</code> §1). No
+profile, target or measurement row exists in the live record for this increment.</p>
+<h2>Uncertainty and dependencies</h2>
+<p>The baselines depend on M1 evidence being observable (<code>@verify=M1.4</code>); the targets depend on the M2
+design and the owner's implementation decision (D6); realization depends on tranches 15–16. The
+programme risk register names the hazards: the old behaviour is not trustworthy, and the old
+applications stay in service and drift (<code>programme-brief.md</code> §4). A dropped surface without usage
+evidence would also invalidate a baseline, which is why drops are signed (analysis-plan §2.6).</p>
+<h2>Responsibility and attribution</h2>
+<p>Ownership is defined but unassigned: the BCM owns benefit profiles and realization, the SRO accepts
+them, and <code>benefits-manager</code> prepares them (<code>governance.md</code> §1; <code>governance.md</code> §3). <strong>Determination:
+no BCM position, job id or <code>benefit_owner_job_id</code> is bound in the record for M0</strong> — the
+<code>benefit_profiles</code> rows that carry owner ids belong to earlier projects (for example the T12 loop
+profile), and none is merqi. Attribution therefore rests with the owner/SRO at the tranche-14
+review; a named BCM is a precondition of the first profile.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

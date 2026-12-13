@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — BLOG-PROGRAMME the conveyor-native blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="458d7471f349dcd8924df893620c84c6cd4b2f79e3f62de9e465c9b16a355fc9" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f99-5f06-7a6c-9ac8-3a92c2306fb9" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>458d7471f349dcd8924df893620c84c6cd4b2f79e3f62de9e465c9b16a355fc9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f99-5f06-7a6c-9ac8-3a92c2306fb9</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — BLOG-PROGRAMME the conveyor-native blog programme</h1>
+<h2>Scenarios</h2>
+<p>The plan set defines 28 phase-1 scenarios: B01.1–B01.7, B02.1–B02.6, B03.1–B03.8 and B04.1–B04.7,
+plus the R-plan scenarios in phase 2 (R01–R05) and phase 3 (R06–R11). Representative criteria: an
+article project carries <code>portfolio_id</code> and <code>programme_id</code> (B01.1); <code>BLOG-PROGRAMME</code> and article
+projects are siblings, never parent and child (B01.2); a duplicate subject is refused before any
+claim signal (B02.2); any one existing artefact blocks a row (B02.3); a file is read at a pinned sha,
+never a moving branch (B03.2); papers fail closed when the provider is absent (B03.6); merge
+surfaces a conflict instead of silently choosing (B04.2); a slice never returns the whole dossier
+(B04.5); export round-trips with the same stable ids (B04.7).</p>
+<h2>Verify commands</h2>
+<ul>
+<li>Plan set: <code>python3 -I scripts/ci/check-blog-plans.py --plan B0N</code>.</li>
+<li>Action changes: <code>bash scripts/ci/gate-affected.sh</code>.</li>
+<li>Plan-named nextest tests: run through <code>[redacted-path] interactively; the gate verdict is the repository's </code>preflight.yml` on the pushed branch.</li>
+<li>B02 uses <code>gate-affected.sh</code> with the named <code>blog_commission</code> and <code>blog_start</code> tests; B04 uses the
+<code>conveyor-blog</code> merge/validate/slice/context/differential tests and <code>python3 scripts/blog_check.py --check</code> on the shared fixtures.</li>
+</ul>
+<h2>Results</h2>
+<p>The live snapshot records no acceptance result for this project: there is no run, no acceptance
+collection entry and no WBS node carrying a non-empty <code>acceptance</code> array. The determination is that
+the criteria are defined in the plans but have not been executed and recorded against
+<code>BLOG-PROGRAMME</code>. A green plan-set grep would not be a substitute for the named scenarios; no such
+result is claimed.</p>
+<h2>Status</h2>
+<p>Status: <strong>not executed / not met</strong>. Evidence: project <code>draft</code>, 9 WBS phase nodes all <code>open</code>, zero
+live acceptance rows, zero cards carrying a work-package spec. The definitions are complete in
+<code>docs/plans/blog/</code>; execution is the ten delivery units' work, each of which must attach its
+scenario results before this project can claim acceptance.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>BLOG-PROGRAMME — the conveyor-native blog programme · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

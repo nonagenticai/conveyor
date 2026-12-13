@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Benefits map — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="benefits-map" data-provenance-version="1" data-provenance-hash="c60db4462a3be267e23a2555d77521b0d79b79169d2d0cbe974ac029e36a0f29" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f91-9576-72ec-a5b8-5f341735f335" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>benefits-map</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c60db4462a3be267e23a2555d77521b0d79b79169d2d0cbe974ac029e36a0f29</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f91-9576-72ec-a5b8-5f341735f335</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Benefits map — M0 Programme registration</h1>
+<h2>Benefit paths</h2>
+<p><strong>Determination: the live record carries no merqi benefit path.</strong> <code>msp.json</code> <code>benefit_links</code> holds
+12 links and <code>plan_bindings</code> holds nine bindings, all to the programme-definition benefits plan
+(<code>B-LOOP</code>, <code>B1</code>–<code>B8</code>); none names <code>merqi</code>, <code>M0</code> or an M-project. <code>msp.json</code> <code>strategic_themes</code> is
+empty, so there is no strategic-objective row for a path to terminate in.</p>
+<p>M0 records candidate chains only (<code>programme-brief.md</code> §1–§2, <code>blueprint-delta.md</code> §1), unratified:</p>
+<table><thead><tr><th>Output</th><th>Capability</th><th>Operational outcome</th><th>Candidate benefit</th><th>Strategic objective</th></tr></thead><tbody>
+<tr><td>M4 marketing actions</td><td>target discovery, engagement, qualification</td><td>pull-based pipeline</td><td>campaign-to-lead conversion; lead response time</td><td>owner objective O1</td></tr>
+<tr><td>M3 sales actions</td><td>governed pipeline cards and documents</td><td>demo to contract without leaving the record</td><td>manual touches per closed deal</td><td>owner objective O2</td></tr>
+<tr><td>M5A/M5B/M5T content actions</td><td>creation and QC as conveyor actions</td><td>assets produced and checked in one record</td><td>cost per produced asset</td><td>owner objective O3</td></tr>
+<tr><td>M6 native cards and governance gap</td><td>CRM facts as typed cards</td><td>one system of record</td><td>incident rate on marketing/sales flows</td><td>owner objective O5</td></tr>
+</tbody></table>
+<p>The objectives O1–O6 are in <code>M0/mandate.md</code> §3; they are mandate objectives, not MSP strategic-theme
+rows. A benefit path becomes real only when M1 supplies a baseline and <code>benefits-manager</code> creates
+the profile.</p>
+<h2>Dependencies</h2>
+<p>Project dependencies are recorded in the dossier and in the M2 row. The typed chain is:
+M1 → M2 → {M3, M4, M5A, M5B, M5C, M6}; M5T → M5V; {M5A, M5B, M5C} → M7; M0 → every project.
+M5T is the one exception to the D6 design gate: D10 (2026-12-06) authorises its definition/SAFe unit
+now (<code>M0/projects-dossier.md</code> §4).</p>
+<p><strong>Determination: no benefit-to-benefit dependency is recorded.</strong> <code>msp.json</code> <code>benefit_dependencies</code>
+holds four edges and none involves merqi; the increment's benefits are candidate measures that
+depend on project outputs, not on one another.</p>
+<h2>Benefits at risk</h2>
+<p>Because no profile exists, the at-risk register is the risk register of the programme brief §4 and
+the dossier §5. The benefits each threatens:</p>
+<table><thead><tr><th>Risk</th><th>Benefit at risk</th><th>Early warning</th></tr></thead><tbody>
+<tr><td>Current applications' behaviour is untrustworthy</td><td>every flow measure — a ported baseline may measure a broken behaviour</td><td>M1 <code>@verify=M1.2</code> dispositions and signed drops</td></tr>
+<tr><td>Old applications stay in service and drift</td><td>attribution of any flow improvement</td><td>D4 input-only posture; measure the conveyor flow on its own</td></tr>
+<tr><td>Autonomy-governance coverage is assumed</td><td>incident-rate benefit</td><td><code>M0/autonomy-governance-coverage.md</code> covered/partial/absent</td></tr>
+<tr><td>Content toolset gap (<code>produce.still</code>, <code>produce.qc</code>)</td><td>cost-per-asset benefit</td><td>M5A/M5B acceptance</td></tr>
+<tr><td>Video/render is assumed in scope</td><td>campaign delivery benefit</td><td>D10 external provider; <code>produce.render</code> deferred to M5V (#1749, CR-M5T-004)</td></tr>
+<tr><td>Autonomous spend runs away</td><td>cost-per-asset benefit</td><td>D9 per-programme budget; server refuses or routes to a person</td></tr>
+<tr><td>Tranche-14 review pauses the increment</td><td>all benefits</td><td>the dossier is the evidence; the owner decides continue/pause/stop</td></tr>
+</tbody></table>
+<p>The first checking point is the tranche-14 review, whose record is currently <code>review: null</code> with the
+flag <code>review_missing</code> (<code>msp.json</code> <code>tranche_reconciliation</code>, number 14).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

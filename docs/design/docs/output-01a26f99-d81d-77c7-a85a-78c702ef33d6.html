@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Change control — BLOG-PROGRAMME the conveyor-native blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="change-control" data-provenance-version="1" data-provenance-hash="fbe9abfde9d1223cd1641c963ee1a7db2042248c91401e422cdf42b47fdf08a2" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f99-e1e8-7b88-8ea8-6da60eacd8d9" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>change-control</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>fbe9abfde9d1223cd1641c963ee1a7db2042248c91401e422cdf42b47fdf08a2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f99-e1e8-7b88-8ea8-6da60eacd8d9</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Change control — BLOG-PROGRAMME the conveyor-native blog programme</h1>
+<h2>Change requests</h2>
+<p>No change request has been raised for <code>BLOG-PROGRAMME</code>. The live snapshot has no change-control
+entry naming the project, the project row is version 1 (created 2026-12-06, never updated), and no
+plan file records a change against its own baseline. The determination is that the change-control
+record is empty, not that change is forbidden: spec change is governed by BLOG-SPEC §16 and plan
+B10, and a scope change would need a request citing the affected plan, the baseline commit and the
+acceptance impact.</p>
+<h2>Impact</h2>
+<p>There is no request, so no impact assessment exists to record. The classes of impact a future
+request must state are fixed by the plan set: scope (which of B01–B10 or R01–R11 is affected), the
+architecture register and its 29 artifact rows, the project baseline commits, the plan-set gate
+<code>scripts/ci/check-blog-plans.py</code>, and any dependent <code>project_dependency</code> edge. A request changing
+the evidence model would also touch <code>crates/blog</code>, the five typed tables and the differential test
+against <code>scripts/blog_check.py</code>. A request changing the delivery model would touch
+<code>seed/catalogue.json</code>, <code>seed/processes/types/blog_article.yaml</code> and its regenerated manifest.</p>
+<h2>Decisions</h2>
+<p>No change decision is recorded. The determination is that nothing has been approved, rejected or
+deferred because no request exists. Register/project drift is deliberately not a change request: it
+is recorded as <code>project_register_item(kind='issue')</code> on <code>BLOG-PROGRAMME</code> and reconciled by a person
+or B10. A future decision must name the decision-maker and the evidence; a session prepares the
+impact analysis but does not sign the decision.</p>
+<p>The decision record stays empty until a request exists; the project row itself carries no change history beyond version 1.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>BLOG-PROGRAMME — the conveyor-native blog programme · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

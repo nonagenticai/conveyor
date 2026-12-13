@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project brief — BLOG-PROGRAMME the conveyor-native blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="48aa5871f1e54d627ec0a4783d0d1e90bacad220f8348557ae8c3d8c9816d5ac" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f9a-d1bf-73bb-88d4-1076f55a7e44" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>48aa5871f1e54d627ec0a4783d0d1e90bacad220f8348557ae8c3d8c9816d5ac</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f9a-d1bf-73bb-88d4-1076f55a7e44</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project brief — BLOG-PROGRAMME the conveyor-native blog programme</h1>
+<p><code>BLOG-PROGRAMME</code> turns <code>BLOG-SPEC.md</code> v1 (homepage <code>docs/BLOG-SPEC.md</code>, 2026-12-06) into a governed
+delivery programme. The live row is <code>01a24d28-ff17-713e-9270-5e00b83ee86a</code>, key <code>BLOG-PROGRAMME</code>,
+type <code>architecture</code>, status <code>draft</code>, programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, portfolio
+<code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>, version 1.</p>
+<h2>Outcome</h2>
+<p>The recorded <code>meta.desired_outcome</code> is: "Each article runs as a governed conveyor project: researched, authored, reviewed, published as one PR and verified on the merge SHA." The recorded <code>meta.problem_statement</code> is: "Blog articles are produced by a chain of Claude Code agents with no run state, no evidence ledger and no measured process." The unit is one article = one project and one work package = one card carrying the <code>docs/SPEC_V2.md</code> §5.8 contract (story, Gherkin <code>@verify</code>, INVEST DoR, scenario-per-row DoD).</p>
+<h2>Boundary</h2>
+<p>In scope: ten delivery units B01–B10 under <code>docs/plans/blog/</code>, the phase-2 seam R01–R05 (rollup #1940, unit #1941) and phase-3 R06–R11 (unit #1979), one architecture register under <code>docs/architecture/blog-programme/</code>, and one project per article. Out of scope here: prose authoring (B05), publish execution outside B07, and platform enablers restated in B08. <code>BLOG-PROGRAMME</code> does not own the article projects: with no parent-project link, they are programme-bound siblings joined by <code>project_dependency</code> edges.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>migrations/0123_portfolio_hierarchy.sql</code> — portfolio, programme and project placement.</li>
+<li><code>migrations/0051_tranche_review.sql</code> — append-only <code>programme_tranche_review</code>.</li>
+<li><code>crates/store/src/seed.rs::catalogue()</code> and <code>seed/catalogue.json</code> — project-type install path.</li>
+<li><code>crates/store/src/process_seed.rs</code> and <code>seed/processes/</code> — card-type process install path.</li>
+<li><code>crates/store/src/metrics.rs</code> — derived roll-ups (<code>tranche_rows_tx</code>, <code>usage_by_level_tx</code>).</li>
+<li><code>docs/SPEC_V2.md</code> §5.8 and §5.1 — the delivery-item contract and dependency edge model.</li>
+</ul>
+<h2>Inception units</h2>
+<ul>
+<li>Rollup #1709; inception unit #1711.</li>
+<li>Phase 2: rollup #1940, unit #1941, baseline <code>main@6a5199d1b4fea99af0d1515156b5977184a55908</code> (2026-12-09).</li>
+<li>Phase 3: unit #1979, baseline <code>main@78f0eb1ff11d13edd3cb672ec0c59980b05c2e47</code> (2026-12-09), depending on PR #1959.</li>
+<li>Inception baseline <code>main@d8bb574bb927b90678a7858af2de4b84db610d0c</code> (2026-12-06), per <code>00-INDEX.md</code>.</li>
+</ul>
+<h2>Dependencies</h2>
+<p>B01 blocks B02, B03, B04, B07 and B10. B02 hard-depends on B01, B04 and B08. B03 and B04 are mutual: B03 produces evidence, B04 owns its shape and persistence. B04 depends on B08 (documents, prompt budgets) and B09 (sources and taxonomy). Backlog prerequisites become <code>project_dependency</code> edges of kind <code>blocks|needs|supersedes|informs</code>; a cycle is refused at creation.</p>
+<h2>Acceptance</h2>
+<p>Each plan carries one Gherkin <code>Feature</code> with 4–8 <code>@verify</code> scenarios: B01.1–B01.7, B02.1–B02.6, B03.1–B03.8, B04.1–B04.7 and the R-plan scenarios. The plan-set gate is <code>python3 -I scripts/ci/check-blog-plans.py --plan B0N</code>; action changes run <code>bash scripts/ci/gate-affected.sh</code>. The live record holds no acceptance result, consistent with status <code>draft</code>; that absence is a determination, not a pass.</p>
+<h2>Capabilities</h2>
+<p>Ten plan areas and four action families: programme binding (<code>blog.programme_bind</code>), commissioning (<code>blog.commission_check</code>, <code>blog.start</code>), research evidence (eight <code>research.*</code> operations) and the dossier (<code>blog.dossier_merge|validate|slice|export</code>). The live <code>config.json</code> capabilities collection has no blog-tagged row, so the capability is plan-level, not a catalogue entry.</p>
+<h2>Plan</h2>
+<table><thead><tr><th>Plan</th><th>File</th><th>Area</th></tr></thead><tbody>
+<tr><td>B01–B04</td><td><code>B01-programme-and-delivery-model.md</code> … <code>B04-dossier-data-model.md</code></td><td>Programme, commissioning, evidence, dossier</td></tr>
+<tr><td>B05–B10</td><td><code>B05-divergent-authoring.md</code> … <code>B10-programme-governance.md</code></td><td>Authoring, review, publish, enablers, content, governance</td></tr>
+<tr><td>R01–R11</td><td><code>R01-render.md</code> … <code>R11-integration.md</code></td><td>Production seam, fan-out, typed evidence</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>BLOG-PROGRAMME — the conveyor-native blog programme · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

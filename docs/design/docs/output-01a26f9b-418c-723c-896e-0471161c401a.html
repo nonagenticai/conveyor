@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — BLOG-PROGRAMME the conveyor-native blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="0e087ec9d5971d74332a99cd5b86175e8594dbed53501a6ef56f727934ff74c3" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f9b-494d-7e59-9fa4-3bb51b867d48" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0e087ec9d5971d74332a99cd5b86175e8594dbed53501a6ef56f727934ff74c3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f9b-494d-7e59-9fa4-3bb51b867d48</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — BLOG-PROGRAMME the conveyor-native blog programme</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>Blog programme owner</strong> — the business actor who owns the programme decision and the spec
+(recorded in the solution-concept artifact entries).</li>
+<li><strong>Editor</strong> — the business role that runs the review checklist and records a quoted verdict.</li>
+<li><strong>Reader</strong> — the business actor the published articles serve.</li>
+<li><strong>Evidence curator</strong> — the role named by the B04 user story: one canonical dossier per article.</li>
+<li><strong>Researcher and writer</strong> — the roles B03 (evidence) and B05 (divergent authoring) separate.</li>
+<li><strong>Commissioner</strong> — the role B02 replaces: picks one unclaimed BACKLOG row and starts the project.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the evidence curator for the blog, I want one canonical dossier model with merge, validate,
+slice and export, so that every article's citations resolve to claims and every producing step
+receives only the evidence it needs. (B04, verbatim user story.)</li>
+<li>As a programme owner, I want each article to be a governed conveyor project with one work-package
+card, so that blog delivery is indistinguishable from any other delivery in the estate. (B01.)</li>
+<li>As a commissioner, I want an unclaimed BACKLOG row to start exactly one project, card and run, so
+that two sessions cannot claim the same subject. (B02.)</li>
+<li>As a researcher, I want evidence acquisition to be tenant-scoped builtin actions, so that a
+dossier carries provenance instead of a researcher's home-directory script. (B03.)</li>
+<li>As an editor, I want the review checklist to produce a recorded verdict, so that publication has
+a gate rather than a chat assertion. (B06.)</li>
+</ul>
+<h2>Scenarios</h2>
+<p>The stories are expressed as Gherkin in the plan files. Phase 1: B01.1–B01.7 (placement, sibling
+relation, project types, card processes, one work package, edges, register truth); B02.1–B02.6
+(unclaimed start, duplicate subject, claimed signal, replay, brief, split); B03.1–B03.8 (snapshot,
+pinned read, book query, media search, transcript, papers, web capture, artifact lookup); B04.1–B04.7
+(merge, conflict, validation, coverage, slice, context, export). Phases 2 and 3 add the R-plan
+scenarios for render, figures, ingestion, defects, integration, fan-out, convergence, typed
+evidence and the variable-N run.</p>
+<h2>Verify</h2>
+<p>Each scenario carries a <code>@verify</code> id and a <code>Verify:</code> line. The plan-set gate is
+<code>python3 -I scripts/ci/check-blog-plans.py --plan B0N</code>; action changes run
+<code>bash scripts/ci/gate-affected.sh</code>; the named nextest tests are run through
+`[redacted-path] for interactive work, with the repository's preflight as the
+compile verdict. A story whose scenario has no runnable verify line is not ready.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>BLOG-PROGRAMME — the conveyor-native blog programme · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

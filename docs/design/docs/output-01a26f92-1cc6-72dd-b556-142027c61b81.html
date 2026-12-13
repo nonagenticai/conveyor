@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception analysis — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="22e3b1481e42b5b3a3ead75731900ae987c074c2fd2a9aa96c80ee051037463a" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f92-2403-7cfe-989f-24417cce572a" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>22e3b1481e42b5b3a3ead75731900ae987c074c2fd2a9aa96c80ee051037463a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f92-2403-7cfe-989f-24417cce572a</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception analysis — M0 Programme registration</h1>
+<p>This is the increment-level current-state and reuse analysis. The project-level half is M1; M0's own
+analysis output category is the method M1 follows (<code>M0/analysis-plan.md</code>, category
+<code>inception-analysis</code>). Conveyor facts below are measured on <code>main@251640e2</code> and cited in
+<code>M0/as-is-evidence-register.md</code>.</p>
+<h2>Current state</h2>
+<p><strong>Measured in conveyor:</strong></p>
+<ul>
+<li>The programme holds 53 projects and tranches 0–13 (<code>seed/programme.json</code>,
+<code>seed/programme-definition.json</code>). There is no merqi project, plan or label before M0.</li>
+<li>The media executor group is absorbed: 14 <code>media.*</code> actions (<code>docs/design/data/actions.json</code>, #139).</li>
+<li><code>analyse.*</code> has six actions: app, brand, content, report, site, video.</li>
+<li><code>produce.script</code>, <code>produce.speech</code> and <code>decks.render</code> are registered; <code>youtube.*</code> has eight
+actions and <code>webscraper.*</code> two.</li>
+<li>The blueprint manifest type exists at <code>crates/produce/src/manifest.rs</code>; sixteen blueprints exist
+under <code>crates/produce/blueprints/</code>.</li>
+<li><code>produce.still</code>, <code>produce.render</code> and <code>produce.qc</code> are <strong>absent</strong> (<code>actions.json</code>;
+<code>crates/actions/tests/registry.rs</code>).</li>
+<li>The Gemba Walk names Marketing and Sales as fixed staff roles but has no department room, route or
+destination; the Go-To-Market room is an honest gate; the walk spec is Proposed (<code>GEMBA-WALK-SPEC.md</code> §3, §4.1).</li>
+</ul>
+<p><strong>Unverified (M1 re-measures):</strong> the four applications — sales (Python/FastAPI, own PostgreSQL, no
+frontend), marketing (FastAPI, pgvector, Redis, Celery, SvelteKit), growth (TypeScript Twenty BFF)
+and the Twenty CRM fork. Recorded failure classes include payload-key disagreement, a
+200-with-zero-bytes route, one licence token across three hops, automatic paid video and a missed
+transcription service (<code>M0/as-is-evidence-register.md</code> §2).</p>
+<h2>Reuse sources</h2>
+<table><thead><tr><th>Source</th><th>State</th><th>What it gives</th><th>Question</th></tr></thead><tbody>
+<tr><td><code>analyse.*</code> (6)</td><td>measured</td><td>brand/ICP, content, site, report, video analysis</td><td>which serve marketing/sales, at what cost?</td></tr>
+<tr><td><code>media.*</code> (14)</td><td>measured</td><td>rendering, audio, analysis executor group</td><td>which render paths move from the Studio stack?</td></tr>
+<tr><td><code>produce.script</code>, <code>produce.speech</code></td><td>measured</td><td>script/storyline, speech</td><td>does the script path cover the Studio narrative flow?</td></tr>
+<tr><td><code>crates/produce</code> manifest + 16 blueprints</td><td>measured</td><td>blueprint vocabulary validated against actions</td><td>which blueprints become the deliverable types?</td></tr>
+<tr><td>Cards, runs, procedures, approvals, documents, knowledge, memory</td><td>measured</td><td>the operating model</td><td>which objects are cards vs new aggregates?</td></tr>
+<tr><td><code>inference.*</code>, licences, billing, usage</td><td>measured</td><td>model access and metering</td><td>which actions are paid and must be gated?</td></tr>
+<tr><td>w2v Studio stack</td><td>dispositioned</td><td>absorptions, outs and the remaining gap</td><td>see <code>05-W2V-ABSORPTION.md</code> and reuse map §2</td></tr>
+<tr><td>The four applications</td><td>unverified</td><td>pipeline, targeting, autonomy BFF, CRM facts</td><td>which surfaces are real, used and serve the objective?</td></tr>
+</tbody></table>
+<p>The full row-by-row table is <code>M0/reuse-and-dependency-map.md</code>.</p>
+<h2>Build vs reuse</h2>
+<p>The owner's decision is <strong>objective-first rebuild in conveyor</strong> (programme brief §5 option 3; D4):</p>
+<ul>
+<li>The four applications are <strong>read-only inputs</strong>, not a baseline or runtime dependency; nothing is
+decommissioned and their behaviour is not a parity target.</li>
+<li>Reuse is retained only where it earns its place; the primitives above are reused, and M2 decides
+the new action families and tables.</li>
+<li>The w2v orchestrator and Studio SPA are <strong>out</strong>; their production capabilities are absorbed as
+conveyor actions, and their procedures convert to database-resident procedures and knowledge (D2).</li>
+<li>Rejected: do nothing; lift and shift (the behaviour is the thing distrusted); buy a suite.</li>
+</ul>
+<p>The one open question is name-level: the M2 contract's <code>present_at_baseline</code> counts (<code>analyse.*: 9</code>,
+<code>media.*: 19</code>) differ from M0's six and 14; M2 owns the live inventory.</p>
+<h2>Risks</h2>
+<table><thead><tr><th>Risk</th><th>Impact</th><th>Response</th></tr></thead><tbody>
+<tr><td>Current behaviour is not trustworthy</td><td>a ported feature may be broken or hallucinated</td><td>M1 keep/refactor/drop/reuse with evidence; signed drops</td></tr>
+<tr><td>Old applications stay in service and drift</td><td>no retirement benefit can be claimed</td><td>input-only posture (D4); measure the conveyor flow on its own</td></tr>
+<tr><td>Autonomy coverage is assumed</td><td>a governance gap ships unfilled</td><td><code>M0/autonomy-governance-coverage.md</code>; M2 designs only a confirmed gap</td></tr>
+<tr><td>Production gap underestimated</td><td>marketing/sales cannot produce or QC assets</td><td>M5A <code>produce.still</code>, M5B <code>produce.qc</code>; render deferred to M5V</td></tr>
+<tr><td>Video/render assumed in scope</td><td>delivery waits on a missing capability</td><td>D10 external provider; CR-M5T-004</td></tr>
+<tr><td>Big design misses the mark</td><td>implementation starts wrong</td><td>fresh-agent validation and the owner's D6 decision</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

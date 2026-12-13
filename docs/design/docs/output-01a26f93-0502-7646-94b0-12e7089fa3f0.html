@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Tranche review — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="tranche-review" data-provenance-version="1" data-provenance-hash="356d6de376cf6129aca019818a676c025615cd3445f4823ff1a7c3cabf75ce18" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f93-1141-77aa-8009-9f9e30986b15" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>tranche-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>356d6de376cf6129aca019818a676c025615cd3445f4823ff1a7c3cabf75ce18</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f93-1141-77aa-8009-9f9e30986b15</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Tranche review — M0 Programme registration</h1>
+<p>This is the tranche-14 review's evidence pack. <strong>Determination: the review has not been held.</strong> In
+the live record, tranche 14 (<code>01a249bc-72b2-7dbc-9d64-14e3fb7f962e</code>) has <code>review: null</code>,
+<code>authorised: false</code>, <code>declared_state: "planned"</code> and the flag <code>review_missing</code>
+(<code>msp.json</code> <code>tranche_reconciliation</code>); <code>msp.json</code> <code>tranche_reviews</code> holds 16 rows, none for tranche
+14. The decision is the owner's act; no session may write it.</p>
+<h2>Evidence</h2>
+<p>The review's subject is M0's definition set (<code>docs/plans/merqi/M0-programme-registration.md</code> §3,
+§9), measured against the live rows:</p>
+<table><thead><tr><th>Evidence</th><th>Where</th><th>State</th></tr></thead><tbody>
+<tr><td>M0 project row</td><td><code>programme.json</code> <code>/projects[4]</code>, id <code>01a249bc-6ac5-7a1d-afc3-1dca46207ebf</code></td><td>active; tranche 14; issue #1513; <code>measured_status: proposed</code></td></tr>
+<tr><td>Tranches 14–16</td><td><code>msp.json</code> <code>tranches</code></td><td>planned; <code>authorised: false</code></td></tr>
+<tr><td>Definition set</td><td><code>docs/plans/merqi/M0/</code> — mandate, programme brief, blueprint delta, dossier, governance, stakeholders, reuse map, evidence register, analysis plan, briefs, decisions, playbooks</td><td>draft; published through this pack</td></tr>
+<tr><td>Decision register D1–D11</td><td><code>M0/decisions/DECISION-REGISTER.md</code></td><td>D1–D10 decided by the owner (2026-12-04/06); D11 decided 2026-12-07, in flight on #1749</td></tr>
+<tr><td>As-is evidence register</td><td><code>M0/as-is-evidence-register.md</code></td><td>measured facts with sources; unverified claims marked</td></tr>
+<tr><td>Baselines</td><td>M1</td><td>none measured</td></tr>
+<tr><td>Design validation</td><td>M2</td><td>not performed; M2 row paused</td></tr>
+</tbody></table>
+<p>Acceptance items from §9 that the record can show: M0 registered with issue #1513; tranches 14–16
+exist; the merqi output classes exist in <code>seed/output-standard.json</code>; the pack is on the lane. Items
+that depend on a test run or the owner — <code>check-output-standard.py</code>, <code>build-docs.py --check</code>,
+design-pack checks, owner acceptance — are not evidenced by the snapshot alone.</p>
+<h2>Benefit status</h2>
+<p><strong>Determination: every merqi benefit is <code>unmeasured</code>; no profile exists to measure against.</strong></p>
+<ul>
+<li>The five candidates — lead response time, campaign-to-lead conversion, manual touches per closed
+deal, cost per produced asset, incident rate — all carry baseline <code>unmeasured — M1</code>
+(<code>M0/programme-brief.md</code> §2).</li>
+<li><code>msp.json</code> <code>benefit_profiles</code>, <code>benefit_measurements</code>, <code>benefit_links</code> and <code>benefit_transitions</code>
+contain no merqi row; the nine profiles belong to earlier projects.</li>
+<li>The "duplicated surfaces retired" candidate is withdrawn because the old applications stay
+untouched (D4).</li>
+<li><code>unmeasured</code> is reported literally, never zero (<code>governance.md</code> §5).</li>
+</ul>
+<h2>Risk and issue register</h2>
+<table><thead><tr><th>Ref</th><th>Risk / issue</th><th>Owner</th><th>State</th></tr></thead><tbody>
+<tr><td>R1</td><td>Current applications' behaviour is untrustworthy</td><td>M1</td><td>open; audit not started</td></tr>
+<tr><td>R2</td><td>Old applications stay in service and drift</td><td>programme</td><td>open; mitigated by D4 input-only posture</td></tr>
+<tr><td>R3</td><td>Autonomy-governance coverage is assumed</td><td>M2/M6</td><td>open; coverage note records covered/partial/absent</td></tr>
+<tr><td>R4</td><td>Content toolset gap (<code>produce.still</code>, <code>produce.qc</code>)</td><td>M5A/M5B</td><td>open; render deferred to M5V</td></tr>
+<tr><td>R5</td><td>Video/render assumed in scope</td><td>M5T</td><td>open; D10 external provider, live leg blocked</td></tr>
+<tr><td>R6</td><td>Autonomous spend runs away</td><td>M5A–M5C</td><td>controlled by D9 per-programme budget</td></tr>
+<tr><td>R7</td><td>Tranche-14 review pauses the increment</td><td>owner</td><td>open by definition</td></tr>
+<tr><td>I1</td><td>Tranche 14 has no review entry (<code>review_missing</code>)</td><td>owner / PMO</td><td>open</td></tr>
+<tr><td>I2</td><td>Live tranche-16 exit text says M7 retires the old applications, contradicting D4</td><td>PMO</td><td>open; correction through change control</td></tr>
+<tr><td>I3</td><td>M2 row is paused before publishing its inception outputs</td><td>programme</td><td>open</td></tr>
+<tr><td>I4</td><td>M2 contract counts (<code>analyse.*: 9</code>, <code>media.*: 19</code>) differ from M0's measured six and 14</td><td>M2</td><td>open; M2 owns the live inventory</td></tr>
+</tbody></table>
+<h2>Decision</h2>
+<p><strong>Not taken.</strong> The options the owner holds are continue, pause or stop
+(<code>M0-programme-registration.md</code> §7; <code>governance.md</code> §2). Preparing the recommendation is
+<code>programme-manager</code>'s role; signing it is the owner's, and the review is recorded against the
+evidence above. The condition for "continue" in the plan of record is that the definition set is
+accepted and M1/M2 publish their inception outputs; M1 and M2 have not started, so a continue
+decision would authorise tranche 15's preparation while the tranche-14 exit is still open. The
+review entry, when taken, must record which decision was made and on which evidence — never a
+synthetic approval row.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

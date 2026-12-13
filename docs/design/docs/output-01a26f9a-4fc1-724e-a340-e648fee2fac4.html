@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Delivery contract — BLOG-PROGRAMME the conveyor-native blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="delivery-contract" data-provenance-version="1" data-provenance-hash="6ce76155076300acf6f724f3cfa84e648265090db1ede66c32c87f1a796a05aa" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f9a-5789-76b2-ade1-5bf96309283c" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>delivery-contract</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>6ce76155076300acf6f724f3cfa84e648265090db1ede66c32c87f1a796a05aa</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f9a-5789-76b2-ade1-5bf96309283c</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Delivery contract — BLOG-PROGRAMME the conveyor-native blog programme</h1>
+<h2>Commitments</h2>
+<ul>
+<li>Every article is one unit of delivery: one <code>blog_article</code> project, one work-package card, one
+story, Gherkin scenarios with unique <code>@verify</code> ids, an INVEST DoR and a scenario-per-row DoD
+(<code>docs/SPEC_V2.md</code> §5.8).</li>
+<li>The project delivers ten plan units B01–B10 plus the phase-2 seam R01–R05 and phase-3 R06–R11,
+each with its own acceptance command.</li>
+<li>Backlog prerequisites are <code>project_dependency</code> edges (<code>blocks|needs|supersedes|informs</code>), never
+a parent link; a cycle is refused.</li>
+<li>The homepage registers have one source of truth and one write path: B07's publish PR. Conveyor
+reads at a pinned ref and records drift rather than editing a register.</li>
+<li>Absence is typed (<code>unavailable</code> / <code>not_found</code>); a partial read never reports <code>unclaimed</code>; a
+split is recorded as <code>NEEDS-SPLIT</code>, never auto-performed.</li>
+</ul>
+<h2>Compliance method</h2>
+<p>Compliance is proved per plan by <code>python3 -I scripts/ci/check-blog-plans.py --plan B0N</code>; for action
+changes by <code>bash scripts/ci/gate-affected.sh</code>; and by the named Gherkin <code>Verify:</code> tests (nextest
+tests run through `[redacted-path] interactively, with the repository's
+preflight as the compile verdict). The delivery follows the lane contract: one issue, one branch,
+one PR, the full CI run at the PR and again at merge, and no push or draft PR to probe CI.</p>
+<h2>Approval</h2>
+<p>No delivery-contract row exists for <code>BLOG-PROGRAMME</code>: the <code>architecture.json</code> <code>contracts</code>
+collection has 269 rows and zero BLOG-bound rows, and the project row is <code>draft</code> at version 1. The
+determination is that this contract is <strong>prepared and unapproved</strong>. Under the separation-of-duties
+rule, the role that builds the gate's subject does not certify it; the Board or owner signs, and
+no session writes <code>owner</code>, <code>approved_by</code> or an approval row on the owner's behalf. Until that
+signature, the commitments above are the plan set's stated obligations, not a signed contract.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>BLOG-PROGRAMME — the conveyor-native blog programme · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

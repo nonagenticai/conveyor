@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Stakeholder profiles — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="stakeholder-profiles" data-provenance-version="1" data-provenance-hash="20098256547c8ea5b1aa59bd84d9ff6d7a43dcf46421245c62dde33743eaacd0" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f92-cf95-7a95-af97-9161969ed7eb" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>stakeholder-profiles</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>20098256547c8ea5b1aa59bd84d9ff6d7a43dcf46421245c62dde33743eaacd0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f92-cf95-7a95-af97-9161969ed7eb</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Stakeholder profiles — M0 Programme registration</h1>
+<p>Source: <code>docs/plans/merqi/M0/stakeholders.md</code>; the live <code>msp.json</code> <code>stakeholder_profiles</code> holds six
+programme-level rows (Independent reviewers, Maintainer sessions (AI), Outside contributors,
+Sponsor/owner, The public reader, The tenant's jobs), created 2026-11-17, none merqi-specific.</p>
+<h2>Stakeholders</h2>
+<table><thead><tr><th>Stakeholder</th><th>Role in the increment</th></tr></thead><tbody>
+<tr><td>Owner / SRO</td><td>commissions the mandate; signs the definition set and each tranche review</td></tr>
+<tr><td>BCM</td><td>owns benefits when profiles exist</td></tr>
+<tr><td>Tenant operators</td><td>run the marketing/sales work; need audit, licensing, no silent failure</td></tr>
+<tr><td>Marketing and Sales staff (role presets)</td><td>adopt campaigns, targets, content and the pipeline on existing destinations</td></tr>
+<tr><td>Programme Board</td><td>approves the architecture contract and waivers</td></tr>
+<tr><td>Delivery teams (future sessions)</td><td>claim and build from the M0 pack</td></tr>
+<tr><td>Operations</td><td>retire remaining w2v services; keep the old applications untouched</td></tr>
+</tbody></table>
+<p>The live programme rows add maintainer sessions, independent reviewers, outside contributors and the public reader.</p>
+<h2>Concerns and sensitivities</h2>
+<ul>
+<li><strong>Owner/SRO:</strong> the capability is real, inside conveyor, with no runtime dependency on the old
+applications; paid work is gated and metered. The recorded distrust is explicit: sessions
+hallucinated features, broke working behaviour, added unwanted or duplicated features. The answer
+is the evidence rule and a signed drop register, not a parity gate.</li>
+<li><strong>BCM:</strong> a measured baseline and a named owner before any benefit claim.</li>
+<li><strong>Tenant operators:</strong> auditable, licensed work that does not fail silently; gates and runbooks
+designed before live probes.</li>
+<li><strong>Marketing and Sales staff:</strong> the work reachable on existing destinations; adoption is
+<code>unverified</code> until M3/M4 acceptance.</li>
+<li><strong>Programme Board:</strong> the contract fits the blueprint; a deviation is a decision record.</li>
+<li><strong>Delivery teams:</strong> the pack must let a session claim work without re-deriving the plan.</li>
+<li><strong>Operations:</strong> no blind cutover; the old applications stay untouched (D4).</li>
+</ul>
+<h2>Influence and interest</h2>
+<table><thead><tr><th>Stakeholder</th><th>Importance</th><th>Influence</th><th>Interest</th><th>Exposure</th></tr></thead><tbody>
+<tr><td>Owner / SRO</td><td>critical</td><td>decision</td><td>high</td><td>high</td></tr>
+<tr><td>BCM</td><td>high</td><td>acceptance</td><td>high</td><td>medium</td></tr>
+<tr><td>Tenant operators</td><td>high</td><td>operational</td><td>high</td><td>medium</td></tr>
+<tr><td>Marketing and Sales staff</td><td>high</td><td>adoption</td><td>high</td><td>medium</td></tr>
+<tr><td>Programme Board</td><td>high</td><td>approval</td><td>high</td><td>medium</td></tr>
+<tr><td>Delivery teams</td><td>high</td><td>delivery</td><td>high</td><td>low</td></tr>
+<tr><td>Operations</td><td>medium</td><td>readiness</td><td>medium</td><td>medium</td></tr>
+</tbody></table>
+<p>Ratings follow <code>stakeholders.md</code>; exposure is the pack's assessment. The live programme rows rate
+Sponsor/owner and Maintainer sessions high/high, Independent reviewers high/medium,
+Outside contributors and the tenant's jobs medium/medium, and the public reader low/low.</p>
+<h2>Support and engagement</h2>
+<table><thead><tr><th>Stakeholder</th><th>Support</th><th>Engagement</th></tr></thead><tbody>
+<tr><td>Owner/SRO</td><td>strong</td><td>tranche reviews; input-only posture; design and implementation decision</td></tr>
+<tr><td>BCM</td><td>neutral</td><td>after M1 baselines; benefit profiles</td></tr>
+<tr><td>Tenant operators</td><td>neutral until proven</td><td>design the gates and runbooks; live probes</td></tr>
+<tr><td>Marketing and Sales staff</td><td>unverified</td><td>M2 client-surface map; M3/M4 acceptance</td></tr>
+<tr><td>Programme Board</td><td>neutral</td><td>Phase-G compliance; waivers</td></tr>
+<tr><td>Delivery teams</td><td>strong (this pack)</td><td>briefs, evidence register, analysis plan</td></tr>
+<tr><td>Operations</td><td>neutral</td><td>M7 retirement evidence; release receipts</td></tr>
+</tbody></table>
+<h2>Benefits and disbenefits</h2>
+<ul>
+<li><strong>Benefits:</strong> one operating model; auditable and licensed marketing/sales work; a native system of record; predictable delivery under the gates.</li>
+<li><strong>Disbenefits to watch:</strong> an over-eager drop could remove a capability a tenant depends on; a
+native card model could miss a CRM fact the sales flow uses; a big design could still miss the mark.</li>
+<li><strong>Controls:</strong> M1 usage evidence and signed drops; the coverage note for the autonomy surface;
+D6's fresh-agent validation and the owner's implementation decision.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

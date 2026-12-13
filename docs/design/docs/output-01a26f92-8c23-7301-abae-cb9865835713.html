@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Benefits realization plan — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="realization-plan" data-provenance-version="1" data-provenance-hash="8e42df5c7e7ff7e7765059ab2c764470c37356c7d15fe5e4086745ff94bc87bc" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f92-93eb-7f9a-b318-2b371faf062b" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>realization-plan</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8e42df5c7e7ff7e7765059ab2c764470c37356c7d15fe5e4086745ff94bc87bc</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f92-93eb-7f9a-b318-2b371faf062b</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Benefits realization plan — M0 Programme registration</h1>
+<h2>Transition</h2>
+<p><strong>Determination: no benefit transition exists for the increment.</strong> The live <code>msp.json</code>
+<code>benefit_transitions</code> collection holds nine rows and none names <code>merqi</code>, <code>M0</code> or a merqi benefit;
+there is no profile to transition. This is by design: P0 §6 refuses a realization plan without a
+measured baseline, and M1 measures the baselines while the old practice still runs
+(<code>M0-programme-registration.md</code> §6).</p>
+<p>What can be stated is the shape of the intended transition and what it is <strong>not</strong>:</p>
+<ul>
+<li>The old sales, marketing, growth and Twenty applications are <strong>not</strong> cut over, migrated or
+decommissioned (D4). Their capabilities move into conveyor as a rebuild, not a migration, so there
+is no readiness check or handover at cutover for those four.</li>
+<li>The only retirement transition in the increment is M7: the remaining v1 w2v services retired with
+parity evidence, after M5A/M5B/M5C. Video/render retirement is deferred until the capability exists
+(D10). M7 has no readiness evidence yet because the projects that supply parity have not run.</li>
+<li>The capability's own go-live is gated by the owner's implementation decision (D6) and, for M5T,
+by D10; no go-live date is recorded.</li>
+</ul>
+<h2>Embedding</h2>
+<p>The embedding plan is organisational rather than procedural at M0:</p>
+<ul>
+<li>Marketing and Sales remain role presets in the Gemba Walk; campaign, lead and pipeline work rides
+the existing Portfolio &amp; plan destinations (<code>/portfolio</code>, <code>/programme</code>, <code>/plan</code>, <code>/validation</code>,
+<code>/execution</code>, <code>/boards</code>, <code>/card/:card_id</code>), and no new walk rooms are built (D5;
+<code>blueprint-delta.md</code> §2).</li>
+<li><code>apps/web</code> (Leptos) is the operator UI and accessible product path; every new capability must be
+reachable there (<code>blueprint-delta.md</code> §2).</li>
+<li>Tenant operators must find the work auditable and licensed; the gates and runbooks are M2's and
+the delivery projects' outputs, and the live probes follow (<code>M0/stakeholders.md</code>).</li>
+</ul>
+<p><strong>Determination: no embedding activity, owner or date is recorded</strong>, because no capability has
+shipped. The tranche-15 projects produce the operating practice.</p>
+<h2>Post-closure measurement</h2>
+<p><strong>Determination: no post-closure measurement owner or cadence is recorded.</strong> The governance role
+table assigns benefit realization to the BCM (<code>M0/governance.md</code> §1), but no BCM is appointed and no
+merqi benefit row carries a <code>benefit_owner_job_id</code>. The intended measurement is the M1 baseline
+versus a post-transition reading, reported at a tranche review (<code>M0/mandate.md</code> §5), with the
+candidate measures in <code>M0/programme-brief.md</code> §2. The measurement method for the post-transition
+reading does not yet exist and is a named gap, not an assumed instrument.</p>
+<h2>Ownership</h2>
+<table><thead><tr><th>Artefact</th><th>Owner</th><th>State</th></tr></thead><tbody>
+<tr><td>Benefit profile(s)</td><td>BCM, prepared by <code>benefits-manager</code></td><td>not created; blocked on M1 baselines and a BCM appointment</td></tr>
+<tr><td>Realization acceptance</td><td>SRO</td><td>not exercised; tranche-14 review has not occurred</td></tr>
+<tr><td>Baselines</td><td>M1 (business analyst)</td><td>planned; <code>analysis-plan.md</code> <code>@verify=M1.4</code></td></tr>
+<tr><td>Post-closure measurement</td><td>unassigned</td><td>determination: not recorded</td></tr>
+<tr><td>Capability operation</td><td>tenant operators and operations</td><td>downstream of tranche 15; no handover date</td></tr>
+</tbody></table>
+<p>The record therefore supports one honest conclusion: the realization plan is <strong>pre-baseline</strong>. Its
+content is the baseline step and the prohibition on claiming an unmeasured benefit; everything after
+the baseline is deferred to the project that will produce it.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

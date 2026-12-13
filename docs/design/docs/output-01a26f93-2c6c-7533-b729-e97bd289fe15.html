@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance Criteria — M2 the merqi consolidation increment&#39;s target architecture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="ead434de7562cf1d7403f4b00e5d4a0057b36fc4626e8f7b03261cbbb2aa5e51" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f93-340f-7217-b599-c732e8d2b429" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ead434de7562cf1d7403f4b00e5d4a0057b36fc4626e8f7b03261cbbb2aa5e51</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f93-340f-7217-b599-c732e8d2b429</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance Criteria — M2 the merqi consolidation increment's target architecture</h1>
+<p>Project M2 (<code>01a260f9-567f-7bf9-a803-d62df315f434</code>), plan
+<code>docs/plans/merqi/M0/briefs/M2-target-architecture.md</code>, live status <code>paused</code> (measured
+<code>proposed</code>, version 5, updated 2026-12-13). The criteria are the brief's five <code>@verify=M2.n</code>
+scenarios. The record's evidence is the live delivery contract and the typed artefact set.</p>
+<h2>Scenarios</h2>
+<ul>
+<li><code>@verify=M2.1</code> — the architecture contract is live and fits the blueprint. Given the M0
+blueprint delta and the M1 evidence, when the contract is approved, then it names the flows,
+aggregates, actions, modules, integrations, tools, licence gates and the per-programme budget
+enforcement, and a deviation is a decision record, not a silent fork.</li>
+<li><code>@verify=M2.2</code> — the required artefacts are typed and valid. Given the ADM phase and plateau,
+when the artefacts are published, then each is a typed <code>architecture_artifact</code> row with its
+document, and <code>check-modelling-skills</code> passes for the plan.</li>
+<li><code>@verify=M2.3</code> — every capability screen reuses an existing destination. Given the walk spec's
+role presets and the existing Portfolio &amp; plan routes, when the client-surface map is
+published, then every capability screen names an existing <code>apps/web</code> or walk destination, and
+no new walk room or GEMBA spec amendment is proposed.</li>
+<li><code>@verify=M2.4</code> — the input-only dependency posture is confirmed. Given the four input
+repositories and the coverage note, when the design is approved, then no runtime dependency on
+sales, marketing, growth or Twenty is introduced, and any reopen has a measured M1 case and a
+recorded decision.</li>
+<li><code>@verify=M2.5</code> — a fresh agent validates the design before implementation. Given the completed
+design and its artefacts, when the independent verifier runs, then the verdict is recorded as
+evidence in the design pack, and the owner's implementation decision follows the verdict.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li>M2.1 — <code>docs/plans/merqi/M2/architecture-design.md</code>: to contain the contract version and its
+approval, the flows, aggregates, actions, modules, integrations, tools, licence-gate and
+per-programme-budget sections, and the input-only confirmation; an empty file fails.</li>
+<li>M2.2 — <code>python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2-target-architecture.md --require-model</code>.</li>
+<li>M2.3 — <code>docs/plans/merqi/M2/client-surface-map.md</code>: one row per capability screen, each naming
+an existing <code>apps/web</code> or walk destination, and no new walk room; an empty file fails.</li>
+<li>M2.4 — <code>docs/plans/merqi/M2/dependency-decisions.md</code>: the input-only confirmation for each of
+the four repositories and a recorded reopen decision for any measured M1 case.</li>
+<li>M2.5 — <code>docs/plans/merqi/M2/design-validation.md</code>: the independent verifier's verdict, its
+evidence and the owner's implementation decision.</li>
+</ul>
+<h2>Results</h2>
+<ul>
+<li>M2.1 — met at the record level. Delivery contract <code>01a26100-44bd-70f7-bd43-3d1701600ed8</code> is
+<code>live</code> and was approved 2026-12-10T17:29:03Z by the conveyor-approver seat; its body carries
+flows, aggregates, actions, modules, integrations, tools, licence gates, budget and
+orchestration.</li>
+<li>M2.2 — partly evidenced. The set document
+<code>01a26f72-4526-7471-9cbc-bc4944b823bb</code> is published and active (SHA-256
+<code>a91cf0cd…37cee6</code>, rendered from <code>e490ddfe…</code>). Four artefacts are approved v2; three remain
+draft (capability map, client surfaces, content orchestration). No run of
+<code>check-modelling-skills</code> is recorded.</li>
+<li>M2.3 — paused. A client-surfaces/application-communication diagram exists as draft artefact
+<code>01a260ff-f65e-77ad-a04d-a9a341eeb1d9</code>, but <code>docs/plans/merqi/M2/client-surface-map.md</code> is
+absent from the worktree, so the screen-by-screen reuse assertion is not evidenced.</li>
+<li>M2.4 — partly evidenced. Driver D2 of the artefact set and the contract state the four
+repositories are read-only inputs with zero runtime calls; <code>dependency-decisions.md</code> is absent.</li>
+<li>M2.5 — not run. No fresh-agent verdict and no owner implementation decision are recorded;
+<code>design-validation.md</code> is absent.</li>
+</ul>
+<h2>Status</h2>
+<p><code>paused</code> in the live programme record; <code>measured_status</code> is <code>proposed</code>. The design unit is not
+closed, no implementation unit is claimable, and the project's <code>closure_outputs</code> (<code>evidence</code>,
+<code>closure-review</code>) have not been produced. The artefact set is the strongest current evidence;
+the design pack under <code>docs/plans/merqi/M2/</code> is empty in this worktree.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture analysis — M2 the merqi consolidation increment&#39;s target architecture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="0df52e069cacc0be1256973edac9b7f2e993082cd825b5d884507a3c79341f69" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f93-55cd-72cd-86f6-b4f7c1ed568d" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0df52e069cacc0be1256973edac9b7f2e993082cd825b5d884507a3c79341f69</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f93-55cd-72cd-86f6-b4f7c1ed568d</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture analysis — M2 the merqi consolidation increment's target architecture</h1>
+<p>Project M2 (<code>01a260f9-567f-7bf9-a803-d62df315f434</code>), ADM phase A, tranche 14, track <code>merqi</code>.
+The analysis exists to justify one target architecture for the whole merqi capability before any
+implementation unit is claimed (owner direction D6).</p>
+<h2>Current state</h2>
+<ul>
+<li>M1 supplies the measured inventory and the signed disposition register by reference
+(<code>docs/plans/merqi/M1/</code>, including <code>capability-inventory.md</code>, <code>disposition-register.md</code>,
+<code>duplication-map.md</code>, <code>procedure-inventory.md</code>, <code>benefit-baselines.md</code>).</li>
+<li>The live record carries one approved delivery contract, <code>01a26100-44bd-70f7-bd43-3d1701600ed8</code>
+(phase F, <code>live</code>, approved 2026-12-10), and eleven typed artefact rows for M2: four approved v2
+(stakeholder map 9 entries, drivers 16, requirements 15, solution concept 16), three draft
+(capability map 183 entries; client surfaces; content-run orchestration), and four superseded
+v1 rows.</li>
+<li>The published set document <code>01a26f72-4526-7471-9cbc-bc4944b823bb</code> records phase/plateau
+A–B / PSA and the five v2 artefact entries; the three HLD-phase artefacts sit at phase B/C.</li>
+<li><code>docs/plans/merqi/M2/</code> is empty in this worktree: the analysis and design pack the brief
+requires has not landed as files, so the record is the only complete source.</li>
+</ul>
+<h2>Options considered</h2>
+<ul>
+<li><strong>One fabric versus a second stack.</strong> Chosen: the content capability runs on the conveyor
+primitives — projects, work packages, processes, procedures, runs, documents, knowledge and
+tenant <code>service_endpoint</code> rows. No second scheduler, run store, provider store, secret store
+or event bus (contract <code>orchestration.invariant</code>).</li>
+<li><strong>Reuse existing action families versus new families.</strong> Chosen: reuse <code>analyse.*</code> (9),
+<code>media.*</code> (19), <code>produce.*</code> (9), <code>decks.*</code> (1), <code>youtube.*</code> (10), <code>webscraper.*</code> (2) and the
+rest; genuine gaps are typed units (#2105–#2112, #2121, #2122, fabric-run, #1749).</li>
+<li><strong>Runtime dependency versus input-only.</strong> Chosen: the four source repositories (sales,
+marketing, growth, Twenty) are read-only inputs; zero calls, schemas, deployments or
+credentials (D4). Twenty and growth default to no and reopen only on a measured M1 case.</li>
+<li><strong>One design versus three.</strong> Chosen: one design covers M5A, M5B and M5C (owner decision
+2026-12-10); the full video studio is M5V on #1749.</li>
+<li><strong>Video/render in v1 versus deferred.</strong> Chosen: in v1 through the tenant-registered external
+provider and <code>media.generate_video</code> delivered by M5T; <code>produce.render</code> deferred to M5V under
+CR-M5T-004 (D10 amendment, 2026-12-06).</li>
+</ul>
+<h2>Risks</h2>
+<ul>
+<li>A second scheduler or run table creeping in through an implementation shortcut — checked by
+the contract invariant and the fabric-run gap unit.</li>
+<li>The video provider is not designated, so the live transport leg is NOT-RUN — checked at the
+M5T registration; a missing provider is a typed refusal, never a guess.</li>
+<li>YouTube publishing remains credential-gated — checked at the publish unit.</li>
+<li>The capability map is still draft (183 entries), so coverage of every M1 row by exactly one
+family owner is asserted but not approved.</li>
+<li>Fresh-agent validation (M2.5) and the owner implementation decision are absent; without them
+the paused design is not a build authority.</li>
+<li>Budget crossing is only safe if every <code>captures_usage</code> action passes <code>enforce_run_budget</code>
+(D9/D45); a bypassing action would be a contract deviation.</li>
+</ul>
+<h2>Dependency map</h2>
+<table><thead><tr><th>Relation</th><th>Target</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>needs</td><td>M0</td><td>M2 <code>meta.depends_on</code>; the M0 definition set is the blueprint input</td></tr>
+<tr><td>needs (brief)</td><td>M1</td><td>the measured current state and signed drops</td></tr>
+<tr><td>blocks</td><td>M3, M4, M5A, M5B, M5C</td><td>no delivery project starts without a live contract and the owner decision (D6)</td></tr>
+<tr><td>related</td><td>M6</td><td>only if M1 confirms an autonomy-governance gap the design cannot close</td></tr>
+<tr><td>gap units</td><td>#2105–#2112, #2121, #2122</td><td>actions/completeness gaps named in the contract body</td></tr>
+<tr><td>studio</td><td>#1749 (M5V)</td><td>video studio W3–W8; <code>produce.render</code> deferred under CR-M5T-004</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

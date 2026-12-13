@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — T20 Org charts, the chain of command and RACI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="0958b79759ef0c91fd04443051fe2bedd84a54fb5d6e79c707187aa3eb055bf3" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f91-42f6-7283-a88b-5eda3a5733b4" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0958b79759ef0c91fd04443051fe2bedd84a54fb5d6e79c707187aa3eb055bf3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f91-42f6-7283-a88b-5eda3a5733b4</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — T20 Org charts, the chain of command and RACI</h1>
+<h2>Personas</h2>
+<ul>
+<li><strong>Programme manager</strong> — opens, parents, holds and closes seats; reads the chart, the RACI matrix and the queues; owns the acceptance and the issue queue.</li>
+<li><strong>Seat holder / delivery seat</strong> — reads their position, working-set and team queues; escalates up the chain; addresses a note to an addressable seat.</li>
+<li><strong>SRO</strong> — needs a solo tenant to operate and every benefit to resolve to an accountable seat.</li>
+<li><strong>Programme office / BCM</strong> — registers T20 in the seed, runs the T12 acceptance re-run, and measures the benefit.</li>
+<li><strong>Console and walk user</strong> — needs honest empty, error, happy and refusal states, with a seat as a view preset, never a privilege.</li>
+</ul>
+<h2>Stories</h2>
+<p>One BDD story per unit, from <code>docs/plans/T20/bdd-pack.md</code>:</p>
+<ul>
+<li><strong>U1 — seats and the chain of command.</strong> As the programme manager, I want to open, parent, hold and close seats on two chains with a computed <code>chain_of_command</code> view, so that the reporting line is a governed graph the resolver, the charts and the queues read.</li>
+<li><strong>U2 — resolver, escalation and the implementer reframe.</strong> As the programme manager, I want the action gate to read the caller's active seat before the meta-role and compiled scope, and <code>positions.escalate_for</code> to walk the chain to the lowest seat holding a class, so that a position refines the role defaults and escalation is computed.</li>
+<li><strong>U3 — RACI.</strong> As the programme manager, I want typed RACI assignments over a subject with exactly one accountable seat and a matrix read, so that responsibility and accountability are a queryable record and dual control is refused at assignment.</li>
+<li><strong>U4 — collaboration and queues.</strong> As a seat holder, I want to address a note to an addressable seat, open a thread that resolves into a card or an approval, and read my position, working-set and team queues, so that collaboration is recorded without becoming chat and a note never moves a card.</li>
+<li><strong>U5 — destinations and walk routes.</strong> As a programme manager, I want the chart, RACI matrix and seat detail to render from live action reads with honest states, and the same three routes in the walk, so that the organisation is usable without a fixture.</li>
+<li><strong>U6 — registration and acceptance.</strong> As the programme office, I want T20 registered so the seed row is unchanged by T20's own actions and the T12 re-run names the accountable seat, so that the seed, the spec and the tranche review agree.</li>
+<li><strong>U7 — sole holder and accountable seat.</strong> As the SRO, I want a one-human tenant to wear two seats as <code>R</code> and <code>A</code> while one seat as both stays refused, and a benefit to resolve through RACI <code>A</code> or the change chain's <code>approve</code>, so that solo tenants operate without weakening dual control.</li>
+</ul>
+<h2>Scenarios</h2>
+<p>44 Gherkin scenarios in one file, each with a unique <code>@verify</code> id: U1 <code>T20-U1.1</code>–<code>U1.5</code> (5); U2 <code>T20-U2.1</code>–<code>U2.6</code> (6); U3 <code>T20-U3.1</code>–<code>U3.4</code> (4); U4 <code>T20-U4.1</code>–<code>U4.5</code> (5); U5 <code>T20-U5.1</code>–<code>U5.14</code> (14); U6 <code>T20-U6.1</code>–<code>U6.4</code> (4); U7 <code>T20-U7.1</code>–<code>U7.6</code> (6). Each refusal is its own scenario; U5 asserts empty, error, happy and one refusal per destination.</p>
+<h2>Verify</h2>
+<p>Each scenario's <code>Verify:</code> line names the test function or spec and its command shape in the bdd-pack. Rust shapes go through <code>cargo-guard.py test -p conveyor-actions|store|api|server --test positions|raci|collaboration|messages|benefits_accountability|position_graph|raci_graph|collaboration_graph|organisation_loop</code>; UI through <code>npx playwright test apps/web/e2e/{org-chart,organisation,positions,raci}.spec.ts</code>; registration through <code>bash scripts/ci/tests/t20_model_source.sh</code> and <code>python3 scripts/model-artefacts.py --check --project t20</code>. The live GitHub issue bodies are the authoritative carriers; this pack is the seed <code>issue-create</code> cuts them from, and a divergence is resolved in the issue. Every cell marked <em>to record at delivery</em> is filled from the issue, the PR and the run; the draft asserts no live result.</p>
+<p>Every story's <code>so that</code> ties to the measured gap in plan §2, and every refusal named in a scenario is a server code (<code>422 position_scope_violation</code>, <code>422 position_cycle</code>, <code>409 position_vacant</code>, <code>409 authority_escalation_denied</code>, <code>409 no_authority_in_chain</code>, <code>409 accountable_exists</code>, <code>422 responsible_required</code>, <code>422 dual_control_same_holder</code>). The seven unit story blocks are the source of the GitHub issues; the issue body governs once cut.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

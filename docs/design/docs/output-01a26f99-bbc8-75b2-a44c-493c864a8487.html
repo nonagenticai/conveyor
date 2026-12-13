@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture design — BLOG-PROGRAMME the conveyor-native blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-design" data-provenance-version="1" data-provenance-hash="9c3ba71cf29f69b8e8f73a6e9431c4e4c7e667a9e326056f6f3e5c313a588b21" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f99-c40e-7b8c-a151-e9a794e59fc8" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-design</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9c3ba71cf29f69b8e8f73a6e9431c4e4c7e667a9e326056f6f3e5c313a588b21</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f99-c40e-7b8c-a151-e9a794e59fc8</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture design — BLOG-PROGRAMME the conveyor-native blog programme</h1>
+<h2>Context and boundary</h2>
+<p>The design implements <code>BLOG-SPEC.md</code> v1 as conveyor delivery. The boundary is the same one B01
+fixes: conveyor is authoritative for execution state (projects, cards, runs, dossiers), the homepage
+repository is authoritative for registers (<code>BACKLOG.md</code>, <code>sources.toml</code>, <code>taxonomy.json</code>,
+<code>role-map.md</code>, research questions, <code>BLOG-SPEC.md</code>). Conveyor reads registers at a pinned ref and
+writes nothing; the only writer is B07's publish PR. <code>BLOG-PROGRAMME</code> is a sibling of the article
+projects, not their parent, because the schema has no parent-project link.</p>
+<h2>Aggregates, tables and actions</h2>
+<ul>
+<li>Project types: <code>blog_programme</code> and <code>blog_article</code>, phases <code>commission → research → draft → review → publish → verify</code>, installed from <code>seed/catalogue.json</code> by <code>seed.rs::catalogue()</code>.</li>
+<li>Card type <code>blog_article</code> with four list-stage processes <code>READY</code>, <code>DOING</code>, <code>QA</code>, <code>DONE</code> from
+<code>seed/processes/types/blog_article.yaml</code>, manifest regenerated, installed by <code>process_seed.rs</code>.</li>
+<li>Dossier tables at corpus mode (B04): <code>blog_claim</code>, <code>blog_artefact</code>, <code>blog_open_question</code>,
+<code>blog_article_evidence</code>, <code>blog_review</code>; one service, one database, one user. Pilot mode stores
+dossiers and slices as documents only.</li>
+<li>Actions: <code>blog.programme_bind</code>; <code>blog.commission_check</code>, <code>blog.start</code>, <code>projects.find</code>; eight
+<code>research.*</code> operations; <code>blog.dossier_merge</code>, <code>blog.dossier_validate</code>, <code>blog.dossier_slice</code>,
+<code>blog.dossier_export</code>.</li>
+<li>Card-before-run is enforced by <code>migrations/0097_work_package_card.sql</code>
+(<code>run_job_card_required</code>, <code>wbs_node_work_package_card_required</code>).</li>
+<li>Procedures in the live record: Article production, Editorial review, Publish and verify, Programme
+cadence, Research and review fan-out.</li>
+</ul>
+<h2>Decisions</h2>
+<ul>
+<li>Two new project types over the <code>program</code> stub; ownership is an edge, never <code>parent_project_id</code>.</li>
+<li>Registers have one source and one write path; drift is recorded, not silently edited.</li>
+<li>Research and writing are separate steps; every producing step returns <code>{document_id, sha256}</code> and
+verdicts, never evidence prose in <code>run_step.output</code>.</li>
+<li>A slice is always a document and refuses <code>slice_covers_whole_dossier</code>.</li>
+<li>Absence is typed: <code>unavailable</code> and <code>not_found</code> are distinct from an empty collection; papers fail
+closed when the provider URL is empty.</li>
+<li>The article workflow is not nested inside commissioning; the engine refuses nesting.</li>
+<li>A split is an owner/backlog decision recorded as <code>NEEDS-SPLIT</code>, never auto-performed.</li>
+</ul>
+<h2>Acceptance</h2>
+<p>B01.1–B01.7 (placement, sibling relation, project types, card processes, one work package, edges,
+register truth); B02.1–B02.6 (unclaimed start, duplicate subject, claimed signal, replay, brief,
+split); B03.1–B03.8 (snapshot, pinned read, book, media search/transcript, papers, web capture,
+artifact lookup); B04.1–B04.7 (merge, conflict, validate, coverage, slice, context, export
+round-trip). Verify commands are <code>scripts/ci/check-blog-plans.py --plan B0N</code>,
+<code>bash scripts/ci/gate-affected.sh</code>, and the named nextest tests run through
+`[redacted-path] for interactive work (the gate verdict is preflight).</p>
+<h2>Architecture artefacts</h2>
+<p>The record's 29 artifact rows cover ten types: solution concept (9 entries), business capability map
+(9), business use case (12), process flow / step tables (4–12 entries per procedure), logical data
+(11, latest 23), application communication (12, latest 16), application use case (8),
+process/application realization (12), project context (25) and benefits (7). They are published as
+architecture-artifact-instance documents and one project-dossier
+(<code>01a25c0b-68e9-75c0-94c1-0ba00169f793</code>). <code>00-INDEX.md</code> also names the register home
+<code>docs/architecture/blog-programme/</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>BLOG-PROGRAMME — the conveyor-native blog programme · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

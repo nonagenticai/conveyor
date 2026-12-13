@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception analysis — BLOG-PROGRAMME the conveyor-native blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="451625a5609c398e4fabb600a8cc125dc28075c954fd76ad2fe45ed39e652fcc" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f9a-929a-7c48-bdc9-17c555cbec70" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>451625a5609c398e4fabb600a8cc125dc28075c954fd76ad2fe45ed39e652fcc</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f9a-929a-7c48-bdc9-17c555cbec70</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Inception analysis — BLOG-PROGRAMME the conveyor-native blog programme</h1>
+<h2>Current state</h2>
+<p>The portfolio → programme → project hierarchy already exists in
+<code>migrations/0123_portfolio_hierarchy.sql</code>; the programme is <code>conveyor buildout</code>
+(<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>) with tranche <code>pending</code>. The <code>program</code> project type in
+<code>seed/catalogue.json</code> is a stub with <code>"phases": []</code> and <code>"card_types": []</code>. There is no
+parent-project link: <code>migrations/*.sql</code> has no <code>parent_project</code>. There is no programme runtime; a
+<code>programme</code> row is planning metadata and runs execute on projects, cards and processes. Roll-ups are
+derived at read time by <code>crates/store/src/metrics.rs</code>, not stored.</p>
+<p>The blog today is a chain of Claude Code agents and Python scripts: <code>scripts/research.py</code> (web,
+media, book, papers, ledger), <code>scripts/blog_check.py</code>, <code>scripts/visuals.py</code> and <code>scripts/blog_index.py</code>
+in <code>nonagentic_homepage</code>. <code>crates/blog</code> does not exist; no <code>blog_*</code> table and no dossier action
+exist. <code>crates/actions/src/integrations/research.rs</code> declares generic scraper reads only, and the
+GitHub transport <code>crates/actions/src/integrations/github.rs</code> is write-shaped with no read-only
+file-at-ref method. <code>media_transcript</code> is blocked on #1674 (no path templating / POST read).
+Documents are capped at 1 MiB output, 10 MiB upload, and <code>text/html</code> is not an allowed type.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li><code>migrations/0123_portfolio_hierarchy.sql</code> and <code>migrations/0051_tranche_review.sql</code> — placement and
+the append-only tranche decision record.</li>
+<li><code>crates/store/src/seed.rs::catalogue()</code> (<code>seed/catalogue.json</code>), <code>crates/store/src/process_seed.rs</code>
+(<code>seed/processes/</code>), <code>crates/actions/src/process/call.rs</code> — install and child-process lifecycle.</li>
+<li><code>crates/store/src/metrics.rs</code> — <code>tranche_rows_tx</code>, <code>usage_by_level_tx</code>, <code>benefit_rows_tx</code>.</li>
+<li><code>crates/actions/src/integrations/github.rs</code> (<code>branch_head</code>, <code>commit_tree</code>, <code>tree</code>) and
+<code>research.rs</code> (<code>webscraper.scrape_url</code>, <code>webscraper.scrape_bulk</code>).</li>
+<li><code>crates/actions/src/documents/mod.rs</code> and <code>crates/actions/src/prompt/mod.rs</code> — the document
+envelope and the refused-not-truncated prompt budget.</li>
+<li>Homepage authority: <code>scripts/research.py::check_dossier</code>, <code>scripts/blog_check.py</code>,
+<code>docs/blog/sources.toml</code>, <code>docs/blog/research/&lt;slug&gt;.toml</code>.</li>
+</ul>
+<h2>Build vs reuse</h2>
+<p>Reuse the portfolio/tranche schema, the catalogue and process installers, the derived metrics, the
+document store and the GitHub transport reads. Build: <code>blog_programme</code> and <code>blog_article</code> project
+types (six phases <code>commission → research → draft → review → publish → verify</code>), the <code>blog_article</code>
+card type and <code>seed/processes/types/blog_article.yaml</code> with regenerated <code>manifest.yaml</code>,
+<code>blog.programme_bind</code>, <code>blog.commission_check</code>, <code>blog.start</code>, <code>projects.find</code>, the eight
+<code>research.*</code> actions in <code>crates/actions/src/integrations/research_evidence.rs</code>, and the pure
+<code>crates/blog</code> crate with the four <code>blog.dossier_*</code> actions and (at corpus mode) the five typed
+tables.</p>
+<p>Deliberately not built: a <code>parent_project_id</code> column (would create a second hierarchy beside the
+dependency-edge model), a programme scheduler (no runtime exists), stored roll-ups (a second source
+of truth), nested article workflows (the engine refuses nesting), shelling out to
+<code>scripts/research.py</code> (a developer-machine contract), external handlers for tenant-scoped reads,
+and substitute sources for an unobtainable edition.</p>
+<h2>Risks</h2>
+<ul>
+<li>Overloading the zero-phase <code>program</code> stub would leave a project unable to start a run; mitigated
+by separate <code>blog_programme</code>/<code>blog_article</code> types.</li>
+<li>The two-part catalogue install is order-sensitive: processes without the catalogue/prompt
+catalogue leave 123 agents and 0 prompt rows (README measurement, 2026-11-15).</li>
+<li>A hand-edited <code>seed/processes/manifest.yaml</code> is a defect; it is regenerated from type files.</li>
+<li>Dual truth can drift between homepage registers and conveyor; reconciliation is a
+<code>project_register_item(kind='issue')</code> on <code>BLOG-PROGRAMME</code>, never a silent edit.</li>
+<li><code>media_transcript</code> is blocked until #1674; the shelf is private and a 393-page PDF ingest was
+OOM-killed; the GitHub transport is write-shaped; the dossier key spelling (<code>pages</code> vs <code>page</code>) is
+unverified in this session.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>BLOG-PROGRAMME — the conveyor-native blog programme · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

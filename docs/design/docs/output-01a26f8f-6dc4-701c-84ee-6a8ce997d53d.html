@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — T20 Org charts, the chain of command and RACI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="2a79421193a096b5fdb9a34099b9a020515f33ff7bb89757d8ebab9f1c91409a" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f8f-7669-7f3c-853a-697ae27e8284" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>2a79421193a096b5fdb9a34099b9a020515f33ff7bb89757d8ebab9f1c91409a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f8f-7669-7f3c-853a-697ae27e8284</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Acceptance criteria — T20 Org charts, the chain of command and RACI</h1>
+<h2>Scenarios</h2>
+<p>The BDD pack (<code>docs/plans/T20/bdd-pack.md</code>) carries 44 Gherkin scenarios across the seven units, each with one unique <code>@verify</code> id in one file.</p>
+<ul>
+<li>U1 — seats and the chain (<code>T20-U1.1</code>–<code>U1.5</code>): a work-package seat under its project seat; a project seat parented to a work-package seat refused <code>422 position_scope_violation</code>; a parent loop refused <code>422 position_cycle</code>; a vacant seat cannot decide (<code>409 position_vacant</code>); <code>0119</code> applies forward-only with RLS.</li>
+<li>U2 — resolver and escalation (<code>T20-U2.1</code>–<code>U2.6</code>): a seat withholds a meta-role allowance; a grant beyond the meta-role refused <code>409 authority_escalation_denied</code>; escalation lands on the lowest ancestor; <code>409 no_authority_in_chain</code>; a live delegation resolves and a lapsed one does not; the implementer reframe.</li>
+<li>U3 — RACI (<code>T20-U3.1</code>–<code>U3.4</code>): matrix round trip; a second <code>A</code> refused <code>409 accountable_exists</code>; <code>R</code> alone refused <code>422 responsible_required</code>; one holder as <code>R</code> and <code>A</code> refused <code>422 dual_control_same_holder</code>.</li>
+<li>U4 — collaboration and queues (<code>T20-U4.1</code>–<code>U4.5</code>): a note to a vacant seat <code>409 position_vacant</code>; a note moves no card; a thread resolves into a card or an approval, never a decision; a consultation writes a <code>C</code> row; the three queues share one membership predicate.</li>
+<li>U5 — destinations (<code>T20-U5.1</code>–<code>U5.14</code>): empty, error, happy and refusal states for <code>/organisation/chart</code>, <code>/organisation/raci</code> and <code>/organisation/positions/:id</code>; the chart node is a URL.</li>
+<li>U6 — registration (<code>T20-U6.1</code>–<code>U6.4</code>): the seed row is registered; T20's actions leave the seed byte-identical; T12 re-runs with the chart; the model-source check waits for the live row.</li>
+<li>U7 — sole holder and accountable seat (<code>T20-U7.1</code>–<code>U7.6</code>): a one-human tenant wears two seats as <code>R</code> and <code>A</code>; one seat as both letters stays <code>422 dual_control_same_holder</code>; benefit resolution through the RACI <code>A</code> or the change chain's <code>approve</code>; vacant <code>409 position_vacant</code>; none <code>409 no_authority_in_chain</code>.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li>Rust scenario shapes (per unit DoD): <code>cargo-guard.py test -p conveyor-actions --test positions|raci|collaboration|messages|benefits_accountability</code>; <code>cargo-guard.py test -p conveyor-store --test position_graph|raci_graph|collaboration_graph|seed_programme</code>; <code>cargo-guard.py test -p conveyor-api --test position|pm_self_approval</code>; <code>cargo-guard.py test -p conveyor-server --test organisation_loop</code>.</li>
+<li>UI: <code>npx playwright test apps/web/e2e/org-chart.spec.ts apps/web/e2e/organisation.spec.ts apps/web/e2e/positions.spec.ts apps/web/e2e/raci.spec.ts</code>.</li>
+<li>Registration/model source: <code>bash scripts/ci/tests/t20_model_source.sh</code>; <code>python3 scripts/model-artefacts.py --check --project t20</code>.</li>
+<li>Compile verdict: the repository's GitHub-hosted <code>preflight.yml</code>, never a bare local compiling command.</li>
+</ul>
+<h2>Results</h2>
+<p>Per <code>docs/plans/T20/evidence.md</code>, the scenario locations are recorded in the tree; every pass result is <strong>to record</strong>. The seven units are merged on <code>origin/main</code>: U1 #1130 (PR #1133), U2 #1136 (PR #1164), U3 #1141 (PR #1150), U4 #1169 (PR #1294), U5 #1182 (PR #1323), U6 #1183 (PR #1353), U7 #1194 (PR #1309). No cargo suite, Playwright run, CI conclusion or live-Postgres apply was captured by the preparation session.</p>
+<h2>Status</h2>
+<p>Scenarios and verify commands are authored and recorded as test/spec locations; execution results remain <strong>to record at delivery</strong>. The live-Postgres apply of <code>0119</code>, <code>0121</code> and <code>0122</code>, U2's HTTP-transport proof, U5's Playwright execution and U6's tranche-review copy are all still open (evidence register, "What evidence is still missing for closure"). A scenario without a captured command and result is not done.</p>
+<p>The plan §9 gates restate the per-unit acceptance: U1's migration forward-only on real Postgres, U2's refusal through HTTP, U3's three refusals as three scenarios, U4's note-cannot-move-a-card compare, U5's Playwright states, and U6's T12 re-run recorded in the tranche review. The live record's WBS work package <code>01a26f28-ed8e-7c0e-a1d3-5f958eeecd58</code> keeps all three acceptance criteria <code>met: false</code>; the acceptance set is therefore authored and merged, not yet demonstrated on a captured run.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

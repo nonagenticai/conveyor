@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Change Control — M2 the merqi consolidation increment&#39;s target architecture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="change-control" data-provenance-version="1" data-provenance-hash="d280216a296cd75b6f2edc88d8c675a21f4da12aef0ca484533482a570fa1a72" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a26f93-8fcb-7fd3-9239-2cab560a0d46" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>change-control</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d280216a296cd75b6f2edc88d8c675a21f4da12aef0ca484533482a570fa1a72</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a26f93-8fcb-7fd3-9239-2cab560a0d46</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Change Control — M2 the merqi consolidation increment's target architecture</h1>
+<p>Project M2 (<code>01a260f9-567f-7bf9-a803-d62df315f434</code>), status <code>paused</code>. This document is derived
+from the live record and the M2 brief; where the record carries no change-control row, the
+absence is stated as a determination.</p>
+<h2>Change requests</h2>
+<ul>
+<li><strong>Determination — no M2 change-control register exists.</strong> The MSP <code>register_items</code> collection
+carries no row for project <code>01a260f9-567f-7bf9-a803-d62df315f434</code>, and no M2 <code>change-control</code>
+document is published. The record therefore holds no request id, impact assessment or decision
+row for this project.</li>
+<li>One recorded scope change is cited by the brief: <strong>CR-M5T-004</strong>, under the D10 amendment of
+2026-12-06, defers <code>produce.render</code> to the M5V project (#1749). The brief records it inside the
+M2 scope statement; it is not stored as an M2 change request and has no M2 register code.</li>
+<li>The brief also records the owner decisions of 2026-12-04 (D4 input-only, D5 operating model,
+D6 design-first) and the 2026-12-10 decision that one design covers M5A–M5C with the full
+video studio in scope. These are decisions, not change requests, and are not baselined as
+changes against M2.</li>
+</ul>
+<h2>Impact</h2>
+<ul>
+<li><strong>Determination — no measured impact is recorded.</strong> With no M2 baseline rows
+(<code>project_baselines</code> carries none) and no change rows, there is no recorded scope, schedule or
+cost impact to compare.</li>
+<li>The CR-M5T-004 deferral would reduce M2's design scope by <code>produce.render</code> and move that
+delivery to M5V #1749; the return path is the M5V lane. The record does not quantify schedule
+or cost impact.</li>
+<li>The M2 contract body names the affected surfaces: flows (five content flows), aggregates
+(existing primitives only), actions (present families plus gap units #2105–#2122), and the
+per-programme budget gate <code>enforce_run_budget</code>. Any change to those surfaces is a contract
+change under the deviations rule, not an M2-local edit.</li>
+</ul>
+<h2>Decisions</h2>
+<ul>
+<li><strong>Deviation rule (recorded):</strong> a deviation from D2/D4/D5/D6/D7/D9/D10 is a decision record,
+never a silent fork. The contract body states this verbatim.</li>
+<li><strong>D10 amendment (2026-12-06):</strong> v1 keeps video/render through the tenant-registered external
+provider; <code>media.generate_video</code> is delivered by M5T; <code>produce.render</code> is deferred to M5V
+under CR-M5T-004.</li>
+<li><strong>D6 gate (owner):</strong> M1 first, then one full design, then fresh-agent validation, then the
+owner's implementation decision. The decision is not a session write.</li>
+<li><strong>Determination — no M2 approval row.</strong> No change decision for M2 is recorded in
+<code>msp.register_items</code>; the constrained route is a new decision record plus the owner's
+implementation decision after validation. The project remains <code>paused</code> until then.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-13T16:01:51.579513+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
