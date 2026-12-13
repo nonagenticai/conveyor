@@ -196,8 +196,9 @@ use serde_json::{Value, json};
 /// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
-/// actions at the 2026-12-13 merge: **925 actions, 887 internal + 38 external**.
-const EXPECTED: [&str; 925] = [
+/// actions at the 2026-12-13 merge, plus the internal `site.plan` action: **926 actions,
+/// 888 internal + 38 external**.
+const EXPECTED: [&str; 926] = [
     "actions.available",
     "actions.describe",
     "actions.list",
