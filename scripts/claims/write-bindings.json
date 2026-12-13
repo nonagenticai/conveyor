@@ -144,10 +144,6 @@
       "class": "write",
       "target": "crates/actions/tests/authoring.rs::a_reviewed_catalogue_publishes_with_its_decisions"
     },
-    "authority.autonomy_set": {
-      "class": "destructive",
-      "target": "crates/actions/tests/autonomy_read.rs::autonomy_ceiling_derived"
-    },
     "authority.grant": {
       "class": "write",
       "target": "apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance"
@@ -274,7 +270,7 @@
     },
     "capabilities.create": {
       "class": "write",
-      "target": "crates/actions/tests/capability_merged.rs::agent_subset_of_patterns"
+      "target": "crates/actions/tests/capability_merged.rs::one_definition_covers_run_and_dial"
     },
     "capability_agents.create": {
       "class": "write",
@@ -1855,10 +1851,6 @@
     "youtube.upload": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::upload_enqueues_one_job_carrying_the_validated_parameters"
-    },
-    "capabilities.create": {
-      "class": "write",
-      "target": "crates/actions/tests/capability_merged.rs::one_definition_covers_run_and_dial"
     }
   },
   "live_probes": {
@@ -1903,6 +1895,10 @@
     "architecture.types_create": {
       "class": "write",
       "reason": "the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_type_can_be_created is not in a recorded ci-public run; re-probe after the next deploy"
+    },
+    "authority.autonomy_set": {
+      "class": "destructive",
+      "reason": "the write gate is proven by every_destructive_action_refuses_without_an_approval and every_destructive_action_declares_a_target in destructive_gate.rs; the derived-read tests set the ceiling through the store, so no test execution-references this action"
     },
     "benchmark_runs.cancel": {
       "class": "write",
