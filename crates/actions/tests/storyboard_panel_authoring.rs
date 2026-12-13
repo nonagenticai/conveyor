@@ -38,12 +38,12 @@ struct ImageHost {
 impl ImageHost {
     async fn start() -> ImageHost {
         #[derive(Clone)]
-        struct State_ {
+        struct StubState {
             hits: Arc<AtomicUsize>,
             body: Arc<std::sync::Mutex<Option<Value>>>,
         }
         async fn image(
-            State(state): State<State_>,
+            State(state): State<StubState>,
             _headers: HeaderMap,
             axum::Json(body): axum::Json<Value>,
         ) -> axum::Json<Value> {
@@ -60,7 +60,7 @@ impl ImageHost {
         }
         let hits = Arc::new(AtomicUsize::new(0));
         let body = Arc::new(std::sync::Mutex::new(None));
-        let state = State_ {
+        let state = StubState {
             hits: hits.clone(),
             body: body.clone(),
         };
@@ -179,7 +179,6 @@ async fn panel_rewrite_is_lock_versioned() {
         .expect("the panels")
         .clone();
     let first = panels[0]["id"].as_str().expect("panel one").to_owned();
-    let second = panels[1]["id"].as_str().expect("panel two").to_owned();
     assert_eq!(panels[0]["lock_version"], json!(1));
 
     // A stale lock refuses the call and changes no panel.
@@ -250,7 +249,6 @@ async fn panel_rewrite_is_lock_versioned() {
     let after = get_board(&running, &id).await;
     assert_eq!(after["scenes"], rewritten["scenes"]);
 
-    let _ = second;
     running.shutdown().await;
 }
 
@@ -273,8 +271,6 @@ async fn panel_image_is_generated_and_attached() {
         .expect("the panels")
         .clone();
     let first = panels[0]["id"].as_str().expect("panel one").to_owned();
-    let second = panels[1]["id"].as_str().expect("panel two").to_owned();
-
     let (status, body) = running
         .invoke(
             "storyboards.panel_image",
@@ -347,6 +343,5 @@ async fn panel_image_is_generated_and_attached() {
     assert_eq!(body["type"], json!("storyboard.version_mismatch"), "{body}");
     assert_eq!(host.hits(), 1, "a stale submit spends nothing");
 
-    let _ = second;
     running.shutdown().await;
 }

@@ -1507,6 +1507,7 @@ async fn replace_scene_set_tx(
 }
 
 /// Update one existing panel in place, bumping its per-panel lock.
+#[allow(clippy::too_many_arguments)]
 async fn update_panel_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -3590,6 +3591,7 @@ impl From<EventRow> for StoryboardEventRecord {
 }
 
 /// Append one panel/scene event for a board version.
+#[allow(clippy::too_many_arguments)]
 pub async fn record_event_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
