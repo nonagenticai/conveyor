@@ -404,6 +404,11 @@ def main() -> int:
     #   (bound here; proven by the doc greps in the PR)
     # @verify=CAP8.3 the hook boundary: cap-1 lanes admitted, cap refused, override admitted
     # @verify=CAP8.4 a lane on a closed issue is residue, named in the deny, never counted
+    # @verify=CAP30.1 the module boundary derives from LANE_CAP: 29 below, 30 at, 31 over
+    # @verify=CAP30.2 the hook fallback equals the gate constant (cap-fallback-matches below)
+    # @verify=CAP30.3 cap-1 lanes are admitted and cap lanes are refused (lane_cases + override)
+    # @verify=CAP30.4 the documents state the gate's thirty (cap-documents-match below)
+    # @verify=CAP30.5 a served over-cap value names cap 30 (control_snapshot reads wip.LANE_CAP)
     def lane_decide(command, count, log=None):
         saved = {key: os.environ.get(key) for key in ("WIP_LANE_COUNT", "WIP_OVERRIDE_LOG")}
         os.environ["WIP_LANE_COUNT"] = str(count)
@@ -422,6 +427,21 @@ def main() -> int:
     cap = lane_guard.LANE_CAP
     sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
     import wip as project_wip
+
+    # #2461 P1: the boundary derives from the constant — cap-1 below, cap at it, cap+1 over.
+    boundary_ok = (
+        not project_wip.cap_state(project_wip.LANE_CAP - 1)["at_cap"]
+        and not project_wip.cap_state(project_wip.LANE_CAP - 1)["over"]
+        and project_wip.cap_state(project_wip.LANE_CAP)["at_cap"]
+        and not project_wip.cap_state(project_wip.LANE_CAP)["over"]
+        and project_wip.cap_state(project_wip.LANE_CAP + 1)["over"]
+    )
+    print(
+        f"{'PASS' if boundary_ok else 'FAIL':4} {'cap30-module-boundary':34} "
+        f"cap={project_wip.LANE_CAP}"
+    )
+    if not boundary_ok:
+        failures += 1
 
     # The hook's `except Exception` fallback is what a tree without `scripts/ci/wip.py` reads, so
     # it is load-bearing: it must equal the constant the gate reads (#2103). The fixture parses
@@ -447,9 +467,18 @@ def main() -> int:
         ".claude/skills/issue-pickup/SKILL.md",
     ):
         text = open(os.path.join(ROOT, path), encoding="utf-8").read()
-        for phrase in ("cap of eight", "eight active lanes", "currently eight"):
+        for phrase in (
+            "cap of eight",
+            "eight active lanes",
+            "currently eight",
+            "cap of twenty-four",
+            "twenty-four active lanes",
+            "currently twenty-four",
+        ):
             if phrase in text:
                 stale.append(f"{path}: {phrase}")
+        if path == "docs/plans/03-DELIVERY.md" and "thirty" not in text:
+            stale.append(f"{path}: does not name thirty")
     stale_ok = not stale
     print(f"{'PASS' if stale_ok else 'FAIL':4} {'cap-documents-match':34} stale={stale or 'none'}")
     if not stale_ok:
