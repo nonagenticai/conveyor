@@ -193,9 +193,16 @@ type = "ApprovalStatus → DecisionKind → U16 → U16 → Result (core.result.
 [[obligation]]
 verify = "WAVE1-VERSION"
 theorem = "wave1_version"
+prologue = """
+/-- The documented tolerance table as a predicate over the extracted `AppliedVersionCase`.
+    Both current constructors are named, so adding a Rust variant leaves this match incomplete
+    and the generated `Spec.lean` fails to elaborate — that is the control. -/
+def documentedTolerated : AppliedVersionCase → Bool
+  | AppliedVersionCase.NewerThanEmbedded => true
+  | AppliedVersionCase.EmbeddedChecksumChanged => false
+"""
 statement = """
-conveyor_proof_core.tolerated AppliedVersionCase.NewerThanEmbedded = Result.ok true
-  ∧ conveyor_proof_core.tolerated AppliedVersionCase.EmbeddedChecksumChanged = Result.ok false
+∀ c : AppliedVersionCase, conveyor_proof_core.tolerated c = Result.ok (documentedTolerated c)
 """
 
 [obligation.link]

@@ -60,8 +60,14 @@ def Wave1RunStatus : Prop := (∀ (a b : RunStatus), RunStatus.may_transition_to
       RunStatus.is_terminal a = Result.ok true →
       RunStatus.may_transition_to a b = Result.ok false)
 
-def Wave1Version : Prop := conveyor_proof_core.tolerated AppliedVersionCase.NewerThanEmbedded = Result.ok true
-  ∧ conveyor_proof_core.tolerated AppliedVersionCase.EmbeddedChecksumChanged = Result.ok false
+/-- The documented tolerance table as a predicate over the extracted `AppliedVersionCase`.
+    Both current constructors are named, so adding a Rust variant leaves this match incomplete
+    and the generated `Spec.lean` fails to elaborate — that is the control. -/
+def documentedTolerated : AppliedVersionCase → Bool
+  | AppliedVersionCase.NewerThanEmbedded => true
+  | AppliedVersionCase.EmbeddedChecksumChanged => false
+
+def Wave1Version : Prop := ∀ c : AppliedVersionCase, conveyor_proof_core.tolerated c = Result.ok (documentedTolerated c)
 
 #check (Step.requires : Step → Result (Slice Step))
 #check (conveyor_proof_core.decide : ApprovalStatus → DecisionKind → U16 → U16 → Result (core.result.Result (ApprovalStatus × U16) DecideRefusal))

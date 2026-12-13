@@ -74,8 +74,9 @@ theorem wave1_approval : Wave1Approval := by
     rcases hk with rfl | rfl <;>
       simp_all [conveyor_proof_core.decide, lift, bumpedApprovals]
 
-/-- WAVE1-VERSION: every declared case is decided, and the two outcomes are the documented
-    fail-closed boundary (a newer applied version is tolerated; an edited applied migration is
-    not). -/
+/-- WAVE1-VERSION: the extracted `tolerated` agrees with the documented table for EVERY case, not
+    only the two the table happens to name: a newer applied version is tolerated and an edited
+    applied migration is not. -/
 theorem wave1_version : Wave1Version := by
-  constructor <;> simp [conveyor_proof_core.tolerated]
+  intro c
+  cases c <;> simp [conveyor_proof_core.tolerated, documentedTolerated]

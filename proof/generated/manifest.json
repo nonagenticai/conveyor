@@ -12,7 +12,7 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "acf1384493267d34ff5c23526e45f20dcc938bfa25871aaaff77c33efd96af26",
+      "lean_sha256": "3820b58c51c50fd1a3ad4c68a9a0cb064cb5617567b190868917a0753fb3efad",
       "extracted_sha256": "ad1393b86e118d65fe67c3ae3228bf6b96f3efcb0c09711b61b180ec2c394468"
     },
     {
@@ -26,7 +26,7 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "acf1384493267d34ff5c23526e45f20dcc938bfa25871aaaff77c33efd96af26",
+      "lean_sha256": "3820b58c51c50fd1a3ad4c68a9a0cb064cb5617567b190868917a0753fb3efad",
       "extracted_sha256": "ad1393b86e118d65fe67c3ae3228bf6b96f3efcb0c09711b61b180ec2c394468"
     },
     {
@@ -40,13 +40,13 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "acf1384493267d34ff5c23526e45f20dcc938bfa25871aaaff77c33efd96af26",
+      "lean_sha256": "3820b58c51c50fd1a3ad4c68a9a0cb064cb5617567b190868917a0753fb3efad",
       "extracted_sha256": "ad1393b86e118d65fe67c3ae3228bf6b96f3efcb0c09711b61b180ec2c394468"
     },
     {
       "verify": "WAVE1-VERSION",
       "theorem": "wave1_version",
-      "statement": "conveyor_proof_core.tolerated AppliedVersionCase.NewerThanEmbedded = Result.ok true\n  ∧ conveyor_proof_core.tolerated AppliedVersionCase.EmbeddedChecksumChanged = Result.ok false",
+      "statement": "∀ c : AppliedVersionCase, conveyor_proof_core.tolerated c = Result.ok (documentedTolerated c)",
       "link": {
         "backend": "extracted",
         "name": "conveyor_proof_core.tolerated",
@@ -54,7 +54,7 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "acf1384493267d34ff5c23526e45f20dcc938bfa25871aaaff77c33efd96af26",
+      "lean_sha256": "3820b58c51c50fd1a3ad4c68a9a0cb064cb5617567b190868917a0753fb3efad",
       "extracted_sha256": "ad1393b86e118d65fe67c3ae3228bf6b96f3efcb0c09711b61b180ec2c394468"
     }
   ],

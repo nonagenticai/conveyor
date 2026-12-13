@@ -356,8 +356,8 @@
       "formal": true,
       "obligation": {
         "verify": "WAVE1-VERSION",
-        "statement": "conveyor_proof_core.tolerated AppliedVersionCase.NewerThanEmbedded = Result.ok true\n  ∧ conveyor_proof_core.tolerated AppliedVersionCase.EmbeddedChecksumChanged = Result.ok false\n",
-        "prologue": null,
+        "statement": "∀ c : AppliedVersionCase, conveyor_proof_core.tolerated c = Result.ok (documentedTolerated c)\n",
+        "prologue": "/-- The documented tolerance table as a predicate over the extracted `AppliedVersionCase`.\n    Both current constructors are named, so adding a Rust variant leaves this match incomplete\n    and the generated `Spec.lean` fails to elaborate — that is the control. -/\ndef documentedTolerated : AppliedVersionCase → Bool\n  | AppliedVersionCase.NewerThanEmbedded => true\n  | AppliedVersionCase.EmbeddedChecksumChanged => false\n",
         "theorem": "wave1_version",
         "link": {
           "backend": "extracted",
