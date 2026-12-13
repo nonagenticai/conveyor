@@ -36,12 +36,11 @@
 //! a chapter's `voice_acting` reaches every scene in it. The values travel on the
 //! `produce.speech` input (`voice_acting`, `voice`, `lexicon`).
 
-use conveyor_auth::Role;
 use conveyor_domain::TenantId;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use sqlx::PgConnection;
+use sqlx::{AssertSqlSafe, PgConnection};
 use uuid::Uuid;
 
 use crate::documents::actions::{DocumentOut, NewBytesDocument, create_from_bytes, fetch_bytes};
@@ -60,8 +59,6 @@ pub const ACTION_REROLL: &str = "audiobook.reroll";
 
 /// The stage name the script prompt's placements carry.
 const SCRIPT_STAGE: &str = "produce.script";
-/// The stage name a proposal decision carries.
-const PRONUNCIATION_STAGE: &str = "audiobook.plan";
 /// A model call is a long completion; the engine's default would cut it off.
 const PROPOSE_TIMEOUT_MS: u32 = 120_000;
 /// The text cap a phrase shares with the speech route's own narration cap.
@@ -265,7 +262,7 @@ async fn list_phrases(
          AND ($3::text IS NULL OR p.kind = $3) AND ($4::text IS NULL OR p.scope = $4) \
          ORDER BY p.created_at ASC, p.id ASC"
     );
-    let rows: Vec<PhraseRow> = sqlx::query_as(&sql)
+    let rows: Vec<PhraseRow> = sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(project_id)
         .bind(kind.map(NarrationKind::as_str))
@@ -418,10 +415,10 @@ pub(crate) async fn script_phrases_tx(
     tenant: TenantId,
     project_id: Uuid,
 ) -> Result<Vec<ScriptPhrase>, ActionError> {
-    let rows: Vec<PhraseRow> = sqlx::query_as(&format!(
+    let rows: Vec<PhraseRow> = sqlx::query_as(AssertSqlSafe(format!(
         "{PHRASE_SELECT} WHERE p.tenant_id = $1 AND p.project_id = $2 AND p.kind = 'tts' \
          ORDER BY p.created_at ASC, p.id ASC"
-    ))
+    )))
     .bind(tenant.as_uuid())
     .bind(project_id)
     .fetch_all(conn)
@@ -1352,6 +1349,7 @@ async fn audiobook_reroll(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use conveyor_auth::Role;
     use sqlx::postgres::PgPoolOptions;
     use sqlx::{AssertSqlSafe, PgPool};
 
