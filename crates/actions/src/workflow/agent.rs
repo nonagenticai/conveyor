@@ -344,6 +344,62 @@ pub(crate) async fn resolve(
     Ok(config)
 }
 
+/// A one-line example of a call document, built from the schema the model is judged by.
+///
+/// The schema is the contract; an example that shows its **root** members is what tells a small
+/// model the arguments are the action's input document itself, not a wrapper and not a string.
+fn call_example(schema: &Value) -> String {
+    let properties = schema.get("properties").and_then(Value::as_object);
+    let required: Vec<&str> = schema
+        .get("required")
+        .and_then(Value::as_array)
+        .map(|keys| keys.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let mut object = serde_json::Map::new();
+    if let Some(properties) = properties {
+        let mut members: Vec<(&String, &Value)> = required
+            .iter()
+            .filter_map(|key| properties.get_key_value(*key))
+            .collect();
+        if members.is_empty() {
+            members = properties.iter().take(1).collect();
+        }
+        for (key, member) in members {
+            object.insert(key.clone(), example_member(schema, member));
+        }
+    }
+    serde_json::to_string(&Value::Object(object)).unwrap_or_else(|_| "{}".to_owned())
+}
+
+/// The placeholder one schema member's example uses: a const when the schema names one (a kind),
+/// an empty object for a referenced document, otherwise a value of the declared type.
+fn example_member(schema: &Value, member: &Value) -> Value {
+    if let Some(reference) = member.get("$ref").and_then(Value::as_str) {
+        return schema
+            .pointer(reference.trim_start_matches('#'))
+            .and_then(|resolved| {
+                resolved
+                    .get("oneOf")
+                    .and_then(Value::as_array)
+                    .and_then(|options| options.first())
+                    .and_then(|option| option.get("const"))
+            })
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!({}));
+    }
+    if let Some(value) = member.get("const") {
+        return value.clone();
+    }
+    match member.get("type").and_then(Value::as_str) {
+        Some("string") => serde_json::json!("<string>"),
+        Some("integer" | "number") => serde_json::json!(0),
+        Some("boolean") => serde_json::json!(false),
+        Some("array") => serde_json::json!([]),
+        Some("object") => serde_json::json!({}),
+        _ => serde_json::json!("<value>"),
+    }
+}
+
 /// The bound half of [`resolve`]: the row is the configuration; the step input may only narrow it.
 async fn resolve_bound(
     pool: &PgPool,
@@ -607,11 +663,17 @@ async fn resolve_bound(
                 ));
             }
             let parameters = tool.input_schema.clone();
+            let description = format!(
+                "{canonical}. The arguments ARE this action's input document: pass one JSON \
+                 object that matches `parameters`, with no wrapper and no string encoding. \
+                 Example: {}",
+                call_example(&parameters)
+            );
             tools.push(json!({
                 "type": "function",
                 "function": {
                     "name": wire,
-                    "description": format!("Bound tool {canonical}"),
+                    "description": description,
                     "parameters": parameters,
                 }
             }));
@@ -1084,17 +1146,26 @@ pub(crate) async fn drive(
                             invocation_id: outcome.invocation_id,
                         },
                         // A tool failure is the model's information, not the run's death: the
-                        // contract keeps the loop alive and records the refusal.
-                        Err(error) => ToolReply {
-                            id: call.id.clone(),
-                            content: json!({
+                        // contract keeps the loop alive and records the refusal. The broker's
+                        // field errors travel with it: a model that cannot see which member
+                        // failed can only guess, and a small model's repair turn needs the field
+                        // (SPEC_V2 §17).
+                        Err(error) => {
+                            let mut content = json!({
                                 "type": format!("/problems/{}", error.code),
                                 "detail": error.detail,
-                            })
-                            .to_string(),
-                            is_error: true,
-                            invocation_id: None,
-                        },
+                            });
+                            if !error.errors.is_empty() {
+                                content["errors"] =
+                                    serde_json::to_value(&error.errors).unwrap_or_default();
+                            }
+                            ToolReply {
+                                id: call.id.clone(),
+                                content: content.to_string(),
+                                is_error: true,
+                                invocation_id: None,
+                            }
+                        }
                     }
                 } else {
                     ToolReply {

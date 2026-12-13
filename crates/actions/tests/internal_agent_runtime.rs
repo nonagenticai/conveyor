@@ -1148,6 +1148,14 @@ async fn a_reclaimed_resume_is_a_no_op() {
 
 /// A router that names `tool` on its first turn, then answers text; records every request body.
 async fn stub_router_naming(tool: &'static str) -> (String, Arc<Mutex<Vec<Value>>>) {
+    stub_router_naming_with(tool, "{\"message\":\"hello\"}").await
+}
+
+/// A router that names `tool` with `arguments` on its first turn, then answers text.
+async fn stub_router_naming_with(
+    tool: &'static str,
+    arguments: &'static str,
+) -> (String, Arc<Mutex<Vec<Value>>>) {
     let bodies: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
     let captured = bodies.clone();
     let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -1168,7 +1176,7 @@ async fn stub_router_naming(tool: &'static str) -> (String, Arc<Mutex<Vec<Value>
                             "type": "function",
                             "function": {
                                 "name": tool,
-                                "arguments": "{\"message\":\"hello\"}"
+                                "arguments": arguments
                             }
                         }]
                     })
@@ -1219,8 +1227,9 @@ async fn seed_bound_tools(
         .await
         .expect("a scoped write");
     let toolkit_id: Uuid = sqlx::query_scalar(
-        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, owner, status)
-         VALUES ($1, $2, 1, $3, $4, 'platform', 'published') RETURNING id",
+        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, owner, status,
+                              auth_adapter)
+         VALUES ($1, $2, 1, $3, $4, 'platform', 'published', 'none') RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(toolkit_key)
@@ -1432,6 +1441,156 @@ async fn a_granted_tool_above_the_grant_ceiling_is_not_offered() {
     )
     .await;
     assert_eq!(calls, 0);
+}
+
+// ── the refusal path: field errors, the record, the call shape (P1–P3) ─────────────────────
+
+/// A destination stub for a registered external action: any path answers 200.
+async fn destination_stub() -> String {
+    let app = axum::Router::new().fallback(axum::routing::any(|| async {
+        axum::Json(json!({"stub": true}))
+    }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the destination stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
+/// Run one agent whose first tool call carries `arguments`, then return the captured bodies.
+async fn run_one_tool_call(
+    arguments: &'static str,
+) -> (support::Pg, support::Seeded, Uuid, Arc<Mutex<Vec<Value>>>) {
+    let (pg, seeded, running) = fixture().await;
+    let (router, bodies) = stub_router_naming_with("fixtures_echo", arguments).await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::set_env(support::STUB_ENV, &destination_stub().await);
+    let (capability, agent) = seed_agent_with_tools(
+        &pg,
+        &seeded,
+        Some("agent@1"),
+        "router/medium",
+        &["tools.call"],
+    )
+    .await;
+    let (job, release) = seed_job(
+        &pg,
+        &seeded,
+        "refusal_job",
+        json!({"executor_kind": "internal_agent", "prompt_recipe": "agent@1",
+               "model_ref": "router/release",
+               "grants": [{"op": "fixtures.echo", "max_side_effect": "read"}]}),
+    )
+    .await;
+    let binding = bind(&pg, &seeded, job, release, agent, capability).await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let run = start_run(&running, &card, binding).await;
+    seed_bound_tools(
+        &pg,
+        seeded.tenant,
+        run,
+        "fixtures",
+        &[("echo", "read")],
+        "read",
+    )
+    .await;
+
+    execute(&pg, &seeded, run).await;
+    (pg, seeded, run, bodies)
+}
+
+/// The JSON a tool reply carried to the model on the turn after the call.
+fn tool_reply(bodies: &[Value]) -> Value {
+    for body in bodies.iter().skip(1) {
+        let messages = body["messages"].as_array().cloned().unwrap_or_default();
+        for message in messages.iter().rev() {
+            if message["role"] == "tool" {
+                let content = message["content"].as_str().unwrap_or_default();
+                return serde_json::from_str(content).expect("the tool reply is a JSON document");
+            }
+        }
+    }
+    panic!("the model was never fed a tool reply: {bodies:?}");
+}
+
+/// @verify=AGENT.1 — a refused call tells the model which field failed.
+#[tokio::test]
+async fn a_refused_tool_call_feeds_the_field_errors_back() {
+    let _guard = STUBS.lock().await;
+    let (_pg, _seeded, _run, bodies) = run_one_tool_call("{\"message\":42}").await;
+    let bodies = bodies.lock().expect("bodies");
+    let reply = tool_reply(&bodies);
+
+    assert_eq!(
+        reply["type"], "/problems/tool_input_invalid",
+        "the refusal is typed: {reply}"
+    );
+    let errors = reply["errors"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the reply carries the field errors: {reply}"));
+    assert_eq!(errors[0]["field"], "message", "{errors:?}");
+    assert_eq!(errors[0]["code"], "invalid_type", "{errors:?}");
+}
+
+/// @verify=AGENT.2 — a refused call leaves one ledger row carrying the input.
+#[tokio::test]
+async fn a_refused_tool_call_is_recorded_with_its_input() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, run, _bodies) = run_one_tool_call("{\"message\":42}").await;
+    let (status, input, error_class): (String, Option<Value>, Option<String>) = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row = sqlx::query_as(
+            "SELECT status, input, error_class FROM tool_call
+              WHERE tenant_id = $1 AND run_id = $2",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(run)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the refused call's ledger row");
+        tx.commit().await.expect("commit");
+        row
+    };
+
+    assert_eq!(status, "refused", "the refusal is recorded, not silent");
+    assert_eq!(
+        input,
+        Some(json!({"message": 42})),
+        "the row carries what the agent actually sent"
+    );
+    assert_eq!(error_class.as_deref(), Some("tool_input_invalid"));
+}
+
+/// @verify=AGENT.3 — the projected tool states the call shape and carries an example.
+#[tokio::test]
+async fn the_projected_tool_describes_the_arguments() {
+    let _guard = STUBS.lock().await;
+    let (_pg, _seeded, _run, bodies) = run_one_tool_call("{\"message\":\"hello\"}").await;
+    let bodies = bodies.lock().expect("bodies");
+    let tools = bodies[0]["tools"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the bound tool is offered: {}", bodies[0]));
+    let description = tools[0]["function"]["description"]
+        .as_str()
+        .expect("a description");
+
+    assert_ne!(
+        description, "Bound tool fixtures.echo",
+        "the generic literal is replaced"
+    );
+    assert!(description.contains("input document"), "{description}");
+    assert!(description.contains("no wrapper"), "{description}");
+    assert!(description.contains("Example:"), "{description}");
+    assert!(
+        description.contains("\"message\""),
+        "the example shows the schema's members: {description}"
+    );
 }
 
 #[tokio::test]

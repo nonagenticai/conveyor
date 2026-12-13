@@ -305,7 +305,7 @@ pub struct NewToolCall<'a> {
     pub toolkit_version: i64,
     /// The SHA-256 of the validated input.
     pub input_hash: &'a str,
-    /// `ok | precondition_failed | check_failed | pending | backend_error`.
+    /// `ok | precondition_failed | check_failed | pending | backend_error | refused`.
     pub status: &'a str,
     /// The destination's HTTP status, when it answered.
     pub http_status: Option<i32>,
@@ -323,6 +323,9 @@ pub struct NewToolCall<'a> {
     pub error_message: Option<&'a str>,
     /// The long-operation resume token, written only on a `pending` row (§11.3).
     pub resume_token: Option<&'a str>,
+    /// The input a call refused before dispatch carried, after the tool's declared redaction and
+    /// the broker's size cap; `None` on every row that reached its destination.
+    pub input: Option<&'a Value>,
 }
 
 /// Append one ledger row and return its id.
@@ -338,9 +341,9 @@ pub async fn insert_call(
         "INSERT INTO tool_call (tenant_id, run_id, run_step_id, card_id, tool_id, binding_id,
                                 tool_key, toolkit_key, toolkit_version, input_hash, status,
                                 http_status, latency_ms, request_bytes, response_bytes, cost,
-                                error_class, error_message, resume_token)
+                                error_class, error_message, resume_token, input)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
-                 $18, $19)
+                 $18, $19, $20)
          RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -362,6 +365,7 @@ pub async fn insert_call(
     .bind(call.error_class)
     .bind(call.error_message)
     .bind(call.resume_token)
+    .bind(call.input)
     .fetch_one(conn)
     .await?;
     Ok(id.0)
@@ -437,6 +441,8 @@ pub struct ToolCallRow {
     pub error_class: Option<String>,
     /// The failure message, when the call failed.
     pub error_message: Option<String>,
+    /// The input a refused call carried (redacted, capped); `None` for a dispatched call.
+    pub input: Option<Value>,
     /// When the call was recorded — the ledger cursor's first component.
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
@@ -450,7 +456,8 @@ pub async fn calls_for_run(
     let rows: Vec<ToolCallRow> = sqlx::query_as(
         "SELECT c.id, c.run_id, c.tool_id, c.binding_id, c.tool_key, c.toolkit_key,
                 c.toolkit_version, c.input_hash, c.status, c.http_status, c.latency_ms,
-                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message
+                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message,
+                c.input
            FROM tool_call c
            LEFT JOIN tool_binding b
                   ON b.id = c.binding_id AND b.tenant_id = c.tenant_id
@@ -476,7 +483,8 @@ pub async fn calls_for_tool(
     let rows: Vec<ToolCallRow> = sqlx::query_as(
         "SELECT c.id, c.run_id, c.tool_id, c.binding_id, c.tool_key, c.toolkit_key,
                 c.toolkit_version, c.input_hash, c.status, c.http_status, c.latency_ms,
-                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message
+                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message,
+                c.input
            FROM tool_call c
            LEFT JOIN tool_binding b
                   ON b.id = c.binding_id AND b.tenant_id = c.tenant_id
@@ -1273,7 +1281,8 @@ pub async fn calls_page(
     let rows = sqlx::query_as(
         "SELECT c.id, c.run_id, c.tool_id, c.binding_id, c.tool_key, c.toolkit_key,
                 c.toolkit_version, c.input_hash, c.status, c.http_status, c.latency_ms,
-                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message
+                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message,
+                c.input
            FROM tool_call c
            LEFT JOIN tool_binding b
                   ON b.id = c.binding_id AND b.tenant_id = c.tenant_id
