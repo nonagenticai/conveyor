@@ -150,6 +150,11 @@ story_required = contract.story_required
 # single, updatable record rather than one new comment per edit.
 DOR_LABEL = "status:not-ready"
 DOR_MARKER = "<!-- issue-dor -->"
+# The machine block the event workflow's comment carries, so a readiness metric needs no new
+# store and no second API: the verdict is where the failure was already reported (#2472).
+DOR_VERDICT_RE = re.compile(r"<!--\s*dor-verdict\s+(\{.*?\})\s*-->", re.S)
+# The verdict schema the CLI prints with `--json` and the comment embeds verbatim.
+CONTRACT_SCHEMA = "unit-contract/v1"
 
 # `03-DELIVERY.md`: "A `status:blocked` issue carries a plain line STARTING `Blocker: #N`;
 # a `Blocker:` mention inside prose or a checklist is not a blocker line." So the line must
@@ -824,7 +829,43 @@ def claim_check(repo: str, number: int, override: str | None) -> int:
     lane whose issue is closed is residue, not a claim, and is excluded before the count. A
     board that cannot be read is exit 2, never an assumed pass. The verdict and its message are
     `claim_verdict`'s; an admitted override prints its reason for the claim comment.
+
+    The readiness verdict is read FIRST (#2472): an unready unit is refused with its gaps before
+    the cap is consulted, because claiming it needs a repair, not a lane slot.
+
+    `BOARD_CLAIM_ISSUE_JSON` and `BOARD_LANE_COUNT_JSON` are the documented test/emergency paths
+    (the fixture matrix is offline), in the same spirit as `WIP_LANE_COUNT`.
     """
+    pinned = os.environ.get("BOARD_CLAIM_ISSUE_JSON", "").strip()
+    try:
+        raw = (
+            json.loads(pinned)
+            if pinned
+            else json.loads(
+                gh(
+                    "issue", "view", str(number), "--repo", repo,
+                    "--json", "number,labels,createdAt,body",
+                )
+            )
+        )
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    ready_code, gaps, message = readiness_verdict(repo, raw, check_blockers=True)
+    if ready_code != 0:
+        print(message, file=sys.stderr if ready_code == 2 else sys.stdout)
+        return ready_code
+    pinned_lanes = os.environ.get("BOARD_LANE_COUNT_JSON", "").strip()
+    if pinned_lanes:
+        try:
+            data = json.loads(pinned_lanes)
+            lanes = [int(ref.lstrip("#")) for ref in data.get("lanes", []) if str(ref).strip("#").isdigit()]
+        except (json.JSONDecodeError, AttributeError) as error:
+            print(f"board: {error}", file=sys.stderr)
+            return 2
+        code, message = claim_verdict(number, lanes, override)
+        print(message, file=sys.stderr if code == 2 else sys.stdout)
+        return code
     try:
         issues = load_issues(repo)
         prs = load_prs(repo)
@@ -874,13 +915,181 @@ def lane_count(repo: str) -> int:
     return 0
 
 
-def check_dor(repo: str, number: int) -> int:
+def readiness_verdict(
+    repo: str, raw: dict, check_blockers: bool = False
+) -> tuple[int, list[str], str]:
+    """The forward-only readiness verdict over one issue payload: (code, gaps, message).
+
+    `--dor`, `--contract` and `--claim-check` all read this one derivation, so a unit can never
+    be ready for one of them and not the others.
+    """
+    number = raw["number"]
+    labels = {label["name"] for label in raw["labels"]}
+    if UNIT not in labels:
+        return 0, [], f"#{number}: not a `{UNIT}` issue; no Programme requirement."
+    created = parse_ts(raw["createdAt"]).date()
+    if created < PROGRAMME_SINCE:
+        return 0, [], (
+            f"#{number}: created {created}, before {PROGRAMME_SINCE}; exempt (forward-only)."
+        )
+    body = raw.get("body") or ""
+    gaps = contract_gaps(
+        body,
+        require_invest=created >= INVEST_SINCE,
+        require_story=story_required(created, number),
+    )
+    if gaps:
+        return 1, gaps, f"#{number}: not ready — {', '.join(gaps)}"
+    # The content contract is complete, but a ready issue that names an open blocked-by is not
+    # claimable: rule A would move it to `status:blocked`, so the pickup gate must refuse it.
+    if check_blockers and READY in labels:
+        open_now = open_blockers(body, blocker_states(repo))
+        if open_now:
+            named = ", ".join(f"#{blocker} open" for blocker in open_now)
+            gap = f"an open blocker: {named}"
+            return 1, [gap], f"#{number}: not ready — {gap}"
+    return (
+        0,
+        [],
+        f"#{number}: the Programme, INVEST, acceptance and story contract is complete; ready.",
+    )
+
+
+def contract_json(number: int, gaps: list[str], at: dt.datetime | None = None) -> dict:
+    """The `unit-contract/v1` record the CLI prints and the not-ready comment carries."""
+    moment = at or dt.datetime.now(dt.timezone.utc)
+    return {
+        "schema": CONTRACT_SCHEMA,
+        "issue": number,
+        "ready": not gaps,
+        "gaps": list(gaps),
+        "at": moment.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+    }
+
+
+def open_unit_issues(repo: str) -> list[dict]:
+    """Every open `unit` issue with the fields the contract parser reads, in one API call.
+
+    `--not-ready` and `--dor-metrics` are read-only instruments over the queue; neither may cost
+    one request per issue, so the body comes from the list call (`--limit 200`, above the queue).
+    `BOARD_OPEN_UNITS_JSON` pins the queue for the fixture matrix (offline tests and previews).
+    """
+    pinned = os.environ.get("BOARD_OPEN_UNITS_JSON", "").strip()
+    if pinned:
+        return json.loads(pinned)
+    return json.loads(
+        gh(
+            "issue", "list", "--repo", repo, "--state", "open", "--label", UNIT,
+            "--limit", "200", "--json", "number,title,labels,createdAt,body",
+        )
+    )
+
+
+def not_ready_rows(repo: str) -> list[dict]:
+    """The open units whose contract has gaps, cheapest-to-repair first (#2472).
+
+    `readiness_verdict` with `check_blockers=False`: an open blocker is a dependency fact, not a
+    repair this queue orders. The sort is by gap count, then issue number, so the next readiness
+    action is the top row rather than whichever number a session happened to open.
+    """
+    rows: list[dict] = []
+    for issue in open_unit_issues(repo):
+        code, gaps, _ = readiness_verdict(repo, issue)
+        if code == 1:
+            rows.append({"issue": issue["number"], "title": issue["title"], "gaps": gaps})
+    rows.sort(key=lambda row: (len(row["gaps"]), row["issue"]))
+    return rows
+
+
+def gap_family(gap: str) -> str:
+    """The criterion a gap belongs to, for the histogram that improves the DoR itself.
+
+    A criterion that dominates the histogram is either badly written or missing a deterministic
+    repair (`ready_repair.py`); the count is what makes that visible instead of anecdotal.
+    """
+    lowered = gap.lower()
+    if "programme" in lowered and "rows" in lowered:
+        return "programme-rows"
+    if "section" in lowered:
+        return "missing-section"
+    if lowered.startswith("the dor") or "invest" in lowered:
+        return "invest-dor"
+    if lowered.startswith("the dod") or "dod row" in lowered:
+        return "dod"
+    if "story" in lowered:
+        return "story"
+    if "scenario" in lowered or "verify:" in lowered:
+        return "acceptance"
+    if "blocker" in lowered:
+        return "blocker"
+    return "other"
+
+
+def not_ready_queue(repo: str, as_json: bool = False) -> int:
+    """`--not-ready`: print the readiness queue, ordered by fewest gaps."""
+    try:
+        rows = not_ready_rows(repo)
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    if as_json:
+        print(json.dumps({"schema": "unit-not-ready/v1", "count": len(rows), "units": rows}))
+        return 0
+    if not rows:
+        print("no open unit has a contract gap")
+        return 0
+    for row in rows:
+        print(f"#{row['issue']}  {len(row['gaps'])} gap(s)  {row['title']}")
+        for gap in row["gaps"]:
+            print(f"    - {gap}")
+    return 0
+
+
+def dor_metrics(repo: str, as_json: bool = False) -> int:
+    """`--dor-metrics`: the readiness measure the DoR is improved against (CMMI-5, #2472).
+
+    Reads the open unit queue once and reports the ready/not-ready split and the gap histogram.
+    It is a measure of the queue as it stands, not a history: time-to-ready would need every
+    verdict retained, and the not-ready comment is removed when the body is complete.
+    """
+    try:
+        issues = open_unit_issues(repo)
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    histogram: dict[str, int] = {}
+    not_ready = 0
+    for issue in issues:
+        code, gaps, _ = readiness_verdict(repo, issue)
+        if code != 1:
+            continue
+        not_ready += 1
+        for family in {gap_family(gap) for gap in gaps}:
+            histogram[family] = histogram.get(family, 0) + 1
+    report = {
+        "schema": "unit-readiness-metrics/v1",
+        "units": len(issues),
+        "ready": len(issues) - not_ready,
+        "not_ready": not_ready,
+        "gap_histogram": dict(sorted(histogram.items(), key=lambda item: (-item[1], item[0]))),
+    }
+    if as_json:
+        print(json.dumps(report))
+        return 0
+    print(f"open units: {report['units']}  ready: {report['ready']}  not ready: {not_ready}")
+    for family, count in report["gap_histogram"].items():
+        print(f"  {family}: {count}")
+    return 0
+
+
+def check_dor(repo: str, number: int, as_json: bool = False) -> int:
     """`--dor N`: the Definition-of-ready half of the contract, for the pickup gate.
 
     Exit 1 names the missing section/fields; exit 0 means the issue may be claimed on this
     rule. Forward-only: an issue created before PROGRAMME_SINCE is exempt, the INVEST/DoD rows
-    start at INVEST_SINCE, and the story/Gherkin shape starts at STORY_SINCE (minus
-    STORY_EXEMPT); a non-unit issue has no requirement.
+    start at INVEST_SINCE, the per-scenario evidence at DOD_EVIDENCE_SINCE, and the
+    story/Gherkin shape starts at STORY_SINCE (minus STORY_EXEMPT); a non-unit issue has no
+    requirement.
     """
     try:
         raw = json.loads(
@@ -892,39 +1101,22 @@ def check_dor(repo: str, number: int) -> int:
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
-    labels = {label["name"] for label in raw["labels"]}
-    created = parse_ts(raw["createdAt"]).date()
-    if UNIT not in labels:
-        print(f"#{number}: not a `{UNIT}` issue; no Programme requirement.")
-        return 0
-    if created < PROGRAMME_SINCE:
-        print(f"#{number}: created {created}, before {PROGRAMME_SINCE}; exempt (forward-only).")
-        return 0
-    body = raw.get("body") or ""
-    gaps = programme_gaps(body)
-    if created >= INVEST_SINCE:
-        gaps.extend(invest_gaps(body))
-        gaps.extend(dod_gaps(body))
-    if story_required(created, number):
-        gaps.extend(story_gaps(body))
-        gaps.extend(scenario_gaps(body))
-    if gaps:
-        print(f"#{number}: not ready — {', '.join(gaps)}")
-        return 1
-    # The content contract is complete, but a ready issue that names an open blocked-by is not
-    # claimable: rule A would move it to `status:blocked`, so the pickup gate must refuse it.
-    if READY in labels:
-        open_now = open_blockers(body, blocker_states(repo))
-        if open_now:
-            named = ", ".join(f"#{blocker} open" for blocker in open_now)
-            print(f"#{number}: not ready — an open blocker: {named}")
-            return 1
-    print(f"#{number}: the Programme, INVEST, acceptance and story contract is complete; ready.")
-    return 0
+    code, gaps, message = readiness_verdict(repo, raw, check_blockers=True)
+    if as_json:
+        print(json.dumps(contract_json(number, gaps if code == 1 else [])))
+        return code
+    print(message, file=sys.stderr if code == 2 else sys.stdout)
+    return code
 
 
-def contract_message(gaps: list[str]) -> str:
-    """The one comment the event workflow posts (and later updates) on a not-ready body."""
+def contract_message(gaps: list[str], number: int = 0) -> str:
+    """The one comment the event workflow posts (and later updates) on a not-ready body.
+
+    The trailing machine block is the same `unit-contract/v1` record `--json` prints, so
+    `--dor-metrics` reads the readiness history from the comments that already exist, with no
+    second store (#2472).
+    """
+    record = json.dumps(contract_json(number, gaps))
     lines = [
         DOR_MARKER,
         'The issue body does not yet meet `docs/plans/03-DELIVERY.md` § "Issue content contract":',
@@ -933,6 +1125,8 @@ def contract_message(gaps: list[str]) -> str:
         "",
         "Edit the issue; this comment is updated in place, and `status:not-ready` comes off when",
         "every item is present.",
+        "",
+        f"<!-- dor-verdict {record} -->",
     ]
     return "\n".join(lines)
 
@@ -980,14 +1174,52 @@ def clear_not_ready(repo: str, number: int) -> None:
             pass
 
 
-def check_contract(repo: str, number: int, apply: bool) -> int:
+def branch_claim(repo: str, ref: str) -> int:
+    """`--branch-claim REF`: a lane was just created; name the gaps where the claim is read.
+
+    The local hook refuses the claim in a session that has one; this runs server-side on the
+    `create` event, so the comment and the label appear even for a client that never loaded the
+    hook. It writes nothing when the unit is ready; a branch ref that names no unit is ignored.
+    """
+    match = LANE_REF_RE.match(ref)
+    if match is None:
+        print(f"{ref}: not a unit lane; nothing to check")
+        return 0
+    number = int(match.group(1))
+    try:
+        raw = json.loads(
+            gh(
+                "issue", "view", str(number), "--repo", repo,
+                "--json", "number,labels,createdAt,body",
+            )
+        )
+    except (RuntimeError, json.JSONDecodeError):
+        # The issue may not exist yet (a branch pushed before its issue): not this gate's error.
+        print(f"#{number}: issue unreadable; the PR gate is the authority")
+        return 0
+    code, gaps, message = readiness_verdict(repo, raw, check_blockers=True)
+    if code == 1:
+        try:
+            mark_not_ready(repo, number, contract_message(gaps, number))
+        except RuntimeError as error:
+            print(f"board: {error}", file=sys.stderr)
+            return 2
+        print(f"{ref}: {message}; the repair is `python3 scripts/ci/ready_repair.py "
+              f"--repo {repo} --issue {number}`")
+        return 1
+    print(f"{ref}: {message}")
+    return code
+
+
+def check_contract(repo: str, number: int, apply: bool, as_json: bool = False) -> int:
     """`--contract N`: the full issue content contract, on the event that changes the body.
 
     Exit 1 names every missing section/field; exit 0 means the body satisfies the contract. With
     `--apply` it also sets `status:not-ready` and one marked comment on a gap, and clears both
     when the body is complete. Forward-only like `--dor`: an issue created before PROGRAMME_SINCE
     is exempt, the story/Gherkin and INVEST halves start at their SINCE dates, and a non-unit
-    issue has no contract requirement.
+    issue has no contract requirement. `--json` adds the `unit-contract/v1` record, which the
+    comment also embeds so a readiness metric needs no second store.
     """
     try:
         raw = json.loads(
@@ -999,30 +1231,17 @@ def check_contract(repo: str, number: int, apply: bool) -> int:
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
-    labels = {label["name"] for label in raw["labels"]}
-    if UNIT not in labels:
-        print(f"#{number}: not a `{UNIT}` issue; no contract requirement.")
-        return 0
-    created = parse_ts(raw["createdAt"]).date()
-    if created < PROGRAMME_SINCE:
-        print(f"#{number}: created {created}, before {PROGRAMME_SINCE}; exempt (forward-only).")
-        return 0
-    gaps = contract_gaps(
-        raw.get("body") or "",
-        require_invest=created >= INVEST_SINCE,
-        require_story=story_required(created, number),
-    )
-    if not gaps:
-        if apply:
-            clear_not_ready(repo, number)
-        print(f"#{number}: the issue content contract is complete.")
-        return 0
-    if apply:
-        mark_not_ready(repo, number, contract_message(gaps))
-        print(f"#{number}: not ready — {len(gaps)} gap(s) named in the issue comment.")
-    else:
-        print(f"#{number}: not ready — missing {', '.join(gaps)}")
-    return 1
+    code, gaps, message = readiness_verdict(repo, raw)
+    if gaps and apply:
+        mark_not_ready(repo, number, contract_message(gaps, number))
+        message = f"#{number}: not ready — {len(gaps)} gap(s) named in the issue comment."
+    elif not gaps and apply:
+        clear_not_ready(repo, number)
+    if as_json:
+        print(json.dumps(contract_json(number, gaps)))
+        return code
+    print(message, file=sys.stderr if code == 2 else sys.stdout)
+    return code
 
 
 # --------------------------------------------------------------------------- output
@@ -1846,6 +2065,41 @@ def self_test() -> int:
             failures += 1
             print(f"FAIL: contract — {name}: gaps {gaps!r}")
 
+    # The per-scenario DoD evidence (#2472): ten rows that all read `to fill` satisfy the shape
+    # and prove nothing. The unfilled cell is a gap; a filled one is not.
+    total += 1
+    gaps = contract_gaps(
+        contract_body("###"), require_invest=True, require_story=True, require_evidence=True
+    )
+    if "the DoD row for `P1.1` has no evidence" in gaps:
+        print("ok: contract — an unfilled DoD evidence cell")
+    else:
+        failures += 1
+        print(f"FAIL: contract — an unfilled DoD evidence cell: gaps {gaps!r}")
+    total += 1
+    filled = contract_body("###").replace(
+        "| P1.1 | to fill | `true` |", "| P1.1 | `bash t.sh` exit 0 at abc1234 | `true` |"
+    )
+    gaps = contract_gaps(filled, require_invest=True, require_story=True, require_evidence=True)
+    if "the DoD row for `P1.1`" not in "; ".join(gaps):
+        print("ok: contract — a filled DoD evidence cell")
+    else:
+        failures += 1
+        print(f"FAIL: contract — a filled DoD evidence cell: gaps {gaps!r}")
+    total += 1
+    record = contract_json(7, ["x"])
+    if (
+        record["schema"] == CONTRACT_SCHEMA
+        and record["issue"] == 7
+        and record["ready"] is False
+        and record["gaps"] == ["x"]
+        and record["at"].endswith("Z")
+    ):
+        print("ok: contract — the unit-contract/v1 record")
+    else:
+        failures += 1
+        print(f"FAIL: contract — the unit-contract/v1 record: {record!r}")
+
     # The comment is the only thing a human reads on the issue; it must name its evidence.
     fix = {"number": 149, "branch": "issue/149-work-store", "pr": 150,
            "evidence": ["branch `issue/149-work-store`", "open PR #150"]}
@@ -2019,27 +2273,61 @@ def main() -> int:
         help="print the active-lane count, cap, lanes and closed-issue residue as one JSON object",
     )
     parser.add_argument(
+        "--not-ready",
+        action="store_true",
+        help="print the open units whose content contract has gaps, fewest gaps first",
+    )
+    parser.add_argument(
+        "--branch-claim",
+        metavar="REF",
+        help="a branch ref just created (e.g. issue/2472-x): name the unit's gaps where claimed",
+    )
+    parser.add_argument(
+        "--dor-metrics",
+        action="store_true",
+        help="print the open queue's ready/not-ready split and the DoR gap histogram",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
-        help="with --lane-count: JSON is the mode's only format (accepted for explicitness)",
+        help=(
+            "emit the mode's machine record: lane-count, contract, contract-body, dor, "
+            "not-ready or dor-metrics"
+        ),
     )
     args = parser.parse_args()
 
     if args.self_test:
         return self_test()
-    if args.json and not args.lane_count:
-        parser.error("--json requires --lane-count")
+    json_modes = (
+        args.lane_count,
+        args.not_ready,
+        args.dor_metrics,
+        args.contract is not None,
+        args.contract_body is not None,
+        args.dor is not None,
+    )
+    if args.json and not any(json_modes):
+        parser.error(
+            "--json requires one of --lane-count, --not-ready, --dor-metrics, --contract, "
+            "--contract-body or --dor"
+        )
     if args.contract_body is not None:
         try:
             with open(args.contract_body, encoding="utf-8") as handle:
                 # Offline there is no creation date to apply the forward-only exemptions to, so
                 # the preview checks the full current contract: the shape a new unit must carry.
+                # The DoD evidence cell is deliberately not required here: it is filled at the PR
+                # head, and `pr_contract.py` refuses it unfilled where it can be judged (#2472).
                 gaps = contract_gaps(
                     handle.read(), require_invest=True, require_story=True
                 )
         except OSError as error:
             print(f"board: {error}", file=sys.stderr)
             return 2
+        if args.json:
+            print(json.dumps(contract_json(0, gaps)))
+            return 1 if gaps else 0
         if gaps:
             print(f"not ready — missing {', '.join(gaps)}")
             return 1
@@ -2051,12 +2339,18 @@ def main() -> int:
         parser.error("--override-reason requires --claim-check")
     if args.lane_count:
         return lane_count(args.repo)
+    if args.branch_claim is not None:
+        return branch_claim(args.repo, args.branch_claim)
+    if args.not_ready:
+        return not_ready_queue(args.repo, args.json)
+    if args.dor_metrics:
+        return dor_metrics(args.repo, args.json)
     if args.claim_check is not None:
         return claim_check(args.repo, args.claim_check, args.override_reason)
     if args.contract is not None:
-        return check_contract(args.repo, args.contract, args.apply)
+        return check_contract(args.repo, args.contract, args.apply, args.json)
     if args.dor is not None:
-        return check_dor(args.repo, args.dor)
+        return check_dor(args.repo, args.dor, args.json)
 
     try:
         issues = load_issues(args.repo)

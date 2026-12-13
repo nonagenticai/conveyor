@@ -1042,8 +1042,21 @@ jobs:
           tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
           # `count:M/N` partitions by TEST CASE, so every shard does real work; `--no-tests=fail`
           # keeps a shard that selected nothing visible as a red rather than a silent pass.
-          "$RUNNER_TEMP/cargo-nextest" nextest run --no-tests=fail --color never --locked \
+          # `--profile ci` adds the JUnit file the scenario attestation reads (#2472); it
+          # inherits `default`, so the serial test groups apply unchanged.
+          "$RUNNER_TEMP/cargo-nextest" nextest run --profile ci --no-tests=fail --color never --locked \
             --partition "count:${SHARD}/4"
+
+      # The scenario attestation (#2472) proves each DoD row's `@verify` id against the test that
+      # actually ran. Each shard publishes its own file; the attestation job merges them.
+      - name: upload this shard's JUnit results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-${{ matrix.shard }}
+          path: target/nextest/ci/junit.xml
+          if-no-files-found: ignore
+          retention-days: 1
 
       # Doctests are invisible to nextest, so they cannot be partitioned: shard 1 owns them.
       # They run here, not in `checks-fast`, because they need the Postgres/Redis above.
@@ -1061,6 +1074,71 @@ jobs:
         run: |
           bash -c "$DISK_ACCOUNT" || true
           exit 0
+
+  # THE SCENARIO ATTESTATION (#2472). The DoD's evidence was prose: `pr_contract.py` matched a
+  # backtick as a "command" and `pass` as a "result". This job proves each scenario's `@verify` id
+  # against the test that actually ran: the four shards publish JUnit, and `scenario_attest.py`
+  # refuses an id whose test is absent, skipped or failed. No compile: it reads the shards.
+  # Like `checks-shard`, a `merge_group` run is skipped by design (the queue proves the merged
+  # diff once in `checks-merge`); `checks` accepts that skip on exactly that event.
+  scenario-attest:
+    name: Scenario attestation
+    needs: [classify, checks-shard]
+    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: fetch the PR base branch (the DORGATE baseline ref)
+        # The DORGATE harnesses derive the `main@<sha>` baseline from `origin/main`; a
+        # pull-request checkout carries only the synthetic merge ref, so ready_repair derived no
+        # Baseline and DORGATE.7b went red (measured on #2472 at 8cdc24cf). Neither a depth-1 nor
+        # a depth-2 merge checkout gives it: the merge ref's parents are [base, head] and naming
+        # one `main` would be a guess. Fetch the actual base branch under its own name instead.
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin \
+            "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: junit-*
+          path: ${{ runner.temp }}/junit
+      - name: prove every DoD row against the executed tests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          JUNIT_DIR: ${{ runner.temp }}/junit
+          WORK: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          gh pr view "$PR" --repo "$REPO" --json body --jq .body > "$WORK/pr.md"
+          number=$(gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences \
+            --jq '.closingIssuesReferences[0].number // empty')
+          if [ -z "$number" ]; then
+            echo "the PR closes no issue: the scenario attestation is not applicable"
+            exit 0
+          fi
+          gh issue view "$number" --repo "$REPO" --json body --jq .body > "$WORK/issue.md"
+          args=(--issue-body "$WORK/issue.md" --pr-body "$WORK/pr.md" --head-sha "$HEAD_SHA")
+          # The DORGATE rows are proved by `scripts/ci/tests/*.sh` harnesses, not JUnit nodes:
+          # without the flag they are reported unrun and the gate can never pass.
+          args+=(--run-harness)
+          for file in "$JUNIT_DIR"/junit-*/junit.xml; do
+            if [ -e "$file" ]; then
+              args+=(--junit "$file")
+            fi
+          done
+          python3 scripts/ci/scenario_attest.py "${args[@]}"
 
   # THE QUEUE'S GATE (#1885). A queued PR is proven once, over the synthetic merged tree, instead
   # of four times. The queue used to re-run the full four-shard suite, and every shard recompiled
@@ -1447,7 +1525,7 @@ jobs:
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the code gates by design and passes.
   checks:
-    needs: [classify, checks-fast, checks-shard, checks-merge, evidence-ratchet, delivery-governance, pr-contract, lean-model, lint, no-private-refs]
+    needs: [classify, checks-fast, checks-shard, scenario-attest, checks-merge, evidence-ratchet, delivery-governance, pr-contract, lean-model, lint, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -1464,6 +1542,7 @@ jobs:
         env:
           FAST_RESULT: ${{ needs.checks-fast.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
+          SCENARIO_RESULT: ${{ needs.scenario-attest.result }}
           CHECKS_MERGE_RESULT: ${{ needs.checks-merge.result }}
           RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
           GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
@@ -1542,6 +1621,11 @@ jobs:
               echo "::error::checks-shard finished '${SHARD_RESULT}' on the merge queue; expected skipped"
               exit 1
             fi
+            # the attestation is a pull_request gate in the same way; skipped on the queue
+            if [ "${SCENARIO_RESULT}" != "skipped" ] && [ "${SCENARIO_RESULT}" != "success" ] && [ "${SCENARIO_RESULT}" != "cancelled" ]; then
+              echo "::error::scenario-attest finished '${SCENARIO_RESULT}' on the merge queue; expected skipped"
+              exit 1
+            fi
             echo "merge queue: the compile-once gate passed on the merged diff"
             exit 0
           fi
@@ -1554,6 +1638,16 @@ jobs:
           fi
           if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
             echo "::error::checks-shard finished '${SHARD_RESULT}', not 'success'"
+            exit 1
+          fi
+          # The attestation is a pull_request gate; a push to main has no PR body to attest.
+          if [ "${EVENT_NAME}" = "push" ]; then
+            if [ "${SCENARIO_RESULT}" != "skipped" ] && [ "${SCENARIO_RESULT}" != "success" ] && [ "${SCENARIO_RESULT}" != "cancelled" ]; then
+              echo "::error::scenario-attest finished '${SCENARIO_RESULT}' on a push; expected skipped"
+              exit 1
+            fi
+          elif [ "${SCENARIO_RESULT}" != "success" ] && [ "${SCENARIO_RESULT}" != "cancelled" ]; then
+            echo "::error::scenario-attest finished '${SCENARIO_RESULT}', not 'success'"
             exit 1
           fi
           echo "every gate for ${EVENT_NAME} passed"
