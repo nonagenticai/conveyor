@@ -1635,18 +1635,25 @@ def heal_documents(live: Live, project: Project, rows: list) -> int:
 
 def ensure_all_links(live: Live, project: Project, project_id: str) -> None:
     rows = live.read("architecture.artifacts_list", {"project_id": project_id}).get("items", [])
+    # A project may publish several artefacts of one type (a process flow is an instance, not a
+    # key), so the binding's own row is identified by its authoring_key, never by the type: the
+    # latter would overwrite each successive row and orphan all but the last (conveyor#2503).
+    # The link target stays type-keyed: check_links validates `to` as an artifact-type key and
+    # refuses a self-type link, so the first binding of that type is the declared target.
     ids = {}
+    targets = {}
     for binding in project.bindings + project.processes:
         row = find_artefact(rows, binding)
         if row is not None:
-            ids[binding["artifact_type_key"]] = row["id"]
+            ids[binding["authoring_key"]] = row["id"]
+            targets.setdefault(binding["artifact_type_key"], row["id"])
     for binding in project.bindings + project.processes:
-        own = ids.get(binding["artifact_type_key"])
+        own = ids.get(binding["authoring_key"])
         if own is None:
             continue
         existing = live.read("architecture.artifacts_links", {"id": own}).get("items", [])
         for link in binding.get("links") or []:
-            target = ids.get(link["to"])
+            target = targets.get(link["to"])
             if target is None:
                 raise Refusal(f"{binding['_path'].name}: link target {link['to']} has no artefact")
             if any(edge.get("from_artifact_id") == own and edge.get("to_artifact_id") == target
@@ -1655,7 +1662,7 @@ def ensure_all_links(live: Live, project: Project, project_id: str) -> None:
             live.write(
                 "architecture.artifacts_link",
                 {"from_artifact_id": own, "to_artifact_id": target, "kind": link["kind"]},
-                key=f"{binding['artifact_type_key']}-{link['to']}",
+                key=f"{binding['authoring_key']}-{link['to']}",
                 header=f"# {binding['artifact_type_key']} -{link['kind']}-> {link['to']}\n\nAction "
                        f"`architecture.artifacts_link`.",
                 read_action="architecture.artifacts_links", read_input={"id": own})
@@ -2889,6 +2896,63 @@ def self_test() -> int:
         if not any("duplicate authoring_key" in problem for problem in duplicate):
             print(f"FAIL: a duplicate authoring_key was accepted: {duplicate}", file=sys.stderr)
             return 1
+        # conveyor#2503 — ensure_all_links must give every artefact of a repeated type its own
+        # edge. Two process flows with distinct authoring_keys each derive from the one
+        # application_realization; a type-keyed `own` would orphan the first flow.
+        link = {"to": "application_realization", "kind": "derivation"}
+        flows = [dict(process_json("one", "two-one"), links=[link]),
+                 dict(process_json("two", "two-two"), links=[link])]
+        realization = {"schema": SCHEMA, "project_key": "TWO",
+                       "artifact_type_key": "application_realization",
+                       "authoring_key": "two-realization", "title": "Realization"}
+        rows = [
+            {"id": "a-one", "meta": {"authoring_key": "two-one"}},
+            {"id": "a-two", "meta": {"authoring_key": "two-two"}},
+            {"id": "a-target", "meta": {"authoring_key": "two-realization"}},
+        ]
+
+        class FixtureProject:
+            bindings = [realization]
+            processes = flows
+
+        class RecordingLive:
+            def __init__(self):
+                self.writes = []
+                self.edges: dict[str, list] = {}
+
+            def read(self, action, payload):
+                if action == "architecture.artifacts_list":
+                    return {"items": rows}
+                if action == "architecture.artifacts_links":
+                    return {"items": self.edges.get(payload["id"], [])}
+                raise AssertionError(f"unexpected read {action}")
+
+            def write(self, action, payload, *, key, header, **_kwargs):
+                self.writes.append({"key": key, **payload})
+                self.edges.setdefault(payload["from_artifact_id"], []).append(
+                    {"from_artifact_id": payload["from_artifact_id"],
+                     "to_artifact_id": payload["to_artifact_id"], "kind": payload["kind"]})
+
+        live = RecordingLive()
+        ensure_all_links(live, FixtureProject(), "self-test-project")
+        if len(live.writes) != 2 or {w["from_artifact_id"] for w in live.writes} != {"a-one", "a-two"}:
+            print(f"FAIL: LINKFIX.1 not every process flow received its own edge: {live.writes}",
+                  file=sys.stderr)
+            return 1
+        if any(w["to_artifact_id"] != "a-target" for w in live.writes):
+            print(f"FAIL: LINKFIX.1 a target is not the type-keyed row: {live.writes}",
+                  file=sys.stderr)
+            return 1
+        if len({w["key"] for w in live.writes}) != 2:
+            print(f"FAIL: LINKFIX.1 the write keys collide: {live.writes}", file=sys.stderr)
+            return 1
+        print("  self-test: LINKFIX.1 two process flows each receive their derivation edge")
+        written = len(live.writes)
+        ensure_all_links(live, FixtureProject(), "self-test-project")
+        if len(live.writes) != written:
+            print(f"FAIL: LINKFIX.2 the re-run wrote again: {live.writes[written:]}", file=sys.stderr)
+            return 1
+        print("  self-test: LINKFIX.2 a re-run writes nothing, and the target still resolves by type")
         # conveyor#1576 — the manifest names the binding JSON, never the .bpmn source; the
         # binding's `xml` is what points at the BPMN. A direct .bpmn entry is refused with the
         # rule named, not a JSON parse error.
