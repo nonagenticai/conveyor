@@ -166,6 +166,55 @@ PY
   else
     bad "AROUTE.1b the refusal does not name its repair"
   fi
+  # The template's own shape: every tag above the part's scenarios, every `Verify:` line after
+  # the block. Both commands must bind to their own id — the pre-#2512 rule bound both to the
+  # last tag and left the first scenario unprovable (measured 2026-12-13).
+  if py <<'PY'
+import sys
+
+sys.path.insert(0, "scripts/ci")
+import issue_contract as contract
+
+body = "\n".join(
+    [
+        "## Parts and acceptance criteria",
+        "### P1 — two scenarios",
+        "@verify=TPL.1",
+        "Scenario: one",
+        "  Given a",
+        "  When b",
+        "  Then c",
+        "@verify=TPL.2",
+        "Scenario: two",
+        "  Given a",
+        "  When b",
+        "  Then c",
+        "Verify: `bash scripts/ci/tests/dor_gates.sh TPL.1`",
+        "Verify: `bash scripts/ci/tests/dor_gates.sh TPL.2`",
+    ]
+)
+commands = contract.scenario_verify_commands(body)
+assert commands == {
+    "TPL.1": "bash scripts/ci/tests/dor_gates.sh TPL.1",
+    "TPL.2": "bash scripts/ci/tests/dor_gates.sh TPL.2",
+}, commands
+assert contract.acceptance_gaps(body) == [], contract.acceptance_gaps(body)
+swapped = body.replace(
+    "Verify: `bash scripts/ci/tests/dor_gates.sh TPL.1`\n"
+    "Verify: `bash scripts/ci/tests/dor_gates.sh TPL.2`",
+    "Verify: `bash scripts/ci/tests/dor_gates.sh TPL.2`\n"
+    "Verify: `bash scripts/ci/tests/dor_gates.sh TPL.1`",
+)
+assert contract.scenario_verify_commands(swapped) == {
+    "TPL.1": "bash scripts/ci/tests/dor_gates.sh TPL.1",
+    "TPL.2": "bash scripts/ci/tests/dor_gates.sh TPL.2",
+}, contract.scenario_verify_commands(swapped)
+PY
+  then
+    ok "AROUTE.1c the template's tag-then-Verify shape binds each command to its own id"
+  else
+    bad "AROUTE.1c a two-scenario part misbinds its Verify lines"
+  fi
 fi
 
 # ---------------------------------------------------------------- AROUTE.2

@@ -469,22 +469,36 @@ def _command_of(raw: str) -> str:
 
 
 def scenario_verify_commands(body: str) -> dict[str, str]:
-    """Each `@verify` id mapped to the nearest `Verify:` command at or after its tag.
+    """Each `@verify` id mapped to the `Verify:` command that proves it.
 
-    The template puts the tag on the line above the scenario and the `Verify:` line below its
-    steps, so the scan keeps the most recent tag and binds the next `Verify:` line to it. One
-    parser: the DoR's route gate, the repair report and the attestation all read this binding.
+    The template puts every tag above its scenario and every `Verify:` line after the part's
+    block, so the tags and the lines share one order: a line binds the earliest tag that has no
+    command yet. A line that names one of the unassigned ids — a `— FACT.2` suffix, or the id as
+    the command's own argument (`bash scripts/ci/tests/x.sh FACT.2`) — binds that id instead, so a
+    reordered part is still read correctly. One parser: the DoR's route gate, the repair report and
+    the attestation all read this binding.
+
+    The earlier "most recent tag" rule bound every line of a two-scenario part to its last tag and
+    left the first scenario with no proof at all (measured against the template's own shape,
+    2026-12-13); the DoR's route gate then refused a body the template teaches.
     """
     commands: dict[str, str] = {}
-    pending: str | None = None
+    order: list[str] = []
     for line in body.splitlines():
         tag = VERIFY_TAG_RE.search(line)
         if tag:
-            pending = tag.group(1)
+            if tag.group(1) not in order:
+                order.append(tag.group(1))
             continue
         verify = VERIFY_LINE_RE.match(line)
-        if verify and pending and pending not in commands:
-            commands[pending] = _command_of(verify.group(1))
+        if not verify:
+            continue
+        raw = verify.group(1)
+        unassigned = [value for value in order if value not in commands]
+        named = next((value for value in unassigned if _cell_names(raw, value)), None)
+        target = named or (unassigned[0] if unassigned else None)
+        if target is not None:
+            commands[target] = _command_of(raw)
     return commands
 
 
