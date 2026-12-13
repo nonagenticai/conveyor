@@ -161,9 +161,16 @@ const claimsFixture = {
     screen: { PROVEN: 12, FALSE: 0, UNPROVEN: 9, MISSING: 0, "HONEST-EMPTY": 0, total: 21, issue: "#2408" },
     instrument: { PROVEN: 3, FALSE: 0, UNPROVEN: 0, MISSING: 0, "HONEST-EMPTY": 0, total: 3, issue: null },
   },
+  // #2495 audit fix: `proven` lists the PROVEN ids; an id in neither list is never PROVEN.
+  proven: [{ id: "output:o-2", kind: "output" }],
   rows: [
     { id: "output-cat:1", kind: "output-category", verdict: "UNPROVEN", reason: "the category's sample is not all proven", issue: "#2408", title: "Case study", category: "Case study", project_id: null, sample: { size: 5, proven: 2 } },
+    // #2495 audit fix: no recorded sample — the row must say so, never 0/0.
+    { id: "output-cat:2", kind: "output-category", verdict: "UNPROVEN", reason: "no sample recorded", issue: "#2408", title: "Process map", category: "Process map", project_id: null, sample: null },
     { id: "output:o-1", kind: "output", verdict: "FALSE", reason: "the pages it claims are absent", issue: "#2414", title: "Published note", category: "Note", project_id: "p-1", sample: null },
+    // #2495 audit fix: the recorded issue closed; the live class unit replaced it, and the trace
+    // stays visible.
+    { id: "output:o-9", kind: "output", verdict: "UNPROVEN", reason: "re-authored under the live unit", issue: "#2414", recorded_issue: "#2408", issue_overridden: true, title: "Overridden note", category: "Note", project_id: null, sample: null },
     { id: "project:S02", kind: "project", verdict: "UNPROVEN", reason: "no built artefact proves the project", issue: "#2408", title: "Skeleton", category: null, project_id: null, sample: null },
     { id: "screen:outputs", kind: "screen", verdict: "UNPROVEN", reason: "the page reads a fixture", issue: "#2408", title: "Outputs", category: null, project_id: null, sample: null },
   ],
@@ -1100,9 +1107,23 @@ const controlStaleFixture = {
       unfinishedText.includes("sample of 5") && unfinishedText.includes("sample proven 2"),
       "P2.3 the category row shows its sample size and the proven part of it",
     );
+    // #2495 audit fix: a null sample says "sample not recorded" and never a fabricated 0/0.
+    check(
+      unfinishedText.includes("sample not recorded"),
+      "P2.3 a category with no recorded sample says sample not recorded",
+    );
+    check(
+      !unfinishedText.includes("sample of 0") && !unfinishedText.includes("sample proven 0"),
+      "P2.3 a null sample never renders 0/0",
+    );
     check(
       unfinishedText.includes("UNPROVEN"),
       "P2.3 the category is rendered at the verdict of its sample, never above it",
+    );
+    // #2495 audit fix: an overridden issue keeps its recorded trace beside the live anchor.
+    check(
+      unfinishedText.includes("recorded #2408") && unfinishedText.includes("tracked in #2414"),
+      "P2.2 an overridden row shows the recorded and the live issue",
     );
     await nav("contribute");
     check(
@@ -1247,11 +1268,27 @@ const controlStaleFixture = {
       (await page.locator('a[href="docs/output-o-1.html"]').count()) === 1,
       "the public Outputs page links the output's page",
     );
-    // #2495 P3: the Outputs page joins each output's claim by id and shows its verdict; a
-    // non-PROVEN output carries the owning issue beside its document state.
-    await page.evaluate((claims) => {
-      window.CONVEYOR_COVERAGE = Object.assign({}, window.CONVEYOR_COVERAGE || {}, { claims });
-    }, claimsFixture);
+    // #2495 P3: the Outputs page joins each output's claim by id and shows its verdict. A
+    // non-PROVEN output carries the owning issue; an id in `claims.proven` renders PROVEN; an id
+    // in neither list says "no claim" and is never upgraded to PROVEN.
+    await page.evaluate(
+      ({ claims, outputs }) => {
+        window.CONVEYOR_COVERAGE = Object.assign({}, window.CONVEYOR_COVERAGE || {}, { claims });
+        window.CONVEYOR_OUTPUTS = outputs;
+      },
+      {
+        claims: claimsFixture,
+        outputs: {
+          schema: "design-outputs/v1",
+          generated_at: "2026-11-13T00:00:00Z",
+          outputs: [
+            { id: "o-1", title: "Published note", project_id: "p-1", project_key: "S02", project_name: "Skeleton", path: "docs/output-o-1.html", updated_at: "2026-11-13T00:00:00Z" },
+            { id: "o-2", title: "Proven note", project_id: "p-1", project_key: "S02", project_name: "Skeleton", path: "docs/output-o-2.html", updated_at: "2026-11-13T00:00:00Z" },
+            { id: "o-3", title: "Unclaimed note", project_id: "p-1", project_key: "S02", project_name: "Skeleton", path: "docs/output-o-3.html", updated_at: "2026-11-13T00:00:00Z" },
+          ],
+        },
+      },
+    );
     await page.locator('#sidebar [data-page="outputs"]').first().click();
     await page.waitForTimeout(200);
     check(
@@ -1266,6 +1303,20 @@ const controlStaleFixture = {
         .count()) >= 1,
       "P3.1 a non-PROVEN output shows its owning issue",
     );
+    // #2495 audit fix (a): a PROVEN id from claims.proven renders PROVEN with no issue anchor.
+    const provenRow = page.locator("#main tr", { hasText: "Proven note" });
+    check(
+      (await provenRow.innerText()).includes("PROVEN"),
+      "P3.1 a PROVEN output from claims.proven renders PROVEN",
+    );
+    check(
+      (await provenRow.locator('a.e-project-link[href*="/issues/"]').count()) === 0,
+      "P3.1 a PROVEN output carries no issue anchor",
+    );
+    // #2495 audit fix (d): an output in neither list says "no claim", never PROVEN.
+    const unclaimedText = await page.locator("#main tr", { hasText: "Unclaimed note" }).innerText();
+    check(unclaimedText.includes("no claim"), "P3.1 an unclaimed output says no claim");
+    check(!unclaimedText.includes("PROVEN"), "P3.1 an unclaimed output is never PROVEN");
 
     // 7b. Build Control (#1568) reads the publish-time snapshot: open pull requests grouped by
     // terminal state, with a cancelled run kept out of the failure group, holds, units by status,
