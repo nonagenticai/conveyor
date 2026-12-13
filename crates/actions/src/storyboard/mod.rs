@@ -915,6 +915,17 @@ pub(crate) fn view_json(view: &BoardView) -> Value {
     serde_json::to_value(view).unwrap_or(Value::Null)
 }
 
+/// A stale lock supplied in a request **body** — `409`, carrying the current board.
+///
+/// A body-carried `(id, lock_version)` pair is a domain compare-and-swap, not an `If-Match`
+/// header: the contract's `412` is for a missing precondition, while a stale one is the
+/// `409` the reorder action has always returned. The issue's per-panel lock is the same shape.
+pub(crate) fn version_conflict(view: &BoardView, detail: impl Into<String>) -> ActionError {
+    let mut error = ActionError::new(409, "storyboard.version_mismatch", detail);
+    error.current = Some(view_json(view));
+    error
+}
+
 /// The `ETag` of a board read at `lock_version`.
 pub(crate) fn etag_of(lock_version: i64) -> String {
     crate::board::etag_of(lock_version)

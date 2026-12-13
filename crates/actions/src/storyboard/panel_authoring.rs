@@ -19,7 +19,7 @@ use crate::documents::actions::{NewBytesDocument, create_from_bytes};
 use crate::integrations::imagegen::{GenerateImageIn, ImageSize};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
-use crate::storyboard::{board_view, etag_of, invalid, storyboard_error, view_json};
+use crate::storyboard::{board_view, etag_of, invalid, storyboard_error, version_conflict};
 
 /// `storyboards.panel_rewrite` input.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -108,9 +108,8 @@ async fn storyboards_panel_rewrite(
                 .await
                 .map_err(|error| storyboard_error(error, "storyboards.panel_rewrite"))?
                 .ok_or_else(super::not_found)?;
-            return Err(ActionError::precondition_slug_with(
-                "storyboard.version_mismatch",
-                view_json(&board_view(&view)),
+            return Err(version_conflict(
+                &board_view(&view),
                 format!("the panel moved to lock version {current} before this call"),
             ));
         }
@@ -180,9 +179,8 @@ async fn storyboards_panel_image(
     if let Some(expected) = input.lock_version
         && expected != panel.panel.lock_version
     {
-        return Err(ActionError::precondition_slug_with(
-            "storyboard.version_mismatch",
-            view_json(&board_view(&view)),
+        return Err(version_conflict(
+            &board_view(&view),
             format!(
                 "the panel moved to lock version {} before this call",
                 panel.panel.lock_version

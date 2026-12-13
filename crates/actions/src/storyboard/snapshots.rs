@@ -13,7 +13,9 @@ use uuid::Uuid;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
-use crate::storyboard::{board_view, etag_of, invalid, storyboard_error, version_of, view_json};
+use crate::storyboard::{
+    board_view, etag_of, invalid, storyboard_error, version_conflict, version_of,
+};
 
 /// `storyboards.snapshot_create` input.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
@@ -231,9 +233,8 @@ async fn storyboards_snapshot_restore(
                 .await
                 .map_err(|error| storyboard_error(error, action))?
                 .ok_or_else(super::not_found)?;
-            return Err(ActionError::precondition_slug_with(
-                "storyboard.version_mismatch",
-                view_json(&board_view(&view)),
+            return Err(version_conflict(
+                &board_view(&view),
                 format!("the storyboard moved to lock version {current} before this call"),
             ));
         }
