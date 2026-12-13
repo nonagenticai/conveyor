@@ -4507,6 +4507,7 @@ mod tests {
         assert_eq!(result["shot_timeline"], Value::Null);
     }
 
+    // @verify=MC.P2.3
     #[test]
     fn grading_is_rendered() {
         let config = scratch("grading");
@@ -4626,6 +4627,7 @@ mod tests {
         );
     }
 
+    // @verify=MC.P1.1
     #[tokio::test]
     async fn karaoke_keeps_its_named_refusal_and_the_compositors_parse() {
         let config = scratch("compositors");
