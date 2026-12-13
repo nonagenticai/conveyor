@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-13",
-    "git_sha": "131850474674012f74ae2799c4c323b9048729a4",
+    "git_sha": "e490ddfedeebf5b53f7ecb5fe886f6f9bf4162f2",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,14 +10,14 @@
     }
   },
   "counts": {
-    "routes": 68,
+    "routes": 71,
     "actions": 926,
     "attrs": 880,
     "manual": 46
   },
   "provenance": {
-    "app_sha256": "99e9e5ee5d8945e935f8197bc0e2ce0deee7f004e0215f63bb710cd722599834",
-    "actions_sha256": "ddc1b651d75ac17a95c68dcab84aba171889dfa26d3fd848757cefa8e8678d08",
+    "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
+    "actions_sha256": "dd0bd54952d5cb9ee027c1066f02ae67720f340c7521f1cbd55ae9e2b010710f",
     "actions_json_sha256": "e6a6fb6f8f8db144ef21126e8ea1b27cdc642900f992834ccc1f7785c9b949c4",
     "scope_map_entries": 83
   },
@@ -419,6 +419,15 @@
       "status": "absent"
     },
     {
+      "pattern": "/outputs",
+      "walk": "/outputs",
+      "view": "OutputsScreen",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/portfolio/outputs.spec.ts",
+      "status": "absent"
+    },
+    {
       "pattern": "/plan",
       "walk": "/plan",
       "view": "PlanScreen",
@@ -479,6 +488,24 @@
       "room": "organisation",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/project-types.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/projects",
+      "walk": "/projects",
+      "view": "ProjectsIndex",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/portfolio/projects.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/projects/:project_id",
+      "walk": "/projects/:project_id",
+      "view": "ProjectWorkspace",
+      "room": "portfolio",
+      "owner": "T18",
+      "spec": "e2e/portfolio/projects.spec.ts",
       "status": "absent"
     },
     {

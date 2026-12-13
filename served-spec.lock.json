@@ -954,7 +954,7 @@
     "POST /api/actions/youtube.upload/invocations": "4f9a01cee76335d1a3bb5b8c76a59141b866e0adb83e6f6fe2054d6ad078ec27",
     "POST /api/channels/{binding_id}/inbound": "211a31e7c092475e47549d463463c639e4ceccee33a4882b0876721443c870a8",
     "POST /api/copilot/conversations": "728ebe4c0239a88a3f0a458b47dec7352cace25be69fd0ea7623b8712142fe0f",
-    "POST /api/copilot/conversations/{id}/turns": "8c1364d9169f958377e348e145cb260854f224f8ba1d6cd6df214e23965ff7d3",
+    "POST /api/copilot/conversations/{id}/turns": "2f272e47da51e738c5e3fc63cf70133218a723d3f72afe039ef8b87ccc20750d",
     "POST /api/jobs/{id}/outputs/{name}": "94d9eb11b75b1e068a023b1d85f4582619a66d1e47218b93f7c265a1225e5ca2",
     "POST /api/jobs/{id}/result": "0334710c526bb9c206b8d68a3fd7029d6fe3f8d4ee1147fc9ed34e910b1ccccb",
     "POST /api/platform/tenants": "18731e256c2679e488ad2989eac8cfa787a6f4315b6b83db582fa87e59672332",
