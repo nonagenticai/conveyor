@@ -1046,13 +1046,31 @@ window.installV2 = function (api, enterprise) {
         : registry.find((row) => String(row.number) === wanted)) || live;
     const readiness = (issue || {}).readiness;
     const unit = ["Unit", issueNumber ? `<span class="mono">#${E(issueNumber)}</span>` : "—"];
+    // The readiness verdict (#2472): the same contract `board.py --contract` and the merge gate
+    // read. A unit that is not ready shows why, not only that something is incomplete.
+    const verdict = (issue || {}).verdict;
+    const verdictGaps = list((verdict || {}).gaps);
+    const verdictCell =
+      verdict && typeof verdict.ready === "boolean"
+        ? verdict.ready
+          ? B("ready", "green")
+          : B(`${verdictGaps.length} gap(s) · not ready`, "amber")
+        : null;
+    const verdictBlock = verdictCell
+      ? `${verdictGaps.length && verdict.ready === false
+          ? `<ul class="readiness-gaps">${verdictGaps
+              .map((gap) => `<li>${E(gap)}</li>`)
+              .join("")}</ul>`
+          : ""}`
+      : "";
     if (!isReadinessDetail(readiness)) {
       return panel(
         "Readiness · SPEC_V2 §5.8",
         `${kv([
           unit,
+          ...(verdictCell ? [["Verdict", verdictCell]] : []),
           ["Summary", `<span class="mono">${E(readinessText(issue))}</span>`],
-        ])}${note(
+        ])}${verdictBlock}${note(
           `Derived from the issue body by <span class="mono">scripts/fetch-issues.sh</span> — story, part and scenario counts, the six INVEST tests and the DoD evidence rows. The body itself is never published.`,
         )}`,
       );
@@ -1096,7 +1114,7 @@ window.installV2 = function (api, enterprise) {
     );
     return panel(
       "Readiness · SPEC_V2 §5.8",
-      `${kv([unit, ["Story", E(readiness.story)]])}${
+      `${kv([unit, ...(verdictCell ? [["Verdict", verdictCell]] : []), ["Story", E(readiness.story)]])}${verdictBlock}${
         scenarios ? `<h3>Scenarios</h3>${scenarios}` : ""
       }${table(["INVEST", "Evidence", "Met"], invest)}${table(
         ["DoD scenario", "Evidence", "Evidenced"],

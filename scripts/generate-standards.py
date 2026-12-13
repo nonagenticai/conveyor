@@ -2295,6 +2295,17 @@ def project_class(standard: dict[str, Any], subject: dict[str, Any]) -> dict[str
     close gate read it); a project no class declares is a register gap, not a silent exemption.
     """
     meta = subject.get("meta") or {}
+    # #2489: the programme's recorded class determination outranks the fact derivation.
+    # `none` records that no class applies; a name the standard does not declare yields no
+    # class rather than a fact-match fallback that would hide the recorded mistake.
+    declared = str(meta.get("output_class") or "").strip()
+    if declared:
+        if declared == "none":
+            return None
+        for item in standard.get("classes") or []:
+            if item.get("name") == declared:
+                return item
+        return None
     facts = {
         "key": subject.get("key"),
         "track": meta.get("track"),

@@ -1,0 +1,88 @@
+{
+  "schema": "conveyor-wbs-evidence/v1",
+  "date": "2026-12-13",
+  "lane": "issue/2490-wbs-and-dependency-edges",
+  "snapshots": {
+    "baseline": {
+      "generated_at": "2026-12-13T12:25:00Z",
+      "manifest": "f4dbe696ab631e43bc07961203fa338e4a5387b7919f025dda6dd46bb9325843",
+      "register_packages": 40
+    },
+    "after_wbs_writes": {
+      "generated_at": "2026-12-13T11:35:00Z",
+      "manifest": "d59b4054488fff5a9bb3d2c7b6667504bbb3bd524ab13665e28d49c533470ed9",
+      "register_packages": 39
+    },
+    "post": {
+      "generated_at": "2026-12-13T12:05:00Z",
+      "manifest": "f13ad283694aa1236aa41aeee9f9ea620ddf2d37a3d4f08f4a5bd1b639b7ef5e",
+      "register_packages": 35
+    }
+  },
+  "live_writes": {
+    "wbs_nodes": [
+      {"project": "CODING-DRILL", "id": "01a26f28-82b1-7982-81f0-d1e438e83f94", "version": 1, "kind": "work_package", "card_id": "01a266e6-beeb-7637-9622-c48fc2cf976f", "card_created": false},
+      {"project": "M0", "id": "01a26f28-ba7b-73a3-86ab-d510cd46c441", "version": 1, "kind": "work_package", "card_id": "01a26f28-9cec-7aab-bfe2-301ff64ae833", "card_created": true},
+      {"project": "T20", "id": "01a26f28-ed8e-7c0e-a1d3-5f958eeecd58", "version": 1, "kind": "work_package", "card_id": "01a26f28-d43c-79e2-ba1d-e4039a407542", "card_created": true},
+      {"project": "WEBSITE-PROSPECTS", "id": "01a26f29-1abb-77ad-a014-ea26e2530068", "version": 1, "kind": "work_package", "card_id": "01a26f29-0a0c-7754-95fe-e898335db4bb", "card_created": true}
+    ],
+    "specs": [
+      {"card_id": "01a266e6-beeb-7637-9622-c48fc2cf976f", "project": "CODING-DRILL", "version": 1, "scenarios": 2},
+      {"card_id": "01a26f28-9cec-7aab-bfe2-301ff64ae833", "project": "M0", "version": 1, "scenarios": 2},
+      {"card_id": "01a26f28-d43c-79e2-ba1d-e4039a407542", "project": "T20", "version": 1, "scenarios": 2},
+      {"card_id": "01a26f29-0a0c-7754-95fe-e898335db4bb", "project": "WEBSITE-PROSPECTS", "version": 1, "scenarios": 2}
+    ],
+    "dependency_edge": {
+      "project": "M2",
+      "project_id": "01a260f9-567f-7bf9-a803-d62df315f434",
+      "from_version": 4,
+      "to_version": 5,
+      "depends_on": [{"to": "M0", "kind": "needs"}],
+      "note": "the first call committed and its response shape had no top-level id; the second call answered 412 against the now-stale version 4. The live row was read back and carries the typed edge."
+    }
+  },
+  "packages": {
+    "open_before": [
+      "wbs_absent:CODING-DRILL",
+      "wbs_absent:M0",
+      "wbs_absent:T20",
+      "wbs_absent:WEBSITE-PROSPECTS",
+      "dependency_untyped:programme"
+    ],
+    "cleared": [
+      "wbs_absent:CODING-DRILL",
+      "wbs_absent:M0",
+      "wbs_absent:T20",
+      "wbs_absent:WEBSITE-PROSPECTS",
+      "dependency_untyped:programme"
+    ],
+    "transient_created_then_cleared": [
+      "std-delivery-work-package-spec-01a266e6-beeb-7637-9622-c48fc2cf976f:CODING-DRILL",
+      "std-delivery-work-package-spec-01a26f28-9cec-7aab-bfe2-301ff64ae833:M0",
+      "std-delivery-work-package-spec-01a26f28-d43c-79e2-ba1d-e4039a407542:T20",
+      "std-delivery-work-package-spec-01a26f29-0a0c-7754-95fe-e898335db4bb:WEBSITE-PROSPECTS"
+    ],
+    "open_after": 35
+  },
+  "post_state": {
+    "register_packages": 35,
+    "audit_register_packages": 35,
+    "audit_register_key_set_identical": true,
+    "wbs_nodes": 115,
+    "cards": 552,
+    "cards_with_spec": 8,
+    "dependencies": {
+      "pre": {"blocks": 0, "informs": 0, "needs": 175, "supersedes": 0, "untyped_edges": 1},
+      "post": {"blocks": 0, "informs": 0, "needs": 176, "supersedes": 0, "untyped_edges": 0}
+    }
+  },
+  "second_pass": {
+    "register_packages": 35,
+    "register_sha256": "7d0c36134bb19a00e66630504197f45bd4130ef91cb15b05d679762309c5338c",
+    "byte_identical": true
+  },
+  "acceptance_notes": {
+    "rework_check": "a fully cleared key is refused by --rework-check ('matches no open package and no finding or baseline rule; an unknown key is not cleared'); the proof is the audit's own register rebuild (--rework-out), whose key set carries none of the five keys",
+    "verify_project": "CODING-DRILL, M0 and WEBSITE-PROSPECTS exit 2 for a missing acceptance/programme/<KEY>.toml; T20's gate rows name its unrun acceptance scripts. Separate instruments, outside this issue's scope; not counted as passes."
+  }
+}

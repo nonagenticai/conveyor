@@ -1,4 +1,4 @@
--- 0174_tool_call_refused_input.sql — a refused tool call leaves its evidence (#2412).
+-- 0179_tool_call_refused_input.sql — a refused tool call leaves its evidence (#2412).
 --
 -- The broker validated the input inside a read-only resolution transaction and returned before
 -- the ledger write, so a `422 tool_input_invalid` left no `tool_call` row at all: the model's
