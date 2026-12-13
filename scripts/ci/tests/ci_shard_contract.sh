@@ -353,6 +353,7 @@ run_case() {
 BASE=(
   FAST_RESULT=success
   SHARD_RESULT=skipped
+  SCENARIO_RESULT=success
   CHECKS_MERGE_RESULT=skipped
   POLICY_RESULT=success
   PR_CONTRACT_RESULT=success
@@ -369,6 +370,10 @@ run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
 run_case 1 "a skipped shard names the failed fast gate" "policy failed and its report could not be read" \
   "${BASE[@]}" POLICY_RESULT=failure
 run_case 0 "a PR whose shards passed is green" "" "${BASE[@]}" SHARD_RESULT=success
+# The attestation is a pull_request gate (#2472): a failed one is red, a skipped one is tolerated
+# only where the event does not run it (the merge queue, a push to main).
+run_case 1 "a PR whose scenario attestation failed is red" "scenario-attest" \
+  "${BASE[@]}" SHARD_RESULT=success SCENARIO_RESULT=failure
 run_case 0 "a docs-only PR still passes on the classify short-circuit" "" \
   "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped
 run_case 0 "a generated-only PR still passes on the classify short-circuit" "" \
@@ -388,6 +393,10 @@ run_case 1 "a merge_group whose checks-merge failed is red" "checks-merge" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=failure PR_CONTRACT_RESULT=skipped
 run_case 1 "a merge_group whose shards ran and failed is red" "checks-shard" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success SHARD_RESULT=failure PR_CONTRACT_RESULT=skipped
+run_case 0 "a merge_group with the attestation skipped is green" "merge queue" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped
+run_case 1 "a merge_group whose attestation ran and failed is red" "scenario-attest" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=failure
 run_case 1 "a push whose shards were skipped is red" "checks-shard" \
   "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped
 run_case 1 "a generated-only push whose shards were skipped is red" "checks-shard" \

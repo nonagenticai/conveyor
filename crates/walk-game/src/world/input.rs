@@ -889,9 +889,12 @@ fn history_line(notes: &[Note]) -> String {
 // chip keys and state value all live in the natively compiled model now (#2147): the shell
 // imports them and only spawns and culls, so each decision is a pure function tested natively
 // instead of dying silently behind the wasm gate.
-use crate::model::building::{chip_state_value, zone_chip_key, zone_chip_state_key};
+use crate::model::building::{
+    ChipKind, ChipPresent, ChipStatePlan, zone_chip_key, zone_chip_state_key, zone_reconcile,
+};
 use crate::model::seating::{
-    SEAT_ROLE_KEY, SEAT_STAND_KEY, SEAT_TAKE_KEY, SeatFamily, seat_family, seatable_stations,
+    SEAT_ROLE_KEY, SEAT_STAND_KEY, SEAT_TAKE_KEY, SeatFamily, SeatLayerAction, seat_family,
+    seat_layer_action, seatable_stations,
 };
 
 /// The root the seat controls hang from.
@@ -981,28 +984,34 @@ pub(super) fn sync_seat_controls(
         .iter()
         .next()
         .map(|(entity, family)| (entity, *family));
-    if let Some((entity, family)) = existing
-        && Some(family) != wanted
-    {
-        commands.entity(entity).despawn();
-    }
-    let Some(wanted) = wanted else {
-        return;
+    let action = seat_layer_action(existing.map(|(_, f)| f), wanted);
+    let family = match action {
+        SeatLayerAction::Skip => return,
+        SeatLayerAction::Despawn => {
+            if let Some((entity, _)) = existing {
+                commands.entity(entity).despawn();
+            }
+            return;
+        }
+        SeatLayerAction::Spawn(family) => family,
+        SeatLayerAction::Rebuild(family) => {
+            if let Some((entity, _)) = existing {
+                commands.entity(entity).despawn();
+            }
+            family
+        }
     };
-    if existing.is_some_and(|(_, family)| family == wanted) {
-        return;
-    }
 
     let tokens = &theme.tokens;
     let parent = commands
         .spawn((
             SeatControls,
-            wanted,
+            family,
             GlobalZIndex(CONTROLS_Z),
             controls_node(150.0),
         ))
         .id();
-    match wanted {
+    match family {
         SeatFamily::Seated => {
             let stand = button::spawn_button(
                 &mut commands,
@@ -1092,27 +1101,59 @@ pub(super) fn sync_zone_chips(
             .id(),
     };
 
-    for chip in &wanted {
-        let key = zone_chip_key(chip.id);
-        let state_key = zone_chip_state_key(chip.id);
-        let has_button = keyed.iter().any(|(_, found, _)| found.0 == key);
-        if !has_button {
-            let button = button::spawn_button(
+    // What the floor shows for each wanted chip, read in the palette's order: `zone_reconcile`
+    // indexes `present` by that same order, so the shell reads it chip by chip (#2387).
+    let present: Vec<ChipPresent> = wanted
+        .iter()
+        .map(|chip| {
+            let button_key = zone_chip_key(chip.id);
+            let state_key = zone_chip_state_key(chip.id);
+            // Presence is the chip's own key, exactly what the reconcile always tested; the kind
+            // it wears reads Primary or Ghost, which is what the old `is_primary` test compared —
+            // a chip button is never any other weight, so every non-Primary reads as Ghost.
+            let kind = keyed
+                .iter()
+                .find(|(_, found, _)| found.0 == button_key)
+                .map(|(entity, _, _)| match kinds.get(entity) {
+                    Ok(ButtonKind::Primary) => ChipKind::Primary,
+                    _ => ChipKind::Ghost,
+                });
+            let state = keyed
+                .iter()
+                .find(|(_, found, _)| found.0 == state_key)
+                .and_then(|(_, _, text)| text.map(|found| found.0.clone()));
+            ChipPresent { kind, state }
+        })
+        .collect();
+    let plans = zone_reconcile(&wanted, &present);
+
+    for (chip, plan) in wanted.iter().zip(plans.iter()) {
+        // The button and the state line the floor already shows for this chip, each found by the
+        // key the plan names.
+        let shown_button = keyed
+            .iter()
+            .find(|(_, found, _)| found.0 == plan.button_key)
+            .map(|(entity, _, _)| entity);
+        let shown_line = keyed
+            .iter()
+            .find(|(_, found, _)| found.0 == plan.state_key)
+            .map(|(entity, _, _)| entity);
+        if plan.spawn_button {
+            let spawned = button::spawn_button(
                 &mut commands,
                 layer,
                 &theme.tokens,
                 &ButtonSpec {
-                    key: key.clone(),
+                    key: plan.button_key.clone(),
                     label: chip.label.to_owned(),
-                    kind: if chip.on {
-                        ButtonKind::Primary
-                    } else {
-                        ButtonKind::Ghost
+                    kind: match plan.spawn_kind {
+                        ChipKind::Primary => ButtonKind::Primary,
+                        ChipKind::Ghost => ButtonKind::Ghost,
                     },
                 },
             );
             let zone = chip.id.to_owned();
-            commands.entity(button).observe(
+            commands.entity(spawned).observe(
                 move |_: On<Activate>,
                       mut filter: ResMut<crate::model::building::ZoneFilter>,
                       building: Res<BuildingData>| {
@@ -1120,52 +1161,37 @@ pub(super) fn sync_zone_chips(
                 },
             );
         }
-        if has_button {
-            // The button's kind must follow the filter: paint reads ButtonKind every frame, so
-            // the insert IS the update — a chip that spawns Ghost and stays Ghost forever was
-            // the stale-kind defect the #2147 validator found.
-            if let Some((entity, _, _)) = keyed.iter().find(|(_, found, _)| found.0 == key) {
-                let is_primary = kinds
-                    .get(entity)
-                    .is_ok_and(|kind| matches!(kind, ButtonKind::Primary));
-                if is_primary != chip.on {
-                    commands.entity(entity).insert(if chip.on {
-                        ButtonKind::Primary
-                    } else {
-                        ButtonKind::Ghost
-                    });
-                }
-            }
+        // The button's kind must follow the filter: paint reads ButtonKind every frame, so the
+        // insert IS the update — a chip that spawns Ghost and stays Ghost forever was the
+        // stale-kind defect the #2147 validator found.
+        if let Some((entity, kind)) = shown_button.zip(plan.reinsert_kind) {
+            commands.entity(entity).insert(match kind {
+                ChipKind::Primary => ButtonKind::Primary,
+                ChipKind::Ghost => ButtonKind::Ghost,
+            });
         }
         // The state line is the bridge-visible fact of the toggle, so it is kept in step with the
         // filter every frame rather than written once at spawn.
-        let value = chip_state_value(chip.on);
-        let state = keyed
-            .iter()
-            .find(|(_, key, text)| key.0 == state_key && text.is_some_and(|found| found.0 == value))
-            .map(|(entity, ..)| entity);
-        match state {
-            Some(_) => {}
-            None => {
-                let stale = keyed
-                    .iter()
-                    .find(|(_, key, _)| key.0 == state_key)
-                    .map(|(entity, ..)| entity);
-                match stale {
-                    Some(entity) => {
-                        commands.entity(entity).insert(Text::new(value.to_owned()));
-                    }
-                    None => {
-                        let line = style::spawn_line(
-                            &mut commands,
-                            layer,
-                            &theme.tokens,
-                            TextRole::Hint,
-                            value.to_owned(),
-                        );
-                        commands.entity(line).insert(UiKey::new(state_key));
-                    }
+        match plan.state {
+            ChipStatePlan::Skip => {}
+            ChipStatePlan::ResetState => {
+                if let Some(entity) = shown_line {
+                    commands
+                        .entity(entity)
+                        .insert(Text::new(plan.state_value.to_owned()));
                 }
+            }
+            ChipStatePlan::SpawnState => {
+                let line = style::spawn_line(
+                    &mut commands,
+                    layer,
+                    &theme.tokens,
+                    TextRole::Hint,
+                    plan.state_value.to_owned(),
+                );
+                commands
+                    .entity(line)
+                    .insert(UiKey::new(plan.state_key.clone()));
             }
         }
     }

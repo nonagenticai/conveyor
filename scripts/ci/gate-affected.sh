@@ -43,6 +43,7 @@ for arg in "$@"; do
   case "$arg" in
     --no-fetch) FETCH=0 ;;
     --self-test) MODE=self-test ;;
+    --check-report-selftest) MODE=check-report-selftest ;;
     --walk-check) MODE=walk-check ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "gate-affected: unknown argument: $arg" >&2; exit 2 ;;
@@ -176,6 +177,64 @@ is_behind() {
   git -C "$1" merge-base --is-ancestor "$2" "$3" 2>/dev/null && echo no || echo yes
 }
 
+# ── failing-check reporting ──────────────────────────────────────────────────────────────────
+# Every check runs through run_check so a red gate NAMES itself. The gate used to discard a
+# command's output and set `failed=1`, so a refused run (48587050396, 49108928993) ended with a
+# bare `check 5: ...` line and no way to know which check failed or why. Output is captured under
+# the checkout's .gate-tmp (a runner's /tmp is trusted for neither exec nor a sticky bit), the
+# last 20 lines are printed on failure, the full log is kept for inspection, and the name is
+# recorded for the one-line refusal. A failure is recorded, never propagated: `set -e` must reach
+# the refusal line.
+CHECK_TMP="$PWD/.gate-tmp"
+trap 'rm -rf "$CHECK_TMP"' EXIT
+CHECK_N=0
+CHECK_RC=0
+FAILED_CHECKS=""
+record_failure() {
+  case ",$FAILED_CHECKS," in
+    *",$1,"*) ;;
+    *) FAILED_CHECKS="${FAILED_CHECKS:+$FAILED_CHECKS, }$1" ;;
+  esac
+}
+# $1 = 1 re-emits a passing command's output (the checks that printed before); 0 swallows it
+# (the three that deliberately redirected to /dev/null). A failure always names the check and
+# prints the last 20 lines, and the capture is removed on exit so it never enters a diff.
+_run_check() {
+  local show="$1" name="$2"; shift 2
+  CHECK_N=$((CHECK_N + 1))
+  # NOT `log`: run_guarded and run_package_tests assign a global `log`, and bash's dynamic
+  # scoping would bind it to this local, deleting the capture before it is re-emitted.
+  local _check_log="$CHECK_TMP/check-${CHECK_N}.log"
+  mkdir -p "$CHECK_TMP"
+  if "$@" >"$_check_log" 2>&1; then
+    CHECK_RC=0
+    if [ "$show" -eq 1 ]; then cat "$_check_log"; fi
+    rm -f "$_check_log"
+    return 0
+  fi
+  CHECK_RC=1
+  echo "FAILED check: $name — last 20 lines of its output:"
+  tail -20 "$_check_log"
+  failed=1
+  record_failure "$name"
+  return 0
+}
+run_check() { _run_check 1 "$@"; }
+run_check_quiet() { _run_check 0 "$@"; }
+refusal_line() {
+  printf 'gate-affected: REFUSED — failing: %s\n' "${FAILED_CHECKS:-unknown}"
+}
+# The final decision, one source for the main flow and the self-test: 1 when any check was
+# recorded, 0 when the run is green.
+final_decision() {
+  if [ "$failed" -ne 0 ]; then
+    echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
+    refusal_line
+    return 1
+  fi
+  return 0
+}
+
 if [ "$MODE" = "self-test" ]; then
   pass=0; failed=0
   check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else failed=$((failed+1)); echo "FAIL [$1] want='$3' got='$2'"; fi; }
@@ -271,6 +330,36 @@ if [ "$MODE" = "self-test" ]; then
   echo "gate-affected self-test: passed=$pass failed=$failed"
   [ "$failed" -eq 0 ]
   exit $?
+fi
+
+# The `--check-report-selftest` seam proves the reporting machinery without git, cargo or the
+# network: a failing check is named with its tail and recorded, a passing check leaves the run
+# green, and the refusal line carries the name. scripts/ci/tests/gate_failure_names.sh drives it.
+if [ "$MODE" = "check-report-selftest" ]; then
+  _crt="$(mktemp -d "${TMPDIR:-/tmp}/gate-check-report.XXXXXX")"
+  CHECK_TMP="$_crt"; CHECK_N=0; FAILED_CHECKS=""; failed=0
+  named=1; green=1
+  run_check "fixture passes" true >"$_crt/pass.out" 2>&1
+  if [ "$failed" -ne 0 ] || [ -n "$FAILED_CHECKS" ]; then green=0; fi
+  run_check "fixture fails" bash -c 'echo deliberate-failure-marker; exit 7' >"$_crt/fail.out" 2>&1
+  if [ "$failed" -ne 1 ] || [ "$FAILED_CHECKS" != "fixture fails" ]; then named=0; fi
+  grep -q 'FAILED check: fixture fails' "$_crt/fail.out" || named=0
+  grep -q 'deliberate-failure-marker' "$_crt/fail.out" || named=0
+  refusal_line >"$_crt/refusal.out"
+  grep -q 'gate-affected: REFUSED — failing: fixture fails' "$_crt/refusal.out" || named=0
+  dec=0
+  ( final_decision ) >"$_crt/decision-fail.out" 2>&1 || dec=$?
+  [ "$dec" -eq 1 ] || named=0
+  grep -q 'gate-affected: REFUSED — failing: fixture fails' "$_crt/decision-fail.out" || named=0
+  failed=0; FAILED_CHECKS=""
+  dec=0
+  ( final_decision ) >/dev/null 2>&1 || dec=$?
+  [ "$dec" -eq 0 ] || green=0
+  cat "$_crt/fail.out"
+  cat "$_crt/refusal.out"
+  echo "gate-affected check-report self-test: named-failure=$named passing-green=$green"
+  rm -rf "$_crt"
+  if [ "$named" -eq 1 ] && [ "$green" -eq 1 ]; then exit 0; else exit 1; fi
 fi
 
 # ── 1d helpers (pure enough for the walk-check test seam) ───────────────────────────────────
@@ -567,10 +656,10 @@ if [ -n "$RUST_SURFACE" ]; then
     if [ -x "$GUARD" ]; then
       args=(); for p in $PKGS; do args+=(-p "$p"); done
       echo "check 1: clippy -p $PKGS"
-      run_guarded clippy "${args[@]}" --all-targets --locked -- -D warnings || failed=1
+      run_check "check 1: clippy -p $PKGS" run_guarded clippy "${args[@]}" --all-targets --locked -- -D warnings
     else
       echo "REFUSED check 1: cargo-guard.py is required for a local compile; install it or use gate.sh"
-      failed=1
+      failed=1; record_failure "check 1: clippy (cargo-guard missing)"
     fi
   else
     echo "check 1: no Rust package is affected"
@@ -594,11 +683,12 @@ if [ -n "$SPEC_SURFACE" ]; then
   echo "check 1c: served-spec lock — $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' ')"
   if [ "${CARGO_RUN[0]}" != "$GUARD" ]; then
     echo "REFUSED check 1c: cargo-guard.py is required to build the lock writer; install it or use gate.sh"
-    failed=1
-  elif run_guarded build --locked -q -p conveyor-server --bin conveyor; then
-    bash scripts/ci/served-spec-lock.sh --binary "$TARGET/debug/conveyor" --check || failed=1
+    failed=1; record_failure "check 1c: served-spec lock (cargo-guard missing)"
   else
-    failed=1
+    run_check "check 1c: build conveyor-server" run_guarded build --locked -q -p conveyor-server --bin conveyor
+    if [ "$CHECK_RC" -eq 0 ]; then
+      run_check "check 1c: served-spec-lock" bash scripts/ci/served-spec-lock.sh --binary "$TARGET/debug/conveyor" --check
+    fi
   fi
 else
   echo "check 1c: skipped — the diff changes no served-spec source"
@@ -610,7 +700,13 @@ fi
 # `walk-grounding-check.py --routes --record`. A route or action added without its scenario or
 # re-frozen census reds `census`, `walk` and the required `walk-gate` only after the PR opens;
 # this runs the same commands first. No cargo, no server, and it skips a non-walk diff cleanly.
-if check_walk_coverage "$(walk_surface_of)"; then :; else failed=1; fi
+WALK_SURFACE="$(walk_surface_of)"
+if [ -n "$WALK_SURFACE" ]; then
+  echo "check 1d: walk coverage — $(printf '%s' "$WALK_SURFACE" | tr '\n' ' ')"
+else
+  echo "check 1d: skipped — the diff changes no walk route, action or coverage input"
+fi
+run_check "check 1d: walk coverage" check_walk_coverage "$WALK_SURFACE"
 
 # ── 2. a changed constant's old value still expected by a test ───────────────────────────────
 CONSTS="$(git diff "$BASE...$HEAD" --unified=0 -- 'crates/**/*.rs' 'apps/**/*.rs' | changed_consts)"
@@ -629,15 +725,15 @@ $files"
     printf '%s\n' "$MATCHES" | sed 's/^/    /'
     if [ -z "${TEST_DATABASE_URL:-}" ]; then
       echo "REFUSED check 2: these tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
-      failed=1
+      failed=1; record_failure "check 2: changed-constant tests (no TEST_DATABASE_URL)"
     else
       PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$MATCHES" | tr '\n' ' ')" 2>/dev/null || true)"
       if [ -z "$PKGS" ]; then
         echo "REFUSED check 2: could not map the matching tests to a package"
-        failed=1
+        failed=1; record_failure "check 2: changed-constant tests (unmapped package)"
       else
         echo "check 2: the matching tests' packages: $PKGS"
-        run_package_tests "$PKGS" || failed=1
+        run_check "check 2: changed-constant tests" run_package_tests "$PKGS"
       fi
     fi
   else
@@ -663,10 +759,10 @@ if [ -n "$CHANGED" ]; then
       echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
     elif [ -z "${TEST_DATABASE_URL:-}" ]; then
       echo "REFUSED check 2b: the affected packages' tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
-      failed=1
+      failed=1; record_failure "check 2b: affected tests (no TEST_DATABASE_URL)"
     else
       echo "check 2b: $TEST_PKGS; disk free $(df -Pk / | awk 'NR==2 {printf "%.1f GB", $4/1048576}')"
-      run_package_tests "$TEST_PKGS" || failed=1
+      run_check "check 2b: affected tests" run_package_tests "$TEST_PKGS"
     fi
   else
     echo "check 2b: no Rust package is affected"
@@ -684,7 +780,7 @@ MAIN_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$BASE" -- migrations \
 COLL="$(migration_collisions "$BRANCH_MIGS" "$MAIN_MIGS")"
 if [ -n "$COLL" ]; then
   echo "REFUSED check 3: migration version(s) added on both $HEAD and $BASE: $COLL"
-  failed=1
+  failed=1; record_failure "check 3: migration collision"
 else
   echo "check 3: no migration collision (branch: ${BRANCH_MIGS:-none}; main: ${MAIN_MIGS:-none})"
 fi
@@ -714,7 +810,7 @@ if [ -n "$EDITED_MIGRATIONS" ]; then
     echo "  sqlx records each applied migration's checksum and refuses a changed one, so the built"
     echo "  image cannot start against the live ledger (#2070). Add a new migration instead, or"
     echo "  restore the file to its first-published bytes."
-    failed=1
+    failed=1; record_failure "check 3b: edited or deleted migration"
   else
     echo "check 3b: only first-published bytes restored; no novel migration edit"
   fi
@@ -723,9 +819,9 @@ else
 fi
 
 
-if [ "$failed" -ne 0 ]; then
-  echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
+if ! final_decision; then
   exit 1
 fi
+rm -rf "$CHECK_TMP"
 bash scripts/ci/gate-stamp.sh
 echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"
