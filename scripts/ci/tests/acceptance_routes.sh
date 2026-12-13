@@ -209,6 +209,33 @@ assert contract.scenario_verify_commands(swapped) == {
     "TPL.1": "bash scripts/ci/tests/dor_gates.sh TPL.1",
     "TPL.2": "bash scripts/ci/tests/dor_gates.sh TPL.2",
 }, contract.scenario_verify_commands(swapped)
+# A `Verify:` line whose command embeds the id (`path::@verify=ID`, the shape #2381 uses) is a
+# command, not a second tag: the line must bind, not be swallowed.
+embedded = "\n".join(
+    [
+        "## Parts and acceptance criteria",
+        "### P1 — embedded id",
+        "@verify=E.1",
+        "Scenario: one",
+        "  Given a",
+        "  When b",
+        "  Then c",
+        "Verify: `crates/x/e2e/y.spec.ts::@verify=E.1` (to create) — E.1",
+        "@verify=E.2",
+        "Scenario: two",
+        "  Given a",
+        "  When b",
+        "  Then c",
+        "Verify: `crates/x/e2e/y.spec.ts::@verify=E.2` (to create) — E.2",
+        "Tests carrying `@verify=E.1` stay green.",
+    ]
+)
+assert contract.scenario_verify_commands(embedded) == {
+    "E.1": "crates/x/e2e/y.spec.ts::@verify=E.1",
+    "E.2": "crates/x/e2e/y.spec.ts::@verify=E.2",
+}, contract.scenario_verify_commands(embedded)
+assert contract.scenario_verify_ids(embedded) == ["E.1", "E.2"], contract.scenario_verify_ids(embedded)
+assert contract.duplicate_verify_ids(embedded) == [], contract.duplicate_verify_ids(embedded)
 PY
   then
     ok "AROUTE.1c the template's tag-then-Verify shape binds each command to its own id"

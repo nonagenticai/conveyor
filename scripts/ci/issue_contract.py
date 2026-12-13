@@ -110,6 +110,8 @@ SCENARIO_RE = re.compile(r"^\s*Scenario(?: Outline)?:\s*(.+?)\s*$", re.M | re.I)
 # The tag that ties a scenario to its test or the issue's `Verify:` line. The id never contains a
 # space, so the line rule above remains the only place the command itself appears.
 VERIFY_TAG_RE = re.compile(r"@verify[=:]\s*([A-Za-z0-9._:/-]+)", re.I)
+# A scenario tag is its own line; a mention inside prose or a command is not a second scenario.
+TAG_LINE_RE = re.compile(r"^\s*(?:[-*+]\s+)?`?@verify[=:]\s*([A-Za-z0-9._:/-]+)`?\s*$", re.I)
 
 # The route rule (conveyor#2512, owner assignment 2026-12-13): a scenario's `Verify:` must name a
 # repository artifact the pipeline can execute and read at the head. Forward-only from the day
@@ -397,6 +399,25 @@ def story_gaps(body: str) -> list[str]:
     return []
 
 
+def _tag_locations(text: str) -> list[tuple[int, str]]:
+    """(offset, id) for every scenario tag — a whole line, never a mention inside prose.
+
+    The tag is its own line above `Scenario:` (template and standard both say so), so `@verify=X`
+    inside a sentence (`tests carrying `@verify=X``) or inside a `Verify:` command
+    (`path::@verify=X`) is a reference, not a second scenario. Counting those as tags made one
+    scenario look duplicated and demanded a DoD row for a scenario nobody wrote (measured on
+    #2387 and #2381, 2026-12-13).
+    """
+    out: list[tuple[int, str]] = []
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        match = TAG_LINE_RE.match(line.rstrip("\n"))
+        if match:
+            out.append((offset + match.start(1), match.group(1)))
+        offset += len(line)
+    return out
+
+
 def _part_blocks(body: str) -> list[tuple[str, str]]:
     """(P<n>, block text) for every part in `Parts and acceptance criteria`, in order.
 
@@ -427,7 +448,7 @@ def scenario_gaps(body: str) -> list[str]:
     gaps: list[str] = []
     for part, block in _part_blocks(body):
         scenarios = list(SCENARIO_RE.finditer(block))
-        tags = len(VERIFY_TAG_RE.findall(block))
+        tags = len(_tag_locations(block))
         if not scenarios or tags < len(scenarios):
             gaps.append(f"the {part} part has no Gherkin scenario with @verify")
             continue
@@ -450,7 +471,7 @@ def scenario_verify_ids(body: str) -> list[str]:
     """The distinct `@verify` ids of the parts' scenarios, in body order."""
     ids: list[str] = []
     for _part, block in _part_blocks(body):
-        for value in VERIFY_TAG_RE.findall(block):
+        for _pos, value in _tag_locations(block):
             if value not in ids:
                 ids.append(value)
     return ids
@@ -485,13 +506,14 @@ def scenario_verify_commands(body: str) -> dict[str, str]:
     commands: dict[str, str] = {}
     order: list[str] = []
     for line in body.splitlines():
-        tag = VERIFY_TAG_RE.search(line)
-        if tag:
-            if tag.group(1) not in order:
-                order.append(tag.group(1))
-            continue
+        # A `Verify:` line is read before any tag on it: the command often embeds the id
+        # (`crates/x/e2e/y.spec.ts::@verify=W1.2`), and treating that line as a tag swallowed
+        # the very command it carried (measured on #2381, 2026-12-13).
         verify = VERIFY_LINE_RE.match(line)
         if not verify:
+            tag = TAG_LINE_RE.match(line.rstrip("\n"))
+            if tag and tag.group(1) not in order:
+                order.append(tag.group(1))
             continue
         raw = verify.group(1)
         unassigned = [value for value in order if value not in commands]
@@ -552,7 +574,7 @@ def duplicate_verify_ids(body: str) -> list[str]:
     seen: list[str] = []
     duplicates: list[str] = []
     for _part, block in _part_blocks(body):
-        for value in VERIFY_TAG_RE.findall(block):
+        for _pos, value in _tag_locations(block):
             if value in seen and value not in duplicates:
                 duplicates.append(value)
             else:
@@ -671,7 +693,7 @@ def readiness_summary(body: str) -> dict:
     for _part, block in _part_blocks(body):
         count = len(SCENARIO_RE.findall(block))
         scenarios += count
-        verified += min(count, len(VERIFY_TAG_RE.findall(block)))
+        verified += min(count, len(_tag_locations(block)))
     return {
         "schema": READINESS_SCHEMA,
         "story": not story_gaps(body),
@@ -718,14 +740,14 @@ def _scenario_detail(body: str) -> list[dict]:
     scenarios: list[dict] = []
     for part, block in _part_blocks(body):
         headings = list(SCENARIO_RE.finditer(block))
-        tags = list(VERIFY_TAG_RE.finditer(block))
+        tags = _tag_locations(block)
         for index, match in enumerate(headings):
             end = headings[index + 1].start() if index + 1 < len(headings) else len(block)
             key = ""
-            for tag in tags:
-                if tag.start() > match.start():
+            for pos, value in tags:
+                if pos > match.start():
                     break
-                key = tag.group(1)
+                key = value
             scenarios.append(
                 {
                     "key": key,
