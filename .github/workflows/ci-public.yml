@@ -284,13 +284,13 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: false
-          python-version: "3.14"
+          python-version: "3.14.10"
 
       - name: the CI package (self-test, types and lint)
         run: |
           set -euo pipefail
-          uv run --no-project --python 3.14 python -c 'import sys; assert sys.version_info >= (3, 14, 6), sys.version'
-          PYTHONPATH=scripts/ci uv run --no-project --python 3.14 python -m conveyor_ci selftest --all
+          uv run --no-project --python 3.14.10 python -c 'import sys; assert sys.version_info >= (3, 14, 6), sys.version'
+          PYTHONPATH=scripts/ci uv run --no-project --python 3.14.10 python -m conveyor_ci selftest --all
           uvx ruff==0.17.6 check scripts/ci/conveyor_ci scripts/ci/ci_timing.py scripts/ci/merge_verdict.py scripts/ci/gh_shards.py
           uvx ruff==0.17.6 format --check scripts/ci/conveyor_ci
           uvx ty==0.0.115 check scripts/ci/conveyor_ci
