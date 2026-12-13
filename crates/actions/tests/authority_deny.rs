@@ -13,6 +13,7 @@ mod support;
 use conveyor_store::begin_scoped;
 
 /// A stored deny beats an earlier allow: `resolve_row` returns the row, allow or deny.
+/// @verify=autonomy-explicit-deny-wins
 #[tokio::test]
 async fn explicit_deny_wins() {
     let pg = support::Pg::fresh().await;
@@ -64,6 +65,7 @@ async fn explicit_deny_wins() {
 }
 
 /// An absent row is never an implicit allow above `write`; at or below `write` it may be.
+/// @verify=no-implicit-allow-above-write
 #[tokio::test]
 async fn no_implicit_allow_above_write() {
     let pg = support::Pg::fresh().await;

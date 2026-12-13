@@ -60,6 +60,7 @@ async fn call(
 
 /// A halt de-escalates the dial, refuses an above-write action before validation, leaves reads
 /// open, and releases back to `automatic`.
+/// @verify=killswitch-collapses-automatic
 #[tokio::test]
 async fn killswitch_collapses_automatic() {
     let pg = support::Pg::fresh().await;
@@ -234,6 +235,7 @@ async fn killswitch_collapses_automatic() {
 }
 
 /// Halt and release are audited as exactly two outbox events, and release removes the row.
+/// @verify=killswitch-audited
 #[tokio::test]
 async fn killswitch_audited() {
     let pg = support::Pg::fresh().await;

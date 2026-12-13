@@ -80,6 +80,7 @@ async fn capability_with_blog_publish(
 }
 
 /// A stored ceiling alone is not a grant: absence of a grant above `write` stops the ladder.
+/// @verify=autonomy-ceiling-derived
 #[tokio::test]
 async fn autonomy_ceiling_derived() {
     let pg = support::Pg::fresh().await;
@@ -118,6 +119,7 @@ async fn autonomy_ceiling_derived() {
 }
 
 /// The programme ceiling and the tenant default are independent rows; the programme wins.
+/// @verify=autonomy-programme-override
 #[tokio::test]
 async fn programme_override() {
     let pg = support::Pg::fresh().await;

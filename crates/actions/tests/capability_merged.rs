@@ -68,6 +68,7 @@ async fn call_with(
 }
 
 /// A capability definition is one row, one id, and a run stores that same id.
+/// @verify=capability-merged-one-definition
 #[tokio::test]
 async fn one_definition_covers_run_and_dial() {
     let pg = support::Pg::fresh().await;
@@ -162,6 +163,7 @@ async fn one_definition_covers_run_and_dial() {
 }
 
 /// The rollback namespace is gone; the merged verb family is registered.
+/// @verify=business-capability-retired
 #[tokio::test]
 async fn business_capabilities_absent() {
     let registry = conveyor_actions::registry();
@@ -338,5 +340,27 @@ async fn agent_subset_of_patterns() {
     assert!(
         accepted["id"].is_string(),
         "the accepted agent carries an id: {accepted}"
+    );
+}
+
+/// The decision that authorises this unit is recorded, and the register lists it.
+///
+/// @verify=d12-recorded
+#[test]
+fn d12_recorded() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let record =
+        std::fs::read_to_string(root.join("docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md"))
+            .expect("the D12 record exists");
+    let register =
+        std::fs::read_to_string(root.join("docs/plans/merqi/M0/decisions/DECISION-REGISTER.md"))
+            .expect("the decision register exists");
+    assert!(
+        record.contains("Six rulings, 2026-12-12") && record.contains("Ten rulings, 2026-12-12"),
+        "the record states both rounds of rulings"
+    );
+    assert!(
+        register.contains("D12") && register.contains("D12-merqi-v2-posture.md"),
+        "the register lists D12 and points at the record"
     );
 }

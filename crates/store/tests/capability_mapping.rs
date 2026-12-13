@@ -20,6 +20,7 @@ use conveyor_store::capability::{self, NewCapability};
 use serde_json::json;
 use uuid::Uuid;
 
+/// @verify=capability-run-fk-preserved
 #[tokio::test]
 async fn run_capability_fk_intact() {
     let db = support::TestDb::fresh().await;
