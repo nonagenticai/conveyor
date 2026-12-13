@@ -705,7 +705,7 @@ async fn studio_clip_regenerate(
             let studio = json!({
                 "role": "media",
                 "source": kind.label(),
-                "provider_job_id": generated.provider_job_id,
+                "provider_job_id": generated.provider_job_id.clone(),
             });
             let linked = link_media_tx(
                 &mut *tx,
@@ -780,7 +780,7 @@ async fn studio_clip_regenerate(
         "kind": "clip_regenerate",
         "clip_id": clip_id.clone(),
         "media_document_id": media_document_id,
-        "media_hash": media_hash,
+        "media_hash": media_hash.clone(),
         "source": kind.label(),
         "provider_job_id": provider_job_id.clone(),
     });
@@ -936,7 +936,7 @@ async fn studio_clip_renarrate(
         "kind": "clip_renarrate",
         "clip_id": clip_id.clone(),
         "media_document_id": media_document_id,
-        "media_hash": media_hash,
+        "media_hash": media_hash.clone(),
         "audio_seconds": audio_seconds,
         "voice": input.voice.clone(),
         "speed": input.speed,
@@ -1142,7 +1142,7 @@ async fn studio_clip_voiceover(
         "kind": "clip_voiceover",
         "clip_id": clip_id.clone(),
         "media_document_id": input.audio_document_id,
-        "media_hash": media_hash,
+        "media_hash": media_hash.clone(),
         "audio_seconds": audio_seconds,
     });
     let version = write_revision_tx(
