@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-13",
-    "git_sha": "0bc9dae946b9f0932a1db93e7525f1770b41283b",
+    "git_sha": "2fd283f3a5c9285463e36240a15dac6beb1d3fdc",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 68,
-    "actions": 925,
-    "attrs": 879,
+    "actions": 929,
+    "attrs": 883,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "99e9e5ee5d8945e935f8197bc0e2ce0deee7f004e0215f63bb710cd722599834",
-    "actions_sha256": "9b73e1d0cd01cfe989bd7012bc3df2dab7955399608ebeabcff95d994bc620f6",
-    "actions_json_sha256": "c0a1a817477415cc282037fca381537913729372dd2275386f618877ea58f688",
+    "actions_sha256": "05247fbba2bf4ca82f8b2e985fa3e57c58872c1bebb2e92f84d022f68473819e",
+    "actions_json_sha256": "1a31998affa6437d167d162bdba51cca6a5a4318f65d1237b7c9a84b2d4a76ae",
     "scope_map_entries": 83
   },
   "routes": [
@@ -1850,10 +1850,55 @@
       "status": "absent"
     },
     {
+      "name": "authority.autonomy",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authority.autonomy_set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "authority.grant",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authority.halt_set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
@@ -2762,7 +2807,7 @@
       "name": "blog.publish",
       "source": "attr",
       "kind": "internal",
-      "effect": "write",
+      "effect": "publish",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
@@ -3017,66 +3062,6 @@
       "status": "absent"
     },
     {
-      "name": "business_capabilities.create",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "portfolio:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "business_capabilities.get",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "portfolio:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "business_capabilities.list",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "portfolio:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "business_capabilities.update",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "portfolio:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
       "name": "cadences.approve_plan",
       "source": "attr",
       "kind": "internal",
@@ -3272,6 +3257,21 @@
       "status": "absent"
     },
     {
+      "name": "capabilities.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "capabilities.design",
       "source": "attr",
       "kind": "internal",
@@ -3324,6 +3324,36 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "capabilities.retire",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "capabilities.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:write"
@@ -3402,6 +3432,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "capability_domains.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 15000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "capability_domains.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"

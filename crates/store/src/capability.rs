@@ -750,18 +750,26 @@ pub async fn import_capability_tx(
     if row.label.trim().is_empty() {
         return Err(CapabilityStoreError::Blank("label"));
     }
+    let portfolio_id = crate::portfolio::ensure_default_portfolio_tx(&mut *conn, tenant)
+        .await
+        .map_err(CapabilityStoreError::Portfolio)?;
+    // 0175 made `domain_id` NOT NULL; a seeded capability lands in the tenant's `operations`
+    // domain like every other unclassified row.
+    crate::capability_domain::ensure_capability_domains_tx(&mut *conn, tenant).await?;
+    let domain_id =
+        crate::capability_domain::domain_id_for_code_tx(&mut *conn, tenant, "operations")
+            .await?
+            .ok_or(CapabilityStoreError::NotFound)?;
     let inserted: Option<Uuid> = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, portfolio_id, code, label, description, status, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        "INSERT INTO capability
+             (tenant_id, portfolio_id, domain_id, code, label, description, status, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (tenant_id, code) DO NOTHING
          RETURNING id",
     )
     .bind(tenant.as_uuid())
-    .bind(
-        crate::portfolio::ensure_default_portfolio_tx(&mut *conn, tenant)
-            .await
-            .map_err(CapabilityStoreError::Portfolio)?,
-    )
+    .bind(portfolio_id)
+    .bind(domain_id)
     .bind(&row.code)
     .bind(&row.label)
     .bind(&row.description)

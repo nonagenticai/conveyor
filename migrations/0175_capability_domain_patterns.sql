@@ -67,6 +67,40 @@ ALTER TABLE capability ALTER COLUMN domain_id SET NOT NULL;
 ALTER TABLE capability ADD CONSTRAINT capability_domain_fk
     FOREIGN KEY (domain_id) REFERENCES capability_domain (id);
 
+-- ── The compatibility floor (0124/0174's pattern) ───────────────────────────────────────
+-- The store resolves the domain explicitly. A raw writer (a fixture, a prior-release path)
+-- that omits it would now fail the NOT NULL; this trigger ensures the nine rows and picks
+-- `operations`, exactly as the portfolio trigger does for `portfolio_id`.
+CREATE FUNCTION ensure_capability_default_domain() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.domain_id IS NULL THEN
+        INSERT INTO capability_domain (tenant_id, code, label)
+        VALUES
+            (NEW.tenant_id, 'content', 'Content'),
+            (NEW.tenant_id, 'website', 'Website'),
+            (NEW.tenant_id, 'marketing', 'Marketing'),
+            (NEW.tenant_id, 'sales_crm', 'Sales & CRM'),
+            (NEW.tenant_id, 'fulfilment', 'Fulfilment'),
+            (NEW.tenant_id, 'conversation', 'Conversation'),
+            (NEW.tenant_id, 'research', 'Research'),
+            (NEW.tenant_id, 'money', 'Money'),
+            (NEW.tenant_id, 'operations', 'Operations')
+        ON CONFLICT (tenant_id, code) DO NOTHING;
+
+        SELECT id INTO NEW.domain_id
+          FROM capability_domain
+         WHERE tenant_id = NEW.tenant_id AND code = 'operations';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER capability_default_domain
+    BEFORE INSERT ON capability
+    FOR EACH ROW EXECUTE FUNCTION ensure_capability_default_domain();
+
 ALTER TABLE capability        FORCE ROW LEVEL SECURITY;
 ALTER TABLE portfolio         FORCE ROW LEVEL SECURITY;
 ALTER TABLE capability_domain FORCE ROW LEVEL SECURITY;
