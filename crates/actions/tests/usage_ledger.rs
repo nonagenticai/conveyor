@@ -4,6 +4,7 @@
 //! caller's transaction, and a replay adds no second row.
 //! @verify=USAGE-LEDGER.2 — the drain sends each un-drained event to the billing shim exactly once,
 //! never re-sends a drained row, and never recounts a model unit from `inference_call`.
+// @verify=MAIN-RED.6 the actions test targets compile under clippy -D warnings
 
 mod support;
 
