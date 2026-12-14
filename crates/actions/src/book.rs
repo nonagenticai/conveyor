@@ -243,7 +243,7 @@ fn hmac_sha256(key: &[u8], message: &[u8]) -> [u8; 32] {
     let inner_digest = inner.finalize();
     let mut outer = Sha256::new();
     outer.update(outer_pad);
-    outer.update(&inner_digest);
+    outer.update(inner_digest);
     let digest = outer.finalize();
     let mut out = [0u8; 32];
     out.copy_from_slice(&digest);
@@ -712,6 +712,7 @@ pub struct BookAssetImportOut {
     pub asset_kind: String,
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn attach_edition_document_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1077,6 +1078,7 @@ async fn insert_download_token_tx(
     Ok((token, expires_at))
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn create_lead_card_tx(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -3628,8 +3630,6 @@ struct SessionFinalizeRow {
     card_id: Option<Uuid>,
     status: String,
     summary: Option<String>,
-    summary_epoch: Option<i32>,
-    revive_count: i32,
 }
 
 /// Finalise a coaching session; complete transition and summary are each written once.
@@ -3670,7 +3670,7 @@ async fn book_coaching_finalize(
         .map(validate_event_key)
         .transpose()?;
     let session: Option<SessionFinalizeRow> = sqlx::query_as(
-        "SELECT request_id, card_id, status, summary, summary_epoch, revive_count
+        "SELECT request_id, card_id, status, summary
            FROM book_coaching_session
           WHERE tenant_id = $1 AND id = $2
           FOR UPDATE",
