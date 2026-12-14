@@ -259,8 +259,8 @@ async fn every_seeded_benefit_resolves_both_job_owners() {
     .expect("every benefit joins both owner jobs");
     assert_eq!(
         owners.len(),
-        7,
-        "all seven benefits have both owners: {owners:?}"
+        12,
+        "all twelve benefits have both owners: {owners:?}"
     );
     for (reference, owner, benefit_owner, same) in owners {
         assert_eq!(owner, "bcm", "{reference} owner is the BCM job");

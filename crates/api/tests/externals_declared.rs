@@ -136,8 +136,12 @@ fn no_handler_calls_a_service_directly() {
     //     ledger surgery no `HandlerRef::External` passthrough can express; a refused send rolls
     //     the transaction back, so a failed call is retried with the row still un-drained.
     //     Added 2026-12-13.
+    //   * `email.rs` — #2377 U3's `email.send`: the governed Microsoft 365 Graph `sendMail`
+    //     transport. One bounded POST with a timeout, a typed error mapping, the suppression
+    //     check and its own `email_send` + `usage_event` ledger rows; the token is the tenant's
+    //     sealed sender credential, never an input value. Added 2026-12-14.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 21] = [
+    const ALLOWED: [&str; 22] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -159,6 +163,7 @@ fn no_handler_calls_a_service_directly() {
         "providers.rs",
         "run_gate.rs",
         "usage.rs",
+        "email.rs",
     ];
 
     let mut offenders = Vec::new();
