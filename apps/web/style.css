@@ -304,6 +304,20 @@ td .mono{font-family:var(--mono);font-size:.86em;color:var(--ink-3)}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
 .tabs span{padding:5px 9px;font-size:11px;color:var(--ink-3);border-bottom:2px solid transparent;white-space:nowrap}
 .tabs span.on{color:var(--ink);font-weight:640;border-bottom-color:var(--accent)}
+.tabs .tab{background:none;border:0;border-bottom:2px solid transparent;padding:6px 10px;font:inherit;font-size:12px;color:var(--ink-3);cursor:pointer}
+.tabs .tab:hover{color:var(--ink)}
+.tabs .tab.selected{color:var(--ink);font-weight:640;border-bottom-color:var(--accent)}
+
+/* ── the shared scope header ───────────────────────────────────────────── */
+.scope-head{display:grid;gap:8px;margin-bottom:14px}
+.scope-head .page-head h2{font-size:27px;margin:0}
+.scope-head .crumbs{display:flex;gap:6px;align-items:center;font:600 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--ink-3);flex-wrap:wrap}
+.scope-head .crumbs a{color:var(--accent);text-decoration:none}
+.scope-head .crumbs .slash{color:var(--ink-3)}
+.scope-head .scope-chips{display:flex;gap:8px;flex-wrap:wrap}
+.scope-head .chip{display:inline-flex;align-items:baseline;gap:8px;background:var(--surface-2);border:1px solid var(--rule);border-radius:7px;padding:5px 9px}
+.scope-head .chip .ck{font:600 8.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3)}
+.scope-head .chip .cv{font-size:13px;font-variant-numeric:tabular-nums}
 
 /* finding list */
 .finding{background:var(--surface-2);border:1px solid var(--rule);border-left:3px solid var(--rule-2);border-radius:0 6px 6px 0;padding:8px 10px;margin-bottom:7px}
