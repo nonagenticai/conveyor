@@ -373,7 +373,7 @@ class Claims(unittest.TestCase):
             )
         row = ledger["rows"][0]
         self.assertIsNone(row["evidence"], "an unprobed screen must not cite the probe file")
-        self.assertNotIn("verified_by", row)
+        self.assertIsNone(row.get("verified_by"), "an unprobed screen has no verifier")
         self.assertEqual(row["verdict"], "UNPROVEN")
         self.assertEqual(row["reason"], "the probe produced no record for this screen")
 

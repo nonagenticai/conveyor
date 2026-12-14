@@ -3207,30 +3207,31 @@ def record_screens(
                 )
         else:
             snapshot_gap = ""
-        row["remediation_issue"] = None
         if screen is None:
-            # #2498's rule: a destination this probe did not visit carries no evidence. Citing
-            # the file anyway would claim an observation that did not happen, and the contract
-            # test refuses it. The row stays UNPROVEN with its reason.
+            # The probe produced no record for this destination (it is enumerated from the page
+            # map). The honest state carries no evidence and no verifier; the test requires
+            # evidence to be None for a screen the probe did not visit (#2408 P4.3).
+            row["verified_by"] = None
             row["evidence"] = None
-            row.pop("verified_by", None)
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = "the probe produced no record for this screen"
-            continue
-        row["verified_by"] = "claim-screens.cjs (signed-in browser)"
-        row["evidence"] = {
-            "probe_id": "screens",
-            "sha256": sha256_file(evidence_file),
-            "recorded_at": iso_now(),
-            "detail": {
-                **detail,
-                "signed_in": evidence.get("signed_in"),
-                "lease_owner": evidence.get("lease_owner"),
-            },
-        }
+        else:
+            row["verified_by"] = "claim-screens.cjs (signed-in browser)"
+            row["evidence"] = {
+                "probe_id": "screens",
+                "sha256": sha256_file(evidence_file),
+                "recorded_at": iso_now(),
+                "detail": {
+                    **detail,
+                    "signed_in": evidence.get("signed_in"),
+                    "lease_owner": evidence.get("lease_owner"),
+                },
+            }
+        row["remediation_issue"] = None
         if not evidence.get("signed_in"):
             row["verdict"] = "UNPROVEN"
             row["reason"] = "the probe did not reach a signed-in console"
+        elif screen is None:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = "the probe produced no record for this screen"
         elif api_failures:
             named = ", ".join(
                 f"{item.get('control')} ({item.get('status')})" for item in api_failures
