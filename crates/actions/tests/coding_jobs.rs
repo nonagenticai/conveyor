@@ -155,13 +155,13 @@ fn the_create_schema_mirrors_the_coding_contract() {
 
     // The source discriminator names the workspace kind and the output spec carries the
     // iterative-delivery options.
-    let source = deref(&schema, &input_props["source"]);
+    let source = deref(&schema, non_null(&input_props["source"]));
     let source_text = serde_json::to_string(source).expect("serialise");
     assert!(
         source_text.contains("\"workspace\""),
         "source names the workspace kind: {source_text}"
     );
-    let output = deref(&schema, &input_props["output"]);
+    let output = deref(&schema, non_null(&input_props["output"]));
     let output_text = serde_json::to_string(output).expect("serialise");
     for field in ["branch", "commit_message", "draft"] {
         assert!(
@@ -202,4 +202,16 @@ fn deref<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
             .unwrap_or_else(|| panic!("unresolved ref {reference}"));
     }
     current
+}
+
+/// Resolve an `Option<T>` schema's non-null branch (`anyOf: [T, null]`).
+fn non_null<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
+    let Some(branches) = schema.get("anyOf").and_then(Value::as_array) else {
+        return schema;
+    };
+    let chosen = branches
+        .iter()
+        .find(|branch| branch.get("type").and_then(Value::as_str) != Some("null"))
+        .unwrap_or_else(|| panic!("no non-null branch in {schema}"));
+    deref(root, chosen)
 }
