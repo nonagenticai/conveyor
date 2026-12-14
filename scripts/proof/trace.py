@@ -141,6 +141,10 @@ def load_scenario(path: pathlib.Path) -> dict:
     normalized = [
         validate_requirement(index, item) for index, item in enumerate(requirements)
     ]
+    if not normalized:
+        raise TraceError(
+            "scenario requirements is empty; a trace certificate needs at least one requirement"
+        )
     return {
         "verify": verify,
         "spec_name": spec_name,
@@ -211,6 +215,10 @@ def load_trace(path: pathlib.Path) -> list[dict]:
             check_text(f"{where}.fields key", name)
             normalized_fields[name] = check_text(f"{where}.fields[{name!r}]", value)
         events.append({"seq": seq, "kind": kind, "fields": normalized_fields})
+    if not events:
+        raise TraceError(
+            f"{path}: trace has no events; a trace certificate needs at least one observed event"
+        )
     return events
 
 

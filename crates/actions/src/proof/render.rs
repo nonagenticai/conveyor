@@ -875,6 +875,20 @@ fn render_trace(object: &Map<String, Value>, theorem: &str) -> Result<String, Re
     }
     let events = trace_event_literals(object)?;
     let requirements = trace_requirement_literals(object)?;
+    if requirements.is_empty() {
+        return Err(RenderError::Incomplete(
+            "\"requirements\": a trace certificate needs at least one requirement; an empty \
+             list would make conforms vacuous"
+                .to_owned(),
+        ));
+    }
+    if events.is_empty() {
+        return Err(RenderError::Incomplete(
+            "\"events\": a trace certificate needs at least one observed event; an empty list \
+             would make conforms vacuous"
+                .to_owned(),
+        ));
+    }
 
     let mut source = String::new();
     source.push_str(TRACE_MODEL_SOURCE);

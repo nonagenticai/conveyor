@@ -75,9 +75,13 @@ The facts document carries:
 ```
 
 `crates/actions/src/proof/render.rs` validates the shape (a malformed document is refused with
-`proof_facts_invalid`/`proof_facts_incomplete`), embeds `TraceModel.lean` verbatim, and emits the
+`proof_facts_invalid`/`proof_facts_incomplete`, and a trace with an empty `requirements` list or
+an empty `events` list is refused as vacuous), embeds `TraceModel.lean` verbatim, and emits the
 theorem. `proofs.record` derives `link_grade = traced` from `kind = "trace"` — never from the
-caller — and the certificate records `trust = kernel` when the source reduces by `decide`. The
+caller. `trust` is **not** derived by the engine: it is the caller's declaration in the record
+input (`kernel` or `native`), and the engine checks only that the value is one of those and
+refuses `kernel` when the checked source contains `native_decide`; the kernel claim rests on the
+prover's `valid` verdict from the Lean check that ran. The
 grade floor orders `assumed < traced < extracted`, so a policy requiring `extracted` refuses a
 traced certificate with `422 gate_evidence_proof_link_grade`.
 
@@ -127,13 +131,19 @@ of `docs/SPEC_V2.md` (a descriptor may pin it explicitly).
 The pilot is `svc-10.2` from `docs/plans/architecture/services/AS-10-board-and-card.md`: an
 invalid `cards.move` is refused `409 card-move-not-allowed` and the card keeps its state.
 
-- `proof/trace/pilot/svc-10.2.jsonl` is the trace recorded from the shipped board path; the
-  Rust suite `crates/actions/tests/proof_trace.rs` drives the real HTTP board stack (Postgres,
-  registry, `cards.move` handler), asserts the 409 and unchanged card, and pins the emitted
-  trace byte-for-byte to this file.
+- `proof/trace/pilot/svc-10.2.jsonl` is the pilot trace. There is no shipped emitter in the board
+  handler yet: `crates/actions/tests/proof_trace.rs` drives the real HTTP board stack (Postgres,
+  registry, `cards.move` handler), observes the 409 status/slug and the card's unchanged lane
+  state, composes this JSON-Lines text from those observations, and pins the composed text
+  byte-for-byte to this file.
 - `proof/tests/test_trace.sh` checks `@verify=TRACE-SCHEMA` and `@verify=TRACE-CONTROLS`: the
   clean trace is accepted by `TraceModel.conforms`, a dropped event and a tampered field are
   rejected by the Lean kernel, malformed JSONL is refused, and a wrong verify id is refused.
+  This script runs a real Lean binary, so it is where kernel acceptance and rejection of the
+  rendered source are demonstrated.
 - `crates/actions/tests/proof_trace.rs` checks `@verify=TRACE-GRADE`: the rendered source is
   checked and recorded through the actions, the stored certificate carries `link_grade = traced`
-  and `trust = kernel`, and a gate policy requiring `extracted` refuses it.
+  and `trust = kernel` (the caller's declaration, checked for consistency with the source by the
+  engine), and a gate policy requiring `extracted` refuses it. Its prover is the test stub,
+  which answers `valid: true` unless a test refutes a source; it proves the action wiring,
+  source bytes, derived grade and refusal semantics, not kernel validity of the Lean source.
