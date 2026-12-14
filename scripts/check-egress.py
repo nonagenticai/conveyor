@@ -52,6 +52,9 @@ ALLOW: dict[str, str] = {
     # typed result and writing nothing.
     "crates/actions/src/service_endpoint/probe.rs": "declared transport: tenant service-endpoint probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",
+    # conveyor#2377 U3: `email.send` posts Microsoft Graph sendMail with the tenant's M365
+    # sender token; one bounded POST with a timeout, an error mapping and its own ledger row.
+    "crates/actions/src/email.rs": "declared transport: governed Microsoft 365 sendMail",
     # conveyor#2443: the usage-ledger drain sends un-drained `usage_event` rows to the declared
     # `billing.rollup` destination (`/api/usage/rollup`, `CONVEYOR_EXTERNAL_BILLING_SHIM_URL`).
     # The send and the `drained_at` mark share one transaction, so the transport cannot be routed
