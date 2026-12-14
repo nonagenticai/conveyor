@@ -760,6 +760,18 @@ def receipt_failures(row_id: str, evidence: dict) -> list[str]:
     return failures
 
 
+def missing_published_outputs(ledger: dict, index: dict) -> list[str]:
+    """The published output ids the ledger does not carry.
+
+    The check is set-based, not count-based. A ledger rebuilt without the index keeps every
+    remaining row internally consistent and passes `check_rows` — which is how PR #2533 dropped
+    2,180 output rows and 72 category rows while `--check` stayed green (measured 2026-12-14).
+    """
+    published = {claim["id"] for claim in output_claims(index)}
+    recorded = {row.get("id") for row in ledger.get("rows", [])}
+    return sorted(published - recorded)
+
+
 def check_rows(
     ledger: dict,
     *,
@@ -4761,6 +4773,22 @@ def main() -> None:
                 for name in live_probes:
                     write_rows.pop(f"action:{name}", None)
         failures = check_rows(ledger, staleness=args.staleness, write_rows=write_rows, root=ROOT)
+        # #2549: a silent prune is not an internal inconsistency. The published index is the
+        # source of the output claim set; when it is available (the design pack, or
+        # `--outputs-file`), a ledger that omits a published output is refused by id.
+        check_index = None
+        if args.outputs_file and args.outputs_file.exists():
+            check_index = parse_outputs(read(args.outputs_file))
+        elif OUTPUTS_INDEX.exists():
+            check_index = parse_outputs(read(OUTPUTS_INDEX))
+        if check_index:
+            missing = missing_published_outputs(ledger, check_index)
+            if missing:
+                named = ", ".join(missing[:5]) + (" …" if len(missing) > 5 else "")
+                failures.append(
+                    f"{len(missing)} published output(s) have no claim row: {named}; run --build "
+                    "with the published index"
+                )
         # The observation file is not the claim set. The set is enumerated from the sources at
         # read time, so a pull request that adds an action cannot red this one by adding a source
         # the ledger could not have known (measured 2026-12-10: the merge queue merged #2025's
