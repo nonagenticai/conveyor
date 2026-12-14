@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-14",
-    "git_sha": "61c1d93575e0a8a60732940adc62bca087c1d352",
+    "git_sha": "78e899efe42ecde8be4933bf082b303ab7eb17e5",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 932,
-    "attrs": 886,
+    "actions": 935,
+    "attrs": 889,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "e04bf9197a0081470fc2f3c030fd8b53703817d517a73f62e6cad31b3962f19d",
-    "actions_json_sha256": "c49bf522f67451496d975b3bfe0db942b7fafe9ae1a67efc26e4e7f3e5455ab3",
+    "actions_sha256": "2c03006ffe6241cdeeafa261ceed7379c2c92615fd497a60c88c612963c36d1f",
+    "actions_json_sha256": "8185031bac7b0ffd47726fd5ace064b8eeedb778c9fa9ed550df43d642c5902c",
     "scope_map_entries": 83
   },
   "routes": [
@@ -12715,6 +12715,51 @@
     },
     {
       "name": "studio.caption_update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.clip_regenerate",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 1200000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.clip_renarrate",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 1200000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.clip_voiceover",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

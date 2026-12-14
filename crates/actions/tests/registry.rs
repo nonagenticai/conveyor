@@ -196,11 +196,13 @@ use serde_json::{Value, json};
 /// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
-/// actions at the 2026-12-13 merge, together with #2423's internal `proofs.catalogue`, the
-/// #2359 lane's internal `run.gate` and `tools.progress` actions, and #2377 retiring
+/// actions at the 2026-12-13 merge, together with #2423's internal `proofs.catalogue` and the
+/// #2359 lane's internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three
+/// internal per-clip studio operations
+/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), and #2377 retiring
 /// `business_capabilities.*` in favour of the merged `capabilities.*` and
-/// `capability_domains.*`: **932 actions, 894 internal + 38 external**.
-const EXPECTED: [&str; 932] = [
+/// `capability_domains.*`: **935 actions, 897 internal + 38 external**.
+const EXPECTED: [&str; 935] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -1008,6 +1010,9 @@ const EXPECTED: [&str; 932] = [
     "strategic_themes.update",
     "studio.caption_transcribe",
     "studio.caption_update",
+    "studio.clip_regenerate",
+    "studio.clip_renarrate",
+    "studio.clip_voiceover",
     "studio.media_generate",
     "studio.media_import",
     "studio.media_list",
@@ -1295,10 +1300,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here, then #2347's
     // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, the #2359 lane's
-    // internal `run.gate` and `tools.progress` actions, and #2377 replacing
+    // internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three internal
+    // `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations, and #2377 replacing
     // `business_capabilities.*` by `capabilities.*` and `capability_domains.*` at the
-    // 2026-12-13 merge: 894 internal + 38 external = 932.
-    assert_eq!((internal, external), (894, 38));
+    // 2026-12-13 merge: 897 internal + 38 external = 935.
+    assert_eq!((internal, external), (897, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

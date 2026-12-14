@@ -1628,6 +1628,18 @@
       "class": "write",
       "target": "crates/actions/tests/portfolio_governance.rs::funding_guardrail"
     },
+    "studio.clip_regenerate": {
+      "class": "spend",
+      "target": "crates/actions/tests/studio_clip_ops.rs::regenerate_replaces_only_the_named_clip"
+    },
+    "studio.clip_renarrate": {
+      "class": "spend",
+      "target": "crates/actions/tests/studio_clip_ops.rs::renarrate_rebinds_only_the_named_clip_with_probed_seconds"
+    },
+    "studio.clip_voiceover": {
+      "class": "write",
+      "target": "crates/actions/tests/studio_clip_ops.rs::voiceover_attach_records_probed_audio_seconds"
+    },
     "task_lists.create": {
       "class": "write",
       "target": "crates/actions/tests/board_satellites.rs::cards_duplicate_copies_labels_tasks_and_values_but_never_comments"
