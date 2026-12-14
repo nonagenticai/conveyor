@@ -21,7 +21,7 @@
 //! matrix refuses is skipped and counted, never treated as a job failure.
 
 use conveyor_auth::Role;
-use conveyor_domain::{ListKind, RunStatus, TenantId};
+use conveyor_domain::{ListKind, RunStatus, TenantId, WipLimit, WipSlots, wip_slots};
 use conveyor_store as store;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -70,10 +70,17 @@ pub async fn wip_pull(
         .map_err(|error| store_error(error, action))?;
     let limit = active.list.wip_limit;
     // `None` is the old RM `effective_wip_limit = null`: no limit. A cap that is already met
-    // selects nothing, so the job is a no-op rather than an error.
-    let slots = match limit {
-        None => i64::MAX,
-        Some(cap) => (i64::from(cap) - busy).max(0),
+    // selects nothing, so the job is a no-op rather than an error. `busy` is a live-card count
+    // (never negative); a negative stored cap clamps to zero, as the old formula did.
+    let slots = match wip_slots(
+        match limit {
+            None => WipLimit::Unlimited,
+            Some(cap) => WipLimit::Capped(u32::try_from(cap.max(0)).unwrap_or(u32::MAX)),
+        },
+        u32::try_from(busy).unwrap_or(u32::MAX),
+    ) {
+        WipSlots::Unlimited => i64::MAX,
+        WipSlots::Remaining(remaining) => i64::from(remaining),
     };
     let mut selected = Vec::new();
     if slots > 0 {
