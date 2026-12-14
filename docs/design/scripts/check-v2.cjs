@@ -4537,6 +4537,409 @@ const controlStaleFixture = {
       }
     }
 
+    // @verify=STUDIOF.12 — Validation and Scope link to the record and state its measured identity
+    {
+      const sentence =
+        "No published snapshot projects are loaded; project keys are shown without links to project pages.";
+      const coverage = require(path.resolve(__dirname, "../data/coverage.json"));
+      const summary = coverage.summary;
+      const screenKeys = coverage.screens.map((screen) => screen.key);
+      const projectRow = (id, key, name) => ({
+        id,
+        key,
+        name,
+        description: "",
+        status: "active",
+        meta: { plan: "docs/plans/x.md", issues: [], depends_on: [] },
+        version: 1,
+      });
+      const attachErrors = (page, bucket) => {
+        page.on("pageerror", (error) => bucket.errors.push(error.message));
+        page.on("requestfailed", (request) => {
+          if (request.failure()?.errorText === "net::ERR_ABORTED") return;
+          try {
+            const pathname = new URL(request.url()).pathname;
+            if (
+              pathname.endsWith("/data/standards.json") ||
+              pathname.endsWith("/data/assessment.json") ||
+              pathname.endsWith("/data/manifest.json")
+            )
+              return;
+          } catch {
+            // An unparseable URL is a real failure; fall through to the report below.
+          }
+          bucket.failed.push(request.url() + ": " + request.failure()?.errorText);
+        });
+        page.on("request", (request) => {
+          if (!/^(file:|data:|blob:)/.test(request.url())) bucket.external.push(request.url());
+        });
+      };
+      const openPage = async (page) => {
+        const go = async (hash) => {
+          await page.goto(`${base}#${hash}`);
+          await page.reload();
+          await page.waitForSelector("#main h1");
+        };
+        return { go, mainText: () => page.locator("#main").innerText() };
+      };
+
+      // 1. No snapshot: the real coverage record still measures both pages, project keys stay
+      // plain and both pages name the absent snapshot.
+      {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+        try {
+          const page = await context.newPage();
+          const bucket = { errors: [], failed: [], external: [] };
+          attachErrors(page, bucket);
+          await page.addInitScript(() => {
+            window.CONVEYOR_QA_NO_SNAPSHOT = true;
+          });
+          const { go, mainText } = await openPage(page);
+          await go("validation");
+          const validationText = await mainText();
+          check(
+            validationText.includes(sentence),
+            "Validation names the absent snapshot on project keys",
+          );
+          check(
+            (await page.locator('#main a[href^="#projects/"]').count()) === 0,
+            "Validation renders no project links without a snapshot",
+          );
+          check(
+            validationText.includes(String(summary.projects.total)),
+            `Validation still shows the measured ${summary.projects.total} projects`,
+          );
+          await go("scope");
+          const scopeText = await mainText();
+          check(scopeText.includes(sentence), "Scope names the absent snapshot on project keys");
+          check(
+            (await page.locator('#main a[href^="#projects/"]').count()) === 0,
+            "Scope renders no project links without a snapshot",
+          );
+          const ribbonText = await page.locator("#main .v2-ribbon .v2-src").first().innerText();
+          check(
+            ribbonText.includes(`${summary.projects.total} projects`),
+            `Scope's ribbon reports ${summary.projects.total} projects from the record`,
+          );
+          check(
+            ribbonText.includes(`${summary.screens.total} screens`),
+            `Scope's ribbon reports ${summary.screens.total} screens from the record`,
+          );
+          check(
+            ribbonText.includes(`${summary.screens.actions_invoked} actions invoked`),
+            `Scope's ribbon reports ${summary.screens.actions_invoked} actions invoked from the record`,
+          );
+          check(
+            ribbonText.includes("scope reviewed 2026-12-13"),
+            "Scope's ribbon labels the authored date as scope reviewed",
+          );
+          check(
+            !scopeText.includes("coverage record loaded — 2026-12-13"),
+            "Scope does not present the authored date as the record's date",
+          );
+          check(
+            bucket.errors.length === 0,
+            "no page error on the no-snapshot record walk: " + bucket.errors.join(" | "),
+          );
+          check(
+            bucket.failed.length === 0,
+            "no failed asset on the no-snapshot record walk: " + bucket.failed.join(" | "),
+          );
+          check(
+            bucket.external.length === 0,
+            "no external request on the no-snapshot record walk: " + bucket.external.join(" | "),
+          );
+        } finally {
+          await context.close();
+        }
+      }
+
+      // 2. Snapshot: the fixture's two real coverage keys link to their project routes; every
+      // screen row links its known page; Scope links the same two keys.
+      {
+        const PROJECT_A = "cccccccc-cccc-4ccc-8ccc-ccccccccccc0";
+        const PROJECT_B = "cccccccc-cccc-4ccc-8ccc-ccccccccccc1";
+        const covRow = (key) => coverage.projects.find((row) => row.key === key);
+        const projectA = covRow("T0");
+        const projectB = covRow("T3");
+        const c9Snapshot = {
+          schema: "design-snapshot/v1",
+          tenant: "nonagentic",
+          generated_at: "2026-11-16T00:00:00Z",
+          deployed_at: "2026-11-16T06:00:00Z",
+          git_sha: "a".repeat(40),
+          payload_sha256: "b".repeat(64),
+          programme: {
+            feedback: [],
+            projects: [
+              projectRow(PROJECT_A, projectA.key, projectA.name),
+              projectRow(PROJECT_B, projectB.key, projectB.name),
+            ],
+          },
+          work: {
+            boards: [],
+            lists: [],
+            cards: [],
+            runs: [],
+            approvals: [],
+            approval_decisions: [],
+          },
+          msp: {
+            wbs_nodes: [],
+            programme_baselines: [],
+            project_baselines: [],
+            register_items: [],
+            project_dependencies: [],
+          },
+          organisation: {},
+          measure: {},
+          ops: {},
+          config: { procedures: [], processes: [], process_steps: [] },
+        };
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+        try {
+          const page = await context.newPage();
+          const bucket = { errors: [], failed: [], external: [] };
+          attachErrors(page, bucket);
+          await page.addInitScript(
+            (fixture) => {
+              window.CONVEYOR_QA_NO_SNAPSHOT = false;
+              Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+                configurable: true,
+                set() {},
+                get() {
+                  return fixture;
+                },
+              });
+            },
+            c9Snapshot,
+          );
+          const { go, mainText } = await openPage(page);
+
+          await go("validation");
+          const validationText = await mainText();
+          check(
+            !validationText.includes(sentence),
+            "Validation omits the absent-snapshot sentence when a snapshot loads",
+          );
+          const cells = await page.evaluate(
+            (keys) => {
+              const findCell = (key) =>
+                [...document.querySelectorAll("#main td")].find(
+                  (td) => (td.querySelector("strong")?.textContent || "").trim() === key,
+                );
+              const info = (key) => {
+                const td = findCell(key);
+                if (!td) return null;
+                const anchor = td.querySelector("a.e-project-link");
+                return {
+                  href: anchor ? anchor.getAttribute("href") : null,
+                  anchorText: anchor ? anchor.textContent.trim() : null,
+                  hasStrong: !!(anchor && anchor.querySelector("strong")),
+                };
+              };
+              return {
+                a: info(keys.a),
+                b: info(keys.b),
+                other: info(keys.other),
+                links: [...document.querySelectorAll('#main a[href^="#projects/"]')].map(
+                  (anchor) => anchor.getAttribute("href"),
+                ),
+              };
+            },
+            { a: projectA.key, b: projectB.key, other: "T1" },
+          );
+          check(
+            cells.a &&
+              cells.a.href === "#projects/" + PROJECT_A &&
+              cells.a.anchorText === projectA.key &&
+              cells.a.hasStrong,
+            `Validation's ${projectA.key} row links #projects/${PROJECT_A}`,
+          );
+          check(
+            cells.b &&
+              cells.b.href === "#projects/" + PROJECT_B &&
+              cells.b.anchorText === projectB.key &&
+              cells.b.hasStrong,
+            `Validation's ${projectB.key} row links #projects/${PROJECT_B}`,
+          );
+          check(
+            cells.other && cells.other.href === null,
+            "Validation's row for a key absent from the snapshot has no project link",
+          );
+          check(
+            cells.links.length === 2, // only the two fixture keys link
+            "Validation links only the snapshot's own project keys",
+          );
+
+          await page.click('[data-v2="tab"][data-key="validation"][data-value="Screens"]');
+          await page.waitForFunction(() =>
+            [...document.querySelectorAll("#main tbody tr")].some(
+              (tr) => (tr.querySelector("td small")?.textContent || "").trim() === "adm",
+            ),
+          );
+          const screenRows = await page.evaluate(
+            (keys) =>
+              [...document.querySelectorAll("#main tbody tr")]
+                .map((tr) => {
+                  const first = tr.querySelector("td");
+                  const anchor = first ? first.querySelector("a.e-project-link") : null;
+                  return {
+                    key: (first?.querySelector("small")?.textContent || "").trim(),
+                    href: anchor ? anchor.getAttribute("href") : null,
+                    hasStrong: !!(anchor && anchor.querySelector("strong")),
+                  };
+                })
+                .filter((row) => keys.includes(row.key)),
+            screenKeys,
+          );
+          check(
+            screenRows.length === screenKeys.length,
+            `the Screens tab renders all ${screenKeys.length} measured screens`,
+          );
+          check(
+            screenRows.every(
+              (row) => screenKeys.includes(row.key) && row.href === "#" + row.key && row.hasStrong,
+            ),
+            "every screen row links its known page",
+          );
+          check(
+            screenRows.some((row) => row.key === "adm" && row.href === "#adm"),
+            "the adm screen links #adm",
+          );
+          await page.locator('#main a.e-project-link[href="#projects"]').first().click();
+          await page.waitForFunction(() => location.hash === "#projects");
+          await page.waitForFunction(
+            () => (document.querySelector("#main h1")?.innerText || "") === "Projects",
+          );
+          check(
+            (await page.locator("#main h1").innerText()) === "Projects",
+            "the projects screen link opens the Projects page",
+          );
+
+          await go("scope");
+          const scopeText = await mainText();
+          check(
+            !scopeText.includes(sentence),
+            "Scope omits the absent-snapshot sentence when a snapshot loads",
+          );
+          const scopeLinks = await page.evaluate(() =>
+            [...document.querySelectorAll('#main a[href^="#projects/"]')].map((anchor) => ({
+              href: anchor.getAttribute("href"),
+              text: anchor.textContent.trim(),
+            })),
+          );
+          check(
+            scopeLinks.some(
+              (link) =>
+                link.href === "#projects/" + PROJECT_A && link.text === projectA.key,
+            ) &&
+              scopeLinks.some(
+                (link) =>
+                  link.href === "#projects/" + PROJECT_B && link.text === projectB.key,
+              ),
+            "Scope's two fixture project keys link their project routes",
+          );
+          check(
+            scopeLinks.every(
+              (link) =>
+                (link.href === "#projects/" + PROJECT_A && link.text === projectA.key) ||
+                (link.href === "#projects/" + PROJECT_B && link.text === projectB.key),
+            ),
+            "Scope links no project key outside the snapshot",
+          );
+          await page.locator(`#main a[href="#projects/${PROJECT_A}"]`).first().click();
+          await page.waitForFunction((id) => location.hash === "#projects/" + id, PROJECT_A);
+          await page.waitForFunction(
+            () => (document.querySelector("#main h1")?.innerText || "") === "Projects",
+          );
+          await page.waitForFunction(
+            ({ key, name }) =>
+              (document.querySelector("#main")?.innerText || "").includes(`${key} · ${name}`),
+            { key: projectA.key, name: projectA.name },
+          );
+          const projectText = await mainText();
+          check(
+            projectText.includes(`${projectA.key} · ${projectA.name}`),
+            "Scope's project link opens that project's record",
+          );
+          check(
+            bucket.errors.length === 0,
+            "no page error on the snapshot record walk: " + bucket.errors.join(" | "),
+          );
+          check(
+            bucket.failed.length === 0,
+            "no failed asset on the snapshot record walk: " + bucket.failed.join(" | "),
+          );
+          check(
+            bucket.external.length === 0,
+            "no external request on the snapshot record walk: " + bucket.external.join(" | "),
+          );
+        } finally {
+          await context.close();
+        }
+      }
+
+      // 3. Absent coverage: both pages keep their existing gate wording and invent no totals.
+      {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+        try {
+          const page = await context.newPage();
+          const bucket = { errors: [], failed: [], external: [] };
+          attachErrors(page, bucket);
+          await page.addInitScript(() => {
+            window.CONVEYOR_QA_NO_SNAPSHOT = true;
+            Object.defineProperty(window, "CONVEYOR_COVERAGE", {
+              configurable: true,
+              set() {},
+              get() {
+                return null;
+              },
+            });
+          });
+          const { go, mainText } = await openPage(page);
+          await go("scope");
+          const scopeText = await mainText();
+          check(
+            scopeText.includes(
+              "no coverage record in this checkout — the gate owns every status",
+            ),
+            "Scope keeps the gate wording when no coverage record is loaded",
+          );
+          check(
+            !scopeText.includes("coverage record loaded"),
+            "Scope does not claim a coverage record when none is loaded",
+          );
+          const ribbonText = await page.locator("#main .v2-ribbon .v2-src").first().innerText();
+          check(
+            !/\b\d+\s+(projects|screens|actions invoked)\b/.test(ribbonText),
+            "Scope fabricates no coverage totals without a record",
+          );
+          check(!/\b0\b/.test(ribbonText), "Scope fabricates no zero without a record");
+          await go("validation");
+          const validationText = await mainText();
+          check(
+            validationText.includes("No coverage data is loaded."),
+            "Validation keeps the absent-coverage note",
+          );
+          check(
+            bucket.errors.length === 0,
+            "no page error on the absent-coverage walk: " + bucket.errors.join(" | "),
+          );
+          check(
+            bucket.failed.length === 0,
+            "no failed asset on the absent-coverage walk: " + bucket.failed.join(" | "),
+          );
+          check(
+            bucket.external.length === 0,
+            "no external request on the absent-coverage walk: " + bucket.external.join(" | "),
+          );
+        } finally {
+          await context.close();
+        }
+      }
+    }
+
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
     check(failed.length === 0, "no failed assets: " + failed.join(" | "));
     check(external.length === 0, "no external network dependencies: " + external.join(" | "));

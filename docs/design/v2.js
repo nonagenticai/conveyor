@@ -7955,6 +7955,11 @@ window.installV2 = function (api, enterprise) {
     }
     const projects = cov.projects || [];
     const screens = cov.screens || [];
+    const snapshotIdByKey = new Map(
+      snapshotProjects()
+        .filter((p) => p && p.key && p.id)
+        .map((p) => [p.key, p.id]),
+    );
     const tone = (status) =>
       status === "built" || status === "live" || status === "standing"
         ? "green"
@@ -7996,10 +8001,13 @@ window.installV2 = function (api, enterprise) {
           `Tranche ${tranche} · ${rows.length} project${rows.length === 1 ? "" : "s"}`,
           table(
             ["Project", "Track", "Status", "Measured t/a/m", "Units", "Blocked by", "Gap"],
-            rows.map(
-              (p) =>
-                `<tr><td><strong>${E(p.key)}</strong><small>${E(p.name)}</small></td><td>${E(p.track)}</td><td>${B(p.status, tone(p.status))}</td><td class="mono">${p.measured.tables[0]}/${p.measured.tables[1]} · ${p.measured.actions[0]}/${p.measured.actions[1]} · ${p.measured.modules[0]}/${p.measured.modules[1]}</td><td>${E(units(p.units))}</td><td>${p.blocked_by.length ? p.blocked_by.map((k) => `<code>${E(k)}</code>`).join(" ") : "—"}</td><td><small>${p.gap ? E(p.gap) : "—"}</small></td></tr>`,
-            ),
+            rows.map((p) => {
+              const projectId = snapshotIdByKey.get(p.key);
+              const cell = projectId
+                ? `<a class="e-project-link" href="#projects/${E(encodeURIComponent(projectId))}"><strong>${E(p.key)}</strong></a><small>${E(p.name)}</small>`
+                : `<strong>${E(p.key)}</strong><small>${E(p.name)}</small>`;
+              return `<tr><td>${cell}</td><td>${E(p.track)}</td><td>${B(p.status, tone(p.status))}</td><td class="mono">${p.measured.tables[0]}/${p.measured.tables[1]} · ${p.measured.actions[0]}/${p.measured.actions[1]} · ${p.measured.modules[0]}/${p.measured.modules[1]}</td><td>${E(units(p.units))}</td><td>${p.blocked_by.length ? p.blocked_by.map((k) => `<code>${E(k)}</code>`).join(" ") : "—"}</td><td><small>${p.gap ? E(p.gap) : "—"}</small></td></tr>`;
+            }),
           ),
           B(`${rows.filter((p) => p.status === "built").length} built`, "green"),
         );
@@ -8007,10 +8015,12 @@ window.installV2 = function (api, enterprise) {
       .join("");
     const screenRows = table(
       ["Screen", "Status", "Evidence", "Gap"],
-      screens.map(
-        (s) =>
-          `<tr><td><strong>${E(s.title)}</strong><small>${E(s.key)}</small></td><td>${B(s.status, tone(s.status))}</td><td><small>${s.evidence.map((e) => `<code>${E(e)}</code>`).join(" ")}</small></td><td><small>${s.gap ? E(s.gap) : "—"}</small></td></tr>`,
-      ),
+      screens.map((s) => {
+        const cell = Object.prototype.hasOwnProperty.call(pages, s.key)
+          ? `<a class="e-project-link" href="#${E(s.key)}"><strong>${E(s.title)}</strong></a><small>${E(s.key)}</small>`
+          : `<strong>${E(s.title)}</strong><small>${E(s.key)}</small>`;
+        return `<tr><td>${cell}</td><td>${B(s.status, tone(s.status))}</td><td><small>${s.evidence.map((e) => `<code>${E(e)}</code>`).join(" ")}</small></td><td><small>${s.gap ? E(s.gap) : "—"}</small></td></tr>`;
+      }),
     );
     const actionRows = table(
       ["Action", "Invoked at"],
@@ -8025,6 +8035,12 @@ window.installV2 = function (api, enterprise) {
         : tab === "Screens"
           ? panel("Surfaces", `${screenRows}${note("Every row resolves in the pack; a missing page or an unknown status fails <span class='mono'>check-coverage.cjs</span>.")}`)
           : panel("Actions invoked by the pack", `${actionRows}${note("Every name resolves in the compiled registry dump <span class='mono'>docs/design/data/actions.json</span>.")}`);
+    const noSnapshotNote =
+      snapshotIdByKey.size === 0
+        ? note(
+            "No published snapshot projects are loaded; project keys are shown without links to project pages.",
+          )
+        : "";
     return `<div class="page enterprise">${heading(
       "Validation",
       "The programme measured against its own plans: every project's status with evidence, its tranche, its units and its gap; every screen's real-versus-proposed state.",
@@ -8032,7 +8048,7 @@ window.installV2 = function (api, enterprise) {
       "PLAN",
     )}${snapshotStatement(
       "Every status is derived from the slice frontmatter, the migrations, the compiled registry dump and this pack, published as <span class='mono'>docs/design/data/coverage.json</span>; <span class='mono'>check-coverage.cjs</span> is the gate.",
-    )}${summary}${tabs(["Programme", "Screens", "Actions"], tab, "validation")}${content}</div>`;
+    )}${summary}${noSnapshotNote}${tabs(["Programme", "Screens", "Actions"], tab, "validation")}${content}</div>`;
   }
 
   /* ------------------------------------------------------------------ Plan */
