@@ -68,7 +68,7 @@ async fn m3_lead_card_create_and_link() {
         .invoke(
             "projects.create",
             TOKEN,
-            json!({"title": format!("Sales test {}", Uuid::now_v7().simple()), "project_type_code": "delivery"}),
+            json!({"title": format!("Sales test {}", Uuid::now_v7().simple()), "project_type_code": "crm"}),
             None,
             None,
             None,
@@ -110,6 +110,13 @@ async fn m3_lead_card_create_and_link() {
         .find(|row| row["list"]["kind"] == "active")
         .unwrap_or_else(|| panic!("no active lane in {board}"));
     let list_id = text(&lane["list"], "id");
+    let waiting_lane = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "waiting")
+        .unwrap_or_else(|| panic!("no waiting lane in {board}"));
+    let waiting_list_id = text(&waiting_lane["list"], "id");
 
     // Create a contact card
     let (status, contact) = running
@@ -209,7 +216,7 @@ async fn m3_lead_card_create_and_link() {
             TOKEN,
             json!({
                 "id": lead_id,
-                "list_id": list_id
+                "list_id": waiting_list_id
             }),
             None,
             None,
