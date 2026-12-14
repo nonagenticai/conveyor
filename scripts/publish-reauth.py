@@ -325,7 +325,7 @@ def publish_batch(
                 "version": document.get("version"),
                 "published_version": published_version,
                 "gate": gate,
-                "decision": item.get("decision") or gate,
+                "decision": item.get("decision") or ("approved" if gate else None),
                 "published_at": published.get("published_at"),
                 "state": "published",
             }
