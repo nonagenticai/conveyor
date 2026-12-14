@@ -105,6 +105,8 @@ async fn a_question_offers_web_and_telegram_and_the_first_answer_wins() {
     tx.commit().await.expect("commit the binding");
 
     // ── a run-scoped question that demands an answer ─────────────────────────────────────
+    // #2609: `projects.execute` dispatches the tenant's published start process.
+    support::publish_start_process(&running, "dev:alice").await;
     let (status, project) = running
         .invoke(
             "projects.create",

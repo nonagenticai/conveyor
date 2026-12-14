@@ -341,11 +341,13 @@ pub async fn execute_run(
     }
 
     // The T0 start hook: a NON-JOB run with no organisation pin is a bare `queued → running`
-    // task, which is what `projects.execute` creates. It keeps working exactly as before. A
-    // reclaimed retry of an unbound run (prior attempt spent) has no executor to resume and
-    // writes no step: returning success would leave a zero-step running run with its job
-    // succeeded, so fail it explicitly. The first claim after `runs.start` moved the run
-    // `running` is not a reclaim and stays the pre-fix benign no-op.
+    // task, which is what a plain `runs.create` keeps. A reclaimed retry of an unbound run
+    // (prior attempt spent) has no executor to resume and writes no step: returning success
+    // would leave a zero-step running run with its job succeeded, so fail it explicitly. The
+    // first claim after `runs.start` moved the run `running` is not a reclaim and stays the
+    // pre-fix benign no-op. A CARD-LESS unbound run has no card, process or binding that could
+    // materialise a step: #2609 forbids advancing it `queued → running` with zero steps (the old
+    // `projects.execute` path), so fail it with a named class instead.
     let Some(binding_id) = run.job_binding_id else {
         if resume {
             if attempts > 1 {
@@ -360,6 +362,22 @@ pub async fn execute_run(
                 )
                 .await?;
             }
+            tx.commit()
+                .await
+                .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+            return Ok(());
+        }
+        if run.card_id.is_none() {
+            finish_failed(
+                &mut tx,
+                tenant,
+                app_key,
+                run_id,
+                "no_work_dispatched",
+                "a card-less run has no process, workflow or binding to dispatch; it cannot \
+                 start with zero steps",
+            )
+            .await?;
             tx.commit()
                 .await
                 .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;

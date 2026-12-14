@@ -1170,3 +1170,48 @@ async fn unbound_reclaimed_run_fails_explicitly() {
         "the reclaimed unbound retry emits no run.started"
     );
 }
+
+/// #2609: the T0 start hook never advances a card-less unbound run `queued → running` with zero
+/// steps; it fails the run with a named class and emits no `run.started`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn card_less_queued_run_is_not_advanced_to_running() {
+    let fixture = Fixture::new().await;
+    let mut tx = store::begin_scoped(&fixture.db.runtime, fixture.tenant)
+        .await
+        .expect("scope the card-less run");
+    let (run, created) =
+        store::run::create_project_execution_tx(&mut tx, fixture.tenant, fixture.project_id)
+            .await
+            .expect("create the card-less run");
+    assert!(created, "a fresh project has no live card-less run");
+    store::run::enqueue_run_execute_tx(&mut tx, fixture.tenant, run.id)
+        .await
+        .expect("enqueue the run.execute job");
+    tx.commit().await.expect("commit the card-less run");
+
+    conveyor_actions::executor::execute_run(
+        &fixture.db.runtime,
+        fixture.tenant,
+        "conveyor",
+        run.id,
+    )
+    .await
+    .expect("a card-less queued run is failed, not advanced");
+
+    let (status, _, error_class, started_is_set) = run_row(&fixture.db, run.id).await;
+    assert_eq!(
+        status, "failed",
+        "a card-less run is never left running with zero steps"
+    );
+    assert_eq!(error_class.as_deref(), Some("no_work_dispatched"));
+    assert!(
+        !started_is_set,
+        "the queued → running transition did not happen"
+    );
+    assert_eq!(run_step_count(&fixture, run.id).await, 0);
+    assert_eq!(
+        event_count(&fixture.db, run.id, "run.started").await,
+        0,
+        "the refused card-less run emits no run.started"
+    );
+}
