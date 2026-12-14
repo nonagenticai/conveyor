@@ -517,7 +517,7 @@ async fn studio_preview_render(
         )
     })?;
     let card = super::timeline::project_card_tx(&mut *tx, &ctx, card_id).await?;
-    let settings = settings_from_card(&card)?;
+    let settings = project_settings_from_card(&card)?;
     let (start, end) = preview_window(
         input.at_ticks,
         input.window_ticks,
@@ -719,6 +719,33 @@ struct RenderSettings {
     fps: u32,
     sample_rate: u32,
     name: Option<String>,
+    /// The burn-in mode the plan carries: `cue`, `word` or `karaoke` (the executor refuses
+    /// `karaoke` by name until #2437 delivers it).
+    caption_mode: &'static str,
+}
+
+/// The caption mode a project card's studio meta selects (`card.meta.studio.captions.mode`);
+/// `cue` when absent.
+fn card_caption_mode(card: &store::card::CardRecord) -> &'static str {
+    match card
+        .meta
+        .pointer("/studio/captions/mode")
+        .and_then(Value::as_str)
+    {
+        Some("word") => "word",
+        Some("karaoke") => "karaoke",
+        _ => "cue",
+    }
+}
+
+/// Parse a project card's `studio.project/1` settings.
+///
+/// `studio.captions` is part of the settings schema, so a card that selects a caption mode parses
+/// on every studio action, not only this one.
+fn project_settings_from_card(
+    card: &store::card::CardRecord,
+) -> Result<ProjectSettings, ActionError> {
+    settings_from_card(card)
 }
 
 impl RenderSettings {
@@ -726,6 +753,7 @@ impl RenderSettings {
     fn resolve(
         project: &ProjectSettings,
         over: Option<&RenderSettingsOverride>,
+        caption_mode: &'static str,
     ) -> Result<Self, ActionError> {
         let width = over.and_then(|over| over.width).unwrap_or(project.width);
         let height = over.and_then(|over| over.height).unwrap_or(project.height);
@@ -769,11 +797,30 @@ impl RenderSettings {
             fps,
             sample_rate,
             name,
+            caption_mode,
         })
     }
 
-    /// The plan's canonical settings object (the output name included; the cache key drops it).
+    /// The plan's canonical settings object (the output name and caption mode included; the
+    /// cache key drops the name).
     fn plan_value(&self) -> Value {
+        let mut value = json!({
+            "width": self.width,
+            "height": self.height,
+            "fps": self.fps,
+            "sample_rate": self.sample_rate,
+            "caption_mode": self.caption_mode,
+        });
+        if let Some(name) = &self.name {
+            value["name"] = json!(name);
+        }
+        value
+    }
+
+    /// The settings a `media.render_timeline` job request repeats. The executor's request schema
+    /// is a closed subset of the plan settings, and the plan document is the authority for the
+    /// caption mode, so the mode is not repeated here.
+    fn request_value(&self) -> Value {
         let mut value = json!({
             "width": self.width,
             "height": self.height,
@@ -787,13 +834,15 @@ impl RenderSettings {
     }
 
     /// The settings the segment cache key is computed with (§6.2): the output name never changes
-    /// the pixels, so it is absent, exactly as `Plan::segment_key` drops it.
+    /// the pixels, so it is absent, exactly as `Plan::segment_key` drops it. The caption mode is
+    /// present because it changes the burned pixels.
     fn key_value(&self) -> Value {
         json!({
             "width": self.width,
             "height": self.height,
             "fps": self.fps,
             "sample_rate": self.sample_rate,
+            "caption_mode": self.caption_mode,
         })
     }
 }
@@ -1407,8 +1456,10 @@ async fn studio_render_start(
         )
     })?;
     let card = super::timeline::project_card_tx(&mut *tx, &ctx, card_id).await?;
-    let project = settings_from_card(&card)?;
-    let settings = RenderSettings::resolve(&project, input.settings_override.as_ref())?;
+    let caption_mode = card_caption_mode(&card);
+    let project = project_settings_from_card(&card)?;
+    let settings =
+        RenderSettings::resolve(&project, input.settings_override.as_ref(), caption_mode)?;
     let end = content_end(&body);
     let range = match input.range {
         None => None,
@@ -1503,7 +1554,7 @@ async fn studio_render_start(
     }
     let mut params = json!({
         "plan": {"document_id": plan_document_id, "sha256": plan_hash},
-        "settings": settings.plan_value(),
+        "settings": settings.request_value(),
         "quality": FINAL_QUALITY,
     });
     if let Some(range) = &range {

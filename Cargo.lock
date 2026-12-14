@@ -2942,6 +2942,7 @@ dependencies = [
  "tokio",
  "tower",
  "tracing",
+ "tracing-subscriber",
  "utoipa",
  "uuid",
 ]
@@ -2981,8 +2982,10 @@ dependencies = [
  "bytes",
  "chrono",
  "clap",
+ "conveyor-analysis",
  "conveyor-domain",
  "conveyor-runner",
+ "conveyor-zipstore",
  "futures-util",
  "http-body-util",
  "object_store",
