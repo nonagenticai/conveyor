@@ -41,7 +41,7 @@ One process per commissioned article, keyed `blog.article_authoring`, whose proc
 the published workflow `blog.divergent_authoring`. The workflow is **serial in v1**: no parallel
 node exists, and the design does not pretend otherwise.
 
-"Divergent" here means three different argument framings over different dossier slices. It does not
+"Divergent" here means one to five different argument framings over different dossier slices. It does not
 mean sampling the same prompt several times, and the design does not claim an n-best facility the
 engine does not have.
 
@@ -57,11 +57,13 @@ of a dropped framing.
 | A | `constraint-first` | The governing constraint: the process holds the controls, the resource bound, the licence boundary | claim, transfer, mechanism, frontier |
 | B | `practitioner-lesson` | A dated defect or measurement, generalised to a class of error and the rule that prevents the class | claim, transfer, mechanism, frontier |
 | C | `measured-mechanism` | A mechanism in code plus the measurement that shows it working | claim, transfer, mechanism, frontier |
+| D | `contrarian-case` | The strongest objection to the prevailing claim, and precisely what survives it | claim, transfer, mechanism, frontier |
+| E | `decision-trajectory` | The sequence of choices an operator faces and why each follows the one before | claim, transfer, mechanism, frontier |
 
 Each slot holds one `agent.run` for one `blog-argument-writer` and writes one
 `blog.argument_core` document. A slot writes **only** beats 1, 3, 4 and 6. It does not write
-`classical` (2), `evidence` (5), `action` (7), the questions block, or front matter. Three cores
-are not three drafts; they are the contested middle of one article.
+`classical` (2), `evidence` (5), `action` (7), the questions block, or front matter. Five cores
+are not five drafts; they are the contested middle of one article.
 
 ### Node chain
 
@@ -76,8 +78,8 @@ the call boundary in `crates/actions/src/process/call.rs` (`process.call` starts
 2. `cores` — a loop capped at five over the plan's framing seeds; its body `core` wraps one
    `agent.run` (`blog-argument-writer`) bound to its own seed item, and writes one
    `blog.argument_core` per framing.
-3. `judge` — one `agent.run` (`blog-argument-judge`), a **fresh** run: its input is the three core
-   documents plus the rubric, and no writer conversation, reasoning or transcript. Emits
+3. `judge` — one `agent.run` (`blog-argument-judge`), a **fresh** run: its input is the collected
+   core documents plus the rubric, and no writer conversation, reasoning or transcript. Emits
    `blog.judgement` — a ranking of the collected slots, one score per rubric axis, disqualifications, and a merge
    plan that assigns every beat 1–7 to a slot or to the dossier slice that supplies it.
 4. `merge.guard` — tool `blog.check_merge_plan`. Deterministic. Rejects a plan that leaves a beat
@@ -162,7 +164,7 @@ B05 owns these; nothing here is claimed to exist.
 
 | Artefact | Kind | Input → output |
 |---|---|---|
-| `blog.framings_plan` | tool | commission + outline + dossier beat map → three framing seeds and a beat-to-slice map, or `NEEDS-SPLIT` |
+| `blog.framings_plan` | tool | commission + outline + dossier beat map → one to five framing seeds and a beat-to-slice map, or `NEEDS-SPLIT` |
 | `blog.check_merge_plan` | tool | `blog.judgement` + selected cores → pass, or `boundary_missing` / `falsifier_missing` / `beat_unassigned` |
 | `blog.check_shape` | tool | `blog.article_draft` → ordered section ids, questions count/length, claim equality |
 | `blog.argument_core` | document | slot, framing id, and exactly `claim`, `transfer` (with boundary), `mechanism`, `frontier` |
@@ -200,8 +202,8 @@ this plan.
 | Need | Decision | Why |
 |---|---|---|
 | One to five divergent framings | Build `blog.framings_plan` and the `cores` loop over its seeds | the loop binds each framing seed item into its own writer run |
-| Framings beyond five | Build a terminal `NEEDS-SPLIT` result | The cap is 5 in v1 |
-| A fresh judge | Reuse `agent.run` as a new run | Its input is the three cores plus the rubric, with no writer conversation or reasoning |
+| Framings beyond five | Build a terminal `NEEDS-SPLIT` result | The implemented `requested_framings` range is 1..=5 (`FRAMING_CAP = 5`) |
+| A fresh judge | Reuse `agent.run` as a new run | Its input is the collected cores plus the rubric, with no writer conversation or reasoning |
 | Boundary and falsifier enforcement | Build `blog.check_merge_plan` | No machine check today inspects the `transfer` boundary or the `frontier` falsifier |
 | Section order, questions block and claim equality | Build `blog.check_shape` | `scripts/blog_check.py` validates citations, not this draft shape |
 | Procedure nodes around child runs | Reuse `process.call` | It already starts the child workflow with `parent_run_id` and `step_id` |
@@ -311,7 +313,7 @@ Verify B05.7: crates/workflow/tests/blog_divergent.rs::writer_slice_context_and_
 | B04 | hard | `blog.dossier_slice` and dossier rows addressable per beat; B05 blocks rather than reading the dossier whole |
 | B09 | hard | section ids, questions block, front-matter and rendering contract the draft must satisfy |
 | B02 | hard | the commission: series, audience, word target, approved outline |
-| B08 | soft, future | `foreach` / item binding removes the three-slot cap; no B05 node depends on it in v1 |
+| B08 | soft, future | `foreach` / item binding removes the five-slot cap; no B05 node depends on it in v1 |
 | B06 | downstream | consumes `blog.article_draft`, `blog.judgement` and the merge plan as review evidence |
 | B07 | downstream | publishes the accepted draft and verifies retrieval |
 | #1711 | unit | this plan is delivered as a slice of the inception unit |

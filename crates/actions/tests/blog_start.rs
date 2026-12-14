@@ -37,7 +37,7 @@ async fn fixture(catalogue: bool, processes: bool) -> Fixture {
             .expect("the catalogue seed");
     }
     if processes {
-        store::process_seed::apply_type(&pg.owner, seeded.tenant, "blog_article")
+        store::process_seed::apply_all(&pg.owner, seeded.tenant)
             .await
             .expect("the blog_article processes publish");
     }
@@ -473,6 +473,51 @@ async fn brief_document_attached() {
     assert_eq!(
         inputs["brief_document_id"], started["brief_document_id"],
         "the workflow's first node addresses the document id: {inputs}"
+    );
+    // #2574: the article process addresses the brief fields through its run inputs.
+    assert_eq!(inputs["backlog_row"], json!(ROW), "{inputs}");
+    assert_eq!(inputs["slug"], json!(SLUG), "{inputs}");
+    assert_eq!(inputs["series"], json!("research"), "{inputs}");
+    assert_eq!(
+        inputs["claim"],
+        json!("Rework, not utilisation, predicts the week a card takes."),
+        "{inputs}"
+    );
+    assert_eq!(
+        inputs["rqs"],
+        json!(["RQ-1:supports", "RQ-3:context"]),
+        "{inputs}"
+    );
+    assert_eq!(
+        inputs["rqs_text"],
+        json!("RQ-1:supports, RQ-3:context"),
+        "{inputs}"
+    );
+    assert_eq!(inputs["sources"], json!(["goldratt-goal"]), "{inputs}");
+    assert_eq!(
+        inputs["artefacts"],
+        json!(["metric:rework_rate", "conveyor/pull/42"]),
+        "{inputs}"
+    );
+    assert_eq!(inputs["audience"], json!("leader"), "{inputs}");
+    assert_eq!(inputs["word_target"], json!(1500), "{inputs}");
+    assert_eq!(inputs["claim_batches"], json!(2), "{inputs}");
+    assert!(
+        inputs["source_ref"]
+            .as_str()
+            .is_some_and(|reference| !reference.is_empty()),
+        "the pinned source_ref travels into the article process: {inputs}"
+    );
+    assert!(
+        inputs["published"]
+            .as_str()
+            .is_some_and(|date| date.len() == 10 && date.chars().nth(4) == Some('-')),
+        "the commission freezes a YYYY-MM-DD published date: {inputs}"
+    );
+    assert_eq!(
+        inputs["limits"]["cost_budget_usd"],
+        json!(10.0),
+        "the default spend ceiling travels with the article process: {inputs}"
     );
 }
 

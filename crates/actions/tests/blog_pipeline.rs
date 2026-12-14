@@ -11,9 +11,16 @@
 mod blog_support;
 mod support;
 
-use std::collections::{BTreeMap, BTreeSet};
+#[path = "support/blog_claim.rs"]
+mod blog_claim;
 
-use conveyor_actions::{ActionError, invoke, registry};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
+
+use conveyor_actions::process::step::execute_step;
+use conveyor_actions::workflow::node::execute_node;
+use conveyor_actions::{ActionError, invoke, invoke_with_build, registry};
 use conveyor_blog::model::Dossier;
 use conveyor_blog::slice::claim_ids;
 use serde_json::{Value, json};
@@ -567,5 +574,1284 @@ async fn beat_slices_refuses_a_whole_dossier_slice() {
         dossier_documents(&pg, seeded.tenant_id).await,
         before,
         "a whole-dossier selection writes no slice document"
+    );
+}
+
+// ── Phase 4 (#2574): the article pipeline through the real process/workflow engine ──────────
+
+/// One serial lock for the S3b tests that drive the process/workflow engines: the fake GitHub
+/// base and inference URL are process-global environment variables, so these tests must not
+/// overwrite each other's stubs.
+static PIPELINE_SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+const PIPELINE_CLAIM: &str = "The bounded queue sets the pace of the whole line.";
+const PIPELINE_SOURCE_REF: &str = "0123456789abcdef0123456789abcdef01234567";
+const PIPELINE_PUBLISHED: &str = "2026-12-09";
+
+const HOMEPAGE_TAXONOMY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/taxonomy-pinned.json"
+));
+const HOMEPAGE_ROLE_MAP: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/role-map.md"
+));
+const HOMEPAGE_RESEARCH_QUESTIONS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/research-questions.md"
+));
+const HOMEPAGE_SOURCES: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/sources.toml"
+));
+const HOMEPAGE_BUILD_PY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/build.py"
+));
+
+/// Seed the shipped catalogue (capabilities, project types, card types, workflows and the named
+/// processes, including `blog_article.article`) into a fresh tenant.
+async fn seed_pipeline_catalogue(pg: &support::Pg, seeded: &support::Seeded) {
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the dev catalogue seed");
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue vocabulary");
+    // Capabilities and project types the maps validation reads (idempotent after seed_catalogue).
+    let export = conveyor_store::seed::capability_export().expect("the capability seed parses");
+    for capability in export.capabilities {
+        sqlx::query(
+            "INSERT INTO capability (tenant_id, code, label, status)
+             VALUES ($1, $2, $2, 'active')
+             ON CONFLICT (tenant_id, code) DO NOTHING",
+        )
+        .bind(seeded.tenant_id)
+        .bind(&capability.code)
+        .execute(&pg.super_pool)
+        .await
+        .expect("seed a capability");
+    }
+    let raw = include_str!("../../../seed/catalogue.json");
+    let document: Value = serde_json::from_str(raw).expect("seed/catalogue.json parses");
+    for entry in document["entries"].as_array().expect("entries") {
+        if entry["kind"] != "project_type" {
+            continue;
+        }
+        let Some(code) = entry["code"].as_str() else {
+            continue;
+        };
+        let label = entry["label"].as_str().unwrap_or(code);
+        let phases: Vec<String> = entry["meta"]["phases"]
+            .as_array()
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|phase| phase.as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if phases.is_empty() {
+            continue;
+        }
+        sqlx::query(
+            "INSERT INTO catalogue_entry (tenant_id, kind, code, label, meta, sort)
+             VALUES ($1, 'project_type', $2, $3, $4, 0)
+             ON CONFLICT (tenant_id, kind, code) DO NOTHING",
+        )
+        .bind(seeded.tenant_id)
+        .bind(code)
+        .bind(label)
+        .bind(json!({ "phases": phases }))
+        .execute(&pg.super_pool)
+        .await
+        .expect("seed a project type");
+    }
+    conveyor_store::process_seed::apply_all(&pg.runtime, seeded.tenant)
+        .await
+        .expect("apply the shipped catalogue");
+}
+
+/// Serve the five homepage vocabulary fixture files through the GitHub stub.
+fn serve_vocabulary(stub: &blog_claim::BlogStub) {
+    stub.set_taxonomy(HOMEPAGE_TAXONOMY);
+    stub.set_file("docs/blog/role-map.md", HOMEPAGE_ROLE_MAP);
+    stub.set_file(
+        "docs/blog/research-questions.md",
+        HOMEPAGE_RESEARCH_QUESTIONS,
+    );
+    stub.set_file("docs/blog/sources.toml", HOMEPAGE_SOURCES);
+    stub.set_file("scripts/build.py", HOMEPAGE_BUILD_PY);
+}
+
+/// A local OpenAI-compatible inference stub returning production-shaped agent JSON for the blog
+/// research, authoring and review nodes. Mode 1 makes every fact verifier answer `fail` so the
+/// review convergence fails on the exact sentence it is given.
+struct FakeInference {
+    base: String,
+    mode: Arc<AtomicU8>,
+}
+
+impl FakeInference {
+    async fn start() -> FakeInference {
+        let mode = Arc::new(AtomicU8::new(0));
+        let state = mode.clone();
+        let app = axum::Router::new().route(
+            "/api/chat/completions",
+            axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+                let state = state.clone();
+                async move {
+                    let content = fake_inference_answer(&body, state.load(Ordering::SeqCst));
+                    axum::Json(json!({
+                        "id": "chatcmpl-pipeline",
+                        "choices": [{
+                            "index": 0,
+                            "message": {"role": "assistant", "content": content},
+                            "finish_reason": "stop"
+                        }],
+                        "usage": {"total_tokens": 12}
+                    }))
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the inference stub");
+        let base = format!("http://{}", listener.local_addr().expect("stub address"));
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        FakeInference { base, mode }
+    }
+
+    fn set_converge_fail(&self, fail: bool) {
+        self.mode.store(u8::from(fail), Ordering::SeqCst);
+    }
+}
+
+fn message_text(body: &Value, role: &str) -> String {
+    body["messages"]
+        .as_array()
+        .map(|messages| {
+            messages
+                .iter()
+                .filter(|message| message["role"] == json!(role))
+                .filter_map(|message| message["content"].as_str())
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_default()
+}
+
+fn fake_inference_answer(body: &Value, mode: u8) -> String {
+    let system = message_text(body, "system");
+    let user = message_text(body, "user");
+    if system.contains("You are a blog researcher.") {
+        return research_reference(&user);
+    }
+    if system.contains("You are a blog outline planner.") {
+        return outline_with_manifest(&user);
+    }
+    if system.contains("You are a blog argument writer.") {
+        return argument_core(&user);
+    }
+    if system.contains("You are a fresh argument judge.") {
+        return judgement(&user);
+    }
+    if system.contains("You are a blog synthesiser.") {
+        return article_draft();
+    }
+    if system.contains("You are a fresh fact verifier.") {
+        let sentence = user
+            .strip_prefix("Unresolved sentence: ")
+            .and_then(|rest| rest.split(". Candidate rows:").next())
+            .unwrap_or("the sentence")
+            .to_owned();
+        let verdict = if mode == 1 { "fail" } else { "pass" };
+        let reason = if mode == 1 {
+            "no dated artefact supports the sentence"
+        } else {
+            "a dated artefact supports the sentence"
+        };
+        return serde_json::to_string(&json!({
+            "sentence": sentence,
+            "verdict": verdict,
+            "reason": reason,
+            "artefact": null,
+        }))
+        .expect("verdict json");
+    }
+    if system.contains("You are a fresh blog editor.") {
+        return serde_json::to_string(&json!({
+            "row": "transfer",
+            "verdict": "pass",
+            "quote": "The analogy does not transfer to the constrained resource.",
+            "reason": "the transfer boundary is named"
+        }))
+        .expect("editor json");
+    }
+    if system.contains("You are a blog fixer.") {
+        return serde_json::to_string(&json!({
+            "failing_beat": "transfer",
+            "replacement": "The analogy does not transfer to the constrained resource.",
+            "slice_claim_ids": []
+        }))
+        .expect("fixer json");
+    }
+    "unexpected agent prompt".to_owned()
+}
+
+fn research_reference(user: &str) -> String {
+    let sources = user
+        .split_once("Candidate sources: ")
+        .and_then(|(_, rest)| rest.split_once(". Answer this question"))
+        .map(|(list, _)| {
+            list.split(',')
+                .map(str::trim)
+                .filter(|id| !id.is_empty())
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    let source_id = sources
+        .first()
+        .cloned()
+        .unwrap_or_else(|| "goldratt-goal".to_owned());
+    let claims: Vec<(&str, &str)> = if source_id.contains("goldratt") {
+        vec![
+            (PIPELINE_CLAIM, "ch. 4"),
+            ("A bounded queue bounds the work in flight.", "ch. 5"),
+            (
+                "Local speed does not raise the throughput of the line.",
+                "ch. 6",
+            ),
+        ]
+    } else {
+        vec![
+            (
+                "The doctrine of local efficiencies hides the constraint.",
+                "ch. 2",
+            ),
+            ("A named boundary keeps the analogy honest.", "ch. 3"),
+            ("One observation would falsify the claim.", "ch. 4"),
+        ]
+    };
+    let mut reference = json!({
+        "source_id": source_id,
+        "kind": "secondary",
+        "capture": {"url": format!("https://example.test/{source_id}")},
+        "claims": claims
+            .iter()
+            .map(|(text, locator)| json!({"text": text, "locator": locator}))
+            .collect::<Vec<_>>(),
+        "open_questions": [],
+    });
+    if source_id.contains("goldratt") {
+        reference["artefacts"] = json!([{
+            "claim": PIPELINE_CLAIM,
+            "kind": "repo_path",
+            "ref": "crates/blog/src/queue.rs",
+            "date": "2026-12-09",
+        }]);
+    }
+    serde_json::to_string(&reference).expect("research reference json")
+}
+
+fn outline_with_manifest(user: &str) -> String {
+    let toml = user
+        .split_once("Merged dossier TOML:\n")
+        .and_then(|(_, rest)| rest.split_once("\nWrite the article outline"))
+        .map(|(toml, _)| toml)
+        .expect("the outline prompt carries the dossier TOML");
+    let dossier = Dossier::parse_toml(toml).expect("the merged dossier parses");
+    let ids = claim_ids(&dossier);
+    assert!(
+        ids.len() >= 6,
+        "six claims are needed to slice seven beats: {ids:?}"
+    );
+    let beat_claims = json!({
+        "claim": [ids[0]],
+        "classical": [ids[1]],
+        "transfer": [ids[2]],
+        "mechanism": [ids[3]],
+        "evidence": [ids[4]],
+        "frontier": [ids[5]],
+        "action": [ids[0]],
+    });
+    let manifest = json!({
+        "title": "A bounded queue sets the pace",
+        "description": "A measured development note on how a bounded queue sets throughput across the whole line and which local efficiencies do not transfer to it.",
+        "roles": "principal-admin:primary",
+        "topics": "throughput, determinism",
+        "evidence": "measured",
+        "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+    });
+    serde_json::to_string(&json!({
+        "outline": "A bounded queue sets the pace of the whole line.",
+        "beat_claims": beat_claims,
+        "manifest": manifest,
+    }))
+    .expect("outline json")
+}
+
+fn argument_core(user: &str) -> String {
+    let (slot, framing) = user
+        .strip_prefix("Framing ")
+        .and_then(|rest| rest.split_once(" ("))
+        .and_then(|(slot, rest)| rest.split_once(')').map(|(framing, _)| (slot, framing)))
+        .unwrap_or(("A", "constraint-first"));
+    let core = json!({
+        "slot": slot,
+        "framing": framing,
+        "sections": [
+            {"id": "claim", "text": PIPELINE_CLAIM},
+            {"id": "transfer", "text": "The analogy does not transfer past local speed."},
+            {"id": "mechanism", "text": "A bounded queue bounds the work in flight."},
+            {"id": "frontier", "text": "Observing a shallower queue that still saturates would prove the claim wrong."},
+        ],
+        "boundary": "local speed",
+        "falsifier": "a shallower queue that still saturates",
+    });
+    serde_json::to_string(&core).expect("core json")
+}
+
+fn judgement(user: &str) -> String {
+    let mut slots: Vec<String> = Vec::new();
+    for line in user.lines() {
+        if let Some(rest) = line.strip_prefix("## Core ")
+            && let Some(slot) = rest.split_whitespace().next()
+            && !slots.iter().any(|existing| existing == slot)
+        {
+            slots.push(slot.to_owned());
+        }
+    }
+    if slots.is_empty() {
+        slots = vec!["A".to_owned(), "B".to_owned(), "C".to_owned()];
+    }
+    let scores: serde_json::Map<String, Value> = slots
+        .iter()
+        .map(|slot| {
+            (
+                slot.clone(),
+                json!({
+                    "falsifiable_claim": 9,
+                    "named_boundary": 8,
+                    "evidence_coverage": 7,
+                    "audience_fit": 9,
+                    "retrieval_headings": 8,
+                }),
+            )
+        })
+        .collect();
+    let merge_plan: Vec<Value> = [
+        "claim",
+        "classical",
+        "transfer",
+        "mechanism",
+        "evidence",
+        "frontier",
+        "action",
+    ]
+    .iter()
+    .enumerate()
+    .map(|(index, beat)| {
+        json!({
+            "beat": beat,
+            "source": {"kind": "slot", "slot": &slots[index % slots.len()]},
+        })
+    })
+    .collect();
+    serde_json::to_string(&json!({
+        "ranking": slots,
+        "scores": Value::Object(scores),
+        "disqualifications": [],
+        "merge_plan": merge_plan,
+        "reconciliation_notes": "one bounded core per framing",
+    }))
+    .expect("judgement json")
+}
+
+fn article_draft() -> String {
+    serde_json::to_string(&json!({
+        "sections": [
+            {"id": "claim", "text": PIPELINE_CLAIM},
+            {"id": "classical", "text": "The classical account treats throughput as the sum of local speeds."},
+            {"id": "transfer", "text": "The analogy does not transfer to the constrained resource."},
+            {"id": "mechanism", "text": PIPELINE_CLAIM},
+            {"id": "evidence", "text": "The measurement holds for the bounded queue."},
+            {"id": "frontier", "text": "A shallower queue that still saturates would prove this wrong."},
+            {"id": "action", "text": "Measure the queue, not the station."},
+        ],
+        "questions": [
+            {"question": "Why a queue?", "answer": "It bounds the work in flight."},
+            {"question": "What breaks it?", "answer": "An unbounded producer."},
+            {"question": "How is it measured?", "answer": "By queue depth and wait time."},
+        ],
+    }))
+    .expect("draft json")
+}
+
+struct PipelineFixture {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    stub: blog_claim::BlogStub,
+    inference: FakeInference,
+}
+
+async fn pipeline_fixture(tag: &str) -> PipelineFixture {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seed_pipeline_catalogue(&pg, &seeded).await;
+    let stub = blog_claim::BlogStub::start().await;
+    serve_vocabulary(&stub);
+    let inference = FakeInference::start().await;
+    support::set_env("CONVEYOR_GITHUB_API_BASE", stub.api_base());
+    support::set_env("GITHUB_READ_TOKEN", "test-read-token");
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    let _ = tag;
+    PipelineFixture {
+        pg,
+        seeded,
+        stub,
+        inference,
+    }
+}
+
+fn brief(claim: &str, rqs: &[&str], sources: &[&str], artefacts: &[&str]) -> Value {
+    json!({
+        "claim": claim,
+        "rqs": rqs,
+        "sources": sources,
+        "artefacts": artefacts,
+        "audience": "leader",
+        "word_target": 1500,
+    })
+}
+
+/// Commission one article through the real `blog.start` action and return `(run_id, card_id, slug)`.
+async fn commission(fixture: &PipelineFixture, slug: &str, brief: Value) -> (Uuid, Uuid, String) {
+    let row = blog_claim::backlog_row("B-042", slug, "research", "`goldratt-goal`", "RQ-1", "open");
+    fixture.stub.set_backlog(blog_claim::backlog(&[row]));
+    let outcome = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.start",
+            fixture.seeded.user_id,
+            json!({
+                "backlog_row": "B-042",
+                "slug": slug,
+                "series": "research",
+                "source_ref": PIPELINE_SOURCE_REF,
+                "published": PIPELINE_PUBLISHED,
+                "cost_budget_usd": 10.0,
+                "brief": brief,
+            }),
+        ),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.start refused: {} — {} errors={:?}",
+            error.code, error.detail, error.errors
+        )
+    });
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    let out = &outcome.body["output"];
+    let run_id = Uuid::parse_str(out["run_id"].as_str().expect("run id")).expect("run uuid");
+    let card_id = Uuid::parse_str(out["card_id"].as_str().expect("card id")).expect("card uuid");
+    (run_id, card_id, slug.to_owned())
+}
+
+async fn execute_process_step(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: Uuid,
+    position: i32,
+) {
+    execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor-test",
+        run,
+        position,
+        1,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("process step {position}: {}", failure.message));
+}
+
+async fn step_row(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: Uuid,
+    position: i32,
+) -> (String, Value, Value, Option<String>) {
+    sqlx::query_as(
+        "SELECT status, input, output, error FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = $3 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run)
+    .bind(position)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the process run_step row")
+}
+
+async fn run_status(pg: &support::Pg, seeded: &support::Seeded, run: Uuid) -> String {
+    sqlx::query_scalar("SELECT status FROM run WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(run)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the run status")
+}
+
+async fn run_error(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: Uuid,
+) -> (Option<String>, Option<String>) {
+    sqlx::query_as("SELECT error_class, error_message FROM run WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(run)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the run error")
+}
+
+async fn children(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    parent: Uuid,
+) -> Vec<(Uuid, Option<String>, Value, String)> {
+    sqlx::query_as(
+        "SELECT r.id, w.key, r.inputs, r.status
+           FROM run r LEFT JOIN workflow w ON w.id = r.workflow_id
+          WHERE r.tenant_id = $1 AND r.parent_run_id = $2
+          ORDER BY r.created_at, r.id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(parent)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the child runs")
+}
+
+/// Tick a workflow child, running its real nodes, until its run reaches a terminal status.
+async fn settle_workflow(pg: &support::Pg, seeded: &support::Seeded, child: Uuid) -> String {
+    for _ in 0..600 {
+        let status = run_status(pg, seeded, child).await;
+        if matches!(status.as_str(), "succeeded" | "failed" | "cancelled") {
+            return status;
+        }
+        execute_node(&pg.runtime, seeded.tenant, "conveyor-test", child)
+            .await
+            .unwrap_or_else(|failure| panic!("workflow child {child} tick: {}", failure.message));
+    }
+    panic!("workflow child {child} did not settle within 600 ticks");
+}
+
+async fn last_workflow_output(pg: &support::Pg, seeded: &support::Seeded, child: Uuid) -> Value {
+    sqlx::query_scalar(
+        "SELECT output FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND status = 'succeeded'
+          ORDER BY position DESC, attempt DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(child)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the child's last succeeded output")
+}
+
+/// Execute one `call` step: start the child, settle it, then poll it into the parent row.
+async fn drive_call_step(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: Uuid,
+    position: i32,
+) -> (String, Option<String>, Option<Uuid>, Option<String>) {
+    execute_process_step(pg, seeded, run, position).await;
+    let (status, _input, out, error) = step_row(pg, seeded, run, position).await;
+    let child_id = out
+        .get("child_run_id")
+        .and_then(Value::as_str)
+        .map(|raw| Uuid::parse_str(raw).expect("child run uuid"));
+    let Some(child) = child_id else {
+        return (status, error, None, None);
+    };
+    let child_status = settle_workflow(pg, seeded, child).await;
+    execute_process_step(pg, seeded, run, position).await;
+    let (status, _input, _out, error) = step_row(pg, seeded, run, position).await;
+    (status, error, Some(child), Some(child_status))
+}
+
+// ── deliverable 1/2: the vocabulary fetch and contract builder actions ─────────────────────
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn vocabulary_fetch_loads_the_pinned_files() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("vocab").await;
+    let outcome = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({"repo": "nonagenticai/nonagentic_homepage", "reference": PIPELINE_SOURCE_REF}),
+        ),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "vocabulary_fetch refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let vocabulary = &outcome.body["output"];
+    assert_eq!(vocabulary["content_ref"], json!(PIPELINE_SOURCE_REF));
+    assert!(
+        vocabulary["taxonomy"]["series"]["research"].is_array(),
+        "the taxonomy series loaded: {vocabulary}"
+    );
+    assert!(
+        vocabulary["roles"]
+            .as_array()
+            .is_some_and(|roles| roles.contains(&json!("principal-admin"))),
+        "the role map loaded: {vocabulary}"
+    );
+    assert!(
+        vocabulary["rqs"].get("RQ-1").is_some(),
+        "the RQ register loaded: {vocabulary}"
+    );
+    assert!(
+        vocabulary["sources"]
+            .as_array()
+            .is_some_and(|sources| sources.contains(&json!("goldratt-goal"))),
+        "the sources registry loaded: {vocabulary}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn vocabulary_fetch_refusals_are_typed() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("vocab-refuse").await;
+
+    // No GitHub credential: a service call with no token and no tenant secret.
+    let no_credential = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({"repo": "nonagenticai/nonagentic_homepage", "reference": PIPELINE_SOURCE_REF}),
+        ),
+        Default::default(),
+        conveyor_actions::sources::IntegrationSources {
+            github_read_token: None,
+            github_api_base: fixture.stub.api_base().to_owned(),
+        },
+    )
+    .await
+    .expect_err("no credential refuses");
+    assert_eq!(
+        no_credential.code, "github_unconfigured",
+        "{no_credential:?}"
+    );
+    assert_eq!(no_credential.status, 503, "{no_credential:?}");
+
+    // One file unreadable at the ref.
+    fixture.stub.fail_path("docs/blog/role-map.md");
+    let unreadable = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({"repo": "nonagenticai/nonagentic_homepage", "reference": PIPELINE_SOURCE_REF}),
+        ),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+    .expect_err("an unreadable file refuses");
+    assert_eq!(
+        unreadable.code, "vocabulary_file_unreadable",
+        "{unreadable:?}"
+    );
+    assert!(
+        unreadable.detail.contains("docs/blog/role-map.md"),
+        "the refusal names the file: {unreadable:?}"
+    );
+    fixture.stub.clear_artefacts();
+    serve_vocabulary(&fixture.stub);
+
+    // A malformed pinned file surfaces the vocabulary loader's own error.
+    fixture.stub.set_taxonomy("{ not json");
+    let malformed = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({"repo": "nonagenticai/nonagentic_homepage", "reference": PIPELINE_SOURCE_REF}),
+        ),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+    .expect_err("a malformed file refuses");
+    assert_eq!(malformed.status, 422, "{malformed:?}");
+    assert!(
+        malformed
+            .errors
+            .iter()
+            .any(|error| error.code == "invalid_vocabulary"),
+        "the vocabulary error is surfaced: {malformed:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn contract_build_validates_and_emits_the_render_contract() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("contract").await;
+    let vocabulary = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({"repo": "nonagenticai/nonagentic_homepage", "reference": PIPELINE_SOURCE_REF}),
+        ),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+    .expect("vocabulary fetch")
+    .body["output"]
+        .clone();
+    let manifest = json!({
+        "title": "A bounded queue sets the pace",
+        "description": "A measured development note on how a bounded queue sets throughput across the whole line and which local efficiencies do not transfer to it.",
+        "roles": "principal-admin:primary",
+        "topics": "throughput, determinism",
+        "evidence": "measured",
+        "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+    });
+    let input = json!({
+        "vocabulary": vocabulary,
+        "manifest": manifest,
+        "slug": "bounded-queue",
+        "claim": PIPELINE_CLAIM,
+        "series": "research",
+        "audience": "leader",
+        "rqs": ["RQ-1:supports", "RQ-2:complicates"],
+        "sources": ["goldratt-goal", "msp-5"],
+        "published": "2026-12-09",
+        "updated": "2026-12-09",
+    });
+    let outcome = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, input.clone()),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("contract_build refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let contract = &outcome.body["output"];
+    assert_eq!(contract["claim"], json!(PIPELINE_CLAIM));
+    assert_eq!(contract["series"], json!("research"));
+    assert_eq!(contract["audience"], json!("leader"));
+    assert_eq!(contract["rqs"], json!("RQ-1:supports, RQ-2:complicates"));
+    assert_eq!(contract["sources"], json!("goldratt-goal, msp-5"));
+    assert_eq!(contract["og_slug"], json!("blog-bounded-queue"));
+    assert_eq!(contract["published"], json!("2026-12-09"));
+    assert_eq!(contract["roles"], json!("principal-admin:primary"));
+
+    // A role outside the role map is refused, naming the field and the vocabulary rule.
+    let mut bad = input;
+    bad["manifest"]["roles"] = json!("not-a-role:primary");
+    let refused = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, bad),
+    )
+    .await
+    .expect_err("an unknown role refuses");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "manifest.roles" && error.code == "vocab_unknown_role"),
+        "{refused:?}"
+    );
+}
+
+// ── deliverable 5: the P4 scenarios through the process and workflow engines ────────────────
+
+/// `@verify=P4.1` — a commissioned run through the process engine starts one `blog.research`
+/// child carrying claim/rqs/sources/artefacts and records its child run id.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn brief_feeds_the_research_child() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("p41").await;
+    let slug = "brief-feeds-research";
+    let (run, _card, _) = commission(
+        &fixture,
+        slug,
+        brief(
+            PIPELINE_CLAIM,
+            &["RQ-1:supports", "RQ-2:complicates"],
+            &["goldratt-goal", "msp-5"],
+            &["metric:rework_rate"],
+        ),
+    )
+    .await;
+
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 1).await;
+    let (status, _input, output, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    assert_eq!(status, "running", "{error:?}");
+    let child_id = output["child_run_id"]
+        .as_str()
+        .expect("the step records the child run id");
+    let child_uuid = Uuid::parse_str(child_id).expect("child uuid");
+
+    let kids = children(&fixture.pg, &fixture.seeded, run).await;
+    assert_eq!(kids.len(), 1, "exactly one research child: {kids:?}");
+    let (kid, key, inputs, _status) = &kids[0];
+    assert_eq!(kid.to_string(), child_id);
+    assert_eq!(key.as_deref(), Some("blog.research"));
+    assert_eq!(inputs["claim"], json!(PIPELINE_CLAIM), "{inputs}");
+    assert_eq!(
+        inputs["rqs"],
+        json!(["RQ-1:supports", "RQ-2:complicates"]),
+        "{inputs}"
+    );
+    assert_eq!(
+        inputs["sources"],
+        json!(["goldratt-goal", "msp-5"]),
+        "{inputs}"
+    );
+    assert_eq!(
+        inputs["artefacts"],
+        json!(["metric:rework_rate"]),
+        "{inputs}"
+    );
+    assert_eq!(inputs["rqs_text"], json!("RQ-1:supports, RQ-2:complicates"));
+    // The child is attached to the parent run tree.
+    let parent: Option<Uuid> =
+        sqlx::query_scalar("SELECT parent_run_id FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(fixture.seeded.tenant_id)
+            .bind(child_uuid)
+            .fetch_one(&fixture.pg.super_pool)
+            .await
+            .expect("child parent");
+    assert_eq!(parent, Some(run));
+}
+
+/// `@verify=P4.2` — the research child's last output carries beat_slices for the core beats +
+/// dossier + outline, and the authoring child receives those slice ids.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn research_produces_one_slice_per_beat() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("p42").await;
+    let slug = "research-produces-slices";
+    let (run, _card, _) = commission(
+        &fixture,
+        slug,
+        brief(
+            PIPELINE_CLAIM,
+            &["RQ-1:supports", "RQ-2:complicates"],
+            &["goldratt-goal", "msp-5"],
+            &[],
+        ),
+    )
+    .await;
+
+    let (status, error, Some(research), child_status) =
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 1).await
+    else {
+        panic!("the research call step did not start a child");
+    };
+    assert_eq!(child_status.as_deref(), Some("succeeded"), "{error:?}");
+    assert_eq!(status, "succeeded", "{error:?}");
+
+    let research_output = last_workflow_output(&fixture.pg, &fixture.seeded, research).await;
+    let beat_slices = research_output["beat_slices"]
+        .as_object()
+        .expect("the research hand-off carries beat_slices");
+    for beat in ["claim", "transfer", "mechanism", "frontier"] {
+        assert!(
+            beat_slices.get(beat).and_then(Value::as_str).is_some(),
+            "the {beat} slice is present: {research_output}"
+        );
+    }
+    assert!(
+        research_output["dossier"]["toml"].is_string(),
+        "the hand-off carries the merged dossier: {research_output}"
+    );
+    assert!(
+        research_output["outline"].is_string(),
+        "the hand-off carries the outline: {research_output}"
+    );
+    let mut slice_ids: Vec<Uuid> = Vec::new();
+    for id in beat_slices.values() {
+        let uuid = Uuid::parse_str(id.as_str().expect("a slice document id")).expect("slice uuid");
+        let exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM document WHERE tenant_id = $1 AND id = $2)",
+        )
+        .bind(fixture.seeded.tenant_id)
+        .bind(uuid)
+        .fetch_one(&fixture.pg.super_pool)
+        .await
+        .expect("slice document lookup");
+        assert!(exists, "slice document {uuid} exists");
+        slice_ids.push(uuid);
+    }
+    assert!(
+        slice_ids.len() >= 4,
+        "one stored slice per core beat at least: {slice_ids:?}"
+    );
+
+    // Step 2 fetches the vocabulary, step 3 builds the validated contract, step 4 starts the
+    // authoring child with the research slices.
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 2).await;
+    let (status, _input, _out, error) = step_row(&fixture.pg, &fixture.seeded, run, 2).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 3).await;
+    let (status, _input, contract, error) = step_row(&fixture.pg, &fixture.seeded, run, 3).await;
+    assert_eq!(status, "succeeded", "contract build: {error:?}");
+    assert_eq!(contract["og_slug"], json!(format!("blog-{slug}")));
+
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 4).await;
+    let (_status, _input, out, error) = step_row(&fixture.pg, &fixture.seeded, run, 4).await;
+    assert!(error.is_none(), "{error:?}");
+    let authoring_id = out["child_run_id"]
+        .as_str()
+        .expect("the authoring call records its child id");
+    let authoring = children(&fixture.pg, &fixture.seeded, run)
+        .await
+        .into_iter()
+        .find(|(id, _, _, _)| id.to_string() == authoring_id)
+        .expect("the authoring child");
+    assert_eq!(authoring.1.as_deref(), Some("blog.divergent_authoring"));
+    let authoring_inputs = &authoring.2;
+    assert_eq!(
+        authoring_inputs["beat_slices"], research_output["beat_slices"],
+        "the authoring child receives the research slice ids: {authoring_inputs}"
+    );
+    assert_eq!(
+        authoring_inputs["outline"], research_output["outline"],
+        "the authoring child receives the outline"
+    );
+    assert_eq!(authoring_inputs["claim"], json!(PIPELINE_CLAIM));
+    assert_eq!(authoring_inputs["contract"], contract);
+    assert_eq!(
+        authoring_inputs["commission"]["requested_framings"],
+        json!(3),
+        "requested_framings defaults to 3"
+    );
+}
+
+/// `@verify=P4.3` — a NEEDS-SPLIT from research fails the run with the typed code and no later
+/// child starts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn refused_stage_stops_the_chain() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("p43").await;
+    // Two questions against one source: `blog.research_plan` returns NEEDS-SPLIT.
+    let (run, _card, _) = commission(
+        &fixture,
+        "refused-stage-stops-chain",
+        brief(
+            PIPELINE_CLAIM,
+            &["RQ-1:supports", "RQ-2:complicates"],
+            &["goldratt-goal"],
+            &[],
+        ),
+    )
+    .await;
+
+    let (status, error, Some(research), child_status) =
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 1).await
+    else {
+        panic!("the research call step did not start a child");
+    };
+    assert_eq!(child_status.as_deref(), Some("failed"), "{error:?}");
+    assert_eq!(status, "failed", "the parent step fails: {error:?}");
+    assert_eq!(
+        run_status(&fixture.pg, &fixture.seeded, run).await,
+        "failed"
+    );
+    let (class, message) = run_error(&fixture.pg, &fixture.seeded, run).await;
+    assert_eq!(class.as_deref(), Some("process_step_failed"), "{message:?}");
+    let message = message.unwrap_or_default();
+    assert!(
+        message.contains("needs_split"),
+        "the run fails with the child's typed code: {message}"
+    );
+    // The research child's failed step carries the typed refusal.
+    let child_error: Option<String> = sqlx::query_scalar(
+        "SELECT error FROM run_step WHERE tenant_id = $1 AND run_id = $2 AND status = 'failed'
+          ORDER BY position DESC, attempt DESC LIMIT 1",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(research)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("the child's failed step error");
+    assert_eq!(child_error.as_deref(), Some("needs_split"));
+
+    // No later child (authoring or review) exists.
+    let kids = children(&fixture.pg, &fixture.seeded, run).await;
+    assert_eq!(kids.len(), 1, "only the research child started: {kids:?}");
+    assert_eq!(kids[0].1.as_deref(), Some("blog.research"));
+    // No later process step executed.
+    let later: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2 AND position > 1
+          AND status = 'succeeded'",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(run)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("later steps");
+    assert_eq!(later, 0, "no later step succeeded");
+}
+
+/// `@verify=P4.4` — the review child's inputs carry article, body, dossier_toml, vocabulary and
+/// slug; a convergence failure fails the run naming the sentence.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_sees_the_authored_draft() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("p44").await;
+    let slug = "review-sees-authored-draft";
+    let (run, _card, _) = commission(
+        &fixture,
+        slug,
+        brief(
+            PIPELINE_CLAIM,
+            &["RQ-1:supports", "RQ-2:complicates"],
+            &["goldratt-goal", "msp-5"],
+            &[],
+        ),
+    )
+    .await;
+
+    let (status, error, Some(research), child_status) =
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 1).await
+    else {
+        panic!("research child did not start");
+    };
+    assert_eq!(child_status.as_deref(), Some("succeeded"), "{error:?}");
+    assert_eq!(status, "succeeded", "{error:?}");
+    let research_output = last_workflow_output(&fixture.pg, &fixture.seeded, research).await;
+    let dossier_toml = research_output["dossier"]["toml"]
+        .as_str()
+        .expect("the research hand-off dossier TOML")
+        .to_owned();
+
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 2).await;
+    let (status, _input, vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 2).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 3).await;
+    let (status, _input, contract, error) = step_row(&fixture.pg, &fixture.seeded, run, 3).await;
+    assert_eq!(status, "succeeded", "contract build: {error:?}");
+
+    let (status, error, Some(authoring), child_status) =
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 4).await
+    else {
+        panic!("authoring child did not start");
+    };
+    assert_eq!(child_status.as_deref(), Some("succeeded"), "{error:?}");
+    assert_eq!(status, "succeeded", "{error:?}");
+    let authoring_output = last_workflow_output(&fixture.pg, &fixture.seeded, authoring).await;
+    let rendered_html = authoring_output["html"]
+        .as_str()
+        .expect("the authoring hand-off HTML");
+    let rendered_body = authoring_output["body"]
+        .as_str()
+        .expect("the authoring hand-off body");
+
+    // Start the review child (step 5) and inspect the inputs it was started with.
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 5).await;
+    let (_status, _input, out, error) = step_row(&fixture.pg, &fixture.seeded, run, 5).await;
+    assert!(error.is_none(), "{error:?}");
+    let review_id = out["child_run_id"]
+        .as_str()
+        .expect("the review call records its child id");
+    let review = children(&fixture.pg, &fixture.seeded, run)
+        .await
+        .into_iter()
+        .find(|(id, _, _, _)| id.to_string() == review_id)
+        .expect("the review child");
+    assert_eq!(review.1.as_deref(), Some("blog.review"));
+    let inputs = &review.2;
+    assert_eq!(
+        inputs["article"]["source"],
+        json!(rendered_html),
+        "article is the authored HTML: {inputs}"
+    );
+    assert_eq!(inputs["article"]["slug"], json!(slug));
+    assert_eq!(inputs["body"], json!(rendered_body));
+    assert_eq!(inputs["dossier_toml"], json!(dossier_toml));
+    assert_eq!(inputs["vocabulary"], vocabulary);
+    assert_eq!(inputs["slug"], json!(slug));
+    assert_eq!(inputs["writer_run"], json!(authoring.to_string()));
+    assert_eq!(inputs["contract"], contract);
+    assert!(
+        inputs["questions"].as_array().is_some_and(|q| q.len() == 3),
+        "the authored questions travel into review: {inputs}"
+    );
+
+    // A failed convergence fails the review child and the parent run naming the sentence.
+    fixture.inference.set_converge_fail(true);
+    let review_uuid = review.0;
+    let review_status = settle_workflow(&fixture.pg, &fixture.seeded, review_uuid).await;
+    assert_eq!(
+        review_status, "failed",
+        "the convergence failure fails the review child"
+    );
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 5).await;
+    let (status, _input, _out, error) = step_row(&fixture.pg, &fixture.seeded, run, 5).await;
+    assert_eq!(status, "failed", "{error:?}");
+    assert_eq!(
+        run_status(&fixture.pg, &fixture.seeded, run).await,
+        "failed"
+    );
+    let (_class, message) = run_error(&fixture.pg, &fixture.seeded, run).await;
+    let message = message.unwrap_or_default();
+    assert!(
+        message.contains("convergence_failed"),
+        "the parent run carries the child's typed code: {message}"
+    );
+    assert!(
+        message.contains("The classical account treats throughput as the sum of local speeds."),
+        "the failure names the failed sentence: {message}"
+    );
+    // The final cards.move never ran: the card stays in the active lane.
+    let later: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2 AND position = 6
+          AND status = 'succeeded'",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(run)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("step 6 rows");
+    assert_eq!(later, 0, "no later stage ran after the review failure");
+}
+
+/// `blog.review_recheck` refusal branches and the legacy `attempt`-only path.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_recheck_refusals_and_legacy_attempt_path() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-recheck", "alice", "Alice").await;
+    let failed_check = json!({
+        "slug": "recheck",
+        "ok": false,
+        "findings": [{
+            "rule": "transfer.boundary",
+            "level": "error",
+            "slug": "recheck",
+            "message": "the transfer beat still fails"
+        }],
+        "evidence": {
+            "words": 10,
+            "sections": [],
+            "first_40_words": "the first words",
+            "beats_present": [],
+            "claim": "a claim",
+            "generated": false
+        }
+    });
+    let call = |input: Value| {
+        let pg = &pg;
+        let seeded = &seeded;
+        let input = input.clone();
+        async move {
+            invoke(
+                &pg.runtime,
+                registry(),
+                seeded.tenant,
+                blog_support::request("blog.review_recheck", seeded.user_id, input),
+            )
+            .await
+        }
+    };
+
+    // Neither an attempt nor a check source.
+    let required = call(json!({"state": {}}))
+        .await
+        .expect_err("no attempt source refuses");
+    assert_eq!(required.code, "attempt_required", "{required:?}");
+
+    // Both sources supplied.
+    let conflict = call(json!({
+        "state": {},
+        "attempt": {"StillFailing": {"verdict": "fail", "finding": "x"}},
+        "check": failed_check
+    }))
+    .await
+    .expect_err("both attempt and check refuses");
+    assert_eq!(conflict.code, "attempt_conflict", "{conflict:?}");
+
+    // A failed check without the editor's verdict.
+    let missing_verdict = call(json!({"state": {}, "check": failed_check}))
+        .await
+        .expect_err("a failed check needs a verdict");
+    assert_eq!(
+        missing_verdict.code, "verdict_required",
+        "{missing_verdict:?}"
+    );
+
+    // A failed check whose editor verdict is not an EditorVerdict.
+    let unreadable = call(json!({
+        "state": {},
+        "check": failed_check,
+        "verdict": "not an editor verdict"
+    }))
+    .await
+    .expect_err("an unreadable verdict refuses");
+    assert_eq!(unreadable.code, "verdict_unreadable", "{unreadable:?}");
+
+    // The legacy `attempt`-only path still records an Attempt and derives the decision.
+    let legacy = call(json!({"state": {}, "attempt": "\"Passed\""}))
+        .await
+        .expect("the legacy attempt path accepts a JSON-text Attempt");
+    assert_eq!(legacy.status, 200, "{}", legacy.body);
+    assert_eq!(legacy.body["output"]["decision"], json!("Passed"));
+    assert_eq!(legacy.body["output"]["state"]["attempts"], json!(1));
+
+    // A fourth attempt is refused `recheck_exhausted`.
+    let exhausted = call(json!({
+        "state": {"attempts": 3, "last": "fail", "passed": false},
+        "attempt": {"StillFailing": {"verdict": "fail", "finding": "x"}}
+    }))
+    .await
+    .expect_err("a fourth attempt is refused");
+    assert_eq!(exhausted.status, 422, "{exhausted:?}");
+    assert!(
+        exhausted
+            .errors
+            .iter()
+            .any(|error| error.code == "recheck_exhausted"),
+        "{exhausted:?}"
     );
 }

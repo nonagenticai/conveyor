@@ -429,7 +429,7 @@ fn drive_authoring(valid_draft: bool) -> AuthoringDrive {
     let draft_text = serde_json::to_string(&draft_value).expect("draft json");
     let parsed_draft: ArticleDraft =
         serde_json::from_value(draft_value.clone()).expect("the draft parses");
-    let report = check_shape(&parsed_draft, &inputs["claim"].as_str().expect("claim"));
+    let report = check_shape(&parsed_draft, inputs["claim"].as_str().expect("claim"));
     assert_eq!(
         report.ok, valid_draft,
         "the fixture's shape guard verdict matches the drive mode: {report:?}"
@@ -579,14 +579,27 @@ struct ReviewDrive {
 /// from the typed `CheckReport` that `blog.review_recheck` derives, so the chained sections and
 /// the Decision branching are production-shaped.
 fn drive_review(certify_ok: bool, pass_at: Option<u32>) -> ReviewDrive {
-    let sentences = vec![SentenceMapping {
-        text: "The bounded queue sets the pace.".to_owned(),
-        state: ClaimState::Unresolved,
-        claim_id: None,
-        artefact: None,
-        candidates: Vec::new(),
-        reason: None,
-    }];
+    drive_review_sentences(
+        certify_ok,
+        pass_at,
+        vec![SentenceMapping {
+            text: "The bounded queue sets the pace.".to_owned(),
+            state: ClaimState::Unresolved,
+            claim_id: None,
+            artefact: None,
+            candidates: Vec::new(),
+            reason: None,
+        }],
+    )
+}
+
+/// Drive review over an explicit claim map. An empty `sentences` list is the zero-iteration
+/// sentence loop: `converge` still reads `loops.sentences.outputs` and must resolve `[]`.
+fn drive_review_sentences(
+    certify_ok: bool,
+    pass_at: Option<u32>,
+    sentences: Vec<SentenceMapping>,
+) -> ReviewDrive {
     let map = ClaimMapResult {
         slug: "handoff-review".to_owned(),
         sentences: sentences.clone(),
@@ -597,11 +610,26 @@ fn drive_review(certify_ok: bool, pass_at: Option<u32>) -> ReviewDrive {
         sentences: sentences.clone(),
     }))
     .expect("review plan serialises");
+    // The collected verifier output is `{"output": "<JSON verdict text>", ...}`; converge
+    // parses it, so the passing fixture supplies the production-shaped loop output.
+    let passing_verdict = agent_output(
+        r#"{"sentence":"The bounded queue sets the pace.","verdict":"pass","reason":"a dated artefact supports it","artefact":"c000000000001"}"#,
+    );
+    let verdicts = if sentences.is_empty() {
+        Vec::new()
+    } else {
+        vec![passing_verdict]
+    };
     let converge_value = serde_json::to_value(review_converge(&ReviewConvergeIn {
         sentences: sentences.clone(),
-        verdicts: Vec::new(),
+        verdicts,
     }))
     .expect("convergence serialises");
+    assert_eq!(
+        converge_value["ok"],
+        json!(true),
+        "the passing fixture converges to ok: {converge_value}"
+    );
 
     let initial_sections = article_sections();
     let inputs = json!({
@@ -942,6 +970,55 @@ fn three_failing_rechecks_stop_at_the_terminal_refusal() {
     assert_eq!(
         last_recheck.output["decision"]["Terminal"]["attempts"],
         json!(3)
+    );
+}
+
+/// Engine regression (#2574 deliverable 4): an article with zero unresolved sentences is the
+/// clean draft. The `sentences` loop takes zero iterations; `converge` must still resolve
+/// `loops.sentences.outputs` as `[]` and pass, so the run reaches the editor and the terminal
+/// render instead of faulting at template resolution.
+#[test]
+fn zero_unresolved_sentences_reaches_the_editor_and_terminal_render() {
+    let run = drive_review_sentences(true, Some(1), Vec::new());
+    assert_eq!(
+        run.status,
+        RunStatus::Succeeded,
+        "a zero-unresolved-sentence review completes: {:?}",
+        run.emitted
+    );
+    assert!(
+        !run.emitted.iter().any(|id| id == "verify"),
+        "no verifier runs when nothing is unresolved: {:?}",
+        run.emitted
+    );
+    assert!(
+        run.emitted.contains(&"converge".to_string()),
+        "converge ran and resolved the empty outputs: {:?}",
+        run.emitted
+    );
+    assert!(
+        run.emitted.contains(&"editor".to_string()),
+        "the editor runs after an empty convergence passes: {:?}",
+        run.emitted
+    );
+    assert!(
+        run.emitted.contains(&"render_final1".to_string()),
+        "the terminal render runs: {:?}",
+        run.emitted
+    );
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "render_final1");
+    assert_eq!(last.output["document_id"], json!("doc-render_final1"));
+    let converge_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "converge")
+        .expect("converge row");
+    assert_eq!(
+        converge_row.output["ok"],
+        json!(true),
+        "empty claim map converges to ok: {}",
+        converge_row.output
     );
 }
 

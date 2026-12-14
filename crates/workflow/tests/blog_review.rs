@@ -130,7 +130,7 @@ fn drive(writer_run: &str, verifier_run: &str, pass_at: Option<u32>) -> Driven {
                 .expect("advance"),
             // A clean draft: the plan routes into the loop, which has no unresolved sentence and
             // therefore zero iterations; the `done` edge still fires.
-            "review.ok" => engine
+            "review.ok" | "converge.ok" => engine
                 .succeeded(&definition, &id, Some(NodeOutcome::Condition(true)))
                 .expect("advance"),
             "sentences" => engine
@@ -243,6 +243,7 @@ fn the_review_graph_wires_the_gate_actions() {
     assert_eq!(action_of("claim_map"), "blog.claim_map");
     assert_eq!(action_of("review_plan"), "blog.review_plan");
     assert_eq!(action_of("converge"), "blog.review_converge");
+    assert_eq!(action_of("convergence_refuse"), "blog.split_refuse");
     assert_eq!(action_of("certify"), "blog.review_certify");
     for attempt in 1..=3 {
         assert_eq!(action_of(&format!("apply{attempt}")), "blog.review_fix");

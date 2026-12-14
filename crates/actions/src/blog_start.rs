@@ -31,6 +31,7 @@
 
 use std::collections::BTreeMap;
 
+use chrono::NaiveDate;
 use conveyor_domain::{ListKind, Project};
 use conveyor_store as store;
 use conveyor_store::project::{NewProject, ProjectPatch};
@@ -55,8 +56,12 @@ use crate::spec::{FieldError, HandlerOutput};
 pub const BLOG_CARD_TYPE: &str = "blog_article";
 /// The project type a commissioned article project carries (B01).
 pub const BLOG_PROJECT_TYPE: &str = "blog_article";
-/// The published process the article run executes.
-pub const BLOG_DOING_PROCESS: &str = "blog_article.DOING";
+/// The published process the article run executes: the one orchestration process that calls
+/// `blog.research`, `blog.divergent_authoring` and `blog.review` in order (#2574).
+pub const BLOG_DOING_PROCESS: &str = "blog_article.article";
+/// The per-child model spend ceiling a commission freezes into its run inputs (`limits`), so the
+/// orchestration's workflow children satisfy the D45 spend-budget gate before any model call.
+pub const DEFAULT_ARTICLE_COST_BUDGET_USD: f64 = 10.0;
 /// The fixed argument shape the workflow carries.
 pub const SEVEN_BEAT_SHAPE: &str = "seven_beat";
 /// The most claim batches the fixed shape accepts (R07 raised this from 3 to 8; above it
@@ -127,6 +132,15 @@ pub struct BlogStartIn {
     /// The argument shape. Default [`SEVEN_BEAT_SHAPE`]; anything else is `needs_split`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<String>,
+    /// The publication date frozen into the run (`YYYY-MM-DD`). Absent takes the commission
+    /// date; the orchestration's `blog.contract_build` consumes this stored value, never a clock.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub published: Option<String>,
+    /// The spend ceiling (USD) forwarded as `run.inputs.limits.cost_budget_usd` to the research,
+    /// authoring and review workflow children. Defaults to
+    /// [`DEFAULT_ARTICLE_COST_BUDGET_USD`]; a positive value is required by the D45 gate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost_budget_usd: Option<f64>,
 }
 
 /// The lanes a commissioned article resolves to, named as the plan names them.
@@ -520,6 +534,27 @@ async fn blog_start(
         .filter(|value| !value.is_empty())
         .unwrap_or(DEFAULT_SOURCE_REF)
         .to_owned();
+    let published = match input
+        .published
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        Some(raw) => NaiveDate::parse_from_str(raw, "%Y-%m-%d")
+            .map_err(|_| {
+                ActionError::invalid_input(vec![FieldError {
+                    field: "published".to_owned(),
+                    code: "date_format".to_owned(),
+                    detail: format!("published {raw:?} is not YYYY-MM-DD"),
+                }])
+            })?
+            .format("%Y-%m-%d")
+            .to_string(),
+        None => chrono::Utc::now()
+            .date_naive()
+            .format("%Y-%m-%d")
+            .to_string(),
+    };
     let tenant = ctx.tenant;
     let actor = ctx.actor_id;
 
@@ -767,8 +802,31 @@ async fn blog_start(
     let doing = Uuid::parse_str(&lanes.doing).map_err(|_| ActionError::internal())?;
     move_card(tx, tenant, &card, doing, board_id).await?;
 
-    // The first workflow node addresses the brief through the run's inputs; the card is the
-    // run's scope and already exists (0097).
+    // The orchestration process addresses the brief through the run's inputs; the card is the
+    // run's scope and already exists (0097). `rqs` stays an array (the research plan takes it
+    // typed); `rqs_text` is its scalar rendering for the outline prompt; `published` freezes the
+    // contract date into the run so `blog.contract_build` is deterministic, never the clock.
+    let cost_budget_usd = input
+        .cost_budget_usd
+        .unwrap_or(DEFAULT_ARTICLE_COST_BUDGET_USD);
+    if !cost_budget_usd.is_finite() || cost_budget_usd <= 0.0 {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "cost_budget_usd".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: "cost_budget_usd must be a positive number".to_owned(),
+        }]));
+    }
+    let rqs = brief.get("rqs").cloned().unwrap_or_else(|| json!([]));
+    let rqs_text = rqs
+        .as_array()
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .unwrap_or_default();
     let started = process_runs_start(
         &mut *tx,
         ctx,
@@ -781,6 +839,17 @@ async fn blog_start(
                 "backlog_row": backlog_row,
                 "slug": slug,
                 "series": series,
+                "claim": brief.get("claim").cloned().unwrap_or(Value::Null),
+                "rqs": rqs,
+                "rqs_text": rqs_text,
+                "sources": brief.get("sources").cloned().unwrap_or_else(|| json!([])),
+                "artefacts": brief.get("artefacts").cloned().unwrap_or_else(|| json!([])),
+                "audience": brief.get("audience").cloned().unwrap_or(Value::Null),
+                "word_target": brief.get("word_target").cloned().unwrap_or(Value::Null),
+                "claim_batches": claim_batches,
+                "source_ref": reference,
+                "published": published,
+                "limits": {"cost_budget_usd": cost_budget_usd},
             }),
             job_binding_id: None,
             release_hash: None,

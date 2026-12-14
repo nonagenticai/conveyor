@@ -1520,6 +1520,15 @@ sops:
     inspection: {kind: checker, rule: always}
     outputs: []
 
+  # ── #2574: the article orchestration's computed and call steps have no quality question ─
+  - key: blog_article.article.system
+    title: Blog article — a computed orchestration stage has no quality question
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: []}
+    acceptance_criteria: []
+    inspection: {kind: checker, rule: always}
+    outputs: []
+
 processes:
   # ── analysis ────────────────────────────────────────────────────────────────────────
   - key: cap.analysis.consult
@@ -1906,3 +1915,113 @@ processes:
     outputs: []
     steps:
       - {position: 1, kind: computed, actor: system, action: procedures.convert_source, sop: procedure.author.system, on_result: fail, max_attempts: 1, input_template: {job: "{{run.inputs.job}}"}}
+  # #2574: one commissioned article runs research → slices → divergent authoring → review as ONE
+  # process. Every step is computed or a call; no step binds an executor, so the process carries
+  # no capability and starts without a readiness check (like procedure.author). Each call step
+  # starts a published workflow child and copies only its LAST succeeded output here; a failed
+  # child (NEEDS-SPLIT, a refused shape guard, a failed convergence or a terminal review) fails
+  # this step via `on_result: fail`, so the parent run fails with the child's typed code and no
+  # later child starts. The contract source is settled here: the research child's outline planner
+  # returns the manifest keys in `child_output.manifest`, `blog.vocabulary_fetch` reads the
+  # pinned vocabulary, and `blog.contract_build` validates the manifest against that vocabulary
+  # and the brief and emits the RenderContract the authoring and review children consume.
+  - key: blog_article.article
+    title: Blog article — research, divergent authoring and review as one orchestrated run
+    outputs: []
+    steps:
+      - position: 1
+        kind: call
+        actor: system
+        child_process_key: blog.research
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          limits: "{{run.inputs.limits}}"
+          claim: "{{run.inputs.claim}}"
+          rqs: "{{run.inputs.rqs}}"
+          rqs_text: "{{run.inputs.rqs_text}}"
+          sources: "{{run.inputs.sources}}"
+          artefacts: "{{run.inputs.artefacts}}"
+          series: "{{run.inputs.series}}"
+          audience: "{{run.inputs.audience}}"
+          word_target: "{{run.inputs.word_target}}"
+      - position: 2
+        kind: computed
+        actor: system
+        action: blog.vocabulary_fetch
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          repo: nonagenticai/nonagentic_homepage
+          reference: "{{run.inputs.source_ref}}"
+      - position: 3
+        kind: computed
+        actor: system
+        action: blog.contract_build
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          vocabulary: "{{steps.2.output}}"
+          manifest: "{{steps.1.output.child_output.manifest}}"
+          slug: "{{run.inputs.slug}}"
+          claim: "{{run.inputs.claim}}"
+          series: "{{run.inputs.series}}"
+          audience: "{{run.inputs.audience}}"
+          rqs: "{{run.inputs.rqs}}"
+          sources: "{{run.inputs.sources}}"
+          published: "{{run.inputs.published}}"
+          updated: "{{run.inputs.published}}"
+      - position: 4
+        kind: call
+        actor: system
+        child_process_key: blog.divergent_authoring
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          limits: "{{run.inputs.limits}}"
+          commission:
+            series: "{{run.inputs.series}}"
+            audience: "{{run.inputs.audience}}"
+            word_target: "{{run.inputs.word_target}}"
+            requested_framings: 3
+          outline: "{{steps.1.output.child_output.outline}}"
+          beat_slices: "{{steps.1.output.child_output.beat_slices}}"
+          claim: "{{run.inputs.claim}}"
+          contract: "{{steps.3.output}}"
+      - position: 5
+        kind: call
+        actor: system
+        child_process_key: blog.review
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          limits: "{{run.inputs.limits}}"
+          vocabulary: "{{steps.2.output}}"
+          article:
+            slug: "{{run.inputs.slug}}"
+            source: "{{steps.4.output.child_output.html}}"
+          slug: "{{run.inputs.slug}}"
+          body: "{{steps.4.output.child_output.body}}"
+          dossier_toml: "{{steps.1.output.child_output.dossier.toml}}"
+          writer_run: "{{steps.4.output.child_run_id}}"
+          failing_beat: transfer
+          dossier_slice: "{{steps.1.output.child_output.dossier.toml}}"
+          sections: "{{steps.4.output.child_output.sections}}"
+          contract: "{{steps.3.output}}"
+          questions: "{{steps.4.output.child_output.questions}}"
+      - position: 6
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.waiting}}"
+          _version: "{{card.version}}"

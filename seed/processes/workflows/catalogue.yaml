@@ -474,9 +474,9 @@ workflows:
             timeout_ms: 300000
             messages:
               - role: system
-                content: 'You are a blog outline planner. Given the brief (claim, rqs, series, audience, word_target) and the merged dossier TOML, partition the dossier''s stable claim ids across the beats and write the article outline. Return ONLY a JSON object {"outline": string, "beat_claims": {"claim": [ids], "transfer": [ids], "mechanism": [ids], "frontier": [ids], plus optional "classical", "evidence", "action" when the dossier supports them}}. Every one of the four core beats needs at least one stable claim id from the dossier; use only ids present in the dossier; a beat slice must not name every claim in the dossier.'
+                content: 'You are a blog outline planner. Given the brief (claim, rqs, series, audience, word_target) and the merged dossier TOML, partition the dossier''s stable claim ids across the beats and write the article outline plus the manifest keys the article contract needs. Return ONLY a JSON object {"outline": string, "beat_claims": {"claim": [ids], "transfer": [ids], "mechanism": [ids], "frontier": [ids], plus optional "classical", "evidence", "action" when the dossier supports them}, "manifest": {"title": string (10-60 chars, no ": "), "description": string (110-160 chars), "roles": "role-id:primary|secondary|context, ..." using role-map.md ids, at most three primary, "topics": "2-5 comma-separated taxonomy.json topics", "evidence": one taxonomy.json evidence id, "share_text": standalone share copy (<=200 chars, max 2 hashtags, never "this article")}}. Every one of the four core beats needs at least one stable claim id from the dossier; use only ids present in the dossier; a beat slice must not name every claim in the dossier.'
               - role: user
-                content: "Brief claim: {{run.inputs.claim}}. Brief rqs: {{run.inputs.rqs_text}}. Series: {{run.inputs.series}}. Audience: {{run.inputs.audience}}. Word target: {{run.inputs.word_target}}. Merged dossier TOML:\n{{nodes.merge.output.dossier.toml}}\nWrite the article outline as the JSON object {\"outline\": string, \"beat_claims\": {\"claim\": [ids], \"transfer\": [ids], \"mechanism\": [ids], \"frontier\": [ids], optional \"classical\", \"evidence\", \"action\"}}."
+                content: "Brief claim: {{run.inputs.claim}}. Brief rqs: {{run.inputs.rqs_text}}. Series: {{run.inputs.series}}. Audience: {{run.inputs.audience}}. Word target: {{run.inputs.word_target}}. Merged dossier TOML:\n{{nodes.merge.output.dossier.toml}}\nWrite the article outline and manifest keys as the JSON object {\"outline\": string, \"beat_claims\": {\"claim\": [ids], \"transfer\": [ids], \"mechanism\": [ids], \"frontier\": [ids], optional \"classical\", \"evidence\", \"action\"}, \"manifest\": {\"title\": string, \"description\": string, \"roles\": string, \"topics\": string, \"evidence\": string, \"share_text\": string}}."
         - id: slices
           kind: action
           action: blog.beat_slices
@@ -557,6 +557,18 @@ workflows:
           input_template:
             sentences: "{{steps.2.output.sentences}}"
             verdicts: "{{loops.sentences.outputs}}"
+        - id: converge.ok
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{nodes.converge.output.ok}}"
+            right: true
+        - id: convergence_refuse
+          kind: action
+          action: blog.split_refuse
+          input_template:
+            code: convergence_failed
+            detail: "{{nodes.converge.output}}"
         - id: editor
           kind: action
           action: agent.run
@@ -849,7 +861,9 @@ workflows:
         - {from: sentences, to: verify, when: "each"}
         - {from: verify, to: sentences}
         - {from: sentences, to: converge, when: "done"}
-        - {from: converge, to: editor}
+        - {from: converge, to: converge.ok}
+        - {from: converge.ok, to: editor, when: "true"}
+        - {from: converge.ok, to: convergence_refuse, when: "false"}
         - {from: editor, to: certify}
         - {from: certify, to: fix1}
         - {from: fix1, to: apply1}

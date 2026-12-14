@@ -19,7 +19,9 @@
 //! is still an **explicit bounded chain**, and the fixer bound is unchanged:
 //!
 //! ```text
-//! check → claim_map → review_plan → [sentences: verify] → converge → editor → certify
+//! check → claim_map → review_plan → [sentences: verify] → converge
+//!   ─┬─ ok: false → convergence_refuse (fails the run naming the sentences)
+//!    └─ ok: true  → editor → certify
 //!   → fix1 → apply1 → render1 → check1 → recheck1 ─┬─ Passed   → render_final1 (terminal)
 //!                                                   ├─ Recheck  → fix2 → apply2 → render2 → check2 → recheck2
 //!                                                   └─ Terminal → terminal_refuse1 (fails the run)
@@ -50,7 +52,10 @@
 //! * the loop `sentences` runs one fresh `verify` node per item and collects `loops.sentences.outputs`;
 //!   a claim map with nothing unresolved is a zero-iteration loop and the review proceeds.
 //! * `blog.review_converge` turns the claim map and the verdicts into `{ok, failing, resolved}`; an
-//!   open-question candidate fails, and any failed verdict fails the article.
+//!   open-question candidate fails, and any failed verdict fails the article. A non-`ok` result
+//!   routes `converge.ok` to `convergence_refuse` (`blog.split_refuse`, code
+//!   `convergence_failed`, detail the convergence document naming every failed sentence), so a
+//!   failed fact gate stops the run before the editor or any render.
 //! * `certify` (`blog.review_certify`) refuses the authoring run certifying its own draft
 //!   (`request_verdict` → `SameRun`), refuses a verdict without a quote (`validate_verdict`), and
 //!   refuses a draft whose convergence result is not `ok`.
@@ -481,6 +486,17 @@ pub fn review_definition() -> Definition {
                 "verdicts": "{{loops.sentences.outputs}}"
             }),
         ),
+        // A failed convergence is a terminal refusal: the run fails with `convergence_failed`
+        // naming every failed sentence, and no editor, certify or render node runs.
+        condition_node("converge.ok", "{{nodes.converge.output.ok}}", json!(true)),
+        action_node(
+            "convergence_refuse",
+            "blog.split_refuse",
+            json!({
+                "code": "convergence_failed",
+                "detail": "{{nodes.converge.output}}"
+            }),
+        ),
         agent_node(
             "editor",
             agent_input(
@@ -607,7 +623,9 @@ pub fn review_definition() -> Definition {
         branch("sentences", "verify", EdgeWhen::Each),
         edge("verify", "sentences"),
         branch("sentences", "converge", EdgeWhen::Done),
-        edge("converge", "editor"),
+        edge("converge", "converge.ok"),
+        branch("converge.ok", "editor", EdgeWhen::True),
+        branch("converge.ok", "convergence_refuse", EdgeWhen::False),
         edge("editor", "certify"),
         edge("certify", "fix1"),
         edge("fix1", "apply1"),

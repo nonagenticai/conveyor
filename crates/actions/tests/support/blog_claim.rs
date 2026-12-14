@@ -6,6 +6,7 @@
 //! [`conveyor_actions::sources::IntegrationSources`], the same seam the HTTP door uses. No
 //! network leaves the box.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use axum::Router;
@@ -23,6 +24,9 @@ struct Answers {
     /// The pinned `docs/blog/taxonomy.json` a brief's audience and word target are validated
     /// against. Empty means the file is not served and the read fails closed.
     taxonomy: String,
+    /// Other repository files served under `contents/<path>` (the vocabulary fetch's role map,
+    /// research questions, sources registry and build.py).
+    files: BTreeMap<String, String>,
     branches: Vec<String>,
     prs: Vec<PullAnswer>,
     commits: Vec<CommitAnswer>,
@@ -67,6 +71,27 @@ impl BlogStub {
             let _ = axum::serve(listener, app).await;
         });
         BlogStub { base, answers }
+    }
+
+    /// The stub's base URL (for `CONVEYOR_GITHUB_API_BASE` when a process step reads GitHub).
+    pub fn api_base(&self) -> &str {
+        &self.base
+    }
+
+    /// Serve one repository-relative file under `contents/<path>`.
+    pub fn set_file(&self, path: impl Into<String>, body: impl Into<String>) -> &Self {
+        self.answers
+            .lock()
+            .expect("stub")
+            .files
+            .insert(path.into(), body.into());
+        self
+    }
+
+    /// Make one repository file answer `500` (the unreadable-file refusal).
+    pub fn fail_path(&self, path: impl Into<String>) -> &Self {
+        self.answers.lock().expect("stub").fail = Some(path.into());
+        self
     }
 
     /// The transport credentials the action reads.
@@ -193,6 +218,25 @@ async fn handler(
                 "content": content,
             })
         }
+        other if other.starts_with("/repos/nonagenticai/nonagentic_homepage/contents/") => {
+            let relative = other
+                .strip_prefix("/repos/nonagenticai/nonagentic_homepage/contents/")
+                .expect("the guard matched the prefix");
+            if fail(relative) {
+                return server_error();
+            }
+            let Some(content) = answers.files.get(relative) else {
+                return not_found();
+            };
+            let encoded = base64::engine::general_purpose::STANDARD.encode(content.as_bytes());
+            json!({
+                "type": "file",
+                "path": relative,
+                "sha": format!("{relative}-blob"),
+                "encoding": "base64",
+                "content": encoded,
+            })
+        }
         "/repos/nonagenticai/nonagentic_homepage/branches" => {
             if fail("branches") {
                 return server_error();
@@ -242,6 +286,10 @@ async fn handler(
             })
         }
         "/repos/nonagenticai/nonagentic_homepage/commits/main" => {
+            json!({"sha": "pinned-commit"})
+        }
+        other if other.starts_with("/repos/nonagenticai/nonagentic_homepage/commits/") => {
+            // A pinned commit SHA resolves to a commit object as a branch does.
             json!({"sha": "pinned-commit"})
         }
         "/repos/nonagenticai/nonagentic_homepage/git/commits/pinned-commit" => {

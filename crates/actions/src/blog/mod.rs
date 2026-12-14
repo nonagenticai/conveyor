@@ -465,8 +465,10 @@ async fn write_dossier(
             publishable: false,
             category: None,
             unit: None,
-            created_by: Some(ctx.actor_id),
-            updated_by: Some(ctx.actor_id),
+            // A workflow child's service actor is nil and has no `app_user` row; record no
+            // author rather than a foreign id (the documents actions' convention).
+            created_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
+            updated_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
         },
     )
     .await
@@ -1146,7 +1148,30 @@ pub struct BeatSlicesIn {
     pub outline_result: Value,
 }
 
-/// The outline agent's return, decoded: the approved outline and the beat→claim-id map.
+/// The manifest keys the outline planner proposes alongside the outline.
+///
+/// `blog.contract_build` validates these against the fetched vocabulary and the brief and merges
+/// them into the `RenderContract` the authoring and review children consume. The struct lives
+/// beside `blog.beat_slices` so the research child's hand-off carries the manifest keys durably.
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ManifestSeed {
+    /// `title:` — 10–60 chars, no colon suffix.
+    pub title: String,
+    /// `desc:` — the article description, 110–160 chars.
+    pub description: String,
+    /// `roles:` — comma-separated `role-id:relevance` pairs.
+    pub roles: String,
+    /// `topics:` — 2–5 comma-separated taxonomy topic ids.
+    pub topics: String,
+    /// `evidence:` — one taxonomy evidence id.
+    pub evidence: String,
+    /// `share-text:` — the standalone social copy.
+    pub share_text: String,
+}
+
+/// The outline agent's return, decoded: the approved outline, the beat→claim-id map and,
+/// optionally, the manifest keys `blog.contract_build` needs.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct OutlineResult {
@@ -1154,6 +1179,9 @@ struct OutlineResult {
     outline: String,
     /// The stable claim ids each beat may see.
     beat_claims: BTreeMap<String, Vec<String>>,
+    /// The manifest keys the outline planner proposed (absent in the older hand-fed callers).
+    #[serde(default)]
+    manifest: Option<ManifestSeed>,
 }
 
 /// `blog.beat_slices` output: one stored slice per beat, the map `blog.framings_plan` takes, the
@@ -1168,6 +1196,9 @@ pub struct BeatSlicesOut {
     pub dossier: DossierOut,
     /// The approved outline, passed through untouched.
     pub outline: String,
+    /// The manifest keys the outline planner proposed, when it returned them.
+    #[serde(default)]
+    pub manifest: Option<ManifestSeed>,
 }
 
 /// Slice a merged dossier once per beat from an explicit beat→claim-id map.
@@ -1257,6 +1288,7 @@ async fn blog_beat_slices(
             toml: merged_toml,
         },
         outline: outline.outline,
+        manifest: outline.manifest,
     }))
 }
 
@@ -2173,6 +2205,9 @@ pub enum RefusalCode {
     NeedsSplit,
     /// The merge guard disqualified the plan (`merge.ok` was false).
     MergeDisqualified,
+    /// The review convergence found at least one failed sentence; the refusal names the
+    /// convergence document carrying every failed sentence.
+    ConvergenceFailed,
     /// The review re-check loop reached its terminal decision after the third attempt; the
     /// refusal code names the last verdict (`review_terminal_fail`,
     /// `review_terminal_unverifiable`, `review_terminal_pass` or `review_terminal`).
@@ -2185,6 +2220,7 @@ impl RefusalCode {
         match self {
             Self::NeedsSplit => "needs_split",
             Self::MergeDisqualified => "merge_disqualified",
+            Self::ConvergenceFailed => "convergence_failed",
             Self::ReviewTerminal => "review_terminal",
         }
     }
@@ -2255,6 +2291,14 @@ fn split_refuse_detail(input: &SplitRefuseIn) -> String {
             input.sentences.join("; ")
         ));
     }
+    if let Some(last_verdict) = input
+        .last_verdict
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        detail.push_str(&format!("; last verdict: {last_verdict}"));
+    }
     detail
 }
 
@@ -2265,10 +2309,12 @@ fn split_refuse_detail(input: &SplitRefuseIn) -> String {
 /// error with the named code, so the node fails and the run ends `Failed`, never `Succeeded`.
 ///
 /// Refusal codes: `needs_split` (the default), `merge_disqualified` (the merge guard's false
-/// branch), and — when `code` is `review_terminal` — `review_terminal_fail`,
-/// `review_terminal_unverifiable`, `review_terminal_pass` or `review_terminal`, naming the last
-/// editor verdict from `last_verdict`. The detail is the terminal finding, which also names the
-/// last verdict.
+/// branch), `convergence_failed` (the review convergence found a failed sentence), and — when
+/// `code` is `review_terminal` — `review_terminal_fail`, `review_terminal_unverifiable`,
+/// `review_terminal_pass` or `review_terminal`, naming the last editor verdict from
+/// `last_verdict`. The detail is the supplied `detail` (the terminal finding or the convergence
+/// document) when present, else the generated split detail, which names `last_verdict` when it
+/// was supplied.
 #[crate::action(
     name = "blog.split_refuse",
     version = 1,
@@ -3153,6 +3199,502 @@ async fn blog_research_compose(
             }])
         })?;
     Ok(ComposeResearchOut { research })
+}
+
+// ── Phase 4 (#2574): the vocabulary fetch and render-contract builder ───────────────────────
+
+/// `docs/blog/role-map.md` — the role ids the article's `roles:` pairs must name.
+pub const ROLE_MAP_PATH: &str = "docs/blog/role-map.md";
+/// `docs/blog/research-questions.md` — the register the `rqs:` ids resolve in.
+pub const RESEARCH_QUESTIONS_PATH: &str = "docs/blog/research-questions.md";
+/// `docs/blog/sources.toml` — the source registry the `sources:` ids resolve in.
+pub const SOURCES_TOML_PATH: &str = "docs/blog/sources.toml";
+/// `scripts/build.py` — the site build file whose `I18N_PAGES` block is read.
+pub const BUILD_PY_PATH: &str = "scripts/build.py";
+
+/// `blog.vocabulary_fetch` input: the homepage repository and the pinned reference.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct VocabularyFetchIn {
+    /// `owner/name` or a `github.com` URL.
+    pub repo: String,
+    /// The pinned commit (or ref) the five vocabulary files are read at.
+    pub reference: String,
+}
+
+async fn fetch_vocabulary_file(
+    github: &crate::integrations::github::GitHub,
+    repo: &crate::integrations::github::RepoRef,
+    reference: &str,
+    path: &str,
+) -> Result<String, ActionError> {
+    use crate::integrations::github::GitHubError;
+    let file = github
+        .file_at(repo, path, Some(reference))
+        .await
+        .map_err(|error| {
+            let status = match error {
+                GitHubError::NotFound { .. } => 422,
+                _ => 502,
+            };
+            ActionError::new(
+                status,
+                "vocabulary_file_unreadable",
+                format!(
+                    "blog.vocabulary_fetch: {path} could not be read at {reference:?}: {error}"
+                ),
+            )
+        })?;
+    String::from_utf8(file.content).map_err(|_| {
+        ActionError::new(
+            422,
+            "vocabulary_file_unreadable",
+            format!("blog.vocabulary_fetch: {path} is not UTF-8 at {reference:?}"),
+        )
+    })
+}
+
+/// `blog.vocabulary_fetch`: read the five pinned vocabulary files at `reference` and load the
+/// [`conveyor_blog::Vocabulary`] the review child consumes.
+///
+/// The GitHub client is the one the blog commission uses: the invocation's
+/// `sources.github_read_token`, falling back to the tenant's sealed `github.token` secret. A
+/// missing credential is a typed `503 github_unconfigured`; a file that cannot be read at the ref
+/// is `422` (missing) or `502` (transport) `vocabulary_file_unreadable`; a malformed file surfaces
+/// the loader's own field error as `422 invalid_vocabulary`.
+#[crate::action(
+    name = "blog.vocabulary_fetch",
+    version = 1,
+    kind = "internal",
+    scopes = ["integrations:read"],
+    idempotent = true,
+    timeout_ms = 60000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_vocabulary_fetch(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: VocabularyFetchIn,
+) -> Result<conveyor_blog::Vocabulary, ActionError> {
+    use crate::integrations::github::RepoRef;
+
+    let raw_repo = input.repo.trim();
+    let repo = RepoRef::parse(raw_repo)
+        .or_else(|| RepoRef::parse_slug(raw_repo))
+        .ok_or_else(|| {
+            bad(
+                "invalid_repo",
+                format!("blog.vocabulary_fetch: {raw_repo:?} is not an owner/name or GitHub URL"),
+            )
+        })?;
+    let reference = input.reference.trim();
+    if reference.is_empty() {
+        return Err(bad(
+            "reference_missing",
+            "blog.vocabulary_fetch: reference must name the pinned commit or ref".to_owned(),
+        ));
+    }
+    let Some(github) = crate::blog_commission::github_client(&mut *tx, &ctx).await else {
+        return Err(ActionError::new(
+            503,
+            "github_unconfigured",
+            "blog.vocabulary_fetch: no GitHub credential is configured \
+             (sources.github_read_token or the tenant github.token secret)",
+        ));
+    };
+    let taxonomy_json = fetch_vocabulary_file(
+        &github,
+        &repo,
+        reference,
+        crate::blog_commission::TAXONOMY_PATH,
+    )
+    .await?;
+    let role_map_md = fetch_vocabulary_file(&github, &repo, reference, ROLE_MAP_PATH).await?;
+    let research_questions_md =
+        fetch_vocabulary_file(&github, &repo, reference, RESEARCH_QUESTIONS_PATH).await?;
+    let sources_toml = fetch_vocabulary_file(&github, &repo, reference, SOURCES_TOML_PATH).await?;
+    let build_py = fetch_vocabulary_file(&github, &repo, reference, BUILD_PY_PATH).await?;
+    conveyor_blog::load_vocabulary(&conveyor_blog::VocabularyInput {
+        content_ref: reference.to_owned(),
+        taxonomy_json,
+        role_map_md,
+        research_questions_md,
+        sources_toml,
+        build_py,
+    })
+    .map_err(vocabulary_error)
+}
+
+/// `blog.contract_build` input: the pinned vocabulary, the outline planner's manifest keys, the
+/// brief fields, and the explicit publication dates.
+///
+/// The action is pure and deterministic — no clock, no network, no row. `published` and `updated`
+/// are explicit inputs frozen into the run by `blog.start`, so a replay renders the same contract
+/// bytes.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ContractBuildIn {
+    /// The vocabulary fetched at the pinned reference by `blog.vocabulary_fetch`.
+    pub vocabulary: conveyor_blog::Vocabulary,
+    /// The manifest keys the research child's outline planner returned.
+    #[serde(default)]
+    pub manifest: Option<ManifestSeed>,
+    /// The article slug (`og-slug` is `blog-<slug>`).
+    pub slug: String,
+    /// The falsifiable claim, verbatim from the brief.
+    pub claim: String,
+    /// The series id from the brief (must exist in the taxonomy).
+    pub series: String,
+    /// The audience id(s) from the brief (comma-separated, 1–2 taxonomy ids).
+    pub audience: String,
+    /// The brief's research questions (`RQ-n:stance` entries).
+    #[serde(default)]
+    pub rqs: Vec<String>,
+    /// The brief's source ids.
+    #[serde(default)]
+    pub sources: Vec<String>,
+    /// The article's publication date, `YYYY-MM-DD`.
+    pub published: String,
+    /// The article's last-updated date, `YYYY-MM-DD` (not earlier than `published`).
+    pub updated: String,
+}
+
+fn contract_error(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: field.to_owned(),
+        code: code.to_owned(),
+        detail: detail.into(),
+    }])
+}
+
+/// Split a comma-separated manifest field into trimmed non-empty values.
+fn comma_values(raw: &str) -> Vec<String> {
+    raw.split(',')
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Split `id:value` comma pairs, refusing an entry without a colon.
+fn colon_pairs(raw: &str, field: &str) -> Result<Vec<(String, String)>, ActionError> {
+    let mut out = Vec::new();
+    for entry in comma_values(raw) {
+        let Some((id, value)) = entry.split_once(':') else {
+            return Err(contract_error(
+                field,
+                "pair_format",
+                format!("{field} entry {entry:?} is not an id:value pair"),
+            ));
+        };
+        let id = id.trim();
+        let value = value.trim();
+        if id.is_empty() || value.is_empty() {
+            return Err(contract_error(
+                field,
+                "pair_format",
+                format!("{field} entry {entry:?} has an empty id or value"),
+            ));
+        }
+        out.push((id.to_owned(), value.to_owned()));
+    }
+    Ok(out)
+}
+
+/// Build and validate the `RenderContract` from the brief, the outline planner's manifest keys and
+/// the pinned vocabulary.
+///
+/// This settles the issue's open question 1: the contract is **not** hand-fed by the caller. The
+/// research child's outline planner returns the manifest keys (`manifest`), the orchestration
+/// fetches the vocabulary at the pinned ref (`blog.vocabulary_fetch`), and this deterministic
+/// builtin validates every field against the taxonomy, role map, research-question register and
+/// sources registry before emitting the `RenderContract`. The claim, series, audience, rqs and
+/// sources come from the brief; `og_slug` is `blog-<slug>`; `published`/`updated` are explicit
+/// inputs frozen into the run by `blog.start` (this action never reads the clock). The result is stored durably in
+/// the parent step's output and passed to the authoring and review children through their run
+/// inputs.
+#[crate::action(
+    name = "blog.contract_build",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_contract_build(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: ContractBuildIn,
+) -> Result<conveyor_blog::render::RenderContract, ActionError> {
+    let manifest = input.manifest.as_ref().ok_or_else(|| {
+        contract_error(
+            "manifest",
+            "manifest_missing",
+            "the outline planner returned no manifest keys",
+        )
+    })?;
+    let vocabulary = &input.vocabulary;
+
+    let claim = input.claim.clone();
+    if claim.trim().is_empty() {
+        return Err(contract_error(
+            "claim",
+            "claim_empty",
+            "the brief carries no claim",
+        ));
+    }
+    if input.slug.trim().is_empty() {
+        return Err(contract_error(
+            "slug",
+            "slug_empty",
+            "the article slug is empty",
+        ));
+    }
+
+    let title = manifest.title.trim();
+    let title_chars = title.chars().count();
+    if !(10..=60).contains(&title_chars) {
+        return Err(contract_error(
+            "manifest.title",
+            "title_out_of_range",
+            format!("title is {title_chars} chars; expected 10–60"),
+        ));
+    }
+    if title.contains(": ") {
+        return Err(contract_error(
+            "manifest.title",
+            "title_colon_suffix",
+            "title has a colon suffix; the title is a claim, not a label",
+        ));
+    }
+    let description = manifest.description.trim();
+    let desc_chars = description.chars().count();
+    if !(110..=160).contains(&desc_chars) {
+        return Err(contract_error(
+            "manifest.description",
+            "description_out_of_range",
+            format!("description is {desc_chars} chars; expected 110–160"),
+        ));
+    }
+    let share = manifest.share_text.trim();
+    if share.chars().count() > 200 {
+        return Err(contract_error(
+            "manifest.share_text",
+            "share_text_too_long",
+            format!(
+                "share_text is {} chars; the cap is 200",
+                share.chars().count()
+            ),
+        ));
+    }
+    let hashtags = share
+        .split_whitespace()
+        .filter(|word| word.starts_with('#'))
+        .count();
+    if hashtags > 2 {
+        return Err(contract_error(
+            "manifest.share_text",
+            "share_text_hashtags",
+            format!("share_text carries {hashtags} hashtags; the cap is 2"),
+        ));
+    }
+    if share.to_ascii_lowercase().contains("this article") {
+        return Err(contract_error(
+            "manifest.share_text",
+            "share_text_self_reference",
+            "share_text must stand alone and must not say 'this article'",
+        ));
+    }
+
+    let series = input.series.trim();
+    if !vocabulary.taxonomy.series.contains_key(series) {
+        return Err(contract_error(
+            "series",
+            "vocab_unknown_series",
+            format!("series {series:?} is not in the taxonomy"),
+        ));
+    }
+
+    let audiences = comma_values(&input.audience);
+    if !(1..=2).contains(&audiences.len()) {
+        return Err(contract_error(
+            "audience",
+            "audience_count",
+            format!("{} audiences; expected 1 or 2", audiences.len()),
+        ));
+    }
+    for audience in &audiences {
+        if !vocabulary.taxonomy.audience.contains(audience.as_str()) {
+            return Err(contract_error(
+                "audience",
+                "vocab_unknown_audience",
+                format!("audience {audience:?} is not in the taxonomy"),
+            ));
+        }
+    }
+
+    let topics = comma_values(&manifest.topics);
+    if !(2..=5).contains(&topics.len()) {
+        return Err(contract_error(
+            "manifest.topics",
+            "topics_count",
+            format!("{} topics; expected 2–5", topics.len()),
+        ));
+    }
+    for topic in &topics {
+        if !vocabulary.taxonomy.topics.contains(topic.as_str()) {
+            return Err(contract_error(
+                "manifest.topics",
+                "vocab_unknown_topic",
+                format!("topic {topic:?} is not in the taxonomy"),
+            ));
+        }
+    }
+
+    let evidence = manifest.evidence.trim();
+    if !vocabulary.taxonomy.evidence.contains(evidence) {
+        return Err(contract_error(
+            "manifest.evidence",
+            "vocab_unknown_evidence",
+            format!("evidence {evidence:?} is not in the taxonomy"),
+        ));
+    }
+
+    let roles = colon_pairs(&manifest.roles, "manifest.roles")?;
+    let mut primaries = 0usize;
+    for (id, relevance) in &roles {
+        if !vocabulary.roles.contains(id.as_str()) {
+            return Err(contract_error(
+                "manifest.roles",
+                "vocab_unknown_role",
+                format!("role {id:?} is not in role-map.md"),
+            ));
+        }
+        if !vocabulary.taxonomy.relevance.contains(relevance.as_str()) {
+            return Err(contract_error(
+                "manifest.roles",
+                "vocab_unknown_relevance",
+                format!("role {id:?} relevance {relevance:?} is not in the taxonomy"),
+            ));
+        }
+        if relevance == "primary" {
+            primaries += 1;
+        }
+    }
+    if primaries > 3 {
+        return Err(contract_error(
+            "manifest.roles",
+            "roles_too_many_primary",
+            format!("{primaries} primary roles; the cap is 3"),
+        ));
+    }
+
+    let mut rq_pairs = Vec::new();
+    for raw in &input.rqs {
+        let entry = raw.trim();
+        if entry.is_empty() {
+            continue;
+        }
+        let Some((id, stance)) = entry.split_once(':') else {
+            return Err(contract_error(
+                "rqs",
+                "pair_format",
+                format!("rqs entry {entry:?} is not an id:stance pair"),
+            ));
+        };
+        let id = id.trim();
+        let stance = stance.trim();
+        if !vocabulary.rqs.contains_key(id) {
+            return Err(contract_error(
+                "rqs",
+                "vocab_unknown_rq",
+                format!("research question {id:?} is not in research-questions.md"),
+            ));
+        }
+        if !vocabulary.taxonomy.stance.contains(stance) {
+            return Err(contract_error(
+                "rqs",
+                "vocab_unknown_stance",
+                format!("research question {id:?} stance {stance:?} is not in the taxonomy"),
+            ));
+        }
+        rq_pairs.push((id.to_owned(), stance.to_owned()));
+    }
+
+    let mut sources: Vec<String> = input
+        .sources
+        .iter()
+        .map(|source| source.trim().to_owned())
+        .filter(|source| !source.is_empty())
+        .collect();
+    sources.retain(|source| source != "none");
+    for source in &sources {
+        if !vocabulary.sources.contains(source.as_str()) {
+            return Err(contract_error(
+                "sources",
+                "sources_unknown",
+                format!("source {source:?} is not in sources.toml"),
+            ));
+        }
+    }
+    let sources_text = if sources.is_empty() {
+        "none".to_owned()
+    } else {
+        sources.join(", ")
+    };
+
+    let published =
+        NaiveDate::parse_from_str(input.published.trim(), "%Y-%m-%d").map_err(|_| {
+            contract_error(
+                "published",
+                "date_format",
+                format!("published {:?} is not YYYY-MM-DD", input.published),
+            )
+        })?;
+    let updated = NaiveDate::parse_from_str(input.updated.trim(), "%Y-%m-%d").map_err(|_| {
+        contract_error(
+            "updated",
+            "date_format",
+            format!("updated {:?} is not YYYY-MM-DD", input.updated),
+        )
+    })?;
+    if updated < published {
+        return Err(contract_error(
+            "updated",
+            "date_order",
+            "updated is earlier than published",
+        ));
+    }
+
+    let join_pairs = |pairs: &[(String, String)]| -> String {
+        pairs
+            .iter()
+            .map(|(id, value)| format!("{id}:{value}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+
+    Ok(conveyor_blog::render::RenderContract {
+        title: title.to_owned(),
+        description: description.to_owned(),
+        claim,
+        series: series.to_owned(),
+        audience: audiences.join(", "),
+        roles: join_pairs(&roles),
+        topics: topics.join(", "),
+        rqs: join_pairs(&rq_pairs),
+        evidence: evidence.to_owned(),
+        sources: sources_text,
+        published: published.format("%Y-%m-%d").to_string(),
+        updated: updated.format("%Y-%m-%d").to_string(),
+        og_slug: format!("blog-{}", input.slug.trim()),
+        share_text: share.to_owned(),
+    })
 }
 
 #[cfg(test)]

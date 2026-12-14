@@ -41,7 +41,7 @@ async fn fixture() -> Fixture {
     store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
         .await
         .expect("the catalogue seed");
-    store::process_seed::apply_type(&pg.owner, seeded.tenant, "blog_article")
+    store::process_seed::apply_all(&pg.owner, seeded.tenant)
         .await
         .expect("the blog_article processes publish");
     let stub = blog_claim::BlogStub::start().await;

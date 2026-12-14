@@ -293,10 +293,11 @@ async fn the_shipped_catalogue_runs_a_process_end_to_end() {
     let counts = conveyor_store::process_seed::apply_all(&pg.runtime, seeded.tenant)
         .await
         .expect("apply the shipped catalogue");
-    // 284 card-type processes (71 type files x four list stages) + the 56 named ones
+    // 284 card-type processes (71 type files x four list stages) + the 57 named ones
     // (52 `cap.*` — `cap.kanban_coach.handle_error.v2` is T4's — `ask_fr`, `kata.open`,
-    // `swebench-fix`, and #958's `procedure.author`). The manifest's 284 is the type catalogue.
-    assert_eq!(counts.processes, 340, "{counts:?}");
+    // `swebench-fix`, #958's `procedure.author`, and #2574's `blog_article.article`). The
+    // manifest's 284 is the type catalogue.
+    assert_eq!(counts.processes, 341, "{counts:?}");
     assert_eq!(counts.maps, 3, "{counts:?}");
 
     let inference = inference_stub().await;

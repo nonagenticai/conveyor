@@ -28,6 +28,29 @@ pub fn idempotency_key(run_id: Uuid, node_id: &str, attempt: u32) -> String {
     .to_string()
 }
 
+/// The `Idempotency-Key` a loop body's attempt presents.
+///
+/// The engine resets a body node's attempt counter to 1 for each iteration, so the plain
+/// `run_id:node_id:attempt` key repeats across iterations while the bound item and resolved input
+/// change — the second iteration's action call would be a `409 idempotency-conflict`. Iteration 1
+/// keeps [`idempotency_key`] (replaying a pre-existing first iteration is unchanged); iterations
+/// after the first extend the key with the 1-based iteration number.
+pub fn idempotency_key_for_iteration(
+    run_id: Uuid,
+    node_id: &str,
+    attempt: u32,
+    iteration: Option<u32>,
+) -> String {
+    match iteration {
+        Some(iteration) if iteration > 1 => Uuid::new_v5(
+            &WORKFLOW_NODE_NS,
+            format!("{run_id}:{node_id}:{attempt}:{iteration}").as_bytes(),
+        )
+        .to_string(),
+        _ => idempotency_key(run_id, node_id, attempt),
+    }
+}
+
 /// Why a node cannot be planned.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum NodeError {
