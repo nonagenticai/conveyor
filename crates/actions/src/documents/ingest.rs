@@ -49,6 +49,10 @@ pub struct DocumentIngestIn {
     /// upstream validates it as a leaf of the caller's tenant and answers `400`/`404` otherwise.
     pub store_id: Uuid,
     /// The upstream's own source identifier, when the caller keeps one.
+    ///
+    /// ⚠️ A caller-supplied value must be repeated verbatim on a retry: the at-least-once retry
+    /// after a commit failure lands on the same upstream source only when both calls send the same
+    /// `source_id`. Absent, it defaults to the deterministic `conveyor:<document id>`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_id: Option<String>,
     /// The source run; only legal together with `source_id` (the upstream rejects it alone).

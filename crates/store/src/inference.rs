@@ -503,6 +503,7 @@ async fn usage_rows_for_bucket_tx(
                    LEFT JOIN job_department jd ON jd.job_id = jb.job_id AND jd.is_primary
                    LEFT JOIN department dep ON dep.id = jd.department_id
                   WHERE tc.tenant_id = $1 AND tc.created_at >= $2 AND tc.created_at < $3
+                    AND tc.status <> 'refused'
                   GROUP BY 1
              )"
         ),

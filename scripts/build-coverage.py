@@ -85,6 +85,95 @@ SLICE_EVIDENCE = {
         ],
         "gap": None,
     },
+    # The merqi projects that predate this registration: M1 (audit) and M2 (target design)
+    # were delivered as #2079/#2104 and left the seed unregistered, so the generator called them
+    # "unknown project shape". Evidence is the tracked source, never its render (see P0).
+    "M1": {
+        "status": "built",
+        "evidence": [
+            "docs/plans/merqi/M1/capability-inventory.md",
+            "docs/plans/merqi/M1/procedure-inventory.md",
+        ],
+        "gap": None,
+    },
+    "M2": {
+        "status": "built",
+        "evidence": [
+            "docs/plans/merqi/M2/architecture-design.md",
+            "docs/plans/merqi/M2/capability-map.md",
+        ],
+        "gap": None,
+    },
+    # The agent layer is conveyor's own capability, delivered as #1921; the agent platform stays
+    # a separate MCP consumer (D81).
+    "A1": {
+        "status": "built",
+        "evidence": [
+            "docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md",
+            "docs/plans/inception/agent-layer/2026-12-05-agent-layer-measurement.md",
+        ],
+        "gap": None,
+    },
+    # Content creation/analysis/redesign are in flight as the M5A-M5C units; a partial row keeps
+    # the measured truth without claiming the tranche.
+    "M3": {
+        "status": "planned",
+        "evidence": ["docs/plans/merqi/M0/briefs/M3-sales-capability.md"],
+        "gap": "registered; the first unit is being opened with this lane",
+    },
+    "M4": {
+        "status": "planned",
+        "evidence": ["docs/plans/merqi/M0/briefs/M4-marketing-capability.md"],
+        "gap": "registered; the first unit is being opened with this lane",
+    },
+    "M6": {
+        "status": "planned",
+        "evidence": ["docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md"],
+        "gap": "deferred; reopens only on a measured M1 case (D4)",
+    },
+    "M7": {
+        "status": "planned",
+        "evidence": ["docs/plans/merqi/M0/briefs/M7-cutover-decommission.md"],
+        "gap": "tranche 16; not started",
+    },
+    "M5A": {
+        "status": "partial",
+        "evidence": ["docs/plans/merqi/M0/briefs/M5A-content-creation.md"],
+        "gap": "units open; the tranche-15 acceptance is not met",
+    },
+    "M5B": {
+        "status": "partial",
+        "evidence": ["docs/plans/merqi/M0/briefs/M5B-content-analysis.md"],
+        "gap": "units open; the tranche-15 acceptance is not met",
+    },
+    "M5C": {
+        "status": "partial",
+        "evidence": ["docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md"],
+        "gap": "units open; the tranche-15 acceptance is not met",
+    },
+    "W1": {
+        "status": "partial",
+        "evidence": [
+            "docs/plans/web-presence.md",
+            "docs/plans/inception/W1/00-project-brief.md",
+        ],
+        "gap": "the inventory is the only open unit; the publish seam is not built",
+    },
+    "C1": {
+        "status": "planned",
+        "evidence": ["docs/plans/maturity/C1-measurement-and-improvement.md"],
+        "gap": "registered; the first unit is being opened with this lane",
+    },
+    "BLOG-PROGRAMME": {
+        "status": "partial",
+        "evidence": ["docs/plans/blog/00-INDEX.md"],
+        "gap": "phase 2 units open; the production seam is not closed",
+    },
+    "ASSET": {
+        "status": "partial",
+        "evidence": ["docs/plans/asset-authoring-synthesis.md"],
+        "gap": "the register's units are open; publication is not complete",
+    },
     "S00": {
         "status": "built",
         "evidence": ["parity/parity.yaml", "parity/SUMMARY.md"],
@@ -167,6 +256,14 @@ SCREEN_OVERRIDES = {
         "status": "live",
         "evidence": ["docs/design/architecture.js"],
         "gap": "a drawn study, not a V2 aggregate",
+    },
+    # The capability envelope page: a static statement of the programme's scope (SPEC_V2 §0,
+    # D80–D86). It renders the coverage record's statuses when the pack carries one and says so
+    # when it does not; the page itself claims no delivery.
+    "scope": {
+        "status": "live",
+        "evidence": ["docs/design/scope.js"],
+        "gap": "a drawn capability map, not a V2 aggregate",
     },
     # The Metering destination reads the published snapshot's `measure.inference` (T11):
     # calls, tokens and cache hits by caller and by model, with the snapshot's own cost note.

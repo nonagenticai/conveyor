@@ -52,8 +52,14 @@ ALLOW: dict[str, str] = {
     # typed result and writing nothing.
     "crates/actions/src/service_endpoint/probe.rs": "declared transport: tenant service-endpoint probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",
+    # conveyor#2443: the usage-ledger drain sends un-drained `usage_event` rows to the declared
+    # `billing.rollup` destination (`/api/usage/rollup`, `CONVEYOR_EXTERNAL_BILLING_SHIM_URL`).
+    # The send and the `drained_at` mark share one transaction, so the transport cannot be routed
+    # through the engine; it owns its one POST and error mapping.
+    "crates/actions/src/usage.rs": "declared transport: billing shim usage rollup",
     "crates/actions/src/channel/connectors/webhook.rs": "declared transport: channel webhook",
     "crates/actions/src/control/channels.rs": "declared transport: channel control",
+    "crates/actions/src/control/run_gate.rs": "declared transport: the per-step run gate's tenant gate endpoint",
     # The integrations are the product's declared external clients; each carries its own
     # timeout and is exercised through the engine's audit path.
     "crates/actions/src/integrations/audio.rs": "declared transport: integration",
@@ -126,6 +132,9 @@ ALLOW: dict[str, str] = {
     # to `https://api.openverse.org` — never a caller-supplied URL. Each call returns the
     # normalised attribution shape, no different from the sibling video adapter's role.
     "apps/research/src/media/adapters/openverse.rs": "service client: research media",
+    # Commons is the second credential-free image adapter on the same seam; it owns its
+    # request, User-Agent and error mapping exactly as Openverse does.
+    "apps/research/src/media/adapters/commons.rs": "service client: research media",
     "apps/research/src/media/adapters/youtube.rs": "service client: research media",
     "apps/research/src/media/mod.rs": "service client: research",
     "apps/scientific/src/clients/embeddings.rs": "service client: scientific",

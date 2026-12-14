@@ -4896,6 +4896,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("strategic_themes.update", json!({}), None),
         plain("studio.caption_transcribe", json!({}), None),
         plain("studio.caption_update", json!({}), None),
+        plain("studio.clip_regenerate", json!({}), None),
+        plain("studio.clip_renarrate", json!({}), None),
+        plain("studio.clip_voiceover", json!({}), None),
         plain("studio.media_generate", json!({}), None),
         plain("studio.media_import", json!({}), None),
         plain("studio.media_list", json!({}), None),
@@ -6822,6 +6825,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             200,
         ),
+        // #2423: the catalogue is a bounded read of the tenant's certificates plus the installed
+        // extraction index. Both transports read the same rows and the same (possibly absent)
+        // index, so the bodies must match; a missing index is a named gap, not a refusal.
+        expecting(plain("proofs.catalogue", json!({"limit": 10}), None), 200),
         expecting(
             plain(
                 "proofs.record",
@@ -6923,6 +6930,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 None,
             ),
             409,
+        ),
+        // #2359 P4: the per-step gate is closed by default, so a direct ask is an `allow` with no
+        // verdict row written — the same document on both transports.
+        expecting(
+            plain(
+                "run.gate",
+                json!({"run_id": Uuid::nil(), "position": 1}),
+                None,
+            ),
+            200,
         ),
         // ── S09: documents and secrets ─────────────────────────────────────────────────────
         // `documents.create` mints a random id each round; the two transports still agree because the second
@@ -8401,6 +8418,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // ── T13/T14 (#557): the bindings and the catalogue reads ──────────────────────────
         // The reads answer an empty page; the by-id and by-name refusals are the typed 404.
         expecting(plain("tools.list", json!({}), None), 200),
+        // conveyor#2359 P9: the run-scoped progress read answers an empty page for a run with no
+        // `tool.progress` events, so both transports return the same document.
+        expecting(
+            plain(
+                "tools.progress",
+                json!({"run_id": "018f3f7c-0000-7000-8000-0000000000ff"}),
+                None,
+            ),
+            200,
+        ),
         expecting(plain("toolkits.list", json!({}), None), 200),
         expecting(plain("tool_calls.list", json!({}), None), 200),
         expecting(plain("tool_bindings.list", json!({}), None), 200),

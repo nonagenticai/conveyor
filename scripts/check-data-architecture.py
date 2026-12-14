@@ -106,6 +106,9 @@ CONTEXT_RULES: list[tuple[str, str]] = [
 
 # A name whose owning context the prefix rules cannot see (the rule list stays declarative).
 CONTEXT_OVERRIDES = {
+    # #2359 P4: the per-step gate verdict is a run's work record; the work prefix rule names
+    # `run`, `run_step` and `run_annotation` exactly, so this sibling needs the override.
+    "run_step_gate": "work",
     "interaction_dispatch": "spine",  # the channel send record, not a work item
     # A plan schedules benefit profiles: the edge belongs to the benefits context, not to the
     # architecture context its `governed_asset_` prefix would match.
@@ -121,6 +124,9 @@ CONTEXT_OVERRIDES = {
     # `document_`/`run_` child, so no prefix rule sees them.
     "app_capture": "knowledge",
     "app_review": "work",
+    # #2443: the tenant's metered consumption is a commercial record — it feeds the billing
+    # rollup and the licence cap — not a `tool_`/`conversation_` child; no prefix rule sees it.
+    "usage_event": "licensing",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`
@@ -633,39 +639,41 @@ def _job_block(text: str, job: str) -> str | None:
     return "\n".join(lines[start:end])
 
 
+# @verify=ci-policy.consolidate.2 — the policy job carries this gate and `checks` reads it
+# before the docs-only short-circuit; the fixtures below replay each refusal.
 def check_wiring_text(text: str) -> list[str]:
     gaps: list[str] = []
-    job = _job_block(text, "delivery-governance")
+    job = _job_block(text, "policy")
     if job is None:
-        return ["the workflow has no `delivery-governance` job"]
+        return ["the workflow has no `policy` job"]
     if "scripts/check-data-architecture.py --self-test" not in job:
-        gaps.append("`delivery-governance` does not run --self-test")
+        gaps.append("`policy` does not run --self-test")
     if "scripts/check-data-architecture.py --check" not in job:
-        gaps.append("`delivery-governance` does not run --check")
+        gaps.append("`policy` does not run --check")
     if re.search(r"^\s+paths(?:-ignore)?:", job, re.M):
-        gaps.append("`delivery-governance` has a path filter; it must run on every PR and merge group")
+        gaps.append("`policy` has a path filter; it must run on every PR and merge group")
     checks = _job_block(text, "checks")
     if checks is None:
         return gaps + ["the workflow has no `checks` job"]
     needs = re.search(r"^\s+needs:\s*\[(.*?)\]", checks, re.M)
-    if not needs or "delivery-governance" not in needs.group(1):
-        gaps.append("`checks.needs` does not include `delivery-governance`")
-    if not re.search(r"GOVERNANCE_RESULT:\s*\$\{\{\s*needs\.delivery-governance\.result\s*\}\}", checks):
-        gaps.append("`checks` does not read needs.delivery-governance.result into GOVERNANCE_RESULT")
-    governance_if = re.search(
-        r'if \[\s*"\$\{GOVERNANCE_RESULT\}"\s*!=\s*"success"\s*\]', checks
+    if not needs or "policy" not in needs.group(1):
+        gaps.append("`checks.needs` does not include `policy`")
+    if not re.search(r"POLICY_RESULT:\s*\$\{\{\s*needs\.policy\.result\s*\}\}", checks):
+        gaps.append("`checks` does not read needs.policy.result into POLICY_RESULT")
+    policy_if = re.search(
+        r'if \[\s*"\$\{POLICY_RESULT\}"\s*!=\s*"success"\s*\]', checks
     )
     docs_only_if = re.search(r'if \[\s*"\$\{DOCS_ONLY\}"\s*=\s*"true"\s*\]', checks)
-    if governance_if is None:
-        gaps.append("`checks` never fails on GOVERNANCE_RESULT")
+    if policy_if is None:
+        gaps.append("`checks` never fails on POLICY_RESULT")
     if docs_only_if is None:
         gaps.append("`checks` has no docs-only short-circuit to order against")
-    if governance_if and docs_only_if and governance_if.start() > docs_only_if.start():
-        gaps.append("`checks` tests GOVERNANCE_RESULT after the docs-only short-circuit")
-    if governance_if:
-        tail = checks[governance_if.end() : governance_if.end() + 240]
+    if policy_if and docs_only_if and policy_if.start() > docs_only_if.start():
+        gaps.append("`checks` tests POLICY_RESULT after the docs-only short-circuit")
+    if policy_if:
+        tail = checks[policy_if.end() : policy_if.end() + 240]
         if not re.search(r"exit\s+1", tail):
-            gaps.append("the GOVERNANCE_RESULT branch does not exit 1")
+            gaps.append("the POLICY_RESULT branch does not exit 1")
     return gaps
 
 
@@ -815,7 +823,7 @@ DROP TABLE beta;
 
 _GOOD_WORKFLOW = """
 jobs:
-  delivery-governance:
+  policy:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
@@ -824,16 +832,16 @@ jobs:
           python3 scripts/check-data-architecture.py --self-test
           python3 scripts/check-data-architecture.py --check
   checks:
-    needs: [classify, checks-shard, evidence-ratchet, delivery-governance]
+    needs: [classify, checks-shard, policy]
     steps:
       - name: every shard passed
         env:
-          GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
+          POLICY_RESULT: ${{ needs.policy.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
         run: |
           set -euo pipefail
-          if [ "${GOVERNANCE_RESULT}" != "success" ]; then
-            echo "::error::delivery-governance failed"
+          if [ "${POLICY_RESULT}" != "success" ]; then
+            echo "::error::policy failed"
             exit 1
           fi
           if [ "${DOCS_ONLY}" = "true" ]; then
@@ -971,7 +979,7 @@ def run_self_test() -> int:
     expect(page_gaps("const SOURCES = {};", erd), "generated: a page without the block is refused")
 
     expect(check_wiring_text(_GOOD_WORKFLOW) == [], "wiring: a correct block has no gaps")
-    expect(check_wiring_text(_GOOD_WORKFLOW.replace("delivery-governance]", "]")),
+    expect(check_wiring_text(_GOOD_WORKFLOW.replace("policy]", "]")),
            "wiring: a missing needs entry is refused")
     expect(check_wiring_text(_GOOD_WORKFLOW.replace("--self-test", "--wrong")),
            "wiring: a missing --self-test is refused")
@@ -985,8 +993,8 @@ def run_self_test() -> int:
         "wiring: a path filter is refused",
     )
     swapped = _GOOD_WORKFLOW.replace(
-        '          if [ "${GOVERNANCE_RESULT}" != "success" ]; then\n'
-        '            echo "::error::delivery-governance failed"\n'
+        '          if [ "${POLICY_RESULT}" != "success" ]; then\n'
+        '            echo "::error::policy failed"\n'
         '            exit 1\n'
         '          fi\n'
         '          if [ "${DOCS_ONLY}" = "true" ]; then\n'
@@ -995,7 +1003,7 @@ def run_self_test() -> int:
         '          if [ "${DOCS_ONLY}" = "true" ]; then\n'
         '            exit 0\n'
         '          fi\n'
-        '          if [ "${GOVERNANCE_RESULT}" != "success" ]; then\n'
+        '          if [ "${POLICY_RESULT}" != "success" ]; then\n'
         '            exit 1\n'
         '          fi\n',
     )
@@ -1021,7 +1029,7 @@ def run_wiring(root: Path) -> int:
         for gap in gaps:
             print(f"FAIL: {gap}", file=sys.stderr)
         return 1
-    print("wiring: delivery-governance is required, path-free and read before the docs-only exit")
+    print("wiring: policy is required, path-free and read before the docs-only exit")
     return 0
 
 

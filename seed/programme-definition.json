@@ -110,6 +110,66 @@
       "owner_job_key": "bcm",
       "benefit_owner_job_key": "bcm",
       "project_key": "T19"
+    },
+    {
+      "reference": "B8",
+      "description": "Marketing and sales outcomes for product applications",
+      "category": "strategic",
+      "target": "every qualified lead is handed from marketing to sales as a typed card with its evidence, the demo-to-contract steps are governed procedures, and lead response time and manual touches per closed deal are compared to a baseline fixed after M1",
+      "baseline": "not measured - M1 names the stores and measure windows (BL-01 lead response time, BL-02 campaign-to-lead conversion, BL-03 manual touches per closed deal, BL-05 incident rate); no log, row or metered record has been read yet",
+      "measurement_method": "M1 benefit baselines BL-01, BL-02, BL-03 and BL-05: time from inbound lead to first recorded outreach, qualified leads per campaign divided by spend, recorded manual interventions per closed deal, and failed or silent-failure runs per week; read from the sales, marketing and CRM stores and the conveyor runs, then re-measured after the M3/M4 transition.",
+      "owner_role": "BCM",
+      "owner_job_key": "bcm",
+      "benefit_owner_job_key": "bcm",
+      "project_key": "M3"
+    },
+    {
+      "reference": "B9",
+      "description": "Website content authored and published through one governed path",
+      "category": "programme benefit",
+      "target": "a tenant brief becomes a reviewed, versioned page spec that publishes into the shared website harness; a content change is versioned and gated and a republish needs no harness change",
+      "baseline": "not measured - no instrument exists; W1's page-spec, review and publish records are the instrument to be created and none exists today",
+      "measurement_method": "W1's page-spec, review-gate and publish records: page specs authored, content changes versioned and gated, and publishes accepted by the shared harness; the site inventory names every product application and its domain.",
+      "owner_role": "BCM",
+      "owner_job_key": "bcm",
+      "benefit_owner_job_key": "bcm",
+      "project_key": "W1"
+    },
+    {
+      "reference": "B10",
+      "description": "Content production (text, stills, audio) usable in campaigns",
+      "category": "programme benefit",
+      "target": "text, still and audio production each resolve to a registered, metered action, and a campaign's assets land as conveyor documents with their cost recorded against the programme budget",
+      "baseline": "not measured - M1 BL-04 names run_usage.cost_usd, inference_usage.report and billing.rollup; no production run has been metered yet",
+      "measurement_method": "M1 BL-04 cost per produced asset: the sum of run_usage.cost_usd per produced deliverable over one calendar month of production runs, cross-checked from inference_usage.report and billing.rollup; the per-programme budget is the ceiling.",
+      "owner_role": "BCM",
+      "owner_job_key": "bcm",
+      "benefit_owner_job_key": "bcm",
+      "project_key": "M5A"
+    },
+    {
+      "reference": "B11",
+      "description": "Configuration improvement measured before adoption",
+      "category": "programme benefit",
+      "target": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence; a change without an instrument is refused",
+      "baseline": "not measured - the instruments exist (evals, benchmarks, kata, metrics) but no standing process-performance baseline is recorded per configuration subject yet",
+      "measurement_method": "C1's standing loop reads a process-performance baseline per configuration subject from the existing instruments (a promoted benchmark_run, an eval_run with variant baseline, a kata measurement at a pinned instrument version, and metrics at a pinned metric_threshold version); adoption is compared as a before/after pair.",
+      "owner_role": "BCM",
+      "owner_job_key": "bcm",
+      "benefit_owner_job_key": "bcm",
+      "project_key": "C1"
+    },
+    {
+      "reference": "B12",
+      "description": "One governed integration boundary for the agent platform and its product application",
+      "category": "programme benefit",
+      "target": "the agent platform and its product application reach conveyor only through the /mcp surface and the action registry; a live wiring check names each bound role and refuses an unserved model or zero authority rows",
+      "baseline": "not measured - no instrument counts integration boundaries; A1's wiring gate records the first tool grant and the live drill, but no baseline of seams is recorded",
+      "measurement_method": "A1's wiring report and gate: one repo-level check plus a live drill that names each bound role and refuses an unserved model or zero authority rows, reconciled against the surfaces SPEC_V2 section 0.3 declares.",
+      "owner_role": "BCM",
+      "owner_job_key": "bcm",
+      "benefit_owner_job_key": "bcm",
+      "project_key": "A1"
     }
   ],
   "links": [
@@ -183,6 +243,54 @@
       "operational_outcome": "O7 Meetings decide with the affected departments",
       "benefit": "B7",
       "strategic_objective": "decision ladder (rule -> laya -> generation -> human)",
+      "kind": "benefit"
+    },
+    {
+      "output_ref": "M3 sales capability",
+      "capability_ref": "a lead is sold through conveyor without leaving the record",
+      "operational_outcome": "O8 Marketing and sales run on governed runs",
+      "benefit": "B8",
+      "strategic_objective": "product applications acquire and convert customers through the conveyor",
+      "kind": "benefit"
+    },
+    {
+      "output_ref": "M4 marketing capability",
+      "capability_ref": "pull-based marketing produces qualified, evidenced leads",
+      "operational_outcome": "O8 Marketing and sales run on governed runs",
+      "benefit": "B8",
+      "strategic_objective": "product applications acquire and convert customers through the conveyor",
+      "kind": "benefit"
+    },
+    {
+      "output_ref": "W1 web presence",
+      "capability_ref": "website content is authored, reviewed and published through one seam",
+      "operational_outcome": "O9 Website content is authored, reviewed and published through one governed path",
+      "benefit": "B9",
+      "strategic_objective": "governed content publication into the shared website harness",
+      "kind": "benefit"
+    },
+    {
+      "output_ref": "M5A content creation",
+      "capability_ref": "text, still and audio production are registered, metered actions",
+      "operational_outcome": "O10 Content production is registered, metered and budgeted",
+      "benefit": "B10",
+      "strategic_objective": "product applications' content is produced through the conveyor's tool estate",
+      "kind": "benefit"
+    },
+    {
+      "output_ref": "C1 measurement and improvement",
+      "capability_ref": "a configuration change is measured before adoption",
+      "operational_outcome": "O11 Configuration changes are measured and adopted on evidence",
+      "benefit": "B11",
+      "strategic_objective": "a measured improvement loop over the conveyor's own configuration",
+      "kind": "benefit"
+    },
+    {
+      "output_ref": "A1 agent layer capability record",
+      "capability_ref": "the agent platform integrates through one MCP boundary",
+      "operational_outcome": "O12 The agent platform integrates through one governed boundary",
+      "benefit": "B12",
+      "strategic_objective": "one governed integration boundary between the agent platform and the conveyor",
       "kind": "benefit"
     }
   ],
@@ -289,14 +397,14 @@
       "number": 14,
       "state": "planned",
       "entry": "the owner authorises the merqi increment; M0 is registered",
-      "exit": "M0's definition set is accepted; M1 and M2 publish their inception outputs; the review records continue, pause or stop",
+      "exit": "M0's definition set is accepted; M1 and M2 publish their audit and design outputs; W1's boundary to the shared website harness is defined; the review records continue, pause or stop",
       "review_at": null
     },
     {
       "number": 15,
       "state": "planned",
       "entry": "the tranche-14 review decides continue",
-      "exit": "M3, M4, M5A, M5B, M5C, M5T and M6 meet their BDD acceptance with published evidence; the review records continue, pause or stop",
+      "exit": "M3, M4, M5A, M5B and M5C meet their BDD acceptance with published evidence; W1, C1, BLOG-PROGRAMME and ASSET meet theirs; M6 reopens only on a measured case; the review records continue, pause or stop",
       "review_at": null
     },
     {
@@ -536,6 +644,57 @@
     "M2": {
       "adm_phase": "A",
       "programme_stage": "definition"
+    },
+    "M1": {
+      "adm_phase": "A",
+      "programme_stage": "definition"
+    },
+    "M3": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M4": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M5A": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M5B": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M5C": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M6": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M7": {
+      "adm_phase": "G",
+      "programme_stage": "delivery"
+    },
+    "W1": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "C1": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
+    },
+    "A1": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
+    },
+    "BLOG-PROGRAMME": {
+      "programme_stage": "delivery"
+    },
+    "ASSET": {
+      "adm_phase": "G",
+      "programme_stage": "delivery"
     }
   }
 }

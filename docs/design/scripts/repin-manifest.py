@@ -8,10 +8,15 @@ database, so it cannot rewrite the index the way the live publish does. Without 
 committed index describes the previous bytes and `design-pack`'s `check-data.cjs` fails
 (measured on the generated PR #907 after #846 expanded the index to every file).
 
-This script attests the files on disk; it never adds, removes or reorders an entry and never
-touches the snapshot's provenance fields (`schema`, `git_sha`, `generated_at`, `migration`,
-`redaction`, `tenant`, `feedback_url`) or the informational `records` count, which the live
-publish derives from its own in-memory values. The next live publish overwrites the manifest.
+This script attests the files on disk. It re-pins every entry already listed and, like the
+Rust `conveyor snapshot --manifest-only`, adds an entry for a file under the data directory
+that the index does not yet name (#2423: a new source-derived file such as `extraction.json`
+is written after the fetched index, and `check-data.cjs` refuses a data file the manifest does
+not name). It never removes or reorders an entry except to keep the list sorted by path, and
+it never touches the snapshot's provenance fields (`schema`, `git_sha`, `generated_at`,
+`migration`, `redaction`, `tenant`, `feedback_url`) or the informational `records` count,
+which the live publish derives from its own in-memory values. The next live publish
+overwrites the manifest.
 
 Run:
   docs/design/scripts/repin-manifest.py           # write the re-pinned index if it drifted
@@ -83,11 +88,35 @@ def main() -> int:
         return 1
 
     changed = []
+    listed = {entry.get("path") for entry in entries}
     for index, entry in enumerate(entries):
         pinned = rehash(entry, data_dir, ROOT)
         if pinned != entry:
             changed.append((entry.get("path", f"#{index}"), entry, pinned))
             entries[index] = pinned
+
+    # A file the index does not name cannot be hashed by `check-data.cjs`, which refuses it.
+    # The Rust `snapshot --manifest-only` adds such a file; this pure-python rehash must too, or
+    # a source-derived file written after the fetch (the extraction index, #2423) would publish
+    # unlisted. Only files under the data directory are added; the `../docs/…` pages are the
+    # snapshot writer's entries and are never invented here.
+    for path in sorted(data_dir.rglob("*")):
+        if not path.is_file() or path.name == "manifest.json":
+            continue
+        relative = path.relative_to(data_dir).as_posix()
+        if relative in listed:
+            continue
+        raw = path.read_bytes()
+        entry = {
+            "path": relative,
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "bytes": len(raw),
+            "records": 0,
+        }
+        entries.append(entry)
+        listed.add(relative)
+        changed.append((relative, {}, entry))
+    entries.sort(key=lambda entry: entry.get("path", ""))
 
     current = serialise(manifest)
     stale = changed or current != manifest_path.read_bytes()
