@@ -265,4 +265,317 @@ def tolerated (case : AppliedVersionCase) : Result Bool := do
   | AppliedVersionCase.NewerThanEmbedded => ok true
   | AppliedVersionCase.EmbeddedChecksumChanged => ok false
 
+/-- [conveyor_proof_core::Effect]
+    Source: 'crates/proof-core/src/lib.rs', lines 435:0-446:1
+    Visibility: public -/
+@[discriminant isize]
+inductive Effect where
+| Read : Effect
+| Write : Effect
+| Spend : Effect
+| Destructive : Effect
+
+/-- [conveyor_proof_core::{conveyor_proof_core::Effect}::rank]:
+    Source: 'crates/proof-core/src/lib.rs', lines 463:4-470:5
+    Visibility: public -/
+def Effect.rank (self : Effect) : Result Std.U8 := do
+  match self with
+  | Effect.Read => ok 0#u8
+  | Effect.Write => ok 1#u8
+  | Effect.Spend => ok 2#u8
+  | Effect.Destructive => ok 3#u8
+
+/-- [conveyor_proof_core::ceiling_permits]:
+    Source: 'crates/proof-core/src/lib.rs', lines 487:0-489:1
+    Visibility: public -/
+def ceiling_permits (ceiling : Effect) (requested : Effect) : Result Bool := do
+  let i ← Effect.rank requested
+  let i1 ← Effect.rank ceiling
+  ok (i <= i1)
+
+/-- [conveyor_proof_core::Role]
+    Source: 'crates/proof-core/src/lib.rs', lines 500:0-513:1
+    Visibility: public -/
+@[discriminant isize]
+inductive Role where
+| Admin : Role
+| Member : Role
+| Viewer : Role
+| KataExecutor : Role
+
+/-- [conveyor_proof_core::{conveyor_proof_core::Role}::ALL]
+    Source: 'crates/proof-core/src/lib.rs', lines 517:4-517:93
+    Visibility: public -/
+@[global_simps, irreducible]
+def Role.ALL : Array Role 4#usize :=
+  Array.make 4#usize [
+    Role.Admin, Role.Member, Role.Viewer, Role.KataExecutor
+    ]
+
+/-- [conveyor_proof_core::{conveyor_proof_core::Role}::as_str]:
+    Source: 'crates/proof-core/src/lib.rs', lines 520:4-527:5
+    Visibility: public -/
+def Role.as_str (self : Role) : Result Str := do
+  match self with
+  | Role.Admin => ok (toStr "admin")
+  | Role.Member => ok (toStr "member")
+  | Role.Viewer => ok (toStr "viewer")
+  | Role.KataExecutor => ok (toStr "kata_executor")
+
+/-- [conveyor_proof_core::{conveyor_proof_core::Role}::is_admin]:
+    Source: 'crates/proof-core/src/lib.rs', lines 530:4-535:5
+    Visibility: public -/
+def Role.is_admin (self : Role) : Result Bool := do
+  match self with
+  | Role.Admin => ok true
+  | Role.Member => ok false
+  | Role.Viewer => ok false
+  | Role.KataExecutor => ok false
+
+/-- [conveyor_proof_core::{conveyor_proof_core::Role}::is_kata_executor]:
+    Source: 'crates/proof-core/src/lib.rs', lines 539:4-544:5
+    Visibility: public -/
+def Role.is_kata_executor (self : Role) : Result Bool := do
+  match self with
+  | Role.Admin => ok false
+  | Role.Member => ok false
+  | Role.Viewer => ok false
+  | Role.KataExecutor => ok true
+
+/-- [conveyor_proof_core::Scope]
+    Source: 'crates/proof-core/src/lib.rs', lines 557:0-755:1
+    Visibility: public -/
+@[discriminant isize]
+inductive Scope where
+| ActionsRead : Scope
+| ActionsWrite : Scope
+| MeRead : Scope
+| TenantsRead : Scope
+| TenantsWrite : Scope
+| MembersRead : Scope
+| MembersWrite : Scope
+| DepartmentsRead : Scope
+| DepartmentsWrite : Scope
+| AuditRead : Scope
+| JobsRead : Scope
+| JobsWrite : Scope
+| SchedulesRead : Scope
+| SchedulesWrite : Scope
+| EventsRead : Scope
+| LicencesRead : Scope
+| ProjectsRead : Scope
+| ProjectsWrite : Scope
+| BoardsRead : Scope
+| BoardsWrite : Scope
+| ListsRead : Scope
+| ListsWrite : Scope
+| CardsRead : Scope
+| CardsWrite : Scope
+| RunsRead : Scope
+| RunsWrite : Scope
+| ApprovalsRead : Scope
+| ApprovalsWrite : Scope
+| AndonRead : Scope
+| AndonWrite : Scope
+| MessagesWrite : Scope
+| NotificationsRead : Scope
+| NotificationsWrite : Scope
+| ChannelsWrite : Scope
+| GovernanceRead : Scope
+| GovernanceWrite : Scope
+| CataloguesRead : Scope
+| CataloguesWrite : Scope
+| RequestsRead : Scope
+| RequestsWrite : Scope
+| SearchRead : Scope
+| PortfolioRead : Scope
+| PortfolioWrite : Scope
+| ModelRead : Scope
+| ModelWrite : Scope
+| DocumentsRead : Scope
+| DocumentsWrite : Scope
+| FeedbackRead : Scope
+| FeedbackWrite : Scope
+| SecretsRead : Scope
+| SecretsWrite : Scope
+| IntegrationsRead : Scope
+| IntegrationsWrite : Scope
+| ToolsRead : Scope
+| ToolsWrite : Scope
+| OpsWrite : Scope
+| OpsRead : Scope
+| ProcessesRead : Scope
+| ProcessesWrite : Scope
+| PromptsRead : Scope
+| PromptsWrite : Scope
+| BenchmarksRead : Scope
+| BenchmarksWrite : Scope
+| InferenceRead : Scope
+| InferenceWrite : Scope
+| EvalsRead : Scope
+| EvalsWrite : Scope
+| EvalsApprove : Scope
+| WorkflowsRead : Scope
+| WorkflowsWrite : Scope
+| CapabilitiesRead : Scope
+| CapabilitiesWrite : Scope
+| OrganisationRead : Scope
+| OrganisationWrite : Scope
+| KataRead : Scope
+| KataWrite : Scope
+| CoachRead : Scope
+| LessonsRead : Scope
+| LessonsWrite : Scope
+| LessonsReview : Scope
+| StudioRead : Scope
+| StudioWrite : Scope
+| StudioPropose : Scope
+
+/-- [conveyor_proof_core::{conveyor_proof_core::Scope}::granted_to]:
+    Source: 'crates/proof-core/src/lib.rs', lines 955:4-1074:5
+    Visibility: public -/
+def Scope.granted_to (self : Scope) (role : Role) : Result Bool := do
+  let admin ←
+    match role with
+    | Role.Admin => ok true
+    | Role.Member => ok false
+    | Role.Viewer => ok false
+    | Role.KataExecutor => ok true
+  let member ←
+    match role with
+    | Role.Admin => ok true
+    | Role.Member => ok true
+    | Role.Viewer => ok false
+    | Role.KataExecutor => ok true
+  match self with
+  | Scope.ActionsRead => ok true
+  | Scope.ActionsWrite => ok admin
+  | Scope.MeRead => ok true
+  | Scope.TenantsRead => ok true
+  | Scope.TenantsWrite => ok admin
+  | Scope.MembersRead => ok true
+  | Scope.MembersWrite => ok admin
+  | Scope.DepartmentsRead => ok true
+  | Scope.DepartmentsWrite => ok admin
+  | Scope.AuditRead => ok true
+  | Scope.JobsRead => ok true
+  | Scope.JobsWrite => ok admin
+  | Scope.SchedulesRead => ok true
+  | Scope.SchedulesWrite => ok admin
+  | Scope.EventsRead => ok true
+  | Scope.LicencesRead => ok true
+  | Scope.ProjectsRead => ok true
+  | Scope.ProjectsWrite => ok admin
+  | Scope.BoardsRead => ok true
+  | Scope.BoardsWrite => ok admin
+  | Scope.ListsRead => ok true
+  | Scope.ListsWrite => ok admin
+  | Scope.CardsRead => ok true
+  | Scope.CardsWrite => ok admin
+  | Scope.RunsRead => ok true
+  | Scope.RunsWrite => ok member
+  | Scope.ApprovalsRead => ok true
+  | Scope.ApprovalsWrite => ok member
+  | Scope.AndonRead => ok true
+  | Scope.AndonWrite => ok member
+  | Scope.MessagesWrite => ok member
+  | Scope.NotificationsRead => ok true
+  | Scope.NotificationsWrite => ok member
+  | Scope.ChannelsWrite => ok admin
+  | Scope.GovernanceRead => ok true
+  | Scope.GovernanceWrite => ok member
+  | Scope.CataloguesRead => ok true
+  | Scope.CataloguesWrite => ok admin
+  | Scope.RequestsRead => ok true
+  | Scope.RequestsWrite => ok member
+  | Scope.SearchRead => ok true
+  | Scope.PortfolioRead => ok true
+  | Scope.PortfolioWrite => ok member
+  | Scope.ModelRead => ok true
+  | Scope.ModelWrite => ok member
+  | Scope.DocumentsRead => ok true
+  | Scope.DocumentsWrite => ok member
+  | Scope.FeedbackRead => ok true
+  | Scope.FeedbackWrite => ok member
+  | Scope.SecretsRead => ok true
+  | Scope.SecretsWrite => ok member
+  | Scope.IntegrationsRead => ok true
+  | Scope.IntegrationsWrite => ok member
+  | Scope.ToolsRead => ok true
+  | Scope.ToolsWrite => ok admin
+  | Scope.OpsWrite => ok admin
+  | Scope.OpsRead => ok true
+  | Scope.ProcessesRead => ok true
+  | Scope.ProcessesWrite => ok member
+  | Scope.PromptsRead => ok true
+  | Scope.PromptsWrite => ok admin
+  | Scope.BenchmarksRead => ok true
+  | Scope.BenchmarksWrite => ok member
+  | Scope.InferenceRead => ok true
+  | Scope.InferenceWrite => ok member
+  | Scope.EvalsRead => ok member
+  | Scope.EvalsWrite => ok member
+  | Scope.EvalsApprove =>
+    match role with
+    | Role.Admin => ok true
+    | Role.Member => ok false
+    | Role.Viewer => ok false
+    | Role.KataExecutor => ok false
+  | Scope.WorkflowsRead => ok true
+  | Scope.WorkflowsWrite => ok member
+  | Scope.CapabilitiesRead => ok true
+  | Scope.CapabilitiesWrite => ok member
+  | Scope.OrganisationRead => ok true
+  | Scope.OrganisationWrite => ok admin
+  | Scope.KataRead => ok true
+  | Scope.KataWrite => ok member
+  | Scope.CoachRead => ok true
+  | Scope.LessonsRead => ok true
+  | Scope.LessonsWrite => ok member
+  | Scope.LessonsReview =>
+    match role with
+    | Role.Admin => ok true
+    | Role.Member => ok true
+    | Role.Viewer => ok false
+    | Role.KataExecutor => ok false
+  | Scope.StudioRead => ok true
+  | Scope.StudioWrite =>
+    match role with
+    | Role.Admin => ok true
+    | Role.Member => ok true
+    | Role.Viewer => ok false
+    | Role.KataExecutor => ok false
+  | Scope.StudioPropose =>
+    match role with
+    | Role.Admin => ok false
+    | Role.Member => ok false
+    | Role.Viewer => ok false
+    | Role.KataExecutor => ok true
+
+/-- [conveyor_proof_core::WipLimit]
+    Source: 'crates/proof-core/src/lib.rs', lines 1081:0-1086:1
+    Visibility: public -/
+@[discriminant isize]
+inductive WipLimit where
+| Unlimited : WipLimit
+| Capped : Std.U32 → WipLimit
+
+/-- [conveyor_proof_core::WipSlots]
+    Source: 'crates/proof-core/src/lib.rs', lines 1090:0-1095:1
+    Visibility: public -/
+@[discriminant isize]
+inductive WipSlots where
+| Unlimited : WipSlots
+| Remaining : Std.U32 → WipSlots
+
+/-- [conveyor_proof_core::wip_slots]:
+    Source: 'crates/proof-core/src/lib.rs', lines 1102:0-1107:1
+    Visibility: public -/
+def wip_slots (limit : WipLimit) (busy : Std.U32) : Result WipSlots := do
+  match limit with
+  | WipLimit.Unlimited => ok WipSlots.Unlimited
+  | WipLimit.Capped cap =>
+    let i ← lift (core.num.U32.saturating_sub cap busy)
+    ok (WipSlots.Remaining i)
+
 end conveyor_proof_core
