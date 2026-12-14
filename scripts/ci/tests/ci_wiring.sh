@@ -100,6 +100,13 @@ staging_gaps() {
   # must fetch full history. The four separate jobs each carried `fetch-depth: 0`; without it
   # here, `git rev-list BASE..HEAD` fails on a depth-1 clone and dco passes vacuously.
   grep -q 'fetch-depth: 0' <<<"$policy" || out+="the policy checkout must fetch full history (fetch-depth: 0); "
+  # A consolidation must not drop a flag its absorbed step carried. #2005's register carry is what
+  # lets a register-advancing branch run the ratchet at all; the separate evidence-ratchet job on
+  # main carried it, and the policy step that absorbed the job must carry it too. Measured
+  # 2026-12-13: merging main into this branch dropped it silently — the flag sat outside the
+  # conflict hunk, so no conflict was raised.
+  grep -q 'PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh' <<<"$policy" \
+    || out+="the policy design-pack step lost PACK_CARRY_REGISTER=1 (#2005); "
   grep -q 'needs: \[classify, policy, no-private-refs, design-pack\]' "$wf" \
     || out+="checks-shard does not need policy; "
   checks_shard="$(job_block checks-shard "$wf")"
@@ -133,6 +140,11 @@ fi
 sed '/name: "lint: perf budgets + platform evidence"/d' "$workflow" > "$tmpd/no-statics.yml"
 if staging_gaps "$tmpd/no-statics.yml" >/dev/null; then
   echo "FAIL: mutation control (d) was not refused"; fail=1
+fi
+# Mutation (e): the register carry dropped -> the flag case must fail.
+sed 's/PACK_CARRY_REGISTER=1 docs/PACK_CARRY_REGISTER=0 docs/' "$workflow" > "$tmpd/no-carry.yml"
+if staging_gaps "$tmpd/no-carry.yml" >/dev/null; then
+  echo "FAIL: mutation control (e) was not refused"; fail=1
 fi
 # Mutation (c): the stale required-set claim reintroduced -> the comment case must fail.
 sed 's/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/ruleset 27178695 (active) requires lint/' \
