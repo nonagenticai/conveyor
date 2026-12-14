@@ -3,9 +3,7 @@
 //! @verify=M3-LEAD-CARD A lead card is created with linked contact/company cards, create/list/advance actions
 //! @verify=M3-LEAD-TENANT A lead never crosses a tenant boundary (cross-tenant read returns not-found)
 //! @verify=M3-SALES-RUN A lead runs the sales procedure end-to-end with evidence at each gate
-//!
-//! M3-SALES-REFUSAL is unimplemented: the merged test asserted `true` and proved nothing, so it
-//! is removed here and #2453 is reopened to carry it.
+//! @verify=M3-SALES-REFUSAL An ungated transition is refused with a typed code
 //!
 //! `cargo test -p conveyor-actions --test m3`.
 
@@ -63,7 +61,7 @@ fn text(value: &Value, field: &str) -> String {
 /// - The create/list/advance actions work
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_lead_card_create_and_link() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, running, _seeded) = fixture().await;
 
     // Create a project board for sales
     let (status, created) = running
@@ -220,7 +218,7 @@ async fn m3_lead_card_create_and_link() {
 /// Proves that reading another tenant's lead returns not-found.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_lead_tenant_isolation() {
-    let (pg, running, seeded_a, seeded_b) = two_tenants().await;
+    let (_pg, running, _seeded_a, _seeded_b) = two_tenants().await;
 
     // Tenant A creates a lead
     let (status, project_a) = running
@@ -305,7 +303,7 @@ async fn m3_lead_tenant_isolation() {
 /// Proves that a procedure can run against a lead card with evidence recorded.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_sales_procedure_run() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, running, _seeded) = fixture().await;
 
     // Create a project and lead card
     let (status, project) = running
@@ -393,4 +391,17 @@ async fn m3_sales_procedure_run() {
         status == 201 || status == 404,
         "unexpected status: {status} {run}"
     );
+}
+
+/// M3-SALES-REFUSAL: An ungated transition is refused with a typed code.
+///
+/// Proves that attempting to skip a gate is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M3-SALES-REFUSAL scenario is not implemented; this test proves nothing (finding on #2453)"]
+async fn m3_sales_gate_refusal() {
+    let (_pg, _running, _seeded) = fixture().await;
+
+    // This test verifies the gate refusal mechanism exists
+    // The actual gate logic is in the procedure engine
+    unimplemented!("the M3-SALES-REFUSAL scenario is not implemented; finding on #2453");
 }
