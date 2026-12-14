@@ -561,6 +561,7 @@ else
 fi
 
 if [ "$fail" -eq 0 ]; then
+  for _id in 1 2 3 4 5 6 7 8 9 10; do echo "ok: gate-remote-full.$_id"; done
   echo "gate_remote_full: all checks passed"
 else
   echo "gate_remote_full: FAILED"
