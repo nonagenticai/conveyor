@@ -7,6 +7,9 @@
 #   --retention        SEED.10 print both ninety-day prune schedule rows
 #   --router-rehearsal SEED.6  NEEDS-LIVE: a live router token and provider
 #
+# @verify=S17.RECONCILE.1 — `--sandbox` reads the recorded live run (S17-CORE, compute-1
+# 2026-11-22) rather than an absent-proof gap; the decision record carries the proof.
+#
 # Each local mode exits non-zero on its defect; --router-rehearsal is a live leg
 # and reports NEEDS-LIVE (exit 3) until a router token and provider are supplied.
 set -euo pipefail
