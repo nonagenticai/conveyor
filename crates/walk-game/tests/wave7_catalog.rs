@@ -199,7 +199,7 @@ fn the_wave7_card_surface_parses() {
         columns,
         [
             "card.name",
-            "card.status",
+            "card.list_id",
             "card.card_type_code",
             "card.version"
         ],

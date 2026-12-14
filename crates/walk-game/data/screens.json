@@ -738,8 +738,8 @@
               "key": "card.name"
             },
             {
-              "label": "Status",
-              "key": "card.status"
+              "label": "Lane",
+              "key": "card.list_id"
             },
             {
               "label": "Type",

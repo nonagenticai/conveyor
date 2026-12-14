@@ -97,7 +97,6 @@ const CARD_RECORD: Record<string, unknown> = {
     board_id: "b-1",
     list_id: "l-1",
     name: "Fix",
-    status: "open",
     card_type_code: "task",
     version: 7,
   },
