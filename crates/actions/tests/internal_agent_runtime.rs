@@ -1667,13 +1667,14 @@ async fn a_stringified_object_argument_is_decoded_once() {
         "{\"message\":\"hello\",\"payload\":\"{\\\"a\\\":1}\"}",
     )
     .await;
-    let bodies = bodies.lock().expect("bodies");
-    let reply = tool_reply(&bodies);
+    let reply = {
+        let bodies = bodies.lock().expect("bodies");
+        tool_reply(&bodies)
+    };
     assert!(
         reply.get("type").is_none(),
         "the broker accepted the decoded object: {reply}"
     );
-    drop(bodies);
 
     let (status, input): (String, Option<Value>) = {
         let mut tx = begin_scoped(&_pg.runtime, _seeded.tenant)
@@ -1700,15 +1701,16 @@ async fn a_string_typed_member_and_a_non_json_string_are_untouched() {
     let _guard = STUBS.lock().await;
     let sent = "{\"message\":\"{\\\"looks\\\":1}\",\"payload\":\"not json\"}";
     let (_pg, _seeded, run, bodies) = run_one_tool_call_with(nested_schema(), sent).await;
-    let bodies = bodies.lock().expect("bodies");
-    let reply = tool_reply(&bodies);
+    let reply = {
+        let bodies = bodies.lock().expect("bodies");
+        tool_reply(&bodies)
+    };
     let errors = reply["errors"]
         .as_array()
         .unwrap_or_else(|| panic!("the refusal carries the field errors: {reply}"));
     assert_eq!(errors.len(), 1, "one member failed: {errors:?}");
     assert_eq!(errors[0]["field"], "payload", "{errors:?}");
     assert_eq!(errors[0]["code"], "invalid_type", "{errors:?}");
-    drop(bodies);
 
     let (status, input): (String, Option<Value>) = {
         let mut tx = begin_scoped(&_pg.runtime, _seeded.tenant)
