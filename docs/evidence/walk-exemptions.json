@@ -1435,6 +1435,13 @@
    "reason": "agent/run machinery exercised by tests: tools.progress progress reporting is covered by the tool-progress suite and has no operator-console surface",
    "signer": "conveyor#2359 delivery author",
    "expires": "2027-03-12"
+  },
+  {
+   "surface": "blog.verify_start",
+   "disposition": "exempt",
+   "reason": "workflow-internal: the post-merge verify entry that reads the publish PR and starts blog.verify_retrieval; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
   }
  ]
 }

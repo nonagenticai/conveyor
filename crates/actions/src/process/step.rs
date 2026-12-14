@@ -1825,7 +1825,10 @@ fn new_step_decision(
     verdict: &judge::Verdict,
     decided: &StepDecision,
 ) -> store::ladder::NewDecision {
-    let input_hash = conveyor_domain::compare::content_hash(output);
+    // Mask the volatile ids (UUIDs, timestamps) before hashing, the same rule the workflow and
+    // process traces use, so an identical replay's verdict hash compares equal.
+    let input_hash =
+        conveyor_domain::compare::content_hash(&conveyor_workflow::trace::mask_value(output));
     let mut meta = json!({
         "judge": decided.judge,
         "sop_version": decided.sop_version,
@@ -1913,7 +1916,9 @@ async fn settle(
         "score": verdict.score,
         "reason": verdict.reason,
         "criteria": criteria_names(criteria),
-        "output_hash": conveyor_domain::compare::content_hash(&output),
+        "output_hash": conveyor_domain::compare::content_hash(
+            &conveyor_workflow::trace::mask_value(&output),
+        ),
         "raw": verdict.raw,
     });
     if verdict.accepted {

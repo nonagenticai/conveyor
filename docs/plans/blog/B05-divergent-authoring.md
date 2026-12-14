@@ -235,10 +235,10 @@ this plan.
 Feature: Divergent authoring produces one article from one to five framings
 
   @verify=B05.1
-  Scenario: Three framings write only the argumentative core
+  Scenario: One to five framings write only the argumentative core
     Given a commissioned article with an approved outline and a dossier that exposes one slice per beat
     When the blog.divergent_authoring workflow runs
-    Then slots A, B and C each hold a blog.argument_core with sections claim, transfer, mechanism and frontier only
+    Then each framing slot holds a blog.argument_core with sections claim, transfer, mechanism and frontier only
     And no slot contains the classical, evidence or action beats, or a questions block
     And every slot was written by exactly one agent.run
   Verify: fixture b05-core-only asserts each argument_core section-id list equals ["claim","transfer","mechanism","frontier"] and that no draft exists before the synthesiser node.
@@ -254,11 +254,11 @@ Feature: Divergent authoring produces one article from one to five framings
 
   @verify=B05.3
   Scenario: A fresh judge ranks the cores and returns a merge plan
-    Given three argument_core documents written in separate runs
+    Given one to five argument_core documents written in separate runs
     When the judge node runs
-    Then the judge input contains the three cores and the rubric, and no writer conversation or reasoning
+    Then the judge input contains every core and the rubric, and no writer conversation or reasoning
     And the judge run id differs from every writer run id
-    And the result ranks A, B and C with one score per rubric axis
+    And the result ranks every slot with one score per rubric axis
     And the merge plan assigns every beat 1 through 7 to a slot or a dossier slice
   Verify: fixture b05-judge-fresh asserts the judge prompt carries no writer messages and the judgement has five axis scores and seven beat assignments.
 

@@ -77,12 +77,19 @@ pub struct BacklogEditIn {
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RegisterEditIn {
-    /// The research-question id (`RQ-1`).
-    pub rq: String,
-    /// The article slug appended to the RQ's `articles:` list (must be the published slug).
+    /// The single research-question id (`RQ-1`) for the one-RQ form. Absent/null when `rqs` is
+    /// used, or for a zero-RQ article.
+    #[serde(default)]
+    pub rq: Option<String>,
+    /// One edit per manifest RQ: each entry is `RQ-n` or `RQ-n:stance` (the manifest `rqs:`
+    /// spelling). The edit must cover every RQ the article manifest declares.
+    #[serde(default)]
+    pub rqs: Vec<String>,
+    /// The article slug appended to each RQ's `articles:` list (must be the published slug).
     pub article_slug: String,
     /// The stance written after the slug (`supports`, `complicates`, `refutes`, `context`).
-    /// Absent: derived from the article manifest's `rqs:` pair, else `context`.
+    /// Absent: derived from the article manifest's `rqs:` pair. A supplied stance that
+    /// contradicts the manifest is refused.
     #[serde(default)]
     pub stance: Option<String>,
 }
@@ -259,12 +266,38 @@ fn check_plan(input: &BlogPublishIn) -> Result<(), ActionError> {
                     ),
                 ));
             }
-            if edit.rq.trim().is_empty() || edit.article_slug.trim().is_empty() {
+            if edit.article_slug.trim().is_empty() {
                 return Err(invalid(
                     &format!("files[{index}].register_edit"),
                     "invalid_value",
-                    "register_edit needs a non-empty rq and article_slug",
+                    "register_edit needs a non-empty article_slug",
                 ));
+            }
+            for raw in &edit.rqs {
+                let raw = raw.trim();
+                if raw.is_empty() {
+                    continue;
+                }
+                let (rq, stance) = match raw.split_once(':') {
+                    Some((rq, stance)) => (rq.trim(), Some(stance.trim())),
+                    None => (raw, None),
+                };
+                if rq.is_empty() {
+                    return Err(invalid(
+                        &format!("files[{index}].register_edit.rqs"),
+                        "register_edit_invalid",
+                        format!("rqs entry {raw:?} has no RQ id"),
+                    ));
+                }
+                if let Some(stance) = stance
+                    && !is_stance(stance)
+                {
+                    return Err(invalid(
+                        &format!("files[{index}].register_edit.rqs"),
+                        "register_stance_invalid",
+                        format!("{stance:?} is not one of {}", STANCES.join(", ")),
+                    ));
+                }
             }
         }
         if file.repo_path == REGISTER_PATH && file.register_edit.is_none() {
@@ -556,8 +589,8 @@ fn block_articles(
 ) -> Result<Option<(usize, usize, String)>, ActionError> {
     let mut at: Option<usize> = None;
     let mut stop = end;
-    for index in start..end {
-        if let Some((key, _)) = field_parts(plain[index]) {
+    for (index, line) in plain.iter().enumerate().take(end).skip(start) {
+        if let Some((key, _)) = field_parts(line) {
             if key == "articles" {
                 at = Some(index);
             } else if at.is_some() {
@@ -572,12 +605,12 @@ fn block_articles(
     let (_, first) = field_parts(plain[at]).expect("the articles field parsed");
     let mut parts = vec![first.trim().to_owned()];
     let mut last = at;
-    for index in (at + 1)..stop {
-        let trimmed = plain[index].trim();
+    for (index, line) in plain.iter().enumerate().take(stop).skip(at + 1) {
+        let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
         }
-        if field_parts(plain[index]).is_some() || heading_rq_id(plain[index]).is_some() {
+        if field_parts(line).is_some() || heading_rq_id(line).is_some() {
             break;
         }
         parts.push(trimmed.to_owned());
@@ -602,6 +635,21 @@ pub fn apply_register_edit(
     edit: &RegisterEditIn,
     stance: &str,
 ) -> Result<Vec<u8>, ActionError> {
+    apply_register_edit_one(
+        base,
+        edit.rq.as_deref().map(str::trim).unwrap_or(""),
+        &edit.article_slug,
+        stance,
+    )
+}
+
+/// Apply one typed edit for one RQ to the register bytes.
+fn apply_register_edit_one(
+    base: &[u8],
+    rq: &str,
+    article_slug: &str,
+    stance: &str,
+) -> Result<Vec<u8>, ActionError> {
     let text = std::str::from_utf8(base).map_err(|_| {
         refusal(
             "files",
@@ -615,35 +663,32 @@ pub fn apply_register_edit(
         .map(|line| line.strip_suffix('\n').unwrap_or(line))
         .collect();
     let blocks = register_blocks(&plain);
-    let Some((_, start, end)) = blocks.into_iter().find(|(id, _, _)| id == &edit.rq) else {
+    let Some((_, start, end)) = blocks.into_iter().find(|(id, _, _)| id == rq) else {
         return Err(refusal(
             "files",
             "register_rq_missing",
-            format!("{REGISTER_PATH} has no {} block", edit.rq),
+            format!("{REGISTER_PATH} has no {rq} block"),
         ));
     };
     let Some((at, last, value)) = block_articles(&plain, start, end)? else {
         return Err(refusal(
             "files",
             "register_list_malformed",
-            format!("{REGISTER_PATH} {} has no articles: list", edit.rq),
+            format!("{REGISTER_PATH} {rq} has no articles: list"),
         ));
     };
     let entries = parse_articles_value(&value).map_err(|_| {
         refusal(
             "files",
             "register_list_malformed",
-            format!(
-                "{REGISTER_PATH} {} has a malformed articles: list: {value:?}",
-                edit.rq
-            ),
+            format!("{REGISTER_PATH} {rq} has a malformed articles: list: {value:?}"),
         )
     })?;
-    if entries.iter().any(|(slug, _)| slug == &edit.article_slug) {
+    if entries.iter().any(|(slug, _)| slug == article_slug) {
         // Idempotent repeat: the same slug is already listed; return the base bytes unchanged.
         return Ok(base.to_vec());
     }
-    let entry = format!("`{}` ({stance})", edit.article_slug);
+    let entry = format!("`{article_slug}` ({stance})");
     let capacity = text.len() + entry.len() + 8;
     let new_value = if entries.is_empty() {
         entry
@@ -664,6 +709,150 @@ pub fn apply_register_edit(
         }
     }
     Ok(out.into_bytes())
+}
+
+/// Apply one edit per manifest RQ to the base register bytes, in RQ order.
+fn apply_register_edits(
+    base: &[u8],
+    article_slug: &str,
+    edits: &[(String, String)],
+) -> Result<Vec<u8>, ActionError> {
+    let mut bytes = base.to_vec();
+    for (rq, stance) in edits {
+        bytes = apply_register_edit_one(&bytes, rq, article_slug, stance)?;
+    }
+    Ok(bytes)
+}
+
+/// Resolve one plan `register_edit` into one `(rq, stance)` edit per manifest RQ.
+///
+/// The article manifest is the authority: every RQ the edit names must be declared in the
+/// manifest, a supplied stance that contradicts the manifest is refused, and the edit must cover
+/// every RQ the manifest declares (the homepage membership rule).
+struct ResolvedRegisterEdit {
+    rqs: Vec<(String, String)>,
+}
+
+fn resolve_register_edits(
+    index: usize,
+    edit: &RegisterEditIn,
+    article_stances: &BTreeMap<String, String>,
+    slug: &str,
+) -> Result<ResolvedRegisterEdit, ActionError> {
+    if edit.article_slug != slug {
+        return Err(refusal(
+            &format!("files[{index}].register_edit.article_slug"),
+            "register_article_mismatch",
+            format!(
+                "the register edit names article {:?}, but this publish is for {:?}",
+                edit.article_slug, slug
+            ),
+        ));
+    }
+    let mut requested: Vec<(String, Option<String>)> = Vec::new();
+    if let Some(rq) = edit
+        .rq
+        .as_deref()
+        .map(str::trim)
+        .filter(|rq| !rq.is_empty())
+    {
+        requested.push((
+            rq.to_owned(),
+            edit.stance.as_deref().map(str::trim).map(str::to_owned),
+        ));
+    }
+    for raw in &edit.rqs {
+        let raw = raw.trim();
+        if raw.is_empty() {
+            continue;
+        }
+        let (rq, stance) = match raw.split_once(':') {
+            Some((rq, stance)) => (rq.trim().to_owned(), Some(stance.trim().to_owned())),
+            None => (raw.to_owned(), None),
+        };
+        if rq.is_empty() {
+            return Err(refusal(
+                &format!("files[{index}].register_edit.rqs"),
+                "register_edit_invalid",
+                format!("rqs entry {raw:?} has no RQ id"),
+            ));
+        }
+        let effective = stance.or_else(|| edit.stance.as_deref().map(str::trim).map(str::to_owned));
+        requested.push((rq, effective));
+    }
+    let mut seen: BTreeMap<String, Option<String>> = BTreeMap::new();
+    for (rq, stance) in requested {
+        if let Some(existing) = seen.get(&rq)
+            && *existing != stance
+        {
+            return Err(refusal(
+                &format!("files[{index}].register_edit"),
+                "register_stance_conflict",
+                format!("the register edit gives {rq} two different stances"),
+            ));
+        }
+        seen.insert(rq, stance);
+    }
+    for (rq, stance) in &seen {
+        let Some(manifest_stance) = article_stances.get(rq) else {
+            return Err(refusal(
+                &format!("files[{index}].register_edit"),
+                "register_rq_not_in_manifest",
+                format!(
+                    "the register edit lists {rq}, which the article manifest does not declare in rqs:"
+                ),
+            ));
+        };
+        let Some(stance) = stance else {
+            continue;
+        };
+        if !is_stance(stance) {
+            return Err(refusal(
+                &format!("files[{index}].register_edit"),
+                "register_stance_invalid",
+                format!("{stance:?} is not one of {}", STANCES.join(", ")),
+            ));
+        }
+        if stance != manifest_stance {
+            return Err(refusal(
+                &format!("files[{index}].register_edit"),
+                "register_stance_conflict",
+                format!(
+                    "the register edit gives {rq} stance {stance:?}, but the article manifest declares {manifest_stance:?}"
+                ),
+            ));
+        }
+    }
+    let missing: Vec<&str> = article_stances
+        .keys()
+        .filter(|rq| !seen.contains_key(rq.as_str()))
+        .map(String::as_str)
+        .collect();
+    if !missing.is_empty() {
+        return Err(refusal(
+            &format!("files[{index}].register_edit"),
+            "register_edit_incomplete",
+            format!(
+                "the article manifest declares {}; the register edit must name each one; missing: {}",
+                article_stances
+                    .keys()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                missing.join(", ")
+            ),
+        ));
+    }
+    let rqs = seen
+        .into_iter()
+        .map(|(rq, stance)| {
+            let stance = stance
+                .or_else(|| article_stances.get(&rq).cloned())
+                .unwrap_or_else(|| "context".to_owned());
+            (rq, stance)
+        })
+        .collect();
+    Ok(ResolvedRegisterEdit { rqs })
 }
 
 /// Parse the register markdown into the domain's `RqEntry` rows.
@@ -1047,37 +1236,14 @@ async fn blog_publish(
             ),
         ));
     }
-    let mut pending_register: Option<(usize, RegisterEditIn, String)> = None;
+    let mut pending_register: Option<(usize, ResolvedRegisterEdit)> = None;
     if let Some(index) = register_index {
         let edit = input.files[index]
             .register_edit
             .clone()
             .expect("register index names a register edit");
-        if edit.article_slug != input.slug {
-            return Err(refusal(
-                &format!("files[{index}].register_edit.article_slug"),
-                "register_article_mismatch",
-                format!(
-                    "the register edit names article {:?}, but this publish is for {:?}",
-                    edit.article_slug, input.slug
-                ),
-            ));
-        }
-        let stance = match edit.stance.as_deref().map(str::trim) {
-            Some(stance) if is_stance(stance) => stance.to_owned(),
-            Some(stance) => {
-                return Err(refusal(
-                    &format!("files[{index}].register_edit.stance"),
-                    "register_stance_invalid",
-                    format!("{stance:?} is not one of {}", STANCES.join(", ")),
-                ));
-            }
-            None => article_stances
-                .get(&edit.rq)
-                .cloned()
-                .unwrap_or_else(|| "context".to_owned()),
-        };
-        pending_register = Some((index, edit, stance));
+        let resolved = resolve_register_edits(index, &edit, &article_stances, &input.slug)?;
+        pending_register = Some((index, resolved));
     }
 
     write_article_evidence(
@@ -1089,52 +1255,65 @@ async fn blog_publish(
     )
     .await?;
 
-    if let Some((index, edit, stance)) = pending_register {
-        // The base register is read at the base branch for the deterministic edit and the RQ
-        // diff; every refusal leaves no branch, commit, tree or pull request.
-        let base_file = github
-            .file_at(&repo, REGISTER_PATH, Some(input.base.as_str()))
-            .await
-            .map_err(|error| match error {
-                GitHubError::NotFound { .. } => refusal(
+    let mut base_sha: Option<String> = None;
+    if let Some((index, resolved)) = pending_register {
+        if resolved.rqs.is_empty() {
+            // A zero-RQ article declares no RQ to list: the register entry is optional and is
+            // omitted from the published tree.
+            planned.remove(index);
+        } else {
+            // The base register is read at the pinned base commit for the deterministic edit and
+            // the RQ diff; every refusal leaves no branch, commit, tree or pull request.
+            let pinned_base = github
+                .branch_head(&repo, &input.base)
+                .await
+                .map_err(|error| crate::blog::github_failure(action, error))?;
+            let base_file = github
+                .file_at(&repo, REGISTER_PATH, Some(pinned_base.as_str()))
+                .await
+                .map_err(|error| match error {
+                    GitHubError::NotFound { .. } => refusal(
+                        "files",
+                        "register_file_missing",
+                        format!("{REGISTER_PATH} is not in the {} tree", input.base),
+                    ),
+                    other => crate::blog::github_failure(action, other),
+                })?;
+            let register_bytes =
+                apply_register_edits(&base_file.content, &input.slug, &resolved.rqs)?;
+            let base_text = std::str::from_utf8(&base_file.content).map_err(|_| {
+                refusal(
                     "files",
-                    "register_file_missing",
-                    format!("{REGISTER_PATH} is not in the {} tree", input.base),
-                ),
-                other => crate::blog::github_failure(action, other),
+                    "register_not_text",
+                    format!("{REGISTER_PATH} in the base tree is not UTF-8 text"),
+                )
             })?;
-        let register_bytes = apply_register_edit(&base_file.content, &edit, &stance)?;
-        let base_text = std::str::from_utf8(&base_file.content).map_err(|_| {
-            refusal(
-                "files",
-                "register_not_text",
-                format!("{REGISTER_PATH} in the base tree is not UTF-8 text"),
-            )
-        })?;
-        let head_text = std::str::from_utf8(&register_bytes).map_err(|_| {
-            refusal(
-                "files",
-                "register_not_text",
-                format!("{REGISTER_PATH} after the edit is not UTF-8 text"),
-            )
-        })?;
-        let base_entries =
-            parse_register_entries(base_text, &article_stances, &edit.article_slug, false)?;
-        let head_entries =
-            parse_register_entries(head_text, &article_stances, &edit.article_slug, true)?;
-        let change = RqChange {
-            register_ref: input.base.clone(),
-            publish_pr: true,
-            published_articles: vec![input.slug.clone()],
-            base: base_entries,
-            head: head_entries,
-        };
-        check_rq_change(&change).map_err(rq_refusal)?;
-        let digest = digest(&register_bytes);
-        planned[index].source = PlannedSource::Register {
-            bytes: register_bytes,
-            digest,
-        };
+            let head_text = std::str::from_utf8(&register_bytes).map_err(|_| {
+                refusal(
+                    "files",
+                    "register_not_text",
+                    format!("{REGISTER_PATH} after the edit is not UTF-8 text"),
+                )
+            })?;
+            let base_entries =
+                parse_register_entries(base_text, &article_stances, &input.slug, false)?;
+            let head_entries =
+                parse_register_entries(head_text, &article_stances, &input.slug, true)?;
+            let change = RqChange {
+                register_ref: pinned_base.clone(),
+                publish_pr: true,
+                published_articles: vec![input.slug.clone()],
+                base: base_entries,
+                head: head_entries,
+            };
+            check_rq_change(&change).map_err(rq_refusal)?;
+            let digest = digest(&register_bytes);
+            planned[index].source = PlannedSource::Register {
+                bytes: register_bytes,
+                digest,
+            };
+            base_sha = Some(pinned_base);
+        }
     }
 
     let snapshot = snapshot_sha(&input.base, &planned);
@@ -1168,10 +1347,13 @@ async fn blog_publish(
     }
 
     // The base commit and its tree.
-    let head = github
-        .branch_head(&repo, &input.base)
-        .await
-        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let head = match base_sha {
+        Some(sha) => sha,
+        None => github
+            .branch_head(&repo, &input.base)
+            .await
+            .map_err(|error| crate::blog::github_failure(action, error))?,
+    };
     let base_tree = github
         .commit_tree(&repo, &head)
         .await
@@ -1357,7 +1539,8 @@ mod tests {
 
     fn register_edit(rq: &str) -> RegisterEditIn {
         RegisterEditIn {
-            rq: rq.to_owned(),
+            rq: Some(rq.to_owned()),
+            rqs: Vec::new(),
             article_slug: "lineage-article".to_owned(),
             stance: None,
         }

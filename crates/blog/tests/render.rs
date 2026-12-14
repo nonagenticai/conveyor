@@ -1,10 +1,12 @@
 //! Unit tests for the pure `blog.render` core (R01). The action-level acceptance tests carrying
 //! the `@verify=R01.x` tags arrive in the next slice.
 
+mod common;
+
 use conveyor_blog::render::{SplicedFigure, render_with_figures};
 use conveyor_blog::{
-    BLOG_KEYS, Beat, Draft, Question, RenderContract, SITE_KEYS, manifest_parse, parse_manifest,
-    render, sha256_hex,
+    BLOG_KEYS, Beat, Draft, Question, RenderContract, SITE_KEYS, heading_label_problems,
+    manifest_parse, parse_manifest, render, sha256_hex,
 };
 
 const CLAIM: &str = "The site consumes one deterministic article shape.";
@@ -128,6 +130,53 @@ fn valid_draft_renders_the_full_shape() {
     );
 }
 
+/// BLOG-SPEC §8.1 / homepage `blog_check.py:heading_label_problems`: every rendered `<h2>` is
+/// phrased as the reader's question, none is a bare beat label, and the ported rule agrees.
+#[test]
+fn rendered_headings_are_reader_questions() {
+    let vocabulary = common::vocabulary();
+    let html = render(&contract(), &draft()).expect("a valid render");
+    let parsed = parse_manifest(&html).expect("the rendered article carries a manifest block");
+
+    let problems = heading_label_problems(&parsed.body, &vocabulary.taxonomy.beat_labels);
+    assert!(
+        problems.is_empty(),
+        "every rendered h2 satisfies the homepage heading rule: {problems:?}"
+    );
+
+    let h2s: Vec<&str> = parsed
+        .body
+        .split("<h2>")
+        .skip(1)
+        .filter_map(|rest| rest.split("</h2>").next())
+        .collect();
+    assert_eq!(
+        h2s.len(),
+        8,
+        "seven beats plus the closing questions section"
+    );
+    for heading in &h2s {
+        assert!(
+            heading.trim_end().ends_with('?'),
+            "the rendered heading is a reader question: {heading:?}"
+        );
+    }
+
+    // The ported rule catches the template label the old renderer emitted, and accepts a
+    // heading that uses label text as a question.
+    let label = parsed
+        .body
+        .replace("<h2>What is the evidence?</h2>", "<h2>The evidence</h2>");
+    let found = heading_label_problems(&label, &vocabulary.taxonomy.beat_labels);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("'The evidence'"), "{found:?}");
+    let question_label = parsed.body.replace(
+        "<h2>What is the evidence?</h2>",
+        "<h2>What is still unproven?</h2>",
+    );
+    assert!(heading_label_problems(&question_label, &vocabulary.taxonomy.beat_labels).is_empty());
+}
+
 #[test]
 fn citation_marker_becomes_an_exact_span() {
     let mut draft = draft();
@@ -221,6 +270,16 @@ fn overlong_title_is_refused() {
     assert_eq!(
         code(render(&contract, &draft()).unwrap_err()),
         "title_too_long"
+    );
+}
+
+#[test]
+fn title_with_a_colon_suffix_is_refused() {
+    let mut contract = contract();
+    contract.title = "Bounded queues: the whole line".to_string();
+    assert_eq!(
+        code(render(&contract, &draft()).unwrap_err()),
+        "title.colon_suffix"
     );
 }
 

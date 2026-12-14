@@ -685,6 +685,19 @@ fn serve_vocabulary(stub: &blog_claim::BlogStub) {
     stub.set_file("scripts/build.py", HOMEPAGE_BUILD_PY);
 }
 
+/// Serve the same five homepage vocabulary fixture files through the GitHub stub the process
+/// actions read via `CONVEYOR_GITHUB_API_BASE`.
+fn serve_github_vocabulary(github: &blog_support::GitHubStub) {
+    github.set_file("docs/blog/taxonomy.json", HOMEPAGE_TAXONOMY);
+    github.set_file("docs/blog/role-map.md", HOMEPAGE_ROLE_MAP);
+    github.set_file(
+        "docs/blog/research-questions.md",
+        HOMEPAGE_RESEARCH_QUESTIONS,
+    );
+    github.set_file("docs/blog/sources.toml", HOMEPAGE_SOURCES);
+    github.set_file("scripts/build.py", HOMEPAGE_BUILD_PY);
+}
+
 /// A local OpenAI-compatible inference stub returning production-shaped agent JSON for the blog
 /// research, authoring and review nodes. Mode 1 makes every fact verifier answer `fail` so the
 /// review convergence fails on the exact sentence it is given.
@@ -1067,10 +1080,28 @@ async fn commission_with_publish(
     repository_id: Option<Uuid>,
     base: Option<&str>,
 ) -> (Uuid, Uuid, String) {
-    let row = blog_claim::backlog_row("B-042", slug, "research", "`goldratt-goal`", "RQ-1", "open");
+    commission_row_with_publish(fixture, "B-042", slug, brief, repository_id, base).await
+}
+
+async fn commission_row_with_publish(
+    fixture: &PipelineFixture,
+    backlog_row: &str,
+    slug: &str,
+    brief: Value,
+    repository_id: Option<Uuid>,
+    base: Option<&str>,
+) -> (Uuid, Uuid, String) {
+    let row = blog_claim::backlog_row(
+        backlog_row,
+        slug,
+        "research",
+        "`goldratt-goal`",
+        "RQ-1",
+        "open",
+    );
     fixture.stub.set_backlog(blog_claim::backlog(&[row]));
     let mut input = json!({
-        "backlog_row": "B-042",
+        "backlog_row": backlog_row,
         "slug": slug,
         "series": "research",
         "source_ref": PIPELINE_SOURCE_REF,
@@ -1512,6 +1543,119 @@ async fn contract_build_validates_and_emits_the_render_contract() {
             .any(|error| error.field == "manifest.roles" && error.code == "vocab_unknown_role"),
         "{refused:?}"
     );
+}
+
+/// `blog.contract_build` refuses each invalid brief/manifest field with its own typed code:
+/// claim length/sentences, slug kebab/length (including consecutive hyphens), description
+/// quoting and an origins article with no source.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn contract_build_refuses_each_invalid_brief_and_manifest_field() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("contract-refusals").await;
+    let vocabulary = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({"repo": "nonagenticai/nonagentic_homepage", "reference": PIPELINE_SOURCE_REF}),
+        ),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+    .expect("vocabulary fetch")
+    .body["output"]
+        .clone();
+    let manifest = json!({
+        "title": "A bounded queue sets the pace",
+        "description": "A measured development note on how a bounded queue sets throughput across the whole line and which local efficiencies do not transfer to it.",
+        "roles": "principal-admin:primary",
+        "topics": "throughput, determinism",
+        "evidence": "measured",
+        "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+    });
+    let input = json!({
+        "vocabulary": vocabulary,
+        "manifest": manifest,
+        "slug": "bounded-queue",
+        "claim": PIPELINE_CLAIM,
+        "series": "research",
+        "audience": "leader",
+        "rqs": ["RQ-1:supports"],
+        "sources": ["goldratt-goal"],
+        "published": "2026-12-09",
+        "updated": "2026-12-09",
+    });
+
+    let mut claim_too_long = input.clone();
+    claim_too_long["claim"] = json!(format!("{} end.", "word ".repeat(40)));
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        claim_too_long,
+        "claim_too_long",
+    )
+    .await;
+
+    let mut claim_sentences = input.clone();
+    claim_sentences["claim"] = json!("The first sentence. The second sentence.");
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        claim_sentences,
+        "claim_sentences",
+    )
+    .await;
+
+    let mut slug_kebab = input.clone();
+    slug_kebab["slug"] = json!("bounded--queue");
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        slug_kebab,
+        "slug_kebab",
+    )
+    .await;
+
+    let mut slug_words = input.clone();
+    slug_words["slug"] = json!("one-two-three-four-five-six-seven");
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        slug_words,
+        "slug_words",
+    )
+    .await;
+
+    let mut description_invalid = input.clone();
+    description_invalid["manifest"]["description"] =
+        json!(format!("{} \"quoted\" {}", "x".repeat(55), "y".repeat(55)));
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        description_invalid,
+        "description_invalid",
+    )
+    .await;
+
+    let mut sources_origins_empty = input.clone();
+    sources_origins_empty["series"] = json!("origins");
+    sources_origins_empty["sources"] = json!([]);
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        sources_origins_empty,
+        "sources_origins_empty",
+    )
+    .await;
 }
 
 /// Invoke an action that must refuse; return the typed error after asserting its 422 status and
@@ -2313,7 +2457,11 @@ async fn full_run_reaches_the_validated_publish_plan() {
         .iter()
         .find(|file| file["repo_path"] == json!("docs/blog/research-questions.md"))
         .expect("the register entry");
-    assert_eq!(register["register_edit"]["rq"], json!("RQ-1"));
+    assert_eq!(
+        register["register_edit"]["rqs"],
+        json!(["RQ-1:supports", "RQ-2:context"]),
+        "the plan carries one register edit per manifest RQ"
+    );
     assert_eq!(register["register_edit"]["article_slug"], json!(slug));
 
     // The publish ran against the fake transport: one PR exists only in the stub, never merged.
@@ -2336,12 +2484,19 @@ async fn full_run_reaches_the_validated_publish_plan() {
         fixture.github.merge_calls()
     );
 
-    // The register edit was applied deterministically to the base bytes.
-    let expected_register = register_base.replacen(
-        "articles: —\n",
-        &format!("articles: `{slug}` (supports)\n"),
-        1,
-    );
+    // The register edit was applied deterministically to the base bytes: one entry per manifest
+    // RQ with that RQ's own stance.
+    let expected_register = register_base
+        .replacen(
+            "articles: —\n",
+            &format!("articles: `{slug}` (supports)\n"),
+            1,
+        )
+        .replacen(
+            "articles: —\n",
+            &format!("articles: `{slug}` (context)\n"),
+            1,
+        );
     let applied = fixture
         .github
         .created_file_bytes("docs/blog/research-questions.md")
@@ -2587,4 +2742,243 @@ async fn review_recheck_refusals_and_legacy_attempt_path() {
             .any(|error| error.code == "recheck_exhausted"),
         "{exhausted:?}"
     );
+}
+
+// ── Phase 4 P4.8: the whole chain replays identically ──────────────────────────────────────────
+
+/// One completed offline article run: the recorded process trace, every child workflow trace,
+/// the published article bytes and the publish snapshot identity.
+struct WholeChainRun {
+    process_trace: String,
+    workflow_traces: Vec<(String, String)>,
+    workflow_rows: Vec<(String, Vec<(i32, String, Value)>)>,
+    article_html: String,
+    snapshot_sha: String,
+}
+
+/// Drive the whole `blog_article.article` chain to publish against the fake inference and fake
+/// Git transport, then record its traces and the published article bytes.
+async fn run_whole_chain(
+    fixture: &PipelineFixture,
+    github: &blog_support::GitHubStub,
+    repository_id: Uuid,
+    backlog_row: &str,
+    slug: &str,
+) -> WholeChainRun {
+    let (run, _card, _) = commission_row_with_publish(
+        fixture,
+        backlog_row,
+        slug,
+        brief(
+            PIPELINE_CLAIM,
+            &["RQ-1:supports", "RQ-2:context"],
+            &["goldratt-goal", "msp-5"],
+            &[],
+        ),
+        Some(repository_id),
+        Some("main"),
+    )
+    .await;
+
+    let steps = drive_process_to(&fixture.pg, &fixture.seeded, run, 9).await;
+    let failed: Vec<_> = steps
+        .iter()
+        .filter(|(_, status, _)| status != "succeeded")
+        .collect();
+    assert!(
+        failed.is_empty(),
+        "every process step succeeds: {steps:?}; run error {:?}",
+        run_error(&fixture.pg, &fixture.seeded, run).await
+    );
+    assert_eq!(
+        run_status(&fixture.pg, &fixture.seeded, run).await,
+        "succeeded"
+    );
+
+    // The process trace is the recorded run's steps (masked inputs and outputs, keyed by
+    // position/attempt), exported from the stored rows.
+    let mut tx = conveyor_store::begin_scoped(&fixture.pg.runtime, fixture.seeded.tenant)
+        .await
+        .expect("scoped trace read");
+    let records = conveyor_actions::process::trace::export_tx(&mut tx, fixture.seeded.tenant, run)
+        .await
+        .expect("export the process trace");
+    tx.commit().await.expect("commit the trace read");
+    let process_trace =
+        conveyor_actions::process::trace::to_jsonl(&records).expect("serialise the process trace");
+
+    // Every child workflow's trace, keyed by workflow key.
+    let mut workflow_traces = Vec::new();
+    let mut workflow_rows = Vec::new();
+    for (child, key, _inputs, status) in children(&fixture.pg, &fixture.seeded, run).await {
+        let Some(key) = key else {
+            continue;
+        };
+        assert_eq!(status, "succeeded", "child {key} succeeded");
+        let rows: Vec<(i32, String, Value)> = sqlx::query_as(
+            "SELECT position, node_id, input FROM run_step
+              WHERE tenant_id = $1 AND run_id = $2 AND node_id IS NOT NULL
+              ORDER BY position, attempt",
+        )
+        .bind(fixture.seeded.tenant_id)
+        .bind(child)
+        .fetch_all(&fixture.pg.super_pool)
+        .await
+        .expect("the child workflow rows");
+        workflow_rows.push((key.clone(), rows));
+        let outcome = invoke(
+            &fixture.pg.runtime,
+            registry(),
+            fixture.seeded.tenant,
+            blog_support::request(
+                "workflow_traces.export",
+                fixture.seeded.user_id,
+                json!({"run_id": child.to_string()}),
+            ),
+        )
+        .await
+        .unwrap_or_else(|error| {
+            panic!(
+                "workflow_traces.export refused for {key}: {} — {}",
+                error.code, error.detail
+            )
+        });
+        assert_eq!(outcome.status, 200, "{}", outcome.body);
+        let jsonl = outcome.body["output"]["jsonl"]
+            .as_str()
+            .expect("the workflow trace jsonl")
+            .to_owned();
+        workflow_traces.push((key, jsonl));
+    }
+    workflow_traces.sort_by(|a, b| a.0.cmp(&b.0));
+    workflow_rows.sort_by(|a, b| a.0.cmp(&b.0));
+
+    let (_, _, publish_output, _) = step_row(&fixture.pg, &fixture.seeded, run, 9).await;
+    let snapshot_sha = publish_output["snapshot_sha"]
+        .as_str()
+        .expect("the publish snapshot sha")
+        .to_owned();
+    let article = github
+        .created_file_bytes(&format!("blog/{slug}.html"))
+        .expect("the published article bytes");
+    WholeChainRun {
+        process_trace,
+        workflow_traces,
+        workflow_rows,
+        article_html: String::from_utf8(article).expect("the article is UTF-8"),
+        snapshot_sha,
+    }
+}
+
+/// `@verify=P4.8` — the recorded inputs of a completed offline article run replay identically:
+/// the process trace, every child workflow trace and the published article bytes are equal.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_whole_chain_replays_identically() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    // One fixture (one tenant) holds the run and its replay: the dossier slice ids are derived
+    // from the tenant and content, so a same-tenant replay reproduces the slice ids a replay on
+    // the saved inputs reproduces. A fresh fake Git transport keeps the second publish clean.
+    let fixture = pipeline_fixture("replay").await;
+    let repository_id = publish_repository(&fixture).await;
+    let slug = "whole-chain-replay";
+    let register_base = "# Research questions\n\n\
+        RQ-1 — Determinism pays\n\n\
+        status: open\n\
+        articles: —\n\n\
+        RQ-2 — The frameworks transfer\n\n\
+        status: open\n\
+        articles: —\n";
+    fixture
+        .github
+        .add_base_file("docs/blog/research-questions.md", register_base.as_bytes());
+    let first = run_whole_chain(&fixture, &fixture.github, repository_id, "B-042", slug).await;
+
+    // Free the commissioning key so the replay starts a second project/card/run for the same
+    // article row and slug in the same tenant (the old project stays as history).
+    sqlx::query(
+        "UPDATE project SET key = $3, updated_at = now() WHERE tenant_id = $1 AND key = $2",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind("BLOG-B-042-WHOLE-CHAIN-REPLAY")
+    .bind("BLOG-B-042-WHOLE-CHAIN-REPLAY-REPLAY")
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("release the replay commissioning key");
+
+    let second_github = blog_support::GitHubStub::start().await;
+    serve_github_vocabulary(&second_github);
+    second_github.add_base_file("docs/blog/research-questions.md", register_base.as_bytes());
+    support::set_env("CONVEYOR_GITHUB_API_BASE", &second_github.base);
+    let second = run_whole_chain(&fixture, &second_github, repository_id, "B-042", slug).await;
+
+    // The article bytes and publish snapshot are byte-identical across the replay.
+    assert_eq!(
+        first.article_html, second.article_html,
+        "the published article bytes are identical across replays"
+    );
+    assert_eq!(
+        conveyor_blog::sha256_hex(first.article_html.as_bytes()),
+        conveyor_blog::sha256_hex(second.article_html.as_bytes()),
+        "the article sha256 is identical across replays"
+    );
+    assert_eq!(
+        first.snapshot_sha, second.snapshot_sha,
+        "the publish snapshot is identical across replays"
+    );
+
+    // The process trace replays identically (masked input/output hashes and effects).
+    let process_diff =
+        conveyor_actions::process::trace::diff_text(&first.process_trace, &second.process_trace)
+            .expect("compare the process traces");
+    assert!(
+        process_diff.identical(),
+        "the process trace differs: {:?}",
+        process_diff.deltas
+    );
+
+    // Every recorded workflow input replays identically after masking volatile ids.
+    assert_eq!(first.workflow_rows.len(), second.workflow_rows.len());
+    for ((first_key, first_rows), (second_key, second_rows)) in
+        first.workflow_rows.iter().zip(second.workflow_rows.iter())
+    {
+        assert_eq!(first_key, second_key);
+        assert_eq!(first_rows.len(), second_rows.len());
+        for (left, right) in first_rows.iter().zip(second_rows.iter()) {
+            assert_eq!(left.0, right.0);
+            assert_eq!(left.1, right.1);
+            let masked_left = conveyor_workflow::trace::mask_value(&left.2);
+            let masked_right = conveyor_workflow::trace::mask_value(&right.2);
+            assert_eq!(
+                masked_left, masked_right,
+                "workflow {first_key} row {} ({}) input differs after masking:\nfirst={} second={}",
+                left.0, left.1, masked_left, masked_right
+            );
+        }
+    }
+
+    // Every child workflow trace replays identically under the same-system effect diff.
+    assert_eq!(
+        first.workflow_traces.len(),
+        second.workflow_traces.len(),
+        "the same child workflows ran"
+    );
+    for ((first_key, first_jsonl), (second_key, second_jsonl)) in first
+        .workflow_traces
+        .iter()
+        .zip(second.workflow_traces.iter())
+    {
+        assert_eq!(first_key, second_key);
+        let first_records =
+            conveyor_actions::workflow::trace::parse_jsonl(first_jsonl).expect("parse first trace");
+        let second_records = conveyor_actions::workflow::trace::parse_jsonl(second_jsonl)
+            .expect("parse second trace");
+        let report =
+            conveyor_actions::workflow::trace::diff_records(&first_records, &second_records)
+                .expect("compare workflow traces");
+        assert!(
+            report.identical(),
+            "workflow {first_key} differs: {:?}",
+            report.deltas
+        );
+    }
 }

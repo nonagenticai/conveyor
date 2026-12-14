@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-14",
-    "git_sha": "d0ad3327eee072330f5ddd0e041d36e601c8df39",
+    "git_sha": "f28d72c0f72b54b1b34ceaa0a40fd5e22165607a",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 934,
-    "attrs": 888,
+    "actions": 935,
+    "attrs": 889,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "3bc6142707e452dec8d66fc9645dfe438f9f7772010a22e8d71527b0ca09b201",
-    "actions_json_sha256": "cd1784fe63fea5522298c44347c7774fe7a6f943910aef228d6a8868ca216058",
+    "actions_sha256": "8a7dfb5574f4fa9fc56d15f57d65ef9a2840fdb0c73f7b0249b36ae027c2b888",
+    "actions_json_sha256": "c6c09f0f1572257125506206a974bfe240069c35fd990640066b8c73c34f061e",
     "scope_map_entries": 83
   },
   "routes": [
@@ -3016,6 +3016,21 @@
     },
     {
       "name": "blog.verify_retrieval",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.verify_start",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

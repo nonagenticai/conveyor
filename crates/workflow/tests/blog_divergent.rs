@@ -1,4 +1,4 @@
-//! B05 (#1717) — divergent authoring: three fixed framings, a fresh judge, one gated draft.
+//! B05 (#1717) — divergent authoring: one to five framings (1..=5), a fresh judge, one gated draft.
 //!
 //! Each test carries exactly one `@verify=B05.N` tag. The pure engine in
 //! [`conveyor_workflow::blog`] holds the three deterministic tools and the workflow document; the

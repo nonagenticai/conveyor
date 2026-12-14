@@ -41,6 +41,10 @@ pub struct VocabularyInput {
 pub struct Taxonomy {
     /// `beats.order` — the seven argument beats, in order.
     pub beats: Vec<String>,
+    /// `beats.labels` — the template beat labels `blog_check.py` rejects as `<h2>` headings
+    /// (BLOG-SPEC §8.1: a heading phrased as the beat label is scaffolding, not the question).
+    #[serde(default)]
+    pub beat_labels: BTreeMap<String, String>,
     /// `series` ids mapped to their `[min, max]` word band.
     pub series: BTreeMap<String, [u64; 2]>,
     /// `audience` ids.
@@ -192,6 +196,22 @@ pub fn parse_taxonomy(text: &str) -> Result<Taxonomy, LoadError> {
         .collect::<Option<Vec<_>>>()
         .ok_or_else(|| LoadError::invalid("taxonomy.json", "'beats.order' has a non-string"))?;
 
+    let mut beat_labels = BTreeMap::new();
+    if let Some(labels) = beats_object
+        .get("labels")
+        .and_then(|value| value.as_object())
+    {
+        for (id, label) in labels {
+            let label = label.as_str().ok_or_else(|| {
+                LoadError::invalid(
+                    "taxonomy.json",
+                    format!("'beats.labels.{id}' is not a string"),
+                )
+            })?;
+            beat_labels.insert(id.clone(), label.to_owned());
+        }
+    }
+
     let series_object = object
         .get("series")
         .and_then(|value| value.as_object())
@@ -227,6 +247,7 @@ pub fn parse_taxonomy(text: &str) -> Result<Taxonomy, LoadError> {
 
     Ok(Taxonomy {
         beats,
+        beat_labels,
         series,
         audience: id_set("audience")?,
         evidence: id_set("evidence")?,

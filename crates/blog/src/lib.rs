@@ -67,7 +67,7 @@ pub use review::{
 
 pub use contract::{
     ArticleEvidence, ArticleInput, ArticleReport, CorpusReport, OgVerdict, PinnedCheck,
-    SlugVerdict, check_article, check_corpus, check_pinned, contrast_ratio,
+    SlugVerdict, check_article, check_corpus, check_pinned, contrast_ratio, heading_label_problems,
 };
 pub use finding::{Finding, Severity};
 pub use manifest::{

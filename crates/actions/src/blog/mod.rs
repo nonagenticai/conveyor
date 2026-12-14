@@ -51,6 +51,7 @@ pub mod pr_status;
 pub mod publish;
 pub mod render;
 pub mod verify;
+pub mod verify_start;
 
 /// Map a GitHub transport failure onto the action's status surface.
 ///
@@ -3557,6 +3558,7 @@ async fn blog_contract_build(
     }
     let kebab = !slug.starts_with('-')
         && !slug.ends_with('-')
+        && !slug.contains("--")
         && slug
             .bytes()
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-');

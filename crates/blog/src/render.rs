@@ -38,17 +38,19 @@ pub const BEATS: [&str; 7] = [
     "action",
 ];
 
-/// The site's fixed `<h2>` for a beat id. The author writes prose; the heading is the shape's.
+/// The site's fixed `<h2>` for a beat id, phrased as the reader's question (BLOG-SPEC §8.1:
+/// one idea per `<h2>`, phrased as the question the reader would ask). The template's beat labels
+/// ("The claim", "The evidence") are scaffolding and `blog_check.py` rejects them as headings.
 fn beat_heading(id: &str) -> &'static str {
     match id {
-        "claim" => "The claim",
-        "classical" => "What the classical account says",
-        "transfer" => "What transfers, and what does not",
-        "mechanism" => "What conveyor actually does",
-        "evidence" => "The evidence",
-        "frontier" => "What is still unproven",
-        "action" => "What you can do next",
-        _ => "The argument",
+        "claim" => "What is the claim?",
+        "classical" => "What does the classical account say?",
+        "transfer" => "What transfers, and what does not?",
+        "mechanism" => "What does conveyor actually do?",
+        "evidence" => "What is the evidence?",
+        "frontier" => "What is still unproven?",
+        "action" => "What can you do next?",
+        _ => "What is the argument?",
     }
 }
 
@@ -240,7 +242,7 @@ impl Default for RenderContract {
 }
 
 /// One argument beat: its fixed id and its authored prose. The `<h2>` is the site's fixed
-/// heading for that beat, so the author cannot rename a section of the argument.
+/// reader-question heading for that beat, so the author cannot rename a section of the argument.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Beat {
     /// The beat id, one of [`BEATS`].
@@ -417,7 +419,7 @@ pub fn render_with_figures(
     out.push_str("  <section class=\"block tight\" id=\"questions\">\n");
     out.push_str("    <div class=\"wrap\">\n");
     out.push_str("      <div class=\"measure\">\n");
-    out.push_str("        <h2>Questions this answers</h2>\n");
+    out.push_str("        <h2>What questions does this answer?</h2>\n");
     out.push_str("        <dl>\n");
     for question in &draft.questions {
         out.push_str("          <dt>");
@@ -453,6 +455,14 @@ fn validate_title(contract: &RenderContract) -> Result<(), RenderError> {
         return Err(RenderError::new(
             "title_too_long",
             format!("title is {chars} characters; the cap is {TITLE_MAX_CHARS}"),
+        ));
+    }
+    // Mirrors the checker's `title.colon_suffix`: the title is a claim, not a "Name: explainer"
+    // label.
+    if contract.title.contains(": ") {
+        return Err(RenderError::new(
+            "title.colon_suffix",
+            "title has a colon-suffix ('Name: explainer'); the title is a claim, not a label",
         ));
     }
     Ok(())

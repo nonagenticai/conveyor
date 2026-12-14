@@ -202,7 +202,7 @@ use serde_json::{Value, json};
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`): 931 actions, 893 internal + 38
 /// external. **#2574 adds the three internal `blog.beat_slices`, `blog.contract_build` and
 /// `blog.vocabulary_fetch` actions: 934 actions, 896 internal + 38 external**.
-const EXPECTED: [&str; 934] = [
+const EXPECTED: [&str; 935] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -361,6 +361,7 @@ const EXPECTED: [&str; 934] = [
     "blog.split_refuse",
     "blog.start",
     "blog.verify_retrieval",
+    "blog.verify_start",
     "blog.vocabulary_fetch",
     "blog.vocabulary_load",
     "boards.get",
@@ -1304,7 +1305,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // 2026-12-13 merge: 893 internal + 38 external = 931. #2574 adds the three internal
     // `blog.beat_slices`, `blog.contract_build` and `blog.vocabulary_fetch` actions:
     // 896 internal + 38 external = 934.
-    assert_eq!((internal, external), (896, 38));
+    assert_eq!((internal, external), (897, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

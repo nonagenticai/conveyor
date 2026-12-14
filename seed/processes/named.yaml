@@ -2037,7 +2037,8 @@ processes:
       # plan: the reviewed article document, the research dossier document (the research child's
       # merged dossier — the exact bytes the review certified, with `[meta]`), the OG PNG document,
       # the BACKLOG row edit and the research-question register edit. The process ends at publish:
-      # conveyor never merges; retrieval is a separate run pinned to the merge commit.
+      # conveyor never merges; the merge itself and the verify start are outside this run (no
+      # merge-event hook exists) — a later `blog.verify_start` pins `blog.verify_retrieval` to the merge commit.
       - position: 7
         kind: computed
         actor: system
@@ -2089,5 +2090,7 @@ processes:
                 row: "| {{run.inputs.backlog_row}} | `{{run.inputs.slug}}` | {{steps.3.output.series}} | {{steps.3.output.sources}} | {{run.inputs.rqs_text}} | published {{steps.3.output.published}} |"
             - repo_path: "docs/blog/research-questions.md"
               register_edit:
-                rq: "{{run.inputs.rq}}"
+                # One edit per manifest RQ, from the brief's full rqs list; an empty list (a
+                # zero-RQ article) leaves the register untouched / omitted by blog.publish.
+                rqs: "{{run.inputs.rqs}}"
                 article_slug: "{{run.inputs.slug}}"

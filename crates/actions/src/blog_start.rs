@@ -834,14 +834,8 @@ async fn blog_start(
                 .join(", ")
         })
         .unwrap_or_default();
-    // The publish register edit names one RQ; freeze the first declared RQ id into the run.
-    let rq = rqs
-        .as_array()
-        .and_then(|items| items.iter().find_map(Value::as_str))
-        .and_then(|entry| entry.split(':').next())
-        .map(str::trim)
-        .filter(|id| !id.is_empty())
-        .map(str::to_owned);
+    // Every brief RQ travels in `rqs` (the publish register edit applies one edit per manifest
+    // RQ; a zero-RQ brief leaves the list empty).
     let base = input
         .base
         .as_deref()
@@ -871,7 +865,6 @@ async fn blog_start(
                 "claim_batches": claim_batches,
                 "source_ref": reference,
                 "published": published,
-                "rq": rq,
                 "repository_id": input.repository_id,
                 "base": base,
                 "limits": {"cost_budget_usd": cost_budget_usd},
