@@ -31,10 +31,28 @@ page; a procedure could not be ingested, validated, published, retired or edited
     `if_match_key: "lock_version"`), `procedures.publish`, `procedures.retire` (destructive);
     and `procedures.validate` on the **processes read (index 1)** keyed `process_id`.
   - `/studio` and `/studio/:tool` stay action-less (their `planned` entries are copy).
-- **`tests/wave6_catalog.rs`** — five tests pinning the surfaces, read indices, labels,
-  row-action keys and the three `if_match_key: "lock_version"` declarations (W6.1).
+- **`tests/wave6_catalog.rs`** — six tests pinning the surfaces, read indices, labels,
+  row-action keys and the three `if_match_key: "lock_version"` declarations (W6.1): five focused
+  surface tests and the combined acceptance node `the_six_procedural_routes_parse_in_parity_order`,
+  the scenario's `Verify:` target.
 - **`e2e/wave6.spec.ts`** — W6.2–W6.4; `playwright.config.ts`'s interaction regex includes
   `wave6`.
+- **`scripts/ci/tests/walk_wave6_e2e.sh`** — the scenario attestation's harness for W6.2–W6.4:
+  it checks each tagged spec test exists, is not skipped or focused, is selected by the
+  interaction project, and carries its scenario's assertions (lock_version If-Match and no
+  publish If-Match, withheld control, zero `/api` requests), printing `ok: W6.x`. The browser
+  execution itself is the interaction dispatch recorded below.
+
+## Acceptance routes (scenario attestation)
+
+`scripts/ci/scenario_attest.py` attests each scenario at the PR head. The issue body's `Verify:`
+lines name the executable route per scenario:
+
+- **W6.1** — `crates/walk-game/tests/wave6_catalog.rs::the_six_procedural_routes_parse_in_parity_order`:
+  the nextest node in the `checks-shard` JUnit corpus (`walk-game::wave6_catalog`).
+- **W6.2–W6.4** — `bash scripts/ci/tests/walk_wave6_e2e.sh W6.x`: the bounded offline harness
+  printing `ok: W6.x`; the harness is not the player — the browser run is the `bevy.yml`
+  interaction dispatch below.
 
 ## The server contract measured at `origin/main` (issue correction recorded 2026-12-14)
 

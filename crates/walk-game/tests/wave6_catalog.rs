@@ -395,3 +395,15 @@ fn the_wave6_studio_routes_declare_no_actions() {
         "/studio: the planned list stays copy"
     );
 }
+
+/// W6.1's acceptance test: the six procedural routes parse their actions over the added read.
+/// The five focused scenarios above run here together so the scenario's `Verify:` target is one
+/// node.
+#[test]
+fn the_six_procedural_routes_parse_in_parity_order() {
+    the_wave6_authoring_surface_parses_in_parity_order();
+    the_wave6_process_map_surfaces_parse_in_parity_order();
+    the_wave6_process_surfaces_parse_in_parity_order();
+    the_wave6_procedure_surfaces_parse_in_parity_order();
+    the_wave6_studio_routes_declare_no_actions();
+}
