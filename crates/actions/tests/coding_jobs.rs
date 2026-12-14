@@ -83,3 +83,104 @@ async fn a_coding_job_carries_the_callers_tenant_and_verbatim_body() {
     running.shutdown().await;
     task.abort();
 }
+
+/// @verify=CW-1.2 — the create schema mirrors the coding job contract: the kinds the service
+/// accepts, the workspace source, the evaluate/repo_create/options/upgrade fields, the delivery
+/// options, and neither the dropped top-level workspace fields nor the rejected parity stubs.
+#[test]
+fn the_create_schema_mirrors_the_coding_contract() {
+    let registry = conveyor_actions::registry::registry();
+    let schema = registry
+        .get("coding_jobs.create")
+        .expect("declared")
+        .input_schema();
+    let properties = schema["properties"].as_object().expect("properties");
+    assert!(!properties.contains_key("workspace_id"), "{schema}");
+    assert!(!properties.contains_key("workspace"), "{schema}");
+
+    let kind = &schema["properties"]["kind"];
+    let kinds: Vec<String> = if let Some(values) = kind["enum"].as_array() {
+        values
+            .iter()
+            .filter_map(serde_json::Value::as_str)
+            .map(str::to_owned)
+            .collect()
+    } else {
+        kind["oneOf"]
+            .as_array()
+            .map(|variants| {
+                variants
+                    .iter()
+                    .filter_map(|variant| variant["const"].as_str())
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    for expected in [
+        "evaluate",
+        "format",
+        "lock",
+        "repo_create",
+        "sbom",
+        "image_scan",
+    ] {
+        assert!(
+            kinds.iter().any(|value| value == expected),
+            "kind {expected} missing: {kinds:?}"
+        );
+    }
+    for rejected in ["parity_schema", "parity_behaviour", "parity_perf"] {
+        assert!(
+            !kinds.iter().any(|value| value == rejected),
+            "rejected kind {rejected} must not be offered: {kinds:?}"
+        );
+    }
+
+    let input = &schema["properties"]["input"];
+    let input_props = input["properties"].as_object().expect("input properties");
+    for field in [
+        "options",
+        "evaluate",
+        "repo_create",
+        "upgrade",
+        "read",
+        "source",
+    ] {
+        assert!(
+            input_props.contains_key(field),
+            "input.{field} missing from {input}"
+        );
+    }
+
+    // The source discriminator names the workspace kind and the output spec carries the
+    // iterative-delivery options.
+    let source_text = serde_json::to_string(&input_props["source"]).expect("serialise");
+    assert!(
+        source_text.contains("\"workspace\""),
+        "source names the workspace kind: {source_text}"
+    );
+    let output = &input_props["output"];
+    let output_text = serde_json::to_string(output).expect("serialise");
+    for field in ["branch", "commit_message", "draft"] {
+        assert!(
+            output_text.contains(field),
+            "output.{field} missing: {output_text}"
+        );
+    }
+
+    // A workspace-source evaluate body validates at the broker.
+    let body = json!({
+        "kind": "evaluate",
+        "input": {
+            "source": {"kind": "workspace", "id": "ws-1"},
+            "evaluate": {
+                "changes": [{"op": "write", "path": "a.txt", "text": "x\n"}],
+                "expected_revision": 2
+            },
+            "options": {"test_filter": "test(needle)"}
+        }
+    });
+    let errors = conveyor_actions::spec::validate_input(&schema, &body);
+    assert!(errors.is_empty(), "the evaluate body validates: {errors:?}");
+}

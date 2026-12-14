@@ -219,14 +219,7 @@ fn the_coding_actions_document_the_body_a_caller_sends() {
     let properties = schema["properties"]
         .as_object()
         .unwrap_or_else(|| panic!("no properties in {schema}"));
-    for field in [
-        "kind",
-        "input",
-        "workspace_id",
-        "workspace",
-        "idempotency_key",
-        "timeout_seconds",
-    ] {
+    for field in ["kind", "input", "idempotency_key", "timeout_seconds"] {
         assert!(
             properties.contains_key(field),
             "{field} missing from {schema}"
@@ -241,6 +234,10 @@ fn the_coding_actions_document_the_body_a_caller_sends() {
     assert!(
         required.contains(&"kind") && required.contains(&"input"),
         "kind and input are required: {schema}"
+    );
+    assert!(
+        !properties.contains_key("workspace_id") && !properties.contains_key("workspace"),
+        "the dropped workspace fields are gone: {schema}"
     );
 
     // CODET.1: `kind` names the coding service's kinds, and `input` is an object naming the

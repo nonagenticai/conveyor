@@ -67,12 +67,6 @@ struct CodingJobCreateIn {
     kind: CodingJobKind,
     /// Where the code comes from and what the job must produce.
     input: CodingJobInput,
-    /// Run against an existing workspace instead of naming one.
-    #[serde(default)]
-    workspace_id: Option<String>,
-    /// A one-shot workspace named by its repository.
-    #[serde(default)]
-    workspace: Option<CodingWorkspaceIn>,
     /// Caller-supplied dedupe key, unique per tenant; a replay returns the original job.
     #[serde(default)]
     idempotency_key: Option<String>,
@@ -95,24 +89,30 @@ enum CodingJobKind {
     Build,
     /// The pre-commit gate: format, clippy and the test suite in one Pod.
     Check,
+    /// Rewrite the tree with its formatter and return the changed files (gzip+base64).
+    Format,
+    /// Re-resolve the lockfile and return the changed files (gzip+base64).
+    Lock,
+    /// Trial-evaluate proposed edits against a workspace without persisting them.
+    Evaluate,
     /// Static-analysis families.
     Analyze,
     /// Dependency and secret scanning.
     Scan,
+    /// Software bill of materials over a source tree.
+    Sbom,
+    /// Vulnerability scan of a container image reference; needs no source tree.
+    ImageScan,
     /// A GitHub delivery: push a bounded tree as a branch and a pull request.
     GithubOp,
-    /// Bulk dependency upgrade.
+    /// Bulk dependency upgrade; with `input.upgrade.apply` it returns the changed files.
     DependencyUpgrade,
     /// `PyPI` package to crate mapping.
     CrateMap,
+    /// Create a new GitHub repository in an allowlisted organisation.
+    RepoCreate,
     /// Rewrite parity: `OpenAPI` contract diff.
     ParityOpenapi,
-    /// Rewrite parity: database schema diff.
-    ParitySchema,
-    /// Rewrite parity: recorded behaviour diff.
-    ParityBehaviour,
-    /// Rewrite parity: latency and throughput.
-    ParityPerf,
     /// Read a branch's pinned tree through the App; no Pod is spawned.
     RepoTree,
     /// Read one file at a full commit through the App; no Pod is spawned.
@@ -129,7 +129,7 @@ struct CodingJobInput {
     /// The toolchain family; omitted means rust. Must be omitted with `sources`.
     #[serde(default)]
     profile: CodingProfile,
-    /// One source: inline files, a git ref, or an uploaded archive id.
+    /// One source: inline files, a git ref, an uploaded archive id or a workspace id.
     #[serde(default)]
     source: Option<CodingSource>,
     /// Several named sources, each under its own profile; mutually exclusive with `source`.
@@ -144,6 +144,112 @@ struct CodingJobInput {
     /// The repository read for `repo_tree` or `repo_file`; no other kind may set it.
     #[serde(default)]
     read: Option<CodingReadSpec>,
+    /// The container image reference for `image_scan`; only that kind may set it.
+    #[serde(default)]
+    image: Option<String>,
+    /// Per-job plan options (`skip_doc_tests`, `test_filter`).
+    #[serde(default)]
+    options: Option<CodingJobOptions>,
+    /// The trial edits for `evaluate`; only that kind may set it.
+    #[serde(default)]
+    evaluate: Option<CodingEvaluateSpec>,
+    /// The repository to create for `repo_create`; only that kind may set it.
+    #[serde(default)]
+    repo_create: Option<CodingRepoCreateSpec>,
+    /// The upgrade settings for `dependency_upgrade`; only that kind may set it.
+    #[serde(default)]
+    upgrade: Option<CodingUpgradeSpec>,
+}
+
+/// The coding service's `JobOptions`: per-job plan options, closed to the fields the service
+/// accepts so a caller cannot drift to a spelling the runner refuses.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingJobOptions {
+    /// Run the Rust check/test plan without the doctest step.
+    #[serde(default)]
+    skip_doc_tests: Option<bool>,
+    /// Restrict a test/check run to matching tests: a nextest filter expression for Rust (`-E`),
+    /// a pytest `-k` expression for Python. Doctests are skipped when this is set.
+    #[serde(default)]
+    test_filter: Option<String>,
+}
+
+/// The coding service's `EvaluateSpec`: trial edits applied to an ephemeral copy of the
+/// workspace, never persisted.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingEvaluateSpec {
+    /// Edit operations to trial (same shape as `coding_workspaces.apply` ops).
+    #[serde(default)]
+    changes: Vec<CodingEditOp>,
+    /// Refuse a stale base with `revision_conflict` when the workspace is not at this revision.
+    #[serde(default)]
+    expected_revision: Option<i64>,
+    /// Toolchain to evaluate under; omitted = detected from the tree.
+    #[serde(default)]
+    profile: Option<CodingProfile>,
+}
+
+/// The coding service's `RepoCreateSpec`: a new repository in an allowlisted organisation.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingRepoCreateSpec {
+    /// `org/name`; the organisation must be listed in the service's create-org allowlist.
+    repo: String,
+    /// Whether the new repository is private; default true.
+    #[serde(default)]
+    private: Option<bool>,
+    /// Optional GitHub description (at most 350 characters).
+    #[serde(default)]
+    description: Option<String>,
+}
+
+/// The coding service's `UpgradeSpec` for `dependency_upgrade`.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingUpgradeSpec {
+    /// Rewrite the lockfile (within the manifest's constraints) and return the changed files.
+    #[serde(default)]
+    apply: Option<bool>,
+    /// Restrict the upgrade to these direct dependency names; empty = every outdated one.
+    #[serde(default)]
+    packages: Option<Vec<String>>,
+}
+
+/// One edit operation of `coding_workspaces.apply` or `evaluate.changes`, tagged by `op`.
+#[derive(schemars::JsonSchema)]
+#[serde(tag = "op", rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingEditOp {
+    /// Create or replace a file. Supply exactly one of `text` or `base64`.
+    Write {
+        path: String,
+        #[serde(default)]
+        text: Option<String>,
+        #[serde(default)]
+        base64: Option<String>,
+        #[serde(default)]
+        executable: Option<bool>,
+    },
+    /// Replace an exact anchor; must match exactly once unless `replace_all` is set.
+    Edit {
+        path: String,
+        old_text: String,
+        new_text: String,
+        #[serde(default)]
+        replace_all: Option<bool>,
+    },
+    /// Apply a strict unified diff to an existing text file (no fuzz).
+    Patch { path: String, diff: String },
+    /// Delete a file.
+    Delete { path: String },
+    /// Rename a file; the destination must not already exist.
+    Move { from: String, to: String },
 }
 
 /// The coding service's `ReadSpec` (`coding/src/domain.rs:ReadSpec`): what a `repo_tree` or
@@ -198,6 +304,8 @@ enum CodingSource {
     },
     /// An archive uploaded to the coding service's `POST /api/sources`; name only its id.
     Upload { id: String },
+    /// A durable workspace created through `coding_workspaces.create`; name only its id.
+    Workspace { id: String },
 }
 
 /// One file of an inline source.
@@ -239,6 +347,16 @@ struct CodingOutputSpec {
     /// The pull-request body; default empty, bounded by the service.
     #[serde(default)]
     body: String,
+    /// An explicit branch name (create or update); must start with `<branch_prefix>/`. Keeps one
+    /// branch and one pull request across iterative deliveries.
+    #[serde(default)]
+    branch: Option<String>,
+    /// The commit message; default `title\n\nbody`.
+    #[serde(default)]
+    commit_message: Option<String>,
+    /// Open the pull request as a draft.
+    #[serde(default)]
+    draft: Option<bool>,
 }
 
 /// The parity contract for a `parity_openapi` job.
@@ -295,18 +413,6 @@ fn default_branch_prefix() -> String {
 
 fn default_parity_target() -> String {
     "target".to_owned()
-}
-
-/// The one-shot workspace inside a coding create body.
-#[derive(schemars::JsonSchema)]
-#[allow(dead_code)]
-struct CodingWorkspaceIn {
-    repo_url: String,
-    /// The ref to check out; the coding service defaults it to `main`.
-    #[serde(default)]
-    git_ref: Option<String>,
-    #[serde(default)]
-    toolchain: Option<String>,
 }
 
 /// The body `coding_jobs.get` sends: the job id, carried in the body because the engine has no
@@ -448,6 +554,325 @@ fn coding_jobs_get() -> ActionSpec {
     action
 }
 inventory::submit! { ActionRegistration::new(coding_jobs_get) }
+
+/// Where a new workspace's initial tree comes from.
+#[derive(schemars::JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[allow(dead_code)]
+enum CodingWorkspaceFrom {
+    /// An empty tree.
+    Empty,
+    /// A tree uploaded earlier to the coding service's `POST /api/sources`.
+    Upload { id: String },
+    /// A GitHub repository at a ref, imported through the App installation.
+    Git {
+        repo: String,
+        #[serde(rename = "ref", default = "default_git_ref")]
+        git_ref: String,
+    },
+}
+
+/// `coding_workspaces.create` — create an empty, uploaded or git-backed workspace.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceCreateIn {
+    /// Optional workspace name.
+    #[serde(default)]
+    name: Option<String>,
+    /// The source tree to seed the workspace with.
+    #[serde(rename = "from")]
+    from: CodingWorkspaceFrom,
+}
+
+/// A request naming one workspace by id.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceIdIn {
+    /// The workspace id returned by `coding_workspaces.create`.
+    id: String,
+}
+
+/// `coding_workspaces.tree` — list the workspace's files, paged by path.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceTreeIn {
+    id: String,
+    #[serde(default)]
+    prefix: Option<String>,
+    #[serde(default)]
+    include: Option<Vec<String>>,
+    #[serde(default)]
+    exclude: Option<Vec<String>>,
+    /// Return entries with a path strictly greater than this cursor.
+    #[serde(default)]
+    after: Option<String>,
+    /// Maximum entries to return; default 1000, at most 20000.
+    #[serde(default)]
+    limit: Option<u32>,
+}
+
+/// `coding_workspaces.read` — read one file (with an optional line range) or up to 16 files.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceReadIn {
+    id: String,
+    /// One file to read.
+    #[serde(default)]
+    path: Option<String>,
+    /// Several files to read in one response (at most 16); mutually exclusive with `path`.
+    #[serde(default)]
+    paths: Option<Vec<String>>,
+    /// First line to return, 1-based (single-file form only).
+    #[serde(default)]
+    start_line: Option<u64>,
+    /// Last line to return, 1-based inclusive (single-file form only).
+    #[serde(default)]
+    end_line: Option<u64>,
+}
+
+/// `coding_workspaces.search` — literal or regex search across the workspace.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceSearchIn {
+    id: String,
+    /// Literal text to find, or a regular expression when `regex` is true.
+    pattern: String,
+    #[serde(default)]
+    regex: Option<bool>,
+    /// Default true.
+    #[serde(default)]
+    case_sensitive: Option<bool>,
+    #[serde(default)]
+    path_prefix: Option<String>,
+    #[serde(default)]
+    include: Option<Vec<String>>,
+    #[serde(default)]
+    exclude: Option<Vec<String>>,
+    #[serde(default)]
+    context_lines: Option<usize>,
+    #[serde(default)]
+    max_results: Option<usize>,
+}
+
+/// `coding_workspaces.apply` — apply an atomic batch of edit operations.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceApplyIn {
+    id: String,
+    /// When supplied, the apply only succeeds if the workspace is still at this revision.
+    #[serde(default)]
+    expected_revision: Option<i64>,
+    ops: Vec<CodingEditOp>,
+}
+
+/// Where an imported tree comes from.
+#[derive(schemars::JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[allow(dead_code)]
+enum CodingImportSource {
+    /// A tree uploaded earlier to the coding service's `POST /api/sources`.
+    Upload { id: String },
+    /// A GitHub repository at a ref, imported through the App installation.
+    Git {
+        repo: String,
+        #[serde(rename = "ref", default = "default_git_ref")]
+        git_ref: String,
+    },
+}
+
+/// `coding_workspaces.import` — merge a second source into an existing workspace.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceImportIn {
+    id: String,
+    #[serde(rename = "from")]
+    from: CodingImportSource,
+    /// Destination directory for the imported files (e.g. `sources/billing`); omitted = root.
+    #[serde(default)]
+    prefix: Option<String>,
+    /// Import only source paths matching these globs.
+    #[serde(default)]
+    include: Option<Vec<String>>,
+    /// Skip source paths matching these globs.
+    #[serde(default)]
+    exclude: Option<Vec<String>>,
+    /// Overwrite existing files at colliding paths instead of skipping them.
+    #[serde(default)]
+    replace: Option<bool>,
+    /// When supplied, the import only succeeds if the workspace is still at this revision.
+    #[serde(default)]
+    expected_revision: Option<i64>,
+}
+
+/// `coding_workspaces.diff` — unified diff against the workspace's base snapshot.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceDiffIn {
+    id: String,
+    /// Restrict the diff to these exact paths.
+    #[serde(default)]
+    paths: Option<Vec<String>>,
+}
+
+/// `coding_workspaces.symbols` — tree-sitter outline of Rust and Python workspace files.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceSymbolsIn {
+    id: String,
+    /// One file to outline.
+    #[serde(default)]
+    path: Option<String>,
+    /// Several files to outline; mutually exclusive with `path`.
+    #[serde(default)]
+    paths: Option<Vec<String>>,
+    #[serde(default)]
+    path_prefix: Option<String>,
+    #[serde(default)]
+    include: Option<Vec<String>>,
+    #[serde(default)]
+    exclude: Option<Vec<String>>,
+}
+
+/// Build the spec for a `coding_workspaces.*` action: a static-path POST whose body is the
+/// coding service's own workspace request document, passed through verbatim.
+fn coding_workspaces_action(
+    name: &'static str,
+    path: &'static str,
+    scopes: &'static [Scope],
+    effect: Effect,
+    idempotent: bool,
+    input: Schema,
+) -> ActionSpec {
+    let mut action = spec(Target {
+        name,
+        service: "coding",
+        method: "POST",
+        path,
+        scopes,
+        timeout_ms: 30_000,
+        effect,
+        idempotent,
+    });
+    action.input = SchemaRef::Compiled(input);
+    action
+}
+
+fn coding_workspaces_create() -> ActionSpec {
+    coding_workspaces_action(
+        "coding_workspaces.create",
+        "/api/workspaces",
+        WRITE,
+        Effect::Write,
+        false,
+        schemars::schema_for!(CodingWorkspaceCreateIn),
+    )
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_create) }
+
+fn coding_workspaces_status() -> ActionSpec {
+    coding_workspaces_action(
+        "coding_workspaces.status",
+        "/api/workspaces/status",
+        READ,
+        Effect::Read,
+        true,
+        schemars::schema_for!(CodingWorkspaceIdIn),
+    )
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_status) }
+
+fn coding_workspaces_tree() -> ActionSpec {
+    coding_workspaces_action(
+        "coding_workspaces.tree",
+        "/api/workspaces/tree",
+        READ,
+        Effect::Read,
+        true,
+        schemars::schema_for!(CodingWorkspaceTreeIn),
+    )
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_tree) }
+
+fn coding_workspaces_read() -> ActionSpec {
+    coding_workspaces_action(
+        "coding_workspaces.read",
+        "/api/workspaces/read",
+        READ,
+        Effect::Read,
+        true,
+        schemars::schema_for!(CodingWorkspaceReadIn),
+    )
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_read) }
+
+fn coding_workspaces_search() -> ActionSpec {
+    coding_workspaces_action(
+        "coding_workspaces.search",
+        "/api/workspaces/search",
+        READ,
+        Effect::Read,
+        true,
+        schemars::schema_for!(CodingWorkspaceSearchIn),
+    )
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_search) }
+
+fn coding_workspaces_apply() -> ActionSpec {
+    coding_workspaces_action(
+        "coding_workspaces.apply",
+        "/api/workspaces/apply",
+        WRITE,
+        Effect::Write,
+        false,
+        schemars::schema_for!(CodingWorkspaceApplyIn),
+    )
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_apply) }
+
+fn coding_workspaces_import() -> ActionSpec {
+    coding_workspaces_action(
+        "coding_workspaces.import",
+        "/api/workspaces/import",
+        WRITE,
+        Effect::Write,
+        false,
+        schemars::schema_for!(CodingWorkspaceImportIn),
+    )
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_import) }
+
+fn coding_workspaces_diff() -> ActionSpec {
+    coding_workspaces_action(
+        "coding_workspaces.diff",
+        "/api/workspaces/diff",
+        READ,
+        Effect::Read,
+        true,
+        schemars::schema_for!(CodingWorkspaceDiffIn),
+    )
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_diff) }
+
+fn coding_workspaces_symbols() -> ActionSpec {
+    coding_workspaces_action(
+        "coding_workspaces.symbols",
+        "/api/workspaces/symbols",
+        READ,
+        Effect::Read,
+        true,
+        schemars::schema_for!(CodingWorkspaceSymbolsIn),
+    )
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_symbols) }
 
 /// The body `retrieval.query` sends to `strata_rag`.
 ///
