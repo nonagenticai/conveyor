@@ -5467,7 +5467,8 @@
           "crawl",
           "analyse",
           "slides",
-          "report"
+          "report",
+          "store"
         ],
         "card_types": [],
         "matrix": {}
@@ -5530,7 +5531,8 @@
           "crawl",
           "analyse",
           "score",
-          "report"
+          "report",
+          "store"
         ],
         "card_types": [],
         "matrix": {}
@@ -5568,7 +5570,8 @@
         "phases": [
           "gather",
           "score",
-          "report"
+          "report",
+          "store"
         ],
         "card_types": [],
         "matrix": {}
@@ -5606,7 +5609,8 @@
           "crawl",
           "analyse",
           "slides",
-          "report"
+          "report",
+          "store"
         ],
         "card_types": [],
         "matrix": {}

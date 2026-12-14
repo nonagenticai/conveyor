@@ -6,7 +6,17 @@
     { "id": "crawl", "action": "analyse.site", "params": {} },
     { "id": "analyse", "action": "analyse.assess", "params": {} },
     { "id": "slides", "action": "decks.render", "params": {} },
-    { "id": "report", "action": "analyse.report", "params": {} }
+    { "id": "report", "action": "analyse.report", "params": {} },
+    {
+      "id": "store",
+      "action": "documents.compose",
+      "params": {
+        "title": "CRO audit findings",
+        "project_id": "{{ run.project_id }}",
+        "body": "# CRO audit\n\nSource: {{ steps.1.output.url }}\n\nThe findings and scorecard are recorded in this document's metadata.",
+        "meta": "{{ steps.4.output }}"
+      }
+    }
   ],
   "unresolved": []
 }
