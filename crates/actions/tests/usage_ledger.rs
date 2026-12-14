@@ -82,6 +82,7 @@ fn tool_call(tool: uuid::Uuid) -> store::tool::NewToolCall<'static> {
         error_class: None,
         error_message: None,
         resume_token: None,
+        input: None,
     }
 }
 
