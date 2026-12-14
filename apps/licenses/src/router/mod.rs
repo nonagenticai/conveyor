@@ -71,6 +71,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/licenses/user/{subject_id}"),
     ("DELETE", "/licenses/user/{subject_id}"),
     ("PATCH", "/licenses/{license_id}/budget"),
+    ("PATCH", "/licenses/{license_id}/plan"),
     ("POST", "/license/introspect"),
     ("POST", "/license/revoke"),
     ("POST", "/licenses/{license_id}/tokens"),
@@ -149,6 +150,7 @@ pub const ROUTES: &[(&str, &str)] = &[
         licence_admin::list_admin_licenses,
         licence_admin::list_licenses,
         licence_admin::reconcile_metering_provisioning,
+        licence_admin::change_license_plan,
         licence_admin::set_license_budget,
         licence_tokens::create_license_token,
         licence_tokens::create_operator_token,
@@ -345,6 +347,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/licenses/{license_id}/budget",
             patch(licence_admin::set_license_budget),
+        )
+        .route(
+            "/licenses/{license_id}/plan",
+            patch(licence_admin::change_license_plan),
         )
         .route("/license/introspect", post(tokens::introspect))
         .route("/license/revoke", post(tokens::revoke))

@@ -45,14 +45,18 @@ use crate::spec::HandlerOutput;
 /// action's own name, so these are also the scopes the lookup uses.
 const VERIFIABLE: [&str; 2] = ["lean4.check", "lean4.prove"];
 
-/// Derive a certificate's link grade from its facts `kind` (#2335).
+/// Derive a certificate's link grade from its facts `kind` (#2335, #2580).
 ///
-/// Every facts kind this plane produces (`slice`, `programme`, `package`, `unit_record`,
-/// `unit_ledger`) describes a hand-written model, so the link is `assumed`. The grade is derived
-/// here from the producer's own document, never taken from the caller; a future producer of
-/// `traced` or `extracted` facts adds its arm to this function.
-fn derived_link_grade(_kind: &str) -> LinkGrade {
-    LinkGrade::Assumed
+/// A `trace` facts document is an observed run checked against `TraceModel.lean`, so its link is
+/// `traced`. Every other facts kind this plane produces (`slice`, `programme`, `package`,
+/// `unit_record`, `unit_ledger`) describes a hand-written model, so its link is `assumed`. The
+/// grade is derived here from the producer's own document, never taken from the caller;
+/// `extracted` is never produced on this plane.
+fn derived_link_grade(kind: &str) -> LinkGrade {
+    match kind {
+        "trace" => LinkGrade::Traced,
+        _ => LinkGrade::Assumed,
+    }
 }
 
 /// `proofs.record`'s input.
@@ -446,8 +450,8 @@ fn render_failure(error: render::RenderError) -> ActionError {
             "facts_canonical",
             "proof_facts_unknown_kind",
             format!(
-                "a certificate is about a slice, a programme, a package, a unit ledger or a \
-                 unit record; {kind:?} is none"
+                "a certificate is about a slice, a programme, a package, a unit ledger, a \
+                 unit record or a trace; {kind:?} is none"
             ),
         ),
         Refused::NotAnObject => refuse(
@@ -747,7 +751,11 @@ async fn proofs_reverify(
             "the stored facts are not a JSON document",
         )
     })?;
-    let current_model = render::model_sha256();
+    let stored_kind = stored_facts
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let current_model = render::model_sha256_for_kind(stored_kind);
     if stored_facts.get("model_sha256").and_then(Value::as_str) == Some(current_model.as_str()) {
         let rendered = render::render(&stored_facts, &stored.theorem).map_err(render_failure)?;
         if rendered != stored.lean_source {
@@ -1029,10 +1037,16 @@ async fn proofs_render(
         .unwrap_or_default()
         .to_owned();
     let facts_sha256 = content_hash(&Value::String(input.facts_canonical));
+    let model_sha256 = render::model_sha256_for_kind(
+        facts_value
+            .get("kind")
+            .and_then(Value::as_str)
+            .unwrap_or(""),
+    );
     Ok(HandlerOutput::ok(ProofRenderOut {
         lean_source,
         facts_sha256,
-        model_sha256: render::model_sha256(),
+        model_sha256,
         spec_sha256,
     }))
 }
