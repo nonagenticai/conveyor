@@ -1621,6 +1621,166 @@
       "title": "Improve",
       "lede": "The kata that measures a systemic finding: its Gets, the held-out measurement and a person's adoption.",
       "level": 2,
+      "actions": [
+        {
+          "action": "kata.open",
+          "label": "Open an improvement",
+          "input": {}
+        },
+        {
+          "action": "lessons.propose",
+          "label": "Propose a lesson",
+          "input": {}
+        },
+        {
+          "action": "coach.interrupt",
+          "label": "Record an interruption",
+          "input": {}
+        },
+        {
+          "action": "kata.observe",
+          "label": "Observe",
+          "input": {}
+        },
+        {
+          "action": "kata.analyse",
+          "label": "Analyse",
+          "input": {}
+        },
+        {
+          "action": "kata.hypothesise",
+          "label": "Hypothesise",
+          "input": {}
+        },
+        {
+          "action": "kata.propose",
+          "label": "Propose",
+          "input": {}
+        },
+        {
+          "action": "kata.measure",
+          "label": "Measure",
+          "input": {}
+        },
+        {
+          "action": "kata.standardise",
+          "label": "Standardise",
+          "input": {}
+        },
+        {
+          "action": "kata.sustain",
+          "label": "Sustain",
+          "input": {}
+        },
+        {
+          "action": "kata.stretch",
+          "label": "Stretch",
+          "input": {}
+        },
+        {
+          "action": "kata.adopt",
+          "label": "Adopt",
+          "input": {}
+        }
+      ],
+      "reads": [
+        {
+          "action": "coach.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Coach queue",
+          "columns": [
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Signature",
+              "key": "signature"
+            },
+            {
+              "label": "Triaged",
+              "key": "triage_class"
+            },
+            {
+              "label": "Remedy",
+              "key": "remedy.remedy_class"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "coach.triage",
+              "label": "Triage",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "coach.remedy",
+              "label": "Remedy",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "coach.escalate",
+              "label": "Escalate",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            }
+          ]
+        },
+        {
+          "action": "lessons.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Lessons",
+          "columns": [
+            {
+              "label": "Statement",
+              "key": "statement"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Independent",
+              "key": "independent_count"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "lessons.review",
+              "label": "Review",
+              "field": "id",
+              "key": "lesson_id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "lessons.promote",
+              "label": "Promote",
+              "field": "id",
+              "key": "lesson_id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            }
+          ]
+        }
+      ],
       "write": {
         "action": "kata.open",
         "label": "Open an improvement",
@@ -1752,6 +1912,166 @@
       "title": "Improve",
       "lede": "The kata that measures a systemic finding: its Gets, the held-out measurement and a person's adoption.",
       "level": 2,
+      "actions": [
+        {
+          "action": "kata.open",
+          "label": "Open an improvement",
+          "input": {}
+        },
+        {
+          "action": "lessons.propose",
+          "label": "Propose a lesson",
+          "input": {}
+        },
+        {
+          "action": "coach.interrupt",
+          "label": "Record an interruption",
+          "input": {}
+        },
+        {
+          "action": "kata.observe",
+          "label": "Observe",
+          "input": {}
+        },
+        {
+          "action": "kata.analyse",
+          "label": "Analyse",
+          "input": {}
+        },
+        {
+          "action": "kata.hypothesise",
+          "label": "Hypothesise",
+          "input": {}
+        },
+        {
+          "action": "kata.propose",
+          "label": "Propose",
+          "input": {}
+        },
+        {
+          "action": "kata.measure",
+          "label": "Measure",
+          "input": {}
+        },
+        {
+          "action": "kata.standardise",
+          "label": "Standardise",
+          "input": {}
+        },
+        {
+          "action": "kata.sustain",
+          "label": "Sustain",
+          "input": {}
+        },
+        {
+          "action": "kata.stretch",
+          "label": "Stretch",
+          "input": {}
+        },
+        {
+          "action": "kata.adopt",
+          "label": "Adopt",
+          "input": {}
+        }
+      ],
+      "reads": [
+        {
+          "action": "coach.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Coach queue",
+          "columns": [
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Signature",
+              "key": "signature"
+            },
+            {
+              "label": "Triaged",
+              "key": "triage_class"
+            },
+            {
+              "label": "Remedy",
+              "key": "remedy.remedy_class"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "coach.triage",
+              "label": "Triage",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "coach.remedy",
+              "label": "Remedy",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "coach.escalate",
+              "label": "Escalate",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            }
+          ]
+        },
+        {
+          "action": "lessons.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Lessons",
+          "columns": [
+            {
+              "label": "Statement",
+              "key": "statement"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Independent",
+              "key": "independent_count"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "lessons.review",
+              "label": "Review",
+              "field": "id",
+              "key": "lesson_id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "lessons.promote",
+              "label": "Promote",
+              "field": "id",
+              "key": "lesson_id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            }
+          ]
+        }
+      ],
       "write": {
         "action": "kata.open",
         "label": "Open an improvement",
@@ -2010,6 +2330,18 @@
       "title": "Prompt audit",
       "lede": "The audit scans the selected surfaces for obsolete prompt text, keeps a finding for each, and records the decision a person makes about it.",
       "level": 3,
+      "actions": [
+        {
+          "action": "prompt_audits.start",
+          "label": "Start an audit",
+          "input": {}
+        },
+        {
+          "action": "prompt_audits.check",
+          "label": "Check a draft for obsolete prompt text",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "prompt_audits.list",
@@ -2066,6 +2398,16 @@
             {
               "label": "Status",
               "key": "status"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "prompt_findings.decide",
+              "label": "Decide",
+              "field": "id",
+              "key": "finding_id",
+              "input": {},
+              "destructive": false
             }
           ]
         }

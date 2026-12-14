@@ -4836,6 +4836,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media.captions", json!({}), None),
         plain("media.export_captions", json!({}), None),
         plain("media.generate_deck", json!({}), None),
+        plain("media.inspect_app", json!({}), None),
         plain("media.mux_video", json!({}), None),
         plain("media.render_segment", json!({}), None),
         plain("media.render_timeline", json!({}), None),
