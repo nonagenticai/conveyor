@@ -128,6 +128,60 @@ async fn load_detail(ctx: AppCtx, job_id: String) -> Result<JobDetail, ApiError>
     Ok(detail)
 }
 
+/// The action and payload the Start run control sends for one binding.
+///
+/// A `procedure` binding executes only through `process_runs.start`; the procedure executor
+/// refuses a plain `runs.create` run. Every other binding keeps `runs.create`. The operator's
+/// expected hash wins when given; otherwise a procedure start carries the binding's own pin.
+fn start_request(binding: &Value, card: &str, expected_hash: &str) -> (&'static str, Value) {
+    let binding_id = text(binding, "id");
+    let procedure = binding.get("executor_kind").and_then(Value::as_str) == Some("procedure");
+    if !procedure {
+        let mut input = json!({ "card_id": card, "job_binding_id": binding_id });
+        if !expected_hash.is_empty() {
+            input["release_hash"] = json!(expected_hash);
+        }
+        return ("runs.create", input);
+    }
+    let mut input = json!({ "card_id": card, "job_binding_id": binding_id });
+    if let Some(process_id) = binding
+        .get("process_id")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())
+    {
+        input["process_id"] = json!(process_id);
+    } else if let Some(process_key) = binding
+        .get("process_key")
+        .and_then(Value::as_str)
+        .filter(|key| !key.is_empty())
+    {
+        input["process_key"] = json!(process_key);
+    }
+    let hash = if !expected_hash.is_empty() {
+        Some(expected_hash)
+    } else {
+        binding
+            .get("release_hash")
+            .and_then(Value::as_str)
+            .filter(|hash| !hash.is_empty())
+    };
+    if let Some(hash) = hash {
+        input["release_hash"] = json!(hash);
+    }
+    ("process_runs.start", input)
+}
+
+/// Turn the Start run invocation's result into the operator-facing notice.
+///
+/// A success names the returned run id; a refusal shows the server's own detail and never
+/// reports a run started.
+fn start_notice(result: Result<Value, ApiError>) -> String {
+    match result {
+        Ok(output) => format!("Run {} started.", text(&output, "id")),
+        Err(error) => error.to_string(),
+    }
+}
+
 fn short(value: String) -> String {
     if value == "—" || value.len() <= 14 {
         value
@@ -291,27 +345,17 @@ fn JobDetailBody(detail: JobDetail, job_id: String, refresh: Callback<()>) -> im
         }
     };
 
-    let start = move |binding_id: String| {
+    let start = move |binding: Value| {
         let ctx = ctx;
         let card = card_id.get();
         let hash = expected_hash.get();
+        let (action, input) = start_request(&binding, &card, &hash);
         leptos::task::spawn_local(async move {
-            let mut input = json!({ "card_id": card, "job_binding_id": binding_id });
-            if !hash.is_empty() {
-                input["release_hash"] = json!(hash);
-            }
-            match ctx
-                .invoke("runs.create", input, InvokeOptions::default())
+            let result = ctx
+                .invoke(action, input, InvokeOptions::default())
                 .await
-            {
-                Ok(invocation) => {
-                    notice.set(Some(format!(
-                        "Run {} started.",
-                        text(&invocation.output, "id")
-                    )));
-                }
-                Err(error) => notice.set(Some(error.to_string())),
-            }
+                .map(|invocation| invocation.output);
+            notice.set(Some(start_notice(result)));
         });
     };
 
@@ -348,15 +392,14 @@ fn JobDetailBody(detail: JobDetail, job_id: String, refresh: Callback<()>) -> im
                     <thead><tr><th>"Pinned release"</th><th>"Executor"</th><th>"Status"</th><th>"Start a run"</th></tr></thead>
                     <tbody>
                         {bindings.into_iter().map(|row| {
-                            let binding_id = text(&row, "id");
-                            let start_id = binding_id.clone();
+                            let start_row = row.clone();
                             view! {
                                 <tr>
                                     <td class="mono" title=text(&row, "release_hash")>{short(text(&row, "release_hash"))}</td>
                                     <td>{text(&row, "executor_kind")}</td>
                                     <td><StatusPill status=text(&row, "status")/></td>
                                     <td>
-                                        <button class="btn small" on:click=move |_| start(start_id.clone())>
+                                        <button class="btn small" on:click=move |_| start(start_row.clone())>
                                             "Start run"
                                         </button>
                                     </td>
@@ -439,5 +482,70 @@ fn JobDetailBody(detail: JobDetail, job_id: String, refresh: Callback<()>) -> im
         {move || notice.get().map(|text| view! {
             <p class="notice" role="alert">{text}</p>
         })}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// @verify=JB3.1 — a procedure binding starts through `process_runs.start` carrying the
+    /// card, the binding's process and the release hash, and names the returned run id.
+    #[test]
+    fn start_run_uses_process_runs_start() {
+        let binding = json!({
+            "id": "11111111-1111-1111-1111-111111111111",
+            "executor_kind": "procedure",
+            "process_id": "22222222-2222-2222-2222-222222222222",
+            "release_hash": "a".repeat(64),
+        });
+        let (action, input) = start_request(&binding, "card-1", "");
+        assert_eq!(action, "process_runs.start");
+        assert_eq!(input["card_id"], "card-1");
+        assert_eq!(
+            input["job_binding_id"],
+            "11111111-1111-1111-1111-111111111111"
+        );
+        assert_eq!(input["process_id"], "22222222-2222-2222-2222-222222222222");
+        assert_eq!(input["release_hash"], json!("a".repeat(64)));
+        let notice = start_notice(Ok(json!({ "id": "run-77" })));
+        assert_eq!(notice, "Run run-77 started.");
+    }
+
+    /// @verify=JB3.2 — a non-procedure binding still starts through `runs.create` with the
+    /// card and binding id.
+    #[test]
+    fn start_run_keeps_runs_create_for_plain_binding() {
+        let binding = json!({
+            "id": "33333333-3333-3333-3333-333333333333",
+            "executor_kind": "internal_agent",
+            "capability_agent_id": "44444444-4444-4444-4444-444444444444",
+            "release_hash": "b".repeat(64),
+        });
+        let (action, input) = start_request(&binding, "card-2", "");
+        assert_eq!(action, "runs.create");
+        assert_eq!(input["card_id"], "card-2");
+        assert_eq!(
+            input["job_binding_id"],
+            "33333333-3333-3333-3333-333333333333"
+        );
+        assert!(input.get("process_id").is_none());
+    }
+
+    /// @verify=JB3.3 — a 409 refusal from `process_runs.start` shows the server's detail and
+    /// never reports a run started.
+    #[test]
+    fn start_run_shows_refusal() {
+        let error = crate::api::problem(
+            409,
+            r#"{"type":"job_binding_stale","detail":"the binding pins another release"}"#,
+        );
+        let notice = start_notice(Err(error));
+        assert!(
+            notice.contains("the binding pins another release"),
+            "{notice}"
+        );
+        assert!(!notice.contains("started"), "{notice}");
+        assert!(!notice.starts_with("Run "), "{notice}");
     }
 }
