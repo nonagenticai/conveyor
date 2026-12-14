@@ -1472,11 +1472,20 @@ async fn a_granted_tool_above_the_grant_ceiling_is_not_offered() {
 
 // ── the refusal path: field errors, the record, the call shape (P1–P3) ─────────────────────
 
-/// A destination stub for a registered external action: any path answers 200.
+/// A destination stub for the bound `fixtures.echo` tool: routes its declared `/echo` path
+/// explicitly and refuses any other path 404 (#2594, EXT.PATH.3).
 async fn destination_stub() -> String {
-    let app = axum::Router::new().fallback(axum::routing::any(|| async {
-        axum::Json(json!({"stub": true}))
-    }));
+    let app = axum::Router::new()
+        .route(
+            "/echo",
+            axum::routing::post(|| async { axum::Json(json!({"stub": true})) }),
+        )
+        .fallback(|| async {
+            (
+                axum::http::StatusCode::NOT_FOUND,
+                axum::Json(json!({"error": "undeclared destination stub path"})),
+            )
+        });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind the destination stub");
