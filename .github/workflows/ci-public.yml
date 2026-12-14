@@ -837,11 +837,11 @@ jobs:
   design-pack:
     needs: classify
     # Runs when a design input changed, and on the merge queue so the pack is checked on the
-    # exact queued tree (#789). It is NOT a required context: classic protection on `main` requires
-    # checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate (live
-    # 2026-12-13; ruleset 27178695 contributes only the merge queue). A red design-pack still reds
-    # `checks` through the skipped-shard branch. The setup measurement and the three killed runs
-    # are in the block above.
+    # exact queued tree (#789). Classic protection on `main` requires the live nine contexts:
+    # no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
+    # (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). A red design-pack
+    # also reds `checks` through the skipped-shard branch. The setup measurement and the three
+    # killed runs are in the block above.
     if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
