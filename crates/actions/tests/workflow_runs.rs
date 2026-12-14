@@ -1015,3 +1015,109 @@ async fn duplicate_tick_enqueue_collapses() {
     .expect("count ticks");
     assert_eq!(total, 2, "the running tick and its one successor");
 }
+
+/// Overlapping running ticks (the previous tick still `running` while the next re-arms) must
+/// still produce exactly one pending successor and let the run advance.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn overlapping_running_ticks_rearm_one_successor() {
+    let (pg, seeded, running) = fixture().await;
+    let (project_id, card_id) = project_and_card(&running).await;
+    ql_child_process(&running, "ql-overlap-child").await;
+    let workflow_id = ql_procedure_workflow(&running, "ql.overlap", "ql-overlap-child").await;
+    let (status, body) = running
+        .invoke(
+            "workflow_runs.start",
+            QL_TOKEN,
+            json!({"workflow_id": workflow_id, "project_id": project_id, "card_id": card_id}),
+            None,
+            None,
+            Some("rid-ql-overlap"),
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let run_id = Uuid::parse_str(&id_of(output(&body), "id")).expect("run id");
+
+    // Tick 0 starts the child and re-arms tick 1; leave tick 0 `running` as a worker finishing
+    // its job row would.
+    let (tick0, tick0_key) = ql_claim_tick(&pg, run_id).await;
+    conveyor_actions::workflow::node::execute_node(&pg.runtime, seeded.tenant, "conveyor", run_id)
+        .await
+        .unwrap_or_else(|failure| panic!("tick 0: {}", failure.message));
+    let pending = ql_pending_ticks(&pg, run_id).await;
+    assert_eq!(pending.len(), 1, "one successor tick: {pending:?}");
+    assert_ne!(pending[0].1, tick0_key);
+    let tick1_key = pending[0].1.clone();
+
+    // Tick 1 is claimed while tick 0 is still `running`.
+    let (tick1, claimed_key) = ql_claim_tick(&pg, run_id).await;
+    assert_eq!(claimed_key, tick1_key);
+    let running_ticks: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job
+          WHERE kind = 'workflow.node' AND status = 'running' AND dedupe_key LIKE $1",
+    )
+    .bind(format!("{run_id}:tick:%"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count running ticks");
+    assert_eq!(running_ticks, 2, "tick 0 and tick 1 are both running");
+
+    // Tick 1 polls the live child and re-arms: two running ticks must not suppress the successor.
+    conveyor_actions::workflow::node::execute_node(&pg.runtime, seeded.tenant, "conveyor", run_id)
+        .await
+        .unwrap_or_else(|failure| panic!("tick 1: {}", failure.message));
+    let pending = ql_pending_ticks(&pg, run_id).await;
+    assert_eq!(
+        pending.len(),
+        1,
+        "exactly one pending successor despite overlapping running ticks: {pending:?}"
+    );
+    assert_ne!(pending[0].1, tick0_key);
+    assert_ne!(pending[0].1, tick1_key);
+
+    ql_finish_tick(&pg, tick0).await;
+    ql_finish_tick(&pg, tick1).await;
+
+    // Finish the child; the run advances to succeeded through the successor.
+    let child_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM run
+          WHERE tenant_id = $1 AND parent_run_id = $2
+          ORDER BY created_at, id LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the procedure child run");
+    conveyor_actions::process::step::execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        child_id,
+        1,
+        1,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("child step: {}", failure.message));
+
+    for pass in 0..2 {
+        let (tick, _) = ql_claim_tick(&pg, run_id).await;
+        conveyor_actions::workflow::node::execute_node(
+            &pg.runtime,
+            seeded.tenant,
+            "conveyor",
+            run_id,
+        )
+        .await
+        .unwrap_or_else(|failure| panic!("settling tick {pass}: {}", failure.message));
+        ql_finish_tick(&pg, tick).await;
+    }
+    let run_status: String = sqlx::query_scalar("SELECT status FROM run WHERE id = $1")
+        .bind(run_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("run status");
+    assert_eq!(
+        run_status, "succeeded",
+        "the run advanced when the child finished"
+    );
+}

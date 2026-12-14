@@ -725,9 +725,8 @@ async fn seed_agent_binding(fixture: &Fixture) -> Uuid {
     binding.id
 }
 
-/// Create a bound run, commit it `running`, and mark its driving job reclaimed (a `running` row
-/// whose lease has expired) at `attempts`.
-async fn reclaimed_bound_run(fixture: &Fixture, attempts: i32) -> (Uuid, Uuid, Uuid) {
+/// Create a bound run in `queued` with its pending `run.execute` job.
+async fn bound_run(fixture: &Fixture) -> (Uuid, Uuid) {
     let binding = seed_agent_binding(fixture).await;
     let (status, _, created) = fixture
         .call(
@@ -737,6 +736,22 @@ async fn reclaimed_bound_run(fixture: &Fixture, attempts: i32) -> (Uuid, Uuid, U
         .await;
     assert_eq!(status, 201, "runs.create: {created}");
     let run_id = id_of(&created["output"]["id"]);
+    let job_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM job
+          WHERE tenant_id = $1 AND kind = 'run.execute' AND dedupe_key = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(format!("run:{run_id}"))
+    .fetch_one(&fixture.db.super_pool)
+    .await
+    .expect("the run's run.execute job");
+    (run_id, job_id)
+}
+
+/// Create a bound run, commit it `running` (with its one `run.started` event), and mark its
+/// driving job reclaimed (a `running` row whose lease has expired) at `attempts`.
+async fn reclaimed_bound_run(fixture: &Fixture, attempts: i32) -> (Uuid, Uuid, Uuid) {
+    let (run_id, _job_id) = bound_run(fixture).await;
 
     sqlx::query(
         "UPDATE run SET status = 'running', started_at = now(), updated_at = now()
@@ -747,6 +762,17 @@ async fn reclaimed_bound_run(fixture: &Fixture, attempts: i32) -> (Uuid, Uuid, U
     .execute(&fixture.db.super_pool)
     .await
     .expect("commit the run running");
+    sqlx::query(
+        "INSERT INTO event (tenant_id, topic, type, aggregate_type, aggregate_id, payload)
+         VALUES ($1, $2, 'run.started', 'run', $3, $4)",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(format!("run:{run_id}"))
+    .bind(run_id)
+    .bind(json!({"run_id": run_id, "attempt": 1}))
+    .execute(&fixture.db.super_pool)
+    .await
+    .expect("record the start event the transition committed");
 
     let token = Uuid::now_v7();
     let job_id: Uuid = sqlx::query_scalar(
@@ -805,6 +831,8 @@ async fn reclaimed_job_resumes_or_fails() {
     assert_eq!(claimed.id, job_id);
     assert_eq!(claimed.attempts, 2);
     let token = claimed.lease_token().expect("claim token");
+    let started_before = event_count(&fixture.db, run_id, "run.started").await;
+    assert_eq!(started_before, 1, "the committed start emitted one event");
 
     // Retrying the job resumes dispatch: the executor writes its step row before the inference
     // outage returns a retryable failure. Before the fix this returned Ok with zero steps.
@@ -821,6 +849,11 @@ async fn reclaimed_job_resumes_or_fails() {
         run_step_count(&fixture, run_id).await,
         1,
         "the resumed dispatch wrote one step, not zero"
+    );
+    assert_eq!(
+        event_count(&fixture.db, run_id, "run.started").await,
+        started_before,
+        "the bound resume path does not emit a second run.started"
     );
 
     // The worker records the retryable failure: the job stays live (pending) for its next try.
@@ -880,6 +913,10 @@ async fn reclaimed_job_resumes_or_fails() {
     );
     assert_eq!(error_class.as_deref(), Some("dispatch_reclaimed"));
     assert_eq!(run_step_count(&fixture, run_id).await, 1);
+    assert!(
+        event_count(&fixture.db, run_id, "run.started").await <= 1,
+        "run.started is emitted at most once on the bound resume path"
+    );
 }
 
 /// @verify=QL2.2 — a duplicate retry does not dispatch twice.
@@ -888,8 +925,10 @@ async fn duplicate_retry_dispatches_once() {
     let _env = DISPATCH_ENV.lock().await;
     refuse_inference();
     let fixture = Fixture::new().await;
-    let (run_id, _job_id, _token) = reclaimed_bound_run(&fixture, 1).await;
+    let (run_id, job_id) = bound_run(&fixture).await;
 
+    // The first dispatch starts the run once, announces it once, and writes its step before
+    // the unreachable inference URL returns a retryable failure.
     let first = conveyor_actions::executor::execute_run(
         &fixture.db.runtime,
         fixture.tenant,
@@ -897,8 +936,13 @@ async fn duplicate_retry_dispatches_once() {
         run_id,
     )
     .await
-    .expect_err("the first resumed dispatch reaches the unreachable inference URL");
+    .expect_err("the first dispatch reaches the unreachable inference URL");
     assert!(first.retryable, "{first:?}");
+    assert_eq!(
+        event_count(&fixture.db, run_id, "run.started").await,
+        1,
+        "the start is announced once"
+    );
     assert_eq!(run_step_count(&fixture, run_id).await, 1);
     let step_id: Uuid =
         sqlx::query_scalar("SELECT id FROM run_step WHERE tenant_id = $1 AND run_id = $2")
@@ -909,17 +953,38 @@ async fn duplicate_retry_dispatches_once() {
             .expect("the dispatched step");
     assert_eq!(run_job_count(&fixture, run_id).await, 1);
 
-    // A second retry of the same job arrives: dispatch replays under the same identity.
-    let second = conveyor_actions::executor::execute_run(
+    // The worker stopped after the run committed `running` and dispatch wrote its work; its
+    // job row is reclaimed with an expired lease.
+    let token = Uuid::now_v7();
+    sqlx::query(
+        "UPDATE job
+            SET status = 'running', attempts = 1, lease_token = $2,
+                lease_until = now() - interval '1 second', updated_at = now()
+          WHERE tenant_id = $1 AND id = $3",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(token)
+    .bind(job_id)
+    .execute(&fixture.db.super_pool)
+    .await
+    .expect("reclaim the run.execute job");
+
+    // A retry of the same job arrives: dispatch replays under the same identity, with no
+    // second start event, step or job.
+    let retry = conveyor_actions::executor::execute_run(
         &fixture.db.runtime,
         fixture.tenant,
         "conveyor",
         run_id,
     )
     .await
-    .expect_err("the replayed dispatch also reaches the unreachable inference URL");
-    assert!(second.retryable, "{second:?}");
-
+    .expect_err("the resumed dispatch reaches the unreachable inference URL");
+    assert!(retry.retryable, "{retry:?}");
+    assert_eq!(
+        event_count(&fixture.db, run_id, "run.started").await,
+        1,
+        "the bound resume path does not emit a second run.started"
+    );
     assert_eq!(run_step_count(&fixture, run_id).await, 1, "no second step");
     let same_step: Uuid =
         sqlx::query_scalar("SELECT id FROM run_step WHERE tenant_id = $1 AND run_id = $2")
@@ -934,6 +999,86 @@ async fn duplicate_retry_dispatches_once() {
         1,
         "no second job was created"
     );
+
+    // A second retry of the same job arrives.
+    let second = conveyor_actions::executor::execute_run(
+        &fixture.db.runtime,
+        fixture.tenant,
+        "conveyor",
+        run_id,
+    )
+    .await
+    .expect_err("the replayed dispatch also reaches the unreachable inference URL");
+    assert!(second.retryable, "{second:?}");
+    assert_eq!(
+        event_count(&fixture.db, run_id, "run.started").await,
+        1,
+        "run.started is emitted at most once"
+    );
+    assert_eq!(run_step_count(&fixture, run_id).await, 1, "no second step");
+    assert_eq!(
+        run_job_count(&fixture, run_id).await,
+        1,
+        "no second job was created"
+    );
     let (status, _, _, _) = run_row(&fixture.db, run_id).await;
     assert_eq!(status, "running");
+}
+
+/// A reclaimed unbound `run.execute` has no executor to resume and writes no step: it fails the
+/// run explicitly instead of returning success and leaving a zero-step running run behind.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unbound_reclaimed_run_fails_explicitly() {
+    let fixture = Fixture::new().await;
+    let (status, _, created) = fixture
+        .call("runs.create", json!({"card_id": fixture.card_id}))
+        .await;
+    assert_eq!(status, 201, "runs.create: {created}");
+    let run_id = id_of(&created["output"]["id"]);
+
+    sqlx::query(
+        "UPDATE run SET status = 'running', started_at = now(), updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(run_id)
+    .execute(&fixture.db.super_pool)
+    .await
+    .expect("commit the unbound run running");
+    let token = Uuid::now_v7();
+    sqlx::query(
+        "UPDATE job
+            SET status = 'running', attempts = 1, lease_token = $2,
+                lease_until = now() - interval '1 second', updated_at = now()
+          WHERE tenant_id = $1 AND kind = 'run.execute' AND dedupe_key = $3",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(token)
+    .bind(format!("run:{run_id}"))
+    .execute(&fixture.db.super_pool)
+    .await
+    .expect("reclaim the unbound run.execute job");
+    let started_before = event_count(&fixture.db, run_id, "run.started").await;
+
+    conveyor_actions::executor::execute_run(
+        &fixture.db.runtime,
+        fixture.tenant,
+        "conveyor",
+        run_id,
+    )
+    .await
+    .expect("the explicit failure is recorded and returned as Ok");
+
+    let (status, _, error_class, _) = run_row(&fixture.db, run_id).await;
+    assert_eq!(
+        status, "failed",
+        "the zero-step unbound run is failed, not left running"
+    );
+    assert_eq!(error_class.as_deref(), Some("dispatch_reclaimed"));
+    assert_eq!(run_step_count(&fixture, run_id).await, 0);
+    assert_eq!(
+        event_count(&fixture.db, run_id, "run.started").await,
+        started_before,
+        "the reclaimed unbound retry emits no run.started"
+    );
 }

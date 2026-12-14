@@ -29,7 +29,7 @@ pub const WORKFLOW_NODE_MAX_ATTEMPTS: i32 = 5;
 /// succeeded `workflow.node` job, nothing pending. A poll tick that waits on a child appends no
 /// `run_step`, so the ordinal cannot be the `run_step` count: it is one past the highest tick
 /// ordinal the run has ever enqueued, which advances on every tick (step-appending or not) while
-/// a replay of the same enqueue still collapses onto the live successor instead of forking a
+/// a replay of the same enqueue still collapses onto the pending successor instead of forking a
 /// second tick.
 pub fn workflow_node_dedupe_key(run_id: Uuid, ordinal: i64) -> String {
     format!("{run_id}:tick:{ordinal}")
@@ -46,22 +46,21 @@ pub async fn enqueue_workflow_node_tx(
     delay_secs: i32,
 ) -> Result<Option<Uuid>, sqlx::Error> {
     let prefix = format!("{run_id}:tick:%");
-    // A live successor already exists: replaying the same enqueue collapses onto it. A single
-    // `running` row is the caller itself (the tick whose handler is enqueueing the next tick),
-    // which must not collide with its successor; any `pending` row is a successor already made.
-    let (pending, running): (i64, i64) = sqlx::query_as(
-        "SELECT count(*) FILTER (WHERE status = 'pending'),
-                count(*) FILTER (WHERE status = 'running')
-           FROM job
-          WHERE tenant_id = $1 AND kind = $2 AND dedupe_key LIKE $3
-            AND status IN ('pending', 'running')",
+    // A pending successor already exists: replaying the same enqueue collapses onto it. A
+    // running tick is never a successor to collapse onto — it is a tick whose own successor must
+    // still be inserted — and overlapping running ticks (one finishing while the next is
+    // claimed) must not suppress the successor either. The monotonic key plus the live-dedupe
+    // unique index make two concurrent re-arms collapse onto the one pending row.
+    let pending: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job
+          WHERE tenant_id = $1 AND kind = $2 AND dedupe_key LIKE $3 AND status = 'pending'",
     )
     .bind(tenant.as_uuid())
     .bind(WORKFLOW_NODE_KIND)
     .bind(&prefix)
     .fetch_one(&mut *conn)
     .await?;
-    if pending > 0 || running > 1 {
+    if pending > 0 {
         return Ok(None);
     }
     // Monotonic over every tick the run has ever had (including terminal rows), so a rearm that

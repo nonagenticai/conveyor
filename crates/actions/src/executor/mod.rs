@@ -334,30 +334,42 @@ pub async fn execute_run(
     }
 
     // The T0 start hook: a NON-JOB run with no organisation pin is a bare `queued → running`
-    // task, which is what `projects.execute` creates. It keeps working exactly as before; a
-    // reclaimed retry of an unbound run has already started and has no handler to resume.
+    // task, which is what `projects.execute` creates. It keeps working exactly as before. A
+    // reclaimed retry of an unbound run has no executor to resume and writes no step: returning
+    // success would leave a zero-step running run with its job succeeded, so fail it explicitly.
     let Some(binding_id) = run.job_binding_id else {
-        if !resume {
-            let ctx = service_ctx(tenant, None, app_key, "run.execute");
-            match store::run::transition_run_tx(&mut tx, tenant, run_id, RunStatus::Running).await {
-                Ok(started) => {
-                    emit_run_event(
-                        &mut tx,
-                        &ctx,
-                        run_id,
-                        "run.started",
-                        json!({ "run_id": run_id, "attempt": started.attempt }),
-                        serde_json::Value::Null,
-                    )
-                    .await
-                    .map_err(|error| ExecutorFailure::retryable(error.detail))?;
-                }
-                Err(
-                    store::run::RunStoreError::Illegal(_) | store::run::RunStoreError::NotFound,
-                ) => {}
-                Err(error) => {
-                    return Err(ExecutorFailure::retryable(format!("database: {error}")));
-                }
+        if resume {
+            finish_failed(
+                &mut tx,
+                tenant,
+                app_key,
+                run_id,
+                "dispatch_reclaimed",
+                "an unbound run has no executor to resume after its run.execute job was reclaimed",
+            )
+            .await?;
+            tx.commit()
+                .await
+                .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+            return Ok(());
+        }
+        let ctx = service_ctx(tenant, None, app_key, "run.execute");
+        match store::run::transition_run_tx(&mut tx, tenant, run_id, RunStatus::Running).await {
+            Ok(started) => {
+                emit_run_event(
+                    &mut tx,
+                    &ctx,
+                    run_id,
+                    "run.started",
+                    json!({ "run_id": run_id, "attempt": started.attempt }),
+                    serde_json::Value::Null,
+                )
+                .await
+                .map_err(|error| ExecutorFailure::retryable(error.detail))?;
+            }
+            Err(store::run::RunStoreError::Illegal(_) | store::run::RunStoreError::NotFound) => {}
+            Err(error) => {
+                return Err(ExecutorFailure::retryable(format!("database: {error}")));
             }
         }
         tx.commit()
