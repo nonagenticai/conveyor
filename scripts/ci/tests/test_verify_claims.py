@@ -19,6 +19,7 @@ import datetime as dt
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -184,7 +185,14 @@ def write_bindings() -> dict:
                 "class": "destructive",
             },
         },
-        "residuals": {"widgets.spend": {"class": "spend", "reason": "the licence is not held"}},
+        "residuals": {
+            "widgets.spend": {
+                "class": "spend",
+                "reason": "the licence is not held",
+                "owner": "programme owner",
+                "review_at": "2027-01-12",
+            }
+        },
     }
 
 
@@ -259,6 +267,7 @@ class Claims(unittest.TestCase):
                 self.assertEqual(project.get("proof"), "PROVEN", f"{project['key']} is built without proof")
 
     # @verify=CLAIM.4
+    # @verify=SCR.P4.2
     def test_the_gate_refuses_a_hand_typed_live(self) -> None:
         result = run("node", "docs/design/scripts/check-coverage.cjs", "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -360,11 +369,12 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    # @verify=CLAIM-P1.1 — one row per published output in every category (2,180 rows)
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,248 rows)
+    # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        self.assertEqual(len(rows), 2180, "the published output set changed without a re-record")
+        self.assertEqual(len(rows), 2248, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -378,6 +388,39 @@ class Claims(unittest.TestCase):
             self.assertIn("status", detail, row["id"])
             self.assertIn("gate", detail, row["id"])
             self.assertIn("author", detail, row["id"])
+
+    # @verify=CLM.R3
+    def test_a_ledger_missing_a_published_output_is_refused(self) -> None:
+        # A ledger that lost its output rows is internally consistent: every remaining row can
+        # pass `check_rows`. The check must compare the set against the published index — PR
+        # #2533 pruned 2,252 rows this way and `--check` stayed green (measured 2026-12-14).
+        index = {
+            "schema": "design-outputs/v1",
+            "outputs": [
+                {"id": "published-only", "path": "docs/output-published-only.html",
+                 "category": "closure-review"}
+            ],
+        }
+        path = pathlib.Path(tempfile.mkdtemp(prefix="claims-index-")) / "outputs.js"
+        path.write_text(
+            "window.CONVEYOR_OUTPUTS = " + json.dumps(index) + ";\n", encoding="utf-8"
+        )
+        result = run(
+            sys.executable, "-I", "scripts/verify-claims.py", "--check", "--outputs-file", path
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("output:published-only", result.stderr)
+
+        # The positive control: the committed ledger carries every output of its own index.
+        module = load_verify_claims()
+        complete = {
+            "outputs": [
+                {"id": row["subject"]}
+                for row in ledger()["rows"]
+                if row["kind"] == "output"
+            ]
+        }
+        self.assertEqual(module.missing_published_outputs(ledger(), complete), [])
 
     # @verify=CLAIM.10
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
@@ -417,6 +460,47 @@ class Claims(unittest.TestCase):
         pack = (ROOT / "scripts" / "ci" / "design-pack.sh").read_text(encoding="utf-8")
         self.assertIn("scripts/verify-claims.py --check", gate)
         self.assertIn("scripts/verify-claims.py --check", pack)
+
+
+class ScreenProbeLease(unittest.TestCase):
+    """#2498 — the screen probe never starts a second Chrome (SCR.P4.1).
+
+    The probe runs under the machine-wide browser lease. When the lease is unavailable it
+    refuses before the probe command is built, so no second Chrome starts and no evidence is
+    written — the refusal is the behaviour, not the message.
+    """
+
+    # @verify=SCR.P4.1
+    def test_the_probe_refuses_without_the_machine_wide_lease(self) -> None:
+        module = load_verify_claims()
+        ledger = {
+            "schema": "claims/v1",
+            "rows": [{"id": "screen:fixture", "kind": "screen", "subject": "fixture"}],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            out = root / "evidence"
+            previous = os.environ.get("BROWSER_LEASE")
+            os.environ["BROWSER_LEASE"] = str(root / "no-such-browser-lease.py")
+            try:
+                with self.assertRaises(module.ClaimError) as refused:
+                    module.probe_screens(
+                        ledger,
+                        ROOT,
+                        "https://example.invalid",
+                        root / "password",
+                        out,
+                    )
+            finally:
+                if previous is None:
+                    os.environ.pop("BROWSER_LEASE", None)
+                else:
+                    os.environ["BROWSER_LEASE"] = previous
+        message = str(refused.exception)
+        self.assertIn("browser-lease.py", message)
+        self.assertIn("refusing", message)
+        # The refusal precedes the probe command: no evidence file means no second Chrome ran.
+        self.assertFalse((out / "screens.json").exists())
 
 
 class Intake(unittest.TestCase):
@@ -769,7 +853,12 @@ class WriteProofs(unittest.TestCase):
                 for name, target in targets.items()
             },
             "residuals": {
-                name: {"class": effect, "reason": "no executable proof in this fixture"}
+                name: {
+                    "class": effect,
+                    "reason": "no executable proof in this fixture",
+                    "owner": "programme owner" if effect != "write" else "solution-architect",
+                    "review_at": "2027-01-12",
+                }
                 for name, effect in effects.items()
                 if name not in targets
             },

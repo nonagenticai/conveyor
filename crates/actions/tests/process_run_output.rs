@@ -113,6 +113,7 @@ async fn get(running: &support::Running, run: Uuid) -> Value {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// @verify=P11.4.1
 async fn a_process_runs_declared_output_is_its_terminal_agents_answer() {
     let (pg, running, seeded) = fixture().await;
     let project = project(&pg, seeded.tenant).await;
