@@ -168,6 +168,7 @@ async fn read_presence(running: &support::Running) -> Value {
 }
 
 #[tokio::test]
+/// @verify=P11.4.3
 async fn presence_names_the_working_run_and_reports_the_queued_one_as_not_working() {
     let (pg, anchor, running) = fixture().await;
     let (board_id, lane_id) = board_and_lane(&running).await;
