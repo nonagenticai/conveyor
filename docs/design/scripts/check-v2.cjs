@@ -2329,9 +2329,12 @@ const controlStaleFixture = {
     );
     const investMet = DETAIL_READINESS.invest.filter((row) => row.met === true).length;
     const dodEvidenced = DETAIL_READINESS.dod.filter((row) => row.evidenced === true).length;
+    const routed = DETAIL_READINESS.routes.filter(
+      (row) => row.route && row.route !== "refused",
+    ).length;
     check(
       (await readinessLink.first().textContent()) ===
-        `story · ${DETAIL_READINESS.scenarios.length} scenarios · ${investMet}/6 INVEST · ${dodEvidenced}/${DETAIL_READINESS.dod.length} evidenced`,
+        `story · ${DETAIL_READINESS.scenarios.length} scenarios · ${investMet}/6 INVEST · ${dodEvidenced}/${DETAIL_READINESS.dod.length} evidenced · ${routed}/${DETAIL_READINESS.routes.length} routed`,
       "the linked-issues readiness cell carries the compact detail line",
     );
 
