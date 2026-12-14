@@ -4907,6 +4907,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("strategic_themes.update", json!({}), None),
         plain("studio.caption_transcribe", json!({}), None),
         plain("studio.caption_update", json!({}), None),
+        plain("studio.clip_regenerate", json!({}), None),
+        plain("studio.clip_renarrate", json!({}), None),
+        plain("studio.clip_voiceover", json!({}), None),
         plain("studio.media_generate", json!({}), None),
         plain("studio.media_import", json!({}), None),
         plain("studio.media_list", json!({}), None),
@@ -6833,6 +6836,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             200,
         ),
+        // #2423: the catalogue is a bounded read of the tenant's certificates plus the installed
+        // extraction index. Both transports read the same rows and the same (possibly absent)
+        // index, so the bodies must match; a missing index is a named gap, not a refusal.
+        expecting(plain("proofs.catalogue", json!({"limit": 10}), None), 200),
         expecting(
             plain(
                 "proofs.record",

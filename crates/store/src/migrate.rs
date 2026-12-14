@@ -762,10 +762,18 @@ mod tests {
                 // conveyor#2359 P6: the agent loop's liveness beat, read by the run-level
                 // overdue sweep (0178_run_progress_overdue.sql; 0176 stays reserved for P7).
                 (178, "run progress overdue".to_owned()),
+                // #2443 P1: the usage ledger for non-model spend
+                // (0179_usage_event.sql; renumbered from 0174 above main's
+                // 0174_run_step_gate at the 2026-12-13 merge).
+                (179, "usage event".to_owned()),
+                // conveyor#2412: a schema-refused tool call leaves one ledger row carrying the
+                // redacted, capped input the agent sent (0180_tool_call_refused_input.sql;
+                // renumbered from 0179 at this merge over main's usage event).
+                (180, "tool call refused input".to_owned()),
                 // conveyor#2433 M5A: storyboard authoring — board-scoped assets, panel images,
-                // named snapshots and the panel/scene event feed (0179_storyboard_authoring.sql;
-                // renumbered to 0179 above main's 0174-0178 at the 2026-12-13 merge).
-                (179, "storyboard authoring".to_owned()),
+                // named snapshots and the panel/scene event feed (0181_storyboard_authoring.sql;
+                // renumbered to 0181 above main's 0174-0180 at the 2026-12-14 merge).
+                (181, "storyboard authoring".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

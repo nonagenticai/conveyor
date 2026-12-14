@@ -152,7 +152,11 @@ applied.
 **Definition of done** — the merge gate: an acceptance-criteria table with one row per scenario,
 keyed by its `@verify` id, each row carrying its evidence and the `Verify:` that passed at the PR
 head, and the scenario's tagged test is one this PR adds or changes — an existing test outside the
-change is accepted only through a cited successful `Recorded run:` (#2054) · the repo gate is
+change is accepted only through a cited successful `Recorded run:` (#2054) · **the evidence is an
+executed result, not prose**: `scripts/ci/scenario_attest.py` must attest the id against the head's
+test run (JUnit), a declared harness, or a produced `unit-verification/v1` row, and an unfilled,
+skipped or absent node refuses the PR with `unit_scenario_unverified` · the unit's own Definition
+of Ready is still met at the PR head (`unit_dor_unmet` otherwise) · the repo gate is
 green at the exact head · tests added/updated per part,
 none skipped · docs updated · migrations/ledger and `--check-lock` handled when touched · a unit
 that closes the slice's last open issue updates that slice's `scripts/v2-slice-artefacts.json` row
@@ -416,7 +420,25 @@ gate.
 
 ## Enforcement
 
-Two repo-level `PreToolUse` hooks (registered in `.claude/settings.json`) enforce the two rules
+Every gate names its command, its trigger and what it refuses. A gate that cannot fail is not a gate (SPEC §5.4);
+a verdict in a comment alone is advice.
+
+| Gate | Runs | Refuses | Exit |
+|---|---|---|---|
+| `board.py --contract N [--json]` | issue opened/edited; any session | a body missing a contract section, an INVEST row with the template's restatement, or a DoD row with an unfilled evidence cell. `--apply` writes `status:not-ready` and one comment carrying the `unit-contract/v1` verdict | 1 gaps, 2 instrument |
+| `board.py --claim-check N` | before the claim | the unit's contract gaps, **before** the WIP cap; then the cap itself | 1 refused |
+| `.claude/hooks/block-unready-claim.py` | `git checkout -b` / `switch -c` / `worktree add -b` | `issue/<n>-*` on a `ready:false` unit, naming the gaps and `ready_repair.py`; an audited `DOR_OVERRIDE="reason"` admits it | deny |
+| `board.py --branch-claim REF` | the `create` event, server-side | writes the gaps comment where the claim is read | 2 instrument only |
+| `pr_contract.py` | the PR (`pr-contract` job, a need of `checks`) | `unit_dor_unmet` — the linked unit's DoR still has gaps at the PR head | 1 gaps |
+| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose test is absent, skipped or failed in the head's JUnit, or whose harness/produced result is missing | 1 unverified |
+| `ready_repair.py --issue N` | when a unit is not ready | nothing — it prints the derived repair and the human items; it never writes to GitHub | 1 gaps |
+
+The two PR-side refusals are forward-only from their recorded dates (`DOR_GATE_SINCE`, and
+`DOD_EVIDENCE_SINCE` for the evidence cell), so a lane already in flight when a rule lands is never reddened by it.
+The readiness queue leads with the cheapest repair: `board.py --not-ready` orders by gap count, and
+`board.py --dor-metrics` reports the gap histogram the DoR is improved against.
+
+Two repo-level `PreToolUse` hooks (registered in `.claude/settings.json`) enforce the two claim rules
 that were broken before this protocol:
 
 - `.claude/hooks/block-shared-root-commit.py` denies `git commit` in the shared root checkout and

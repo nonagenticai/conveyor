@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-13",
-    "git_sha": "ae69778040f83bccaa25ea78d186c4fdefecbd9a",
+    "date": "2026-12-14",
+    "git_sha": "9958b1a92224c079241b9d274f23eab0eb84834e",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 939,
-    "attrs": 893,
+    "actions": 943,
+    "attrs": 897,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "5387dab2604f9b33ff839f8cba8e22934095d370436299fe1c87c64b99a521b3",
-    "actions_json_sha256": "54134cc0a8c16fd5740a7a0e3473c8c67afa61df4251ae69d0bf4fb07b4daaab",
+    "actions_sha256": "ebd47b0f8739edf67cdbaca69d8649c7bda29104bbff7f064f62516eeff9cfeb",
+    "actions_json_sha256": "3bb76bc0fd3cd98b6a7a0a2e59c0583a71c07dda5e47cd9723dbf23b4177fa50",
     "scope_map_entries": 83
   },
   "routes": [
@@ -10908,6 +10908,21 @@
       "status": "absent"
     },
     {
+      "name": "proofs.catalogue",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "approvals:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "proofs.get",
       "source": "attr",
       "kind": "internal",
@@ -12820,6 +12835,51 @@
     },
     {
       "name": "studio.caption_update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.clip_regenerate",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 1200000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.clip_renarrate",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 1200000,
+      "scopes": [
+        "studio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "studio.clip_voiceover",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

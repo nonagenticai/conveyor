@@ -1,0 +1,54 @@
+{
+  "schema": "live-acceptance/v1",
+  "issue": 2411,
+  "date": "2026-12-12",
+  "baseline": "main@90532f9dfc8a240ac4002e5c1471f113bf5c5361",
+  "snapshot": {
+    "source": "fresh live snapshot of the primary through the deployed pod binary on the control-plane host",
+    "manifest_sha256": "c458f57eb66e59605b200bf2ccf4cc851e7a62dbf25ad95b406f00d8b575bb56",
+    "generated_at": "2026-12-12T06:48:40.506471+00:00",
+    "git_sha": "90532f9dfc8a240ac4002e5c1471f113bf5c5361",
+    "data_files": 17,
+    "output_pages": 2180
+  },
+  "P1": {
+    "before": {
+      "register_packages": 40,
+      "msp_blueprint_open": true,
+      "source": "rework_register.build on the snapshot, which carries no actions.json"
+    },
+    "after": {
+      "register_packages": 39,
+      "msp_blueprint_open": false,
+      "source": "the same snapshot through tracked_input_view, supplying the repository's tracked actions.json and issues.json"
+    },
+    "cleared_key": "std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
+    "proof": {
+      "command": "python3 -I scripts/verify-project.py --project PLATFORM --kind all --snapshot <live snapshot without actions.json>",
+      "check": "PLATFORM-artefact-standard",
+      "result": "PASS"
+    }
+  },
+  "P2": {
+    "defect": "check_demo_credits counted every accepted WBS node, while cadences.credit_demo credits only kind='deliverable'",
+    "refusal": "error: cadences.credit_demo refused (404): no deliverable in this tenant",
+    "refused_deliverable_ids": [
+      "01a1fdd8-cdf3-7108-aac5-0cec790e988d",
+      "01a1fdd8-ce5c-70c8-87be-2dd12bf61cb0",
+      "01a1fdd8-cedd-74c2-bad5-a22aa9918c87",
+      "01a1fdd8-cf24-737d-a364-b0bdc88eac00"
+    ],
+    "refused_kind": "work_package",
+    "canonical_rule": "scripts/audit-programme-conformance.py:demo_credits skips node.kind != 'deliverable'",
+    "after": {
+      "check": "PLATFORM-demo-credits",
+      "result": "PASS",
+      "detail": "1 accepted deliverable(s), each with a demo credit"
+    },
+    "verdict": {
+      "verdict": "green",
+      "checks": 10,
+      "failures": 0
+    }
+  }
+}

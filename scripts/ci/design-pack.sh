@@ -35,6 +35,13 @@ DATA=(
   # statuses build-coverage publishes are taken from it, and a live/built row without proof is red.
   "python3 -I scripts/verify-claims.py --check"
   "python3 -I scripts/ci/tests/test_verify_claims.py"
+  # #2496: every non-PROVEN action row is proven or owned — the residual set is exact and every
+  # residual names a class, an owner and a review date. The self-test proves the pure rules (an
+  # unowned / PROVEN-as-residual / honest-empty-as-residual entry is refused) and the test proves
+  # the classifier, so the instrument cannot rot unnoticed.
+  "python3 -I scripts/claims/action-residuals.py --check"
+  "python3 -I scripts/claims/action-residuals.py --self-test"
+  "python3 -I scripts/ci/tests/test_action_residuals.py"
   "python3 scripts/build-coverage.py --check"
   "python3 scripts/build-v2-coverage.py --check"
   # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's
@@ -43,6 +50,10 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #2503: ensure_all_links keys each artefact by authoring_key, not artifact_type_key, so every
+  # process flow of a repeated type receives its own derivation edge; the self-test's two-flow
+  # fixture and its fake Live pin both the two writes and the idempotent re-run.
+  "bash scripts/ci/tests/model_artefacts_link_key.sh"
   # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
   "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
   # #2099: every SPEC-V2 §15.2 open question this slice decides (#6, #14, #15, #16, #18, #20,
@@ -194,6 +205,11 @@ DATA=(
   # #1950: every absent, due epic owes a published package; the register must carry them all.
   "bash scripts/ci/tests/epic_register_keys.sh --self-test"
   "bash scripts/ci/tests/epic_register_keys.sh"
+  # #2411: the live conformance view supplies the tracked record inputs, and the demo-credit
+  # check counts the same deliverable set the credit action does.
+  "python3 -I scripts/ci/tests/test_rework_register_inputs.py"
+  "python3 -I scripts/ci/tests/test_demo_credit_kind.py"
+  "bash scripts/ci/tests/rework_live_inputs_evidence.sh"
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
@@ -207,6 +223,8 @@ DATA=(
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
+  # conveyor#2506: the S15 record reports step 5 as proven, and stays that way.
+  "python3 -I scripts/ci/tests/s15_step5_record.py"
   # conveyor#2037: the walk-gate decision names the census, and the suite is never vetoed by it.
   "bash scripts/ci/tests/walk_gate_decision.sh"
   # conveyor#2038: the committed v2 coverage must be the generator's projection (COV.1).
@@ -376,6 +394,8 @@ DATA=(
   "bash scripts/ci/tests/programme_board.sh"
   # #1861: the portfolio view rolls its in-flight programmes' and solo projects' cards up.
   "bash scripts/ci/tests/portfolio_board.sh"
+  # conveyor#2505: the slice prose caps stay met and the registers name the delivered CCR.
+  "python3 -I scripts/ci/tests/slice_prose_caps.py"
 )
 
 SURFACES=(

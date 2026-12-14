@@ -1,0 +1,234 @@
+{
+  "schema": "conveyor-togaf-instance-evidence/v1",
+  "date": "2026-12-13",
+  "lane": "issue/2488-togaf-artefact-instances",
+  "snapshots": {
+    "baseline": {
+      "generated_at": "2026-12-13T12:50:00Z",
+      "manifest": "3f081e19eb8924d27c580ef7dde147a778c5ed2894430321757bad89caea707d",
+      "register_packages": 31
+    },
+    "after_documents_before_edges": {
+      "generated_at": "2026-12-13T13:00:00Z",
+      "manifest": "06ab7e6bee7b1ccf7c4415c708696e93241b13995de94c60ca696f883eae7ae9",
+      "register_packages": 27
+    },
+    "post": {
+      "generated_at": "2026-12-13T13:10:00Z",
+      "manifest": "b7dc9190ab18412d8ae1ed07528b8550607d3b48fe543207ccce13d1f2e1756c",
+      "register_packages": 19
+    }
+  },
+  "blog_links": [
+    {
+      "from": "01a24dc1-4e58-7933-8388-c27c83c48785",
+      "from_title": "BLOG-PROGRAMME \u2014 Article production",
+      "to": "01a26144-5eea-7d8c-a365-b7e221ba0223",
+      "to_title": "BLOG-PROGRAMME \u2014 Process/application realization",
+      "kind": "derivation",
+      "edge_id": "01a26f70-e086-7235-b48e-f653583a148d"
+    },
+    {
+      "from": "01a24dc1-ed7a-7c6b-afd1-3ab3596c0ef7",
+      "from_title": "BLOG-PROGRAMME \u2014 Editorial review",
+      "to": "01a26144-5eea-7d8c-a365-b7e221ba0223",
+      "to_title": "BLOG-PROGRAMME \u2014 Process/application realization",
+      "kind": "derivation",
+      "edge_id": "01a26f70-e699-7b88-b678-5ca888446d3b"
+    },
+    {
+      "from": "01a26147-f3d1-7ffc-9156-0982be143cd0",
+      "from_title": "BLOG-PROGRAMME \u2014 Publish and verify",
+      "to": "01a26144-5eea-7d8c-a365-b7e221ba0223",
+      "to_title": "BLOG-PROGRAMME \u2014 Process/application realization",
+      "kind": "derivation",
+      "edge_id": "01a26f70-ece4-7f7b-9109-31d92246125e"
+    }
+  ],
+  "review": {
+    "first_attempt": {
+      "pairs": [
+        "Article production ->derivation-> Editorial review",
+        "Editorial review ->derivation-> Publish and verify",
+        "each ->derivation-> Business capability map"
+      ],
+      "verdict": "FALSE",
+      "reason": "workflow succession and cross-layer lineage are not derivation; a process realizes a capability"
+    },
+    "accepted": {
+      "anchor": "BLOG-PROGRAMME \u2014 Process/application realization (01a26144-5eea, approved)",
+      "verdict": "TRUE-DERIVATION",
+      "reason": "the project's authored pattern: every process_flow derives from the process/application realization; the capability-map edges are lineage, not derivation"
+    }
+  },
+  "document": {
+    "m2_set_document": {
+      "id": "01a26f72-4526-7471-9cbc-bc4944b823bb",
+      "version": 1,
+      "category": "architecture-artifact",
+      "published_at": "2026-12-13T12:48:22.072252Z",
+      "approval_id": "01a26f72-57c4-7272-8362-db0869fa5579",
+      "decided_by": "conveyor-approver"
+    },
+    "t20_set_document": {
+      "id": "01a25037-b0b2-73e5-a452-c0f871c6a97f",
+      "published_at": "2026-12-07T11:15:56.618401Z",
+      "note": "already published; attached to T20's five artefacts"
+    }
+  },
+  "attachments": [
+    {
+      "project": "T20",
+      "artefact": "Stakeholder map",
+      "old_id": "01a25031-00d1-7a2b-8ad4-4703fd7156c5",
+      "new_id": "01a26f71-b037-7e0a-8c57-783da95487b7",
+      "document_id": "01a25037-b0b2-73e5-a452-c0f871c6a97f",
+      "status": "approved",
+      "version": 3
+    },
+    {
+      "project": "T20",
+      "artefact": "Drivers, goals and objectives",
+      "old_id": "01a25031-4050-7675-8617-fde9cf974863",
+      "new_id": "01a26f71-d5a0-7ad5-8876-5dd3dc490795",
+      "document_id": "01a25037-b0b2-73e5-a452-c0f871c6a97f",
+      "status": "approved",
+      "version": 3
+    },
+    {
+      "project": "T20",
+      "artefact": "Requirements catalog",
+      "old_id": "01a25031-a276-7687-b3a0-c0ca52f1de96",
+      "new_id": "01a26f71-f058-7ca5-a7fe-99e399a65382",
+      "document_id": "01a25037-b0b2-73e5-a452-c0f871c6a97f",
+      "status": "approved",
+      "version": 3
+    },
+    {
+      "project": "T20",
+      "artefact": "Data entity catalog",
+      "old_id": "01a25034-e2d0-7740-9f2e-85a75831a7a5",
+      "new_id": "01a26f72-0bd7-77b4-9286-610641b6805f",
+      "document_id": "01a25037-b0b2-73e5-a452-c0f871c6a97f",
+      "status": "approved",
+      "version": 3
+    },
+    {
+      "project": "T20",
+      "artefact": "Technology standards",
+      "old_id": "01a25034-f203-76fa-bdaf-31380cda2858",
+      "new_id": "01a26f72-260d-70ec-b15c-2f1d60bab911",
+      "document_id": "01a25037-b0b2-73e5-a452-c0f871c6a97f",
+      "status": "approved",
+      "version": 3
+    },
+    {
+      "project": "M2",
+      "artefact": "Drivers, goals and objectives",
+      "old_id": "01a26171-c8dc-74c2-b9c9-4262f068335c",
+      "new_id": "01a26f72-9105-7b64-a365-a80b1f8fd16c",
+      "document_id": "01a26f72-4526-7471-9cbc-bc4944b823bb",
+      "status": "approved",
+      "version": 3
+    },
+    {
+      "project": "M2",
+      "artefact": "Requirements catalog",
+      "old_id": "01a26171-d450-7f9e-8a48-b726640d38c4",
+      "new_id": "01a26f72-ac28-7d81-bf28-8490792491b0",
+      "document_id": "01a26f72-4526-7471-9cbc-bc4944b823bb",
+      "status": "approved",
+      "version": 3
+    },
+    {
+      "project": "M2",
+      "artefact": "Stakeholder map",
+      "old_id": "01a26171-bd78-7465-9a7d-3ee6adcae675",
+      "new_id": "01a26f72-c696-71cb-8a67-f29d9525648b",
+      "document_id": "01a26f72-4526-7471-9cbc-bc4944b823bb",
+      "status": "approved",
+      "version": 3
+    },
+    {
+      "project": "M2",
+      "artefact": "Capability map and coverage partition (draft)",
+      "old_id": "01a260fa-6e53-704a-96ce-2d3ef382b150",
+      "new_id": "01a260fa-6e53-704a-96ce-2d3ef382b150",
+      "document_id": "01a26f72-4526-7471-9cbc-bc4944b823bb",
+      "status": "draft",
+      "version": 2
+    }
+  ],
+  "restored_links": [
+    {
+      "from": "01a26f71-d5a0-7ad5-8876-5dd3dc490795",
+      "by": "Drivers (T20, new)",
+      "kind": "derivation",
+      "to": "01a26f71-f058-7ca5-a7fe-99e399a65382",
+      "to_note": "Requirements (T20, new)",
+      "edge_id": "01a26f74-20e"
+    },
+    {
+      "from": "01a26f71-b037-7e0a-8c57-783da95487b7",
+      "by": "Stakeholder map (T20, new)",
+      "kind": "dependency",
+      "to": "01a25c4f-b1ca-7c89-9b89-19137b4afb59",
+      "to_note": "Command structure capability map (approved)",
+      "edge_id": "01a26f74-27a"
+    },
+    {
+      "from": "01a26f72-0bd7-77b4-9286-610641b6805f",
+      "by": "Data entity catalog (T20, new)",
+      "kind": "realization",
+      "to": "01a26f72-260d-70ec-b15c-2f1d60bab911",
+      "to_note": "Technology standards (T20, new)",
+      "edge_id": "01a26f74-2e99-722e-afe6-2498048c877c"
+    },
+    {
+      "from": "01a26f72-c696-71cb-8a67-f29d9525648b",
+      "by": "Stakeholder map (M2, new)",
+      "kind": "dependency",
+      "to": "01a26f72-9105-7b64-a365-a80b1f8fd16c",
+      "to_note": "Drivers (M2, new)",
+      "edge_id": "01a26f74-351"
+    },
+    {
+      "from": "01a26f72-9105-7b64-a365-a80b1f8fd16c",
+      "by": "Drivers (M2, new)",
+      "kind": "derivation",
+      "to": "01a26f72-ac28-7d81-bf28-8490792491b0",
+      "to_note": "Requirements (M2, new)",
+      "edge_id": "01a26f74-3b3"
+    }
+  ],
+  "packages": {
+    "open_before": [
+      "std-togaf-architecture-artifact-instance-01a24dc1-4e58-7933-8388-c27c83c48785:BLOG-PROGRAMME",
+      "std-togaf-architecture-artifact-instance-01a24dc1-ed7a-7c6b-afd1-3ab3596c0ef7:BLOG-PROGRAMME",
+      "std-togaf-architecture-artifact-instance-01a26147-f3d1-7ffc-9156-0982be143cd0:BLOG-PROGRAMME",
+      "std-togaf-architecture-artifact-instance-01a25031-00d1-7a2b-8ad4-4703fd7156c5:T20",
+      "std-togaf-architecture-artifact-instance-01a25031-4050-7675-8617-fde9cf974863:T20",
+      "std-togaf-architecture-artifact-instance-01a25031-a276-7687-b3a0-c0ca52f1de96:T20",
+      "std-togaf-architecture-artifact-instance-01a25034-e2d0-7740-9f2e-85a75831a7a5:T20",
+      "std-togaf-architecture-artifact-instance-01a25034-f203-76fa-bdaf-31380cda2858:T20",
+      "std-togaf-architecture-artifact-instance-01a260fa-6e53-704a-96ce-2d3ef382b150:M2",
+      "std-togaf-architecture-artifact-instance-01a26171-bd78-7465-9a7d-3ee6adcae675:M2",
+      "std-togaf-architecture-artifact-instance-01a26171-c8dc-74c2-b9c9-4262f068335c:M2",
+      "std-togaf-architecture-artifact-instance-01a26171-d450-7f9e-8a48-b726640d38c4:M2"
+    ],
+    "cleared_all_twelve": true,
+    "open_togaf_after": 0,
+    "open_after": 19
+  },
+  "post_state": {
+    "derived_register_packages": 19,
+    "audit_register_packages": 19,
+    "second_pass_packages": 19,
+    "key_sets_identical": true,
+    "register_sha256": "b1cad26edd35259ab9ac7995a225a985542296d3a140a6aeb748595ed5f55e7e"
+  },
+  "acceptance_notes": {
+    "immutability": "an approved artefact refuses document_id edits ('an approved artefact is immutable; supersede it with a new version'); each approved artefact was superseded, attached at the draft, and re-approved",
+    "links_orphaned_by_supersede": "a supersede copies the artefact and its entries but not its links, so the new version had no Links section; the true edges the set documents already record were re-created on the new ids (five edges: 01a26f74-20e, 01a26f74-27a, 01a26f74-2e99, 01a26f74-351, 01a26f74-3b3)"
+  }
+}
