@@ -414,6 +414,9 @@ SURFACES=(
   "node docs/design/scripts/check-game-surfaces.cjs"
   "node docs/design/scripts/check-console.cjs"
   "node docs/design/scripts/check-v2.cjs"
+  # #2557: the delivery/L1-L4 and board sections were moved out of check-v2.cjs so each browser
+  # checker fits the 300 s per-check deadline with margin in the parallel surfaces runner.
+  "node docs/design/scripts/check-v2-delivery.cjs"
   # #2557: the V2 revision surfaces were split from check-v2.cjs so both browser checkers fit
   # the 300 s per-check deadline while the surfaces runner runs them in parallel.
   "node docs/design/scripts/check-v2-revisions.cjs"
