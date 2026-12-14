@@ -2006,7 +2006,7 @@ fn journal_inputs_match_their_action_schemas() {
                 input
                     .get(field)
                     .and_then(Value::as_str)
-                    .map_or(true, |value| value.trim().is_empty())
+                    .is_none_or(|value| value.trim().is_empty())
             };
             if blank(&input, "cost") {
                 input["cost"] = json!(format!(
