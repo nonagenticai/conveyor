@@ -327,6 +327,7 @@ async fn live_jobs(
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// @verify=P11.2.2
 async fn a_step_claims_runs_and_records_its_resolved_input_and_output() {
     let (pg, running, seeded) = fixture().await;
     let sop = support::publish_sop(&running, "process-step-sop").await;
@@ -673,6 +674,7 @@ async fn retry_appends_a_new_attempt_and_stops_at_the_cap() {
 /// A gated step parks on its approval: nothing is claimed, nothing is invoked, and a duplicate
 /// delivery while the gate is pending cannot slip past it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// @verify=P11.1.2
 async fn a_gated_step_parks_on_an_approval_without_invoking_anything() {
     let (pg, running, seeded) = fixture().await;
     let sop = support::publish_sop(&running, "process-step-sop").await;
@@ -724,6 +726,7 @@ async fn a_gated_step_parks_on_an_approval_without_invoking_anything() {
 
 /// Approval resumes the step once, under the same `(position, attempt)` idempotency key.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// @verify=P11.1.2
 async fn an_approved_gate_records_the_step_once_without_invoking_an_action() {
     let (pg, running, seeded) = fixture().await;
     let sop = support::publish_sop(&running, "process-step-sop").await;
@@ -1126,6 +1129,7 @@ async fn a_computed_move_resolves_its_lane_by_kind() {
 /// The live READY process uses exactly this shape (`{{steps.1.output.output}}`, the agent step's
 /// text), so a run whose model never calls a tool still delivers its artefact (#338).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// @verify=P11.2.2
 async fn a_computed_compose_stores_the_previous_steps_output() {
     let (pg, running, seeded) = fixture().await;
     let sop = support::publish_sop(&running, "compose-from-step-sop").await;

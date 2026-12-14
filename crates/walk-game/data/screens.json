@@ -1059,6 +1059,13 @@
       "title": "Evals",
       "lede": "One flow per eval: its cases, its frozen versions, its runs and the health audit over each frozen instrument.",
       "level": 2,
+      "actions": [
+        {
+          "action": "evals.create",
+          "label": "New eval",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "evals.list",
@@ -1083,7 +1090,8 @@
               "label": "Status",
               "key": "status"
             }
-          ]
+          ],
+          "row_route": "/evals/:eval_id"
         }
       ],
       "write": {
@@ -1096,6 +1104,63 @@
       "path": "/evals/:eval_id",
       "title": "Eval",
       "level": 2,
+      "actions": [
+        {
+          "action": "eval_versions.create",
+          "label": "New version",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "evals.draw_split",
+          "label": "Draw split",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "eval_climbs.start",
+          "label": "Start a climb",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.request",
+          "label": "Request sign-off",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.decide",
+          "label": "Decide sign-off",
+          "input": {}
+        },
+        {
+          "action": "evals.retire",
+          "label": "Retire",
+          "input": {
+            "id": "@0:/id"
+          },
+          "destructive": true
+        },
+        {
+          "action": "eval_cases.create",
+          "label": "New case",
+          "input": {
+            "version_id": "@0:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_cases.import",
+          "label": "Import cases",
+          "input": {
+            "version_id": "@0:/current_version_id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "evals.get",
@@ -1112,8 +1177,61 @@
               "key": "status"
             },
             {
-              "label": "Version",
-              "key": "version"
+              "label": "Current version",
+              "key": "current_version_id"
+            }
+          ]
+        },
+        {
+          "action": "eval_cases.list",
+          "input": {
+            "version_id": "@0:/current_version_id",
+            "limit": 100
+          },
+          "title": "Cases",
+          "columns": [
+            {
+              "label": "#",
+              "key": "ordinal"
+            },
+            {
+              "label": "Case",
+              "key": "input"
+            },
+            {
+              "label": "Tags",
+              "key": "tags"
+            },
+            {
+              "label": "Split",
+              "key": "split"
+            },
+            {
+              "label": "Source",
+              "key": "source"
+            },
+            {
+              "label": "Gold",
+              "key": "gold_provenance"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "eval_cases.update",
+              "label": "Edit",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_cases.delete",
+              "label": "Delete",
+              "field": "id",
+              "key": "id",
+              "prefill_from_row": [["version_id", "version_id"]],
+              "input": {},
+              "destructive": true
             }
           ]
         }
@@ -1129,6 +1247,79 @@
       "title": "Eval",
       "lede": "The eval's runs, audits and cases.",
       "level": 2,
+      "actions": [
+        {
+          "action": "eval_versions.create",
+          "label": "New version",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "evals.draw_split",
+          "label": "Draw split",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "eval_climbs.start",
+          "label": "Start a climb",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.request",
+          "label": "Request sign-off",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.decide",
+          "label": "Decide sign-off",
+          "input": {}
+        },
+        {
+          "action": "evals.retire",
+          "label": "Retire",
+          "input": {
+            "id": "@2:/id"
+          },
+          "destructive": true
+        },
+        {
+          "action": "eval_runs.start",
+          "label": "Start a run",
+          "input": {
+            "eval_id": "@2:/id",
+            "version_id": "@2:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_audits.start",
+          "label": "Audit",
+          "input": {
+            "eval_id": "@2:/id",
+            "version_id": "@2:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_cases.create",
+          "label": "New case",
+          "input": {
+            "version_id": "@2:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_cases.import",
+          "label": "Import cases",
+          "input": {
+            "version_id": "@2:/current_version_id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "eval_runs.list",
@@ -1158,6 +1349,40 @@
               "label": "Cases",
               "key": "case_count"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "eval_runs.cancel",
+              "label": "Cancel",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_runs.regrade",
+              "label": "Regrade",
+              "field": "id",
+              "key": "source_run_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_runs.export",
+              "label": "Export",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_runs.report",
+              "label": "Report",
+              "field": "id",
+              "key": "run_id",
+              "input": {},
+              "destructive": false
+            }
           ]
         },
         {
@@ -1185,6 +1410,80 @@
               "key": "null_score"
             }
           ]
+        },
+        {
+          "action": "evals.get",
+          "input": {
+            "id": "$eval_id"
+          },
+          "title": "Eval",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Current version",
+              "key": "current_version_id"
+            }
+          ]
+        },
+        {
+          "action": "eval_cases.list",
+          "input": {
+            "version_id": "@2:/current_version_id",
+            "limit": 100
+          },
+          "title": "Cases",
+          "columns": [
+            {
+              "label": "#",
+              "key": "ordinal"
+            },
+            {
+              "label": "Case",
+              "key": "input"
+            },
+            {
+              "label": "Tags",
+              "key": "tags"
+            },
+            {
+              "label": "Split",
+              "key": "split"
+            },
+            {
+              "label": "Source",
+              "key": "source"
+            },
+            {
+              "label": "Gold",
+              "key": "gold_provenance"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "eval_cases.update",
+              "label": "Edit",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_cases.delete",
+              "label": "Delete",
+              "field": "id",
+              "key": "id",
+              "prefill_from_row": [["version_id", "version_id"]],
+              "input": {},
+              "destructive": true
+            }
+          ]
         }
       ],
       "write": {
@@ -1198,6 +1497,13 @@
       "title": "Benchmarks",
       "lede": "A suite fixes the task set; a run measures one arm against it. Gold and empty control the suite, conveyor measures a capability agent, and a comparison is exact or refused.",
       "level": 2,
+      "actions": [
+        {
+          "action": "benchmark_runs.start",
+          "label": "Start a run",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "benchmark_suites.list",
@@ -1243,7 +1549,8 @@
               "label": "Status",
               "key": "status"
             }
-          ]
+          ],
+          "row_route": "/evals/benchmarks/run/:run_id"
         }
       ],
       "write": {
@@ -1256,6 +1563,36 @@
       "path": "/evals/benchmarks/run/:run_id",
       "title": "Benchmark run",
       "level": 2,
+      "actions": [
+        {
+          "action": "benchmark_runs.compare",
+          "label": "Compare",
+          "input": {
+            "a_run_id": "@0:/id"
+          }
+        },
+        {
+          "action": "benchmark_runs.trend",
+          "label": "Trend",
+          "input": {
+            "suite_id": "@0:/suite_id"
+          }
+        },
+        {
+          "action": "benchmark_runs.promote",
+          "label": "Promote baseline",
+          "input": {
+            "id": "@0:/id"
+          }
+        },
+        {
+          "action": "benchmark_runs.cancel",
+          "label": "Cancel run",
+          "input": {
+            "id": "@0:/id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "benchmark_runs.get",
