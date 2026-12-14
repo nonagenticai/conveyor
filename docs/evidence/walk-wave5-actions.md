@@ -63,7 +63,9 @@ Measured at `65438cfa9f`:
   the catalog offers it and the server's state guard answers a decided finding.
 - **`prompt_audits.check` is a read-effect action in the registry**
   (`crates/actions/src/prompt_audit/audits.rs:180`); it is catalogued in the action row because
-  the issue and parity name it as a control.
+  the issue and parity name it as a control. Its button label is the sheet title "Check a draft
+  for obsolete prompt text" (the drafted catalog's label); parity's button text is the shorter
+  "Check a draft" (`prompt-audit.js:117`).
 - **`lessons.review` / `lessons.promote` are state-guarded on the server** (no
   `require_precondition`; `crates/actions/src/lesson.rs`), while `LessonView` carries `version`
   and the issue's W5.1/W5.2 require the row actions to declare `if_match_key: "version"` and
@@ -76,6 +78,20 @@ Measured at `65438cfa9f`:
   convention is its own unit.
 - **`prompt_audits.get` is not added as a row action.** The issue names "the finding decide row
   action"; the audit's detail sheet is a read opened through the console, not a row control.
+- **Write form and action row coexist (`kata.open`, `prompt_audits.start`).** The renderer draws
+  both `spawn_actions` and `spawn_write` (`screen.rs:630,648`), so the write action appears in
+  the ordered action row and as the write form — the wave-2 `/knowledge` and wave-4 `/evals`
+  precedent (`#2352` Jobs). Issue open question 1's default says "stays the write; no duplicate
+  control"; W5.1 asks for the catalog's twelve screen actions. Delivered per the scenario and
+  the precedent; the owner may drop the write form for these screens in a renderer unit.
+
+## Independent verdict
+
+`validator-deep` (fresh agent) returned **YES** on `e4e51d621e` across scope, catalog parity,
+server contract, W5.1–W5.4 tests, evidence/DoD and out-of-scope. Its three findings are the
+boundaries above: the write/action coexistence (finding 1), the two omitted draft items
+(`inference_usage.report`, `prompt_audits.get` — finding 2), and the `prompt_audits.check`
+button label (finding 3). None blocked the unit.
 
 ## Non-compiling local gates
 
