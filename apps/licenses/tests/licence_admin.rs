@@ -24,7 +24,7 @@ use conveyor_licenses::billing::metering::MeteringProvisioner;
 use conveyor_licenses::config::Config;
 use conveyor_licenses::db;
 use conveyor_licenses::router::licence_admin::{
-    list_admin_licenses, list_licenses, set_license_budget,
+    change_license_plan, list_admin_licenses, list_licenses, set_license_budget,
 };
 use conveyor_licenses::state::AppState;
 use serde_json::{Value, json};
@@ -86,6 +86,7 @@ fn route(db: &common::TestDb, user: User) -> Router {
         .route("/licenses", route_get(list_licenses))
         .route("/licenses/admin/all", route_get(list_admin_licenses))
         .route("/licenses/{license_id}/budget", patch(set_license_budget))
+        .route("/licenses/{license_id}/plan", patch(change_license_plan))
         .layer(axum::Extension(user))
         .with_state(state(db.pool.clone()))
 }
@@ -101,6 +102,7 @@ fn route_with_billing(db: &common::TestDb, user: User, base: &str) -> Router {
         ));
     Router::new()
         .route("/licenses/{license_id}/budget", patch(set_license_budget))
+        .route("/licenses/{license_id}/plan", patch(change_license_plan))
         .layer(axum::Extension(user))
         .with_state(state)
 }
@@ -211,11 +213,43 @@ async fn budget_delete(
     StatusCode::OK
 }
 
+async fn quota_post(
+    AxumState(stub): AxumState<BillingStub>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> StatusCode {
+    record_billing(
+        &stub,
+        "POST",
+        "/api/quota/config".to_owned(),
+        &headers,
+        Some(body),
+    );
+    StatusCode::CREATED
+}
+
+async fn quota_delete(
+    AxumState(stub): AxumState<BillingStub>,
+    headers: HeaderMap,
+    Path(license_id): Path<String>,
+) -> StatusCode {
+    record_billing(
+        &stub,
+        "DELETE",
+        format!("/api/quota/config/{license_id}"),
+        &headers,
+        None,
+    );
+    StatusCode::OK
+}
+
 async fn start_billing_stub(stub: BillingStub) -> String {
     let app = Router::new()
         .route("/api/budget", route_post(budget_push))
         .route("/api/budget/list/{tenant_id}", route_get(budget_list))
         .route("/api/budget/{budget_id}", delete(budget_delete))
+        .route("/api/quota/config", route_post(quota_post))
+        .route("/api/quota/config/{license_id}", delete(quota_delete))
         .with_state(stub);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
@@ -1108,4 +1142,198 @@ async fn a_billing_failure_leaves_the_response_unchanged_and_clears_the_verified
         Some(6000),
         "the edit itself is committed and must not be rolled back by the push"
     );
+}
+
+// ---------------------------------------------------------------------------------------------
+// PATCH /licenses/{license_id}/plan
+// ---------------------------------------------------------------------------------------------
+
+async fn add_plan(
+    db: &common::TestDb,
+    id: Uuid,
+    app: Uuid,
+    code: &str,
+    quota: Option<i32>,
+    budget: Option<i32>,
+) {
+    sqlx::query(
+        "INSERT INTO plan
+             (id, app_id, code, name, created_at, rate_limit_rpm, rate_limit_burst,
+              quota_monthly, token_budget_monthly)
+         VALUES ($1, $2, $3, $3, now(), 60, 10, $4, $5)",
+    )
+    .bind(id)
+    .bind(app)
+    .bind(code)
+    .bind(quota)
+    .bind(budget)
+    .execute(&db.pool)
+    .await
+    .expect("insert plan");
+}
+
+/// @verify=PLANCHANGE.METERED — moving to a metered plan pushes the new budget and quota.
+#[tokio::test]
+async fn changing_plan_moves_the_licence_and_pushes_the_new_limits_to_billing() {
+    let db = seeded().await;
+    let target = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_1304);
+    add_plan(&db, target, APP, "plus", Some(222), Some(777)).await;
+    let stub = BillingStub::new();
+    let base = start_billing_stub(stub.clone()).await;
+
+    let (status, body) = send(
+        route_with_billing(&db, operator(Some("owner-a")), &base),
+        Method::PATCH,
+        &format!("/licenses/{L1}/plan"),
+        Some(json!({"plan_id": target, "reason": "upgrade"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["plan_id"], target.to_string());
+
+    let stored: Uuid = sqlx::query_scalar("SELECT plan_id FROM license WHERE id = $1")
+        .bind(L1)
+        .fetch_one(&db.pool)
+        .await
+        .expect("read plan");
+    assert_eq!(stored, target);
+
+    let calls = wait_for_billing(&stub, |calls| {
+        calls.iter().any(|call| call.path == "/api/quota/config")
+    })
+    .await;
+    let budget = calls
+        .iter()
+        .find(|call| call.path == "/api/budget")
+        .expect("budget push");
+    assert_eq!(
+        budget.body,
+        Some(json!({
+            "tenant_id": TENANT.to_string(),
+            "license_id": L1.to_string(),
+            "budget_tokens": 777,
+            "period": "monthly",
+            "source": "license_sync",
+        }))
+    );
+    let quota = calls
+        .iter()
+        .find(|call| call.path == "/api/quota/config")
+        .expect("quota push");
+    assert_eq!(
+        quota.body,
+        Some(json!({
+            "tenant_id": TENANT.to_string(),
+            "license_id": L1.to_string(),
+            "quota_monthly": 222,
+            "app_id": APP.to_string(),
+            "app_name": "Demo",
+        }))
+    );
+}
+
+/// @verify=PLANCHANGE.UNLIMITED — an unlimited target pushes the unlimited cap and deletes the quota.
+#[tokio::test]
+async fn changing_to_an_unlimited_plan_pushes_the_unlimited_cap_and_removes_the_quota_row() {
+    let db = seeded().await;
+    let target = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_1305);
+    add_plan(&db, target, APP, "unlimited", None, None).await;
+    let stub = BillingStub::new();
+    let base = start_billing_stub(stub.clone()).await;
+
+    let (status, body) = send(
+        route_with_billing(&db, operator(Some("owner-a")), &base),
+        Method::PATCH,
+        &format!("/licenses/{L1}/plan"),
+        Some(json!({"plan_id": target})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let calls = wait_for_billing(&stub, |calls| {
+        calls.iter().any(|call| call.method == "DELETE")
+    })
+    .await;
+    let budget = calls
+        .iter()
+        .find(|call| call.path == "/api/budget")
+        .expect("budget push");
+    assert_eq!(
+        budget
+            .body
+            .as_ref()
+            .and_then(|body| body["budget_tokens"].as_i64()),
+        Some(conveyor_licenses::billing::metering::UNLIMITED_TOKEN_BUDGET_CAP)
+    );
+    let delete = calls
+        .iter()
+        .find(|call| call.method == "DELETE")
+        .expect("quota teardown");
+    assert_eq!(delete.path, format!("/api/quota/config/{L1}"));
+}
+
+/// @verify=PLANCHANGE.REFUSE — a wrong-app or unheld revoked plan is refused and nothing moves.
+#[tokio::test]
+async fn changing_plan_refuses_another_apps_plan_and_a_revoked_plan() {
+    let db = seeded().await;
+    // PLAN2 belongs to APP2 (different app) -> 422.
+    let (status, body) = send(
+        route(&db, operator(Some("owner-a"))),
+        Method::PATCH,
+        &format!("/licenses/{L1}/plan"),
+        Some(json!({"plan_id": PLAN2})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+
+    // A revoked plan the tenant never held -> 409.
+    let revoked = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_1306);
+    add_plan(&db, revoked, APP, "retired", None, None).await;
+    sqlx::query("UPDATE plan SET revoked = true WHERE id = $1")
+        .bind(revoked)
+        .execute(&db.pool)
+        .await
+        .expect("revoke");
+    let (status, body) = send(
+        route(&db, operator(Some("owner-a"))),
+        Method::PATCH,
+        &format!("/licenses/{L1}/plan"),
+        Some(json!({"plan_id": revoked})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+
+    let stored: Uuid = sqlx::query_scalar("SELECT plan_id FROM license WHERE id = $1")
+        .bind(L1)
+        .fetch_one(&db.pool)
+        .await
+        .expect("read plan");
+    assert_eq!(stored, PLAN, "a refused change must not move the licence");
+}
+
+/// @verify=PLANCHANGE.AUTHZ — a reader and a non-issuer/non-owner caller are refused.
+#[tokio::test]
+async fn changing_plan_requires_license_admin_and_a_visible_tenant() {
+    let db = seeded().await;
+    let target = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_1307);
+    add_plan(&db, target, APP, "plus2", None, None).await;
+
+    let (status, _) = send(
+        route(&db, reader(TENANT)),
+        Method::PATCH,
+        &format!("/licenses/{L1}/plan"),
+        Some(json!({"plan_id": target})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // owner-b neither issues APP nor owns TENANT: 403 tenant_not_accessible.
+    let (status, body) = send(
+        route(&db, operator(Some("owner-b"))),
+        Method::PATCH,
+        &format!("/licenses/{L1}/plan"),
+        Some(json!({"plan_id": target})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
 }
