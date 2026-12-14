@@ -3,11 +3,13 @@ import { t } from "./timeouts";
 
 // Issue #2392 (wave 4 of the GEMBA-WALK rollout): the Eval detail screen. The manifest is the
 // contract — a granted action draws a control and an ungranted one draws nothing and calls
-// nothing. A row action (eval_cases.update) carries the row's held version: the invocation it
-// sends rides that version as `If-Match`, and its input carries the row's own id. The
-// signed-out demo draws no action control and stays off `/api`.
+// nothing. A row action (eval_cases.delete) is keyed by the row's own id, prefills the
+// `version_id` the server's input names from the row, and — being destructive — refuses a
+// submit with no approval id before it sends anything. The case row carries no version, so the
+// invocation sends no If-Match. The signed-out demo draws no action control and stays off
+// `/api`.
 //
-//   @verify=W4.2 tool_cases.update sends the row's If-Match
+//   @verify=W4.2 eval_cases.delete carries the row's id and version_id
 //   @verify=W4.3 an ungranted eval action draws nothing
 //   @verify=W4.4 the demo draws no eval control and stays off /api
 //
@@ -107,15 +109,19 @@ const EVAL_RECORD: Record<string, unknown> = {
   name: "Smoke",
 };
 
+// One row exactly as `CaseView` answers it (crates/actions/src/eval/mod.rs): no version field —
+// the delete's precondition is the row's `version_id`, which the catalog prefills, not If-Match.
 const CASE_ROW: Record<string, unknown> = {
   id: "case-1",
+  version_id: "v-3",
   ordinal: 1,
-  version: 3,
   input: "Add",
   tags: [],
+  attachments: [],
   split: "train",
-  source: "hand",
-  gold_provenance: "hand",
+  source: "handwritten",
+  gold_provenance: "human_written",
+  gold_model: null,
 };
 
 const TENANT = {
@@ -425,37 +431,54 @@ async function settleScreen(
   return destinationsState(page);
 }
 
-test("@verify=W4.2 tool_cases.update sends the row's If-Match", async ({ page }) => {
+test("@verify=W4.2 eval_cases.delete carries the row's id and version_id", async ({ page }) => {
   test.setTimeout(t(180_000));
   const recorded = record(page);
   await mockMe(page);
-  // Grant the two detail reads and eval_cases.update; the update is the only row action drawn,
-  // so it is the cases table's cell 0.
-  await mockManifest(page, [...EVAL_READS, "eval_cases.update"]);
+  // Grant the two detail reads and eval_cases.delete; the delete is the only granted row action,
+  // so it is the cases table's drawn cell 0 (its catalog sibling, update, is ungranted).
+  await mockManifest(page, [...EVAL_READS, "eval_cases.delete"]);
   await mockRead(page, "evals.get", EVAL_RECORD);
   await mockRead(page, "eval_cases.list", { items: [CASE_ROW] });
   await mockDescribe(page, { type: "object", properties: {}, required: [] });
-  await mockInvocation(page, "eval_cases.update");
+  await mockInvocation(page, "eval_cases.delete");
 
   await page.goto("/");
   await signedIn(page);
   await openScreen(page, EVAL_PATH, EVAL_LEVEL);
   await settleScreen(page, EVAL_PATH, EVAL_READS.length);
 
-  const rowKey = `dest.row.${CASES_READ_INDEX}.0.0.eval-cases-update`;
+  const rowKey = `dest.row.${CASES_READ_INDEX}.0.0.eval-cases-delete`;
   await waitForNode(page, rowKey);
   await clickKey(page, rowKey);
-  await waitForNode(page, "dest.action.eval-cases-update.submit");
+  await waitForNode(page, "dest.action.eval-cases-delete.submit");
   await page.waitForFunction(
     () => {
       const action = window.__walkGame?.destinations?.()?.action;
-      return action?.action === "eval_cases.update" && action.state === "ready";
+      return action?.action === "eval_cases.delete" && action.state === "ready";
     },
     undefined,
     { timeout: t(20_000) },
   );
 
-  await clickKey(page, "dest.action.eval-cases-update.submit");
+  // Destructive: an approval-less submit is refused in the shell's own words, nothing sent.
+  await clickKey(page, "dest.action.eval-cases-delete.submit");
+  await page.waitForFunction(
+    () =>
+      window.__walkGame?.destinations?.()?.action?.outcome ===
+      "an approval id is required for a destructive action",
+    undefined,
+    { timeout: t(20_000) },
+  );
+  expect(
+    recorded.filter(
+      (row) => row.pathname === "/api/actions/eval_cases.delete/invocations",
+    ),
+    "an approval-less submit sends no invocation",
+  ).toHaveLength(0);
+
+  await typeInto(page, "dest.action.eval-cases-delete.approval_id", "apr-1");
+  await clickKey(page, "dest.action.eval-cases-delete.submit");
 
   await expect
     .poll(
@@ -463,16 +486,23 @@ test("@verify=W4.2 tool_cases.update sends the row's If-Match", async ({ page })
         recorded.some(
           (row) =>
             row.method === "POST" &&
-            row.pathname === "/api/actions/eval_cases.update/invocations",
+            row.pathname === "/api/actions/eval_cases.delete/invocations",
         ),
       { timeout: t(20_000) },
     )
     .toBe(true);
-  const sent = invocation(recorded, "eval_cases.update");
-  expect(sent, "the edit must reach the action contract").toBeTruthy();
-  expect(sent!.headers["if-match"], "the row's held version rides If-Match").toBe("3");
-  const body = bodyOf(sent!) as { input?: Record<string, unknown> };
-  expect(body.input?.id, "the row action is keyed by the row's own id").toBe("case-1");
+  const sent = invocation(recorded, "eval_cases.delete");
+  expect(sent, "the delete must reach the action contract").toBeTruthy();
+  // The case row carries no version: nothing rides If-Match, and the catalog must not claim it.
+  expect(sent!.headers["if-match"], "a case row has no version to send").toBeUndefined();
+  const body = bodyOf(sent!) as {
+    approval_id?: string;
+    input?: Record<string, unknown>;
+  };
+  expect(body.approval_id, "the approval id is the invocation's own field").toBe("apr-1");
+  expect(body.input?.id, "the row's own id keys the delete").toBe("case-1");
+  expect(body.input?.version_id, "the row's version_id is prefilled").toBe("v-3");
+  expect(body.input?.approval_id, "the id is stripped out of the input").toBeUndefined();
 });
 
 test("@verify=W4.3 an ungranted eval action draws nothing", async ({ page }) => {

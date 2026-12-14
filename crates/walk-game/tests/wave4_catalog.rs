@@ -35,8 +35,9 @@ fn row_action_order(read: &screens::ReadSpec) -> Vec<&str> {
 }
 
 /// The cases table offers `eval_cases.update` then `eval_cases.delete`, both filled from the
-/// row's own id at the held version, and the delete destructive and version-prefilled.
-fn assert_the_versioned_case_row_actions(read: &screens::ReadSpec, context: &str) {
+/// row's own id; the delete is destructive and prefills the version id the server's input names.
+/// No `if_match_key` here: `CaseView` carries no version, so a declared one could never fire.
+fn assert_the_case_row_actions(read: &screens::ReadSpec, context: &str) {
     assert_eq!(read.action, "eval_cases.list", "{context}: the cases read");
     assert_eq!(
         row_action_order(read),
@@ -55,9 +56,8 @@ fn assert_the_versioned_case_row_actions(read: &screens::ReadSpec, context: &str
             row_action.action
         );
         assert_eq!(
-            row_action.if_match_key.as_deref(),
-            Some("version"),
-            "{context}: {} sends If-Match from the row's version",
+            row_action.if_match_key, None,
+            "{context}: {} carries no If-Match (the case row has no version)",
             row_action.action
         );
     }
@@ -125,7 +125,7 @@ fn the_wave4_eval_surfaces_parse_in_order() {
         reads[1].action, "eval_cases.list",
         "/evals/:eval_id: the cases read"
     );
-    assert_the_versioned_case_row_actions(&reads[1], "/evals/:eval_id");
+    assert_the_case_row_actions(&reads[1], "/evals/:eval_id");
 
     // /evals/:eval_id/:tab: four reads — runs, audits, the eval and its cases — plus the run and
     // audit start actions alongside the eval's own.
@@ -162,7 +162,7 @@ fn the_wave4_eval_surfaces_parse_in_order() {
         reads[2].action, "evals.get",
         "/evals/:eval_id/:tab: the eval read"
     );
-    assert_the_versioned_case_row_actions(&reads[3], "/evals/:eval_id/:tab");
+    assert_the_case_row_actions(&reads[3], "/evals/:eval_id/:tab");
 
     let actions = action_order(tab);
     assert!(
