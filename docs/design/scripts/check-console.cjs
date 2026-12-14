@@ -827,6 +827,13 @@ function freshState() {
     omitActions: [],
     failApprovalsList: 0,
     failApprovalsDecide: 0,
+    // #2557 C5: the signed-in Operations destination's incident queue, published runbooks and
+    // refusal switches. Every scenario that sets one resets it.
+    opsIncidents: [],
+    opsRunbooks: [],
+    opsListInputs: [],
+    failIncidents: 0,
+    failRunbooks: 0,
   };
 }
 
@@ -2328,6 +2335,8 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
           "approvals.decide",
           "approvals.list",
           "approvals.request",
+          "incidents.list",
+          "runbooks.list",
           "procedures.list",
           "procedures.get",
           "procedures.ingest_sop",
@@ -2680,6 +2689,59 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
           json(res, 200, { items: state.inboxApprovals, next_cursor: state.inboxNextCursor });
         });
         return;
+      }
+      if (pathname === "/api/actions/incidents.list/invocations") {
+        // #2557 C5: the signed-in Operations queue. The action's schema exposes top-level
+        // `limit`/`cursor` (the shared page envelope flattens), never a nested `page`.
+        return readBody(req, (body) => {
+          const input = body.input || {};
+          state.opsListInputs.push({ name: "incidents.list", input });
+          assert.equal(input.limit, 50, "incidents.list sends a top-level limit");
+          assert.ok(!("page" in input), "incidents.list carries no nested page");
+          if (state.failIncidents) {
+            return json(res, state.failIncidents, {
+              title:
+                state.failIncidents === 403
+                  ? "Forbidden"
+                  : state.failIncidents === 401
+                    ? "Unauthorized"
+                    : "Request failed",
+              detail:
+                state.failIncidents === 403
+                  ? "incidents.list refused: ops:read is required"
+                  : state.failIncidents === 401
+                    ? "incidents.list refused: authentication required"
+                    : "incidents.list failed",
+            });
+          }
+          json(res, 200, { items: state.opsIncidents, next_cursor: null });
+        });
+      }
+      if (pathname === "/api/actions/runbooks.list/invocations") {
+        // #2557 C5: the tenant's published runbook set, read with the same top-level limit.
+        return readBody(req, (body) => {
+          const input = body.input || {};
+          state.opsListInputs.push({ name: "runbooks.list", input });
+          assert.equal(input.limit, 50, "runbooks.list sends a top-level limit");
+          assert.ok(!("page" in input), "runbooks.list carries no nested page");
+          if (state.failRunbooks) {
+            return json(res, state.failRunbooks, {
+              title:
+                state.failRunbooks === 403
+                  ? "Forbidden"
+                  : state.failRunbooks === 401
+                    ? "Unauthorized"
+                    : "Request failed",
+              detail:
+                state.failRunbooks === 403
+                  ? "runbooks.list refused: processes:read is required"
+                  : state.failRunbooks === 401
+                    ? "runbooks.list refused: authentication required"
+                    : "runbooks.list failed",
+            });
+          }
+          json(res, 200, { items: state.opsRunbooks, next_cursor: null });
+        });
       }
       if (pathname === "/api/actions/processes.publish/invocations") {
         return readBody(req, (body) => {
@@ -6939,6 +7001,521 @@ function readBody(req, done) {
         "no page error across the fixture-boundary walk: " + errors.join("; "),
       );
       await page.close();
+    }
+
+    /* C5 — signed-in Operations reads the tenant's incidents and runbooks read-only. */
+    {
+      // @verify=STUDIOF.8 — signed-in Operations reads the tenant's incidents and runbooks read-only
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      const opsIncidents = [
+        {
+          id: "inc-console-1",
+          service: "catalog-api",
+          severity: "sev2",
+          state: "resolved",
+          detected_at: "2026-12-01T09:00:00Z",
+          triaged_at: "2026-12-01T09:05:00Z",
+          runbook_procedure_id: "runbook-console-1",
+          mitigated_at: "2026-12-01T09:10:00Z",
+          resolved_at: "2026-12-01T09:20:00Z",
+          postmortem_asset_id: null,
+          kata_candidate_id: null,
+          run_id: null,
+        },
+        {
+          id: "inc-console-2",
+          service: "queue-worker",
+          severity: "sev3",
+          state: "open",
+          detected_at: "2026-12-01T10:00:00Z",
+          triaged_at: null,
+          runbook_procedure_id: null,
+          mitigated_at: null,
+          resolved_at: null,
+          postmortem_asset_id: null,
+          kata_candidate_id: null,
+          run_id: null,
+        },
+      ];
+      const opsRunbooks = [
+        {
+          id: "runbook-console-1",
+          key: "ops.console-runbook",
+          title: "Console crash-loop runbook",
+          description: "A console runbook for the crash-loop test.",
+          status: "published",
+          runbook: true,
+          version: 3,
+          lock_version: 3,
+          definition_of_ready: {},
+          definition_of_done: {},
+          acceptance_criteria: [],
+          inspection: {},
+          outputs: [],
+          knowledge_pack_ref: "",
+        },
+      ];
+      const resetOps = () => {
+        consoleState.omitActions = [];
+        consoleState.failIncidents = 0;
+        consoleState.failRunbooks = 0;
+        consoleState.opsIncidents = [];
+        consoleState.opsRunbooks = [];
+        consoleState.opsListInputs = [];
+      };
+      const opsInputs = (name) =>
+        consoleState.opsListInputs
+          .filter((row) => row.name === name)
+          .map((row) => row.input);
+      const opsInvocationCount = (name) =>
+        consoleState.requests.filter(
+          (row) => row.path === `/api/actions/${name}/invocations`,
+        ).length;
+      const forbiddenControls =
+        '[data-v2="dry-run"], [data-v2="postmortem"], [data-v2="andon-toggle"], [data-v2="andon"]';
+      const forbiddenWriteText = [
+        "Dry-run the selected runbook",
+        "Publish postmortem",
+        "Pull the andon cord",
+        "Release the andon cord",
+      ];
+      const fixtureSentinels = [
+        "INC-041",
+        "INC-042",
+        "conveyor-api",
+        "postgres-primary",
+        "RB-pod-crashloop",
+        "Pod crash-loop",
+        "RB-db-down",
+        "PM-19",
+        "rollout lacked a read-back check",
+        "one-off → runbook improvement",
+        "run RUN-158",
+        "laya confidence 0.86",
+      ];
+      try {
+        // Fresh signed-in page with the two IncidentOut rows and one published ProcedureOut.
+        consoleState.omitActions = [];
+        consoleState.failIncidents = 0;
+        consoleState.failRunbooks = 0;
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.opsListInputs = [];
+        const incidentsBefore = opsInvocationCount("incidents.list");
+        const runbooksBefore = opsInvocationCount("runbooks.list");
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#operations`);
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Console crash-loop runbook",
+          ),
+        );
+        let text = await page.locator("#main").innerText();
+        for (const expected of [
+          "catalog-api",
+          "sev2",
+          "resolved",
+          "queue-worker",
+          "ops.console-runbook",
+          "Console crash-loop runbook",
+        ]) {
+          assert.ok(
+            text.includes(expected),
+            `the signed-in Operations page renders the tenant's row: ${expected}`,
+          );
+        }
+        assert.match(text, /LIVE/, "the signed-in Operations page carries the LIVE ribbon");
+        assert.match(text, /API · no snapshot/, "the ribbon says the rows come from the API");
+        assert.equal(
+          opsInputs("incidents.list").length,
+          1,
+          "Operations sends exactly one incidents.list read",
+        );
+        assert.deepEqual(
+          opsInputs("incidents.list")[0],
+          { limit: 50 },
+          "incidents.list sends the top-level limit 50",
+        );
+        assert.equal(
+          opsInputs("runbooks.list").length,
+          1,
+          "Operations sends exactly one runbooks.list read",
+        );
+        assert.deepEqual(
+          opsInputs("runbooks.list")[0],
+          { limit: 50 },
+          "runbooks.list sends the top-level limit 50",
+        );
+        assert.equal(
+          opsInvocationCount("incidents.list") - incidentsBefore,
+          1,
+          "one incidents.list invocation reached the stub",
+        );
+        assert.equal(
+          opsInvocationCount("runbooks.list") - runbooksBefore,
+          1,
+          "one runbooks.list invocation reached the stub",
+        );
+
+        // Runbooks tab: the published runbook table, and switching tabs fetches nothing.
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Console crash-loop runbook",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        for (const expected of [
+          "Console crash-loop runbook",
+          "ops.console-runbook",
+          "v3",
+          "published",
+        ]) {
+          assert.ok(
+            text.includes(expected),
+            `the Runbooks tab renders the published runbook row: ${expected}`,
+          );
+        }
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Incidents"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Incidents"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("catalog-api"),
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        assert.equal(
+          opsInvocationCount("incidents.list") - incidentsBefore,
+          1,
+          "switching tabs never refetches incidents.list",
+        );
+        assert.equal(
+          opsInvocationCount("runbooks.list") - runbooksBefore,
+          1,
+          "switching tabs never refetches runbooks.list",
+        );
+
+        // No write control anywhere across the tabs, and no study fixture sentinel.
+        for (const tabName of [
+          "Incidents",
+          "Runbooks",
+          "Postmortems",
+          "On-call",
+          "Read & write",
+          "Andon",
+        ]) {
+          await page.click(
+            `[data-v2="tab"][data-key="operations"][data-value="${tabName}"]`,
+          );
+          await page.waitForSelector(
+            `[data-v2="tab"][data-key="operations"][data-value="${tabName}"].selected`,
+          );
+          const pane = await page.locator("#main").innerText();
+          assert.equal(
+            await page.locator(forbiddenControls).count(),
+            0,
+            `no write control renders on the console ${tabName} tab`,
+          );
+          for (const label of forbiddenWriteText) {
+            assert.ok(
+              !pane.includes(label),
+              `no write control text on the console ${tabName} tab: ${label}`,
+            );
+          }
+          for (const sentinel of fixtureSentinels) {
+            assert.ok(
+              !pane.includes(sentinel),
+              `no study fixture sentinel on the console ${tabName} tab: ${sentinel}`,
+            );
+          }
+        }
+        resetOps();
+
+        // Empty tenant: honest empty copies on both read tabs, never fixture rows.
+        consoleState.opsListInputs = [];
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "No incident is in this tenant's queue",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(
+          text,
+          /No incident is in this tenant's queue\. An incident is opened by ops\.incident; this screen is the read side only\./,
+          "an empty incident queue is stated in the console's own words",
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "No published runbook is in this tenant",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(
+          text,
+          /No published runbook is in this tenant\. Mark a published procedure a runbook with runbooks\.mark\./,
+          "an empty runbook set is stated in the console's own words",
+        );
+        assert.equal(opsInputs("incidents.list").length, 1, "the empty queue was read once");
+        assert.equal(opsInputs("runbooks.list").length, 1, "the empty runbook set was read once");
+        resetOps();
+
+        // Manifest without runbooks.list: incidents render, no runbooks request, named gate.
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.omitActions = ["runbooks.list"];
+        consoleState.opsListInputs = [];
+        const noRunbooksBefore = opsInvocationCount("runbooks.list");
+        const withIncidentsBefore = opsInvocationCount("incidents.list");
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("catalog-api"),
+        );
+        text = await page.locator("#main").innerText();
+        assert.ok(
+          text.includes("catalog-api") && text.includes("queue-worker"),
+          "incidents still render without runbooks.list",
+        );
+        assert.equal(
+          opsInvocationCount("runbooks.list"),
+          noRunbooksBefore,
+          "no runbooks.list request without the capability",
+        );
+        assert.equal(
+          opsInputs("runbooks.list").length,
+          0,
+          "no runbooks.list input without the capability",
+        );
+        assert.equal(
+          opsInvocationCount("incidents.list") - withIncidentsBefore,
+          1,
+          "incidents.list is still read once",
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "runbooks.list is not in this role's manifest",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(
+          text,
+          /runbooks\.list is not in this role's manifest; the runbook set appears when a role holding processes:read is assumed\./,
+          "the absent runbooks.list capability is named",
+        );
+        resetOps();
+
+        // Manifest without incidents.list: named gate, no incidents request, runbooks still render.
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.omitActions = ["incidents.list"];
+        consoleState.opsListInputs = [];
+        const noIncidentsBefore = opsInvocationCount("incidents.list");
+        const withRunbooksBefore = opsInvocationCount("runbooks.list");
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "incidents.list is not in this role's manifest",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(
+          text,
+          /incidents\.list is not in this role's manifest; the queue appears when a role holding ops:read is assumed\./,
+          "the absent incidents.list capability is named",
+        );
+        assert.equal(
+          opsInvocationCount("incidents.list"),
+          noIncidentsBefore,
+          "no incidents.list request without the capability",
+        );
+        assert.equal(
+          opsInputs("incidents.list").length,
+          0,
+          "no incidents.list input without the capability",
+        );
+        assert.equal(
+          opsInvocationCount("runbooks.list") - withRunbooksBefore,
+          1,
+          "runbooks.list is still read once",
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Console crash-loop runbook",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.ok(
+          text.includes("ops.console-runbook"),
+          "the runbook set still renders without incidents.list",
+        );
+        resetOps();
+
+        // Refused incidents.list (403) while runbooks still renders.
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.failIncidents = 403;
+        consoleState.opsListInputs = [];
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("Read refused"),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(text, /Read refused/, "a refused incidents.list read is named");
+        assert.match(text, /403/, "the refusal states the status");
+        assert.match(text, /Forbidden/, "the refusal states the problem title");
+        assert.match(
+          text,
+          /incidents\.list refused: ops:read is required/,
+          "the refusal carries the detail",
+        );
+        assert.ok(
+          !text.includes("catalog-api") && !text.includes("queue-worker"),
+          "a refused incident read draws no incident row",
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Console crash-loop runbook",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.ok(
+          text.includes("ops.console-runbook"),
+          "the runbooks tab still renders while incidents.list is refused",
+        );
+        resetOps();
+
+        // Refused runbooks.list (403) while incidents still renders.
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.failRunbooks = 403;
+        consoleState.opsListInputs = [];
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("catalog-api"),
+        );
+        text = await page.locator("#main").innerText();
+        assert.ok(
+          text.includes("catalog-api") && text.includes("queue-worker"),
+          "incidents still render while runbooks.list is refused",
+        );
+        assert.doesNotMatch(
+          text,
+          /Read refused/,
+          "the incidents tab is not marked refused when only runbooks.list is",
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("Read refused"),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(text, /Read refused/, "a refused runbooks.list read is named");
+        assert.match(text, /403/, "the runbooks refusal states the status");
+        assert.match(text, /Forbidden/, "the runbooks refusal states the problem title");
+        assert.match(
+          text,
+          /runbooks\.list refused: processes:read is required/,
+          "the runbooks refusal carries the detail",
+        );
+        assert.ok(
+          !text.includes("Console crash-loop runbook"),
+          "a refused runbooks read draws no runbook row",
+        );
+        resetOps();
+
+        // 401 ends the session: sign-in gate, no rows, no zeros, no write controls.
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.failIncidents = 401;
+        consoleState.opsListInputs = [];
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="out"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "part of the conveyor design study",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        for (const absent of [
+          "catalog-api",
+          "queue-worker",
+          "Console crash-loop runbook",
+          "ops.console-runbook",
+        ]) {
+          assert.ok(
+            !text.includes(absent),
+            `a dead session draws no tenant row: ${absent}`,
+          );
+        }
+        assert.ok(
+          !text.includes("No incident is in this tenant's queue"),
+          "a dead session is not an empty tenant",
+        );
+        for (const sentinel of fixtureSentinels) {
+          assert.ok(
+            !text.includes(sentinel),
+            `a dead session draws no study fixture: ${sentinel}`,
+          );
+        }
+        assert.equal(
+          await page.locator(forbiddenControls).count(),
+          0,
+          "a dead session renders no write control",
+        );
+        resetOps();
+
+        assert.deepEqual(errors, [], "no page error on the console Operations page: " + errors.join("; "));
+      } finally {
+        resetOps();
+        await page.close();
+      }
     }
 
     console.log(

@@ -233,6 +233,29 @@ window.installV2 = function (api, enterprise) {
     actionError: null,
     next_cursor: null,
   });
+  // #2557 C5: signed-in Operations reads the tenant's incident queue and published runbooks
+  // through their own top-level reads. Each half keeps its own gate so an absent capability, a
+  // refusal or a read in flight is named on that screen, never drawn as an empty tenant.
+  const consoleOpsState = () => ({
+    incidents: {
+      items: [],
+      loaded: false,
+      loading: false,
+      error: null,
+      missing: false,
+      next_cursor: null,
+    },
+    runbooks: {
+      items: [],
+      loaded: false,
+      loading: false,
+      error: null,
+      missing: false,
+      next_cursor: null,
+    },
+    loaded: false,
+    loading: false,
+  });
   const cs = {
     loaded: false,
     loading: false,
@@ -261,6 +284,8 @@ window.installV2 = function (api, enterprise) {
     meetings: { items: [], loaded: false, loading: false, error: null, detail: {}, detailLoading: null },
     // #2557 C2: the Decision inbox's approvals page and its loaded decisions.
     approvals: consoleApprovalsState(),
+    // #2557 C5: the Operations destination's incident queue and published runbook set.
+    ops: consoleOpsState(),
     // #2165 slice 2: the delivery destination reads the tenant's own development units and the
     // programme's metrics. `error` is kept so the page can say the live read was refused rather
     // than render an empty tenant.
@@ -348,6 +373,7 @@ window.installV2 = function (api, enterprise) {
     cs.adm = consoleAdmState();
     cs.proc = null;
     cs.approvals = consoleApprovalsState();
+    cs.ops = consoleOpsState();
     cs.delivery = { units: [], metrics: null, loaded: false, loading: false, error: null };
     cs.control = {
       leases: null,
@@ -643,6 +669,53 @@ window.installV2 = function (api, enterprise) {
       cs.metering.loading = false;
       render();
     }
+  }
+
+  // #2557 C5: signed in, the Operations destination reads the tenant's incident queue
+  // (`incidents.list`) and its published runbook set (`runbooks.list`) through the top-level
+  // `limit` their schemas expose (never a nested page). Each half settles on its own: an
+  // absent capability makes no request and is named, and a refusal is kept on that half.
+  async function consoleLoadOps() {
+    const o = cs.ops;
+    if (!consoleOn() || o.loading || o.loaded) return;
+    if (!C.manifest()) return;
+    o.loading = true;
+    const load = (state, call) => {
+      state.loading = true;
+      state.error = null;
+      return consoleRead(call).then((result) => {
+        if (result.error) {
+          state.error = result.error;
+          state.items = [];
+          state.next_cursor = null;
+        } else {
+          const out = result.out;
+          state.items = list(out && out.items ? out.items : out);
+          state.next_cursor = (out && out.next_cursor) || null;
+        }
+        state.loaded = true;
+        state.loading = false;
+      });
+    };
+    const reads = [];
+    o.incidents.missing = !C.can("incidents.list");
+    if (!o.incidents.missing) {
+      reads.push(load(o.incidents, C.action("incidents.list", { limit: 50 })));
+    } else {
+      o.incidents.loaded = true;
+      o.incidents.loading = false;
+    }
+    o.runbooks.missing = !C.can("runbooks.list");
+    if (!o.runbooks.missing) {
+      reads.push(load(o.runbooks, C.action("runbooks.list", { limit: 50 })));
+    } else {
+      o.runbooks.loaded = true;
+      o.runbooks.loading = false;
+    }
+    await Promise.all(reads);
+    o.loaded = true;
+    o.loading = false;
+    render();
   }
 
   function consoleSelected() {
@@ -9319,13 +9392,58 @@ window.installV2 = function (api, enterprise) {
   // snapshot carries the service, severity, the four timestamps and the runbook/postmortem
   // titles. Read-only by the owner's decision — every write stays on the operator/agent path.
   function operations() {
+    if (consoleOn()) return operationsConsole();
     if (live && live.ops) return operationsLive();
     return operationsStudy();
   }
 
-  function operationsLive() {
-    const O = live.ops || {};
+  // #2557 C5: the signed-in Operations destination reads the tenant's own `incidents.list`
+  // and `runbooks.list` rows read-only. Each half's gate keeps the manifest, capability,
+  // load-in-flight and refusal states distinct, so a tab names the reason instead of an empty
+  // table. No write control is rendered here and the study fixtures are never consulted.
+  const consoleOpsGate = (state, name) => {
+    if (!C || !C.manifest()) return { loading: true };
+    if (state.missing || !C.can(name)) return { missing: true };
+    if (state.error) return { error: state.error };
+    if (state.loading || !state.loaded) return { loading: true };
+    return { ok: true };
+  };
+
+  function consoleOpsSource() {
+    const o = cs.ops;
+    const runbooks = list(o.runbooks.items);
+    const byId = new Map(runbooks.map((row) => [String(row.id), row]));
+    const incidents = list(o.incidents.items).map((row) => {
+      const runbook = row.runbook_procedure_id
+        ? byId.get(String(row.runbook_procedure_id))
+        : null;
+      return Object.assign({}, row, {
+        name:
+          row.name ||
+          [row.service || "Incident", row.severity || ""].filter(Boolean).join(" · "),
+        runbook_key: row.runbook_key || (runbook ? runbook.key : null),
+        runbook_title: row.runbook_title || (runbook ? runbook.title : ""),
+      });
+    });
+    return {
+      incidents,
+      runbooks,
+      incidentsGate: consoleOpsGate(o.incidents, "incidents.list"),
+      runbooksGate: consoleOpsGate(o.runbooks, "runbooks.list"),
+    };
+  }
+
+  function operationsConsole() {
+    const o = cs.ops;
+    if (consoleOn() && !o.loaded && !o.loading) consoleLoadOps();
+    return operationsLive(consoleOpsSource());
+  }
+
+  function operationsLive(source) {
+    const forConsole = !!source;
+    const O = source || (live && live.ops) || {};
     const incidents = list(O.incidents);
+    const consoleRunbooks = list(O.runbooks);
     const OPERATIONS_TABS = [
       "Incidents",
       "Runbooks",
@@ -9336,8 +9454,20 @@ window.installV2 = function (api, enterprise) {
     ];
     const tab = OPERATIONS_TABS.includes(v.tab.operations) ? v.tab.operations : "Incidents";
     // The state is derived from the four timestamps the lifecycle writes; never a guessed field.
+    // The console's IncidentOut carries the same lifecycle as `state` (open | triaged |
+    // mitigated | resolved), so that member wins when it is present.
     const stateOf = (i) =>
-      i.resolved_at ? "resolved" : i.mitigated_at ? "mitigated" : i.triaged_at ? "triaging" : "open";
+      i.state != null && i.state !== ""
+        ? i.state
+        : i.resolved_at
+          ? "resolved"
+          : i.mitigated_at
+            ? "mitigated"
+            : i.triaged_at
+              ? "triaging"
+              : "open";
+    const incidentGate = forConsole ? O.incidentsGate || { ok: true } : null;
+    const runbookGate = forConsole ? O.runbooksGate || { ok: true } : null;
     const toneOf = (state) =>
       state === "resolved"
         ? "green"
@@ -9351,97 +9481,174 @@ window.installV2 = function (api, enterprise) {
     const inc = incidents.find((i) => i.id === v.incident) || incidents[0] || null;
     let content = "";
     if (tab === "Incidents") {
-      const rows = incidents.map(
-        (i) =>
-          `<tr class="${inc && i.id === inc.id ? "selected" : ""}"><td><button class="e-project-link" data-v2="incident" data-id="${E(i.id)}"><span><strong>${E(i.name)}</strong><small>${E(i.service || "—")}</small></span></button></td><td>${B(i.severity || "—", i.severity === "sev1" ? "bad" : "amber")}</td><td>${when(i.detected_at)}</td><td>${when(i.resolved_at)}</td><td>${B(stateOf(i), toneOf(stateOf(i)))}</td></tr>`,
-      );
-      content = inc
-        ? `<div class="v2-split"><div>${panel(
-            "Incidents",
-            `${table(["Incident", "Severity", "Detected", "Resolved", "State"], rows)}`,
-            B(`${incidents.length} incident${incidents.length === 1 ? "" : "s"}`, "green"),
-          )}</div><div>${panel(
-            E(inc.name),
-            `${kv([
-              ["Service", E(inc.service || "—")],
-              ["Severity", B(inc.severity || "—", inc.severity === "sev1" ? "bad" : "amber")],
-              ["State", B(stateOf(inc), toneOf(stateOf(inc)))],
-              ["Detected", when(inc.detected_at)],
-              ["Triaged", when(inc.triaged_at)],
-              ["Mitigated", when(inc.mitigated_at)],
-              ["Resolved", when(inc.resolved_at)],
-              [
-                "Runbook",
-                inc.runbook_key
-                  ? `<span class="mono">${E(inc.runbook_key)}</span> · ${E(inc.runbook_title || "")}`
-                  : "—",
-              ],
-              [
-                "Postmortem",
-                inc.postmortem_asset_id
-                  ? E(inc.postmortem_title || inc.postmortem_asset_id)
-                  : "—",
-              ],
-            ])}${note(
-              "Read-only: the lifecycle is written by <span class='mono'>ops.incident</span>, <span class='mono'>ops.triage</span>, <span class='mono'>ops.mitigate</span>, <span class='mono'>ops.postmortem</span> and <span class='mono'>ops.resolve</span>. The severity and the runbook selection come from the published set; a mitigation is a destructive action under the tenant's approvals.",
-            )}`,
-          )}</div></div>`
-        : panel(
-            "Incidents",
-            note(
-              "No incident is in the published record. An incident is opened by <span class='mono'>ops.incident</span>; this screen is the read side only.",
-            ),
-          );
+      if (forConsole && incidentGate.missing) {
+        content = panel(
+          "Incidents",
+          note(
+            "incidents.list is not in this role's manifest; the queue appears when a role holding ops:read is assumed.",
+          ),
+        );
+      } else if (forConsole && incidentGate.loading) {
+        content = panel("Incidents", note("Loading the incident queue…"));
+      } else if (forConsole && incidentGate.error) {
+        content = panel(
+          "Incidents",
+          note(
+            `<strong>Read refused · ${E(consoleRefusal(incidentGate.error))}</strong>`,
+            "bad",
+          ),
+        );
+      } else {
+        const rows = incidents.map(
+          (i) =>
+            `<tr class="${inc && i.id === inc.id ? "selected" : ""}"><td><button class="e-project-link" data-v2="incident" data-id="${E(i.id)}"><span><strong>${E(i.name)}</strong><small>${E(i.service || "—")}</small></span></button></td><td>${B(i.severity || "—", i.severity === "sev1" ? "bad" : "amber")}</td><td>${when(i.detected_at)}</td><td>${when(i.resolved_at)}</td><td>${B(stateOf(i), toneOf(stateOf(i)))}</td></tr>`,
+        );
+        content = inc
+          ? `<div class="v2-split"><div>${panel(
+              "Incidents",
+              `${table(["Incident", "Severity", "Detected", "Resolved", "State"], rows)}`,
+              B(`${incidents.length} incident${incidents.length === 1 ? "" : "s"}`, "green"),
+            )}</div><div>${panel(
+              E(inc.name),
+              `${kv([
+                ["Service", E(inc.service || "—")],
+                ["Severity", B(inc.severity || "—", inc.severity === "sev1" ? "bad" : "amber")],
+                ["State", B(stateOf(inc), toneOf(stateOf(inc)))],
+                ["Detected", when(inc.detected_at)],
+                ["Triaged", when(inc.triaged_at)],
+                ["Mitigated", when(inc.mitigated_at)],
+                ["Resolved", when(inc.resolved_at)],
+                [
+                  "Runbook",
+                  inc.runbook_key
+                    ? `<span class="mono">${E(inc.runbook_key)}</span> · ${E(inc.runbook_title || "")}`
+                    : "—",
+                ],
+                [
+                  "Postmortem",
+                  inc.postmortem_asset_id
+                    ? E(inc.postmortem_title || inc.postmortem_asset_id)
+                    : "—",
+                ],
+              ])}${note(
+                "Read-only: the lifecycle is written by <span class='mono'>ops.incident</span>, <span class='mono'>ops.triage</span>, <span class='mono'>ops.mitigate</span>, <span class='mono'>ops.postmortem</span> and <span class='mono'>ops.resolve</span>. The severity and the runbook selection come from the published set; a mitigation is a destructive action under the tenant's approvals.",
+              )}`,
+            )}</div></div>`
+          : panel(
+              "Incidents",
+              note(
+                forConsole
+                  ? "No incident is in this tenant's queue. An incident is opened by ops.incident; this screen is the read side only."
+                  : "No incident is in the published record. An incident is opened by <span class='mono'>ops.incident</span>; this screen is the read side only.",
+              ),
+            );
+      }
     } else if (tab === "Runbooks") {
-      const groups = new Map();
-      incidents.forEach((i) => {
-        if (!i.runbook_procedure_id) return;
-        const row = groups.get(i.runbook_procedure_id) || {
-          key: i.runbook_key || i.runbook_procedure_id,
-          title: i.runbook_title || "",
-          count: 0,
-          last: i.detected_at || "",
-        };
-        row.count += 1;
-        if ((i.detected_at || "") > row.last) row.last = i.detected_at || "";
-        groups.set(i.runbook_procedure_id, row);
-      });
-      const rows = [...groups.values()].map(
-        (r) =>
-          `<tr><td class="mono">${E(r.key)}</td><td>${E(r.title || "—")}</td><td>${r.count}</td><td>${when(r.last)}</td></tr>`,
-      );
-      content = groups.size
-        ? panel(
-            "Runbooks",
-            `${table(["Runbook", "Procedure title", "Incidents", "Last detected"], rows)}${note(
-              "A runbook is a <strong>published procedure</strong> (SPEC_V2 §9.2). The incident records the selection; the procedure body stays on the Documents surface.",
-            )}`,
-          )
-        : panel(
+      if (forConsole) {
+        if (runbookGate.missing) {
+          content = panel(
             "Runbooks",
             note(
-              "No incident has selected a runbook yet. A triage names one published procedure; nothing else is a runbook.",
+              "runbooks.list is not in this role's manifest; the runbook set appears when a role holding processes:read is assumed.",
             ),
           );
+        } else if (runbookGate.loading) {
+          content = panel("Runbooks", note("Loading the runbooks…"));
+        } else if (runbookGate.error) {
+          content = panel(
+            "Runbooks",
+            note(
+              `<strong>Read refused · ${E(consoleRefusal(runbookGate.error))}</strong>`,
+              "bad",
+            ),
+          );
+        } else if (consoleRunbooks.length) {
+          const rows = consoleRunbooks.map(
+            (r) =>
+              `<tr><td class="mono">${E(r.key || r.id)}</td><td>${E(r.title || "—")}</td><td>v${E(r.version == null ? "—" : r.version)}</td><td>${B(r.status || "—", r.status === "published" ? "green" : "amber")}</td></tr>`,
+          );
+          content = panel(
+            "Runbooks",
+            table(["Runbook", "Procedure title", "Version", "Status"], rows),
+          );
+        } else {
+          content = panel(
+            "Runbooks",
+            note(
+              "No published runbook is in this tenant. Mark a published procedure a runbook with runbooks.mark.",
+            ),
+          );
+        }
+      } else {
+        const groups = new Map();
+        incidents.forEach((i) => {
+          if (!i.runbook_procedure_id) return;
+          const row = groups.get(i.runbook_procedure_id) || {
+            key: i.runbook_key || i.runbook_procedure_id,
+            title: i.runbook_title || "",
+            count: 0,
+            last: i.detected_at || "",
+          };
+          row.count += 1;
+          if ((i.detected_at || "") > row.last) row.last = i.detected_at || "";
+          groups.set(i.runbook_procedure_id, row);
+        });
+        const rows = [...groups.values()].map(
+          (r) =>
+            `<tr><td class="mono">${E(r.key)}</td><td>${E(r.title || "—")}</td><td>${r.count}</td><td>${when(r.last)}</td></tr>`,
+        );
+        content = groups.size
+          ? panel(
+              "Runbooks",
+              `${table(["Runbook", "Procedure title", "Incidents", "Last detected"], rows)}${note(
+                "A runbook is a <strong>published procedure</strong> (SPEC_V2 §9.2). The incident records the selection; the procedure body stays on the Documents surface.",
+              )}`,
+            )
+          : panel(
+              "Runbooks",
+              note(
+                "No incident has selected a runbook yet. A triage names one published procedure; nothing else is a runbook.",
+              ),
+            );
+      }
     } else if (tab === "Postmortems") {
-      const withPostmortem = incidents.filter((i) => i.postmortem_asset_id);
-      const rows = withPostmortem.map(
-        (i) =>
-          `<tr><td>${E(i.postmortem_title || i.postmortem_asset_id)}</td><td>${E(i.name)}</td><td>${when(i.resolved_at)}</td><td>${B(i.resolved_at ? "resolved" : "open", i.resolved_at ? "green" : "amber")}</td></tr>`,
-      );
-      content = withPostmortem.length
-        ? panel(
-            "Postmortems",
-            `${table(["Postmortem", "Incident", "Resolved", "State"], rows)}${note(
-              "One postmortem per incident: a governed asset linked from the card. A systemic finding opens exactly one kata candidate.",
-            )}`,
-          )
-        : panel(
-            "Postmortems",
-            note(
-              "No incident carries a postmortem yet. One closes each resolved incident, and only after a mitigation.",
-            ),
-          );
+      if (forConsole && incidentGate.missing) {
+        content = panel(
+          "Postmortems",
+          note(
+            "incidents.list is not in this role's manifest; the queue appears when a role holding ops:read is assumed.",
+          ),
+        );
+      } else if (forConsole && incidentGate.loading) {
+        content = panel("Postmortems", note("Loading the incident queue…"));
+      } else if (forConsole && incidentGate.error) {
+        content = panel(
+          "Postmortems",
+          note(
+            `<strong>Read refused · ${E(consoleRefusal(incidentGate.error))}</strong>`,
+            "bad",
+          ),
+        );
+      } else {
+        const withPostmortem = incidents.filter((i) => i.postmortem_asset_id);
+        const rows = withPostmortem.map(
+          (i) =>
+            `<tr><td>${E(i.postmortem_title || i.postmortem_asset_id)}</td><td>${E(i.name)}</td><td>${when(i.resolved_at)}</td><td>${B(i.resolved_at ? "resolved" : "open", i.resolved_at ? "green" : "amber")}</td></tr>`,
+        );
+        content = withPostmortem.length
+          ? panel(
+              "Postmortems",
+              `${table(["Postmortem", "Incident", "Resolved", "State"], rows)}${note(
+                "One postmortem per incident: a governed asset linked from the card. A systemic finding opens exactly one kata candidate.",
+              )}`,
+            )
+          : panel(
+              "Postmortems",
+              note(
+                "No incident carries a postmortem yet. One closes each resolved incident, and only after a mitigation.",
+              ),
+            );
+      }
     } else if (tab === "On-call") {
       content =
         panel(
@@ -9465,8 +9672,11 @@ window.installV2 = function (api, enterprise) {
         )}${kv([["Scope", "tenant or programme"], ["Effect", "stops new runs · keeps the record · alerts on-call"], ["Release", "a person only"], ["Related", "a failed kata keeps the cord until released"]])}`,
       );
     }
+    const ribbonScope = forConsole
+      ? "The tenant's incident queue and published runbooks read from the platform's own rows. Read-only — writes stay on the operator/agent path."
+      : "The published incident record: service, severity, the four lifecycle timestamps, the runbook selection and the linked postmortem, read from the live snapshot. Read-only — writes stay on the operator/agent path.";
     return `<div class="page enterprise">${heading("Operations", "Incidents, on-call, runbooks, read-first k8s/git actions and postmortems — the platform perspective as a job family.", `${route("Improve", "improve", "", "chart")}${route("Tools", "toolkits", "", "tools")}`, "OPERATIONS")}${consoleRibbon(
-      "The published incident record: service, severity, the four lifecycle timestamps, the runbook selection and the linked postmortem, read from the live snapshot. Read-only — writes stay on the operator/agent path.",
+      ribbonScope,
       true,
     )}${tabs(OPERATIONS_TABS, tab, "operations")}${content}</div>`;
   }
