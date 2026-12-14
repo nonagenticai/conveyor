@@ -27,6 +27,13 @@
 # The fixture also pins the step-level exemption on `checks-shard`: no `if:` inside that job may
 # name `pull_request`, so the job cannot select and still run no tests.
 # No network, no clock, no GitHub context.
+#
+# @verify=CI-COST.2 — checks-shard builds and runs only shard S's package and test-target args,
+#                     and a shard that selects no test fails rather than passes
+# @verify=CI-COST.3 — a push to main skips checks-shard, the other push-main gates still run,
+#                     and the checks aggregate is green when they pass
+# @verify=CI-COST.4 — a merge_group runs the four checks-shard legs and checks-merge is red
+#                     unless all four succeed
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
