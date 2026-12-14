@@ -75,6 +75,69 @@ async fn create_project(
     text(output(&body), "id")
 }
 
+/// Put a programme-bound project into an authorised tranche and activate it, so a run may
+/// legitimately start on it (#2604 gates `runs.create` by project-start authority).
+async fn authorise_project(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    project: &str,
+    programme: &str,
+) {
+    let programme_id = Uuid::parse_str(programme).expect("programme uuid");
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+         VALUES ($1, $2, 1, 'Tranche 1', 'authorised') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the authorised tranche");
+    let review: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche_review (tenant_id, tranche_id, decision, evidence,
+                                               reviewed_by)
+         VALUES ($1, $2, 'continue', '{\"acceptance\": \"fixture\"}'::jsonb, $3)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the authorising review");
+    sqlx::query(
+        "UPDATE programme_tranche SET authorisation_review_id = $2
+          WHERE tenant_id = $1 AND id = $3",
+    )
+    .bind(seeded.tenant_id)
+    .bind(review)
+    .bind(tranche)
+    .execute(&pg.super_pool)
+    .await
+    .expect("link the review");
+    sqlx::query(
+        "UPDATE project SET meta = meta || '{\"tranche\": 1}'::jsonb
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(project).expect("project uuid"))
+    .execute(&pg.super_pool)
+    .await
+    .expect("name the project's tranche");
+    let (status, activated) = running
+        .invoke(
+            "projects.activate",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{activated}");
+}
+
 async fn create_cadence(
     running: &support::Running,
     programme: &str,
@@ -638,6 +701,7 @@ async fn materialisation_scopes_card_to_node_project() {
     let programme = create_programme(&running, "PI project scope").await;
     let project_a = create_project(&running, "Scope A", Some(&programme)).await;
     let project_b = create_project(&running, "Scope B", Some(&programme)).await;
+    authorise_project(&pg, &running, &seeded, &project_b, &programme).await;
     let board_a = project_board_id(&pg, seeded.tenant_id, &project_a).await;
     let cadence: Uuid = sqlx::query_scalar(
         "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period, meta)

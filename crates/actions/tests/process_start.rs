@@ -105,25 +105,6 @@ async fn board_and_lane(running: &support::Running) -> (String, String) {
     (board, lane)
 }
 
-/// Merge `patch` into the project's meta through the tenant-scoped transaction.
-async fn merge_meta(
-    pg: &support::Pg,
-    tenant: conveyor_store::TenantId,
-    project_id: &str,
-    patch: Value,
-) {
-    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
-        .await
-        .expect("scoped transaction");
-    sqlx::query("UPDATE project SET meta = meta || $2::jsonb WHERE id = $1")
-        .bind(Uuid::parse_str(project_id).expect("project uuid"))
-        .bind(patch.to_string())
-        .execute(&mut *tx)
-        .await
-        .expect("merge project meta");
-    tx.commit().await.expect("commit project meta");
-}
-
 async fn create_card(
     running: &support::Running,
     board: &str,
@@ -929,11 +910,11 @@ async fn a_child_process_run_on_a_work_package_is_not_re_gated() {
     );
 }
 
-/// The programme's order is enforced at the card start: a card on a project whose
-/// `meta.depends_on` names an open project is refused `409 blocked_by`, and closing the
-/// dependency lets the same start through. The dependency is named **P0** — the programme's
-/// first project and the gate every delivery slice T1–T17 depends on — so the test proves the
-/// exact edge the programme seed carries.
+/// The programme's order is enforced at the card start: a card on a project that a typed
+/// `blocks` edge says is blocked is refused `409 blocked_by`, and closing the blocker lets the
+/// same start through. The edge names **P0** — the programme's first project and the gate every
+/// delivery slice T1–T17 depends on — so the test proves the exact edge the programme seed
+/// carries.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn start_refuses_a_card_on_a_blocked_project() {
     let (pg, running, seeded) = fixture().await;
@@ -954,13 +935,22 @@ async fn start_refuses_a_card_on_a_blocked_project() {
     assert_eq!(status, 201, "{created}");
     let dependency_id = text(output(&created), "id");
     let (project_id, _project_key, board, lane) = board_lane_project(&running).await;
-    merge_meta(
-        &pg,
-        seeded.tenant,
-        &project_id,
-        json!({"depends_on": ["P0"]}),
-    )
-    .await;
+    // #2604: the typed `blocks` edge (P0 blocks this project) replaces the meta key.
+    let (status, edge) = running
+        .invoke(
+            "project_dependencies.create",
+            TOKEN,
+            json!({
+                "from_project": &dependency_id,
+                "to_project": &project_id,
+                "kind": "blocks",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{edge}");
     let card = create_card(&running, &board, &lane, "feature").await;
     let (_, process, _) = create_process(
         &running,
@@ -992,7 +982,7 @@ async fn start_refuses_a_card_on_a_blocked_project() {
             seeded.tenant,
             "projects.close",
             TOKEN,
-            json!({"id": dependency_id, "reason": "dependency met for the test"}),
+            json!({"id": &dependency_id, "reason": "dependency met for the test"}),
             None,
         )
         .await;

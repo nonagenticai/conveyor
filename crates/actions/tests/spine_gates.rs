@@ -2067,3 +2067,498 @@ async fn a_rule_decision_under_a_published_delegation_is_accepted_on_a_human_gat
     assert_eq!(kind, "rule", "a delegated decision is a rule, never human");
     assert_eq!(via["delegation_ref"], json!(delegation));
 }
+
+// ── #2604: one project-start authority for every launch path ──────────────────────────────
+
+/// Create an active standalone project with its board and one `feature` card in the active
+/// lane. Returns `(project_id, project_key, board_id, card_id)`.
+async fn gt6_project_with_card(
+    running: &support::Running,
+    title: &str,
+) -> (String, String, String, String) {
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("{title} {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = text(output(&created), "id");
+    let project_key = text(output(&created), "key");
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = text(&output(&view)["boards"][0], "id");
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let lane = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .unwrap_or_else(|| panic!("no active lane in {board}"));
+    let lane_id = text(&lane["list"], "id");
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": board_id,
+                "list_id": lane_id,
+                "name": format!("{title} card"),
+                "card_type_code": "feature",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    (project_id, project_key, board_id, text(output(&card), "id"))
+}
+
+/// Create and publish a one-step (`cards.get`) process for the start-gate tests.
+async fn gt6_publish_process(running: &support::Running, key: &str) -> String {
+    let sop = support::publish_sop(running, &format!("{key}.sop")).await;
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            "dev:alice",
+            json!({
+                "key": key,
+                "title": format!("Process {key}"),
+                "steps": [{
+                    "action": "cards.get",
+                    "procedure_id": sop,
+                    "input_template": {"id": "{{card.id}}"},
+                }],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = text(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            "dev:alice",
+            json!({"process_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    id
+}
+
+/// Create and publish a one-action (`cards.get`) workflow for the start-gate tests.
+async fn gt6_publish_workflow(running: &support::Running, key: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "workflows.create",
+            "dev:alice",
+            json!({
+                "key": key,
+                "title": format!("Workflow {key}"),
+                "definition": {
+                    "schema": 1,
+                    "nodes": [{
+                        "id": "read",
+                        "kind": "action",
+                        "action": "cards.get",
+                        "input_template": {"id": "{{card.id}}"}
+                    }],
+                    "edges": []
+                }
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = text(output(&body), "workflow_id");
+    let (status, body) = running
+        .invoke(
+            "workflows.publish",
+            "dev:alice",
+            json!({"workflow_id": id}),
+            Some("1"),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    id
+}
+
+/// @verify=GT6.1 — a typed `blocks` edge from an open project A to project B refuses
+/// `projects.execute`, `process_runs.start` and `workflow_runs.start` for B with `409 blocked_by`
+/// naming A, and none of the three creates a run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn typed_blocks_edge_blocks_every_start_path() {
+    let (pg, running, seeded) = running_fixture().await;
+    let (blocker_id, blocker_key, _blocker_board, _blocker_card) =
+        gt6_project_with_card(&running, "GT6 blocker").await;
+    let (blocked_id, _blocked_key, _blocked_board, blocked_card) =
+        gt6_project_with_card(&running, "GT6 blocked").await;
+
+    let (status, edge) = running
+        .invoke(
+            "project_dependencies.create",
+            "dev:alice",
+            json!({
+                "from_project": &blocker_id,
+                "to_project": &blocked_id,
+                "kind": "blocks",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{edge}");
+
+    let (status, body) = running
+        .invoke(
+            "projects.execute",
+            "dev:alice",
+            json!({"project_id": &blocked_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "blocked_by", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&blocker_key),
+        "{body}"
+    );
+
+    let process_id = gt6_publish_process(&running, "gt61.process").await;
+    let (status, body) = running
+        .invoke(
+            "process_runs.start",
+            "dev:alice",
+            json!({"card_id": &blocked_card, "process_id": &process_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "blocked_by", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&blocker_key),
+        "{body}"
+    );
+
+    let workflow_id = gt6_publish_workflow(&running, "gt61.workflow").await;
+    let (status, body) = running
+        .invoke(
+            "workflow_runs.start",
+            "dev:alice",
+            json!({
+                "workflow_id": &workflow_id,
+                "project_id": &blocked_id,
+                "card_id": &blocked_card,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "blocked_by", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&blocker_key),
+        "{body}"
+    );
+
+    // #2604 P3: the shared root-run seam (`runs.create`) reaches the same authority.
+    let (status, body) = running
+        .invoke(
+            "runs.create",
+            "dev:alice",
+            json!({"card_id": &blocked_card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "blocked_by", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&blocker_key),
+        "{body}"
+    );
+
+    let runs: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND project_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&blocked_id).expect("blocked project uuid"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the blocked project's runs");
+    assert_eq!(runs, 0, "no run is created on any refused start path");
+}
+
+/// @verify=GT6.2 — a project whose legacy `meta.depends_on` names an open project is backfilled
+/// to a typed `blocks` edge and the start gate blocks on that edge.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn meta_depends_on_backfills_typed_edge() {
+    let (pg, running, seeded) = running_fixture().await;
+    let (dependency_id, dependency_key, _dependency_board, _dependency_card) =
+        gt6_project_with_card(&running, "GT6 legacy dependency").await;
+    let (dependent_id, _dependent_key, _dependent_board, _dependent_card) =
+        gt6_project_with_card(&running, "GT6 legacy dependent").await;
+    let dependent_uuid = Uuid::parse_str(&dependent_id).expect("dependent project uuid");
+
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped transaction");
+    sqlx::query("UPDATE project SET meta = meta || $2::jsonb WHERE id = $1")
+        .bind(dependent_uuid)
+        .bind(json!({"depends_on": [&dependency_key]}).to_string())
+        .execute(&mut *tx)
+        .await
+        .expect("write the legacy meta.depends_on");
+    tx.commit().await.expect("commit legacy meta.depends_on");
+
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped transaction");
+    let inserted =
+        conveyor_store::spine::backfill_project_dependency_blocks_tx(&mut *tx, seeded.tenant)
+            .await
+            .expect("backfill typed blocks edges");
+    tx.commit().await.expect("commit backfill");
+    assert_eq!(inserted, 1, "the one legacy dependency becomes one edge");
+
+    let rows: Vec<(Uuid, Uuid, String)> = sqlx::query_as(
+        "SELECT from_project, to_project, kind FROM project_dependency
+          WHERE tenant_id = $1 AND to_project = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(dependent_uuid)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the backfilled edge");
+    assert_eq!(rows.len(), 1, "one typed edge exists: {rows:?}");
+    assert_eq!(
+        rows[0].0,
+        Uuid::parse_str(&dependency_id).expect("dependency project uuid")
+    );
+    assert_eq!(rows[0].1, dependent_uuid);
+    assert_eq!(rows[0].2, "blocks");
+
+    let (status, body) = running
+        .invoke(
+            "projects.execute",
+            "dev:alice",
+            json!({"project_id": &dependent_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "blocked_by", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&dependency_key),
+        "{body}"
+    );
+}
+
+/// @verify=GT6.3 — a project created with `tranche_id` of tranche 2 is checked against tranche 2,
+/// not the legacy default tranche 1; activation is refused naming tranche 2.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn activation_checks_project_tranche_two() {
+    let (pg, running, seeded) = running_fixture().await;
+    let programme: Uuid =
+        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
+            .bind(seeded.tenant_id)
+            .bind(format!("Tranches {}", Uuid::now_v7().simple()))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("insert the programme");
+    let _tranche_one: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+         VALUES ($1, $2, 1, 'Tranche 1', 'authorised') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert authorised tranche 1");
+    let tranche_two: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+         VALUES ($1, $2, 2, 'Tranche 2', 'planned') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert planned tranche 2");
+
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Tranche two project {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+                "programme_id": programme,
+                "tranche_id": tranche_two,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = text(output(&created), "id");
+
+    let (status, refused) = running
+        .invoke(
+            "projects.activate",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "tranche_not_authorised", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("tranche 2"),
+        "the refusal names tranche 2: {refused}"
+    );
+}
+
+/// #2604 P3 — `wip.pull` is a launch path: a paused project's board pull is refused by the
+/// project-start authority and its intake card does not move.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wip_pull_refuses_a_paused_project() {
+    let (pg, running, seeded) = running_fixture().await;
+    let (project_id, _key, board_id, _card) = gt6_project_with_card(&running, "GT6 wip pull").await;
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": &board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let intake = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "intake")
+        .unwrap_or_else(|| panic!("no intake lane in {board}"));
+    let intake_id = text(&intake["list"], "id");
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": &board_id,
+                "list_id": &intake_id,
+                "name": "GT6 intake card",
+                "card_type_code": "feature",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = text(output(&card), "id");
+
+    let (status, paused) = running
+        .invoke(
+            "projects.pause",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{paused}");
+
+    let error = conveyor_actions::board::pull::wip_pull(
+        &pg.runtime,
+        "conveyor-test",
+        seeded.tenant,
+        Uuid::parse_str(&board_id).expect("board uuid"),
+    )
+    .await
+    .expect_err("a paused project's pull is refused");
+    assert_eq!(error.status, 409, "{}", error.detail);
+    assert_eq!(error.code, "project_not_active", "{}", error.detail);
+    assert!(error.detail.contains("not active"), "{}", error.detail);
+
+    let list_id: Uuid =
+        sqlx::query_scalar("SELECT list_id FROM card WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&card_id).expect("card uuid"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the card's lane");
+    assert_eq!(
+        list_id,
+        Uuid::parse_str(&intake_id).expect("intake lane uuid"),
+        "the refused pull moved none of the intake cards"
+    );
+}

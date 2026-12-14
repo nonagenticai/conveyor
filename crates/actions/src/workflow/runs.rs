@@ -180,6 +180,14 @@ pub async fn start_published_tx(
         None => None,
     };
 
+    // The one project-start authority (#2604): a ROOT workflow run may not start on a project
+    // that is not active, whose tranche is unauthorised, whose typed `blocks` dependencies are
+    // open, or whose inception outputs are unpublished. A child is a step already executing
+    // inside a started process and is not re-gated.
+    if parent.is_none() {
+        crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, project_id).await?;
+    }
+
     // SPEC_V2 §5.8 (D69): a ROOT run on a work package starts only from an INVEST-ready spec —
     // the same gate `runs.create` and `cards.assign` take, so no seam can start what the
     // explicit entry point refuses. A project-scoped run has no card and a child is a step

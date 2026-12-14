@@ -383,14 +383,16 @@ pub(crate) async fn insert_start_card_and_run(
                 return Ok(());
             }
             // A programme project is born `draft` and its tranche review authorises the work;
-            // the run must not start ungoverned (v1-w2b-2). The project, board and start card
-            // are valid — the card starts once the tranche is authorised — so this is the same
-            // non-fatal state as an unready capability, never a failed create.
-            (409, "tranche_not_authorised") => {
+            // the run must not start ungoverned (v1-w2b-2, #2604). The project, board and start
+            // card are valid — the card starts once the project is activated and its tranche is
+            // authorised — so this is the same non-fatal state as an unready capability, never
+            // a failed create.
+            (409, "tranche_not_authorised") | (409, "project_not_active") => {
                 tracing::info!(
                     process_key = START_PROCESS_KEY,
-                    "projects.create: the project's tranche is not authorised; the project and \
-                     its start card were created without a run"
+                    error = error.code,
+                    "projects.create: the project cannot start yet (not active or its tranche is \
+                     not authorised); the project and its start card were created without a run"
                 );
                 return Ok(());
             }
@@ -1434,24 +1436,13 @@ async fn projects_execute(
     ctx: HandlerCtx,
     input: ProjectExecuteIn,
 ) -> Result<HandlerOutput<RunOut>, ActionError> {
-    let project = load_project(tx, ctx.tenant, input.project_id).await?;
-    if project.status != "active" {
-        return Err(ActionError::new(
-            409,
-            "conflict",
-            format!(
-                "project {} is {}; only an active project can be executed",
-                project.id, project.status
-            ),
-        ));
-    }
-    // The programme's declared order and the inception pair are enforced here, not in the
-    // console: a project whose `meta.depends_on` names an open project, or whose declared
-    // inception outputs are not published, cannot start a run.
-    crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, project.id).await?;
-    let (run, created) = store::run::create_project_execution_tx(&mut *tx, ctx.tenant, project.id)
-        .await
-        .map_err(|error| run_error(error, "projects.execute"))?;
+    // The single project-start authority (#2604): active status, authorised tranche, typed
+    // `blocks` dependencies and inception outputs, shared with every other launch path.
+    crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, input.project_id).await?;
+    let (run, created) =
+        store::run::create_project_execution_tx(&mut *tx, ctx.tenant, input.project_id)
+            .await
+            .map_err(|error| run_error(error, "projects.execute"))?;
     if created {
         store::run::enqueue_run_execute_tx(&mut *tx, ctx.tenant, run.id)
             .await

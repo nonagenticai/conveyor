@@ -1274,6 +1274,51 @@ pub async fn list_dependencies_tx(
         .await?)
 }
 
+/// Backfill typed `blocks` edges from each project's legacy `meta.depends_on` (#2604).
+///
+/// A project whose `meta.depends_on` names another project depends on it, so the named project
+/// blocks the declaring one: the edge is `from_project = dependency`, `to_project = declarer`,
+/// `kind = 'blocks'`. A bare key string and a typed `{"to": <KEY>}` object both name the same
+/// dependency (the historical seed and register shapes); an unresolvable key is skipped because
+/// no edge can name a row that does not exist. Idempotent via the edge's unique key; returns the
+/// number of edges inserted.
+pub async fn backfill_project_dependency_blocks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<u64, PlanStoreError> {
+    let inserted = sqlx::query(
+        "INSERT INTO project_dependency
+             (tenant_id, programme_id, from_project, to_project, kind, meta)
+         SELECT p.tenant_id, p.programme_id, blocker.id, p.id, 'blocks',
+                jsonb_build_object('source', 'meta.depends_on')
+           FROM project p
+           JOIN LATERAL jsonb_array_elements(
+                  CASE
+                    WHEN jsonb_typeof(p.meta->'depends_on') = 'array'
+                      THEN p.meta->'depends_on'
+                    ELSE '[]'::jsonb
+                  END
+                ) AS item(value) ON true
+           JOIN project blocker
+             ON blocker.tenant_id = p.tenant_id
+            AND blocker.key = CASE
+                  WHEN jsonb_typeof(item.value) = 'string'
+                    THEN btrim(item.value #>> '{}')
+                  WHEN jsonb_typeof(item.value) = 'object'
+                    THEN btrim(coalesce(item.value->>'to', item.value->>'project', ''))
+                  ELSE ''
+                END
+          WHERE p.tenant_id = $1
+            AND blocker.id <> p.id
+          ON CONFLICT (tenant_id, from_project, to_project, kind) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    Ok(inserted)
+}
+
 // ── portfolio.in_flight (a read model, never a row) ─────────────────────────────────────
 
 /// One in-flight project.
@@ -1990,39 +2035,56 @@ pub enum ProjectTrancheState {
 /// The programme tranche that governs a project's start: its number and state, when the
 /// project belongs to a programme with tranche rows.
 ///
-/// The project's `meta.tranche` names its tranche; a project that declares none is governed by
-/// the first delivery tranche (number 1).
+/// The project's `tranche_id` is its actual assignment and wins; `meta.tranche` is a legacy
+/// fallback used only when `tranche_id` is null. A project with neither assignment is
+/// `ProjectTrancheState::Missing`, never silently treated as tranche 1 (#2604 P2).
 pub async fn project_tranche_state_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
 ) -> Result<ProjectTrancheState, PlanStoreError> {
-    let project: Option<(Option<Uuid>, Value)> =
-        sqlx::query_as("SELECT programme_id, meta FROM project WHERE tenant_id = $1 AND id = $2")
-            .bind(tenant.as_uuid())
-            .bind(project_id)
-            .fetch_optional(&mut *conn)
-            .await?;
-    let (programme, meta) = project.ok_or(PlanStoreError::NotFound { what: "project" })?;
+    let project: Option<(Option<Uuid>, Option<Uuid>, Value)> = sqlx::query_as(
+        "SELECT programme_id, tranche_id, meta FROM project WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (programme, tranche_id, meta) =
+        project.ok_or(PlanStoreError::NotFound { what: "project" })?;
     let Some(programme) = programme else {
         return Ok(ProjectTrancheState::Standalone);
     };
-    let number = meta
-        .get("tranche")
-        .and_then(Value::as_i64)
-        .and_then(|value| i32::try_from(value).ok())
-        .unwrap_or(1);
-    let state: Option<String> = sqlx::query_scalar(
-        "SELECT state FROM programme_tranche
-          WHERE tenant_id = $1 AND programme_id = $2 AND number = $3",
-    )
-    .bind(tenant.as_uuid())
-    .bind(programme)
-    .bind(number)
-    .fetch_optional(&mut *conn)
-    .await?;
-    Ok(match state {
-        Some(state) => ProjectTrancheState::State { number, state },
+    let row: Option<(i32, String)> = if let Some(tranche_id) = tranche_id {
+        sqlx::query_as(
+            "SELECT number, state FROM programme_tranche
+              WHERE tenant_id = $1 AND programme_id = $2 AND id = $3",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme)
+        .bind(tranche_id)
+        .fetch_optional(&mut *conn)
+        .await?
+    } else {
+        let Some(number) = meta
+            .get("tranche")
+            .and_then(Value::as_i64)
+            .and_then(|value| i32::try_from(value).ok())
+        else {
+            return Ok(ProjectTrancheState::Missing);
+        };
+        sqlx::query_as(
+            "SELECT number, state FROM programme_tranche
+              WHERE tenant_id = $1 AND programme_id = $2 AND number = $3",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme)
+        .bind(number)
+        .fetch_optional(&mut *conn)
+        .await?
+    };
+    Ok(match row {
+        Some((number, state)) => ProjectTrancheState::State { number, state },
         // A programme-bound project whose programme has no row for its tranche is refused,
         // never treated as authorised: a fresh programme that has authorised no tranche cannot
         // let its projects start (v1-w2b-2).
