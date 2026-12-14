@@ -328,6 +328,12 @@ impl Fixture {
         conveyor_store::seed::catalogue(&pg.owner)
             .await
             .expect("the catalogue seed");
+        // The full embedded catalogue: the content project types (`seo_audit`, `cro_audit`, …)
+        // are imported into the tenant by `seed_catalogue`; `seed::catalogue` installs only the
+        // `delivery` row, card types and the board template.
+        conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+            .await
+            .expect("the tenant catalogue import");
         let stub = Stub::start().await;
         stub.configure();
         let running = support::Running::start(&pg).await;

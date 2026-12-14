@@ -826,6 +826,9 @@ async fn the_intent_selector_reaches_the_scan() {
     conveyor_store::seed::catalogue(&fixture.pg.owner)
         .await
         .expect("the catalogue seed");
+    conveyor_store::seed::seed_catalogue(&fixture.pg.owner, Some("dev-a"))
+        .await
+        .expect("the tenant catalogue import");
     let document = fixture
         .create_document(b"<html><body><p>No title or heading here.</p></body></html>")
         .await;
