@@ -842,6 +842,13 @@
    "expires": "2027-03-04"
   },
   {
+   "surface": "pm.get",
+   "disposition": "exempt",
+   "reason": "web-only: the operator console's project governance tab reads the charter, gate rail and baselines; the walk hosts no project governance surface (#2513)",
+   "signer": "conveyor#2513 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
    "surface": "procedures.get",
    "disposition": "plan",
    "reason": "\u00a74.2 Procedures & authoring names procedures.* as a read family",
@@ -996,6 +1003,13 @@
    "expires": "2027-06-11"
   },
   {
+   "surface": "run.gate",
+   "disposition": "exempt",
+   "reason": "agent/run machinery exercised by tests: run.gate is covered by the run-step gate suite and has no operator-console surface",
+   "signer": "conveyor#2359 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
    "surface": "service_endpoint.delete",
    "disposition": "plan",
    "reason": "web-first: /settings/services (#1725) replaces the inference-only settings screen; the walk's Utilities wing (GEMBA-WALK S3) adopts the endpoint-registry delete with its settings destination",
@@ -1143,6 +1157,27 @@
    "expires": "2027-03-10"
   },
   {
+   "surface": "studio.clip_regenerate",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip regenerate (one revisioned replacement); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
+   "surface": "studio.clip_renarrate",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip re-narrate (produce.speech through the tenant host); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
+   "surface": "studio.clip_voiceover",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip uploaded voice-over (probed audio_seconds); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
    "surface": "studio.media_generate",
    "disposition": "exempt",
    "reason": "web-only: the M5V editor's media-bin generation over the tenant's registered service; the walk hosts no editing surface",
@@ -1288,6 +1323,13 @@
    "reason": "\u00a74.2 Organisation names tools.* as a read family",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "tools.progress",
+   "disposition": "exempt",
+   "reason": "agent/run machinery exercised by tests: tools.progress progress reporting is covered by the tool-progress suite and has no operator-console surface",
+   "signer": "conveyor#2359 delivery author",
+   "expires": "2027-03-12"
   },
   {
    "surface": "trace_links.create",

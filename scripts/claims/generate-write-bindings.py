@@ -30,6 +30,16 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 BINDINGS = ROOT / "scripts" / "claims" / "write-bindings.json"
 LEDGER = ROOT / "docs" / "evidence" / "claims.json"
 WRITE_CLASSES = ("write", "destructive", "spend")
+# #2496: a residual is an owned gap — it names who resolves it and when it is reviewed. A
+# write-class residual's owner is the role that lands the execution; a destructive or spend
+# residual's owner is the programme owner who authorises it. The review date is the standing
+# interval (the owner's 2026-12-10 direction: a residual is reviewed, never left open silently).
+RESIDUAL_OWNER = {
+    "write": "solution-architect",
+    "destructive": "programme owner",
+    "spend": "programme owner",
+}
+RESIDUAL_REVIEW_AT = "2027-01-12"
 
 
 def verify_claims():
@@ -95,9 +105,14 @@ def generate(root: pathlib.Path) -> dict:
     problems: list[tuple[str, str]] = []
     for action in sorted(actions):
         if action in old_residuals:
+            prior = old_residuals[action]
+            cls = measured.get(action) or prior["class"]
+            owner = prior.get("owner") or RESIDUAL_OWNER.get(cls, "programme owner")
             residuals[action] = {
-                "class": measured.get(action) or old_residuals[action]["class"],
-                "reason": old_residuals[action]["reason"],
+                "class": cls,
+                "reason": prior["reason"],
+                "owner": owner,
+                "review_at": prior.get("review_at") or RESIDUAL_REVIEW_AT,
             }
             continue
         probe = old_live_probes.get(action)

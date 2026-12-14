@@ -1,0 +1,25 @@
+%% Outcome chain — docs/plans/architecture/programme-architecture.md §4.1, §9
+%% The four layers, the rows each carries (SPEC_V2 §0.1), and the feedback edge from the CMMI-5
+%% loop (§0.5, D85–D86). One record and one gate set span the chain; a layer never invents a second
+%% store for the layer above it.
+flowchart TB
+  subgraph CHAIN["Outcome chain — one record, one gate set (SPEC_V2 §0.1)"]
+    S["Strategy<br/>rows: programme · portfolio · benefit_profile · programme_tranche (§8.3)"]:::v1
+    T["Tactical programme and architecture<br/>rows: architecture_artifact · architecture_contract · governance_body (§8.1)"]:::v1
+    O["Operational project execution<br/>rows: project · wbs_node · project_baseline · meetings and approvals (§5, §8.2)"]:::v1
+    W["Operational work-package completion<br/>rows: card · run · approval · action_invocation · event (§5.8, §7)"]:::v1
+    S -->|"sets objectives, baselines, gates"| T
+    T -->|"governs the delivery"| O
+    O -->|"assigns work packages"| W
+  end
+  C5["CMMI-5 loop<br/>process-performance baseline → causal analysis on measured deviation →<br/>versioned configuration change → adoption decision (D85–D86)"]:::v2
+  CFG["Configuration<br/>roles · jobs · processes · procedures · prompts · tools (D85)"]:::v1
+  W -->|"runs · evidence · measurements"| C5
+  C5 -.->|"feedback: changes the configuration that produced the work (§0.1, §0.5)"| CFG
+  CFG -.-> S
+  CFG -.-> T
+  CFG -.-> O
+  CFG -.-> W
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24

@@ -196,6 +196,36 @@ pub struct TurnMeta {
     /// The proposal's approval id, when `status` is `proposed` — the id S12's proposal card decides.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_id: Option<Uuid>,
+    /// The actor a queued turn will run as, while it is queued. `Some` only for a turn accepted
+    /// with `?mode=async`; it is dropped when the turn goes terminal, because the terminal row
+    /// records the outcome, not the queue entry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queue: Option<QueuedTurn>,
+}
+
+/// The identity an accepted-but-not-yet-run turn will act as.
+///
+/// It is stored on the turn so `copilot.turn.reap` can re-enqueue a stranded turn without a
+/// second table. The authority itself is never stored: `copilot.turn.drain` re-reads the tenant's
+/// current scope and channel grants, exactly as `proposal::execute` does, so an override that
+/// revoked a scope while the turn was queued takes effect.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QueuedTurn {
+    /// `app_user.id` of the caller that posted the turn.
+    pub actor_id: Uuid,
+    /// `user | agent | service` (`PrincipalKind::as_actor_kind`).
+    pub actor_kind: String,
+    /// The role the caller held at acceptance (`Role::as_str`).
+    pub role: String,
+    /// The conversation's project, when it has one — carried so a re-driven turn's proposal is
+    /// scoped exactly as the original request would have scoped it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+    /// Set by the sweep when it has re-enqueued this turn once. A queued turn is re-driven at
+    /// most once; after that the sweep marks it `interrupted`, so a turn that can never run does
+    /// not retry forever.
+    #[serde(default)]
+    pub redriven: bool,
 }
 
 impl TurnMeta {

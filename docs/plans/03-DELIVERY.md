@@ -152,7 +152,11 @@ applied.
 **Definition of done** — the merge gate: an acceptance-criteria table with one row per scenario,
 keyed by its `@verify` id, each row carrying its evidence and the `Verify:` that passed at the PR
 head, and the scenario's tagged test is one this PR adds or changes — an existing test outside the
-change is accepted only through a cited successful `Recorded run:` (#2054) · the repo gate is
+change is accepted only through a cited successful `Recorded run:` (#2054) · **the evidence is an
+executed result, not prose**: `scripts/ci/scenario_attest.py` must attest the id against the head's
+test run (JUnit), a declared harness, or a produced `unit-verification/v1` row, and an unfilled,
+skipped or absent node refuses the PR with `unit_scenario_unverified` · the unit's own Definition
+of Ready is still met at the PR head (`unit_dor_unmet` otherwise) · the repo gate is
 green at the exact head · tests added/updated per part,
 none skipped · docs updated · migrations/ledger and `--check-lock` handled when touched · a unit
 that closes the slice's last open issue updates that slice's `scripts/v2-slice-artefacts.json` row
@@ -416,7 +420,25 @@ gate.
 
 ## Enforcement
 
-Two repo-level `PreToolUse` hooks (registered in `.claude/settings.json`) enforce the two rules
+Every gate names its command, its trigger and what it refuses. A gate that cannot fail is not a gate (SPEC §5.4);
+a verdict in a comment alone is advice.
+
+| Gate | Runs | Refuses | Exit |
+|---|---|---|---|
+| `board.py --contract N [--json]` | issue opened/edited; any session | a body missing a contract section, an INVEST row with the template's restatement, or a DoD row with an unfilled evidence cell. `--apply` writes `status:not-ready` and one comment carrying the `unit-contract/v1` verdict | 1 gaps, 2 instrument |
+| `board.py --claim-check N` | before the claim | the unit's contract gaps, **before** the WIP cap; then the cap itself | 1 refused |
+| `.claude/hooks/block-unready-claim.py` | `git checkout -b` / `switch -c` / `worktree add -b` | `issue/<n>-*` on a `ready:false` unit, naming the gaps and `ready_repair.py`; an audited `DOR_OVERRIDE="reason"` admits it | deny |
+| `board.py --branch-claim REF` | the `create` event, server-side | writes the gaps comment where the claim is read | 2 instrument only |
+| `pr_contract.py` | the PR (`pr-contract` job, a need of `checks`) | `unit_dor_unmet` — the linked unit's DoR still has gaps at the PR head | 1 gaps |
+| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose test is absent, skipped or failed in the head's JUnit, or whose harness/produced result is missing | 1 unverified |
+| `ready_repair.py --issue N` | when a unit is not ready | nothing — it prints the derived repair and the human items; it never writes to GitHub | 1 gaps |
+
+The two PR-side refusals are forward-only from their recorded dates (`DOR_GATE_SINCE`, and
+`DOD_EVIDENCE_SINCE` for the evidence cell), so a lane already in flight when a rule lands is never reddened by it.
+The readiness queue leads with the cheapest repair: `board.py --not-ready` orders by gap count, and
+`board.py --dor-metrics` reports the gap histogram the DoR is improved against.
+
+Two repo-level `PreToolUse` hooks (registered in `.claude/settings.json`) enforce the two claim rules
 that were broken before this protocol:
 
 - `.claude/hooks/block-shared-root-commit.py` denies `git commit` in the shared root checkout and
@@ -478,14 +500,14 @@ gh pr create --base main --head issue/N-<slug> \
   the whole suite back.
 - **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
   one is the work in flight; a claimed issue with neither is a reservation.
-  **At most twenty-four active lanes at claim time (owner decision 2026-12-10; eight on 2026-12-08).**
+  **At most thirty active lanes at claim time (owner decision 2026-12-13; twenty-four on 2026-12-10; eight on 2026-12-08).**
   The owner withdrew the four-lane limit on 2026-11-29 because he had not asked for it; on
-  2026-12-07 he asked for a WIP cap, on 2026-12-08 he set it at eight, and on 2026-12-10 he raised
-  it to twenty-four (the measured live queue plus headroom for the next units), so it returns deliberately and is
-  checked by an instrument, not by prose. Before a claim,
+  2026-12-07 he asked for a WIP cap, on 2026-12-08 he set it at eight, on 2026-12-10 he raised it
+  to twenty-four, and on 2026-12-13 he raised it to thirty (the measured live queue plus headroom),
+  so it returns deliberately and is checked by an instrument, not by prose. Before a claim,
   run `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`: exit 0 admits
-  the claim, exit 1 refuses it while twenty-four or more lanes are active. Existing claims are honoured —
-  the cap closes nothing — and a new claim waits until the count is below twenty-four. An over-cap claim
+  the claim, exit 1 refuses it while thirty or more lanes are active. Existing claims are honoured —
+  the cap closes nothing — and a new claim waits until the count is below thirty. An over-cap claim
   proceeds only with an audited reason, `--override-reason "<why this lane is admitted>"`, which
   the claim comment records verbatim.
   **Idle ladder, as a report:** a lane with no push and no comment for 12 h is named by the board
@@ -530,10 +552,10 @@ gh issue list --state open --label unit --json number,title,labels \
 # claimed (label, because the App token cannot assign)
 gh issue list --state open --label status:claimed
 
-# open unit PRs and the active-lane count against the cap of twenty-four
+# open unit PRs and the active-lane count against the cap of thirty
 gh pr list --state open --json number,headRefName,title
 
-# the WIP gate: twenty-four active lanes at claim time, audited override
+# the WIP gate: thirty active lanes at claim time, audited override
 python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>
 ```
 

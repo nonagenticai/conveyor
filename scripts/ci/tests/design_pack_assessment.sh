@@ -78,6 +78,186 @@ if failures:
 print("ok   the fixture assessment carries every measured field")
 PY
 
+# @verify=KANBAN.1 the plan is the kanban model: every WBS node is counted, points sum the
+# numeric job sizes, and the longest dependency chain and widest parallel layer are exact on
+# a small project-key DAG.
+kanbanpack="$tmp/kanbanpack"
+mkdir -p "$kanbanpack/data"
+cat > "$kanbanpack/data/msp.json" <<'JSON'
+{
+  "wbs_nodes": [
+    {"id": "w1", "project_id": "p1", "status": "accepted", "job_size": 3},
+    {"id": "w2", "project_id": "p1", "status": "in_progress", "job_size": 5},
+    {"id": "w3", "project_id": "p2", "status": "accepted", "job_size": 2},
+    {"id": "w4", "project_id": "p2", "status": "open", "job_size": 0},
+    {"id": "w5", "project_id": "p3", "status": "open"}
+  ],
+  "dependencies": {
+    "edges": [
+      {"from": "S01", "to": "S00", "kind": "needs", "typed": true},
+      {"from": "S02", "to": "S01", "kind": "needs", "typed": true},
+      {"from": "S03", "to": "S01", "kind": "needs", "typed": true}
+    ]
+  }
+}
+JSON
+python3 -I "$tool" --pack "$kanbanpack" --no-github --out "$tmp/kanban.json"
+python3 -I - "$tmp/kanban.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+kanban = data["plan"]["kanban"]
+effort = kanban["effort"]
+sequence = kanban["sequence"]
+parallel = kanban["parallel"]
+failures = []
+
+
+def check(condition, label):
+    if condition:
+        print(f"ok   {label}")
+    else:
+        failures.append(label)
+        print(f"FAIL {label}")
+
+
+check(
+    kanban["state"] == "measured"
+    and effort["nodes"] == 5
+    and effort["sized"] == 3
+    and effort["unsized"] == 2,
+    "KANBAN.1 five WBS nodes are counted, three carry a positive job size",
+)
+check(
+    effort["points"] == 10 and effort["open_points"] == 5,
+    "KANBAN.1 points sum every size; open points exclude accepted nodes",
+)
+check(
+    sequence["edges"] == 3
+    and sequence["chain_length"] == 2
+    and sequence["chain"] == ["S02", "S01", "S00"]
+    and sequence["projects"] == 4,
+    "KANBAN.1 the longest dependency chain is exact over project keys",
+)
+check(
+    parallel["width"] == 2 and parallel["depth"] == 3 and parallel["projects"] == 4,
+    "KANBAN.1 the widest parallel layer and the layer count are exact",
+)
+plan_flag = next(flag["value"] for flag in data["flags"] if flag["id"] == "no_baseline")
+check(
+    plan_flag == "3 of 5 WBS nodes sized (10 pts) · longest chain 2 · widest layer 2",
+    "KANBAN.1 the plan flag names the sized nodes, the points and the chain",
+)
+if failures:
+    print(f"\ndesign_pack_assessment: FAILED ({len(failures)})")
+    raise SystemExit(1)
+print("ok   KANBAN.1 the kanban plan measures effort, sequence and parallel width")
+PY
+
+# @verify=KANBAN.1 one malformed edge is never dropped: sequence and parallel are NOT
+# MEASURED with the malformed-edge count, never a fabricated zero.
+malformededges="$tmp/malformededges"
+mkdir -p "$malformededges/data"
+cat > "$malformededges/data/msp.json" <<'JSON'
+{
+  "wbs_nodes": [{"id": "w1", "status": "accepted", "job_size": 2}],
+  "dependencies": {
+    "edges": [
+      {"from": "S01", "to": "S00"},
+      {"from": "S02"}
+    ]
+  }
+}
+JSON
+python3 -I "$tool" --pack "$malformededges" --no-github --out "$tmp/malformed-edges.json"
+python3 -I - "$tmp/malformed-edges.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+sequence = data["plan"]["kanban"]["sequence"]
+parallel = data["plan"]["kanban"]["parallel"]
+if (
+    sequence["state"] == "not_measured"
+    and "1 malformed edge" in (sequence["reason"] or "")
+    and "chain_length" not in sequence
+    and parallel["state"] == "not_measured"
+    and "1 malformed edge" in (parallel["reason"] or "")
+    and "width" not in parallel
+):
+    print("ok   KANBAN.1 a malformed edge leaves chain and width NOT MEASURED with its count")
+else:
+    print(f"FAIL KANBAN.1 a malformed edge fabricates a measure: {sequence} {parallel}")
+    raise SystemExit(1)
+PY
+
+# @verify=KANBAN.1 a non-dict WBS entry is counted as unreadable, never as a node or unsized.
+malformednodes="$tmp/malformednodes"
+mkdir -p "$malformednodes/data"
+cat > "$malformednodes/data/msp.json" <<'JSON'
+{
+  "wbs_nodes": [
+    {"id": "w1", "status": "accepted", "job_size": 3},
+    {"id": "w2", "status": "open", "job_size": 5},
+    "w3"
+  ]
+}
+JSON
+python3 -I "$tool" --pack "$malformednodes" --no-github --out "$tmp/malformed-nodes.json"
+python3 -I - "$tmp/malformed-nodes.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+effort = data["plan"]["kanban"]["effort"]
+if (
+    effort["state"] == "measured"
+    and effort["nodes"] == 2
+    and effort["sized"] == 2
+    and effort["unsized"] == 0
+    and effort["points"] == 8
+    and effort["unreadable"] == 1
+):
+    print("ok   KANBAN.1 a non-dict WBS entry is unreadable and inflates no count")
+else:
+    print(f"FAIL KANBAN.1 a non-dict WBS entry is miscounted: {effort}")
+    raise SystemExit(1)
+PY
+
+cyclepack="$tmp/cyclepack"
+mkdir -p "$cyclepack/data"
+cat > "$cyclepack/data/msp.json" <<'JSON'
+{
+  "wbs_nodes": [],
+  "dependencies": {
+    "edges": [
+      {"from": "S01", "to": "S02", "kind": "needs", "typed": true},
+      {"from": "S02", "to": "S01", "kind": "needs", "typed": true}
+    ]
+  }
+}
+JSON
+python3 -I "$tool" --pack "$cyclepack" --no-github --out "$tmp/cycle.json"
+python3 -I - "$tmp/cycle.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+sequence = data["plan"]["kanban"]["sequence"]
+parallel = data["plan"]["kanban"]["parallel"]
+if (
+    sequence["cycle"] is True
+    and sequence["chain_length"] is None
+    and parallel["cycle"] is True
+    and parallel["width"] is None
+):
+    print("ok   KANBAN.1 a dependency cycle is recorded and no chain or width is invented")
+else:
+    print(f"FAIL KANBAN.1 a dependency cycle is not guarded: {sequence} {parallel}")
+    raise SystemExit(1)
+PY
+
 mkdir -p "$tmp/empty"
 python3 -I "$tool" --pack "$tmp/empty" --no-github --out "$tmp/skeleton.json"
 python3 -I - "$tmp/skeleton.json" <<'PY'
@@ -103,7 +283,23 @@ check(
     data["tiers"]["merged"]["count"] is None,
     "a not-measured tier carries no invented 0",
 )
-check(any(flag["id"] == "no_baseline" for flag in data["flags"]), "the skeleton names the plan gap")
+# @verify=KANBAN.2 an absent msp is NOT MEASURED with its reason, and the plan flag is
+# information, never bad.
+check(
+    data["plan"]["kanban"]["state"] == "not_measured"
+    and "msp" in (data["plan"]["kanban"]["reason"] or ""),
+    "KANBAN.2 an absent msp leaves the kanban plan NOT MEASURED with its reason",
+)
+check(
+    any(
+        flag["id"] == "no_baseline"
+        and flag["tone"] == "info"
+        and flag["label"] == "Plan model (kanban)"
+        and flag["value"].startswith("NOT MEASURED")
+        for flag in data["flags"]
+    ),
+    "KANBAN.2 the plan flag is info and says NOT MEASURED with the reason",
+)
 check(data["units"] == [], "the skeleton invents no unit rows")
 if failures:
     print(f"\ndesign_pack_assessment: FAILED ({len(failures)})")
@@ -255,6 +451,8 @@ if grep -Eq '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "$tmp/a.json"; then
 fi
 echo "ok   the assessment carries no email address"
 
+# @verify=BUILDSTATE.5 the served assessment carries the record the landing band states, and the
+# sampled output and standards pages resolve; the landing half is the browser check under the lease.
 # The live half is deployment-gated: run it after the post-merge design-pack publish with
 # CONVEYOR_LIVE_BASE=https://conveyor.nonagentic.ai. Unset, the tag is bound and the check
 # states why it did not reach the live site — the same pattern as portfolio_membership.sh.
@@ -288,6 +486,15 @@ assert data.get("schema") == "design-pack-assessment/v1", data.get("schema")
 assert data.get("generated_at"), "the served assessment carries no generated_at"
 assert isinstance(data.get("tiers"), dict) and data["tiers"], "the served assessment carries no tiers"
 assert isinstance(data.get("plan"), dict), "the served assessment carries no plan block"
+# @verify=KANBAN.4 the served assessment carries the kanban plan the landing states: effort,
+# sequence and parallel measures present together (the served-landing half is the browser run).
+kanban = data["plan"].get("kanban") or {}
+assert isinstance(kanban.get("effort"), dict) and kanban["effort"].get("nodes") is not None, (
+    "the served assessment carries no plan.kanban.effort: " + repr(sorted(kanban))
+)
+assert kanban.get("sequence") is not None and kanban.get("parallel") is not None, (
+    "the served assessment carries no plan.kanban.sequence/parallel: " + repr(sorted(kanban))
+)
 record = data.get("record") or {}
 served_families = {
     family.get("id") for family in record.get("families") or [] if isinstance(family, dict)

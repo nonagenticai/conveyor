@@ -57,9 +57,9 @@ fn passthrough_output() -> Schema {
 /// `input` is typed (#2334). It was `serde_json::Value`, which served an untyped schema: the
 /// broker had no shape to validate, an agent sent `input` as a quoted JSON string, and the coding
 /// service answered 422 `expected struct JobInput`. The types below mirror the coding service's
-/// `src/domain.rs` (`JobInput`, `Source`, `NamedSource`, `OutputSpec`, `ParitySpec`) field for
-/// field, including its `deny_unknown_fields` where the destination declares it — change them
-/// together, in one pair of PRs.
+/// `src/domain.rs` (`JobInput`, `Source`, `NamedSource`, `OutputSpec`, `ParitySpec`, `ReadSpec`)
+/// field for field, including its `deny_unknown_fields` where the destination declares it —
+/// change them together, in one pair of PRs.
 #[derive(schemars::JsonSchema)]
 #[allow(dead_code)]
 struct CodingJobCreateIn {
@@ -113,6 +113,10 @@ enum CodingJobKind {
     ParityBehaviour,
     /// Rewrite parity: latency and throughput.
     ParityPerf,
+    /// Read a branch's pinned tree through the App; no Pod is spawned.
+    RepoTree,
+    /// Read one file at a full commit through the App; no Pod is spawned.
+    RepoFile,
 }
 
 /// The coding service's `JobInput`, restricted to the fields a request may set. The server-filled
@@ -137,6 +141,32 @@ struct CodingJobInput {
     /// The parity contract for `parity_openapi`; no other kind may set it.
     #[serde(default)]
     parity: Option<CodingParitySpec>,
+    /// The repository read for `repo_tree` or `repo_file`; no other kind may set it.
+    #[serde(default)]
+    read: Option<CodingReadSpec>,
+}
+
+/// The coding service's `ReadSpec` (`coding/src/domain.rs:ReadSpec`): what a `repo_tree` or
+/// `repo_file` job reads. Closed and deny-unknown in the destination, so a caller cannot smuggle
+/// a field the contract does not name into the stored document.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingReadSpec {
+    /// The repository to read, `owner/name` on github.com.
+    repo: String,
+    /// The ref to read: a branch or tag for `repo_tree`, a full 40-hex commit for `repo_file`.
+    #[serde(rename = "ref")]
+    git_ref: String,
+    /// The file path for `repo_file`; relative to the repository root.
+    #[serde(default)]
+    path: Option<String>,
+    /// Restrict a `repo_tree` to the entries under this relative path.
+    #[serde(default)]
+    prefix: Option<String>,
+    /// The most tree entries to return; the service defaults to 5,000 and refuses above 20,000.
+    #[serde(default)]
+    limit: Option<u32>,
 }
 
 /// The coding service's `Profile`.

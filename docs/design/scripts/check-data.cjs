@@ -424,6 +424,130 @@ if (!fs.existsSync(registerPath)) {
   }
 }
 
+// #2423 P1: the recorded proof certificates. A row carries its subject, specification digest,
+// theorem, verdict, trust, link grade, link evidence and certificate digest — never the Lean
+// source or canonical facts body, which stay out of the public pack.
+const proofsPath = path.join(dataDir, "proofs.json");
+if (fs.existsSync(proofsPath)) {
+  if (!(manifest.files || []).some((file) => file.path === "proofs.json")) {
+    bad("proofs.json is published but not listed in manifest.json");
+  }
+  let proofs = null;
+  try {
+    proofs = JSON.parse(fs.readFileSync(proofsPath, "utf8"));
+    ok("proofs.json parses");
+  } catch (error) {
+    bad(`proofs.json does not parse: ${error.message}`);
+  }
+  if (proofs) {
+    if (proofs.schema !== "design-snapshot/v1") {
+      bad(`proofs.json schema is ${JSON.stringify(proofs.schema)}`);
+    }
+    const certificates = Array.isArray(proofs.certificates) ? proofs.certificates : null;
+    if (!certificates) {
+      bad("proofs.json carries no certificates array");
+    } else {
+      const REQUIRED = [
+        "subject_type",
+        "subject_id",
+        "spec_name",
+        "spec_sha256",
+        "theorem",
+        "verdict",
+        "trust",
+        "link_grade",
+        "link",
+        "certificate_sha256",
+        "created_at",
+      ];
+      let problems = 0;
+      for (const row of certificates) {
+        for (const key of REQUIRED) {
+          if (!(key in row)) {
+            problems += 1;
+            bad(`proofs.json certificate is missing ${key}`);
+          }
+        }
+        for (const forbidden of ["lean_source", "facts_canonical"]) {
+          if (forbidden in row) {
+            problems += 1;
+            bad(`proofs.json certificate carries the ${forbidden} body`);
+          }
+        }
+        if (!/^[0-9a-f]{64}$/.test(String(row.certificate_sha256 || ""))) {
+          problems += 1;
+          bad("proofs.json certificate digest is not a sha256");
+        }
+      }
+      if (problems === 0) {
+        ok(`proofs.json carries ${certificates.length} certificate(s) with grade, link and digest`);
+      }
+    }
+  }
+}
+
+// #2423 P2: the extraction index derived from the committed proof manifests. An extraction is a
+// proved scenario with its source manifest; a gap is an unproved one with its reason, and a gap
+// may never also appear as an extraction (that would render "not proved" as "proved").
+const extractionPath = path.join(dataDir, "extraction.json");
+if (fs.existsSync(extractionPath)) {
+  if (!(manifest.files || []).some((file) => file.path === "extraction.json")) {
+    bad("extraction.json is published but not listed in manifest.json");
+  }
+  let index = null;
+  try {
+    index = JSON.parse(fs.readFileSync(extractionPath, "utf8"));
+    ok("extraction.json parses");
+  } catch (error) {
+    bad(`extraction.json does not parse: ${error.message}`);
+  }
+  if (index) {
+    if (index.schema !== "conveyor-extraction/v1") {
+      bad(`extraction.json schema is ${JSON.stringify(index.schema)}`);
+    }
+    const extractions = Array.isArray(index.extractions) ? index.extractions : null;
+    const gaps = Array.isArray(index.gaps) ? index.gaps : null;
+    if (!extractions) bad("extraction.json carries no extractions array");
+    if (!gaps) bad("extraction.json carries no gaps array");
+    if (extractions && gaps) {
+      const KEYS = [
+        "verify",
+        "theorem",
+        "statement",
+        "link",
+        "grade",
+        "evidence_command",
+        "lean_sha256",
+        "extracted_sha256",
+        "source",
+      ];
+      let problems = 0;
+      for (const row of extractions) {
+        for (const key of KEYS) {
+          if (!(key in row)) {
+            problems += 1;
+            bad(`extraction.json extraction is missing ${key}`);
+          }
+        }
+      }
+      const proven = new Set(extractions.map((row) => row.verify));
+      for (const gap of gaps) {
+        if (!("verify" in gap) || !("reason" in gap) || !("source" in gap)) {
+          problems += 1;
+          bad("extraction.json gap names no verify, reason and source");
+        }
+        if (proven.has(gap.verify)) {
+          problems += 1;
+          bad(`extraction.json gap ${gap.verify} is also published as an extraction`);
+        }
+      }
+      if (problems === 0) {
+        ok(`extraction.json carries ${extractions.length} extraction(s) and ${gaps.length} named gap(s)`);
+      }
+    }
+  }
+}
+
 const secretsPath = path.join(dataDir, "secrets.json");if (fs.existsSync(secretsPath)) {
   const secrets = JSON.parse(fs.readFileSync(secretsPath, "utf8"));
   const allowed = new Set(["count", "scopes", "last_rotated_at"]);

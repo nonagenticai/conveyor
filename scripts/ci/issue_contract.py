@@ -47,6 +47,12 @@ PROGRAMME_FIELDS = ("Tranche", "Brief", "ADM phase/plateau", "Benefits")
 INVEST_SINCE = dt.date(2026, 11, 28)
 INVEST_CRITERIA = ("Independent", "Negotiable", "Valuable", "Estimable", "Small", "Testable")
 
+# The per-scenario DoD evidence cell must be filled (conveyor#2472, owner assignment 2026-12-13).
+# A table of rows that all read `to fill` satisfied the shape and proved nothing. Forward-only on
+# the same terms as INVEST, and dated the day after the unit's own merge: no lane already in
+# flight when the rule lands is reddened by it.
+DOD_EVIDENCE_SINCE = dt.date(2026, 12, 14)
+
 # The BDD user story and Gherkin acceptance (SPEC_V2 §5.8, owner direction 2026-11-28). Same
 # forward-only rule as INVEST.
 STORY_SINCE = dt.date(2026, 11, 28)
@@ -639,6 +645,23 @@ def _dod_detail(body: str) -> list[dict]:
     return rows
 
 
+def dod_evidence_gaps(body: str) -> list[str]:
+    """DoD rows a scenario carries but whose evidence cell is unfilled.
+
+    The row's presence is `dod_gaps`'s question; this is the second door: a table of ten rows that
+    all read `to fill` satisfies the shape and proves nothing. A row filled with the template's
+    placeholder (`to fill`, `—`, `-`) is the same as an empty one. The evidence is *attested* at
+    the PR head by `scripts/ci/scenario_attest.py`; this check only refuses the vacuous table at
+    the issue, where the author can still fix it. Forward-only with `DOD_EVIDENCE_SINCE`.
+    """
+    rows = {row["scenario"]: row for row in _dod_detail(body)}
+    gaps: list[str] = []
+    for key, row in rows.items():
+        if not row["evidenced"]:
+            gaps.append(f"the DoD row for `{key}` has no evidence")
+    return gaps
+
+
 def readiness_detail(body: str) -> dict:
     """The unit's four typed artefacts, safe to publish (SPEC_V2 §5.8, D69).
 
@@ -657,7 +680,10 @@ def readiness_detail(body: str) -> dict:
 
 
 def contract_gaps(
-    body: str, require_invest: bool = False, require_story: bool = False
+    body: str,
+    require_invest: bool = False,
+    require_story: bool = False,
+    require_evidence: bool = False,
 ) -> list[str]:
     """Every section or field the issue content contract requires and this body lacks.
 
@@ -695,6 +721,8 @@ def contract_gaps(
     if require_invest:
         gaps.extend(invest_gaps(body))
         gaps.extend(dod_gaps(body))
+    if require_evidence:
+        gaps.extend(dod_evidence_gaps(body))
     if require_story:
         gaps.extend(story_gaps(body))
         gaps.extend(scenario_gaps(body))

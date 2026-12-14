@@ -72,6 +72,41 @@ impl Refusal {
         self.headers.push(("Retry-After", seconds.to_string()));
         self
     }
+
+    /// Log this refusal once, carrying what an operator needs and never the request body.
+    ///
+    /// `attempt` is the last failed provider attempt, when there was one: it names the provider
+    /// and carries the upstream's own reason (the passed-through 400 included). A refusal taken
+    /// before dispatch (policy, budget) has no attempt and logs the classification alone.
+    pub fn log(&self, model: &str, tenant: Option<&str>, attempt: Option<&ProviderAttempt>) {
+        let failure = attempt.and_then(|attempt| attempt.failure.as_ref());
+        let classification = self
+            .headers
+            .iter()
+            .find(|(name, _)| *name == CLASSIFICATION_HEADER)
+            .map(|(_, value)| value.as_str())
+            .or_else(|| failure.map(|failure| failure.classification))
+            .unwrap_or("unclassified");
+        let tenant = tenant.unwrap_or("unattributed");
+        match (attempt, failure) {
+            (Some(attempt), Some(failure)) => tracing::warn!(
+                status = self.status.as_u16(),
+                classification,
+                model,
+                tenant,
+                provider = %attempt.provider,
+                upstream = %failure.describe,
+                "completion request refused"
+            ),
+            _ => tracing::warn!(
+                status = self.status.as_u16(),
+                classification,
+                model,
+                tenant,
+                "completion request refused"
+            ),
+        }
+    }
 }
 
 /// The model spellings that mean "the router picks a provider": an omitted model arrives as the
