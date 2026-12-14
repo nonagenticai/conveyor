@@ -1209,3 +1209,134 @@ async fn re_kinding_a_populated_lane_to_done_is_refused() {
     assert_eq!(status, 200, "{done}");
     assert_eq!(output(&done)["kind"], "done", "{done}");
 }
+
+/// @verify=PS2.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn run_creation_refuses_card_node_project_mismatch() {
+    let (pg, running, seeded) = fixture().await;
+
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Mismatch A {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_a = id_of(output(&created), "id");
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Mismatch B {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_b = id_of(output(&created), "id");
+
+    // The WBS deliverable is owned by project B.
+    let (status, node) = running
+        .invoke(
+            "wbs.create",
+            "dev:alice",
+            json!({
+                "project_id": project_b,
+                "kind": "deliverable",
+                "title": "Project B deliverable",
+                "business_value": 1,
+                "time_criticality": 0,
+                "risk_reduction": 0,
+                "job_size": 1,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{node}");
+    let node_id = id_of(output(&node), "id");
+
+    // The card carrying that node sits on project A's board.
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project_a}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_a = id_of(&output(&view)["boards"][0], "id");
+    let (active, _) = lane_by_kind(&running, &board_a, "active").await;
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": board_a,
+                "list_id": active,
+                "name": "Project B work on project A's board",
+                "card_type_code": "feature",
+                "meta": {"wbs_node_id": node_id},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = id_of(output(&card), "id");
+    let card_uuid = Uuid::parse_str(&card_id).expect("card uuid");
+
+    let before: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND card_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(card_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the card's runs before");
+    assert_eq!(before, 0, "the card starts with no run row");
+
+    let (status, refused) = running
+        .invoke(
+            "runs.create",
+            "dev:alice",
+            json!({"card_id": card_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "the project mismatch is refused: {refused}");
+    assert_eq!(refused["type"], "project_mismatch", "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("project") && detail.contains(&project_b),
+        "the refusal names the project mismatch: {refused}"
+    );
+
+    let after: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND card_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(card_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the card's runs after");
+    assert_eq!(after, 0, "the refusal writes no run row");
+
+    running.shutdown().await;
+}

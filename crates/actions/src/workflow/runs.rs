@@ -189,6 +189,13 @@ pub async fn start_published_tx(
     {
         crate::control::run_create::assert_work_package_ready_tx(&mut *tx, ctx.tenant, card.id)
             .await?;
+        // Issue #2601: a card carrying a WBS node runs only under the project that owns the
+        // node; `project_id` was checked equal to the card's board project above, so it is the
+        // run's project. Refused before any run row, trace step or tick.
+        crate::control::run_create::assert_card_wbs_project_tx(
+            &mut *tx, ctx.tenant, card.id, project_id, action,
+        )
+        .await?;
     }
 
     // The cord stops this row by its scope: the run's project, the project's programme and (when
