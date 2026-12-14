@@ -85,6 +85,23 @@ pub fn check(captures: &[Capture], kinds: &[&str]) -> ExitCode {
     }
 }
 
+/// As [`check`], plus the image's conveyor-native kinds, which no capture names.
+pub fn check_with_native(captures: &[Capture], kinds: &[&str], native: &[&str]) -> ExitCode {
+    match contract::check_with_native(captures, kinds, native) {
+        Ok(summary) => {
+            println!(
+                "lock: OK ({} capability kind(s) covered across {} captured services)",
+                summary.kinds, summary.services
+            );
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("lock: DRIFTED — {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
 /// `--list`, one kind per line.
 pub fn list(kinds: &[&str]) {
     for kind in kinds {

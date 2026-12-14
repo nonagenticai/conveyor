@@ -344,8 +344,14 @@ pub async fn encode_film(
         picture = next;
     }
 
-    // Caption burn-in over the assembled picture.
-    let burned = captions::burn_in_srt(&edl.captions, segment.start_ticks, segment.end_ticks);
+    // Caption burn-in over the assembled picture. The plan's mode decides the cue shape, and a
+    // karaoke request is refused here, before any burn sheet is written.
+    let burned = captions::burn_in_srt(
+        &edl.captions,
+        segment.start_ticks,
+        segment.end_ticks,
+        settings.caption_mode,
+    )?;
     let picture = if burned.is_empty() {
         picture
     } else {
