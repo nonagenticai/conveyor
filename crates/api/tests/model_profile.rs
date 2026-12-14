@@ -5,6 +5,7 @@
 //! Every call is HTTP against the served router as a dev principal; every assertion about
 //! what was written reads the database on the **superuser** pool, because RLS would hide the
 //! very row a refused write might have created (CONTRACT §2).
+// @verify=MAIN-RED.4 the served-spec lock matches the built document
 
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
