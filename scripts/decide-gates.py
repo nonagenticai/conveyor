@@ -34,6 +34,8 @@ import os
 import pathlib
 import subprocess
 import sys
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -270,42 +272,48 @@ class LiveClient:
         self.secret_reader = secret_reader
         self.http = http
         self._token: str | None = None
+        self._token_expires_at = 0.0
+        self._token_lock = threading.Lock()
 
     def token(self) -> str:
-        if self._token:
+        with self._token_lock:
+            if self._token and time.monotonic() < self._token_expires_at - 30:
+                return self._token
+            pw_value = self.secret_reader(PW_FIELD)
+            client_secret = self.secret_reader(SECRET_FIELD)
+            status, body = self.http(
+                "POST",
+                self.auth_url,
+                form={
+                    "grant_type": "password",
+                    "client_id": self.client_id,
+                    "username": self.username,
+                    "password": pw_value,
+                    "client_secret": client_secret,
+                },
+            )
+            if status != 200 or not body.get("access_token"):
+                raise Refusal(f"the approver token mint answered {status}")
+            self._token = str(body["access_token"])
+            self._token_expires_at = time.monotonic() + float(
+                body.get("expires_in") or 300
+            )
             return self._token
-        pw_value = self.secret_reader(PW_FIELD)
-        client_secret = self.secret_reader(SECRET_FIELD)
-        status, body = self.http(
-            "POST",
-            self.auth_url,
-            form={
-                "grant_type": "password",
-                "client_id": self.client_id,
-                "username": self.username,
-                "password": pw_value,
-                "client_secret": client_secret,
-            },
-        )
-        if status != 200 or not body.get("access_token"):
-            raise Refusal(f"the approver token mint answered {status}")
-        self._token = str(body["access_token"])
-        return self._token
+
+    def invalidate_token(self) -> None:
+        with self._token_lock:
+            self._token = None
+            self._token_expires_at = 0.0
 
     def list_approvals(self) -> dict[str, dict]:
         gates: dict[str, dict] = {}
         cursor: str | None = None
-        token = self.token()
         for _ in range(50):
             payload: dict = {"limit": 200}
             if cursor:
                 payload["cursor"] = cursor
-            status, body = self.http(
-                "POST",
-                f"{self.base_url}/api/actions/approvals.list/invocations",
-                token=token,
-                body={"input": payload},
-                tenant=self.tenant,
+            status, body = self._post(
+                "/api/actions/approvals.list/invocations", {"input": payload}
             )
             if status != 200:
                 raise Refusal(f"approvals.list answered {status}: {body.get('detail', '')}")
@@ -321,20 +329,33 @@ class LiveClient:
                 return gates
         raise Refusal("approvals.list did not finish within 50 pages")
 
+    def _post(self, path: str, payload: dict):
+        """POST with the approver token; a 401 re-mints once (the token lives 300 s)."""
+        status, body = 0, {}
+        for attempt in range(2):
+            token = self.token()
+            status, body = self.http(
+                "POST",
+                f"{self.base_url}{path}",
+                token=token,
+                body=payload,
+                tenant=self.tenant,
+            )
+            if status != 401 or attempt:
+                break
+            self.invalidate_token()
+        return status, body
+
     def decide(self, approval_id: str, decision: str, note: str):
-        token = self.token()
-        status, body = self.http(
-            "POST",
-            f"{self.base_url}/api/actions/approvals.decide/invocations",
-            token=token,
-            body={
+        status, body = self._post(
+            "/api/actions/approvals.decide/invocations",
+            {
                 "input": {
                     "approval_id": approval_id,
                     "decision": decision,
                     "note": note,
                 }
             },
-            tenant=self.tenant,
         )
         return status, unwrap(body)
 
@@ -385,10 +406,12 @@ def decide_batch(
     resume=(),
     progress=None,
     checkpoint=None,
+    workers: int = 1,
 ) -> dict:
     """Read every gate via approvals.list and decide each decidable one."""
     say = progress or (lambda _event: None)
     save = checkpoint or (lambda _receipt: None)
+    lock = threading.RLock()
     receipt = {
         "schema": SCHEMA,
         "generated_at": iso_now(),
@@ -400,19 +423,34 @@ def decide_batch(
         "failed": [],
     }
     gates: dict[str, dict] | None = None
-    attempted = 0
+    gates_lock = threading.Lock()
+    selected: list[dict] = []
     for entry in entries:
         approval_id = str(entry.get("approval_id") or "")
         if not approval_id:
             continue
-        if limit and attempted >= limit:
+        if limit and len(selected) >= limit:
             break
         if approval_id in resume:
             receipt["skipped"].append(
                 {"approval_id": approval_id, "reason": "already in the resume receipt"}
             )
             continue
-        attempted += 1
+        selected.append(entry)
+
+    def get_gates() -> dict[str, dict]:
+        nonlocal gates
+        with gates_lock:
+            if gates is None:
+                gates = client.list_approvals()
+            return gates
+
+    def save_locked() -> None:
+        with lock:
+            save(receipt)
+
+    def process_entry(entry: dict) -> None:
+        approval_id = str(entry.get("approval_id") or "")
         item = {
             "approval_id": approval_id,
             "source_id": entry.get("source_id"),
@@ -423,9 +461,7 @@ def decide_batch(
             "approver": approver_username,
         }
         try:
-            if gates is None:
-                gates = client.list_approvals()
-            gate = gates.get(approval_id)
+            gate = get_gates().get(approval_id)
             verdict, reason = check_gate(
                 entry,
                 gate,
@@ -433,28 +469,32 @@ def decide_batch(
                 approver_username=approver_username,
             )
             if verdict == "skip":
-                receipt["skipped"].append(
-                    {"approval_id": approval_id, "reason": reason}
-                )
+                with lock:
+                    receipt["skipped"].append(
+                        {"approval_id": approval_id, "reason": reason}
+                    )
+                    save_locked()
                 say(f"skip {approval_id}: {reason}")
-                continue
+                return
             if verdict == "refuse":
                 item["state"] = "refused"
                 item["reason"] = reason
-                receipt["failed"].append(
-                    {"approval_id": approval_id, "reason": reason}
-                )
+                with lock:
+                    receipt["failed"].append(
+                        {"approval_id": approval_id, "reason": reason}
+                    )
+                    save_locked()
                 say(f"REFUSE {approval_id}: {reason}")
-                save(receipt)
-                continue
+                return
             item["target"] = gate.get("target") or item["target"]
             item["requested_by"] = gate.get("requested_by")
             if dry_run:
                 item["state"] = "planned"
-                receipt["items"].append(item)
+                with lock:
+                    receipt["items"].append(item)
+                    save_locked()
                 say(f"plan decide {approval_id} ({item['target']})")
-                save(receipt)
-                continue
+                return
             status, body = client.decide(approval_id, decision, note)
             item["decided_at"] = iso_now()
             item["http_status"] = status
@@ -466,28 +506,46 @@ def decide_batch(
                     body.get("decided_by_label")
                     or approver_username
                 )
-                receipt["items"].append(item)
+                with lock:
+                    receipt["items"].append(item)
+                    save_locked()
                 say(f"decided {approval_id}: {item['state']}")
             else:
                 reason_text = json.dumps(body, sort_keys=True)[:400]
                 item["state"] = "refused"
                 item["reason"] = f"approvals.decide answered {status}: {reason_text}"
-                receipt["failed"].append(
-                    {"approval_id": approval_id, "reason": item["reason"]}
-                )
+                with lock:
+                    receipt["failed"].append(
+                        {"approval_id": approval_id, "reason": item["reason"]}
+                    )
+                    save_locked()
                 say(f"FAIL {approval_id}: {item['reason']}")
-            save(receipt)
         except Refusal as error:
             item["state"] = "refused"
             item["reason"] = str(error)
-            receipt["failed"].append(
-                {"approval_id": approval_id, "reason": str(error)}
-            )
+            with lock:
+                receipt["failed"].append(
+                    {"approval_id": approval_id, "reason": str(error)}
+                )
+                save_locked()
             say(f"FAIL {approval_id}: {error}")
-            save(receipt)
-            break
-    return receipt
 
+    if workers <= 1:
+        for entry in selected:
+            process_entry(entry)
+            if receipt.get("aborted"):
+                break
+        return receipt
+
+    import concurrent.futures
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(process_entry, entry) for entry in selected]
+        for future in concurrent.futures.as_completed(futures):
+            exception = future.exception()
+            if exception is not None:
+                raise exception
+    return receipt
 
 def _no_credential_in_receipt(receipt: dict) -> None:
     text = json.dumps(receipt, sort_keys=True)
@@ -686,6 +744,9 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--resume", type=pathlib.Path, help="a prior decisions/v1 receipt; skip its ids"
     )
+    parser.add_argument(
+        "--workers", type=int, default=1, help="concurrent approvals.decide calls (default 1)"
+    )
     parser.add_argument("--out", type=pathlib.Path, help="write the decisions/v1 receipt here")
     parser.add_argument("--tenant", default=DEFAULT_TENANT)
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
@@ -705,6 +766,8 @@ def main(argv=None) -> int:
         return self_test()
     if args.limit < 0:
         raise Refusal("--limit must be 0 (all) or a positive count")
+    if args.workers < 1:
+        raise Refusal("--workers must be at least 1")
     if not args.receipt and not args.only_file:
         raise Refusal("--receipt or --only-file is required")
     if not args.dry_run and args.out is None:
@@ -756,6 +819,7 @@ def main(argv=None) -> int:
         resume=resume,
         progress=lambda event: print(f"decide-gates: {event}", file=sys.stderr),
         checkpoint=checkpoint,
+        workers=args.workers,
     )
     receipt["tenant"] = args.tenant
     if args.out:

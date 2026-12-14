@@ -1,0 +1,283 @@
+{
+  "aborted": "0 transport: documents.compose: mux_client_request_session: session request failed: Session open refused by peer\nConnection closed by 100.81.177.99 port 22\nFAILED: documents.get: transport exited 255",
+  "buckets": {
+    "blocked": 0,
+    "needs-authoring": 0,
+    "readyauthor": 12,
+    "skip": 0
+  },
+  "dry_run": false,
+  "evidence": "docs/evidence/reauthor/2026-12-14/ready-batch-03/reauth.json.evidence.md",
+  "failed": [
+    {
+      "bucket": "failed",
+      "reason": "0 transport: documents.get: mux_client_request_session: session request failed: Session open refused by peer\nkex_exchange_identification: read: Connection reset by peer\nConnection reset by 100.81.177.99 port 22\nFAILED: documents.get: transport exited 255",
+      "source_id": "01a2240e-ecc9-75e4-bd39-cac99994b76b"
+    },
+    {
+      "bucket": "failed",
+      "reason": "0 transport: documents.get: mux_client_request_session: session request failed: Session open refused by peer\nkex_exchange_identification: read: Connection reset by peer\nConnection reset by 100.81.177.99 port 22\nFAILED: documents.get: transport exited 255",
+      "source_id": "01a2240e-8ff4-72cc-a062-7e2a52eeb04e"
+    },
+    {
+      "bucket": "failed",
+      "reason": "0 transport: documents.compose: mux_client_request_session: session request failed: Session open refused by peer\nConnection closed by 100.81.177.99 port 22\nFAILED: documents.compose: transport exited 255",
+      "source_id": "01a22409-8ae3-71c5-be18-b041a4bea6e5"
+    },
+    {
+      "bucket": "failed",
+      "reason": "0 transport: documents.compose: mux_client_request_session: session request failed: Session open refused by peer\nkex_exchange_identification: read: Connection reset by peer\nConnection reset by 100.81.177.99 port 22\nFAILED: documents.compose: transport exited 255",
+      "source_id": "01a22408-824e-70b3-ba32-93b2d6ff3b66"
+    },
+    {
+      "bucket": "failed",
+      "reason": "0 transport: documents.compose: mux_client_request_session: session request failed: Session open refused by peer\nConnection closed by 100.81.177.99 port 22\nFAILED: documents.get: transport exited 255",
+      "source_id": "01a2240e-345c-7065-97a7-734163512339"
+    }
+  ],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-14T17:06:56+00:00",
+  "items": [
+    {
+      "approval_id": "01a27585-c932-7ce5-818f-16f9a654e87e",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-readyauthor.txt",
+      "body_sha256": "b9aaf70dd87301300a636321a472fda54d3934ea20ffc04bedcca929f6f6d470",
+      "bucket": "readyauthor",
+      "category": "architecture-artifact-instance",
+      "claim_id": "output:01a2240e-73fb-7425-98ae-0f900e1fef20",
+      "decision": null,
+      "document_id": "01a27585-a0e2-7763-aa2e-d57f20336bfa",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T17:07:05.821998Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Metadata",
+        "Entries",
+        "Links",
+        "Document"
+      ],
+      "source_id": "01a2240e-73fb-7425-98ae-0f900e1fef20",
+      "state": "in review: approval pending",
+      "title": "Requirements Catalog \u2014 T4 Kanban coach (Phase A)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27585-ca0c-7568-b895-c8be42d1abb2",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-readyauthor.txt",
+      "body_sha256": "2661051a374cc8d884060e987c2121a7d8b5a7d6c670550ceeac85a710050f97",
+      "bucket": "readyauthor",
+      "category": "statement-of-architecture-work",
+      "claim_id": "output:01a22408-b6a2-73f4-80b6-e5d6946a457d",
+      "decision": null,
+      "document_id": "01a27585-a3bc-767f-ac78-67e2c1dead85",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T17:07:06.971504Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Assignment",
+        "Scope",
+        "Responsibilities",
+        "Acceptance criteria",
+        "Contract"
+      ],
+      "source_id": "01a22408-b6a2-73f4-80b6-e5d6946a457d",
+      "state": "in review: approval pending",
+      "title": "Statement of Architecture Work \u2014 T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27585-caae-78bb-91ee-838feb259cb5",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-readyauthor.txt",
+      "body_sha256": "f9b7a20cc667c6dcd80fc5ea4cd12ec0277e81ecef03dd22a9da9d2f03fe7add",
+      "bucket": "readyauthor",
+      "category": "architecture-artifact-instance",
+      "claim_id": "output:01a2240e-af7d-7749-9b00-08fbdda20b79",
+      "decision": null,
+      "document_id": "01a27585-a3bd-74cf-8fc3-b1a5ecb65810",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T17:07:07.288764Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Metadata",
+        "Entries",
+        "Links",
+        "Document"
+      ],
+      "source_id": "01a2240e-af7d-7749-9b00-08fbdda20b79",
+      "state": "in review: approval pending",
+      "title": "Business Capability Map \u2014 T4 Kanban coach (Phase B)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27585-cf0b-7e07-8956-080fa50987b1",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-readyauthor.txt",
+      "body_sha256": "177eb21f893509dfe1a8c9879ccc997b1cada57881bc351827652041b368718e",
+      "bucket": "readyauthor",
+      "category": "architecture-artifact-instance",
+      "claim_id": "output:01a2240e-ce19-7000-bd38-82f546f388c3",
+      "decision": null,
+      "document_id": "01a27585-a40a-77c0-b557-0b1d8e0299b9",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T17:07:08.375228Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Metadata",
+        "Entries",
+        "Links",
+        "Document"
+      ],
+      "source_id": "01a2240e-ce19-7000-bd38-82f546f388c3",
+      "state": "in review: approval pending",
+      "title": "Data Entity/Data Component Catalog \u2014 T4 Kanban coach (Phase C)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27585-d33d-7db6-83a8-bc54fb121161",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-readyauthor.txt",
+      "body_sha256": "274fd9e75c013d6bba0e34caf9f5756fc092a8e499c3a3972606612035a50af2",
+      "bucket": "readyauthor",
+      "category": "architecture-analysis",
+      "claim_id": "output:01a22408-a428-73b7-adbd-48f2677e2e87",
+      "decision": null,
+      "document_id": "01a27585-a45e-75a0-accd-548066463393",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T17:07:08.422219Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ],
+      "source_id": "01a22408-a428-73b7-adbd-48f2677e2e87",
+      "state": "in review: approval pending",
+      "title": "Architecture Analysis \u2014 T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27585-d5c6-772c-8d27-412a8d42dca5",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-readyauthor.txt",
+      "body_sha256": "c475c7d1fbb796d1ec851ec57684d22b1817f5902c541eceb906f04766b8f48a",
+      "bucket": "readyauthor",
+      "category": "acceptance-criteria",
+      "claim_id": "output:01a22408-72cc-73dc-9655-b6d3b6ea7c60",
+      "decision": null,
+      "document_id": "01a27585-a45f-77c8-8d91-73a31841f349",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T17:07:08.470504Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Scenarios",
+        "Verify commands",
+        "Results",
+        "Status"
+      ],
+      "source_id": "01a22408-72cc-73dc-9655-b6d3b6ea7c60",
+      "state": "in review: approval pending",
+      "title": "Acceptance criteria \u2014 T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27585-ca63-7795-9410-8bc861d3ea99",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-readyauthor.txt",
+      "body_sha256": "71f83dd49d9ba41a295a3c2db8311e32636b7f7e3103c2a22fa7fbdfbb5ca58e",
+      "bucket": "readyauthor",
+      "category": "definition-of-done",
+      "claim_id": "output:01a22408-91d3-7793-9438-ff1b6de4aaf5",
+      "decision": null,
+      "document_id": "01a27585-a49d-7594-b8f2-2a264faeaaf9",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T17:07:07.280665Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Acceptance criteria",
+        "Evidence at completion",
+        "Repo gate",
+        "Merge and closure"
+      ],
+      "source_id": "01a22408-91d3-7793-9438-ff1b6de4aaf5",
+      "state": "in review: approval pending",
+      "title": "Definition of done \u2014 T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27585-d249-7c08-af4d-b310a91b5f05",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-readyauthor.txt",
+      "body_sha256": "d30aff63a62e60cc16da790e5aab4e56ccbdd3a7787b77f5aaea126fb0f8333f",
+      "bucket": "readyauthor",
+      "category": "architecture-artifact-instance",
+      "claim_id": "output:01a2240e-5495-71fc-9c48-cb553ecc9a34",
+      "decision": null,
+      "document_id": "01a27585-a492-7654-bac5-abf253d97bba",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T17:07:08.444208Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Metadata",
+        "Entries",
+        "Links",
+        "Document"
+      ],
+      "source_id": "01a2240e-5495-71fc-9c48-cb553ecc9a34",
+      "state": "in review: approval pending",
+      "title": "Driver/Goal/Objective Catalog \u2014 T4 Kanban coach (Phase A)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27585-d237-7423-84a9-eb8f7552488a",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-readyauthor.txt",
+      "body_sha256": "ce840660d18c97a419127ead55437773272505d77a61e1f66e66b1ada2ca85a4",
+      "bucket": "readyauthor",
+      "category": "compliance-review",
+      "claim_id": "output:01a2240b-ef6a-7128-9247-2f320701092b",
+      "decision": null,
+      "document_id": "01a27585-a495-7273-9f77-f824057ce76e",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T17:07:08.526319Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Relationship",
+        "Findings",
+        "Waivers",
+        "Decision"
+      ],
+      "source_id": "01a2240b-ef6a-7128-9247-2f320701092b",
+      "state": "in review: approval pending",
+      "title": "Compliance Review \u2014 Decision forums (meetings)",
+      "version": 1
+    }
+  ],
+  "limit": 0,
+  "population": 217,
+  "schema": "reauthor-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic",
+  "worklist": "docs/evidence/reauthor/2026-12-14/worklist"
+}

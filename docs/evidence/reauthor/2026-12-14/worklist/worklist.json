@@ -2756,6 +2756,12 @@
       "bucket": "blocked",
       "category": "decision",
       "claim_id": "output:01a1fdca-949a-7129-ab76-e6f7868826be",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "operations",
+        "owning_unit": "#2414",
+        "reason": "not a text output: documents.get returns body=null for this legacy object-backed row; its object key 't/<tenant>/<document>/<hash>' lacks the required 'tenant/' prefix so documents.download refuses with 500 and no live text can be recovered"
+      },
       "live_author": "conveyor-e2e",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -2771,6 +2777,12 @@
       "bucket": "blocked",
       "category": "statement-of-architecture-work",
       "claim_id": "output:01a1fdd7-3199-73d9-a0b7-cef83e50ef8f",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "operations",
+        "owning_unit": "#2414",
+        "reason": "not a text output: documents.get returns body=null for this legacy object-backed row; its object key 't/<tenant>/<document>/<hash>' lacks the required 'tenant/' prefix so documents.download refuses with 500 and no live text can be recovered"
+      },
       "live_author": "conveyor-e2e",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -2786,6 +2798,12 @@
       "bucket": "blocked",
       "category": "compliance-review",
       "claim_id": "output:01a1fdd7-a5f1-76c9-b0c6-a86f157458f6",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "operations",
+        "owning_unit": "#2414",
+        "reason": "not a text output: documents.get returns body=null for this legacy object-backed row; its object key 't/<tenant>/<document>/<hash>' lacks the required 'tenant/' prefix so documents.download refuses with 500 and no live text can be recovered"
+      },
       "live_author": "conveyor-e2e",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -2801,6 +2819,12 @@
       "bucket": "blocked",
       "category": "closure-review",
       "claim_id": "output:01a1fdd7-ce52-715c-8eb6-06a4c5c3b92e",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "operations",
+        "owning_unit": "#2414",
+        "reason": "not a text output: documents.get returns body=null for this legacy object-backed row; its object key 't/<tenant>/<document>/<hash>' lacks the required 'tenant/' prefix so documents.download refuses with 500 and no live text can be recovered"
+      },
       "live_author": "conveyor-e2e",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -2816,6 +2840,12 @@
       "bucket": "blocked",
       "category": "evidence",
       "claim_id": "output:01a1fddc-0c1a-779f-85fb-b25f53c9b396",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "operations",
+        "owning_unit": "#2414",
+        "reason": "not a text output: documents.get returns body=null for this legacy object-backed row; its object key 't/<tenant>/<document>/<hash>' lacks the required 'tenant/' prefix so documents.download refuses with 500 and no live text can be recovered"
+      },
       "live_author": "conveyor-e2e",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -3924,6 +3954,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20208-fd06-7665-a3ff-19226eaa15d8",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -3939,6 +3975,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2020a-dfc4-7320-8f4e-27fd93e323d4",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
@@ -3954,6 +3996,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2020b-4a65-7248-8838-bab1e2ac9d24",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
@@ -3969,6 +4017,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2020b-e08f-77ba-9c7b-da53115385ba",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
@@ -3984,6 +4038,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2020c-684b-7277-b45f-e20c5377ed2b",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
@@ -3999,6 +4059,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2020d-0326-71a1-a2f5-1de597187dc4",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
@@ -4014,6 +4080,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2020d-90d8-75eb-bd7f-b1581535c6fd",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
@@ -4029,6 +4101,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2020e-030e-74dd-a454-e081a15063d7",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
@@ -4044,6 +4122,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2020e-762a-74b3-9279-e2032b1b32d9",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
@@ -4059,6 +4143,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2020e-fba5-767d-bde1-604dbe585d79",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
@@ -4074,6 +4164,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2020f-667e-7133-a201-fed4d14f3ac0",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
@@ -4089,6 +4185,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2020f-e70d-75de-8440-e60f75bd1542",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
@@ -4104,6 +4206,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20210-5a18-7733-a067-82bf81cf1713",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
@@ -4119,6 +4227,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20210-cab7-71e6-b75b-552aa081715f",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
@@ -4134,6 +4248,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20211-4501-7552-8cc5-4a1020f328f2",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
@@ -4149,6 +4269,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20211-d85f-746e-9df3-7f3aceac6820",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
@@ -4164,6 +4290,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20212-6f52-71ce-8f39-2caf70a78a6a",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
@@ -4179,6 +4311,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20215-0012-73e6-acdd-816a35a0226a",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
@@ -4194,6 +4332,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20215-7fe1-7123-b424-0e8427ca0bd4",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
@@ -4209,6 +4353,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20216-5c7d-7684-a323-9128fbce0f3c",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -4224,6 +4374,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20217-139c-755c-8fbc-1b0dfd4c9cb2",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
@@ -4239,6 +4395,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20217-fba5-721e-980d-4e1e7363e335",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
@@ -4254,6 +4416,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20218-e974-76a5-bacf-38b55d027d82",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
@@ -4269,6 +4437,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20219-aea9-7109-aeb9-2e87cb493639",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
@@ -4284,6 +4458,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2021a-6a4e-7101-b7b5-36ca2feb8563",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
@@ -4299,6 +4479,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2021b-11b8-70ae-ba49-b720c4f5c327",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
@@ -4314,6 +4500,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2021b-a246-768f-9d1c-e19eff2de793",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
@@ -4329,6 +4521,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2021c-15a5-7754-8169-6f4dbdd4467a",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
@@ -4367,6 +4565,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20231-de86-753d-aae5-e2a01dc7d404",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -4382,6 +4586,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20232-827a-7098-a159-7cb23a396238",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
@@ -4397,6 +4607,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20232-f1fd-77a1-9a29-c759b1336bf2",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
@@ -4412,6 +4628,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20233-5442-725b-8bce-1ead6655c8eb",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
@@ -4427,6 +4649,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20233-bf61-76da-b4fd-51ed1bb05242",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
@@ -4442,6 +4670,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20234-1f04-7246-9596-ca031f763e6c",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -4457,6 +4691,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20234-8dfb-76fa-9e33-b02ececedb94",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
@@ -4472,6 +4712,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20234-fa24-7704-af4d-93d6058c8a3a",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
@@ -4487,6 +4733,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20235-5c65-7056-a17b-89f36847d925",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
@@ -4502,6 +4754,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20235-c37d-7769-ac95-51bfa7adc2e6",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
@@ -4517,6 +4775,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20236-26ed-73de-aa3f-626d849edcfe",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
@@ -4532,6 +4796,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20236-8de6-71dc-af74-a733c76c03bc",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
@@ -4547,6 +4817,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20237-56d9-764b-a751-a1e08070ab20",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
@@ -4562,6 +4838,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20238-0070-70b0-95cb-942b99f06ff2",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
@@ -4577,6 +4859,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20239-5846-7654-ab36-84a47d8894f7",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
@@ -4592,6 +4880,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2023a-7e66-74cb-8ac9-674702f30da2",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -4607,6 +4901,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2023b-4daf-7773-b1fd-c67a05c1ed06",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
@@ -4622,6 +4922,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2023b-e169-75b3-a4e0-db05f6ece0a5",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
@@ -4637,6 +4943,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2023c-7116-75a6-91ad-0ba4eda4c118",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
@@ -4652,6 +4964,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2023d-3f21-7255-934f-2af4d3b0061d",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
@@ -4667,6 +4985,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2023e-0777-734c-b057-e13ac6cd982f",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
@@ -4682,6 +5006,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2023e-bacc-73c7-9a76-5b3da43a10cf",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
@@ -4697,6 +5027,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2023f-6bf3-70e7-a62a-623b38e792e8",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
@@ -4712,6 +5048,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2023f-ff14-7739-9e8e-bf97e655391b",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
@@ -4727,6 +5069,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20240-8780-77e1-ad20-efc6b45450dd",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
@@ -4742,6 +5090,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20241-0409-76dd-be5f-e849dda60190",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
@@ -4757,6 +5111,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20241-8fdd-70f4-849f-1f6fe2c5729d",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -4772,6 +5132,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20242-2af9-75a4-9696-0de727c9b60f",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
@@ -4787,6 +5153,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20242-db0c-76e6-a3a4-d3d3a5e694a6",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
@@ -4802,6 +5174,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20243-56a8-7605-ba48-01048b685c61",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
@@ -4817,6 +5195,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20243-be53-768a-b737-c8fddc3bae4b",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
@@ -4832,6 +5216,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20244-2ab0-71df-bd74-c007948ba67b",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
@@ -4847,6 +5237,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20244-944d-70a7-a8b9-df0589ee4b24",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
@@ -4862,6 +5258,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20245-0dda-70b6-bd4e-377a72db8d35",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
@@ -4877,6 +5279,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20245-7e19-75b9-8841-3a58fb1f858a",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
@@ -4892,6 +5300,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20245-e130-703b-bb58-040abe069625",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
@@ -4907,6 +5321,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20246-45c9-7378-96cb-b3f86d539caf",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
@@ -4922,6 +5342,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20246-a4cb-7219-a7bf-5787f4ee4d51",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
@@ -4937,6 +5363,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20247-2027-71af-a747-b86ecca63e79",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
@@ -4952,6 +5384,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20247-8e74-7417-82d4-1905cf26d80a",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
@@ -4967,6 +5405,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20247-fd9f-7585-b33b-b54fef765c6b",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
@@ -4982,6 +5426,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20248-5c36-72b4-adf5-8ad395290738",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
@@ -4997,6 +5447,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20248-b9ab-760f-a467-40871e347cc7",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
@@ -5012,6 +5468,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20249-0fa4-759c-82d4-37831119dd7e",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -5027,6 +5489,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20249-65ae-702c-a9ad-09f094893360",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
@@ -5042,6 +5510,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20249-beb3-76ae-8c45-e7845a44968a",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
@@ -5057,6 +5531,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2024a-124d-7488-bad2-4e0f38bdb496",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
@@ -5072,6 +5552,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2024a-699e-723e-ab74-9eeb2af52742",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
@@ -5087,6 +5573,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2024a-c166-744e-8934-e64f6027c08a",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
@@ -5102,6 +5594,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2024b-189b-74a4-ab47-d84fcb283a8d",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
@@ -5117,6 +5615,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2024b-6fec-76e7-9b7d-4c8f89fcead8",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
@@ -5132,6 +5636,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20259-98f8-77ec-a8e4-0bc731e6fa15",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
@@ -5147,6 +5657,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a20259-dbfe-73db-806c-31ca4890e227",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
@@ -5162,6 +5678,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2025a-1846-72d4-91b8-b99b16e266f8",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
@@ -5177,6 +5699,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2025a-5044-7397-a27d-783a6992d2f2",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
@@ -5192,6 +5720,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2025a-826c-7025-8800-80fc007f61f7",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
@@ -5207,6 +5741,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2025a-c1e1-704c-ac54-290418f04542",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
@@ -5222,6 +5762,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2025a-f760-7757-9e80-e5ab32333ccb",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document is an artifact-document mirror (meta.artifact_document=true) with headings Metadata/Entries but no output-standard category assigned"
+      },
       "live_author": "conveyor-approver",
       "missing_headings": [],
       "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
@@ -7816,6 +8362,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a21f03-ff4d-71d8-90f1-9c8a7ff34486",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document carries no output-standard category slot; its title and body do not identify one"
+      },
       "live_author": "FR Test",
       "missing_headings": [],
       "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
@@ -33394,6 +33946,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a2317b-92a9-776a-87d7-ad6d67bf8d6c",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "standards-author",
+        "owning_unit": "#2414",
+        "reason": "unknown category 'uncategorised': the live document carries no output-standard category slot; its title and body do not identify one"
+      },
       "live_author": "conveyor session (issue 760)",
       "missing_headings": [],
       "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
@@ -35446,6 +36004,12 @@
       "bucket": "blocked",
       "category": "architecture-analysis",
       "claim_id": "output:01a23bea-d044-732e-bdfa-c20a9486ac40",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "solution-architect",
+        "owning_unit": "#2414",
+        "reason": "project-scoped output has no project: category architecture-analysis requires project_id but the live document's project_id is null (unit 1327)"
+      },
       "live_author": "FR Test",
       "missing_headings": [],
       "project_id": null,
@@ -39480,6 +40044,12 @@
       "bucket": "blocked",
       "category": "decision",
       "claim_id": "output:01a249c2-3204-708c-b3b2-ba0d36bdbec4",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "operations",
+        "owning_unit": "#2414",
+        "reason": "not a text output: documents.get returns body=null for this legacy object-backed row; its object key 't/<tenant>/<document>/<hash>' lacks the required 'tenant/' prefix so documents.download refuses with 500 and no live text can be recovered"
+      },
       "live_author": "FR Test",
       "missing_headings": [],
       "project_id": null,
@@ -42153,6 +42723,12 @@
       "bucket": "blocked",
       "category": "uncategorised",
       "claim_id": "output:01a25c33-715a-72ea-87f7-f5330bbae5bc",
+      "disposition": {
+        "artefact": "docs/evidence/reauthor/2026-12-14/worklist/ids-blocked.txt",
+        "owning_role": "operations",
+        "owning_unit": "#2414",
+        "reason": "not a text output: documents.get returns body=null for this legacy object-backed row; its object key 't/<tenant>/<document>/<hash>' lacks the required 'tenant/' prefix so documents.download refuses with 500 and no live text can be recovered"
+      },
       "live_author": "FR Test",
       "missing_headings": [],
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",

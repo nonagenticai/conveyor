@@ -80,6 +80,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "docs" / "evidence" / "claims.json"
@@ -443,9 +445,7 @@ def classify_row(
     if not document.get("published_at"):
         return {**base, "bucket": "blocked", "reason": "document is not published"}
     body = document.get("body")
-    if not isinstance(body, str) or not body.strip():
-        return {**base, "bucket": "blocked", "reason": "not a text output (no body)"}
-    base["body_sha256"] = sha256_text(body)
+    has_text = isinstance(body, str) and bool(body.strip())
     template = rules_dict["templates"].get(category)
     if template is None:
         return {
@@ -490,6 +490,23 @@ def classify_row(
             "bucket": "skip",
             "reason": "the output belongs to a test project",
         }
+    if not has_text:
+        content_type = str(document.get("content_type") or (document.get("meta") or {}).get("content_type") or "")
+        if (
+            body is None
+            and content_type
+            and not content_type.lower().startswith("text/")
+            and document.get("content_hash")
+            and document.get("size_bytes")
+        ):
+            base["body_sha256"] = str(document["content_hash"])
+            return {
+                **base,
+                "bucket": "byteauthor",
+                "reason": "byte-backed output",
+            }
+        return {**base, "bucket": "blocked", "reason": "not a text output (no body)"}
+    base["body_sha256"] = sha256_text(body)
     present = rules_dict["headings"](body)
     missing = [
         heading
@@ -737,7 +754,9 @@ def parse_sections(text: str) -> dict:
 
 
 def is_read(action: str) -> bool:
-    """The recorder's own rule: a read ends in `list`/`get`; everything else is a write."""
+    """The recorder's own rule: a read ends in `list`/`get`, plus `documents.download`."""
+    if action == "documents.download":
+        return True
     return action.rsplit(".", 1)[-1].endswith(("list", "get"))
 
 
@@ -749,7 +768,7 @@ def readback(action: str, payload: dict):
     `request_publish` reads the same row back, and `approvals.request` matches the new gate in
     `approvals.list`, because a request is only proven by the row it made.
     """
-    if action == "documents.compose":
+    if action in ("documents.compose", "documents.create"):
         return None
     if action == "documents.request_publish":
         return ("documents.get", {"id": payload["id"]}, None)
@@ -807,6 +826,7 @@ class RecorderTransport:
         # live tenant is a test identity — a governance output authored by a test identity
         # fails the output probe. The member is validated server-side against `membership`.
         self.actor_id = actor_id
+        self._evidence_lock = threading.Lock()
 
     def environment(self) -> dict:
         """The recorder's environment; `TENANT` is the tenant the pod CLI acts for."""
@@ -834,6 +854,7 @@ class RecorderTransport:
         *,
         if_match: int | str | None = None,
         input_arg: str | None = None,
+        actor_id: str | None = None,
     ) -> tuple[list[str], dict]:
         """The recorder command and environment (pure: the self-test's proof, never run)."""
         self._refuse_control(action)
@@ -857,8 +878,9 @@ class RecorderTransport:
                     args += ["--read-id-from-output", read_id]
             if if_match is not None:
                 args += ["--if-match", str(if_match)]
-        if self.actor_id:
-            args += ["--actor-id", self.actor_id]
+        chosen_actor = actor_id if actor_id is not None else self.actor_id
+        if chosen_actor:
+            args += ["--actor-id", chosen_actor]
         return args, self.environment()
 
     def invoke(
@@ -869,16 +891,17 @@ class RecorderTransport:
         actor: str | None = None,
         if_match: int | str | None = None,
         approval_id: str | None = None,
+        actor_id: str | None = None,
     ):
         """Run one action through the recorder. `actor` is a label, never sent: the pod CLI
-        itself is the service principal, and the composing member is named once on the
-        transport (`--actor-id`, validated against `membership` server-side), not per call."""
+        itself is the service principal, and the composing member is named on the transport or
+        per call (`--actor-id`, validated against `membership` server-side), not per call."""
         self._refuse_control(action)
         if approval_id is not None:
             raise Refusal("this batch opens gates; it never invokes an action against one")
         with payload_file(payload) as input_arg:
             args, env = self.plan(
-                action, payload, if_match=if_match, input_arg=input_arg
+                action, payload, if_match=if_match, input_arg=input_arg, actor_id=actor_id
             )
             return self._read(action, args, env) if is_read(action) else self._write(
                 action, args, env
@@ -915,17 +938,34 @@ class RecorderTransport:
 
     @staticmethod
     def _run(args: list[str], env: dict) -> tuple[int, str, str]:
-        try:
-            completed = subprocess.run(
-                args,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                env=env,
-            )
-        except OSError as error:
-            raise TransportError(0, "transport", f"cannot run {RECORDER}: {error}") from error
+        transient = (
+            "mux_client_request_session",
+            "Session open refused by peer",
+            "Connection closed by",
+            "Connection reset by",
+            "kex_exchange_identification",
+            "Connection refused",
+            "Operation timed out",
+            "pool timed out while waiting for an open connection",
+        )
+        for attempt in range(4):
+            try:
+                completed = subprocess.run(
+                    args,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    env=env,
+                )
+            except OSError as error:
+                raise TransportError(0, "transport", f"cannot run {RECORDER}: {error}") from error
+            text = (completed.stderr or "") + (completed.stdout or "")
+            if completed.returncode == 0 or not any(marker in text for marker in transient):
+                return completed.returncode, completed.stdout, completed.stderr
+            # The ssh session never started, so no action ran: a bounded retry is safe.
+            if attempt < 3:
+                time.sleep(0.4 * (attempt + 1))
         return completed.returncode, completed.stdout, completed.stderr
 
     @staticmethod
@@ -942,8 +982,9 @@ class RecorderTransport:
         if self.evidence is None:
             return
         try:
-            with self.evidence.open("a", encoding="utf-8") as handle:
-                handle.write("\n```\n" + (text or "").rstrip() + "\n```\n")
+            with self._evidence_lock:
+                with self.evidence.open("a", encoding="utf-8") as handle:
+                    handle.write("\n```\n" + (text or "").rstrip() + "\n```\n")
         except OSError as error:
             raise TransportError(
                 0, "transport", f"cannot append {self.evidence}: {error}"
@@ -1396,17 +1437,23 @@ def run_batch(
     checkpoint=None,
     worklist_ref: str | None = None,
     actor_id: str | None = None,
+    workers: int = 1,
 ) -> dict:
     """compose -> request publish -> open the gate, per row. Never decide, never publish.
 
     Every selected row is classified before the first write: readyauthor is composed from
     its live body, needs-authoring is gated only when a conforming recovered body is named,
     skip and blocked are recorded and never written. A stale classification refuses the row.
+    `workers` runs independent rows concurrently; each row still composes, requests and gates
+    in order, and checkpoints are serialised under one lock.
     """
     say = progress or (lambda _event: None)
     save = checkpoint or (lambda _receipt: None)
     rules_dict = rules_dict or rules()
     classification = classification or {}
+    lock = threading.RLock()
+    abort = threading.Event()
+    workers = max(1, int(workers or 1))
     receipt = {
         "schema": SCHEMA,
         "generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
@@ -1417,6 +1464,7 @@ def run_batch(
         "buckets": {
             "readyauthor": 0,
             "needs-authoring": 0,
+            "byteauthor": 0,
             "skip": 0,
             "blocked": 0,
         },
@@ -1435,10 +1483,45 @@ def run_batch(
             )
             continue
         selected.append(row)
-    for row in selected:
+
+    def emit(message: str) -> None:
+        with lock:
+            say(message)
+
+    def save_locked() -> None:
+        with lock:
+            save(receipt)
+
+    def call(action: str, payload: dict, *, actor_label=None, if_match=None, owner_actor=None):
+        chosen = owner_actor or actor_id
+        if isinstance(transport, RecorderTransport):
+            return transport.invoke(
+                action,
+                payload,
+                actor=actor_label,
+                if_match=if_match,
+                actor_id=chosen,
+            )
+        # The in-memory fixtures keep their per-call actor attribute; live runs use the
+        # per-call actor_id above, so concurrent rows never race on a shared attribute.
+        if hasattr(transport, "actor_id"):
+            transport.actor_id = chosen
+        return transport.invoke(action, payload, actor=actor_label, if_match=if_match)
+
+    def record_failure(source_id: str, reason: str, bucket: str, abort_status=None) -> None:
+        with lock:
+            receipt["failed"].append(
+                {"source_id": source_id, "reason": reason, "bucket": bucket}
+            )
+            if abort_status in (0, 401, 403):
+                receipt["aborted"] = reason
+                abort.set()
+            save_locked()
+
+    def process_row(row: dict) -> None:
         source_id = str(row.get("subject") or "")
         try:
-            document = transport.invoke("documents.get", {"id": source_id})
+            document = call("documents.get", {"id": source_id})
             cls = classification.get(source_id)
             if cls is None:
                 raise Refusal(
@@ -1446,7 +1529,8 @@ def run_batch(
                     "(every row is classified before any write)"
                 )
             bucket = cls.get("bucket") or "blocked"
-            receipt["buckets"][bucket] = receipt["buckets"].get(bucket, 0) + 1
+            with lock:
+                receipt["buckets"][bucket] = receipt["buckets"].get(bucket, 0) + 1
             item = {
                 "source_id": source_id,
                 "claim_id": row.get("id"),
@@ -1465,10 +1549,11 @@ def run_batch(
             if bucket in ("skip", "blocked"):
                 item["state"] = bucket
                 item["reason"] = cls.get("reason")
-                receipt["items"].append(item)
-                say(f"{bucket} {source_id}: {item['reason']}")
-                save(receipt)
-                continue
+                with lock:
+                    receipt["items"].append(item)
+                    save_locked()
+                emit(f"{bucket} {source_id}: {item['reason']}")
+                return
             if bucket == "needs-authoring" and not (
                 recover and source_id in recover
             ):
@@ -1477,43 +1562,108 @@ def run_batch(
                 item["missing_headings"] = cls.get("missing_headings") or []
                 if not item.get("authoring_artefact") and worklist_ref:
                     item["authoring_artefact"] = f"{worklist_ref}/ids-needs-authoring.txt"
-                receipt["items"].append(item)
-                say(f"worklist {source_id}: {item['reason']}")
-                save(receipt)
-                continue
-            plan = plan_row(
-                row,
-                document,
-                categories,
-                recover=recover,
-                expected_sha=cls.get("body_sha256"),
-                rules_dict=rules_dict,
-            )
-            item["body_sha256"] = plan["body_sha256"]
-            recovered = plan.get("recovered")
-            if recovered is not None:
-                item["recovered"] = recovered
-                item["authoring_artefact"] = recovered.get("source") or item.get(
-                    "authoring_artefact"
+                with lock:
+                    receipt["items"].append(item)
+                    save_locked()
+                emit(f"worklist {source_id}: {item['reason']}")
+                return
+            if bucket == "byteauthor":
+                download = call("documents.download", {"id": source_id})
+                content_hash = str(download.get("content_hash") or "")
+                if content_hash != str(cls.get("body_sha256") or ""):
+                    raise Refusal(
+                        f"{source_id}: stale classification: the live bytes changed"
+                    )
+                content_type = str(
+                    download.get("content_type")
+                    or document.get("content_type")
+                    or (document.get("meta") or {}).get("content_type")
+                    or ""
                 )
-            if dry_run:
-                item["state"] = "planned"
-                receipt["items"].append(item)
-                say(
-                    f"plan {source_id}: {plan['category']} {plan['title']!r} "
-                    f"sha256 {plan['body_sha256'][:12]}"
+                meta = dict(document.get("meta") or {})
+                meta["reauthor_of"] = {
+                    "claim_id": row.get("id"),
+                    "document_id": source_id,
+                    "category": item["category"],
+                    "sha256": content_hash,
+                    "content_type": content_type,
+                }
+                create_input = {
+                    "title": item["title"],
+                    "content_type": content_type,
+                    "content_base64": download.get("content_base64"),
+                    "category": item["category"],
+                    "meta": meta,
+                }
+                if document.get("project_id"):
+                    create_input["project_id"] = document["project_id"]
+                if document.get("unit"):
+                    create_input["unit"] = document["unit"]
+                item["body_sha256"] = content_hash
+                plan = {
+                    "source_id": source_id,
+                    "claim_id": row.get("id"),
+                    "title": item["title"],
+                    "category": item["category"],
+                    "body_sha256": content_hash,
+                    "compose": create_input,
+                }
+                if dry_run:
+                    item["state"] = "planned"
+                    with lock:
+                        receipt["items"].append(item)
+                        save_locked()
+                    emit(
+                        f"plan {source_id}: byte-backed {item['category']} "
+                        f"{item['title']!r} sha256 {content_hash[:12]}"
+                    )
+                    return
+                composed = call(
+                    "documents.create",
+                    create_input,
+                    owner_actor=item.get("owner_member_id") or actor_id,
                 )
-                save(receipt)
-                continue
-            if hasattr(transport, "actor_id"):
-                transport.actor_id = item.get("owner_member_id") or actor_id
-            composed = transport.invoke("documents.compose", plan["compose"])
-            item["document_id"] = composed.get("id")
-            item["version"] = composed.get("version")
-            item["state"] = "composed"
-            receipt["items"].append(item)
-            save(receipt)
-            requested = transport.invoke(
+                item["document_id"] = composed.get("id")
+                item["version"] = composed.get("version")
+                item["state"] = "composed (byte-backed)"
+            else:
+                plan = plan_row(
+                    row,
+                    document,
+                    categories,
+                    recover=recover,
+                    expected_sha=cls.get("body_sha256"),
+                    rules_dict=rules_dict,
+                )
+                item["body_sha256"] = plan["body_sha256"]
+                recovered = plan.get("recovered")
+                if recovered is not None:
+                    item["recovered"] = recovered
+                    item["authoring_artefact"] = recovered.get("source") or item.get(
+                        "authoring_artefact"
+                    )
+                if dry_run:
+                    item["state"] = "planned"
+                    with lock:
+                        receipt["items"].append(item)
+                        save_locked()
+                    emit(
+                        f"plan {source_id}: {plan['category']} {plan['title']!r} "
+                        f"sha256 {plan['body_sha256'][:12]}"
+                    )
+                    return
+                composed = call(
+                    "documents.compose",
+                    plan["compose"],
+                    owner_actor=item.get("owner_member_id") or actor_id,
+                )
+                item["document_id"] = composed.get("id")
+                item["version"] = composed.get("version")
+                item["state"] = "composed"
+            with lock:
+                receipt["items"].append(item)
+                save_locked()
+            requested = call(
                 "documents.request_publish",
                 request_publish_input(composed),
                 if_match=composed.get("version"),
@@ -1527,37 +1677,65 @@ def run_batch(
             item["publish_requested_at"] = requested.get("publish_requested_at")
             item["published_at"] = requested.get("published_at")
             item["state"] = "publish requested"
-            save(receipt)
-            gate = transport.invoke(
-                "approvals.request", approval_request_input(plan, composed), actor=actor
+            save_locked()
+            gate = call(
+                "approvals.request",
+                approval_request_input(plan, composed),
+                actor_label=actor,
             )
             item["approval_id"] = gate.get("id")
             item["requested_by"] = gate.get("requested_by")
             item["state"] = "in review: approval pending"
-            say(
+            emit(
                 f"review {source_id} -> {item['document_id']} v{item['version']}; "
                 f"gate {item['approval_id']} pending"
             )
-            save(receipt)
+            save_locked()
         except TransportError as error:
-            receipt["failed"].append(
-                {"source_id": source_id, "reason": str(error), "bucket": "failed"}
+            record_failure(
+                source_id, str(error), "failed", abort_status=error.status
             )
-            say(f"FAIL {source_id}: {error}")
-            save(receipt)
-            # An unreachable pod, no grant and no route fail every following row identically:
-            # stop and leave the receipt as the evidence rather than repeating the refusal.
-            if error.status in (0, 401, 403):
-                receipt["aborted"] = str(error)
-                break
+            emit(f"FAIL {source_id}: {error}")
         except Refusal as error:
-            receipt["failed"].append(
-                {"source_id": source_id, "reason": str(error), "bucket": "refused"}
-            )
-            say(f"REFUSE {source_id}: {error}")
-            save(receipt)
-    return receipt
+            record_failure(source_id, str(error), "refused")
+            emit(f"REFUSE {source_id}: {error}")
 
+    if workers <= 1:
+        for row in selected:
+            if abort.is_set():
+                break
+            process_row(row)
+        return receipt
+
+    import concurrent.futures
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        pending: dict = {}
+        index = 0
+        while index < len(selected) and len(pending) < workers and not abort.is_set():
+            future = pool.submit(process_row, selected[index])
+            pending[future] = selected[index]
+            index += 1
+        while pending:
+            done, _ = concurrent.futures.wait(
+                pending, return_when=concurrent.futures.FIRST_COMPLETED
+            )
+            for future in done:
+                pending.pop(future, None)
+                exception = future.exception()
+                if exception is not None:
+                    raise exception
+                if abort.is_set():
+                    continue
+                while (
+                    index < len(selected)
+                    and len(pending) < workers
+                    and not abort.is_set()
+                ):
+                    replacement = pool.submit(process_row, selected[index])
+                    pending[replacement] = selected[index]
+                    index += 1
+    return receipt
 
 def write_receipt(receipt: dict, path: pathlib.Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -2376,7 +2554,7 @@ def main(argv=None) -> int:
         "--workers",
         type=int,
         default=1,
-        help="concurrent live reads for classification (default 1)",
+        help="concurrent live reads for classification and batch rows (default 1)",
     )
     parser.add_argument(
         "--programme-owner-id",
@@ -2602,6 +2780,7 @@ def main(argv=None) -> int:
         checkpoint=checkpoint,
         worklist_ref=args.worklist.as_posix() if args.worklist else None,
         actor_id=args.actor_id,
+        workers=args.workers,
     )
     receipt["tenant"] = args.tenant
     if args.actor_id:

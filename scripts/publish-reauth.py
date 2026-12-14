@@ -43,6 +43,7 @@ import json
 import pathlib
 import re
 import sys
+import threading
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REAUTHOR_SCHEMAS = ("reauthor-receipt/v1", "reauthor-receipt/v2")
@@ -237,10 +238,12 @@ def publish_batch(
     progress=None,
     checkpoint=None,
     worklist_dir: pathlib.Path | None = None,
+    workers: int = 1,
 ):
     """Publish each unpublished item under its recorded gate; skip what is already public."""
     say = progress or (lambda _event: None)
     save = checkpoint or (lambda _receipt: None)
+    lock = threading.RLock()
     receipt = {
         "schema": SCHEMA,
         "generated_at": iso_now(),
@@ -251,13 +254,19 @@ def publish_batch(
         "failed": [],
         "routed": [],
     }
-    attempted = 0
-    for item in items:
-        if limit and attempted >= limit:
-            break
+    selected = items[:limit] if limit else list(items)
+
+    def emit(message: str) -> None:
+        with lock:
+            say(message)
+
+    def save_locked() -> None:
+        with lock:
+            save(receipt)
+
+    def process_item(item: dict) -> None:
         source_id = str(item.get("source_id") or "")
         document_id = str(item.get("document_id") or "")
-        attempted += 1
         base = {
             "source_id": source_id,
             "document_id": document_id,
@@ -269,16 +278,17 @@ def publish_batch(
         try:
             document = transport.invoke("documents.get", {"id": document_id})
             if document.get("published_at"):
-                receipt["skipped"].append(
-                    {
-                        **base,
-                        "reason": "already published",
-                        "published_version": document.get("version"),
-                        "state": "skipped",
-                    }
-                )
-                save(receipt)
-                continue
+                with lock:
+                    receipt["skipped"].append(
+                        {
+                            **base,
+                            "reason": "already published",
+                            "published_version": document.get("version"),
+                            "state": "skipped",
+                        }
+                    )
+                    save_locked()
+                return
             if dry_run:
                 planned = {
                     **base,
@@ -286,10 +296,11 @@ def publish_batch(
                     "published_version": None,
                     "state": "planned",
                 }
-                receipt["items"].append(planned)
-                say(f"plan {document_id}: publish at v{document.get('version')}")
-                save(receipt)
-                continue
+                with lock:
+                    receipt["items"].append(planned)
+                    save_locked()
+                emit(f"plan {document_id}: publish at v{document.get('version')}")
+                return
             try:
                 published = _publish_with_retry(
                     transport, document_id, progress=progress
@@ -302,22 +313,20 @@ def publish_batch(
                     "reason": str(error),
                     "missing_headings": missing,
                 }
-                receipt["failed"].append(entry)
-                if kind == "needs-authoring":
-                    receipt["routed"].append(
-                        {
-                            "source_id": source_id,
-                            "document_id": document_id,
-                            "missing_headings": missing,
-                        }
-                    )
-                    route_to_worklist(worklist_dir, source_id, entry, missing)
-                say(f"FAIL {document_id} ({kind}): {error}")
-                save(receipt)
-                if kind == "approval_required":
-                    # The gate is the control working; stop repeating an identical refusal.
-                    continue
-                continue
+                with lock:
+                    receipt["failed"].append(entry)
+                    if kind == "needs-authoring":
+                        receipt["routed"].append(
+                            {
+                                "source_id": source_id,
+                                "document_id": document_id,
+                                "missing_headings": missing,
+                            }
+                        )
+                        route_to_worklist(worklist_dir, source_id, entry, missing)
+                    save_locked()
+                emit(f"FAIL {document_id} ({kind}): {error}")
+                return
             gate = (published.get("meta") or {}).get("gate")
             published_version = published.get("version")
             result = {
@@ -329,33 +338,48 @@ def publish_batch(
                 "published_at": published.get("published_at"),
                 "state": "published",
             }
-            receipt["items"].append(result)
-            save(receipt)
-            say(f"published {document_id} under gate {gate}")
+            with lock:
+                receipt["items"].append(result)
+                save_locked()
+            emit(f"published {document_id} under gate {gate}")
             source_result = _unpublish_source(transport, source_id, document_id)
             if source_result is not None:
                 result["source"] = source_result
-                receipt["items"][-1] = result
-                save(receipt)
+                with lock:
+                    save_locked()
                 if source_result.get("unpublished"):
-                    say(f"unpublished superseded source {source_id}")
+                    emit(f"unpublished superseded source {source_id}")
         except Exception as error:  # the transport's typed refusal carries status + detail
             status = getattr(error, "status", None)
-            receipt["failed"].append(
-                {
-                    **base,
-                    "state": "failed",
-                    "reason": str(error),
-                }
-            )
-            say(f"FAIL {document_id}: {error}")
-            save(receipt)
-            # An unreachable pod or a dead bearer fails every following row identically.
-            if status in (0, 401, 403):
-                receipt["aborted"] = str(error)
-                break
-    return receipt
+            with lock:
+                receipt["failed"].append(
+                    {
+                        **base,
+                        "state": "failed",
+                        "reason": str(error),
+                    }
+                )
+                if status in (0, 401, 403):
+                    receipt["aborted"] = str(error)
+                save_locked()
+            emit(f"FAIL {document_id}: {error}")
 
+    if workers <= 1:
+        for item in selected:
+            process_item(item)
+            if receipt.get("aborted"):
+                break
+        return receipt
+
+    import concurrent.futures
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(process_item, item) for item in selected]
+        for future in concurrent.futures.as_completed(futures):
+            exception = future.exception()
+            if exception is not None:
+                raise exception
+    return receipt
 
 def self_test() -> int:
     """Fixtures only: no network, no files, no estate."""
@@ -584,12 +608,17 @@ def main(argv=None) -> int:
         type=pathlib.Path,
         help="route a 409 output_incomplete row back into this worklist directory",
     )
+    parser.add_argument(
+        "--workers", type=int, default=1, help="concurrent publish rows (default 1)"
+    )
     args = parser.parse_args(argv)
 
     if args.self_test:
         return self_test()
     if args.limit < 0:
         raise SystemExit("publish-reauth: --limit must be 0 (all) or a positive count")
+    if args.workers < 1:
+        raise SystemExit("publish-reauth: --workers must be at least 1")
     if not args.receipt:
         raise SystemExit("publish-reauth: --receipt is required")
     items = load_receipts(args.receipt)
@@ -639,6 +668,7 @@ def main(argv=None) -> int:
         progress=lambda event: print(f"publish-reauth: {event}", file=sys.stderr),
         checkpoint=checkpoint,
         worklist_dir=args.worklist_dir,
+        workers=args.workers,
     )
     receipt["tenant"] = tenant
     if args.actor_id:

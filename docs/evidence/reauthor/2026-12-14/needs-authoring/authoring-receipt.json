@@ -1,0 +1,339 @@
+{
+  "authoring_packages": [
+    {
+      "bytes": 107776,
+      "categories": [
+        "acceptance-criteria",
+        "architecture-artifact",
+        "architecture-artifact-instance",
+        "benefit-profile",
+        "benefits-diagram",
+        "business-case",
+        "candidate-solutions"
+      ],
+      "jobs": [
+        "job-01",
+        "job-02",
+        "job-03",
+        "job-04",
+        "job-05",
+        "job-06",
+        "job-07",
+        "job-08"
+      ],
+      "package": "pkg-01",
+      "rows": 52
+    },
+    {
+      "bytes": 209125,
+      "categories": [
+        "change-control",
+        "closure-review",
+        "communications-plan"
+      ],
+      "jobs": [
+        "job-09",
+        "job-10",
+        "job-11",
+        "job-12"
+      ],
+      "package": "pkg-02",
+      "rows": 51
+    },
+    {
+      "bytes": 202202,
+      "categories": [
+        "compliance-review",
+        "definition-of-ready",
+        "delivery-contract"
+      ],
+      "jobs": [
+        "job-13",
+        "job-14",
+        "job-15"
+      ],
+      "package": "pkg-03",
+      "rows": 36
+    },
+    {
+      "bytes": 293170,
+      "categories": [
+        "delivery-contract"
+      ],
+      "jobs": [
+        "job-16",
+        "job-17"
+      ],
+      "package": "pkg-04",
+      "rows": 18
+    },
+    {
+      "bytes": 204505,
+      "categories": [
+        "evidence",
+        "gap-analysis",
+        "information-plan",
+        "inspect-adapt",
+        "pi-objectives",
+        "pi-plan",
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-18",
+        "job-19",
+        "job-20",
+        "job-21",
+        "job-22",
+        "job-23",
+        "job-24"
+      ],
+      "package": "pkg-05",
+      "rows": 23
+    },
+    {
+      "bytes": 290326,
+      "categories": [
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-25",
+        "job-26"
+      ],
+      "package": "pkg-06",
+      "rows": 5
+    },
+    {
+      "bytes": 157849,
+      "categories": [
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-27"
+      ],
+      "package": "pkg-07",
+      "rows": 2
+    },
+    {
+      "bytes": 163686,
+      "categories": [
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-28"
+      ],
+      "package": "pkg-08",
+      "rows": 2
+    },
+    {
+      "bytes": 172816,
+      "categories": [
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-29"
+      ],
+      "package": "pkg-09",
+      "rows": 2
+    },
+    {
+      "bytes": 267024,
+      "categories": [
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-30",
+        "job-31"
+      ],
+      "package": "pkg-10",
+      "rows": 3
+    },
+    {
+      "bytes": 287132,
+      "categories": [
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-32",
+        "job-33",
+        "job-34"
+      ],
+      "package": "pkg-11",
+      "rows": 3
+    },
+    {
+      "bytes": 204336,
+      "categories": [
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-35",
+        "job-36"
+      ],
+      "package": "pkg-12",
+      "rows": 2
+    },
+    {
+      "bytes": 206974,
+      "categories": [
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-37",
+        "job-38"
+      ],
+      "package": "pkg-13",
+      "rows": 2
+    },
+    {
+      "bytes": 213697,
+      "categories": [
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-39",
+        "job-40"
+      ],
+      "package": "pkg-14",
+      "rows": 2
+    },
+    {
+      "bytes": 216203,
+      "categories": [
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-41",
+        "job-42"
+      ],
+      "package": "pkg-15",
+      "rows": 2
+    },
+    {
+      "bytes": 226460,
+      "categories": [
+        "project-baseline"
+      ],
+      "jobs": [
+        "job-43",
+        "job-44"
+      ],
+      "package": "pkg-16",
+      "rows": 2
+    },
+    {
+      "bytes": 181996,
+      "categories": [
+        "project-baseline",
+        "project-brief",
+        "project-context-diagram",
+        "project-dossier",
+        "project-registers"
+      ],
+      "jobs": [
+        "job-45",
+        "job-46",
+        "job-47",
+        "job-48",
+        "job-49"
+      ],
+      "package": "pkg-17",
+      "rows": 29
+    },
+    {
+      "bytes": 175626,
+      "categories": [
+        "project-registers"
+      ],
+      "jobs": [
+        "job-50"
+      ],
+      "package": "pkg-18",
+      "rows": 12
+    },
+    {
+      "bytes": 159728,
+      "categories": [
+        "project-registers"
+      ],
+      "jobs": [
+        "job-51"
+      ],
+      "package": "pkg-19",
+      "rows": 8
+    },
+    {
+      "bytes": 248789,
+      "categories": [
+        "project-registers",
+        "project-wbs"
+      ],
+      "jobs": [
+        "job-52",
+        "job-53",
+        "job-54"
+      ],
+      "package": "pkg-20",
+      "rows": 29
+    },
+    {
+      "bytes": 235797,
+      "categories": [
+        "project-wbs",
+        "quality-plan",
+        "refined-vision",
+        "resource-plan",
+        "statement-of-architecture-work",
+        "statement-of-intent"
+      ],
+      "jobs": [
+        "job-55",
+        "job-56",
+        "job-57",
+        "job-58",
+        "job-59",
+        "job-60",
+        "job-61"
+      ],
+      "package": "pkg-21",
+      "rows": 53
+    },
+    {
+      "bytes": 184489,
+      "categories": [
+        "statement-of-intent",
+        "tranche-review",
+        "tranche-summary"
+      ],
+      "jobs": [
+        "job-62",
+        "job-63",
+        "job-64",
+        "job-65"
+      ],
+      "package": "pkg-22",
+      "rows": 41
+    },
+    {
+      "bytes": 43488,
+      "categories": [
+        "waiver"
+      ],
+      "jobs": [
+        "job-66",
+        "job-67",
+        "job-68"
+      ],
+      "package": "pkg-23",
+      "rows": 51
+    }
+  ],
+  "conformity_check": "python3 -I scripts/reauthor-outputs.py --validate-recover docs/evidence/reauthor/2026-12-14/needs-authoring/recover.json -> exit 0 (430 authored bodies conform)",
+  "generated_at": "2026-12-14",
+  "issue": 2414,
+  "rows": 430,
+  "schema": "authoring-receipt/v1",
+  "validation_batches": 6,
+  "validation_fail": 0,
+  "validation_pass": 430,
+  "validator": "fresh independent general-purpose validator agents, one per batch (batch-01..06), separate from the authoring agents"
+}
