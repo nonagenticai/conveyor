@@ -239,7 +239,7 @@ fn plan_sha(site: &str, pages: Vec<CanonicalPage<'_>>) -> Result<String, ActionE
 }
 
 /// Validate the snapshot and fold it into the deterministic plan.
-fn plan(input: &SitePlanIn) -> Result<SitePlanOut, ActionError> {
+pub(crate) fn plan(input: &SitePlanIn) -> Result<SitePlanOut, ActionError> {
     if !valid_segment(&input.site) {
         return Err(invalid(
             "site",

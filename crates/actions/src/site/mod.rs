@@ -1,7 +1,9 @@
 //! The website authoring surface.
 //!
-//! `site.plan` is the first action in conveyor becoming the authoring path for the three
-//! sites: it folds a canonical snapshot into a deterministic plan that a later
-//! `site.publish` renders without re-deriving order or target paths.
+//! `site.plan` folds a canonical snapshot into a deterministic plan; `site.publish` renders
+//! that plan into exactly one branch and one pull request (adopted on retry, never merged);
+//! `site.verify` fetches a live URL and asserts the markers the rendered page must carry.
 
 pub mod plan;
+pub mod publish;
+pub mod verify;

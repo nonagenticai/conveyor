@@ -201,7 +201,7 @@ use serde_json::{Value, json};
 /// internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`): **931 actions, 893 internal + 38
 /// external**.
-const EXPECTED: [&str; 932] = [
+const EXPECTED: [&str; 934] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -976,6 +976,8 @@ const EXPECTED: [&str; 932] = [
     "sheets.export",
     "sheets.import",
     "site.plan",
+    "site.publish",
+    "site.verify",
     "speech.voices",
     "stakeholders.create",
     "stakeholders.delete",
@@ -1298,8 +1300,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, and the #2359
     // lane's internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three
     // internal `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations at the
-    // 2026-12-13 merge, plus the internal `site.plan` action: 894 internal + 38 external = 932.
-    assert_eq!((internal, external), (894, 38));
+    // 2026-12-13 merge, plus the internal `site.plan`, `site.publish` and `site.verify`
+    // actions: 896 internal + 38 external = 934.
+    assert_eq!((internal, external), (896, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

@@ -789,6 +789,18 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "site.plan": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch unit tests in crates/actions/src/site/plan.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "site.verify": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch unit and integration tests in crates/actions/src/site/verify.rs and crates/actions/tests/site_actions.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "speech.voices": {
       "class": "intake",
       "reason": "not served by the deployed manifest yet: the action is new on this branch (#2345); its tests in crates/actions/tests/speech_voices.rs (voices_one_default @verify=VOICES.1, voices_language_gender @verify=VOICES.2, voices_rejects_unknown @verify=VOICES.3) prove the behaviour, and the read receipt is recorded once a deployed build serves it",

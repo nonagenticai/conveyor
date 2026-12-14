@@ -331,4 +331,3 @@ What the new stack must support, taken from the differences rather than assumed:
   CSP, and the chat variant is a separate server block (RMT's `chat.` host serves `chat.html`).
 - All three builds are Python with a committed `dist/` and a drift gate; the replacement must keep
   a drift gate per site, and the main site's gate is the strictest (it also runs link/perf/a2ui).
-

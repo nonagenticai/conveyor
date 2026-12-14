@@ -774,6 +774,8 @@
     "sheets.export",
     "sheets.import",
     "site.plan",
+    "site.publish",
+    "site.verify",
     "speech.voices",
     "stakeholders.create",
     "stakeholders.delete",
