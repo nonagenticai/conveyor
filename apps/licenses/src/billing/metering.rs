@@ -44,6 +44,13 @@ pub const METERING_FAILURE_MARKER: &str = "METERING_PROVISIONING_FAILED";
 
 /// The sweep an operator runs to repair a licence this module could not meter.
 pub const METERING_RECONCILE_PATH: &str = "/licenses/admin/metering/reconcile";
+/// The active token-budget cap pushed for an UNLIMITED plan (`token_budget_monthly = NULL`).
+///
+/// The Rust inference-router refuses `no_active_budget` (SPEC_V2 §7.5: an undeclared budget
+/// is a refusal, not unlimited), so "unlimited" in billing has to be an ACTIVE row with a cap
+/// no tenant can exhaust rather than a torn-down row. 1.5e15 is below 2^53 (exact in Lua's
+/// double arithmetic) and large enough that no real workload approaches it.
+pub const UNLIMITED_TOKEN_BUDGET_CAP: i64 = 1_500_000_000_000_000;
 
 /// Tenants billing will NEVER hold a token budget for: it answers 422 for them by design, so a
 /// budget push is skipped rather than turned into a false failure.
