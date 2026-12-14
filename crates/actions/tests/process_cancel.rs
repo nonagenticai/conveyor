@@ -492,6 +492,7 @@ async fn child_process(running: &support::Running, key: &str, sop: &str) {
 /// unreachable as the parent's, and leaving them `queued` under a cancelled run is the zombie
 /// subtree the 2026-11-10 audit found (runs.cancel skipped only the named run's steps).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// @verify=P11.1.1
 async fn cancelling_a_parent_skips_its_childrens_steps_too() {
     let (pg, running, seeded) = fixture().await;
     let sop = support::publish_sop(&running, "process-cancel-tree").await;
