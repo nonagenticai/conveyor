@@ -262,9 +262,10 @@ fn the_displays_are_read_only_and_carry_a_timeout() {
 /// S09 §5.5: every external action declares the path its service actually serves.
 ///
 /// The base URL is configuration and names the service **root** (`CONVEYOR_EXTERNAL_<SERVICE>_URL`), so
-/// a declared path missing the service's mount prefix is a 404 that no test could see: the stub accepts
-/// any path, and a real service answers 404, not an assertion. This table is the measured ground truth,
-/// not an assumption — the prefix is **per service**.
+/// a declared path missing the service's mount prefix is a 404 the real service answers, not an
+/// assertion here. This table is the measured ground truth, not an assumption — the prefix is
+/// **per service**. The exact declared path is asserted against the stub's committed route table
+/// by `crates/actions/tests/external_paths.rs` (#2594).
 ///
 /// It would have caught `retrieval.query` declaring `/query` against a service that serves `/api/query`.
 #[test]
@@ -330,7 +331,7 @@ fn every_external_action_declares_its_services_path_prefix() {
         assert!(
             prefix.is_empty() || path.starts_with(&format!("{prefix}/")),
             "{} declares {path}, but {service} serves under {prefix:?}: the base URL names the \
-             service root, so this path is a 404 in production and the stub accepts any path",
+             service root, so this path is a 404 in production",
             spec.name
         );
     }

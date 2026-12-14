@@ -905,6 +905,10 @@
       "class": "spend",
       "target": "crates/actions/tests/video_contract.rs::a_submit_and_two_polls_store_the_clip"
     },
+    "media.inspect_app": {
+      "class": "write",
+      "target": "crates/actions/tests/media_inspect.rs::inspect_app_enqueues_a_browser_job"
+    },
     "media.mux_video": {
       "class": "write",
       "target": "crates/actions/tests/walkthrough_chain.rs::media_mux_declares_its_inputs_and_output"

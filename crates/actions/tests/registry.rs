@@ -203,7 +203,7 @@ use serde_json::{Value, json};
 /// `business_capabilities.*` in favour of the merged `capabilities.*` and
 /// `capability_domains.*`, plus #2377 U3's five internal actions (`site.plan|publish|verify`,
 /// `lead.capture`, `email.send`): **961 actions, 923 internal + 38 external**.
-const EXPECTED: [&str; 961] = [
+const EXPECTED: [&str; 962] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -671,6 +671,7 @@ const EXPECTED: [&str; 961] = [
     "media.generate_image",
     "media.generate_svg",
     "media.generate_video",
+    "media.inspect_app",
     "media.mux_video",
     "media.ocr",
     "media.probe_video",
@@ -1333,7 +1334,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // 2026-12-13 merge: 897 internal + 38 external = 935. #2377 U3 adds five internal actions
     // (`site.plan|publish|verify`, `lead.capture`, `email.send`, 21 `book.*`): 923 internal + 38 external
     // = 940.
-    assert_eq!((internal, external), (923, 38));
+    assert_eq!((internal, external), (924, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
