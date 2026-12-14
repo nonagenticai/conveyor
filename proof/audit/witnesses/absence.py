@@ -36,7 +36,9 @@ def source_files() -> list[Path]:
 
 def action_literals(prefixes: tuple[str, ...]) -> list[str]:
     hits: list[str] = []
-    pattern = re.compile(r'"(?:' + "|".join(re.escape(p) for p in prefixes) + r")")
+    # Match a concrete action name (`lead.capture`), not a capability glob pattern such as
+    # `"sales.*"` / `"campaign.*"` in crates/store/src/provisioning.rs.
+    pattern = re.compile(r'"(?:' + "|".join(re.escape(p) for p in prefixes) + r')[A-Za-z0-9_]')
     for path in source_files():
         for line_no, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
             if pattern.search(line):
@@ -156,24 +158,38 @@ def contract_metadata_check(verify: str) -> tuple[int, list[str]]:
     return 0, []
 
 
+def lead_consent_absent(verify: str) -> tuple[int, list[str]]:
+    lead = (ROOT / "crates" / "actions" / "src" / "lead.rs").read_text(encoding="utf-8")
+    problems: list[str] = []
+    if re.search(r"\bconsent\b", lead, re.IGNORECASE):
+        problems.append("lead.rs now mentions consent")
+    outbound = [name for name in ACTIONS if name.startswith("lead.") and name != "lead.capture"]
+    if outbound:
+        problems.append(f"other lead.* actions present: {outbound}")
+    test_file = "crates/actions/tests/campaign_lead.rs"
+    if (ROOT / test_file).exists():
+        problems.append(f"verification test exists: {test_file}")
+    if problems:
+        print(f"PRESENT/STALE {verify}: " + " | ".join(problems))
+        return 1, problems
+    print(
+        f"ABSENT {verify}: lead.capture has no consent model or outbound-step refusal; "
+        f"{test_file} does not exist"
+    )
+    return 0, []
+
+
 CHECKS = {
     "svc-06.3": lambda v: contract_metadata_check(v),
     "svc-31.1": lambda v: family_absent(
-        v, ("campaign.", "lead."), "crates/actions/tests/campaign_lead.rs",
-        "no campaign/lead action, table writer or campaign_lead.rs test",
-    ),
-    "svc-31.2": lambda v: family_absent(
-        v, ("campaign.", "lead."), "crates/actions/tests/campaign_lead.rs",
-        "no lead-intake consent/owner validation",
+        v, ("campaign.",), "crates/actions/tests/campaign_lead.rs",
+        "no campaign.* action to write the campaign row or campaign_lead.rs test",
     ),
     "svc-31.3": lambda v: family_absent(
-        v, ("campaign.", "lead."), "crates/actions/tests/campaign_lead.rs",
-        "no campaign contract lookup or missing-contract error",
+        v, ("campaign.",), "crates/actions/tests/campaign_lead.rs",
+        "no campaign.* action or campaign contract lookup/missing-contract error",
     ),
-    "svc-31.4": lambda v: family_absent(
-        v, ("campaign.", "lead."), "crates/actions/tests/campaign_lead.rs",
-        "no lead consent model or outbound-step refusal",
-    ),
+    "svc-31.4": lambda v: lead_consent_absent(v),
     "svc-33.1": lambda v: family_absent(
         v, ("sales.",), "crates/actions/tests/sales_lead_order.rs",
         "no sales.* advance action or sales_lead_order.rs test",
