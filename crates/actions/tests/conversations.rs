@@ -1,4 +1,3 @@
-#![forbid(unsafe_code)]
 //! Owner plan U3 (conveyor#2568) — the platform transcript store.
 //!
 //! `conversations.upsert` and `conversations.import_turns` are exercised through the real HTTP
