@@ -25,7 +25,9 @@ use uuid::Uuid;
 use conveyor_actions::agent_surface;
 use conveyor_actions::integrations::inference::{ChatMessage, CompletionIn};
 use conveyor_actions::spec::ActionSpec;
-use conveyor_actions::{ActionError, Authority, InvokeRequest, invoke, registry};
+use conveyor_actions::{
+    ActionError, Authority, InvokeRequest, enforce_usage_quota_for, invoke, registry,
+};
 use conveyor_auth::{ChannelAuthority, PrincipalKind, Role, ScopePolicy};
 use conveyor_domain::copilot::{
     MAX_ROUNDS, ModelRun, QueuedTurn, ToolCallRecord, TurnError, TurnMeta, TurnStatus,
@@ -169,6 +171,25 @@ pub async fn create(
     }
     let queued = mode.is_async()?;
     let tenant = caller.tenant;
+
+    // #2443 P2: the tenant-wide `turn` cap must hold BEFORE `conversation_turn` append, which
+    // writes the turn row and its `usage_event` in its own transaction. Checking here refuses a
+    // turn at the cap with no row and no charge — the sync run and the `?mode=async` acceptance
+    // alike — instead of letting the later `invoke` gate refuse an already-charged turn.
+    if let Err(error) = enforce_usage_quota_for(
+        &state.pool,
+        tenant,
+        state.config.app_key.as_str(),
+        conveyor_store::usage::TURN,
+    )
+    .await
+    {
+        return Err(ApiError::new(
+            StatusCode::from_u16(error.status).unwrap_or(StatusCode::TOO_MANY_REQUESTS),
+            error.code,
+            error.detail,
+        ));
+    }
 
     // One transaction: the user turn, the assistant turn and — in async mode — the drain job.
     // A conversation is per user; another user's id is answered exactly like an absent one.

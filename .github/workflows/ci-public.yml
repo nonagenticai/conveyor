@@ -380,6 +380,9 @@ jobs:
       - name: PR and queue gate equivalence fixtures
         run: bash scripts/ci/tests/ci_shard_contract.sh
 
+      - name: checks-shard reclaims the runner disk (ENOSPC class)
+        run: bash scripts/ci/tests/checks_shard_disk_reclaim.sh
+
       - name: BPMN process census fixtures
         run: bash scripts/ci/tests/bpmn_census.sh
 
@@ -914,6 +917,11 @@ jobs:
         docker exec ci-pg psql -U postgres -tAc "select count(*), pg_size_pretty(sum(pg_database_size(datname))) from pg_database" || true
         echo "--- largest directories under the workspace"
         du -x -h -d 1 "$GITHUB_WORKSPACE" 2>/dev/null | sort -rh | head -10 || true
+        # #2540: name the build artefacts themselves, not just `target` as one lump. A
+        # debug-info build's test binaries are ~100+ MB each; a debug-free one is a fraction.
+        echo "--- largest build artefacts (debug-info probe)"
+        find "$GITHUB_WORKSPACE/target" -type f -size +200M -printf '%s %p\n' 2>/dev/null \
+          | sort -rn | head -8 | awk '{printf "%.0f MB  %s\n", $1/1048576, $2}' || true
         free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
         if [ -n "$free_kb" ] && [ "$free_kb" -lt 8388608 ]; then
           echo "::warning title=Low runner disk::$((free_kb / 1048576)) GB free on / (threshold 8 GB) ${PHASE}"
@@ -940,13 +948,19 @@ jobs:
       # remaining disk is not enough to LINK the test binaries (measured 2026-12-08 on #1868:
       # "couldn't create a temp dir: No space left on device", "ld terminated with signal 7").
       # Reclaiming them is cheaper and more reliable than shrinking the suite.
+      # Still red on 2026-12-13 with this step in place: run 49156094128 job 151217728376 logged
+      # "0 GB free on / (threshold 8 GB)", and run 49161736466 shards 3/4 died `cc` link failure and
+      # "rustc-LLVM ERROR: IO failure on output stream: No space left on device". The suite builds
+      # the Rust workspace only and invokes no node/npm/npx, so the image's global node modules are
+      # dead weight here too (it removes `/usr/local/lib/node_modules`, never the `node` binary).
+      # `scripts/ci/tests/checks_shard_disk_reclaim.sh` pins this step and its paths.
       - name: reclaim the runner disk (toolchains this job does not use)
         run: |
           set -euo pipefail
           df -h /
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
             /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
-            /usr/share/miniconda /usr/local/aws
+            /usr/local/lib/node_modules /usr/share/miniconda /usr/local/aws
           docker image prune -af || true
           df -h /
 
@@ -967,7 +981,12 @@ jobs:
           # could never save the cache it depends on, and a cancelled push-to-main run saves
           # nothing — the queue could only ever starve its own cache. Let it save.
           save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}
-          env-vars: CARGO_PROFILE_DEV_DEBUG
+          # Both profile keys are part of the cache identity: the manifest pins the test profile
+          # debug-free (`Cargo.toml` `[profile.test] debug = 0`), and a cache entry built under a
+          # different debug setting must never be restored into this build.
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
 
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
         run: |
@@ -1197,6 +1216,11 @@ jobs:
         docker exec ci-pg psql -U postgres -tAc "select count(*), pg_size_pretty(sum(pg_database_size(datname))) from pg_database" || true
         echo "--- largest directories under the workspace"
         du -x -h -d 1 "$GITHUB_WORKSPACE" 2>/dev/null | sort -rh | head -10 || true
+        # #2540: name the build artefacts themselves, not just `target` as one lump. A
+        # debug-info build's test binaries are ~100+ MB each; a debug-free one is a fraction.
+        echo "--- largest build artefacts (debug-info probe)"
+        find "$GITHUB_WORKSPACE/target" -type f -size +200M -printf '%s %p\n' 2>/dev/null \
+          | sort -rn | head -8 | awk '{printf "%.0f MB  %s\n", $1/1048576, $2}' || true
         free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
         if [ -n "$free_kb" ] && [ "$free_kb" -lt 8388608 ]; then
           echo "::warning title=Low runner disk::$((free_kb / 1048576)) GB free on / (threshold 8 GB) ${PHASE}"
@@ -1254,7 +1278,12 @@ jobs:
           # never saved a cache entry, and today's cancelled main runs saved nothing — the queue
           # could only ever starve its own cache. Let a merge_group run save too.
           save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}
-          env-vars: CARGO_PROFILE_DEV_DEBUG
+          # Both profile keys are part of the cache identity: the manifest pins the test profile
+          # debug-free (`Cargo.toml` `[profile.test] debug = 0`), and a cache entry built under a
+          # different debug setting must never be restored into this build.
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
 
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
         run: |
@@ -1398,7 +1427,13 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/ci/fetch-design-pack.sh
-          docs/design/scripts/publish-standards.sh
+          # PACK_CARRY_REGISTER=1 matches the design-pack builder (#2005): a register-advancing
+          # branch (a new SPEC decision with no seeded row yet) derives packages the fetched ref,
+          # which only a prior publish can advance, cannot carry — the strict write guard deadlocks
+          # that branch here before the ratchet ever runs. The builder installs its own audit's
+          # register so the head scorecard is generated; the ratchet below still refuses artefact
+          # growth. The direct write-mode guard stays for a bare invocation.
+          PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh
       - name: the required-evidence ratchet
         run: |
           set -euo pipefail

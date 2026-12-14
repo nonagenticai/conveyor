@@ -1,0 +1,199 @@
+%% Layered service map — docs/plans/architecture/capability-model.md §5
+%% Business service → application service → technology service. Each application service names the
+%% action family that exposes it (docs/design/data/actions.json, SPEC_V2 §10.4). A service with no
+%% action family is marked "ABSENT — gap" and is a design target, not a claim.
+%% Palette follows docs/design/architecture/diagrams/context.mmd; gap is the only added style.
+%% Status is the coverage record, never this diagram (SPEC_V2 §0.2, §0.7).
+flowchart TB
+  subgraph BS["Business services (SPEC_V2 §0.2, §8.1)"]
+    BS01["BS-01 Portfolio and programme"]:::v2
+    BS02["BS-02 Architecture management"]:::v2
+    BS03["BS-03 Project delivery"]:::v2
+    BS04["BS-04 Work-package completion"]:::v2
+    BS05["BS-05 Decision forums"]:::v2
+    BS06["BS-06 Accountability / RACI"]:::v2
+    BS07["BS-07 Measurement and improvement"]:::v2
+    BS08["BS-08 Tool governance"]:::v2
+    BS09["BS-09 Software delivery"]:::v2
+    BS10["BS-10 Marketing"]:::v2
+    BS11["BS-11 Sales"]:::v2
+    BS12["BS-12 Content production"]:::v2
+    BS13["BS-13 Content analysis"]:::v2
+    BS14["BS-14 Website review and redesign"]:::v2
+    BS15["BS-15 Web presence"]:::v2
+    BS16["BS-16 Knowledge and memory"]:::v2
+    BS17["BS-17 Agent integration"]:::v2
+  end
+
+  subgraph AS["Application services (one binary, action registry)"]
+    AS01["AS-01 Portfolio<br/>portfolios.* · portfolio.in_flight"]:::v2
+    AS02["AS-02 Programme / tranche<br/>programmes.* · tranches.*"]:::v2
+    AS03["AS-03 WBS / baseline / register<br/>wbs.* · baselines.* · registers.*"]:::v2
+    AS04["AS-04 Benefits<br/>benefits.*"]:::v2
+    AS05["AS-05 Capability register<br/>capabilities.* · business_capabilities.*"]:::v2
+    AS06["AS-06 Architecture repository / ADM<br/>architecture.*"]:::v2
+    AS07["AS-07 Models / elements / views<br/>models.* · model_elements.*"]:::v2
+    AS08["AS-08 Project lifecycle / PM<br/>projects.* · pm.*"]:::v2
+    AS09["AS-09 Delivery project record<br/>development_projects.*"]:::v2
+    AS10["AS-10 Board / card<br/>cards.* · boards.*"]:::v2
+    AS11["AS-11 Run<br/>runs.*"]:::v2
+    AS12["AS-12 Approval<br/>approvals.* · approval_policies.*"]:::v2
+    AS13["AS-13 Proof / evidence<br/>proofs.*"]:::v2
+    AS14["AS-14 Meeting<br/>meetings.*"]:::v2
+    AS15["AS-15 Architecture Board sitting<br/>architecture.board_*"]:::v2
+    AS16["AS-16 Position / authority<br/>positions.* · authority.*"]:::v2
+    AS17["AS-17 RACI<br/>raci.*"]:::v2
+    AS18["AS-18 Collaboration / messaging<br/>collaboration.* · messages.*"]:::v2
+    AS19["AS-19 Queues<br/>queues.*"]:::v2
+    AS20["AS-20 Metrics / metering<br/>metrics.* · billing.*"]:::v2
+    AS21["AS-21 Eval / benchmark<br/>evals.* · eval_* · benchmark_*"]:::v2
+    AS22["AS-22 Coach<br/>coach.*"]:::v2
+    AS23["AS-23 Kata<br/>kata.*"]:::v2
+    AS24["AS-24 Lessons<br/>lessons.* · programme_lessons.*"]:::v2
+    AS25["AS-25 Tool estate / broker<br/>tools.* · toolkits.* · tool_bindings.*"]:::v2
+    AS26["AS-26 Tool authoring<br/>tool_authoring.*"]:::v2
+    AS27["AS-27 Credentials / endpoints<br/>secrets.* · service_endpoint.*"]:::v2
+    AS28["AS-28 Procedures / asset authoring<br/>procedures.* · authoring.*"]:::v2
+    AS29["AS-29 Development execution<br/>dev.*"]:::v2
+    AS30["AS-30 Operations<br/>ops.*"]:::v2
+    AS31["AS-31 Marketing campaign / lead<br/>ABSENT — gap"]:::gap
+    AS32["AS-32 Blog<br/>blog.*"]:::v2
+    AS33["AS-33 Sales lead-to-order<br/>ABSENT — gap"]:::gap
+    AS34["AS-34 Production<br/>produce.*"]:::v2
+    AS35["AS-35 Media / studio<br/>media.* · studio.*"]:::v2
+    AS36["AS-36 Documents<br/>documents.*"]:::v2
+    AS37["AS-37 Decks / sheets / music<br/>decks.* · sheets.* · music.* · speech.*"]:::v2
+    AS38["AS-38 Analysis<br/>analyse.*"]:::v2
+    AS39["AS-39 Web design / scrape<br/>webdesign.* · webscraper.*"]:::v2
+    AS40["AS-40 Publication seam<br/>publish.start · publish.status"]:::v2
+    AS41["AS-41 Knowledge query<br/>knowledge.query · retrieval.query"]:::v2
+    AS42["AS-42 Memory<br/>memory.*"]:::v2
+    AS43["AS-43 MCP task surface<br/>projects.execute"]:::v2
+    AS44["AS-44 Channels / agent capability<br/>channels.* · capability_agents.*"]:::v2
+  end
+
+  subgraph TS["Technology services (SPEC_V2 §10.1, §10.6)"]
+    T01["TS-01 Application database<br/>PostgreSQL 19"]:::ext
+    T02["TS-02 Object storage<br/>MinIO"]:::ext
+    T03["TS-03 Event bus<br/>Redis"]:::ext
+    T04["TS-04 Text generation<br/>inference-router"]:::ext
+    T05["TS-05 System-1 choice/score<br/>laya"]:::ext
+    T06["TS-06 Domain knowledge<br/>strata"]:::ext
+    T07["TS-07 Identity<br/>Keycloak"]:::ext
+    T08["TS-08 Workload / operations<br/>Kubernetes"]:::ext
+    T09["TS-09 Entitlement / metering<br/>licenses · billing_service"]:::ext
+  end
+
+  BS01 --> AS01
+  BS01 --> AS02
+  BS01 --> AS03
+  BS01 --> AS04
+  BS01 --> AS05
+  BS02 --> AS06
+  BS02 --> AS07
+  BS03 --> AS08
+  BS03 --> AS09
+  BS04 --> AS10
+  BS04 --> AS11
+  BS04 --> AS12
+  BS04 --> AS13
+  BS05 --> AS14
+  BS05 --> AS15
+  BS06 --> AS16
+  BS06 --> AS17
+  BS06 --> AS18
+  BS06 --> AS19
+  BS07 --> AS20
+  BS07 --> AS21
+  BS07 --> AS22
+  BS07 --> AS23
+  BS07 --> AS24
+  BS08 --> AS25
+  BS08 --> AS26
+  BS08 --> AS27
+  BS08 --> AS28
+  BS09 --> AS29
+  BS09 --> AS30
+  BS10 --> AS31
+  BS10 --> AS32
+  BS11 --> AS33
+  BS12 --> AS34
+  BS12 --> AS35
+  BS12 --> AS36
+  BS12 --> AS37
+  BS13 --> AS38
+  BS14 --> AS39
+  BS15 --> AS40
+  BS16 --> AS41
+  BS16 --> AS42
+  BS17 --> AS43
+  BS17 --> AS44
+
+  AS01 --> T01
+  AS02 --> T01
+  AS03 --> T01
+  AS04 --> T01
+  AS05 --> T01
+  AS06 --> T01
+  AS06 --> T02
+  AS07 --> T01
+  AS07 --> T02
+  AS08 --> T01
+  AS09 --> T01
+  AS10 --> T01
+  AS10 --> T03
+  AS11 --> T01
+  AS11 --> T03
+  AS12 --> T01
+  AS13 --> T01
+  AS13 --> T02
+  AS14 --> T01
+  AS15 --> T01
+  AS16 --> T01
+  AS17 --> T01
+  AS18 --> T01
+  AS19 --> T01
+  AS20 --> T01
+  AS20 --> T09
+  AS21 --> T01
+  AS21 --> T04
+  AS21 --> T05
+  AS22 --> T01
+  AS23 --> T01
+  AS24 --> T01
+  AS25 --> T01
+  AS25 --> T08
+  AS26 --> T01
+  AS27 --> T01
+  AS27 --> T07
+  AS28 --> T01
+  AS28 --> T02
+  AS29 --> T01
+  AS29 --> T08
+  AS30 --> T01
+  AS30 --> T08
+  AS32 --> T01
+  AS32 --> T02
+  AS32 --> T04
+  AS34 --> T04
+  AS35 --> T02
+  AS36 --> T01
+  AS36 --> T02
+  AS37 --> T02
+  AS38 --> T04
+  AS38 --> T06
+  AS39 --> T04
+  AS40 --> T02
+  AS41 --> T04
+  AS41 --> T06
+  AS42 --> T01
+  AS42 --> T06
+  AS43 --> T01
+  AS43 --> T07
+  AS44 --> T01
+  AS44 --> T07
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24
+  classDef gap fill:#fdf0ee,stroke:#c98b7f,stroke-dasharray:4 3,color:#1f2a24
