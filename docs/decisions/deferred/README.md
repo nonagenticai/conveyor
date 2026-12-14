@@ -1,11 +1,11 @@
 # Deferred ADRs
 
 The ADRs in this directory are the accepted decision records of work packages A (#2113) and B
-(#2124). They are **deferred**: landing a new ADR under `docs/decisions/` requires the design
-pack's live register to carry its row, and that refresh is owner-gated and currently blocked
-behind merqi (issue #2104, paused by owner direction 2026-12-10).
+(#2124) as they stood before promotion. They are **deferred copies**: the live records now live
+under `docs/decisions/` (0029-0031) after #2139 landed them on main; the merqi block behind
+#2104 cleared when #2104 closed on 2026-12-13.
 
-The decision text is preserved here unchanged. The deferred unit is #2139 (branch
-`issue/2139-adrs-on-main`). Move a file up to `docs/decisions/` only together with the pack
-refresh that registers its live row; until then `scripts/seed-adr-register.py` does not scan
-this subdirectory, so the register and the design-pack gate stay consistent.
+The decision text in the live files is authoritative. These copies are kept because the generated
+docs index (`docs/design/docs/documents.json`) still names them; `scripts/seed-adr-register.py`
+does not scan this subdirectory, so the register counts each live ADR once. Delete a file here only
+together with a regenerated docs index that no longer names it.
