@@ -742,13 +742,14 @@
       "name": "analyse.assess",
       "source": "attr",
       "kind": "internal",
-      "effect": "read",
+      "effect": "spend",
       "confirm": "none",
       "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
+      "idempotent": false,
+      "timeout_ms": 120000,
       "scopes": [
-        "documents:read"
+        "documents:read",
+        "model:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -834,7 +835,7 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 30000,
+      "timeout_ms": 120000,
       "scopes": [
         "documents:read"
       ],
