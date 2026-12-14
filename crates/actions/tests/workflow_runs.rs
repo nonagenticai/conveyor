@@ -1247,3 +1247,90 @@ async fn a_root_workflow_run_refuses_card_node_project_mismatch() {
             .expect("count the card's runs");
     assert_eq!(runs, 0, "the refusal writes no run row");
 }
+
+/// @verify=GT6.4 — a paused project's workflow start and root process start are both refused
+/// `409 project_not_active` naming the project as not active; neither creates a run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn paused_project_workflow_start_refused() {
+    let (pg, seeded, running) = fixture().await;
+    let (project_id, card_id) = project_and_card(&running).await;
+    let workflow_id = published_workflow(&running).await;
+
+    let (status, paused) = running
+        .invoke(
+            "projects.pause",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{paused}");
+
+    let sop = ql_sop(&running, "gt64.sop").await;
+    let process_id = ql_create_process(
+        &running,
+        "gt64.process",
+        json!([{
+            "action": "cards.get",
+            "procedure_id": sop,
+            "input_template": {"id": "{{card.id}}"},
+        }]),
+    )
+    .await;
+    ql_publish_process(&running, &process_id).await;
+
+    let (status, refused) = running
+        .invoke(
+            "workflow_runs.start",
+            "dev:alice",
+            json!({
+                "workflow_id": &workflow_id,
+                "project_id": &project_id,
+                "card_id": &card_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "project_not_active", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("not active"),
+        "{refused}"
+    );
+
+    let (status, refused) = running
+        .invoke(
+            "process_runs.start",
+            "dev:alice",
+            json!({"card_id": &card_id, "process_id": &process_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "project_not_active", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("not active"),
+        "{refused}"
+    );
+
+    let runs: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND card_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&card_id).expect("card uuid"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the card's runs");
+    assert_eq!(runs, 0, "the refusals write no run row");
+}

@@ -1434,24 +1434,13 @@ async fn projects_execute(
     ctx: HandlerCtx,
     input: ProjectExecuteIn,
 ) -> Result<HandlerOutput<RunOut>, ActionError> {
-    let project = load_project(tx, ctx.tenant, input.project_id).await?;
-    if project.status != "active" {
-        return Err(ActionError::new(
-            409,
-            "conflict",
-            format!(
-                "project {} is {}; only an active project can be executed",
-                project.id, project.status
-            ),
-        ));
-    }
-    // The programme's declared order and the inception pair are enforced here, not in the
-    // console: a project whose `meta.depends_on` names an open project, or whose declared
-    // inception outputs are not published, cannot start a run.
-    crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, project.id).await?;
-    let (run, created) = store::run::create_project_execution_tx(&mut *tx, ctx.tenant, project.id)
-        .await
-        .map_err(|error| run_error(error, "projects.execute"))?;
+    // The single project-start authority (#2604): active status, authorised tranche, typed
+    // `blocks` dependencies and inception outputs, shared with every other launch path.
+    crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, input.project_id).await?;
+    let (run, created) =
+        store::run::create_project_execution_tx(&mut *tx, ctx.tenant, input.project_id)
+            .await
+            .map_err(|error| run_error(error, "projects.execute"))?;
     if created {
         store::run::enqueue_run_execute_tx(&mut *tx, ctx.tenant, run.id)
             .await

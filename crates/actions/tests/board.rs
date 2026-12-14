@@ -1008,8 +1008,8 @@ async fn projects_create_without_a_board_template_is_a_409_and_writes_nothing() 
     running.shutdown().await;
 }
 
-/// The programme's declared order is enforced at the project task: a project whose
-/// `meta.depends_on` names an open project cannot start a run; closing the dependency unblocks.
+/// The programme's declared order is enforced at the project task: a typed `blocks` edge from
+/// an open project stops the dependent's run; closing the blocker unblocks.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn projects_execute_refuses_an_open_dependency() {
     let (pg, running, seeded) = fixture().await;
@@ -1041,22 +1041,29 @@ async fn projects_execute_refuses_an_open_dependency() {
     assert_eq!(status, 201, "{dependent}");
     let dependent_id = id_of(output(&dependent), "id");
 
-    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
-        .await
-        .expect("scoped transaction");
-    sqlx::query("UPDATE project SET meta = meta || $2::jsonb WHERE id = $1")
-        .bind(Uuid::parse_str(&dependent_id).expect("project uuid"))
-        .bind(json!({"depends_on": [&dependency_key]}).to_string())
-        .execute(&mut *tx)
-        .await
-        .expect("merge depends_on");
-    tx.commit().await.expect("commit depends_on");
+    // #2604: the dependency authority is the typed `project_dependency` `blocks` edge, source
+    // (`dependency`) blocking target (`dependent`).
+    let (status, edge) = running
+        .invoke(
+            "project_dependencies.create",
+            "dev:alice",
+            json!({
+                "from_project": &dependency_id,
+                "to_project": &dependent_id,
+                "kind": "blocks",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{edge}");
 
     let (status, body) = running
         .invoke(
             "projects.execute",
             "dev:alice",
-            json!({"project_id": dependent_id}),
+            json!({"project_id": &dependent_id}),
             None,
             None,
             None,
@@ -1079,7 +1086,7 @@ async fn projects_execute_refuses_an_open_dependency() {
             seeded.tenant,
             "projects.close",
             "dev:alice",
-            json!({"id": dependency_id, "reason": "dependency met for the test"}),
+            json!({"id": &dependency_id, "reason": "dependency met for the test"}),
             None,
         )
         .await;
@@ -1089,7 +1096,7 @@ async fn projects_execute_refuses_an_open_dependency() {
         .invoke(
             "projects.execute",
             "dev:alice",
-            json!({"project_id": dependent_id}),
+            json!({"project_id": &dependent_id}),
             None,
             None,
             None,

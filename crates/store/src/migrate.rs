@@ -773,6 +773,9 @@ mod tests {
                 // conveyor#2603: a schedule is identified by (tenant_id, kind, name) and carries
                 // a stored catch-up policy (0181_schedule_identity.sql).
                 (181, "schedule identity".to_owned()),
+                // conveyor#2604: legacy `meta.depends_on` is backfilled to typed `blocks`
+                // `project_dependency` edges (0182_project_dependency_backfill.sql).
+                (182, "project dependency backfill".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

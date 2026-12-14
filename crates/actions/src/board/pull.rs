@@ -57,6 +57,13 @@ pub async fn wip_pull(
         tracing::error!(%error, "wip.pull: open the scoped transaction");
         ActionError::internal()
     })?;
+    let board = store::board::get_board_tx(&mut tx, tenant, board_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("board"))?;
+    // #2604 P3: the board's pull is a launch path too — a card on a project that may not start
+    // is refused by the same project-start authority as process, workflow and project starts.
+    crate::programme::assert_project_can_start(&mut tx, tenant, board.project_id).await?;
     let intake = store::list::list_of_kind_tx(&mut tx, tenant, board_id, ListKind::Intake)
         .await
         .map_err(|error| list_error(error, action))?
