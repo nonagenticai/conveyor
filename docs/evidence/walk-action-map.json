@@ -2213,6 +2213,16 @@
         "youtube.token_import",
         "youtube.upload"
       ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; the three site tools are served actions with no dedicated destination sheet yet",
+      "actions": [
+        "site.plan",
+        "site.publish",
+        "site.verify"
+      ]
     }
   ]
 }
