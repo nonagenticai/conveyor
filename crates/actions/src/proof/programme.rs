@@ -52,7 +52,7 @@ use super::render;
 /// model (`DeliveryModel.lean`) is unchanged,
 /// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
 /// remain valid against the model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "56b53d74da8629b645a082b8b02070d3139bf3f06ea575d37550fef478037df6";
+pub const SPEC_V2_SHA256: &str = "892c50be1520beeff6ad9772d3da3d96e2dc4904b7bdbc6aba44168ead774040";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

@@ -460,11 +460,18 @@ impl LicenceSyncClient {
                 status: status.as_u16(),
             });
         }
-        let body: ActiveBody = response.json().await.map_err(|e| SyncError::Body {
+        // Keep the WHOLE upstream body in `raw`: a deployment may add fields the gate does not
+        // read (the per-kind `usage_caps` the quota gate reads, conveyor#2443 P2), and dropping
+        // them here would make a licence that names a cap indistinguishable from one that does not.
+        let raw: Value = response.json().await.map_err(|e| SyncError::Body {
             url: url.clone(),
             error: e.to_string(),
         })?;
-        let raw = serde_json::to_value(&body).unwrap_or(Value::Null);
+        let body: ActiveBody =
+            serde_json::from_value(raw.clone()).map_err(|e| SyncError::Body {
+                url: url.clone(),
+                error: e.to_string(),
+            })?;
         if !body.active {
             return Ok(SyncOutcome {
                 status: "unknown".to_owned(),

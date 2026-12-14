@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from "./fixture";
-import { createBoardCard, invoke } from "./helpers";
+import { createBoardCard, getJson, invoke } from "./helpers";
 
 // The Projects destination: the index and the project workspace, over real rows. The fixture is
 // a real project with one document, one WBS work package and its §5.8 spec; nothing is mocked.
@@ -108,4 +108,173 @@ test("the Work packages tab opens a stored spec", async ({ page, request }) => {
     "As a project lead, I want the project page to carry the work package, so that the spec is one click from the project.",
     { timeout: 30_000 },
   );
+});
+
+// ── #2513: the Governance and Registers tabs and the expected outputs ────────────────────────
+
+type GovernanceFixture = {
+  projectId: string;
+  charterAssetId: string;
+  riskTitle: string;
+  presentCategory: string;
+  missingCategory: string;
+  documentTitle: string;
+};
+
+// A project with a charter (and its pending charter gate), a scope baseline, one risk, a
+// document and a recorded expected-output set — all through the real actions. Built once.
+let governancePromise: Promise<GovernanceFixture> | null = null;
+function governance(request: APIRequestContext): Promise<GovernanceFixture> {
+  governancePromise ??= governanceFixture(request);
+  return governancePromise;
+}
+
+async function governanceFixture(request: APIRequestContext): Promise<GovernanceFixture> {
+  const name = unique("e2e governance project");
+  const project = await createBoardCard(request, name);
+  const view = await getJson<{ project: { version: number } }>(
+    request,
+    `/api/projects/${project.projectId}`,
+  );
+  const presentCategory = "project-brief";
+  const missingCategory = "closure-report";
+  await invoke(
+    request,
+    "projects.programme_meta",
+    { id: project.projectId, meta: { expected_outputs: [presentCategory, missingCategory] } },
+    view.project.version,
+  );
+  const charter = await invoke<{ charter_asset_id: string }>(request, "projects.charter", {
+    project_id: project.projectId,
+    charter: `# Charter\n\nThe governance fixture charter.`,
+  });
+  await invoke(request, "baselines.take", { project_id: project.projectId });
+  const riskTitle = unique("e2e risk");
+  await invoke(request, "registers.create", {
+    project_id: project.projectId,
+    kind: "risk",
+    title: riskTitle,
+    probability: "medium",
+    impact: 2,
+    review_at: "2027-01-15",
+    meta: { owner: "delivery lead" },
+    links: { cards: [project.card.id], requirements: [], decisions: [] },
+  });
+  const documentTitle = `${name} brief`;
+  await invoke(request, "documents.compose", {
+    title: documentTitle,
+    project_id: project.projectId,
+    body: `# ${name}\n\nThe project brief.`,
+    category: presentCategory,
+  });
+  return {
+    projectId: project.projectId,
+    charterAssetId: charter.charter_asset_id,
+    riskTitle,
+    presentCategory,
+    missingCategory,
+    documentTitle,
+  };
+}
+
+// @verify=project-workspace-1 — the charter, the gate rail and the baselines from pm.get.
+test("the governance tab renders the charter gates and baselines", async ({ page, request }) => {
+  const data = await governance(request);
+  await page.goto(`/projects/${data.projectId}?tab=governance`);
+  const charter = page.getByTestId("project-charter");
+  await expect(charter).toBeVisible({ timeout: 40_000 });
+  await expect(charter).toContainText(data.charterAssetId.slice(0, 8));
+  const gate = page.getByTestId("project-gate-row").filter({ hasText: "charter" });
+  await expect(gate.first()).toBeVisible();
+  await expect(gate.first()).toContainText("pending");
+  const baseline = page.getByTestId("project-baseline-row").filter({ hasText: "scope" });
+  await expect(baseline.first()).toBeVisible();
+  await expect(baseline.first()).toContainText("not approved");
+});
+
+// @verify=project-workspace-2 — a project whose pm.get records no charter, gate or baseline.
+test("a project with no charter or gate says so", async ({ page, request }) => {
+  const data = await shared(request);
+  await page.goto(`/projects/${data.projectId}?tab=governance`);
+  await expect(page.getByTestId("project-charter")).toContainText("No charter is recorded", {
+    timeout: 40_000,
+  });
+  await expect(page.getByTestId("project-gates-empty")).toContainText("No gate is recorded");
+  await expect(page.getByTestId("project-baselines-empty")).toContainText(
+    "No baseline is recorded",
+  );
+});
+
+// @verify=project-workspace-3 — the rows group by kind and a risk is created through the sheet.
+test("register rows group by kind and a new risk is created", async ({ page, request }) => {
+  const data = await governance(request);
+  await page.goto(`/projects/${data.projectId}?tab=registers`);
+  const riskGroup = page.getByTestId("project-register-risk");
+  await expect(riskGroup).toBeVisible({ timeout: 40_000 });
+  await expect(riskGroup).toContainText(data.riskTitle);
+
+  const newTitle = unique("e2e sheet risk");
+  await page.getByTestId("project-register-create").click();
+  const sheet = page.getByTestId("action-sheet");
+  await expect(sheet).toBeVisible();
+  // §8.4: a managed risk is probability, impact, an owner (meta.owner), a review date and a link.
+  await sheet.getByLabel("kind").fill("risk");
+  await sheet.getByLabel("title").fill(newTitle);
+  await sheet.getByLabel("probability", { exact: true }).fill("high");
+  await sheet.getByLabel("impact", { exact: true }).fill("3");
+  await sheet.getByLabel("review_at").fill("2027-02-01");
+  await sheet
+    .getByLabel("links")
+    .fill(JSON.stringify({ cards: [data.projectId], requirements: [], decisions: [] }));
+  await sheet.getByLabel("meta").fill(JSON.stringify({ owner: "delivery lead" }));
+  await sheet.getByRole("button", { name: "Invoke" }).click();
+  await expect(sheet.getByRole("status")).toContainText("ok · request", { timeout: 30_000 });
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("project-register-risk")).toContainText(newTitle, {
+    timeout: 30_000,
+  });
+});
+
+// @verify=project-workspace-4 — the manifest that strips the register reads/writes names them.
+test("an absent register read or write names itself", async ({ page, request }) => {
+  const data = await governance(request);
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions: { name: string }[] };
+    body.actions = body.actions.filter(
+      (action) => action.name !== "registers.list" && action.name !== "registers.create",
+    );
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto(`/projects/${data.projectId}?tab=registers`);
+  await expect(page.getByTestId("registers-unavailable")).toContainText(
+    "registers.list is not in this role's manifest",
+    { timeout: 40_000 },
+  );
+  await expect(page.getByTestId("registers-write-unavailable")).toContainText(
+    "registers.create is not in this role's manifest",
+  );
+});
+
+// @verify=project-workspace-5 — an expected category is present in the register or named missing.
+test("an expected category is present or named missing", async ({ page, request }) => {
+  const data = await governance(request);
+  await page.goto(`/projects/${data.projectId}?tab=deliverables`);
+  const block = page.getByTestId("project-expected-outputs");
+  await expect(block).toBeVisible({ timeout: 40_000 });
+  const present = block.getByTestId("project-expected-row").filter({ hasText: data.presentCategory });
+  await expect(present.first()).toContainText("present");
+  const missing = block.getByTestId("project-expected-row").filter({ hasText: data.missingCategory });
+  await expect(missing.first()).toContainText("missing");
+});
+
+// @verify=project-workspace-6 — the overview strip names the pending gate and the baseline state.
+test("the overview names the pending gates and baseline state", async ({ page, request }) => {
+  const data = await governance(request);
+  await page.goto(`/projects/${data.projectId}?tab=overview`);
+  const readiness = page.getByTestId("project-gate-readiness");
+  await expect(readiness).toBeVisible({ timeout: 40_000 });
+  await expect(readiness.getByTestId("gate-readiness-gates")).toContainText("charter");
+  await expect(readiness.getByTestId("gate-readiness-baselines")).toContainText("scope");
+  await expect(readiness.getByTestId("gate-readiness-baselines")).toContainText("not approved");
 });

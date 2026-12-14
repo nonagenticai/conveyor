@@ -372,7 +372,17 @@ pub async fn insert_call(
     .bind(call.error_message)
     .bind(call.resume_token)
     .bind(call.input)
-    .fetch_one(conn)
+    .fetch_one(&mut *conn)
+    .await?;
+    // #2443 P1: meter the tool call in the same transaction. The unit's own id is the subject, so
+    // the `usage_event_unit_key` constraint makes a replay a no-op.
+    crate::usage::record_usage_tx(
+        &mut *conn,
+        tenant,
+        crate::usage::TOOL_CALL,
+        &id.0.to_string(),
+        1,
+    )
     .await?;
     Ok(id.0)
 }

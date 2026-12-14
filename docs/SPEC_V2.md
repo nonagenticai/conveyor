@@ -9,7 +9,7 @@ is re-opened by this document.
 
 **Adoption record (2026-11-26).** This document is the adopted V2 operating model. It was reviewed in three
 sessions (the v1 review record lives in the archived v1 PRs: a deep adversarial audit returned NO with four
-findings, all fixed, and a fresh validator returned PASS); the decisions run to D69 as §15.1 records, and §15.2's
+findings, all fixed, and a fresh validator returned PASS); the decisions run to D86 as §15.1 records, and §15.2's
 open questions were resolved or renumbered by those decisions, so the current text is authoritative. The model is
 live: `apps/web` carries the §10.5 destinations as real routes with Playwright specs, the programme's
 TOGAF/SAFe/PMP/MSP artefacts are rows with gates and evidence, and the programme record is published at
@@ -24,6 +24,92 @@ and the divergence is a finding to reconcile, not a licence to edit the text.
 > owns its whole model and is as self-contained as possible**: it reuses ideas — and where useful, code — from the
 > agent, w2v, fr and care-bus applications, but holds no runtime dependency on any of them and treats the agent
 > platform only as a user-interaction front end over MCP.
+
+---
+
+## 0. Scope and capability envelope
+
+The owner's scope statement is a decision, not a preface. The conveyor is one **multi-agent framework**
+that carries a real outcome from strategy to completed work package, for the conveyor's own estate and
+for the tenant product applications it serves. Sections 4–12 define the model; this section fixes what
+the model is *for* and where its edge is (D80–D86).
+
+### 0.1 The outcome chain
+
+One record and one gate set carry four layers; a layer never invents a second store of the layer above.
+
+| Layer | The work | The rows that carry it | The jobs that staff it |
+|---|---|---|---|
+| **Strategy** | mandate, portfolio, programme, benefits, tranches | `programme`, `portfolio`, `benefit_profile`, `programme_tranche` (§8.3) | SRO, BCM, programme manager |
+| **Tactical programme and architecture management** | blueprint, ADM phases and plateaus, contracts, compliance, change | `architecture_artifact`, `architecture_contract`, `governance_body` (§8.1) | programme architect, PMO lead, quality manager |
+| **Operational project execution** | charter, WBS, baseline, gates, closure | `project`, `wbs_node`, `project_baseline`, meetings and approvals (§5, §8.2) | project manager, PM, coach |
+| **Operational work-package completion** | story, scenarios, DoR/DoD, card, run, evidence | `card`, `run`, `approval`, `action_invocation`, `event` (§5.8, §7) | the bound job, kata, operations |
+
+Top-down management sets the objectives, the baselines and the gates; bottom-up improvement
+(kanban-coach and kata, §6.4–§6.5) changes the configuration that produced them. Both write the same
+decision ledger; neither is a side channel.
+
+### 0.2 Capability domains and the projects that deliver them
+
+Every domain is a registered project in `seed/programme.json`; its live status is the coverage record
+(`docs/design/data/coverage.json`), never this table.
+
+| Domain | What the tenant gets | Projects |
+|---|---|---|
+| **Organisational management** | the model itself: positions, releases, bindings, decision ladder, forums, RACI | T0–T4, T7–T12, T19, T19F, T20 |
+| **Software delivery** | development projects, the coding estate, tool authoring and BYO | T6, T13–T17 |
+| **Marketing and sales** | pull-based campaigns, leads as typed cards, sales procedures, the growth/CRM disposition and the retirement of the old applications | M1–M4, M6–M7 (definition: M0) |
+| **Content, web and media** | text, documents, stills and audio content; the w2v content toolset and its editing studio; website content authoring and publishing; analysis and redesign | M5A–M5C, M5T, M5V, W1, the blog and asset-authoring registers |
+| **Measurement and improvement** | evals, benchmarks, metering, the CMMI-5 loop | T11, S17–S21, C1 |
+
+### 0.3 Interaction surfaces
+
+There are exactly three ways a user reaches the conveyor, and every other client consumes one of them
+(D83):
+
+| Surface | What it is | Contract |
+|---|---|---|
+| **Leptos web UI** | `apps/web` — the operator's destinations (§10.5) | the tenant session and the action registry |
+| **Bevy game UI** | `apps/walk` — the Gemba Walk client (ADR 0021) | the same registry and the parity gate |
+| **MCP** | the conveyor's own `/mcp` (§11.7) | task-level `projects.execute`, approvals as task input requests |
+
+A conversation product (the agent platform) is an MCP client, not a fourth surface.
+
+### 0.4 Product applications and tenants
+
+The framework serves product applications the tenant owns. The current set is the conveyor itself,
+merqi.nl (marketing), raisemytickets.com (ticketing sales, whose conversation runtime is the separate
+agent platform) and the w2v media estate; future tenants add their own. For each, the conveyor authors
+and publishes the marketing, sales and website **content**; it does not absorb the product application's
+runtime (D80, D82).
+
+Website **scaffolding and hosting** are a separate harness repository that the product sites share; the
+conveyor authors and publishes content into it and does not own the harness. The web-presence project
+W1 is the boundary.
+
+### 0.5 Measurement, evaluation and CMMI-5
+
+The configuration — roles, jobs, processes, procedures, prompts, tools — is measured like any other
+subject (D85): a change needs an instrument, a frozen version, a held-out case and a noise band before
+adoption (P5). The improvement loop is the CMMI-5 shape by design (D86): process-performance baselines,
+causal analysis on the deviation, a configuration change, and an adoption decision recorded against
+the measurement. The instruments exist (evals, benchmarks, hillclimb, the inference ledger, metering);
+C1 makes the loop standing rather than occasional.
+
+### 0.6 Non-goals
+
+- **Video and render production** stay deferred under D7; the multimedia scope is text/documents,
+  stills, audio and website content (D84).
+- **The agent platform is not absorbed.** It is a separate product and an MCP consumer; there is no
+  shared runtime and no shared decision store (D81, D59).
+- **Customer care** remains the agent platform's product (D48).
+- **Tenant provisioning** stays with the estate's provisioning automation (§11.2).
+
+### 0.7 What this section does not claim
+
+It claims the *envelope*, not the delivery. M1 and M2 are delivered, the M5A–M5C units are in flight,
+and W1/C1 are registered with their first units; the status of each is the coverage record and the
+queue (`gh issue list --label unit --state open`), measured, not narrated.
 
 ---
 
@@ -2081,6 +2167,8 @@ slice integrates and when the repo merges. V2 slices build on V1's S-slices and 
 | **T19** | **Decision forums (meetings)** — `meeting_type` policy, `meeting`, agenda items resolving approvals, attendance and positions, quorum and the three decision rules, the closed outcome set, commitments as dependencies or cards, minutes as a governed asset, human seats with live and asynchronous participation | a three-department board meeting decides its agenda items by recorded majority with a recorded dissent; an item missing a required department is deferred `inquorate` and cannot be decided; a meeting cannot lower a linked approval's dual control or waive its evidence; the owner decides one item in the web meeting room and another asynchronously from the agent front end over MCP, both recorded `via='meeting'`; minutes publish behind the chair's gate and every action becomes a card; a forum with no decision over a cycle is flagged |
 | **T19F** | **Decision-forum governance (follow-on)** — the `meeting_type` authoring route through the tenant's authoring pipeline, and the explicit T9 board / T10 cadence binding to forum types | a reviewed policy asset publishes a new immutable `meeting_type` version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a sitting whose qualifying seats each write one `approval_decision` with `via='meeting'`; a cadence row names its type and materialises exactly one meeting; the direct board path is unchanged |
 | **T20** | **Org charts, the chain of command and RACI** — `position` with the line and change chains over the six scopes, `position_authority`, `position_delegation`, `raci_assignment`, `collaboration_request`, `message_thread`, `message`; the `chain_of_command` view; the authority resolver at the gate; the chart, RACI and seat destinations in `apps/web` and the walk | a programme and a project each render their chart from the one graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is refused `409 accountable_exists`; one seat as both `R` and `A` is refused `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card |
+| **W1** | **Web presence** — product-application website content: the page spec, authoring from a brief, review and publication into the shared website harness, tenant and domain mapping, and the inventory of existing product sites; the conveyor does not own the harness or hosting (§0.4, D82) | a tenant brief becomes a reviewed page spec and a publish that the shared harness serves; a content change is versioned and gated; a site inventory names every product application and its domain; republishing does not require a harness change |
+| **C1** | **Measurement and improvement (the CMMI-5 loop)** — process-performance baselines, causal analysis on measured deviations, configuration-change evaluation over roles/jobs/processes/procedures, the adoption decision and its evidence (§0.5, D85–D86) | a configuration change names its instrument, held-out case and noise band; a measured deviation opens a causal analysis whose conclusion is a versioned change; adoption is a decision with before/after evidence; a change without an instrument is refused |
 
 Dependencies: T0 → T1 → T2 → T3; T4 after T3; T5 after T2 and V1's S16–S20; T6 after T5 **and T13**; T7 after T2/T4
 **and T13**; T9/T10 after T1/T3; T8 after T5; T11 continuous; T12 after all; T13 after T2; T14 after T13; T15 after
@@ -2093,7 +2181,10 @@ rebuild. **T19F** is that follow-up (measured 2026-11-24): it starts after T19 a
 reviewed policy route and the explicit board/cadence binding while leaving the direct board path unchanged.
 **T20** starts after T0, T1 and T2; T9, T10 and T19 are already built, so its board, cadence and forum bindings are
 testable immediately, and T12's acceptance re-runs with the chart in place so the organisation loop names the seat
-that is accountable for each benefit it claims.
+that is accountable for each benefit it claims. **W1** starts after T17 and the M1/M2 definition increment; its live
+acceptance waits on the shared website harness, which is outside this repository. **C1** starts after T11 and the
+S17–S21 instruments; it is a standing project (its exit is a measured loop, not a feature) and its findings feed T12's
+organisation loop and every project's kata.
 
 **The first three months of work are T0–T3 plus T13.** They install the organisation spine and the tool spine;
 everything else is a job that uses them. T16 follows the tool spine and is the first authoring feature built on it;
@@ -2158,9 +2249,9 @@ which confidence, which policy, which person, which evidence.
 
 ## 15. Decisions and open questions
 
-### 15.1 V2 decisions (D28–D69; D1–D27 of V1 stand, except D14 and D22 as amended below)
+### 15.1 V2 decisions (D28–D86; D1–D27 of V1 stand, except D14 and D22 as amended below)
 
-**D28–D69 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
+**D28–D86 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
 reviewable; each can be accepted, amended or rejected as a unit, and the entries carrying an owner ruling are marked
 with its date. D33, D41, D43 and D45 carry the first review's owner rulings of 2026-11-11; D46–D48 record the procedure/SOP model, the SOP feature and
 the scope that review produced; **D49–D55 carry the second review's owner rulings of 2026-11-11** (portfolio and
@@ -2227,6 +2318,14 @@ decision forum.
 | **D77** | **The sole-holder waiver** | A tenant with exactly one active human member may record `self_approval = allowed` on a governance gate; that human may then decide the gate, and the decision records `sole_holder_waiver: true` in `via`. The waiver is inert the moment a second human joins; the quorum and §11.4's destructive-ops floor are untouched (owner, 2026-12-01) |
 | **D78** | **The owner's 2026-12-02 core mechanics** | The owner re-scopes five mechanics (2026-12-02; the measured backlog is `docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md`, U1–U16). **Portfolios:** a tenant runs one or more first-class portfolios; each holds programmes and solo projects; a programme holds projects; a project belongs to exactly one portfolio, through its programme or directly as a solo project (`portfolio_id` on `programme` and `project`; a solo project has `portfolio_id` and no `programme_id`); the in-flight set is a read over the portfolio's members. **Presence and live run interaction:** a tenant presence read and stream, stop via `runs.cancel`, and a `runs.nudge` that pauses the executor at the next step/tool boundary, injects the steering message and resumes; agent-to-agent messaging uses the collaboration layer. **Andon:** global per tenant today, with a `scope_kind`/`scope_id` model that is tenant-configurable for future floor, group, agent, portfolio, programme, project and work-package scopes. **Full stack:** kata target surfaces extend to the application, cluster and host; operations monitors the whole stack the conveyor runs on, including its deployed dependencies, with two-tier access (platform operators see the estate; tenant operations seats see a redacted health summary plus their own app and runs). **Collaboration:** the §6.6/§6.8 mechanics stand; the structured requests, message threads and three queues are completed in U14. The detail is designed in U2, U3, U8, U11, U14 and U15; this decision records the requirement, not a built state. **Supersedes D49 in part** and amends the andon scope and kata surface lists (owner, 2026-12-02) |
 | **D79** | **SAFe 6.0 as the conformance target, with the Large Solution level excluded** | V2 pins the output standard's framework families to editions — **SAFe 6.0**, TOGAF 10, MSP 5th edition, PMBOK Guide 7th edition, SPEC V2 and 03-DELIVERY — and makes the SAFe claim machine-checked at three levels. **L1 rows:** every SAFe concept in §8.2 is a typed row (value stream, tranche-as-ART, team membership, epic/feature/enabler/story, PI objectives, ROAM risks, confidence votes, strategic themes, value-stream budgets, business capability, non-functional requirements and the architectural runway) or an explicit exclusion. **L2 gates:** every value-boundary gate is an enumerated `gate_kind` with its boundary, and an unknown gate auto-registers as boundary `other` rather than bypassing the vocabulary. **L3 measures:** the output standard's `standards` block declares each template's edition and a concept→implementation map; `framework_targets.rs` refuses an `implemented` claim that does not resolve to a migration table or a registered action, and asserts the required concept set is complete. The **Large Solution** level (solution trains, solution intent, supplier coordination) is excluded as correct scoping for a single-value-stream programme, and the exclusion is stated in §8.2, §8.6 and the concept map. The AI-agent `capability` aggregate keeps its name; the business capability is `business_capability`, with a table comment naming the collision. (proposed 2026-12-05, from the SAFe 6.0 conformance review; the programme tranche is the ART and a tranche is a topic/area grouping of projects — owner model, 2026-12-05) |
+
+| **D80** | **The scope envelope** | The conveyor is **one multi-agent framework** that carries the whole outcome chain — strategy, tactical programme and architecture management, operational project execution, operational work-package completion — and applies MSP/TOGAF/SAFe/PMP the way a human organisation does, for its own estate and for the product applications its tenants own (§0.1–§0.2). A capability is in scope when it is a registered project with a plan and an owner; the coverage record, not this decision, states whether it is built (owner, 2026-12-13) |
+| **D81** | **The agent platform is a separate consumer** | The agent platform stays a **separate product and an MCP consumer** of the conveyor; it also powers the raisemytickets.com conversation. Conveyor absorbs none of its runtime, holds no runtime dependency on it and keeps no second decision store; **D59 stands**. Reaffirmed against the reading that "include the agent platform" meant runtime absorption (owner, 2026-12-13) |
+| **D82** | **Product applications and the web-presence boundary** | merqi.nl, raisemytickets.com, the w2v estate and future tenant applications are **product applications** whose marketing, sales and website content the conveyor authors and publishes. Website scaffolding and hosting are a **separate shared harness** that the conveyor does not own; the web-presence project (W1) is the boundary. This amends M5C's "never deploys" to "does not own the harness; it publishes content into it" (owner, 2026-12-13) |
+| **D83** | **Three interaction surfaces** | The only user surfaces are the **Leptos web UI** (`apps/web`), the **Bevy Gemba Walk** (`apps/walk`) and **MCP** (`/mcp`). Every other client, including a conversation product, is a consumer of one of them; no fourth surface is added without a decision (owner, 2026-12-13) |
+| **D84** | **Content scope stands at D7** | The multimedia scope is text/documents, stills, audio and website content; **video and render production stay deferred**. "All multimedia content necessary" is read as D7's set for the pull-based marketing and sales work; a video capability needs a new owner decision (owner, 2026-12-13) |
+| **D85** | **Configuration is an evaluation subject** | Roles, jobs, processes and procedures join prompts, runs, retrieval and memory as **eval subjects**: a configuration change is measured with a frozen instrument, a held-out case and a noise band before adoption (P5), and the eval subject table in the knowledge workbench is extended by one row per subject family (owner, 2026-12-13) |
+| **D86** | **CMMI-5 by design** | Telemetry → configuration improvement is a **standing programme capability**, not an occasional campaign: process-performance baselines, causal analysis on the measured deviation, a versioned configuration change, and an adoption decision recorded against the measurement. The instruments exist (evals, benchmarks, hillclimb, inference ledger, metering); C1 makes the loop a standing project measured from day 1 (owner, 2026-12-13) |
 
 **D70–D76 are adopted (owner, 2026-11-30).** They record the recommendation prepared for issue #1070. The owner's
 instruction in the 2026-11-30 session approved this lane on the owner's behalf, and the table rows carry the owner
@@ -2368,7 +2467,7 @@ closed — one runtime, two live executor kinds behind an internal seam.
 | D24–D27 (benchmark, eval, hillclimb, compiled prompts) | **Retained**; they are the instruments D32/D37/P5 rely on. D27 governs every prompt the conveyor runs, including the internal agent's (§7.7) |
 | D19's statement that `nonagenticai_mcp_server` remains the agent platform's gateway for every other backend | **Retained for the agent platform; amended for the conveyor** by D44: the conveyor implements its own broker and never routes through it |
 | D14 (adjacent services — `artifacts` not absorbed) | **Amended by D57**: `artifact_service`/`storage-api` stay outside, but the conveyor does not call them for its own bytes — it uses MinIO directly under tenant prefixes |
-| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D66 and does not re-open the V1 build |
+| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D86 and does not re-open the V1 build |
 
 ## Appendix C — What we carry from the old design, and what we delete
 

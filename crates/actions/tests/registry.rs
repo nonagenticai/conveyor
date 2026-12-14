@@ -196,9 +196,10 @@ use serde_json::{Value, json};
 /// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
-/// actions and the #2359 lane's internal `run.gate` and `tools.progress` actions at the
-/// 2026-12-13 merge: **927 actions, 889 internal + 38 external**.
-const EXPECTED: [&str; 927] = [
+/// actions at the 2026-12-13 merge, together with #2423's internal `proofs.catalogue` and the
+/// #2359 lane's internal `run.gate` and `tools.progress` actions: **928 actions, 890 internal
+/// + 38 external**.
+const EXPECTED: [&str; 928] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -884,6 +885,7 @@ const EXPECTED: [&str; 927] = [
     "prompt_recipes.list",
     "prompt_recipes.retire",
     "proofs.attest",
+    "proofs.catalogue",
     "proofs.get",
     "proofs.list",
     "proofs.record",
@@ -1287,9 +1289,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here, then #2347's
-    // two internal `webdesign.*` actions and the #2359 lane's internal run.gate and tools.progress
-    // actions at the 2026-12-13 merge: 889 internal + 38 external = 927.
-    assert_eq!((internal, external), (889, 38));
+    // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, and the #2359
+    // lane's internal `run.gate` and `tools.progress` actions at the 2026-12-13 merge:
+    // 890 internal + 38 external = 928.
+    assert_eq!((internal, external), (890, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
