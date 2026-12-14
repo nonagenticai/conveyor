@@ -1,0 +1,76 @@
+# Wave 5 — the improvement floor's coach and lesson loop — unit #2393 evidence
+
+Head of record: `issue/2393-wave5-actions` (to fill at close). Baseline
+`origin/main@fe5fea6bd5`. Scenario ids `W5.1`–`W5.4` in the unit issue. Parity:
+`apps/walk/src/destinations/{improve,prompt-audit}.js` at `origin/main`.
+
+## The gap, measured
+
+`/improve` and `/evals/improvement` carried only the `kata.open` primary write: the parity
+client opens the whole improvement surface — twelve screen controls (kata.open, lessons.propose,
+coach.interrupt and the nine kata acts), the coach queue (`coach.list`) and the lessons
+(`lessons.list`) with their row actions — from the same screen. `/measure/prompt-audit` carried
+the audit list, the findings list and the `prompt_audits.start` write, but not the
+`prompt_audits.check` control nor the finding's `decide` row action.
+
+## The change
+
+- **`data/screens.json`** — `/improve` and `/evals/improvement`: the twelve screen actions in
+  the parity client's order with empty prefills (the kata id is a schema form field; the lookup
+  has no read index); the `coach.list` (index 0) and `lessons.list` (index 1) reads at
+  `{limit: 50}` with their table columns; the coach row actions `coach.triage`/`coach.remedy`/
+  `coach.escalate` (field `id`, key `interruption_id`) and the lesson row actions
+  `lessons.review`/`lessons.promote` (field `id`, key `lesson_id`, `if_match_key: "version"`).
+  The existing `kata.open` write stays and joins the ordered actions (the wave-2 `/knowledge`
+  precedent, resolving the issue's open question 1).
+- **`/measure/prompt-audit`** — `prompt_audits.check` joins the actions alongside
+  `prompt_audits.start` (label "Check a draft for obsolete prompt text"); the findings table
+  gains the `prompt_findings.decide` row action (field `id`, key `finding_id`, input `{}`).
+- **`tests/wave5_catalog.rs`** — two tests pinning the surfaces, read indices, labels and
+  row-action keys (W5.1).
+- **`e2e/wave5.spec.ts`** — W5.2–W5.4; `playwright.config.ts`'s interaction regex includes
+  `wave5`.
+
+## Verification
+
+(to fill: head, run ids, per-scenario results)
+
+| Scenario | Result |
+|---|---|
+| W5.1 | to fill |
+| W5.2 | to fill |
+| W5.3 | to fill |
+| W5.4 | to fill |
+
+## Known boundaries (recorded, not hidden)
+
+- **The kata acts open with an empty input.** The parity client prefills the id from a
+  `kata.get` lookup or a typed field; `kata.get` is not a declared read on either route (no
+  path parameter names an improvement), so the pointer form `@<index>:…` cannot express it.
+  The action sheet asks the player for the id (or the describe schema's fields), as the other
+  empty-prefill controls do.
+- **`prompt_findings.decide` is offered on every finding row.** Parity renders the control only
+  when `finding.status === 'open'`; the row-action schema has no visibility precondition, so
+  the catalog offers it and the server's state guard answers a decided finding.
+- **`prompt_audits.check` is a read-effect action in the registry**
+  (`crates/actions/src/prompt_audit/audits.rs:180`); it is catalogued in the action row because
+  the issue and parity name it as a control.
+- **`lessons.review` / `lessons.promote` are state-guarded on the server** (no
+  `require_precondition`; `crates/actions/src/lesson.rs`), while `LessonView` carries `version`
+  and the issue's W5.1/W5.2 require the row actions to declare `if_match_key: "version"` and
+  the invocation to carry `If-Match: 2`. The field exists, the key fires and W5.2 proves the
+  header is sent; the server's own guard on these two actions is the state transition.
+- **`inference_usage.report` is not added to `/measure/usage` or `/metering`.** The action
+  requires concrete `since`/`until` timestamps (`crates/actions/src/inference/usage.rs`), which
+  the catalog's static input resolver cannot compute (parity computes now−30 d at runtime); the
+  issue's P1 acceptance and Out-of-scope bullet omit the usage routes. A relative-window input
+  convention is its own unit.
+- **`prompt_audits.get` is not added as a row action.** The issue names "the finding decide row
+  action"; the audit's detail sheet is a read opened through the console, not a row control.
+
+## Non-compiling local gates
+
+`cargo fmt --all -- --check` 0 · `cargo metadata --locked` 0 · `bash
+scripts/ci/tests/walk_game_e2e.sh` 0 · `git diff --check` 0 ·
+`python3 scripts/build-walk-coverage.py --check --game` `routes 71 · actions 931 · gaps 0` ·
+`cargo test -p walk-game --test wave5_catalog` 2 passed (through cargo-guard).
