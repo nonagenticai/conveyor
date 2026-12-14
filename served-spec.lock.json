@@ -838,7 +838,7 @@
     "POST /api/actions/studio.presence_list/invocations": "e9c9aef0b9e0293ec2eacb87626224a27d7010e4f3d8a22f017dfae660d7074b",
     "POST /api/actions/studio.presence_report/invocations": "6583cf6b45ef30290c969db606e4b1557ed15aa7ad00b4e9d17bcee7bb629ec6",
     "POST /api/actions/studio.preview_render/invocations": "71799f97a39d1f47dacfa1f1915ce33b40d43ae5337afacbde9749297e8f54f2",
-    "POST /api/actions/studio.project_create/invocations": "ff9479e2bfcb2eab951fc90194dae5964b05e462227a594b92b0666593ed746e",
+    "POST /api/actions/studio.project_create/invocations": "7991d3589726602784f4b9623e19912286f7e2197ed7c9d9acdaf6e50d2100e0",
     "POST /api/actions/studio.project_get/invocations": "bb6939589bd7ddc44abb07d084e8a2670c81b17f434266346911fc7847ccdd81",
     "POST /api/actions/studio.proposal_decide/invocations": "1fcca396cec6ffd0526f7d9a540f0de82f8682e12948d12065936e8012d0a5f1",
     "POST /api/actions/studio.propose/invocations": "ffcc52a399860fa6ba145e5d1e55fef4abb35092737176bc0d1f55208e6c9576",
