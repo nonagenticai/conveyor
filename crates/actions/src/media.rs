@@ -312,7 +312,7 @@ const JOB_WALL_SECS: i64 = 900;
 
 /// The limits the ffmpeg render kinds declare instead of the dispatcher defaults.
 ///
-/// Measured 2026-12-13 on mf1: a render job was memcg-OOM-killed with `task=ffmpeg` and
+/// Measured 2026-12-13 on the runner node: a render job was memcg-OOM-killed with `task=ffmpeg` and
 /// `anon-rss 517752 kB`, already past the 512 MiB `JOB_MEMORY_BYTES` default before the render
 /// finished. 2 GiB is the first cap with headroom for a 1080p two-segment render; the CPU and
 /// wall-clock caps rise with it so the runner does not kill a render the larger memory allows.
@@ -324,7 +324,7 @@ const HEAVY_WALL_SECS: i64 = 1800;
 ///
 /// The runner's defaults cap every job at 512 MiB. A timeline render decodes and concatenates
 /// every segment, and a segment/compile/produce render re-encodes a whole stream; ffmpeg's frame
-/// buffers for that work do not fit the default (measured `anon-rss 517752 kB`, mf1, 2026-12-13).
+/// buffers for that work do not fit the default (measured `anon-rss 517752 kB`, 2026-12-13).
 /// Probe, analysis and OCR kinds keep the dispatcher defaults.
 fn heavy_kind(kind: &str) -> bool {
     kind == RENDER_TIMELINE
