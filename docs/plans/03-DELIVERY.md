@@ -403,7 +403,10 @@ gate.
   PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
   only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at
   the final ready-lane head — the full gate once, not per push. The Rust compile verdict remains
-  preflight.
+  preflight. On m4, `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or
+  `bash scripts/ci/gate-remote-full.sh --host m1`) runs the full gate on m1 over tailnet with host
+  PostgreSQL 19 + two Redis instances, bounded concurrency, required betterleaks 1.10.1 and one
+  gate at a time, returning its exact exit code; the local Docker path stays the default.
 
 | stack | gate |
 |---|---|
