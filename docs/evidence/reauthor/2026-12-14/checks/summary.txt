@@ -1,19 +1,21 @@
 kind              PROVEN        HONEST-EMPTY  UNPROVEN      FALSE         MISSING
-action            704           2             214           0             8
+action            704           2             220           0             8
 instrument        3             0             0             0             0
 output            2152          0             87            9             0
 output-category   65            0             7             0             0
 project           2             42            26            0             0
 screen            0             0             31            0             0
 
-writes: 501 claims; bound 470, residual 33, unbound 0
-residual by class: destructive 7, write 26
-residual by owner: programme owner 7, solution-architect 26
+writes: 506 claims; bound 473, residual 35, unbound 0
+residual by class: destructive 7, spend 1, write 27
+residual by owner: programme owner 8, solution-architect 27
 residual destructive     4  cluster verb is broker-only; tests and the parity sample assert the 403 refusal
 residual destructive     2  parity sample only (status unasserted); dedicated tests assert the gate refusal
 residual destructive     1  the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_duplicate_is_deleted_and_the_superseded_row_retained is not in a recorded ci-public run; re-probe after the next deploy
+residual spend           1  the proposal action spends on the inference router; the shared compose transport cannot run in a unit test, so the store half (proposals stored pending and inert) is proven by narration.rs::proposal_is_inert_until_accepted, and the live model round trip waits for the scratch-tenant probe (#2084)
 residual write           1  executor-driven internal action; the action surface returns 409 by contract
 residual write           4  parity sample asserts a refusal; no successful execution exists
 residual write          20  parity sample only (status unasserted); no dedicated execution test
 residual write           1  the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_type_can_be_created is not in a recorded ci-public run; re-probe after the next deploy
+residual write           1  the splice is proven by narration.rs::surgical_reroll_changes_only_the_span; the handler only composes the shared fetch_bytes/create_from_bytes document path, whose live round trip waits for the scratch-tenant probe (#2084)
 writes: residuals reported PROVEN: 0
