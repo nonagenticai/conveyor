@@ -176,6 +176,7 @@ pub async fn create_chat_completion(
             Ok(decision) => decision,
             Err(refusal) => {
                 crate::metrics::record_unrouted("policy");
+                refusal.log(&request.model, effective.tenant_id.as_deref(), None);
                 return refusal.into_response();
             }
         };
@@ -190,7 +191,9 @@ pub async fn create_chat_completion(
         .await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         crate::metrics::record_unrouted("budget");
-        return budget_refusal(&gate).into_response();
+        let refusal = budget_refusal(&gate);
+        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+        return refusal.into_response();
     }
     let outcome = state
         .router()
@@ -220,9 +223,13 @@ pub async fn create_chat_completion(
         gate.reservation_id.as_deref(),
     )
     .await;
+    let last_attempt = outcome.attempts.last();
     match outcome.response {
         Ok(response) => Json(response).into_response(),
-        Err(refusal) => refusal.into_response(),
+        Err(refusal) => {
+            refusal.log(&request.model, effective.tenant_id.as_deref(), last_attempt);
+            refusal.into_response()
+        }
     }
 }
 
@@ -806,6 +813,7 @@ async fn stream_completion(
         Ok(decision) => decision,
         Err(refusal) => {
             crate::metrics::record_unrouted("policy");
+            refusal.log(&request.model, effective.tenant_id.as_deref(), None);
             return refusal.into_response();
         }
     };
@@ -817,7 +825,9 @@ async fn stream_completion(
         .await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         crate::metrics::record_unrouted("budget");
-        return budget_refusal(&gate).into_response();
+        let refusal = budget_refusal(&gate);
+        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+        return refusal.into_response();
     }
     // Owned so the response body can keep waiting after the head has been sent.
     let open_router = state.router_shared();
@@ -867,6 +877,11 @@ async fn stream_completion(
                     started,
                 ))),
                 Err(refusal) => {
+                    refusal.log(
+                        &request.model,
+                        effective.tenant_id.as_deref(),
+                        outcome.attempts.last(),
+                    );
                     record_unopened_stream(
                         &state,
                         context,
