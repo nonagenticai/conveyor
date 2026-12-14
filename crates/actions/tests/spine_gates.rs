@@ -2369,7 +2369,7 @@ async fn meta_depends_on_backfills_typed_edge() {
         .await
         .expect("scoped transaction");
     let inserted =
-        conveyor_store::spine::backfill_project_dependency_blocks_tx(&mut *tx, seeded.tenant)
+        conveyor_store::spine::backfill_project_dependency_blocks_tx(&mut tx, seeded.tenant)
             .await
             .expect("backfill typed blocks edges");
     tx.commit().await.expect("commit backfill");
