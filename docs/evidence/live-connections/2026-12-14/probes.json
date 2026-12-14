@@ -1,0 +1,67 @@
+{
+ "asr": {
+  "destination_url": "https://api.nonagentic.ai/asr/",
+  "http_status": 200,
+  "latency_ms": 224,
+  "service": "asr",
+  "source": "tenant",
+  "state": "reachable",
+  "status_class": "2xx"
+ },
+ "image_gen": {
+  "destination_url": "https://api.nonagentic.ai/image-gen/",
+  "http_status": 200,
+  "latency_ms": 207,
+  "service": "image_gen",
+  "source": "tenant",
+  "state": "reachable",
+  "status_class": "2xx"
+ },
+ "inference": {
+  "destination_url": "https://api.nonagentic.ai/inference-router",
+  "http_status": 200,
+  "latency_ms": 214,
+  "service": "inference",
+  "source": "tenant",
+  "state": "reachable",
+  "status_class": "2xx"
+ },
+ "laya": {
+  "destination_url": "https://api.nonagentic.ai/laya/",
+  "http_status": 200,
+  "latency_ms": 213,
+  "service": "laya",
+  "source": "tenant",
+  "state": "reachable",
+  "status_class": "2xx"
+ },
+ "ocr": {
+  "destination_url": "https://api.nonagentic.ai/ocr/",
+  "detail": "the destination answered 404",
+  "http_status": 404,
+  "latency_ms": 168,
+  "service": "ocr",
+  "source": "tenant",
+  "state": "unexpected_status",
+  "status_class": "4xx"
+ },
+ "tts": {
+  "destination_url": "https://api.nonagentic.ai/tts/",
+  "http_status": 200,
+  "latency_ms": 229,
+  "service": "tts",
+  "source": "tenant",
+  "state": "reachable",
+  "status_class": "2xx"
+ },
+ "vlm": {
+  "destination_url": "https://api.nonagentic.ai/vlm/",
+  "detail": "the destination answered 404",
+  "http_status": 404,
+  "latency_ms": 190,
+  "service": "vlm",
+  "source": "tenant",
+  "state": "unexpected_status",
+  "status_class": "4xx"
+ }
+}
