@@ -2763,20 +2763,22 @@ async fn undeclared_agent_step_records_no_keys() {
         json!({}),
         "the step input carries the run's empty step inputs: {input}"
     );
-    let captured = requests.lock().expect("requests");
-    assert_eq!(captured.len(), 1, "one model call");
-    let content = captured[0]["messages"]
-        .as_array()
-        .expect("messages")
-        .iter()
-        .find(|message| message["role"] == "user")
-        .and_then(|message| message["content"].as_str())
-        .expect("the agent loop received the bound-step context");
-    let context: Value = serde_json::from_str(content).expect("the context message is JSON");
-    assert_eq!(context["card_id"], json!(&card), "{context}");
-    assert_eq!(context["work_package_spec_version"], json!(1), "{context}");
-    assert_eq!(context["scenario_keys"], json!([]), "{context}");
-    assert_eq!(context["inputs"], json!({}), "{context}");
+    {
+        let captured = requests.lock().expect("requests");
+        assert_eq!(captured.len(), 1, "one model call");
+        let content = captured[0]["messages"]
+            .as_array()
+            .expect("messages")
+            .iter()
+            .find(|message| message["role"] == "user")
+            .and_then(|message| message["content"].as_str())
+            .expect("the agent loop received the bound-step context");
+        let context: Value = serde_json::from_str(content).expect("the context message is JSON");
+        assert_eq!(context["card_id"], json!(&card), "{context}");
+        assert_eq!(context["work_package_spec_version"], json!(1), "{context}");
+        assert_eq!(context["scenario_keys"], json!([]), "{context}");
+        assert_eq!(context["inputs"], json!({}), "{context}");
+    }
     let card_id = Uuid::parse_str(&card).expect("card id");
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
