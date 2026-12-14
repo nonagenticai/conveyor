@@ -5692,6 +5692,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "id": ctx.pop("projects.reopen"),
                     "reason": "the retrospective found the delivery must be redone",
                     "decision_ref": "PARITY-REWORK-1",
+                    "cost": "the measured cost of the parity rework",
+                    "scope": "the parity rework project",
                 })
             });
             expecting(sample, 200)

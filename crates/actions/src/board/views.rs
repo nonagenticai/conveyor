@@ -172,6 +172,10 @@ pub struct ProjectReopenIn {
     pub reason: String,
     /// The decision that authorises the reopen; recorded under `meta.reopen_decision_ref`.
     pub decision_ref: String,
+    /// The measured cost of the reopen; recorded under `meta.reopen_cost`.
+    pub cost: String,
+    /// What the reopen covers; recorded under `meta.reopen_scope`.
+    pub scope: String,
 }
 
 /// `projects.close` — a status-guarded transition, not a version-guarded edit.

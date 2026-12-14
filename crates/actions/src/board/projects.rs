@@ -809,9 +809,9 @@ async fn projects_charter(
 /// `projects.reopen` — the retrospective rework's one backward transition.
 ///
 /// Only a CLOSED project whose `meta.viability` is exactly `"rework"` moves back to `active`.
-/// The verdict is written by `projects.programme_meta` (which now owns the key), and the reason
-/// and decision reference are recorded on the row, so the reopen is a governance record rather
-/// than a status edit.
+/// The verdict is written by `projects.programme_meta` (which now owns the key), and the reason,
+/// decision reference, measured cost and scope are recorded on the row, so the reopen is a
+/// governance record rather than a status edit.
 #[crate::action(
     name = "projects.reopen",
     version = 1,
@@ -834,6 +834,12 @@ async fn projects_reopen(
     }
     if input.decision_ref.trim().is_empty() {
         return Err(invalid("decision_ref", "required", "must not be empty"));
+    }
+    if input.cost.trim().is_empty() {
+        return Err(invalid("cost", "required", "must not be empty"));
+    }
+    if input.scope.trim().is_empty() {
+        return Err(invalid("scope", "required", "must not be empty"));
     }
     let current = load_project(tx, ctx.tenant, input.id).await?;
     if current.status != "closed" {
@@ -869,6 +875,8 @@ async fn projects_reopen(
         input.id,
         input.reason.trim(),
         input.decision_ref.trim(),
+        input.cost.trim(),
+        input.scope.trim(),
     )
     .await
     .map_err(|error| store_error(error, action))?;
