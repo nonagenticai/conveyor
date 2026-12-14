@@ -12,7 +12,7 @@ use conveyor_media::common::{Config, entry};
 async fn main() -> std::process::ExitCode {
     let cli = entry::Cli::parse();
     if cli.check_lock {
-        return entry::check(browser::CAPTURES, browser::KINDS);
+        return entry::check_with_native(browser::CAPTURES, browser::KINDS, browser::NATIVE_KINDS);
     }
     if cli.list {
         entry::list(browser::KINDS);

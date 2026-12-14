@@ -55,11 +55,11 @@ routes=$(python3 -I -c 'import json, sys; print(len(json.load(open(sys.argv[1]))
 expect_pass "the corpus grounds the census" "$routes routes grounded" \
   $C --routes --record docs/evidence/walk-census.json
 
-# 1b. The committed action map grounds every served action. This is the real-population case;
-#    the expected count is the census's own action population, never a literal.
-actions=$(python3 -I -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["actions"]))' \
-  docs/evidence/walk-census.json)
-expect_pass "the action map grounds the served spec" "$actions actions grounded" \
+# 1b. The committed action map grounds every served action. This is the real-population case.
+# The expected count is derived from the census record the checker reads, never a literal, so a new
+# action moves the census rather than this assertion (mirrors the census job's --routes check).
+census_actions=$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["actions"]))' docs/evidence/walk-census.json)
+expect_pass "the action map grounds the served spec" "$census_actions actions grounded" \
   $C --actions --served served-spec.lock.json
 
 # 2. A record route with no scenario is named.

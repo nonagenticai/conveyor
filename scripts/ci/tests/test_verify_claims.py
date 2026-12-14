@@ -934,13 +934,13 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # 467 bindings after conveyor#2568 added the two conversation actions to the #2418
-        # lane's 465 (462 + the three per-clip studio operations).
+        # 468 bindings at the 2026-12-14 merge (conveyor#2568's two conversation actions and
+        # this lane's media.inspect_app added to the #2418 lane's 465).
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("467 bindings and 33 residuals reproduce", generated.stdout)
+        self.assertIn("468 bindings and 33 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
