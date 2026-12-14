@@ -159,6 +159,7 @@ async fn retire_coding(
 /// *live caller* explicitly, not only the destination alias — has no action or table yet, so the
 /// caller column here is the toolkit's destination service, not a recorded live caller.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M7-MATRIX scenario is not implemented; this test proves nothing (finding on #2456)"]
 async fn m7_probe_matrix() {
     let _serial = SERIAL.lock().await;
     let (_pg, running, _seeded) = fixture().await;
@@ -246,6 +247,7 @@ async fn m7_probe_matrix() {
 /// binding the probe to an image digest — has no field on `tools.probe`; `toolkit_version` is the
 /// catalogue revision, and the deployed-digest receipt lives in the release surface, not here.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M7-PROBE scenario is not implemented; this test proves nothing (finding on #2456)"]
 async fn m7_probe_execution() {
     let _serial = SERIAL.lock().await;
     let (_pg, running, _seeded) = fixture().await;
@@ -301,6 +303,7 @@ async fn m7_probe_execution() {
 /// has no action; the owner decision is a document and the retirement's evidence is the toolkit
 /// row's status transition, not a separate drop-entry row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M7-DROP scenario is not implemented; this test proves nothing (finding on #2456)"]
 async fn m7_drop_entry() {
     let _serial = SERIAL.lock().await;
     let (pg, running, seeded) = fixture().await;
@@ -390,6 +393,7 @@ async fn m7_drop_entry() {
 /// `latest_toolkit`, which is status-agnostic), so absence here is the catalogue's resolution
 /// answer, not a network observation of the dead service.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M7-ABSENCE scenario is not implemented; this test proves nothing (finding on #2456)"]
 async fn m7_absence_proof() {
     let _serial = SERIAL.lock().await;
     let (pg, running, seeded) = fixture().await;

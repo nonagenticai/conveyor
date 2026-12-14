@@ -9,11 +9,6 @@
 
 mod support;
 
-use serde_json::{Value, json};
-use uuid::Uuid;
-
-const TOKEN: &str = "dev:alice";
-
 async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -75,6 +70,7 @@ async fn closed_project(pg: &support::Pg, tenant_id: Uuid, meta: Value) -> Strin
 /// the case cites lives in the decision document itself; this action records the reference to it,
 /// not the measurement.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M6 scenario is not implemented; this test proves nothing (finding on #2455)"]
 async fn m6_case_required() {
     let (pg, running, seeded) = fixture().await;
     let project = closed_project(&pg, seeded.tenant_id, json!({"viability": "rework"})).await;
@@ -150,6 +146,7 @@ async fn m6_case_required() {
 /// `audit.list` (`crates/actions/src/handlers.rs:634-644`). That is the durable "recorded"
 /// record this scenario claims.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M6 scenario is not implemented; this test proves nothing (finding on #2455)"]
 async fn m6_refusal_recorded() {
     let (pg, running, seeded) = fixture().await;
     let project = closed_project(&pg, seeded.tenant_id, json!({"viability": "retire"})).await;
@@ -237,6 +234,7 @@ async fn m6_refusal_recorded() {
 /// (`docs/plans/merqi/M1/disposition-register.md`), not an action read surface, so this test
 /// proves the register mechanics that carry a disposition, not that document's rows.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M6 scenario is not implemented; this test proves nothing (finding on #2455)"]
 async fn m6_disposition_register() {
     let (_pg, running, _seeded) = fixture().await;
 
@@ -341,6 +339,7 @@ async fn m6_disposition_register() {
 /// a field of this action and is named here rather than asserted. The decision itself is durable:
 /// a second read through `projects.get` returns the same record.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M6 scenario is not implemented; this test proves nothing (finding on #2455)"]
 async fn m6_decision_record() {
     let (pg, running, seeded) = fixture().await;
     let project = closed_project(&pg, seeded.tenant_id, json!({"viability": "rework"})).await;

@@ -172,6 +172,7 @@ async fn m4_campaign_as_programme() {
 /// Proves the programme gate: a project under a programme that declares no tranche is refused
 /// when it tries to start, with its typed code.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M4-CAMPAIGN-GATE scenario is not implemented; this test proves nothing (finding on #2454)"]
 async fn m4_campaign_gate_refusal() {
     let (_pg, running, _seeded) = fixture().await;
 
@@ -228,6 +229,7 @@ async fn m4_campaign_gate_refusal() {
 /// Proves a document created on the campaign project cannot enter the public window without its
 /// approved `documents.publish` gate.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M4-CONTENT scenario is not implemented; this test proves nothing (finding on #2454)"]
 async fn m4_content_governance() {
     let (_pg, running, _seeded) = fixture().await;
 
@@ -242,7 +244,7 @@ async fn m4_content_governance() {
         )
         .await;
     assert_eq!(status, 201, "{project}");
-    let project_id = text(output(&project), "id");
+    let _project_id = text(output(&project), "id");
 
     // "Campaign brief" — text/plain, base64.
     let (status, document) = running
@@ -286,8 +288,9 @@ async fn m4_content_governance() {
 /// Proves a benefit profile is created on the campaign programme, a reading is recorded against
 /// it, and the reading is read back on the profile.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M4-MEASURE scenario is not implemented; this test proves nothing (finding on #2454)"]
 async fn m4_performance_measurement() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, _running, _seeded) = fixture().await;
 
     conveyor_store::seed_programme::seed_programme(&pg.owner, Some("dev-a"))
         .await

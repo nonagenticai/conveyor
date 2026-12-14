@@ -59,12 +59,13 @@ def span(text, marker):
 # ── SCREEN.1 — a control is clicked and its action called ──────────────────────────────────
 check(
     "SCREEN.1",
-    "const SAFE_CONTROLS = [" in probe
+    "process.env.INVENTORY" in probe
+    and 'safety === "read"' in probe
     and "async function exerciseControls(page)" in probe
     and "element.click(" in probe
     and 'if (url.includes("/api/"))' in probe
     and "controls_exercised: controlsExercised" in probe,
-    "the probe clicks safe controls and records controls_exercised with API outcomes",
+    "the probe clicks the manifest read controls and records controls_exercised with API outcomes",
 )
 
 # The verifier's proof rule, on fixtures: a load alone never proves a screen; an exercised
@@ -98,7 +99,7 @@ base = {
     "api_ok": 1,
     "rows": 2,
     "snapshot_declared": False,
-    "controls_exercised": {"count": 0, "api_ok": 0, "failures": []},
+    "controls_exercised": {"count": 0, "api_ok": 0, "exercised": [], "failures": []},
 }
 check(
     "SCREEN.1",
@@ -107,14 +108,38 @@ check(
 )
 check(
     "SCREEN.1",
-    verdict({**base, "controls_exercised": {"count": 1, "api_ok": 1, "failures": []}})
+    verdict(
+        {
+            **base,
+            "controls_exercised": {
+                "count": 1,
+                "api_ok": 1,
+                "exercised": [
+                    {
+                        "control": "run-open",
+                        "label": "run",
+                        "actions": ["runs.get"],
+                        "api_statuses": [200],
+                        "api_ok": 1,
+                    }
+                ],
+                "failures": [],
+            },
+        }
+    )
     == "PROVEN",
-    "one exercised control with a successful API call proves the screen",
+    "one exercised read control with a successful API call proves the screen",
 )
 check(
     "SCREEN.1",
-    verdict({**base, "snapshot_declared": True}) == "PROVEN",
-    "a declared published snapshot proves its declared source",
+    verdict({**base, "snapshot_declared": True, "snapshot_revision": "rev-1", "served_revision": "rev-1"})
+    == "PROVEN",
+    "a published snapshot whose declared revision matches the served one proves the screen",
+)
+check(
+    "SCREEN.1",
+    verdict({**base, "snapshot_declared": True}) == "UNPROVEN",
+    "attribute-only presence with no snapshot revision is not a proof",
 )
 
 # ── SCREEN.2 — a static destination is labelled ────────────────────────────────────────────

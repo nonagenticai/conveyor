@@ -1,59 +1,97 @@
 {
   "base": "https://conveyor.nonagentic.ai",
   "username": "conveyor-approver",
+  "lease_owner": "claim-screens-1793",
   "signed_in": true,
-  "probed_at": "2026-12-10T13:04:50.787Z",
+  "probed_at": "2026-12-13T17:26:53.611Z",
   "screens": [
     {
       "key": "adm",
-      "api_calls": 3,
-      "api_ok": 3,
+      "api_calls": 23,
+      "api_ok": 22,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        400,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200
       ],
-      "rows": 1,
+      "rows": 0,
       "ribbon": "live",
       "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 5,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/adm.png"
     },
     {
       "key": "agents",
-      "api_calls": 2,
-      "api_ok": 2,
-      "api_statuses": [
-        200,
-        200
-      ],
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
       "rows": 0,
       "ribbon": "v1",
       "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/agents.png"
     },
     {
       "key": "architecture",
-      "api_calls": 12,
-      "api_ok": 12,
-      "api_statuses": [
-        200,
-        200,
-        200,
-        200,
-        200,
-        200,
-        200,
-        200,
-        200,
-        200,
-        200,
-        200
-      ],
+      "api_calls": 0,
+      "api_ok": 0,
+      "api_statuses": [],
       "rows": 0,
       "ribbon": "proposed",
       "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/architecture.png"
     },
@@ -65,17 +103,44 @@
       "rows": 0,
       "ribbon": "proposed",
       "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 5,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/authoring.png"
     },
     {
       "key": "constraints",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
+      "api_calls": 4,
+      "api_ok": 4,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
       "rows": 0,
       "ribbon": "v1",
       "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/constraints.png"
     },
@@ -84,256 +149,78 @@
       "api_calls": 0,
       "api_ok": 0,
       "api_statuses": [],
-      "rows": 4,
-      "ribbon": "proposed",
+      "rows": 7,
+      "ribbon": "none",
       "snapshot_present": true,
+      "snapshot_declared": true,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/contribute.png"
     },
     {
       "key": "control",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 4,
-      "ribbon": "proposed",
+      "api_calls": 3,
+      "api_ok": 3,
+      "api_statuses": [
+        200,
+        200,
+        200
+      ],
+      "rows": 0,
+      "ribbon": "live",
       "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/control.png"
     },
     {
       "key": "delivery",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
+      "api_calls": 4,
+      "api_ok": 4,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
       "rows": 0,
-      "ribbon": "none",
+      "ribbon": "live",
       "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/delivery.png"
     },
     {
       "key": "documents",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 0,
-      "ribbon": "none",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/documents.png"
-    },
-    {
-      "key": "execution",
-      "api_calls": 1,
-      "api_ok": 1,
-      "api_statuses": [
-        200
-      ],
-      "rows": 51,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/execution.png"
-    },
-    {
-      "key": "improve",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 3,
-      "ribbon": "proposed",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/improve.png"
-    },
-    {
-      "key": "improvement",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 5,
-      "ribbon": "v1",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/improvement.png"
-    },
-    {
-      "key": "jobs",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 27,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/jobs.png"
-    },
-    {
-      "key": "jobtypes",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 0,
-      "ribbon": "v1",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/jobtypes.png"
-    },
-    {
-      "key": "knowledge",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 8,
-      "ribbon": "proposed",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/knowledge.png"
-    },
-    {
-      "key": "meetings",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 8,
-      "ribbon": "proposed",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/meetings.png"
-    },
-    {
-      "key": "metering",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 12,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/metering.png"
-    },
-    {
-      "key": "operations",
-      "api_calls": 1,
-      "api_ok": 1,
-      "api_statuses": [
-        200
-      ],
-      "rows": 5,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/operations.png"
-    },
-    {
-      "key": "organisation",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 10,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/organisation.png"
-    },
-    {
-      "key": "outputs",
-      "api_calls": 2,
-      "api_ok": 2,
-      "api_statuses": [
-        200,
-        200
-      ],
-      "rows": 54,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/outputs.png"
-    },
-    {
-      "key": "overview",
-      "api_calls": 2,
-      "api_ok": 2,
-      "api_statuses": [
-        200,
-        200
-      ],
-      "rows": 56,
-      "ribbon": "v1",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/overview.png"
-    },
-    {
-      "key": "plan",
-      "api_calls": 2,
-      "api_ok": 2,
-      "api_statuses": [
-        200,
-        200
-      ],
-      "rows": 0,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/plan.png"
-    },
-    {
-      "key": "portfolio",
-      "api_calls": 2,
-      "api_ok": 2,
-      "api_statuses": [
-        200,
-        200
-      ],
-      "rows": 157,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/portfolio.png"
-    },
-    {
-      "key": "procedures",
-      "api_calls": 2,
-      "api_ok": 2,
-      "api_statuses": [
-        200,
-        200
-      ],
-      "rows": 102,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/procedures.png"
-    },
-    {
-      "key": "programme",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 102,
-      "ribbon": "live",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/programme.png"
-    },
-    {
-      "key": "projects",
-      "api_calls": 2,
-      "api_ok": 2,
-      "api_statuses": [
-        200,
-        200
-      ],
-      "rows": 88,
-      "ribbon": "none",
-      "snapshot_present": true,
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/projects.png"
-    },
-    {
-      "key": "standards",
       "api_calls": 5,
       "api_ok": 5,
       "api_statuses": [
@@ -343,42 +230,811 @@
         200,
         200
       ],
-      "rows": 2268,
+      "rows": 0,
       "ribbon": "none",
       "snapshot_present": true,
+      "snapshot_declared": true,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/documents.png"
+    },
+    {
+      "key": "execution",
+      "api_calls": 21,
+      "api_ok": 21,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 51,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 57,
+        "count": 8,
+        "api_calls": 17,
+        "api_ok": 17,
+        "exercised": [
+          {
+            "control": "run-refresh",
+            "label": "Refresh",
+            "actions": [
+              "runs.get",
+              "runs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
+          {
+            "control": "run-open",
+            "label": "01a2704e",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200
+            ],
+            "api_ok": 3
+          },
+          {
+            "control": "run-open",
+            "label": "01a26c5f",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
+          {
+            "control": "run-open",
+            "label": "01a26c5e",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
+          {
+            "control": "run-open",
+            "label": "01a26c5d",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
+          {
+            "control": "run-open",
+            "label": "01a26c59",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
+          {
+            "control": "run-open",
+            "label": "01a266e9",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
+          {
+            "control": "run-open",
+            "label": "01a266e7",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/execution.png"
+    },
+    {
+      "key": "improve",
+      "api_calls": 4,
+      "api_ok": 4,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 3,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 8,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/improve.png"
+    },
+    {
+      "key": "improvement",
+      "api_calls": 3,
+      "api_ok": 3,
+      "api_statuses": [
+        200,
+        200,
+        200
+      ],
+      "rows": 5,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/improvement.png"
+    },
+    {
+      "key": "jobs",
+      "api_calls": 4,
+      "api_ok": 4,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 27,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 39,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/jobs.png"
+    },
+    {
+      "key": "jobtypes",
+      "api_calls": 4,
+      "api_ok": 4,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 0,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/jobtypes.png"
+    },
+    {
+      "key": "knowledge",
+      "api_calls": 3,
+      "api_ok": 3,
+      "api_statuses": [
+        200,
+        200,
+        200
+      ],
+      "rows": 8,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/knowledge.png"
+    },
+    {
+      "key": "meetings",
+      "api_calls": 5,
+      "api_ok": 5,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 7,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 6,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/meetings.png"
+    },
+    {
+      "key": "metering",
+      "api_calls": 8,
+      "api_ok": 7,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        503,
+        200,
+        200,
+        200
+      ],
+      "rows": 12,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/metering.png"
+    },
+    {
+      "key": "operations",
+      "api_calls": 4,
+      "api_ok": 4,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 6,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 11,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/operations.png"
+    },
+    {
+      "key": "organisation",
+      "api_calls": 4,
+      "api_ok": 4,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 10,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 5,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/organisation.png"
+    },
+    {
+      "key": "outputs",
+      "api_calls": 13,
+      "api_ok": 13,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 102,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 566,
+        "count": 3,
+        "api_calls": 7,
+        "api_ok": 7,
+        "exercised": [
+          {
+            "control": "request-read",
+            "label": "Read",
+            "actions": [
+              "documents.get"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
+          {
+            "control": "output-read",
+            "label": "Read",
+            "actions": [
+              "documents.get"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200
+            ],
+            "api_ok": 3
+          },
+          {
+            "control": "outputs-more",
+            "label": "Load more",
+            "actions": [
+              "documents.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/outputs.png"
+    },
+    {
+      "key": "overview",
+      "api_calls": 5,
+      "api_ok": 5,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 59,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/overview.png"
+    },
+    {
+      "key": "plan",
+      "api_calls": 5,
+      "api_ok": 5,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 0,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 7,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "console-reload",
+            "label": "Reload board",
+            "actions": [
+              "card_types.list",
+              "programmes.list",
+              "runs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/plan.png"
+    },
+    {
+      "key": "portfolio",
+      "api_calls": 6,
+      "api_ok": 6,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 250,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 6,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "programme-load-boards",
+            "label": "Load all boards",
+            "actions": [
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/portfolio.png"
+    },
+    {
+      "key": "procedures",
+      "api_calls": 5,
+      "api_ok": 5,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 102,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 57,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/procedures.png"
+    },
+    {
+      "key": "programme",
+      "api_calls": 4,
+      "api_ok": 4,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 51,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 8,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/programme.png"
+    },
+    {
+      "key": "projects",
+      "api_calls": 17,
+      "api_ok": 17,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 95,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 274,
+        "count": 1,
+        "api_calls": 7,
+        "api_ok": 7,
+        "exercised": [
+          {
+            "control": "output-read",
+            "label": "Read",
+            "actions": [
+              "documents.get"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200,
+              200,
+              200,
+              200,
+              200
+            ],
+            "api_ok": 7
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/projects.png"
+    },
+    {
+      "key": "standards",
+      "api_calls": 4,
+      "api_ok": 4,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 2303,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/standards.png"
     },
     {
       "key": "toolkits",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
+      "api_calls": 3,
+      "api_ok": 3,
+      "api_statuses": [
+        200,
+        200,
+        200
+      ],
       "rows": 11,
       "ribbon": "proposed",
       "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 18,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/toolkits.png"
     },
     {
       "key": "tools",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
+      "api_calls": 2,
+      "api_ok": 2,
+      "api_statuses": [
+        200,
+        200
+      ],
       "rows": 0,
       "ribbon": "v1",
       "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 0,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/tools.png"
     },
     {
       "key": "validation",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 0,
-      "ribbon": "v1",
+      "api_calls": 2,
+      "api_ok": 2,
+      "api_statuses": [
+        200,
+        200
+      ],
+      "rows": 71,
+      "ribbon": "none",
       "snapshot_present": true,
+      "snapshot_declared": true,
+      "snapshot_revision": "",
+      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "controls_exercised": {
+        "present": 3,
+        "count": 0,
+        "api_calls": 0,
+        "api_ok": 0,
+        "exercised": [],
+        "failures": []
+      },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/validation.png"
     }

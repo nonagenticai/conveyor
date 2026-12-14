@@ -69,6 +69,7 @@ import datetime as dt
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -757,6 +758,18 @@ def receipt_failures(row_id: str, evidence: dict) -> list[str]:
     elif not (200 <= exit_code < 300):
         failures.append(f"{row_id}: PROVEN action receipt exit {exit_code} is not 2xx")
     return failures
+
+
+def missing_published_outputs(ledger: dict, index: dict) -> list[str]:
+    """The published output ids the ledger does not carry.
+
+    The check is set-based, not count-based. A ledger rebuilt without the index keeps every
+    remaining row internally consistent and passes `check_rows` — which is how PR #2533 dropped
+    2,180 output rows and 72 category rows while `--check` stayed green (measured 2026-12-14).
+    """
+    published = {claim["id"] for claim in output_claims(index)}
+    recorded = {row.get("id") for row in ledger.get("rows", [])}
+    return sorted(published - recorded)
 
 
 def check_rows(
@@ -3040,6 +3053,20 @@ def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = N
     return unproven
 
 
+def screen_inventory(root: pathlib.Path) -> dict:
+    """The control inventory the probe exercises, derived from the manifest (#2498).
+
+    The inventory lives in `scripts/ci/tests/claim_screens_inventory.py` so the offline gate and
+    the live probe share one derivation: every `data-v2` control, the manifest action(s) it
+    invokes, and its read/write/client safety class.
+    """
+    path = root / "scripts" / "ci" / "tests" / "claim_screens_inventory.py"
+    spec = importlib.util.spec_from_file_location("claim_screens_inventory", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.build_inventory(root)
+
+
 def probe_screens(
     ledger: dict,
     root: pathlib.Path,
@@ -3049,14 +3076,15 @@ def probe_screens(
     username: str = "conveyor-approver",
     only: list[str] | None = None,
 ) -> int:
-    """Run the signed-in browser probe and record one row per screen from its evidence.
+    """Run the signed-in browser probe under the machine-wide lease and record one row per screen.
 
     The probe signs in as the designated approver (the password is read from `password_file` by
-    the script, never printed), visits each screen, exercises its safe controls and writes
-    `screens.json`. A screen is PROVEN only with either an exercised control that produced a
-    successful API call, or a visible published-snapshot declaration; a load-time API read with no
-    control exercised and no declared snapshot is UNPROVEN, rows rendered with no API read, no
-    exercised control and no snapshot are FALSE, and an empty screen is UNPROVEN.
+    the script, never printed), visits each screen, and exercises the read-safe controls its
+    manifest declares (the inventory, never a hand list) and writes `screens.json`. A screen is
+    PROVEN only with either an exercised read control that produced a successful API call, or a
+    declared published-snapshot source; a failing control is FALSE; a bare load with no control
+    and no snapshot is UNPROVEN. The probe refuses without the machine-wide browser lease so a
+    second Chrome never starts (SCR.P4.1).
     """
     rows = [row for row in ledger["rows"] if row["kind"] == "screen"]
     if only:
@@ -3065,19 +3093,53 @@ def probe_screens(
     if not rows:
         return 0
     out.mkdir(parents=True, exist_ok=True)
+    lease = pathlib.Path(
+        os.environ.get(
+            "BROWSER_LEASE",
+            str(pathlib.Path.home() / ".claude" / "scripts" / "browser-lease.py"),
+        )
+    )
+    if not lease.is_file():
+        raise ClaimError(
+            "the machine-wide browser lease (browser-lease.py) is unavailable; refusing to "
+            "launch a second Chrome"
+        )
+    inventory = screen_inventory(root)
+    owner = f"claim-screens-{os.getpid()}"
     env = {
         "BASE": base,
         "USERNAME": username,
         "PASSWORD_FILE": str(password_file),
         "SCREENS": ",".join(row["subject"] for row in rows),
         "OUT": str(out),
+        "INVENTORY": json.dumps(inventory),
+        # The lease owner the probe acquires; the probe records it in the evidence so the lease
+        # that serialised the run is part of the record (SCR.P4.1).
+        "LEASE_OWNER": owner,
     }
-    code, log = run(["node", "docs/design/scripts/claim-screens.cjs"], root, timeout=900, env=env)
+    command = [
+        "python3",
+        str(lease),
+        "run",
+        "--owner",
+        owner,
+        "--wait",
+        "900",
+        "--",
+        "node",
+        "docs/design/scripts/claim-screens.cjs",
+    ]
+    code, log = run(command, root, timeout=900, env=env)
     evidence_file = out / "screens.json"
     if not evidence_file.exists():
         raise ClaimError(f"the screen probe wrote no evidence (exit {code}): {log[-400:]}")
     evidence = json.loads(read(evidence_file))
-    return record_screens(ledger, evidence, evidence_file, only={row["subject"] for row in rows})
+    return record_screens(
+        ledger, evidence, evidence_file, only={row["subject"] for row in rows}
+    )
+
+
+SCREEN_REMEDIATION = "#2498"
 
 
 def record_screens(
@@ -3085,10 +3147,15 @@ def record_screens(
     evidence: dict,
     evidence_file: pathlib.Path,
     only: set[str] | None = None,
+    remediation: str = SCREEN_REMEDIATION,
     *,
     record_only: bool = False,
 ) -> int:
     """Turn one probe's evidence into ledger rows. Pure enough to re-record without a browser.
+
+    A screen is proven by a successful exercised read control (naming the control and its
+    manifest action) or a declared published snapshot; a failing control is FALSE naming the
+    control and its status; every UNPROVEN or FALSE row names this unit as its remediation.
 
     A record-only replay (`--screens-record-only`) is not a new observation: it may repair the
     rows from an existing evidence file, but it never mints PROVEN, because the file could have
@@ -3104,10 +3171,42 @@ def record_screens(
         detail = screen or {}
         controls = detail.get("controls_exercised") if isinstance(detail, dict) else None
         controls = controls if isinstance(controls, dict) else {}
-        controls_count = controls.get("count", 0) or 0
-        controls_api = controls.get("api_ok", 0) or 0
-        controls_failures = controls.get("failures") or []
+        exercised = [
+            item
+            for item in (controls.get("exercised") or [])
+            if isinstance(item, dict) and item.get("api_ok")
+        ]
+        control_failures = [
+            item for item in (controls.get("failures") or []) if isinstance(item, dict)
+        ]
+        # A non-2xx API answer is the screen's defect (FALSE). A click that timed out or detached
+        # (no status) is a probe race, not an observed wrong answer: it never makes a screen FALSE.
+        api_failures = [item for item in control_failures if item.get("status")]
+        click_failures = [item for item in control_failures if not item.get("status")]
         snapshot_declared = bool(screen.get("snapshot_declared")) if screen else False
+        # A snapshot proves a screen only when the rendered declaration names the snapshot
+        # revision AND it matches the revision actually served (#2498 open question 1). Attribute
+        # presence alone, an unnamed revision, or a mismatch is not a proof.
+        snapshot_revision = str(screen.get("snapshot_revision") or "") if screen else ""
+        served_revision = str(screen.get("served_revision") or "") if screen else ""
+        snapshot_proven = bool(
+            snapshot_declared
+            and snapshot_revision
+            and served_revision
+            and snapshot_revision == served_revision
+        )
+        if snapshot_declared and not snapshot_proven:
+            if not snapshot_revision:
+                snapshot_gap = "the declaration names no snapshot revision (data-snapshot-revision)"
+            elif not served_revision:
+                snapshot_gap = "the served snapshot names no revision to match"
+            else:
+                snapshot_gap = (
+                    f"the declared revision {snapshot_revision!r} does not match the served "
+                    f"snapshot {served_revision!r}"
+                )
+        else:
+            snapshot_gap = ""
         row["verified_by"] = "claim-screens.cjs (signed-in browser)"
         row["evidence"] = {
             "probe_id": "screens",
@@ -3116,35 +3215,57 @@ def record_screens(
             "detail": {
                 **detail,
                 "signed_in": evidence.get("signed_in"),
+                "lease_owner": evidence.get("lease_owner"),
             },
         }
+        row["remediation_issue"] = None
         if not evidence.get("signed_in"):
             row["verdict"] = "UNPROVEN"
             row["reason"] = "the probe did not reach a signed-in console"
         elif screen is None:
             row["verdict"] = "UNPROVEN"
             row["reason"] = "the probe produced no record for this screen"
-        elif snapshot_declared:
-            row["verdict"] = "PROVEN"
-            row["reason"] = "signed in; the page declares its source as a published snapshot"
-        elif controls_api > 0 and not controls_failures:
+        elif api_failures:
+            named = ", ".join(
+                f"{item.get('control')} ({item.get('status')})" for item in api_failures
+            )
+            row["verdict"] = "FALSE"
+            row["reason"] = f"signed in; control(s) answered non-2xx: {named}"
+            failures += 1
+        elif exercised:
+            control_names = ", ".join(str(item.get("control")) for item in exercised)
+            actions = sorted(
+                {
+                    action
+                    for item in exercised
+                    for action in (item.get("actions") or [])
+                }
+            )
             row["verdict"] = "PROVEN"
             row["reason"] = (
-                f"signed in; {controls_count} control(s) exercised, {controls_api} successful "
-                "API call(s)"
+                f"signed in; exercised {control_names} -> "
+                f"{', '.join(actions) or 'their read'} (2xx)"
             )
+        elif snapshot_proven:
+            row["verdict"] = "PROVEN"
+            row["reason"] = (
+                "signed in; the page declares its source as the published snapshot "
+                f"{snapshot_revision} (matches the served snapshot)"
+            )
+        elif snapshot_declared:
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = f"signed in; the page declares a published snapshot but {snapshot_gap}"
         elif screen.get("api_ok", 0) > 0:
             row["verdict"] = "UNPROVEN"
             row["reason"] = (
-                "signed in; loaded by API read but no control was exercised and the page "
-                "declares no published snapshot"
+                "signed in; loaded by API read but no read control was exercised and the page "
+                "declares no proven published snapshot"
             )
         elif screen.get("rows", 0) > 0 and screen.get("snapshot_present"):
-            # The pack renders the published snapshot without an API call; the rows are the
-            # record's, but the screen is not proven to read live and declares no snapshot source.
             row["verdict"] = "UNPROVEN"
             row["reason"] = (
-                "signed in; rows render from the published snapshot, not from a live API read"
+                "signed in; rows render from the published snapshot, not from a live API read, "
+                "and the page declares no snapshot source"
             )
         elif screen.get("rows", 0) > 0:
             row["verdict"] = "FALSE"
@@ -3156,7 +3277,7 @@ def record_screens(
         else:
             row["verdict"] = "UNPROVEN"
             row["reason"] = (
-                "signed in; no API read, no exercised control and no published snapshot; the "
+                "signed in; no API read, no read control exercised and no declared snapshot; the "
                 "surface may read on interaction, which this pass did not observe"
             )
         if record_only and row["verdict"] == "PROVEN":
@@ -3165,6 +3286,8 @@ def record_screens(
                 "re-recorded from an existing evidence file without a browser; only the live "
                 "probe proves a screen"
             )
+        if row["verdict"] in ("UNPROVEN", "FALSE") and remediation:
+            row["remediation_issue"] = remediation
     return failures
 
 
@@ -3474,7 +3597,14 @@ def self_test() -> None:
                 {
                     "key": "s",
                     "api_ok": 1,
-                    "controls_exercised": {"count": 1, "api_ok": 1, "failures": []},
+                    "controls_exercised": {
+                        "count": 1,
+                        "api_ok": 1,
+                        "failures": [],
+                        "exercised": [
+                            {"control": "rows", "api_ok": True, "actions": ["actions.list"]}
+                        ],
+                    },
                 }
             ],
         }
@@ -4643,6 +4773,22 @@ def main() -> None:
                 for name in live_probes:
                     write_rows.pop(f"action:{name}", None)
         failures = check_rows(ledger, staleness=args.staleness, write_rows=write_rows, root=ROOT)
+        # #2549: a silent prune is not an internal inconsistency. The published index is the
+        # source of the output claim set; when it is available (the design pack, or
+        # `--outputs-file`), a ledger that omits a published output is refused by id.
+        check_index = None
+        if args.outputs_file and args.outputs_file.exists():
+            check_index = parse_outputs(read(args.outputs_file))
+        elif OUTPUTS_INDEX.exists():
+            check_index = parse_outputs(read(OUTPUTS_INDEX))
+        if check_index:
+            missing = missing_published_outputs(ledger, check_index)
+            if missing:
+                named = ", ".join(missing[:5]) + (" …" if len(missing) > 5 else "")
+                failures.append(
+                    f"{len(missing)} published output(s) have no claim row: {named}; run --build "
+                    "with the published index"
+                )
         # The observation file is not the claim set. The set is enumerated from the sources at
         # read time, so a pull request that adds an action cannot red this one by adding a source
         # the ledger could not have known (measured 2026-12-10: the merge queue merged #2025's
