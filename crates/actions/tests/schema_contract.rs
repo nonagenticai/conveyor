@@ -107,3 +107,22 @@ fn the_lock_matches_the_served_document() {
         );
     }
 }
+
+/// @verify=CW-2.2 — the served document matches served-spec.lock.json and the lock carries the
+/// nine coding_workspaces operations.
+#[test]
+fn the_lock_carries_the_coding_workspace_operations() {
+    let document = conveyor_api::openapi();
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../served-spec.lock.json");
+    let lock = conveyor_actions::lock::check(&document, &path)
+        .expect("served-spec.lock.json must match the served document");
+    for action in [
+        "create", "status", "tree", "read", "search", "apply", "import", "diff", "symbols",
+    ] {
+        let operation = format!("POST /api/actions/coding_workspaces.{action}/invocations");
+        assert!(
+            lock.operations.contains_key(&operation),
+            "{operation} missing from the lock"
+        );
+    }
+}

@@ -11,6 +11,8 @@ use std::sync::Arc;
 use axum::http::Uri;
 use serde_json::{Value, json};
 
+/// @verify=CW-1.1 — every workspace action POSTs to its coding route with the caller's tenant
+/// and the body verbatim.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_workspace_action_dispatches_to_its_coding_route_with_the_tenant() {
     let pg = support::Pg::fresh().await;
