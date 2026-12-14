@@ -1,7 +1,7 @@
 # Wave 5 — the improvement floor's coach and lesson loop — unit #2393 evidence
 
-Head of record: `issue/2393-wave5-actions` (to fill at close). Baseline
-`origin/main@fe5fea6bd5`. Scenario ids `W5.1`–`W5.4` in the unit issue. Parity:
+Code head of record: `issue/2393-wave5-actions@65438cfa9f` (the evidence commit follows it).
+Baseline `origin/main@fe5fea6bd5`. Scenario ids `W5.1`–`W5.4` in the unit issue. Parity:
 `apps/walk/src/destinations/{improve,prompt-audit}.js` at `origin/main`.
 
 ## The gap, measured
@@ -33,14 +33,23 @@ the audit list, the findings list and the `prompt_audits.start` write, but not t
 
 ## Verification
 
-(to fill: head, run ids, per-scenario results)
+Measured at `65438cfa9f`:
+
+- Push run [49294873340](https://github.com/nonagenticai/conveyor/actions/runs/49294873340)
+  (`bevy.yml`, push): **native success · wasm success · e2e success** (render/boot smoke).
+  `preflight.yml` [49294874160](https://github.com/nonagenticai/conveyor/actions/runs/49294874160)
+  **success** (fmt + clippy `--all-targets -D warnings`).
+- Interaction dispatch
+  [49296244352](https://github.com/nonagenticai/conveyor/actions/runs/49296244352)
+  (`bevy.yml`, `e2e_profile=full`, `e2e_project=interaction`, `e2e_grep=@verify=W5`):
+  **native success (1.0 m) · wasm success (7.1 m) · e2e success — 3 passed (7.5 m)**.
 
 | Scenario | Result |
 |---|---|
-| W5.1 | to fill |
-| W5.2 | to fill |
-| W5.3 | to fill |
-| W5.4 | to fill |
+| W5.1 | PASS — `wave5_catalog` 2 tests in the native job of run 49296244352 (and 49294873340); coverage `routes 71 · actions 931 · gaps 0` |
+| W5.2 | PASS 3.9 m — `lessons.promote` carried `If-Match: 2` from the row's `version` and `lesson_id` from the row |
+| W5.3 | PASS 3.0 m — the withheld `coach.escalate` drew no control or cell and issued nothing; exactly the twelve granted controls |
+| W5.4 | PASS 36.6 s — the signed-out demo drew no improvement control and made zero `/api` requests |
 
 ## Known boundaries (recorded, not hidden)
 
@@ -73,4 +82,6 @@ the audit list, the findings list and the `prompt_audits.start` write, but not t
 `cargo fmt --all -- --check` 0 · `cargo metadata --locked` 0 · `bash
 scripts/ci/tests/walk_game_e2e.sh` 0 · `git diff --check` 0 ·
 `python3 scripts/build-walk-coverage.py --check --game` `routes 71 · actions 931 · gaps 0` ·
-`cargo test -p walk-game --test wave5_catalog` 2 passed (through cargo-guard).
+`python3 -I scripts/ci/walk-grounding-check.py --routes --record docs/evidence/walk-census.json`
+71 routes grounded · `cargo test -p walk-game --locked` (whole crate, through cargo-guard) all
+tests passed including `wave5_catalog` (2).
