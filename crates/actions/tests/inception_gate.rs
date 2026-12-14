@@ -217,7 +217,8 @@ async fn a_draft_inception_pair_refuses_the_build() {
         "the execute path wrote a run"
     );
 
-    // The same call proceeds once both outputs are published.
+    // The same call proceeds once both outputs are published and a ready start process exists
+    // (#2609: `projects.execute` dispatches the published start process, or names it missing).
     publish(&pg, seeded.tenant, &running, &analysis, analysis_version).await;
     publish(
         &pg,
@@ -227,6 +228,7 @@ async fn a_draft_inception_pair_refuses_the_build() {
         architecture_version,
     )
     .await;
+    support::publish_start_process(&running, "dev:alice").await;
     let (status, body) = execute_project(&running, &project).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(
@@ -251,6 +253,9 @@ async fn a_project_without_the_pair_is_unchanged() {
     let (_pg, running, _seeded) = fixture().await;
     let (project, _board, card) = create_project(&running, "No inception").await;
 
+    // #2609: the project has no declared output pair; the only remaining prerequisite for
+    // `projects.execute` is the tenant's published start process.
+    support::publish_start_process(&running, "dev:alice").await;
     let (status, body) = execute_project(&running, &project).await;
     assert_eq!(status, 200, "{body}");
     let (status, body) = start_card_run(&running, &card).await;
@@ -294,7 +299,8 @@ async fn the_expected_outputs_are_the_switch() {
     let (pg, running, _seeded) = fixture().await;
     let (project, _board, _card) = create_project(&running, "Switch").await;
 
-    // No declared pair: the project starts.
+    // No declared pair: the project starts (with the tenant's ready start process, #2609).
+    support::publish_start_process(&running, "dev:alice").await;
     let (status, body) = execute_project(&running, &project).await;
     assert_eq!(status, 200, "{body}");
 

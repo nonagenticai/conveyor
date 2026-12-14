@@ -57,6 +57,13 @@ pub async fn wip_pull(
         tracing::error!(%error, "wip.pull: open the scoped transaction");
         ActionError::internal()
     })?;
+    let board = store::board::get_board_tx(&mut tx, tenant, board_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("board"))?;
+    // #2604 P3: the board's pull is a launch path too — a card on a project that may not start
+    // is refused by the same project-start authority as process, workflow and project starts.
+    crate::programme::assert_project_can_start(&mut tx, tenant, board.project_id).await?;
     let intake = store::list::list_of_kind_tx(&mut tx, tenant, board_id, ListKind::Intake)
         .await
         .map_err(|error| list_error(error, action))?
@@ -145,6 +152,15 @@ pub async fn wip_pull(
                 outcome.skipped += 1;
             }
         }
+    }
+    // #2609: moving cards toward active is a handoff — call the one project-start seam once
+    // this pull actually moved a card. A project whose start was pending starts its start
+    // process once when the content is ready; otherwise the seam records the named pending
+    // prerequisite, so no card is left moved with neither a run nor a reason. A refusal other
+    // than a pending prerequisite, or a database failure, is surfaced.
+    if outcome.moved > 0 {
+        crate::board::projects::handoff_project_start(pool, app_key, tenant, board.project_id)
+            .await?;
     }
     Ok(outcome)
 }

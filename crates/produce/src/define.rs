@@ -17,9 +17,12 @@
 //! entirely literal carries them verbatim, and a caller key for that phase is refused rather than
 //! silently ignored: the manifest is the one source of truth for what a phase says.
 //!
-//! Only serial `action` nodes are emitted. There are no conditions, loops, predicates or output
-//! threading — a blueprint is an ordering, not a control-flow language, and the engine's richer
-//! kinds are not invented here.
+//! **Procedure bindings.** A phase that binds a published procedure key compiles to a
+//! `procedure` node carrying that key and the phase's input template under `inputs` (the path
+//! the scheduler resolves for a procedure node). A phase without a binding compiles to an
+//! `action` node, unchanged. Only serial nodes are emitted: there are no conditions, loops,
+//! predicates or output threading — a blueprint is an ordering, not a control-flow language, and
+//! the engine's richer kinds are not invented here.
 
 use std::collections::BTreeMap;
 
@@ -148,22 +151,41 @@ pub fn build(
             }
             phase.params.clone()
         };
-        nodes.push(Node {
-            id: phase.id.clone(),
-            kind: NodeKindTag::Action,
-            action: Some(phase.action.clone()),
-            input_template: Some(input_template),
-            on_error: None,
-            max_attempts: None,
-            timeout_ms: None,
-            procedure_key: None,
-            inputs: None,
-            predicate: None,
-            items: None,
-            max_iterations: None,
-            gate_kind: None,
-            scenario_keys: Vec::new(),
-        });
+        let node = match &phase.procedure_key {
+            Some(procedure_key) => Node {
+                id: phase.id.clone(),
+                kind: NodeKindTag::Procedure,
+                action: None,
+                input_template: None,
+                on_error: None,
+                max_attempts: None,
+                timeout_ms: None,
+                procedure_key: Some(procedure_key.clone()),
+                inputs: Some(input_template),
+                predicate: None,
+                items: None,
+                max_iterations: None,
+                gate_kind: None,
+                scenario_keys: Vec::new(),
+            },
+            None => Node {
+                id: phase.id.clone(),
+                kind: NodeKindTag::Action,
+                action: Some(phase.action.clone()),
+                input_template: Some(input_template),
+                on_error: None,
+                max_attempts: None,
+                timeout_ms: None,
+                procedure_key: None,
+                inputs: None,
+                predicate: None,
+                items: None,
+                max_iterations: None,
+                gate_kind: None,
+                scenario_keys: Vec::new(),
+            },
+        };
+        nodes.push(node);
     }
 
     let edges = nodes

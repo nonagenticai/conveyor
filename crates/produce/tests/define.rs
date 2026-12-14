@@ -68,6 +68,7 @@ fn phase(id: &str, action: &str) -> Phase {
         id: id.to_owned(),
         action: action.to_owned(),
         params: json!({}),
+        procedure_key: None,
     }
 }
 
@@ -91,7 +92,8 @@ fn every_committed_blueprint_compiles_and_publishes() {
         let definition = define::build(blueprint, &inputs)
             .unwrap_or_else(|error| panic!("{}: {error}", blueprint.key));
 
-        // One action node per phase, in blueprint order.
+        // One action node per phase, in blueprint order: no committed blueprint binds a
+        // procedure that the default seed does not install.
         assert_eq!(
             definition.nodes.len(),
             blueprint.phases.len(),
@@ -100,6 +102,12 @@ fn every_committed_blueprint_compiles_and_publishes() {
         );
         for (node, phase) in definition.nodes.iter().zip(&blueprint.phases) {
             assert_eq!(node.id, phase.id);
+            assert!(
+                phase.procedure_key.is_none(),
+                "{}: committed phase {} binds an uninstalled procedure",
+                blueprint.key,
+                phase.id
+            );
             assert_eq!(node.kind, NodeKindTag::Action);
             assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
             // An empty-params phase carries the caller's whole input; a phase with committed
@@ -114,6 +122,8 @@ fn every_committed_blueprint_compiles_and_publishes() {
                 json!(format!("{{{{ run.inputs.phases.{} }}}}", phase.id))
             };
             assert_eq!(node.input_template, Some(expected), "{}", phase.id);
+            assert!(node.procedure_key.is_none(), "{}", phase.id);
+            assert!(node.inputs.is_none(), "{}", phase.id);
             assert!(node.scenario_keys.is_empty());
         }
         // Serial edges: n-1, each pairing consecutive nodes.
@@ -218,6 +228,7 @@ fn committed_params_become_the_literal_template() {
         id: "outline".to_owned(),
         action: "produce.script".to_owned(),
         params: json!({"duration_s": 30}),
+        procedure_key: None,
     };
     let pinned_blueprint = blueprint("pinned", vec![pinned]);
     let definition = define::build(&pinned_blueprint, &BTreeMap::new())
@@ -245,6 +256,7 @@ fn a_templated_phase_requires_and_carries_the_caller_input() {
             "url": "{{ run.inputs.phases.site_capture.url }}",
             "session": "{{ run.inputs.phases.site_capture.session }}",
         }),
+        procedure_key: None,
     };
     let capture_blueprint = blueprint("generic", vec![capture]);
 
@@ -272,6 +284,61 @@ fn a_templated_phase_requires_and_carries_the_caller_input() {
             "session": "{{ run.inputs.phases.site_capture.session }}",
         }))
     );
+}
+
+#[test]
+fn a_bound_phase_compiles_to_a_procedure_step() {
+    let bound = Phase {
+        id: "brief".to_owned(),
+        action: "produce.brief".to_owned(),
+        params: json!({}),
+        procedure_key: Some("merqi.produce.authoring".to_owned()),
+    };
+    let unbound = Phase {
+        id: "render".to_owned(),
+        action: "media.compile_video".to_owned(),
+        params: json!({}),
+        procedure_key: None,
+    };
+    let mixed = blueprint("mixed", vec![bound, unbound]);
+    let inputs = one_input_per_phase(&mixed);
+    let definition = define::build(&mixed, &inputs).expect("the mixed blueprint compiles");
+
+    let brief = &definition.nodes[0];
+    assert_eq!(brief.id, "brief");
+    assert_eq!(brief.kind, NodeKindTag::Procedure);
+    assert_eq!(
+        brief.procedure_key.as_deref(),
+        Some("merqi.produce.authoring")
+    );
+    assert_eq!(brief.inputs, Some(json!("{{ run.inputs.phases.brief }}")));
+    assert!(brief.action.is_none());
+    assert!(brief.input_template.is_none());
+
+    let render = &definition.nodes[1];
+    assert_eq!(render.id, "render");
+    assert_eq!(render.kind, NodeKindTag::Action);
+    assert_eq!(render.action.as_deref(), Some("media.compile_video"));
+    assert_eq!(
+        render.input_template,
+        Some(json!("{{ run.inputs.phases.render }}"))
+    );
+    assert!(render.procedure_key.is_none());
+    assert!(render.inputs.is_none());
+
+    assert_eq!(definition.edges.len(), 1);
+    assert_eq!(definition.edges[0].from, "brief");
+    assert_eq!(definition.edges[0].to, "render");
+
+    // The bound procedure key is accepted by publish validation once it is published.
+    let facts = registry_facts();
+    let procedures = vec!["merqi.produce.authoring".to_owned()];
+    let publish_facts = PublishFacts {
+        actions: &facts,
+        procedures: &procedures,
+        gates: &[],
+    };
+    validate_publish(&definition, &publish_facts).expect("the bound procedure is published");
 }
 
 #[test]
