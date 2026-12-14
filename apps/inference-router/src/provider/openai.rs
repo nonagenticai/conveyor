@@ -700,8 +700,12 @@ pub(crate) fn chat_payload(
     if !request.tool_choice.is_null() {
         payload.insert("tool_choice".to_owned(), request.tool_choice.clone());
     }
-    // The caller's chat-template kwargs pass through; a provider whose entry forces them overrides
-    // only the keys its dialect speaks (`enable_thinking` / `reasoning_effort`), never the rest.
+    // The caller's chat-template kwargs pass through; a provider whose entry forces them speaks
+    // exactly ONE reasoning spelling (`enable_thinking` xor `reasoning_effort`). Inserting the
+    // dialect key alone would leave a caller's other spelling beside it, and an upstream that
+    // refuses conflicting thinking settings answers 400 (measured 2026-12-14). Both spellings
+    // are dropped before the dialect's own key is inserted; the caller's other keys still pass
+    // through unchanged.
     let mut template_kwargs = request
         .chat_template_kwargs
         .as_ref()
@@ -711,6 +715,8 @@ pub(crate) fn chat_payload(
         && let Value::Object(forced) =
             chat_template_kwargs(render.reasoning_dialect, request.enable_reasoning)
     {
+        template_kwargs.remove("enable_thinking");
+        template_kwargs.remove("reasoning_effort");
         for (key, value) in forced {
             template_kwargs.insert(key, value);
         }
