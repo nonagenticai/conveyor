@@ -362,6 +362,7 @@ BASE=(
   GENERATED_ONLY=false
   EVENT_NAME=pull_request
   NO_PRIVATE_REFS_RESULT=success
+  DESIGN_PACK_RESULT=success
 )
 
 run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
@@ -395,6 +396,14 @@ run_case 1 "a merge_group whose shards ran and failed is red" "checks-shard" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success SHARD_RESULT=failure PR_CONTRACT_RESULT=skipped
 run_case 0 "a merge_group with the attestation skipped is green" "merge queue" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped
+# `design-pack` is path-gated, so a skip is legitimate on any event; a failure is not,
+# including on merge_group where the shards skip by design (#789/#2101).
+run_case 0 "a merge_group with design-pack skipped is green" "merge queue" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped DESIGN_PACK_RESULT=skipped
+run_case 1 "a merge_group whose design-pack failed is red" "design-pack" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped DESIGN_PACK_RESULT=failure
+run_case 1 "a pull request whose design-pack failed is red" "design-pack" \
+  "${BASE[@]}" SHARD_RESULT=success DESIGN_PACK_RESULT=failure
 run_case 1 "a merge_group whose attestation ran and failed is red" "scenario-attest" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=failure
 run_case 1 "a push whose shards were skipped is red" "checks-shard" \

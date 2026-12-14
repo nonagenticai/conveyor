@@ -1641,7 +1641,7 @@ jobs:
   checks:
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.
-    needs: [classify, checks-fast, checks-shard, scenario-attest, checks-merge, policy, pr-contract, lean-model, no-private-refs]
+    needs: [classify, checks-fast, checks-shard, scenario-attest, checks-merge, policy, design-pack, pr-contract, lean-model, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -1681,6 +1681,7 @@ jobs:
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
           LEAN_RESULT: ${{ needs.lean-model.result }}
           NO_PRIVATE_REFS_RESULT: ${{ needs.no-private-refs.result }}
+          DESIGN_PACK_RESULT: ${{ needs.design-pack.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           EVENT_NAME: ${{ github.event_name }}
@@ -1720,6 +1721,13 @@ jobs:
             fi
           elif [ "${POLICY_RESULT}" != "success" ] && [ "${POLICY_RESULT}" != "cancelled" ]; then
             echo "::error::policy finished '${POLICY_RESULT}', not 'success' (lint, dco, evidence-ratchet, delivery-governance)"
+            exit 1
+          fi
+          # `design-pack` is path-gated (`design_needed`), so `skipped` is legitimate; a
+          # failure must red `checks` on every event, including merge_group, where the shards
+          # are skipped by design and no other job would carry the failure (#789/#2101).
+          if [ "${DESIGN_PACK_RESULT}" != "success" ] && [ "${DESIGN_PACK_RESULT}" != "skipped" ] && [ "${DESIGN_PACK_RESULT}" != "cancelled" ]; then
+            echo "::error::design-pack finished '${DESIGN_PACK_RESULT}', not 'success'"
             exit 1
           fi
           # The PR contract is read before the docs-only/generated short-circuit on purpose: a
