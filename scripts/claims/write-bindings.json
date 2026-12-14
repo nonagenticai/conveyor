@@ -409,6 +409,14 @@
       "class": "write",
       "target": "crates/api/tests/inference_capture_http.rs::http_and_mcp_calls_each_write_one_ledger_row"
     },
+    "conversations.import_turns": {
+      "class": "write",
+      "target": "crates/actions/tests/conversations.rs::import_orders_turns_by_seq"
+    },
+    "conversations.upsert": {
+      "class": "write",
+      "target": "crates/actions/tests/conversations.rs::upsert_creates_one_conversation_and_replays_idempotently"
+    },
     "custom_fields.clear_value": {
       "class": "destructive",
       "target": "crates/actions/tests/board_satellites.rs::custom_fields_validate_their_kind_and_upsert_one_value_per_card"

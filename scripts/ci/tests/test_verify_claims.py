@@ -839,7 +839,10 @@ class WriteProofs(unittest.TestCase):
             # one write (`studio.clip_voiceover`) and two spend (`studio.clip_regenerate`,
             # `studio.clip_renarrate`) actions, each bound in scripts/claims/write-bindings.json
             # to its executing test in crates/actions/tests/studio_clip_ops.rs.
-            {"write": 446, "destructive": 41, "spend": 14},
+            # Re-measured 2026-12-14 for conveyor#2568: `conversations.upsert` and
+            # `conversations.import_turns` are two additional write claims, each bound in the
+            # same file to its executing test in crates/actions/tests/conversations.rs.
+            {"write": 448, "destructive": 41, "spend": 14},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -931,12 +934,13 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # 465 bindings at the #2418 lane (462 + the three per-clip studio operations).
+        # 467 bindings after conveyor#2568 added the two conversation actions to the #2418
+        # lane's 465 (462 + the three per-clip studio operations).
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("465 bindings and 33 residuals reproduce", generated.stdout)
+        self.assertIn("467 bindings and 33 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
