@@ -1,6 +1,6 @@
 # Conformance audit — the 57 service acceptance scenarios (#2581)
 
-Baseline: `main@fe5fea6bd546cd5077d18986f382f2873454d4e9` (lane head `38ff14d98c` adds only the claim commit).
+Baseline: `main@fe5fea6bd546cd5077d18986f382f2873454d4e9` on lane `issue/2581-proof-conformance-audit` (see the pushed head for the audit commit).
 
 Every `@verify=svc-*` acceptance scenario in the 14 `docs/plans/architecture/services/AS-*.md` documents is classified from reproducible evidence as **proven**, **extraction-wall**, **unimplemented** or **contradicted**.
 

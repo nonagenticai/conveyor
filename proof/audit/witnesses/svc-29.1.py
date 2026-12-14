@@ -9,8 +9,8 @@ The Merge step's evidence validation checks only that `merge_sha` is 40 hex char
 recording handler checks only that the merge gate is approved. Neither binds the recorded
 merge_sha to the CI step's `sha` (the head the green verdict names). The existing integration
 test passes a freshly random `merge_sha` different from the pipeline head. This focused test
-asserts the positive criterion: the Merge evidence validation compares `merge_sha` against the
-recorded CI head. It FAILS at the lane head.
+asserts the positive criterion on non-comment code: the Merge path compares `merge_sha`
+against the recorded CI head. It FAILS at the lane head.
 """
 
 from __future__ import annotations
@@ -23,6 +23,54 @@ ROOT = Path(__file__).resolve().parents[3]
 DOMAIN = ROOT / "crates" / "domain" / "src" / "development.rs"
 ACTIONS = ROOT / "crates" / "actions" / "src" / "development.rs"
 TEST = ROOT / "crates" / "actions" / "tests" / "development_project.rs"
+
+
+def code_only(text: str) -> str:
+    """Strip Rust line/block comments while keeping string literals, so a comment never satisfies a guard."""
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    in_string = False
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if in_string:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(nxt)
+                i += 2
+                continue
+            if ch == '"':
+                in_string = False
+            i += 1
+            continue
+        if ch == '"':
+            in_string = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and nxt == "/":
+            j = text.find("\n", i)
+            if j < 0:
+                break
+            i = j
+            continue
+        if ch == "/" and nxt == "*":
+            depth = 1
+            i += 2
+            while i < n and depth:
+                if text.startswith("/*", i):
+                    depth += 1
+                    i += 2
+                elif text.startswith("*/", i):
+                    depth -= 1
+                    i += 2
+                else:
+                    i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
 
 
 def merge_arm(text: str) -> str:
@@ -38,20 +86,34 @@ def merge_arm(text: str) -> str:
     raise AssertionError("unterminated Step::Merge arm")
 
 
+def compares_merge_sha_to_head(code: str) -> bool:
+    """Require a real comparison over merge_sha and a CI/head identifier on non-comment, non-string lines."""
+    code = re.sub(r'"(?:\\.|[^"\\])*"', '""', code)
+    head = r"(?:head|head_sha|ci_sha|ci\.evidence|ci_evidence|\.sha\b)"
+    cmp = r"(?:==|!=|\.eq\(|\.ne\(|cmp\()"
+    forward = re.search(rf"\bmerge_sha\b[^\n;]*{cmp}\s*[^\n;]*{head}", code, re.IGNORECASE)
+    reverse = re.search(rf"{head}[^\n;]*{cmp}\s*[^\n;]*\bmerge_sha\b", code, re.IGNORECASE)
+    return bool(forward or reverse)
+
+
 def main() -> int:
     domain = DOMAIN.read_text(encoding="utf-8")
     domain_arm = merge_arm(domain)
     actions = ACTIONS.read_text(encoding="utf-8")
     record_start = actions.index("async fn development_projects_record_step(")
-    merge_branch = actions[record_start : actions.index("let row = store::development::record_step_tx(", record_start)]
+    merge_branch = actions[
+        record_start : actions.index("let row = store::development::record_step_tx(", record_start)
+    ]
     merge_branch = merge_branch[merge_branch.index("Step::Merge => {") :]
 
-    ties_to_head = re.search(r"merge_sha", domain_arm) is not None and re.search(
-        r"(head|ci_sha|ci\.evidence)", domain_arm
-    ) is not None
-    ties_in_handler = re.search(
-        r"(head|head_sha|ci\.evidence|load_step.*Step::Ci)", merge_branch
-    ) is not None and "merge_sha" in merge_branch
+    domain_code = code_only(domain_arm)
+    branch_code = code_only(merge_branch)
+    ties_to_head = compares_merge_sha_to_head(domain_code) or compares_merge_sha_to_head(branch_code)
+    # The handler might validate outside the Step::Merge slice; also inspect the whole
+    # record_step handler's non-comment code for a merge_sha-vs-head comparison.
+    record_end = actions.find("\n#[crate::action", record_start)
+    record_code = code_only(actions[record_start : record_end if record_end > 0 else len(actions)])
+    ties_in_handler = compares_merge_sha_to_head(record_code)
 
     if ties_to_head or ties_in_handler:
         print("OK svc-29.1: the Merge evidence is bound to the recorded CI head")
@@ -61,9 +123,9 @@ def main() -> int:
         "CONTRADICTED svc-29.1: the Merge step accepts any 40-hex merge_sha and never binds it "
         "to the CI step's head sha (the head the green verdict names)"
     )
-    for path, text, lines_of_interest in (
-        (DOMAIN, domain_arm, domain_arm.splitlines()),
-        (ACTIONS, merge_branch, merge_branch.splitlines()),
+    for path, lines_of_interest in (
+        (DOMAIN, domain_arm.splitlines()),
+        (ACTIONS, merge_branch.splitlines()),
     ):
         base = path.read_text(encoding="utf-8")
         for line in lines_of_interest:
