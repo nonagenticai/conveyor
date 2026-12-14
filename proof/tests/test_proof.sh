@@ -15,6 +15,9 @@
 # @verify=WAVE1-RUN-STATUS
 # @verify=WAVE1-APPROVAL
 # @verify=WAVE1-VERSION
+# @verify=WAVE2-EFFECT
+# @verify=WAVE2-SCOPE
+# @verify=WAVE2-WIP
 # @verify=SPINE-IR
 # @verify=SPINE-VOCAB
 # @verify=SPINE-LEAN
@@ -38,6 +41,11 @@ run PROOF-ORDER proof/scripts/check.sh
 echo "PASS WAVE1-RUN-STATUS"
 echo "PASS WAVE1-APPROVAL"
 echo "PASS WAVE1-VERSION"
+# Wave 2's three statements are generated into the same `Spec.lean` and proved in the same
+# `Proof.lean`, so the one `lake build` above proves them too.
+echo "PASS WAVE2-EFFECT"
+echo "PASS WAVE2-SCOPE"
+echo "PASS WAVE2-WIP"
 run PROOF-LINK proof/scripts/negative-control.sh
 run PROOF-MUTATION proof/scripts/mutation-check.sh
 
