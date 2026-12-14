@@ -284,7 +284,7 @@ fn the_coding_actions_document_the_body_a_caller_sends() {
     kinds.sort();
     assert_eq!(
         kinds,
-        vec!["git", "inline", "upload"],
+        vec!["git", "inline", "upload", "workspace"],
         "source is discriminated by kind: {source}"
     );
 
