@@ -79,9 +79,8 @@ fn the_wave7_portfolio_and_plan_surfaces_parse_in_order() {
             vec![
                 ("name".to_string(), "name".to_string()),
                 ("status".to_string(), "status".to_string()),
-                ("owner_user_id".to_string(), "owner_user_id".to_string()),
             ],
-            "{path}: programmes.update prefills name, status and owner from the row"
+            "{path}: programmes.update prefills name and status from the row"
         );
         assert!(
             !update.destructive,
@@ -152,41 +151,60 @@ fn the_wave7_card_surface_parses() {
         "/card/:card_id: the parity client's order"
     );
     let update = &card.actions[0];
+    // The card's literal GET answers CardView { card: CardOut, ... }: the prefills and the
+    // version key address the nested card record.
     assert_eq!(
         update.input,
-        serde_json::json!({"id": "@0:/id", "name": "@0:/name"}),
-        "cards.update: fills id and name from the card read"
+        serde_json::json!({"id": "@0:/card/id", "name": "@0:/card/name"}),
+        "cards.update: fills id and name from the card read's card record"
     );
     assert_eq!(
         update.if_match_key.as_deref(),
-        Some("version"),
+        Some("card.version"),
         "cards.update: sends the card version as If-Match"
     );
     let release = &card.actions[1];
     assert_eq!(
         release.input,
-        serde_json::json!({"card_id": "@0:/id"}),
+        serde_json::json!({"card_id": "@0:/card/id"}),
         "cards.release: fills card_id from the card read"
     );
     assert_eq!(release.if_match_key, None, "cards.release: no If-Match");
     let claim = &card.actions[2];
     assert_eq!(
         claim.input,
-        serde_json::json!({"card_id": "@0:/id"}),
+        serde_json::json!({"card_id": "@0:/card/id"}),
         "cards.claim: fills card_id from the card read"
     );
     assert_eq!(
         claim.if_match_key.as_deref(),
-        Some("version"),
+        Some("card.version"),
         "cards.claim: sends the card version as If-Match"
     );
     let run_create = &card.actions[3];
     assert_eq!(
         run_create.input,
-        serde_json::json!({"card_id": "@0:/id"}),
+        serde_json::json!({"card_id": "@0:/card/id"}),
         "runs.create: fills card_id from the card read"
     );
     assert_eq!(run_create.if_match_key, None, "runs.create: no If-Match");
+    // The card read's columns address the nested record too (they rendered em-dashes before).
+    let card_reads = card.read_specs();
+    let columns: Vec<&str> = card_reads[0]
+        .columns
+        .iter()
+        .map(|column| column.key.as_str())
+        .collect();
+    assert_eq!(
+        columns,
+        [
+            "card.name",
+            "card.status",
+            "card.card_type_code",
+            "card.version"
+        ],
+        "/card/:card_id: the card columns address CardView.card"
+    );
 
     // Read 1: the runs table offers Start run keyed by the row id and opens each run.
     let reads = card.read_specs();

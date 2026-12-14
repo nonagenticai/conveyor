@@ -11,6 +11,7 @@ import { t } from "./timeouts";
 //   @verify=W7.2 approvals.decide sends the row's approval_id
 //   @verify=W7.3 an ungranted plan action draws nothing
 //   @verify=W7.4 the demo draws no portfolio action and stays off /api
+//   @verify=W7.5 cards.update rides the card record's version as If-Match
 //
 // The harness is wave4.spec.ts's: the dev sign-in through the panel, `/api/me` and
 // `/api/actions` answered here so the manifest can be produced exactly, a click sent only after
@@ -87,12 +88,23 @@ const CARD_LEVEL = 5;
 const CARD_READS = ["get /api/cards/c-1", "runs.list", "approvals.list"] as const;
 const APPROVALS_READ_INDEX = 2;
 
+// GET /api/cards/{id} answers `CardView { card: CardOut, labels, comments, task_lists,
+// custom_field_values }` (crates/actions/src/board/views.rs): the columns, the prefills and the
+// If-Match key all address the nested `card`.
 const CARD_RECORD: Record<string, unknown> = {
-  id: "c-1",
-  name: "Fix",
-  status: "open",
-  card_type_code: "task",
-  version: 7,
+  card: {
+    id: "c-1",
+    board_id: "b-1",
+    list_id: "l-1",
+    name: "Fix",
+    status: "open",
+    card_type_code: "task",
+    version: 7,
+  },
+  labels: [],
+  comments: [],
+  task_lists: [],
+  custom_field_values: [],
 };
 
 // One pending approval row exactly as approvals.list answers it: the row's `id` fills the
@@ -111,12 +123,17 @@ const PROJECT_PATH = "/projects/p-1";
 const PROJECT_LEVEL = 4;
 const PROJECT_READS = ["get /api/projects/p-1", "programmes.list", "wbs.list"] as const;
 
+// GET /api/projects/{id} answers `ProjectView { project: ProjectOut, boards }`
+// (crates/actions/src/board/views.rs).
 const PROJECT_RECORD: Record<string, unknown> = {
-  id: "p-1",
-  key: "P",
-  name: "Proj",
-  status: "active",
-  meta: { phase: "build" },
+  project: {
+    id: "p-1",
+    key: "P",
+    name: "Proj",
+    status: "active",
+    meta: { phase: "build" },
+  },
+  boards: [],
 };
 
 const PROJECT_ACTIONS = [
@@ -583,4 +600,60 @@ test("@verify=W7.4 the demo draws no portfolio action and stays off /api", async
     recorded.filter((row) => row.pathname.startsWith("/api/")),
     "the demo must never call /api",
   ).toHaveLength(0);
+});
+
+test("@verify=W7.5 cards.update rides the card record's version as If-Match", async ({ page }) => {
+  test.setTimeout(t(180_000));
+  const recorded = record(page);
+  await mockMe(page);
+  // Grant the two action reads and cards.update; the card GET is a literal read of CardView.
+  await mockManifest(page, ["runs.list", "approvals.list", "cards.update"]);
+  await mockGet(page, "/api/cards/c-1", CARD_RECORD);
+  await mockRead(page, "runs.list", { items: [] });
+  await mockRead(page, "approvals.list", { items: [] });
+  await mockDescribe(page, {
+    type: "object",
+    properties: {
+      id: { type: "string" },
+      name: { type: "string" },
+    },
+    required: ["id"],
+  });
+  await mockInvocation(page, "cards.update");
+
+  await page.goto("/");
+  await signedIn(page);
+  await openScreen(page, CARD_PATH, CARD_LEVEL);
+  await settleScreen(page, CARD_PATH, CARD_READS.length);
+
+  await waitForNode(page, "dest.action.cards-update");
+  await clickKey(page, "dest.action.cards-update");
+  await waitForNode(page, "dest.action.cards-update.submit");
+  await page.waitForFunction(
+    () => {
+      const action = window.__walkGame?.destinations?.()?.action;
+      return action?.action === "cards.update" && action.state === "ready";
+    },
+    undefined,
+    { timeout: t(20_000) },
+  );
+  await clickKey(page, "dest.action.cards-update.submit");
+
+  await expect
+    .poll(
+      () =>
+        recorded.some(
+          (row) =>
+            row.method === "POST" &&
+            row.pathname === "/api/actions/cards.update/invocations",
+        ),
+      { timeout: t(20_000) },
+    )
+    .toBe(true);
+  const sent = invocation(recorded, "cards.update");
+  expect(sent, "the edit must reach the action contract").toBeTruthy();
+  expect(sent!.headers["if-match"], "the card record's version is the If-Match").toBe("7");
+  const body = bodyOf(sent!) as { input?: Record<string, unknown> };
+  expect(body.input?.id, "the card's id is prefilled from card.id").toBe("c-1");
+  expect(body.input?.name, "the card's name is prefilled from card.name").toBe("Fix");
 });

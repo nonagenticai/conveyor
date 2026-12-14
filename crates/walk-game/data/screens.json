@@ -105,7 +105,7 @@
               "field": "id",
               "key": "id",
               "if_match_key": "version",
-              "prefill_from_row": [["name", "name"], ["status", "status"], ["owner_user_id", "owner_user_id"]],
+              "prefill_from_row": [["name", "name"], ["status", "status"]],
               "input": {},
               "destructive": false
             }
@@ -722,10 +722,10 @@
       "lede": "The card, its runs and the gates that wait on it.",
       "level": 5,
       "actions": [
-        {"action": "cards.update", "label": "Edit", "input": {"id": "@0:/id", "name": "@0:/name"}, "if_match_key": "version"},
-        {"action": "cards.release", "label": "Release", "input": {"card_id": "@0:/id"}},
-        {"action": "cards.claim", "label": "Claim", "input": {"card_id": "@0:/id"}, "if_match_key": "version"},
-        {"action": "runs.create", "label": "New run", "input": {"card_id": "@0:/id"}}
+        {"action": "cards.update", "label": "Edit", "input": {"id": "@0:/card/id", "name": "@0:/card/name"}, "if_match_key": "card.version"},
+        {"action": "cards.release", "label": "Release", "input": {"card_id": "@0:/card/id"}},
+        {"action": "cards.claim", "label": "Claim", "input": {"card_id": "@0:/card/id"}, "if_match_key": "card.version"},
+        {"action": "runs.create", "label": "New run", "input": {"card_id": "@0:/card/id"}}
       ],
       "reads": [
         {
@@ -735,19 +735,19 @@
           "columns": [
             {
               "label": "Name",
-              "key": "name"
+              "key": "card.name"
             },
             {
               "label": "Status",
-              "key": "status"
+              "key": "card.status"
             },
             {
               "label": "Type",
-              "key": "card_type_code"
+              "key": "card.card_type_code"
             },
             {
               "label": "Version",
-              "key": "version"
+              "key": "card.version"
             }
           ]
         },
@@ -3418,7 +3418,7 @@
               "field": "id",
               "key": "id",
               "if_match_key": "version",
-              "prefill_from_row": [["name", "name"], ["status", "status"], ["owner_user_id", "owner_user_id"]],
+              "prefill_from_row": [["name", "name"], ["status", "status"]],
               "input": {},
               "destructive": false
             }
