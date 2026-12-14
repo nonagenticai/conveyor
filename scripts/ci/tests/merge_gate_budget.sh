@@ -1,27 +1,24 @@
 #!/usr/bin/env bash
-# Fixture matrix for the queue gate's disk budget (conveyor#1939).
+# Fixture matrix for the queue gate's disk budget (conveyor#1939, re-scoped #2575).
 #
-# The subject is the merge-group `checks-merge` job and check 2b of `gate-affected.sh`.
-# Measured on run 48173009988: the gate started with 82 GB free and had 58 MB left when its
-# test command `-p <five crates>` recompiled the whole dependency graph beside the tree
-# rust-cache had restored (that build's feature unification differs from the whole-workspace
-# one main's shards cache), then the runner could not write its diag log.
+# The subject is the merge-group gate and the shards that now run it. Measured on run
+# 48173009988: the gate started with 82 GB free and had 58 MB left when its test command
+# `-p <five crates>` recompiled the whole dependency graph beside the tree rust-cache had
+# restored, then the runner could not write its diag log. #2575 retired that whole-workspace
+# queue build: the queue now runs the four package-partitioned `checks-shard` jobs and a thin
+# `checks-merge` aggregate.
 #
 # Three halves, all offline and read from the tree at the head:
-#   1. MERGEDISK.1 — the job measures and names the disk at the gate boundary: a floor step that
-#      refuses below the configured space with the measured number, the #1907 account invoked
-#      before the gate, and the same account on failure;
-#   2. MERGEDISK.3 — check 2b still runs the SAME tests: the queue route builds the whole
-#      workspace with the pinned nextest and filters to exactly the affected packages at run
-#      time; the fallback keeps the `-p --lib --tests` form; no skip or extra filter;
+#   1. MERGEDISK.1 — the queue's build job (`checks-shard`) measures and names the disk: the
+#      #1907 account invoked before the suite and the same account on failure;
+#   2. MERGEDISK.3 — `checks-shard` pins nextest and the package split, and `gate-affected.sh`
+#      check 2b still keeps both its routes intact (the local gate still uses it);
 #   3. the behavioral check extracts `run_package_tests` and runs it against a stub nextest and
 #      a stub guard, asserting the exact argv on both routes.
 #
-# MERGEDISK.2's static half is asserted below (the merge job's trigger, the one diff-scoped gate
-# on the queue's explicit merge commit, the floor's order, and the required aggregation that
-# refuses a non-success); its live half is the delivering PR's own merge-group run, recorded in
-# the PR body: `gh run list --event merge_group --limit 5`.
-# No network, no clock, no GitHub context.
+# MERGEDISK.2's static half is asserted below (the merge group runs the package-partitioned
+# shards, `checks-merge` is a thin aggregate requiring them, and the required aggregation
+# refuses a non-success). No network, no clock, no GitHub context.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -34,8 +31,9 @@ ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
 
 # @verify=MERGEDISK.1
-# The job carries the floor, the before-account and the failure-account.
+# The queue's build job carries the before-account and the failure-account (#2575).
 python3 - "$WF" "$tmp" <<'PY'
+import re
 import sys
 from pathlib import Path
 
@@ -47,19 +45,16 @@ def job_block(name: str) -> str:
     if start is None:
         sys.exit(f"FAIL: no job {name}")
     end = next(
-        (i for i in range(start + 1, len(lines)) if lines[i] and not lines[i].startswith(" ")),
+        (i for i in range(start + 1, len(lines)) if re.match(r"^  \S", lines[i])),
         len(lines),
     )
     return "\n".join(lines[start:end])
 
-job = job_block("checks-merge")
+job = job_block("checks-shard")
 failures = []
 checks = [
-    ("the floor step is present", "disk floor and account (before the gate)" in job),
-    ("the floor is configured", "MERGE_DISK_FLOOR_GB" in job),
-    ("the floor names the measurement in its refusal",
-     "the queue gate needs at least" in job and "measured ${free_gb} GB" in job),
-    ("the account is invoked before the gate", "bash -c \"$DISK_ACCOUNT\"" in job),
+    ("the account is present before the suite", "disk account (before the suite)" in job),
+    ("the account is invoked before the suite", "bash -c \"$DISK_ACCOUNT\"" in job),
     ("the account names the filesystem", "df -h / /tmp" in job),
     ("the account names the docker layers", "docker system df" in job),
     ("the account names PGDATA and WAL", "/var/lib/postgresql/data/pg_wal" in job),
@@ -76,13 +71,11 @@ for label, passed in checks:
 sys.exit(1 if failures else 0)
 PY
 rc=$?
-[ "$rc" -eq 0 ] && ok "MERGEDISK.1 the gate boundary has the floor and the account" || bad "MERGEDISK.1 the gate boundary lacks the floor or the account"
+[ "$rc" -eq 0 ] && ok "MERGEDISK.1 the queue's shard job reports the disk before the suite and on failure" || bad "MERGEDISK.1 the queue's shard job lacks the disk account"
 
 # @verify=MERGEDISK.2
-# The merge-group path is the gate that decides the merge: checks-merge runs only on the merge
-# group, its step runs the one diff-scoped gate on the queue's explicit merge commit with the
-# queue route set, the disk floor precedes it, and the required `checks` aggregation refuses any
-# non-success. The live half (this PR's own merge-group run) is recorded after the queue.
+# The merge-group path runs the same package-partitioned four shards as a PR; `checks-merge`
+# is a thin aggregate that requires them, and the `checks` aggregation refuses a non-success.
 python3 - "$WF" <<'PY'
 import re
 import sys
@@ -96,23 +89,30 @@ def job_block(name: str) -> str:
     if start is None:
         sys.exit(f"FAIL: no job {name}")
     end = next(
-        (i for i in range(start + 1, len(lines)) if lines[i] and not lines[i].startswith(" ")),
+        (i for i in range(start + 1, len(lines)) if re.match(r"^  \S", lines[i])),
         len(lines),
     )
     return "\n".join(lines[start:end])
 
+shard = job_block("checks-shard")
 merge = job_block("checks-merge")
 checks = job_block("checks")
-gate_at = merge.find("bash scripts/ci/gate-affected.sh")
-floor_at = merge.find("MERGE_DISK_FLOOR_GB")
+merge_code = "\n".join(
+    line for line in merge.splitlines() if not line.lstrip().startswith("#")
+)
+merge_needs = re.search(r"needs:\s*(\[[^\]]*\])", merge)
 tests = [
     ("checks-merge runs on the merge group only", "github.event_name == 'merge_group'" in merge),
-    ("the merge gate is the one diff-scoped gate",
-     "the diff-scoped gate on the synthetic merge commit" in merge and gate_at != -1),
-    ("the gate takes the queue's explicit base and head",
-     "merge_group.base_sha" in merge and "merge_group.head_sha" in merge),
-    ("the queue route is set on the gate step", 'MERGE_GATE_NEXTEST: "1"' in merge),
-    ("the disk floor precedes the gate", floor_at != -1 and gate_at != -1 and floor_at < gate_at),
+    ("checks-shard is no longer excluded from merge_group",
+     "github.event_name != 'merge_group'" not in "\n".join(
+         line for line in shard.splitlines() if not line.lstrip().startswith("#")
+     )),
+    ("checks-shard uses the package split",
+     "scripts/ci/shard_packages.py --shard" in shard and "--of 4" in shard),
+    ("checks-merge is a thin aggregate (no gate or compile)",
+     "gate-affected.sh" not in merge_code and "nextest" not in merge_code and "cargo " not in merge_code),
+    ("checks-merge requires the shards",
+     merge_needs is not None and "checks-shard" in merge_needs.group(1)),
     ("the required checks aggregation depends on checks-merge",
      re.search(r"needs:\s*\[[^\]]*checks-merge", checks) is not None),
     ("a non-success merge gate fails the required context",
@@ -126,12 +126,13 @@ for label, passed in tests:
 sys.exit(1 if failures else 0)
 PY
 rc=$?
-[ "$rc" -eq 0 ] && ok "MERGEDISK.2 the merge group's gate is the fixed one and a non-success blocks the merge" || bad "MERGEDISK.2 the merge-group path is not wired to the fixed gate"
+[ "$rc" -eq 0 ] && ok "MERGEDISK.2 the merge group runs the package-partitioned shards and a non-success blocks the merge" || bad "MERGEDISK.2 the merge-group path is not wired to the shards"
 
 # @verify=MERGEDISK.3
-# The queue route builds the whole workspace with the pinned nextest; the filter names exactly
-# the affected packages; the fallback is unchanged.
+# The shard pins nextest and the package split; gate-affected.sh keeps both of its routes
+# (the local gate still uses it), and check 2b still names the affected packages.
 python3 - "$WF" "$GATE" <<'PY'
+import re
 import sys
 from pathlib import Path
 
@@ -144,7 +145,7 @@ def job_block(name: str) -> str:
     if start is None:
         sys.exit(f"FAIL: no job {name}")
     end = next(
-        (i for i in range(start + 1, len(lines)) if lines[i] and not lines[i].startswith(" ")),
+        (i for i in range(start + 1, len(lines)) if re.match(r"^  \S", lines[i])),
         len(lines),
     )
     return "\n".join(lines[start:end])
@@ -164,10 +165,8 @@ calls_2 = "run_package_tests \"$PKGS\"" in gate
 
 failures = []
 checks = [
-    ("the pinned nextest is installed in the merge job", pin in merge and sum_ in merge),
-    ("the merge job and the shards pin the same nextest", pin in shard and sum_ in shard),
-    ("the gate step sets MERGE_GATE_NEXTEST", 'MERGE_GATE_NEXTEST: "1"' in merge),
-    ("the gate step names NEXTEST_BIN", "NEXTEST_BIN: ${{ runner.temp }}/cargo-nextest" in merge),
+    ("the pinned nextest is installed in the shard job", pin in shard and sum_ in shard),
+    ("the shard job uses the package split", "scripts/ci/shard_packages.py --shard" in shard),
     ("check 2b passes the affected packages", calls_2b),
     ("check 2 passes its packages", calls_2),
     ("the queue route builds the whole workspace", "--workspace" in body),
