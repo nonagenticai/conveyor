@@ -107,7 +107,6 @@ FIXTURE_MARKERS = (
     "e2e outputs",
     "e2e fixture",
     "conveyor-e2e fixture",
-    "fixture row",
 )
 LEGACY_TEST_PROJECT_KEYS = frozenset(
     {
@@ -1229,13 +1228,9 @@ def write_worklist(
     for row in rows:
         source_id = str(row.get("subject") or "")
         entry = dict(classification.get(source_id) or {})
-        entry["authoring_artefact"] = (
-            f"{reference}/ids-needs-authoring.txt"
-            if entry.get("bucket") == "needs-authoring"
-            else None
-        )
-        ordered.append(entry)
         bucket = entry.get("bucket") or "blocked"
+        entry["authoring_artefact"] = f"{reference}/ids-{bucket}.txt"
+        ordered.append(entry)
         buckets[bucket] = buckets.get(bucket, 0) + 1
         per_bucket.setdefault(bucket, []).append(source_id)
         if bucket == "needs-authoring":
@@ -2406,6 +2401,12 @@ def main(argv=None) -> int:
         help="point the ledger's output rows at their re-authored successors "
         "(repeatable; exits after writing the ledger)",
     )
+    parser.add_argument(
+        "--allow-uncovered",
+        action="store_true",
+        help="with --rekey: a bounded tranche names only its own rows; write the ledger "
+        "and report the uncovered count without failing on the rows a later tranche owns",
+    )
     args = parser.parse_args(argv)
 
     if args.self_test:
@@ -2427,9 +2428,15 @@ def main(argv=None) -> int:
             f"reauthor-outputs: rekey wrote {rewritten} output row(s) to their successors; "
             f"{len(uncovered)} without a successor"
         )
-        for source in uncovered:
-            print(f"reauthor-outputs: uncovered {source}", file=sys.stderr)
-        return 1 if uncovered else 0
+        if args.allow_uncovered:
+            print(
+                f"reauthor-outputs: {len(uncovered)} output row(s) await a later receipt",
+                file=sys.stderr,
+            )
+        else:
+            for source in uncovered:
+                print(f"reauthor-outputs: uncovered {source}", file=sys.stderr)
+        return 1 if uncovered and not args.allow_uncovered else 0
 
     if args.seal_recover:
         sealed = seal_recover(args.seal_recover)

@@ -2,6 +2,8 @@
 """#2414 — the publish driver's tests.
 
 @verify=P2.1 — the body survives re-authoring and the successor publishes under its gate.
+@verify=P3.1 — a superseded test-authored output is replaced by its governed successor; the
+source is unpublished, so the index serves one version.
 @verify=P3.2 — a 409 output_incomplete is parsed into missing headings and routed back to the
 worklist; a missing heading is never waived or hand-edited.
 """

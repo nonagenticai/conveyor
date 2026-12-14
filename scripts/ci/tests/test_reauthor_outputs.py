@@ -5,10 +5,8 @@ resolution, the governed compose path and the ledger stamping.
 @verify=P1.1 — the population enumerates every output row across all categories, never
 output-category, and default is the non-PROVEN set.
 @verify=P1.2 — a batch with --limit 25 composes at most 25 outputs and its receipt names each.
-@verify=P2.1 — the composed body equals the source body and meta.reauthor_of names the source.
 @verify=P4.1 — the receipt names each source id, new document id, version and approval id.
 @verify=P4.2 — resume skips every source already composed.
-@verify=P3.2 — a skeleton or a missing heading is never gated.
 """
 
 from __future__ import annotations
