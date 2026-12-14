@@ -67,6 +67,7 @@ transport aborted the batch (the recorder could not reach the pod, or the engine
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import contextlib
 import copy
 import datetime as dt
@@ -86,10 +87,35 @@ RECORDER = ROOT / "scripts" / "programme-record.py"
 DEFAULT_TENANT = "nonagentic"
 DEFAULT_LIMIT = 25
 GATE = "documents.publish"
-SCHEMA = "reauthor-receipt/v1"
+SCHEMA = "reauthor-receipt/v2"
+LEGACY_SCHEMA = "reauthor-receipt/v1"
+REAUTHOR_SCHEMAS = (SCHEMA, LEGACY_SCHEMA)
+WORKLIST_SCHEMA = "reauthor-worklist/v1"
+STANDARD_PATH = ROOT / "seed" / "output-standard.json"
+OWNERS_PATH = ROOT / "seed" / "reauthor-owners.json"
 # The self-test's label for the batch's principal. A live run's requester is the pod CLI's
 # service actor, recorded server-side on the approval and read back in `requested_by`.
 SERVICE = "service-actor"
+# The roles and identities that may never own a re-authored output (#2414).
+NEVER_ROLES = frozenset({"kata_executor", "viewer"})
+APPROVER_NAME = "conveyor-approver"
+# Content-based fixture markers: a body or title that declares itself an e2e fixture or the
+# e2e preview output is skipped, never re-badged. A test *author* alone is not a fixture —
+# test-authored substantive outputs are re-authored under a real owner.
+FIXTURE_MARKERS = (
+    "the output body the preview renders",
+    "e2e outputs",
+    "e2e fixture",
+    "conveyor-e2e fixture",
+    "fixture row",
+)
+LEGACY_TEST_PROJECT_KEYS = frozenset(
+    {
+        "AAA-UI-PROOF-285-2026-11-19T07-3-2",
+        "AAA-UI-PROOF-285-2026-11-19T07-4",
+    }
+)
+BENCHMARK_KEY = re.compile(r"^benchmark-[0-9a-fA-F-]{36}$")
 
 
 class Refusal(Exception):
@@ -106,15 +132,12 @@ class TransportError(Exception):
         self.detail = detail
 
 
-def _verify_claims():
-    """`scripts/verify-claims.py`, loaded by path: the one register of governance categories.
-    The file name carries a hyphen, so it is imported by spec."""
-    path = ROOT / "scripts" / "verify-claims.py"
-    spec = importlib.util.spec_from_file_location("verify_claims", path)
+def _load_module(name: str, path: pathlib.Path):
+    """Import a hyphen-named script by path without leaving a __pycache__ behind."""
+    spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
         raise Refusal(f"cannot import {path}")
     module = importlib.util.module_from_spec(spec)
-    # --self-test never reaches this loader; a rehearsal must not leave a __pycache__ behind.
     previous = sys.dont_write_bytecode
     sys.dont_write_bytecode = True
     try:
@@ -122,6 +145,82 @@ def _verify_claims():
     finally:
         sys.dont_write_bytecode = previous
     return module
+
+
+def _verify_claims():
+    """`scripts/verify-claims.py`, loaded by path: the one register of governance categories.
+    The file name carries a hyphen, so it is imported by spec."""
+    return _load_module("verify_claims", ROOT / "scripts" / "verify-claims.py")
+
+
+_RULES_CACHE: dict | None = None
+
+
+def rules() -> dict:
+    """The output standard and the two checkers whose rules the classifier reuses (#2414).
+
+    `check-output-standard.py` supplies the publisher's heading rule (`headings`/`heading_key`);
+    `rework-content-check.py` supplies `check_authored`, `SUBSTANCE_MIN` and `BOILERPLATE`;
+    `verify-claims.py` supplies `SKELETON`. One vocabulary, not a second copy.
+    """
+    global _RULES_CACHE
+    if _RULES_CACHE is not None:
+        return _RULES_CACHE
+    try:
+        standard = json.loads(STANDARD_PATH.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise Refusal(f"{STANDARD_PATH}: {error}") from error
+    except json.JSONDecodeError as error:
+        raise Refusal(f"{STANDARD_PATH}: not JSON ({error})") from error
+    templates = standard.get("templates")
+    if not isinstance(templates, dict):
+        raise Refusal(f"{STANDARD_PATH}: templates is not an object")
+    checker = _load_module(
+        "check_output_standard", ROOT / "scripts" / "check-output-standard.py"
+    )
+    rework = _load_module(
+        "rework_content_check", ROOT / "scripts" / "rework-content-check.py"
+    )
+    verify_claims = _verify_claims()
+    _RULES_CACHE = {
+        "standard": standard,
+        "templates": templates,
+        "categories": tuple(standard.get("categories") or []),
+        "SKELETON": str(getattr(verify_claims, "SKELETON", "")),
+        "TEST_IDENTITY_AUTHORS": set(
+            getattr(verify_claims, "TEST_IDENTITY_AUTHORS", {"conveyor-e2e", "FR Test"})
+        ),
+        "headings": checker.headings,
+        "heading_key": checker.heading_key,
+        "check_authored": rework.check_authored,
+        "SUBSTANCE_MIN": rework.SUBSTANCE_MIN,
+        "BOILERPLATE": rework.BOILERPLATE,
+    }
+    return _RULES_CACHE
+
+
+def load_owner_seed(path: pathlib.Path | None = None) -> dict:
+    """`seed/reauthor-owners.json`: the programme owner, per-category overrides and default.
+
+    An absent file is the recorded default (the programme owner the tenant exposes), never a
+    fabricated member: resolution still validates against `members.list`.
+    """
+    target = path or OWNERS_PATH
+    if not target.exists():
+        return {
+            "schema": "reauthor-owners/v1",
+            "programme_owner_id": None,
+            "default_owner_id": None,
+            "categories": {},
+            "never_owners": [],
+        }
+    try:
+        seed = json.loads(target.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise Refusal(f"{target}: not JSON ({error})") from error
+    if not isinstance(seed, dict):
+        raise Refusal(f"{target}: the owner seed is an object")
+    return seed
 
 
 def sha256_text(text: str) -> str:
@@ -137,23 +236,329 @@ def load_ledger(path: pathlib.Path) -> dict:
         raise Refusal(f"{path}: not JSON ({error})") from error
 
 
-def population(ledger: dict, categories) -> list[dict]:
-    """The ledger's published governance output rows, in a stable order."""
+def population(
+    ledger: dict, categories=None, all_verdicts: bool = False
+) -> list[dict]:
+    """Every output row across all categories (never `output-category`), in stable order.
+
+    By default only the non-PROVEN rows are the re-authoring population; `all_verdicts` is
+    the read-only view of the whole published output record. `categories` restricts the view
+    for the legacy callers and the self-test.
+    """
     rows = [
         row
         for row in ledger.get("rows", [])
         if isinstance(row, dict)
         and row.get("kind") == "output"
-        and row.get("category") in categories
         and row.get("subject")
+        and (categories is None or row.get("category") in categories)
+        and (all_verdicts or row.get("verdict") != "PROVEN")
     ]
     return sorted(rows, key=lambda row: str(row.get("id")))
+
+
+# --------------------------------------------------------------------------- classification
+
+
+def project_is_test(project: dict | None) -> bool:
+    """The generator's own test-project predicate: `meta.test_row` or a known e2e key."""
+    if not isinstance(project, dict):
+        return False
+    meta = project.get("meta")
+    if isinstance(meta, dict) and meta.get("test_row") is True:
+        return True
+    key = str(project.get("key") or "")
+    if key in LEGACY_TEST_PROJECT_KEYS:
+        return True
+    return bool(BENCHMARK_KEY.match(key))
+
+
+def fixture_marker(document: dict) -> str | None:
+    """A content-based fixture marker in the document, or None for a real output."""
+    fields = [
+        str(document.get("title") or ""),
+        str(document.get("body") or ""),
+        str(document.get("unit") or ""),
+    ]
+    meta = document.get("meta")
+    if isinstance(meta, dict):
+        fields.append(json.dumps(meta, sort_keys=True))
+    haystack = "\n".join(fields).lower()
+    for marker in FIXTURE_MARKERS:
+        if marker.lower() in haystack:
+            return marker
+    return None
+
+
+def _member_index(members) -> dict[str, dict]:
+    index: dict[str, dict] = {}
+    items = members.get("items") if isinstance(members, dict) else members
+    if not isinstance(items, list):
+        return index
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        user_id = item.get("user_id") or item.get("id")
+        if user_id:
+            index[str(user_id)] = item
+    return index
+
+
+def _member_by_name(members, name: str) -> dict | None:
+    items = members.get("items") if isinstance(members, dict) else members
+    if not isinstance(items, list):
+        return None
+    for item in items:
+        if isinstance(item, dict) and item.get("display_name") == name:
+            return item
+    return None
+
+
+def valid_owner(member: dict | None, seed: dict, rules_dict: dict) -> tuple[bool, str]:
+    """A member may own a re-authored output unless it is a test identity, the approver,
+    a kata_executor/viewer, or named in the seed's never-owners list."""
+    if not isinstance(member, dict):
+        return False, "not a member"
+    name = str(member.get("display_name") or member.get("name") or "")
+    role = str(member.get("role") or "").lower()
+    member_id = str(member.get("user_id") or member.get("id") or "")
+    never = {str(value) for value in (seed.get("never_owners") or [])}
+    if name in rules_dict["TEST_IDENTITY_AUTHORS"]:
+        return False, f"test identity {name!r}"
+    if name == APPROVER_NAME:
+        return False, "the designated approver"
+    if role in NEVER_ROLES:
+        return False, f"role {role!r}"
+    if member_id in never or name in never:
+        return False, "named in seed/reauthor-owners.json never_owners"
+    return True, "valid"
+
+
+def _seed_candidate(seed: dict, category: str) -> tuple[str | None, str]:
+    categories = seed.get("categories")
+    if isinstance(categories, dict):
+        entry = categories.get(category)
+        if isinstance(entry, str):
+            return entry, "seed_category"
+        if isinstance(entry, dict):
+            value = entry.get("member_id") or entry.get("name")
+            if value:
+                return str(value), "seed_category"
+    return None, ""
+
+
+def resolve_owner(
+    document: dict,
+    project: dict | None,
+    members,
+    seed: dict,
+    rules_dict: dict,
+    programme_owner_id: str | None = None,
+) -> dict:
+    """project owner → programme owner → seed map → recorded default, validated."""
+    index = _member_index(members)
+    category = str(document.get("category") or "")
+    candidates: list[tuple[str | None, str]] = []
+    if isinstance(project, dict) and project.get("owner_user_id"):
+        candidates.append((str(project["owner_user_id"]), "project_owner"))
+    if programme_owner_id:
+        candidates.append((str(programme_owner_id), "programme_owner"))
+    if seed.get("programme_owner_id"):
+        candidates.append((str(seed["programme_owner_id"]), "seed_programme_owner"))
+    seed_cat, source = _seed_candidate(seed, category)
+    if seed_cat:
+        candidates.append((seed_cat, source))
+    if seed.get("default_owner_id"):
+        candidates.append((str(seed["default_owner_id"]), "recorded_default"))
+    notes: list[str] = []
+    for candidate, source in candidates:
+        member = index.get(candidate) or _member_by_name(members, candidate)
+        ok, why = valid_owner(member, seed, rules_dict)
+        if ok:
+            return {
+                "owner_member_id": str(member.get("user_id") or member.get("id")),
+                "owner_name": str(member.get("display_name") or member.get("name") or ""),
+                "owner_source": source,
+                "owner_notes": notes,
+            }
+        notes.append(f"{source}={candidate}: {why}")
+    return {
+        "owner_member_id": None,
+        "owner_name": None,
+        "owner_source": "unresolved",
+        "owner_notes": notes,
+    }
+
+
+def classify_row(
+    row: dict,
+    document: dict | None,
+    rules_dict: dict | None = None,
+    project: dict | None = None,
+    members=None,
+    seed: dict | None = None,
+    programme_owner_id: str | None = None,
+) -> dict:
+    """Classify one output row BEFORE any write into readyauthor / needs-authoring / skip /
+    blocked (pure: dicts in, dict out).
+
+    `readyauthor`: required headings present, no skeleton, each required section authored
+    (≥ SUBSTANCE_MIN) and no template boilerplate. `needs-authoring`: skeleton, missing
+    heading, thin or stub → worklist item. `skip`: a content fixture or the test project —
+    stays FALSE, replaced only by a governed successor, never re-badged. `blocked`: no live
+    document, unknown category, project-scoped with no project, or no valid owner.
+    """
+    rules_dict = rules_dict or rules()
+    seed = seed if seed is not None else load_owner_seed()
+    source_id = str(row.get("subject") or "")
+    category = str(
+        (document or {}).get("category") or row.get("category") or "uncategorised"
+    )
+    base = {
+        "claim_id": row.get("id"),
+        "source_id": source_id,
+        "title": (document or {}).get("title") or row.get("title") or "",
+        "category": category,
+        "project_id": (document or {}).get("project_id"),
+        "unit": (document or {}).get("unit"),
+        "live_author": (document or {}).get("created_by_name"),
+        "required_headings": [],
+        "missing_headings": [],
+        "body_sha256": None,
+        "authoring_artefact": None,
+    }
+    if document is None:
+        return {**base, "bucket": "blocked", "reason": "no live document"}
+    if document.get("id") != source_id:
+        return {
+            **base,
+            "bucket": "blocked",
+            "reason": f"live document answered as {document.get('id')!r}",
+        }
+    if document.get("status") != "active":
+        return {
+            **base,
+            "bucket": "blocked",
+            "reason": f"document status is {document.get('status')!r}",
+        }
+    if not document.get("published_at"):
+        return {**base, "bucket": "blocked", "reason": "document is not published"}
+    body = document.get("body")
+    if not isinstance(body, str) or not body.strip():
+        return {**base, "bucket": "blocked", "reason": "not a text output (no body)"}
+    base["body_sha256"] = sha256_text(body)
+    template = rules_dict["templates"].get(category)
+    if template is None:
+        return {
+            **base,
+            "bucket": "blocked",
+            "reason": f"unknown category {category!r}",
+        }
+    required = list(template.get("required") or [])
+    base["required_headings"] = required
+    project_scoped = (
+        template.get("level") == "project"
+        or template.get("subject_kind") == "project"
+    )
+    if project_scoped and not document.get("project_id"):
+        return {
+            **base,
+            "bucket": "blocked",
+            "reason": "project-scoped output has no project",
+        }
+    owner = resolve_owner(
+        document, project, members or [], seed, rules_dict, programme_owner_id
+    )
+    base["owner_member_id"] = owner["owner_member_id"]
+    base["owner_name"] = owner["owner_name"]
+    base["owner_source"] = owner["owner_source"]
+    if not owner["owner_member_id"]:
+        return {
+            **base,
+            "bucket": "blocked",
+            "reason": "no valid owner: " + "; ".join(owner["owner_notes"]),
+        }
+    marker = fixture_marker(document)
+    if marker:
+        return {
+            **base,
+            "bucket": "skip",
+            "reason": f"content fixture marker: {marker!r}",
+        }
+    if project_is_test(project):
+        return {
+            **base,
+            "bucket": "skip",
+            "reason": "the output belongs to a test project",
+        }
+    present = rules_dict["headings"](body)
+    missing = [
+        heading
+        for heading in required
+        if rules_dict["heading_key"](heading) not in present
+    ]
+    base["missing_headings"] = missing
+    if rules_dict["SKELETON"] and rules_dict["SKELETON"] in body:
+        return {**base, "bucket": "needs-authoring", "reason": "skeleton"}
+    if missing:
+        return {
+            **base,
+            "bucket": "needs-authoring",
+            "reason": "missing-heading",
+        }
+    problems: list[str] = []
+    rules_dict["check_authored"](body, required, "output", problems)
+    if problems:
+        reason = (
+            "thin"
+            if any("not authored prose" in problem for problem in problems)
+            else "boilerplate"
+        )
+        return {
+            **base,
+            "bucket": "needs-authoring",
+            "reason": reason,
+            "problems": problems,
+        }
+    return {**base, "bucket": "readyauthor", "reason": "ok"}
+
+
+def conformity_problems(body: str, category: str, rules_dict: dict | None = None) -> list[str]:
+    """Why `body` may not be gated for `category`; empty when it conforms."""
+    rules_dict = rules_dict or rules()
+    problems: list[str] = []
+    if not isinstance(body, str) or not body.strip():
+        return ["not a text output (no body)"]
+    template = rules_dict["templates"].get(category)
+    if template is None:
+        return [f"unknown category {category!r}"]
+    if rules_dict["SKELETON"] and rules_dict["SKELETON"] in body:
+        problems.append("carries the template skeleton sentence")
+    required = list(template.get("required") or [])
+    present = rules_dict["headings"](body)
+    missing = [
+        heading
+        for heading in required
+        if rules_dict["heading_key"](heading) not in present
+    ]
+    if missing:
+        problems.append("missing required sections: " + ", ".join(missing))
+    else:
+        rules_dict["check_authored"](body, required, "body", problems)
+    return problems
 
 
 # --------------------------------------------------------------------------- the plan
 
 
-def plan_row(row: dict, document: dict, categories, recover: dict | None = None) -> dict:
+def plan_row(
+    row: dict,
+    document: dict,
+    categories=None,
+    recover: dict | None = None,
+    expected_sha: str | None = None,
+    rules_dict: dict | None = None,
+) -> dict:
     """One ledger row + its live document -> the governed plan (pure: dicts in, dict out).
 
     The compose input carries the SAME body. A byte-backed, empty, unpublished or
@@ -164,7 +569,12 @@ def plan_row(row: dict, document: dict, categories, recover: dict | None = None)
     pre-template body: the authored body preserves the original text verbatim under its
     category's required headings (#2156, the programme-site evidence body). The mapping's
     hash is enforced either way, and the provenance rides on `meta.reauthor_of.recovered`.
+
+    A body that does not conform to its category (skeleton, missing required heading, thin
+    section, template stub) is refused — never gated. A stale classification (the live body
+    changed since the worklist was written) is refused before any write (#2414).
     """
+    rules_dict = rules_dict or rules()
     if row.get("kind") != "output":
         raise Refusal(f"{row.get('id')}: not an output row")
     source_id = str(row.get("subject") or "")
@@ -175,14 +585,27 @@ def plan_row(row: dict, document: dict, categories, recover: dict | None = None)
     if not document.get("published_at"):
         raise Refusal(f"{source_id}: the source is not published; nothing to re-author")
     category = document.get("category") or row.get("category")
-    if category not in categories:
-        raise Refusal(f"{source_id}: category {category!r} is not a governance category")
+    if category not in rules_dict["templates"]:
+        raise Refusal(f"{source_id}: unknown category {category!r}")
+    if categories is not None and category not in categories:
+        raise Refusal(f"{source_id}: category {category!r} is not a re-authorable category")
+    template = rules_dict["templates"].get(category) or {}
+    project_scoped = (
+        template.get("level") == "project" or template.get("subject_kind") == "project"
+    )
+    if project_scoped and not document.get("project_id"):
+        raise Refusal(f"{source_id}: project-scoped output has no project")
     body = document.get("body")
-    entry = (recover or {}).get(source_id)
-    if entry is None and (not isinstance(body, str) or not body.strip()):
+    if not isinstance(body, str) or not body.strip():
         raise Refusal(
             f"{source_id}: not a text output (no body); a blank version is not a re-author"
         )
+    if expected_sha and sha256_text(body) != expected_sha:
+        raise Refusal(
+            f"{source_id}: stale classification: the live body changed "
+            f"({sha256_text(body)[:12]} != {expected_sha[:12]})"
+        )
+    entry = (recover or {}).get(source_id)
     recovered = None
     if entry is not None:
         body_path = pathlib.Path(entry["body_file"])
@@ -196,12 +619,24 @@ def plan_row(row: dict, document: dict, categories, recover: dict | None = None)
                 f"{source_id}: the recovery body hashes {digest_of_body}, "
                 f"the mapping says {expected}"
             )
+        problems = conformity_problems(body, category, rules_dict)
+        if problems:
+            raise Refusal(
+                f"{source_id}: the authored body does not conform: "
+                + "; ".join(problems)
+            )
         recovered = {
             "body_file": str(body_path),
             "sha256": digest_of_body,
             "source": str(entry.get("source") or ""),
             "rationale": str(entry.get("rationale") or ""),
         }
+    else:
+        problems = conformity_problems(body, category, rules_dict)
+        if problems:
+            raise Refusal(
+                f"{source_id}: not ready to gate: " + "; ".join(problems)
+            )
     title = str(document.get("title") or row.get("title") or "").strip()
     if not title:
         raise Refusal(f"{source_id}: no title")
@@ -524,8 +959,10 @@ def load_receipt(path: pathlib.Path) -> dict:
         raise Refusal(f"{path}: {error}") from error
     except json.JSONDecodeError as error:
         raise Refusal(f"{path}: not JSON ({error})") from error
-    if receipt.get("schema") != SCHEMA:
-        raise Refusal(f"{path}: not a {SCHEMA} receipt")
+    if receipt.get("schema") not in REAUTHOR_SCHEMAS:
+        raise Refusal(
+            f"{path}: not a reauthor receipt (schema {receipt.get('schema')!r})"
+        )
     return receipt
 
 
@@ -629,20 +1066,335 @@ def rekey_rows(ledger: dict, mapping: dict) -> tuple[int, list[str]]:
     return rewritten, uncovered
 
 
+def _parallel_map(fn, items, workers: int = 1):
+    items = list(items)
+    if workers <= 1 or len(items) < 2:
+        return [fn(item) for item in items]
+    results = [None] * len(items)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {pool.submit(fn, item): index for index, item in enumerate(items)}
+        for future in concurrent.futures.as_completed(futures):
+            results[futures[future]] = future.result()
+    return results
+
+
+def load_members(transport) -> list[dict]:
+    """The tenant's members through `members.list`; the owner validator's source."""
+    result = transport.invoke("members.list", {})
+    items = result.get("items") if isinstance(result, dict) else result
+    return [item for item in (items or []) if isinstance(item, dict)]
+
+
+def load_programme_owner(transport) -> str | None:
+    """The programme owner's member id from `programmes.list`, or None when unset."""
+    try:
+        result = transport.invoke("programmes.list", {})
+    except TransportError:
+        return None
+    items = result.get("items") if isinstance(result, dict) else result
+    for item in items or []:
+        if isinstance(item, dict) and item.get("owner_user_id"):
+            return str(item["owner_user_id"])
+    return None
+
+
+def load_projects(transport, project_ids, workers: int = 1) -> dict[str, dict | None]:
+    """`projects.get` for each distinct project id; an unreadable project is None."""
+    ids = sorted({str(pid) for pid in project_ids if pid})
+
+    def one(project_id: str):
+        try:
+            result = transport.invoke("projects.get", {"id": project_id})
+        except (TransportError, Refusal):
+            return project_id, None
+        if isinstance(result, dict):
+            project = result.get("project")
+            if project is None and result.get("id"):
+                project = result
+            if isinstance(project, dict):
+                return project_id, project
+        return project_id, None
+
+    return dict(_parallel_map(one, ids, workers))
+
+
+def fetch_documents(transport, source_ids, workers: int = 1):
+    """`documents.get` for each source id: (docs by id, errors by id)."""
+    ids = list(dict.fromkeys(str(sid) for sid in source_ids if sid))
+
+    def one(source_id: str):
+        try:
+            return source_id, transport.invoke("documents.get", {"id": source_id}), None
+        except TransportError as error:
+            return source_id, None, str(error)
+        except Refusal as error:
+            return source_id, None, str(error)
+
+    docs: dict[str, dict] = {}
+    errors: dict[str, str] = {}
+    for source_id, document, error in _parallel_map(one, ids, workers):
+        if document is not None:
+            docs[source_id] = document
+        elif error is not None:
+            errors[source_id] = error
+    return docs, errors
+
+
+def classify_population(
+    rows: list[dict],
+    transport,
+    *,
+    workers: int = 1,
+    seed: dict | None = None,
+    rules_dict: dict | None = None,
+    members: list[dict] | None = None,
+    projects: dict[str, dict | None] | None = None,
+    programme_owner_id: str | None = None,
+    docs: dict[str, dict] | None = None,
+    doc_errors: dict[str, str] | None = None,
+) -> dict[str, dict]:
+    """Classify every row from its live document before any write; returns source_id -> row.
+
+    Reads `members.list`, `projects.get` and `programmes.list` through the same transport so
+    owner resolution is validated against the live membership, never inferred from the seed.
+    """
+    rules_dict = rules_dict or rules()
+    seed = seed if seed is not None else load_owner_seed()
+    if docs is None:
+        docs, doc_errors = fetch_documents(
+            transport, [row.get("subject") for row in rows], workers
+        )
+    doc_errors = doc_errors or {}
+    if members is None:
+        members = load_members(transport)
+    if projects is None:
+        projects = load_projects(
+            transport,
+            [doc.get("project_id") for doc in docs.values() if doc.get("project_id")],
+            workers,
+        )
+    if programme_owner_id is None:
+        programme_owner_id = load_programme_owner(transport)
+    classification: dict[str, dict] = {}
+    for row in rows:
+        source_id = str(row.get("subject") or "")
+        document = docs.get(source_id)
+        if document is None and source_id in doc_errors:
+            result = classify_row(row, None, rules_dict, seed=seed)
+            result["reason"] = f"documents.get failed: {doc_errors[source_id]}"
+        else:
+            project = None
+            if document and document.get("project_id"):
+                project = projects.get(str(document["project_id"]))
+            result = classify_row(
+                row,
+                document,
+                rules_dict,
+                project=project,
+                members=members,
+                seed=seed,
+                programme_owner_id=programme_owner_id,
+            )
+        classification[source_id] = result
+    return classification
+
+
+def write_worklist(
+    directory: pathlib.Path,
+    rows: list[dict],
+    classification: dict[str, dict],
+    docs: dict[str, dict],
+    reference: str,
+) -> dict:
+    """Write the classification worklist: worklist.json, current bodies, recover template and
+    the per-bucket id files. Classification is complete before any write exists."""
+    directory.mkdir(parents=True, exist_ok=True)
+    bodies_dir = directory / "bodies"
+    bodies_dir.mkdir(parents=True, exist_ok=True)
+    recover_dir = directory / "recover"
+    recover_dir.mkdir(parents=True, exist_ok=True)
+    for source_id, document in docs.items():
+        body = document.get("body")
+        if isinstance(body, str):
+            (bodies_dir / f"{source_id}.md").write_text(body, encoding="utf-8")
+    ordered = []
+    buckets: dict[str, int] = {
+        "readyauthor": 0,
+        "needs-authoring": 0,
+        "skip": 0,
+        "blocked": 0,
+    }
+    per_bucket: dict[str, list[str]] = {name: [] for name in buckets}
+    recover_template: dict[str, dict] = {}
+    for row in rows:
+        source_id = str(row.get("subject") or "")
+        entry = dict(classification.get(source_id) or {})
+        entry["authoring_artefact"] = (
+            f"{reference}/ids-needs-authoring.txt"
+            if entry.get("bucket") == "needs-authoring"
+            else None
+        )
+        ordered.append(entry)
+        bucket = entry.get("bucket") or "blocked"
+        buckets[bucket] = buckets.get(bucket, 0) + 1
+        per_bucket.setdefault(bucket, []).append(source_id)
+        if bucket == "needs-authoring":
+            recover_template[source_id] = {
+                "body_file": str(recover_dir / f"{source_id}.md"),
+                "sha256": None,
+                "category": entry.get("category"),
+                "required_headings": entry.get("required_headings") or [],
+                "source": f"worklist:{reference}",
+                "rationale": (
+                    "author the missing sections from the live document under the category's "
+                    "required headings, then seal and validate before the batch may gate it"
+                ),
+            }
+    worklist = {
+        "schema": WORKLIST_SCHEMA,
+        "generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
+        "population": len(rows),
+        "buckets": buckets,
+        "rows": ordered,
+    }
+    (directory / "worklist.json").write_text(
+        json.dumps(worklist, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    for bucket, ids in per_bucket.items():
+        (directory / f"ids-{bucket}.txt").write_text(
+            "\n".join(ids) + ("\n" if ids else ""), encoding="utf-8"
+        )
+    (directory / "recover.template.json").write_text(
+        json.dumps(recover_template, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return worklist
+
+
+def seal_recover(path: pathlib.Path, out: pathlib.Path | None = None) -> dict:
+    """Fill every recovery entry's sha256 from its body file; refuse a missing body."""
+    try:
+        mapping = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise Refusal(f"{path}: {error}") from error
+    except json.JSONDecodeError as error:
+        raise Refusal(f"{path}: not JSON ({error})") from error
+    if not isinstance(mapping, dict):
+        raise Refusal(f"{path}: the recovery mapping is an object of source id -> entry")
+    for source_id, entry in mapping.items():
+        if not isinstance(entry, dict) or not entry.get("body_file"):
+            raise Refusal(f"{path}: entry {source_id} carries no body_file")
+        body_path = pathlib.Path(entry["body_file"])
+        if not body_path.is_file():
+            raise Refusal(f"{source_id}: the recovery body {body_path} does not exist")
+        entry["sha256"] = sha256_text(body_path.read_text(encoding="utf-8"))
+    target = out or path
+    target.write_text(
+        json.dumps(mapping, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return mapping
+
+
+def validate_recover(
+    path: pathlib.Path,
+    *,
+    categories: dict[str, str] | None = None,
+    rules_dict: dict | None = None,
+) -> tuple[list[dict], list[str]]:
+    """Check every authored body conforms BEFORE any batch may gate it (fresh validator)."""
+    rules_dict = rules_dict or rules()
+    try:
+        mapping = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise Refusal(f"{path}: {error}") from error
+    except json.JSONDecodeError as error:
+        raise Refusal(f"{path}: not JSON ({error})") from error
+    if not isinstance(mapping, dict):
+        raise Refusal(f"{path}: the recovery mapping is an object of source id -> entry")
+    items: list[dict] = []
+    problems: list[str] = []
+    for source_id, entry in mapping.items():
+        if not isinstance(entry, dict) or not entry.get("body_file"):
+            problems.append(f"{source_id}: carries no body_file")
+            continue
+        body_path = pathlib.Path(entry["body_file"])
+        if not body_path.is_file():
+            problems.append(f"{source_id}: the body file {body_path} does not exist")
+            continue
+        body = body_path.read_text(encoding="utf-8")
+        digest = sha256_text(body)
+        expected = entry.get("sha256")
+        if expected and digest != expected:
+            problems.append(
+                f"{source_id}: the body hashes {digest}, the mapping says {expected}"
+            )
+        category = (categories or {}).get(source_id) or entry.get("category")
+        if not category:
+            problems.append(f"{source_id}: no category to validate against")
+            continue
+        issues = conformity_problems(body, category, rules_dict)
+        for issue in issues:
+            problems.append(f"{source_id}: {issue}")
+        items.append(
+            {"source_id": source_id, "category": category, "sha256": digest, "ok": not issues}
+        )
+    return items, problems
+
+
+def stamp_remediation(
+    ledger: dict, issue: str
+) -> tuple[int, int, int]:
+    """Name the remediation unit on every non-PROVEN output and output-category row."""
+    target = issue if str(issue).startswith("#") else f"#{issue}"
+    stamped = 0
+    non_proven = 0
+    for row in ledger.get("rows", []):
+        if not isinstance(row, dict):
+            continue
+        if row.get("kind") not in ("output", "output-category"):
+            continue
+        if row.get("verdict") == "PROVEN":
+            continue
+        non_proven += 1
+        if row.get("remediation_issue") != target:
+            row["remediation_issue"] = target
+            stamped += 1
+    return stamped, non_proven, sum(
+        1
+        for row in ledger.get("rows", [])
+        if isinstance(row, dict)
+        and row.get("kind") in ("output", "output-category")
+        and row.get("verdict") != "PROVEN"
+        and row.get("remediation_issue") != target
+    )
+
+
 def run_batch(
     transport,
     rows: list[dict],
     *,
-    categories,
+    categories=None,
     limit: int = DEFAULT_LIMIT,
     dry_run: bool = False,
     resume=(),
     actor: str | None = None,
     recover: dict | None = None,
     progress=None,
+    classification: dict[str, dict] | None = None,
+    rules_dict: dict | None = None,
+    checkpoint=None,
+    worklist_ref: str | None = None,
+    actor_id: str | None = None,
 ) -> dict:
-    """compose -> request publish -> open the gate, per row. Never decide, never publish."""
+    """compose -> request publish -> open the gate, per row. Never decide, never publish.
+
+    Every selected row is classified before the first write: readyauthor is composed from
+    its live body, needs-authoring is gated only when a conforming recovered body is named,
+    skip and blocked are recorded and never written. A stale classification refuses the row.
+    """
     say = progress or (lambda _event: None)
+    save = checkpoint or (lambda _receipt: None)
+    rules_dict = rules_dict or rules()
+    classification = classification or {}
     receipt = {
         "schema": SCHEMA,
         "generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
@@ -650,13 +1402,19 @@ def run_batch(
         "dry_run": dry_run,
         "limit": limit,
         "population": len(rows),
+        "buckets": {
+            "readyauthor": 0,
+            "needs-authoring": 0,
+            "skip": 0,
+            "blocked": 0,
+        },
         "items": [],
         "skipped": [],
         "failed": [],
     }
-    attempted = 0
+    selected: list[dict] = []
     for row in rows:
-        if limit and attempted >= limit:
+        if limit and len(selected) >= limit:
             break
         source_id = str(row.get("subject") or "")
         if source_id in resume:
@@ -664,28 +1422,85 @@ def run_batch(
                 {"source_id": source_id, "reason": "composed in the resume receipt"}
             )
             continue
-        attempted += 1
+        selected.append(row)
+    for row in selected:
+        source_id = str(row.get("subject") or "")
         try:
             document = transport.invoke("documents.get", {"id": source_id})
-            plan = plan_row(row, document, categories, recover=recover)
-            if dry_run:
-                receipt["items"].append(
-                    {
-                        "source_id": plan["source_id"],
-                        "claim_id": plan["claim_id"],
-                        "title": plan["title"],
-                        "category": plan["category"],
-                        "body_sha256": plan["body_sha256"],
-                        "recovered": plan.get("recovered"),
-                        "state": "planned",
-                    }
+            cls = classification.get(source_id)
+            if cls is None:
+                raise Refusal(
+                    f"{source_id}: no classification; run --classify --worklist DIR first "
+                    "(every row is classified before any write)"
                 )
+            bucket = cls.get("bucket") or "blocked"
+            receipt["buckets"][bucket] = receipt["buckets"].get(bucket, 0) + 1
+            item = {
+                "source_id": source_id,
+                "claim_id": row.get("id"),
+                "title": cls.get("title") or document.get("title") or row.get("title"),
+                "category": cls.get("category")
+                or document.get("category")
+                or row.get("category"),
+                "bucket": bucket,
+                "required_headings": cls.get("required_headings") or [],
+                "authoring_artefact": cls.get("authoring_artefact"),
+                "owner_member_id": cls.get("owner_member_id"),
+                "body_sha256": cls.get("body_sha256"),
+                "decision": None,
+                "published_version": None,
+            }
+            if bucket in ("skip", "blocked"):
+                item["state"] = bucket
+                item["reason"] = cls.get("reason")
+                receipt["items"].append(item)
+                say(f"{bucket} {source_id}: {item['reason']}")
+                save(receipt)
+                continue
+            if bucket == "needs-authoring" and not (
+                recover and source_id in recover
+            ):
+                item["state"] = "worklist: needs-authoring"
+                item["reason"] = cls.get("reason")
+                item["missing_headings"] = cls.get("missing_headings") or []
+                if not item.get("authoring_artefact") and worklist_ref:
+                    item["authoring_artefact"] = f"{worklist_ref}/ids-needs-authoring.txt"
+                receipt["items"].append(item)
+                say(f"worklist {source_id}: {item['reason']}")
+                save(receipt)
+                continue
+            plan = plan_row(
+                row,
+                document,
+                categories,
+                recover=recover,
+                expected_sha=cls.get("body_sha256"),
+                rules_dict=rules_dict,
+            )
+            item["body_sha256"] = plan["body_sha256"]
+            recovered = plan.get("recovered")
+            if recovered is not None:
+                item["recovered"] = recovered
+                item["authoring_artefact"] = recovered.get("source") or item.get(
+                    "authoring_artefact"
+                )
+            if dry_run:
+                item["state"] = "planned"
+                receipt["items"].append(item)
                 say(
                     f"plan {source_id}: {plan['category']} {plan['title']!r} "
                     f"sha256 {plan['body_sha256'][:12]}"
                 )
+                save(receipt)
                 continue
+            if hasattr(transport, "actor_id"):
+                transport.actor_id = item.get("owner_member_id") or actor_id
             composed = transport.invoke("documents.compose", plan["compose"])
+            item["document_id"] = composed.get("id")
+            item["version"] = composed.get("version")
+            item["state"] = "composed"
+            receipt["items"].append(item)
+            save(receipt)
             requested = transport.invoke(
                 "documents.request_publish",
                 request_publish_input(composed),
@@ -696,45 +1511,44 @@ def run_batch(
                     f"{source_id}: request_publish returned a published row; the review "
                     "step must not publish"
                 )
+            item["request_version"] = requested.get("version")
+            item["publish_requested_at"] = requested.get("publish_requested_at")
+            item["published_at"] = requested.get("published_at")
+            item["state"] = "publish requested"
+            save(receipt)
             gate = transport.invoke(
                 "approvals.request", approval_request_input(plan, composed), actor=actor
             )
-            item = {
-                "source_id": plan["source_id"],
-                "claim_id": plan["claim_id"],
-                "title": plan["title"],
-                "category": plan["category"],
-                "body_sha256": plan["body_sha256"],
-                "recovered": plan.get("recovered"),
-                "document_id": composed.get("id"),
-                "version": composed.get("version"),
-                "request_version": requested.get("version"),
-                "publish_requested_at": requested.get("publish_requested_at"),
-                "published_at": requested.get("published_at"),
-                "approval_id": gate.get("id"),
-                "requested_by": gate.get("requested_by"),
-                "state": "in review: approval pending",
-            }
-            receipt["items"].append(item)
+            item["approval_id"] = gate.get("id")
+            item["requested_by"] = gate.get("requested_by")
+            item["state"] = "in review: approval pending"
             say(
                 f"review {source_id} -> {item['document_id']} v{item['version']}; "
                 f"gate {item['approval_id']} pending"
             )
+            save(receipt)
         except TransportError as error:
-            receipt["failed"].append({"source_id": source_id, "reason": str(error)})
+            receipt["failed"].append(
+                {"source_id": source_id, "reason": str(error), "bucket": "failed"}
+            )
             say(f"FAIL {source_id}: {error}")
+            save(receipt)
             # An unreachable pod, no grant and no route fail every following row identically:
             # stop and leave the receipt as the evidence rather than repeating the refusal.
             if error.status in (0, 401, 403):
                 receipt["aborted"] = str(error)
                 break
         except Refusal as error:
-            receipt["failed"].append({"source_id": source_id, "reason": str(error)})
+            receipt["failed"].append(
+                {"source_id": source_id, "reason": str(error), "bucket": "refused"}
+            )
             say(f"REFUSE {source_id}: {error}")
+            save(receipt)
     return receipt
 
 
 def write_receipt(receipt: dict, path: pathlib.Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
@@ -832,6 +1646,18 @@ class FakeTransport:
         raise AssertionError(f"unexpected action {action}")
 
 
+def _prose(seed: str) -> str:
+    return (
+        f"{seed} This statement records what the programme measured, what the record holds "
+        f"and what the owning role must still do, so the output stands on its own evidence "
+        f"and names its gaps rather than asserting a delivery."
+    )
+
+
+def _body(headings: list[str], seed: str = "Body") -> str:
+    return "\n\n".join(f"## {name}\n\n{_prose(f'{seed}: {name}.')}" for name in headings)
+
+
 def _self_test_rows() -> list[dict]:
     return [
         {
@@ -840,7 +1666,7 @@ def _self_test_rows() -> list[dict]:
             "category": "closure-review",
             "subject": "doc-1",
             "title": "Closure review one",
-            "evidence": {"detail": {"status": 200, "gate": None}},
+            "verdict": "UNPROVEN",
         },
         {
             "id": "output:doc-2",
@@ -848,7 +1674,7 @@ def _self_test_rows() -> list[dict]:
             "category": "decision",
             "subject": "doc-2",
             "title": "Decision two",
-            "evidence": {"detail": {"status": 200, "gate": None}},
+            "verdict": "UNPROVEN",
         },
     ]
 
@@ -859,43 +1685,109 @@ def _self_test_documents() -> dict:
             "id": "doc-1",
             "title": "Closure review one",
             "category": "closure-review",
-            "body": "# Closure review\n\nThe unit closed against its definition of done.\n",
+            "body": "# Closure review one\n\n" + _body(
+                ["Outcome vs acceptance", "Evidence", "Open items", "Decision"]
+            ),
             "status": "active",
             "published_at": "2026-12-09T10:00:00+00:00",
-            "project_id": None,
+            "project_id": "project-1",
             "unit": "tranche-0",
+            "created_by_name": "FR Test",
         },
         "doc-2": {
             "id": "doc-2",
             "title": "Decision two",
             "category": "decision",
-            "body": "# Decision\n\nAdopt the governed re-authoring.\n",
+            "body": "# Decision two\n\n" + _body(
+                ["Context", "Decision", "Consequences", "Evidence"]
+            ),
             "status": "active",
             "published_at": "2026-12-09T10:00:00+00:00",
             "project_id": "project-1",
             "unit": None,
+            "created_by_name": "conveyor-e2e",
         },
     }
 
 
+def _self_test_members() -> list[dict]:
+    return [
+        {"user_id": "m-owner", "display_name": "Owner Person", "role": "admin"},
+        {"user_id": "m-test", "display_name": "FR Test", "role": "admin"},
+        {"user_id": "m-approver", "display_name": "conveyor-approver", "role": "admin"},
+        {"user_id": "m-session", "display_name": "conveyor session", "role": "kata_executor"},
+    ]
+
+
+def _self_test_seed() -> dict:
+    return {
+        "schema": "reauthor-owners/v1",
+        "programme_owner_id": "m-owner",
+        "default_owner_id": "m-owner",
+        "categories": {},
+        "never_owners": [],
+    }
+
+
+def _self_test_projects() -> dict:
+    return {
+        "project-1": {"id": "project-1", "key": "P1", "meta": {}, "owner_user_id": None},
+        "project-test": {
+            "id": "project-test",
+            "key": "E2E",
+            "meta": {"test_row": True},
+            "owner_user_id": None,
+        },
+    }
+
+
+def _classify_fixture(rows, docs, projects=None):
+    rules_dict = rules()
+    members = _self_test_members()
+    seed = _self_test_seed()
+    projects = _self_test_projects() if projects is None else projects
+    result = {}
+    for row in rows:
+        source_id = str(row.get("subject") or "")
+        document = docs.get(source_id)
+        project = None
+        if document and document.get("project_id"):
+            project = projects.get(str(document["project_id"]))
+        result[source_id] = classify_row(
+            row,
+            document,
+            rules_dict,
+            project=project,
+            members=members,
+            seed=seed,
+        )
+    return result
+
+
 def self_test() -> int:
-    """Fixtures only: no network, no files, no estate."""
+    """Fixtures only: no network, no files (one temp dir), no estate."""
     cases = 0
-    categories = (
-        "closure-review",
-        "compliance-review",
-        "tranche-review",
-        "statement-of-architecture-work",
-        "decision",
-        "evidence",
-    )
+    categories = None
     rows = _self_test_rows()
     documents = _self_test_documents()
+    classification = _classify_fixture(rows, documents)
+    assert all(item["bucket"] == "readyauthor" for item in classification.values()), classification
+    assert all(
+        item["owner_member_id"] == "m-owner" and item["owner_source"].startswith("seed")
+        for item in classification.values()
+    ), classification
 
     # @verify=GATE.3 — a batch re-versions each body as a new version in review, with the
     # same body, and publishes nothing until the approver decides.
     transport = FakeTransport(documents)
-    receipt = run_batch(transport, rows, categories=categories, limit=0, actor=SERVICE)
+    receipt = run_batch(
+        transport,
+        rows,
+        categories=categories,
+        limit=0,
+        actor=SERVICE,
+        classification=classification,
+    )
     assert receipt["failed"] == [], receipt["failed"]
     assert len(receipt["items"]) == len(rows), receipt["items"]
     by_source = {item["source_id"]: item for item in receipt["items"]}
@@ -912,6 +1804,8 @@ def self_test() -> int:
         assert isinstance(item["publish_requested_at"], str), "not in review"
         assert item["version"] == 1 and item["request_version"] == 2, item
         assert item["approval_id"] in transport.requesters, item
+        assert item["bucket"] == "readyauthor" and item["owner_member_id"] == "m-owner", item
+        assert item["required_headings"], item
     writes = [
         call["action"] for call in transport.calls if call["action"] != "documents.get"
     ]
@@ -930,7 +1824,129 @@ def self_test() -> int:
         source = call["input"]["proposed_input"]
         assert source["publish"] is True and source["id"] in new_ids, source
         assert call["input"]["target"] == f"document/{source['id']}", call["input"]
-    # A byte-backed row is refused, never composed as a blank version.
+
+    # Classification: every bucket is exercised on fixtures before any write.
+    template = rules()
+    members = _self_test_members()
+    seed = _self_test_seed()
+    projects = _self_test_projects()
+
+    def cls_for(document, category, row_category=None, project_id=None, project=None):
+        row = {
+            "id": "output:x",
+            "kind": "output",
+            "category": row_category or category,
+            "subject": document.get("id") if document else "x",
+            "verdict": "UNPROVEN",
+        }
+        return classify_row(
+            row,
+            document,
+            template,
+            project=project,
+            members=members,
+            seed=seed,
+        )
+
+    base_doc = {
+        "id": "doc-1",
+        "title": "Closure review one",
+        "category": "closure-review",
+        "body": "# Closure review one\n\n" + _body(
+            ["Outcome vs acceptance", "Evidence", "Open items", "Decision"]
+        ),
+        "status": "active",
+        "published_at": "2026-12-09T10:00:00+00:00",
+        "project_id": "project-1",
+    }
+    assert cls_for(base_doc, "closure-review")["bucket"] == "readyauthor"
+    skeleton_doc = dict(base_doc, body=base_doc["body"] + "\n\n" + rules()["SKELETON"])
+    assert cls_for(skeleton_doc, "closure-review")["bucket"] == "needs-authoring"
+    assert cls_for(skeleton_doc, "closure-review")["reason"] == "skeleton"
+    missing_doc = dict(base_doc, body="# Closure review one\n\n## Evidence\n\n" + _prose("Only one."))
+    missing_cls = cls_for(missing_doc, "closure-review")
+    assert missing_cls["bucket"] == "needs-authoring"
+    assert missing_cls["reason"] == "missing-heading"
+    assert len(missing_cls["missing_headings"]) == 3, missing_cls
+    thin_doc = dict(
+        base_doc,
+        body="# Closure review one\n\n"
+        + "\n\n".join(
+            f"## {name}\n\nshort" for name in ["Outcome vs acceptance", "Evidence", "Open items", "Decision"]
+        ),
+    )
+    assert cls_for(thin_doc, "closure-review")["bucket"] == "needs-authoring"
+    assert cls_for(thin_doc, "closure-review")["reason"] == "thin"
+    fixture_doc = dict(
+        base_doc,
+        title="e2e outputs document",
+        body="# e2e outputs\n\nThe output body the preview renders.\n",
+    )
+    assert cls_for(fixture_doc, "closure-review")["bucket"] == "skip"
+    test_project = projects["project-test"]
+    test_project_doc = dict(base_doc, project_id="project-test")
+    assert cls_for(test_project_doc, "closure-review", project=test_project)["bucket"] == "skip"
+    unknown_doc = dict(base_doc, category="not-a-category")
+    assert cls_for(unknown_doc, "not-a-category")["bucket"] == "blocked"
+    no_project_doc = dict(base_doc, project_id=None)
+    assert cls_for(no_project_doc, "closure-review")["bucket"] == "blocked"
+    no_owner = dict(seed, programme_owner_id="m-test", default_owner_id="m-test")
+    blocked_owner = classify_row(
+        {
+            "id": "output:x",
+            "kind": "output",
+            "category": "closure-review",
+            "subject": "doc-1",
+            "verdict": "UNPROVEN",
+        },
+        base_doc,
+        template,
+        project={"id": "project-1", "owner_user_id": "m-approver", "meta": {}},
+        members=members,
+        seed=no_owner,
+    )
+    assert blocked_owner["bucket"] == "blocked", blocked_owner
+    assert "no valid owner" in blocked_owner["reason"], blocked_owner
+    # A test identity as project owner is refused; resolution falls back to the programme owner.
+    test_owner = classify_row(
+        {
+            "id": "output:x",
+            "kind": "output",
+            "category": "closure-review",
+            "subject": "doc-1",
+            "verdict": "UNPROVEN",
+        },
+        base_doc,
+        template,
+        project={"id": "project-1", "owner_user_id": "m-test", "meta": {}},
+        members=members,
+        seed=seed,
+    )
+    assert test_owner["owner_member_id"] == "m-owner", test_owner
+    # A team/app executor role is never an owner.
+    session_seed = dict(seed, programme_owner_id="m-session", default_owner_id="m-session")
+    session_owner = classify_row(
+        {
+            "id": "output:x",
+            "kind": "output",
+            "category": "decision",
+            "subject": "doc-2",
+            "verdict": "UNPROVEN",
+        },
+        documents["doc-2"],
+        template,
+        project=None,
+        members=members,
+        seed=session_seed,
+    )
+    assert session_owner["bucket"] == "blocked", session_owner
+    cases += 1
+    print(
+        "reauthor-outputs: self-test BUCKETS — readyauthor, needs-authoring, skip and blocked "
+        "classify before any write; owner resolution refuses test, approver and executor ... ok"
+    )
+
+    # A body-less row is blocked, never composed as a blank version.
     blank = FakeTransport(
         {
             "doc-x": {
@@ -948,20 +1964,24 @@ def self_test() -> int:
         "kind": "output",
         "category": "evidence",
         "subject": "doc-x",
+        "verdict": "UNPROVEN",
     }
-    blank_receipt = run_batch(blank, [blank_row], categories=categories, limit=0)
-    assert blank_receipt["items"] == [], blank_receipt["items"]
-    assert "text output" in blank_receipt["failed"][0]["reason"], blank_receipt["failed"]
+    blank_cls = _classify_fixture([blank_row], blank.documents)
+    assert blank_cls["doc-x"]["bucket"] == "blocked", blank_cls
+    assert "text output" in blank_cls["doc-x"]["reason"], blank_cls
+    blank_receipt = run_batch(
+        blank, [blank_row], limit=0, classification=blank_cls
+    )
+    assert len(blank_receipt["items"]) == 1 and blank_receipt["items"][0]["state"] == "blocked", blank_receipt
+    assert blank_receipt["failed"] == [], blank_receipt["failed"]
     assert [call["action"] for call in blank.calls] == ["documents.get"], blank.calls
-    # A hollow row IS re-authored when `--recover` names its authored body: the compose
-    # carries the recovered bytes, the provenance rides on `meta.reauthor_of.recovered`,
-    # and a hash that does not match the mapping refuses before any write (#2156, the six
-    # hollow legacy rows, owner decision 2026-12-11).
+
+    # A skeleton or missing heading is never gated; a recovered conforming body is.
     import tempfile
 
     with tempfile.TemporaryDirectory() as tmp:
         body_path = pathlib.Path(tmp) / "doc-x.md"
-        recovered_body = "# Gap\n\nThe authored body recovered from the P0 rework pack.\n"
+        recovered_body = _body(["Claim", "Evidence", "Verification", "Links", "Gap"], "Recovered")
         body_path.write_text(recovered_body, encoding="utf-8")
         mapping = {
             "doc-x": {
@@ -971,19 +1991,22 @@ def self_test() -> int:
                 "rationale": "a hollow legacy row recovered, never invented",
             }
         }
+        hollow_body = "# Gap\n"
         hollow = {
             "doc-x": {
                 "id": "doc-x",
-                "title": "Binary",
+                "title": "Recovered output",
                 "category": "evidence",
-                "body": None,
+                "body": hollow_body,
                 "status": "active",
                 "published_at": "2026-12-09T10:00:00+00:00",
             }
         }
+        hollow_cls = _classify_fixture([blank_row], hollow)
+        assert hollow_cls["doc-x"]["bucket"] == "needs-authoring", hollow_cls
         quiet = FakeTransport(hollow)
         recovered = run_batch(
-            quiet, [blank_row], categories=categories, limit=0, recover=mapping
+            quiet, [blank_row], limit=0, recover=mapping, classification=hollow_cls
         )
         assert recovered["failed"] == [], recovered["failed"]
         item = recovered["items"][0]
@@ -995,30 +2018,105 @@ def self_test() -> int:
         provenance = compose_call["input"]["meta"]["reauthor_of"]["recovered"]
         assert provenance["source"].startswith("docs/evidence/"), provenance
         assert quiet.documents[item["document_id"]]["body"] == recovered_body
+        # A needs-authoring row without a recovery body is routed to the worklist, never gated.
+        worklist_run = FakeTransport(hollow)
+        routed = run_batch(
+            worklist_run,
+            [blank_row],
+            limit=0,
+            classification=hollow_cls,
+            worklist_ref="worklist",
+        )
+        assert routed["items"][0]["state"] == "worklist: needs-authoring", routed["items"]
+        assert [call["action"] for call in worklist_run.calls] == ["documents.get"]
+        # A recovered body that still carries the skeleton or misses a heading is refused.
+        skeleton_path = pathlib.Path(tmp) / "skeleton.md"
+        skeleton_body = _body(["Claim", "Evidence", "Verification", "Links", "Gap"]) + "\n" + rules()["SKELETON"]
+        skeleton_path.write_text(skeleton_body, encoding="utf-8")
+        skeleton_map = {
+            "doc-x": dict(mapping["doc-x"], body_file=str(skeleton_path), sha256=sha256_text(skeleton_body))
+        }
+        skeleton_run = FakeTransport(hollow)
+        skeleton_receipt = run_batch(
+            skeleton_run, [blank_row], limit=0, recover=skeleton_map, classification=hollow_cls
+        )
+        assert skeleton_receipt["items"] == [], skeleton_receipt["items"]
+        assert "skeleton" in skeleton_receipt["failed"][0]["reason"], skeleton_receipt["failed"]
+        assert [call["action"] for call in skeleton_run.calls] == ["documents.get"]
+        missing_path = pathlib.Path(tmp) / "missing.md"
+        missing_body = "# Gap\n\n## Claim\n\n" + _prose("Claim only.")
+        missing_path.write_text(missing_body, encoding="utf-8")
+        missing_map = {
+            "doc-x": dict(mapping["doc-x"], body_file=str(missing_path), sha256=sha256_text(missing_body))
+        }
+        missing_run = FakeTransport(hollow)
+        missing_receipt = run_batch(
+            missing_run, [blank_row], limit=0, recover=missing_map, classification=hollow_cls
+        )
+        assert missing_receipt["items"] == [], missing_receipt["items"]
+        assert "missing" in missing_receipt["failed"][0]["reason"], missing_receipt["failed"]
+        assert [call["action"] for call in missing_run.calls] == ["documents.get"]
+        # A tampered hash refuses before any write.
         bad = {"doc-x": dict(mapping["doc-x"], sha256="0" * 64)}
         tampered = run_batch(
-            FakeTransport(hollow), [blank_row], categories=categories, limit=0, recover=bad
+            FakeTransport(hollow), [blank_row], limit=0, recover=bad, classification=hollow_cls
         )
         assert tampered["items"] == [], tampered["items"]
         assert "the mapping says" in tampered["failed"][0]["reason"], tampered["failed"]
-        # A pre-template row (non-empty body) named by the mapping is composed from the
-        # authored body too, with the same provenance: the authored body is the original
-        # restructured under its category's headings, never a blank (#2156).
+        # A pre-template body is recovered from the mapping with the same provenance.
         pre_template = {
             "doc-x": dict(
                 hollow["doc-x"],
                 body="# Live\n\nAn old body with no template headings.\n",
             )
         }
+        pre_cls = _classify_fixture([blank_row], pre_template)
+        assert pre_cls["doc-x"]["bucket"] == "needs-authoring", pre_cls
         restructured = run_batch(
             FakeTransport(pre_template),
             [blank_row],
-            categories=categories,
             limit=0,
             recover=mapping,
+            classification=pre_cls,
         )
         assert restructured["failed"] == [], restructured["failed"]
         assert restructured["items"][0]["body_sha256"] == sha256_text(recovered_body)
+        # A stale classification refuses before any write.
+        stale_cls = dict(hollow_cls)
+        stale_cls["doc-x"] = dict(hollow_cls["doc-x"], body_sha256="0" * 64)
+        stale_run = FakeTransport(hollow)
+        stale = run_batch(
+            stale_run, [blank_row], limit=0, recover=mapping, classification=stale_cls
+        )
+        assert stale["items"] == [], stale["items"]
+        assert "stale classification" in stale["failed"][0]["reason"], stale["failed"]
+        assert [call["action"] for call in stale_run.calls] == ["documents.get"]
+        # The worklist writer, the seal and the fresh validator.
+        worklist_dir = pathlib.Path(tmp) / "worklist"
+        worklist = write_worklist(
+            worklist_dir, [blank_row], hollow_cls, hollow, "docs/evidence/reauthor/test"
+        )
+        assert worklist["buckets"]["needs-authoring"] == 1, worklist
+        assert (worklist_dir / "worklist.json").is_file()
+        assert (worklist_dir / "bodies" / "doc-x.md").is_file()
+        assert (worklist_dir / "ids-needs-authoring.txt").read_text().strip() == "doc-x"
+        template_path = worklist_dir / "recover.template.json"
+        template_map = json.loads(template_path.read_text())
+        (pathlib.Path(template_map["doc-x"]["body_file"])).write_text(
+            recovered_body, encoding="utf-8"
+        )
+        sealed = seal_recover(template_path, worklist_dir / "recover.json")
+        assert sealed["doc-x"]["sha256"] == sha256_text(recovered_body), sealed
+        validated, problems = validate_recover(worklist_dir / "recover.json")
+        assert problems == [], problems
+        assert validated[0]["ok"] is True, validated
+        (pathlib.Path(template_map["doc-x"]["body_file"])).write_text(
+            missing_body, encoding="utf-8"
+        )
+        seal_recover(template_path, worklist_dir / "bad.json")
+        _, bad_problems = validate_recover(worklist_dir / "bad.json")
+        assert bad_problems, "a missing-heading authored body was validated"
+
     # --rekey points each output claim at its successor: the row id (the claim) is stable,
     # the subject moves, the original is recorded, and an uncovered row is reported (#2156).
     receipts = [
@@ -1029,7 +2127,7 @@ def self_test() -> int:
     assert mapping["doc-1"]["document_id"] == "new-1", mapping
     same = [
         receipts[0],
-        {"schema": SCHEMA, "items": [{"source_id": "doc-1", "document_id": "new-1"}]},
+        {"schema": LEGACY_SCHEMA, "items": [{"source_id": "doc-1", "document_id": "new-1"}]},
     ]
     assert rekey_map(same, [pathlib.Path("a.json"), pathlib.Path("c.json")])[
         "doc-1"
@@ -1060,19 +2158,43 @@ def self_test() -> int:
     assert rekeyed["id"] == "output:doc-1" and rekeyed["subject"] == "new-1", rekeyed
     assert rekeyed["reauth"]["source_document_id"] == "doc-1", rekeyed
     assert ledger["rows"][2]["subject"] == "x", "a non-output row moved"
-    # The same command re-run is idempotent: the source is read from `reauth`, the subject
-    # does not move again, and the row is still covered (never reported uncovered).
     again, again_uncovered = rekey_rows(ledger, mapping)
     assert (again, again_uncovered) == (1, ["doc-3"]), (again, again_uncovered)
     assert ledger["rows"][0]["subject"] == "new-1", ledger["rows"][0]
-    # --dry-run invokes no write; --limit bounds one tranche.
+
+    # --dry-run invokes no write; --limit bounds one tranche; --resume skips composed rows.
     dry = FakeTransport(documents)
-    planned = run_batch(dry, rows, categories=categories, limit=0, dry_run=True)
+    planned = run_batch(
+        dry, rows, categories=categories, limit=0, dry_run=True, classification=classification
+    )
     assert len(planned["items"]) == len(rows), planned["items"]
     assert {call["action"] for call in dry.calls} == {"documents.get"}, dry.calls
     assert all("document_id" not in item for item in planned["items"])
-    bounded = run_batch(FakeTransport(documents), rows, categories=categories, limit=1)
+    bounded = run_batch(
+        FakeTransport(documents), rows, limit=1, classification=classification
+    )
     assert len(bounded["items"]) == 1, bounded["items"]
+    resumed = run_batch(
+        FakeTransport(documents),
+        rows,
+        limit=0,
+        resume={"doc-1"},
+        classification=classification,
+    )
+    assert resumed["skipped"][0]["source_id"] == "doc-1", resumed["skipped"]
+    assert [item["source_id"] for item in resumed["items"]] == ["doc-2"], resumed["items"]
+    # skip and blocked rows are never written.
+    skip_run = FakeTransport({"doc-1": dict(documents["doc-1"], title="e2e outputs", body="The output body the preview renders.")})
+    skip_cls = _classify_fixture(
+        [rows[0]], {"doc-1": skip_run.documents["doc-1"]}
+    )
+    assert skip_cls["doc-1"]["bucket"] == "skip", skip_cls
+    skip_receipt = run_batch(
+        skip_run, [rows[0]], limit=0, classification=skip_cls
+    )
+    assert skip_receipt["items"][0]["state"] == "skip", skip_receipt["items"]
+    assert [call["action"] for call in skip_run.calls] == ["documents.get"]
+
     # The live transport is the deployed engine's operator path (programme-record.py), not an
     # HTTP bearer: the batch runs as the pod CLI's service actor and the tenant is TENANT.
     live = RecorderTransport(
@@ -1098,8 +2220,6 @@ def self_test() -> int:
     )
     assert "approvals.list" in gate_args, gate_args
     assert "--read-id-from-output" in gate_args, gate_args
-    # `--actor-id` names the composing member on EVERY call (write and read-back), so a
-    # governance output is authored by the person, never the tenant's first member (#2156).
     named = RecorderTransport(
         tenant=DEFAULT_TENANT,
         evidence=pathlib.Path("unused-evidence.md"),
@@ -1135,7 +2255,6 @@ def self_test() -> int:
     else:
         raise AssertionError("the requester's own decision was accepted")
     assert "requester cannot decide" in surfaced, surfaced
-    # A different principal can decide; the decision alone still publishes nothing.
     decided = transport.invoke(
         "approvals.decide",
         {"approval_id": gate_id, "decision": "approve"},
@@ -1143,8 +2262,6 @@ def self_test() -> int:
     )
     assert decided["status"] == "approved", decided
     assert transport.documents[receipt["items"][0]["document_id"]]["published_at"] is None
-    # The live transport cannot send either control action, whatever the caller passes: the
-    # refusal happens before a command or a payload file is built.
     live = RecorderTransport(tenant=DEFAULT_TENANT)
     for action in ("approvals.decide", "documents.publish"):
         try:
@@ -1163,6 +2280,24 @@ def self_test() -> int:
 
 
 # --------------------------------------------------------------------------- CLI
+
+
+def _load_worklist(path: pathlib.Path) -> dict[str, dict]:
+    directory = path if path.is_dir() else path.parent
+    target = directory / "worklist.json"
+    try:
+        worklist = json.loads(target.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise Refusal(f"{target}: {error}") from error
+    except json.JSONDecodeError as error:
+        raise Refusal(f"{target}: not JSON ({error})") from error
+    if worklist.get("schema") != WORKLIST_SCHEMA:
+        raise Refusal(f"{target}: not a {WORKLIST_SCHEMA} worklist")
+    return {
+        str(entry.get("source_id")): entry
+        for entry in worklist.get("rows", [])
+        if isinstance(entry, dict) and entry.get("source_id")
+    }
 
 
 def main(argv=None) -> int:
@@ -1188,6 +2323,54 @@ def main(argv=None) -> int:
         help="read each document and print the plan; invoke no write",
     )
     parser.add_argument(
+        "--all-verdicts",
+        action="store_true",
+        help="include PROVEN rows in the view (read-only: --dry-run or --classify only)",
+    )
+    parser.add_argument(
+        "--classify",
+        action="store_true",
+        help="classify every population row before any write; needs --worklist DIR",
+    )
+    parser.add_argument(
+        "--worklist",
+        type=pathlib.Path,
+        metavar="DIR",
+        help="the classification worklist directory: written with --classify, read for "
+        "stale-classification checks and buckets on a batch run",
+    )
+    parser.add_argument(
+        "--seal-recover",
+        type=pathlib.Path,
+        metavar="FILE",
+        help="fill each recovery entry's sha256 from its body_file (exits after sealing)",
+    )
+    parser.add_argument(
+        "--validate-recover",
+        type=pathlib.Path,
+        metavar="FILE",
+        help="validate every recovered body's conformity before any batch may gate it",
+    )
+    parser.add_argument(
+        "--stamp-remediation",
+        action="store_true",
+        help="name --issue on every non-PROVEN output and output-category row (via write_ledger)",
+    )
+    parser.add_argument(
+        "--issue",
+        help="with --stamp-remediation: the remediation issue number or #N",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="concurrent live reads for classification (default 1)",
+    )
+    parser.add_argument(
+        "--programme-owner-id",
+        help="override the programme owner id resolved from programmes.list",
+    )
+    parser.add_argument(
         "--receipt",
         type=pathlib.Path,
         help="write the JSON receipt here (required for a live run; its evidence sits beside it)",
@@ -1200,8 +2383,7 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--actor-id",
         help="the tenant MEMBER the pod CLI records as the composing actor (forwarded as "
-        "--actor-id). Without it the CLI acts as the tenant's first active member — a test "
-        "identity in the live tenant, which fails the output probe (#2156)",
+        "--actor-id). Per row, the resolved owner member id overrides this default",
     )
     parser.add_argument(
         "--recover",
@@ -1221,7 +2403,7 @@ def main(argv=None) -> int:
         type=pathlib.Path,
         action="append",
         metavar="RECEIPT",
-        help="point the ledger's governance output rows at their re-authored successors "
+        help="point the ledger's output rows at their re-authored successors "
         "(repeatable; exits after writing the ledger)",
     )
     args = parser.parse_args(argv)
@@ -1231,12 +2413,16 @@ def main(argv=None) -> int:
 
     if args.limit < 0:
         raise Refusal("--limit must be 0 (all) or a positive count")
+    if args.workers < 1:
+        raise Refusal("--workers must be at least 1")
+    verify_claims = _verify_claims()
+
     if args.rekey:
         receipts = [load_receipt(path) for path in args.rekey]
         mapping = rekey_map(receipts, args.rekey)
         ledger = load_ledger(args.ledger)
         rewritten, uncovered = rekey_rows(ledger, mapping)
-        _verify_claims().write_ledger(ledger, path=args.ledger)
+        verify_claims.write_ledger(ledger, path=args.ledger)
         print(
             f"reauthor-outputs: rekey wrote {rewritten} output row(s) to their successors; "
             f"{len(uncovered)} without a successor"
@@ -1244,17 +2430,90 @@ def main(argv=None) -> int:
         for source in uncovered:
             print(f"reauthor-outputs: uncovered {source}", file=sys.stderr)
         return 1 if uncovered else 0
-    verify_claims = _verify_claims()
-    categories = tuple(verify_claims.GOVERNANCE)
-    rows = population(load_ledger(args.ledger), categories)
+
+    if args.seal_recover:
+        sealed = seal_recover(args.seal_recover)
+        print(
+            f"reauthor-outputs: sealed {len(sealed)} recovery entr(ies) -> {args.seal_recover}"
+        )
+        return 0
+
+    if args.validate_recover:
+        ledger_rows = load_ledger(args.ledger).get("rows", [])
+        categories = {
+            str(row.get("subject")): str(row.get("category"))
+            for row in ledger_rows
+            if isinstance(row, dict) and row.get("kind") == "output"
+        }
+        items, problems = validate_recover(args.validate_recover, categories=categories)
+        for item in items:
+            state = "ok" if item["ok"] else "FAIL"
+            print(
+                f"reauthor-outputs: validate {item['source_id']} ({item['category']}) "
+                f"sha256 {item['sha256'][:12]} {state}"
+            )
+        if problems:
+            for problem in problems:
+                print(f"reauthor-outputs: REFUSE {problem}", file=sys.stderr)
+            return 1
+        print(f"reauthor-outputs: validated {len(items)} authored bod(ies); all conform")
+        return 0
+
+    if args.stamp_remediation:
+        if not args.issue:
+            raise Refusal("--stamp-remediation needs --issue N")
+        ledger = load_ledger(args.ledger)
+        stamped, non_proven, remaining = stamp_remediation(ledger, args.issue)
+        verify_claims.write_ledger(ledger, path=args.ledger)
+        print(
+            f"reauthor-outputs: stamped {stamped} non-PROVEN output/category row(s) -> "
+            f"#{str(args.issue).lstrip('#')}; {non_proven} non-PROVEN rows, {remaining} left"
+        )
+        return 0
+
+    if args.classify or args.worklist:
+        if not args.worklist:
+            raise Refusal("--classify needs --worklist DIR")
+    if args.all_verdicts and not (args.dry_run or args.classify):
+        raise Refusal("--all-verdicts is read-only: use it with --dry-run or --classify")
+    ledger = load_ledger(args.ledger)
+    rows = population(ledger, None, all_verdicts=args.all_verdicts)
     if not rows:
-        raise Refusal(f"{args.ledger} carries no governance output rows")
+        raise Refusal(f"{args.ledger} carries no output rows")
     recover = load_recover(args.recover) if args.recover else None
     if args.only_file:
         only = load_only(args.only_file)
         rows = [row for row in rows if str(row.get("subject") or "") in only]
         if not rows:
             raise Refusal(f"{args.only_file}: no population row carries a listed source id")
+    transport = RecorderTransport(tenant=args.tenant, actor_id=args.actor_id)
+
+    if args.classify:
+        docs, doc_errors = fetch_documents(
+            transport, [row.get("subject") for row in rows], args.workers
+        )
+        classification = classify_population(
+            rows,
+            transport,
+            workers=args.workers,
+            docs=docs,
+            doc_errors=doc_errors,
+            programme_owner_id=args.programme_owner_id,
+        )
+        reference = args.worklist.as_posix()
+        worklist = write_worklist(
+            args.worklist, rows, classification, docs, reference
+        )
+        print(
+            "reauthor-outputs: classified {n} output(s) into {b}".format(
+                n=worklist["population"], b=json.dumps(worklist["buckets"], sort_keys=True)
+            ),
+            file=sys.stderr,
+        )
+        json.dump(worklist, sys.stdout, indent=2, sort_keys=True)
+        print()
+        return 0
+
     evidence = None
     if not args.dry_run:
         if args.receipt is None:
@@ -1266,30 +2525,67 @@ def main(argv=None) -> int:
         evidence.parent.mkdir(parents=True, exist_ok=True)
         if not evidence.exists():
             evidence.write_text(EVIDENCE_HEADER, encoding="utf-8")
+    transport = RecorderTransport(
+        tenant=args.tenant, evidence=evidence, actor_id=args.actor_id
+    )
     resume = load_resume(args.resume) if args.resume else set()
+    # The classification covers every selected population row BEFORE any write.
+    if args.worklist:
+        classification = _load_worklist(args.worklist)
+    else:
+        classification = {}
+    candidates: list[dict] = []
+    for row in rows:
+        source_id = str(row.get("subject") or "")
+        if source_id in resume:
+            continue
+        if args.limit and len(candidates) >= args.limit:
+            break
+        if source_id not in classification:
+            candidates.append(row)
+    if candidates:
+        docs, doc_errors = fetch_documents(
+            transport, [row.get("subject") for row in candidates], args.workers
+        )
+        fresh = classify_population(
+            candidates,
+            transport,
+            workers=args.workers,
+            docs=docs,
+            doc_errors=doc_errors,
+            programme_owner_id=args.programme_owner_id,
+        )
+        classification.update(fresh)
     print(
-        f"reauthor-outputs: {len(rows)} governance outputs; "
+        f"reauthor-outputs: {len(rows)} output rows; "
         f"limit {args.limit or 'all'}; {len(resume)} in the resume receipt",
         file=sys.stderr,
     )
-    transport = RecorderTransport(
-        tenant=args.tenant, evidence=evidence, actor_id=args.actor_id
+
+    checkpoint = (
+        (lambda current: write_receipt(current, args.receipt)) if args.receipt else None
     )
     receipt = run_batch(
         transport,
         rows,
-        categories=categories,
+        categories=None,
         limit=args.limit,
         dry_run=args.dry_run,
         resume=resume,
         recover=recover,
         progress=lambda event: print(f"reauthor-outputs: {event}", file=sys.stderr),
+        classification=classification,
+        checkpoint=checkpoint,
+        worklist_ref=args.worklist.as_posix() if args.worklist else None,
+        actor_id=args.actor_id,
     )
     receipt["tenant"] = args.tenant
     if args.actor_id:
         receipt["actor_id"] = str(args.actor_id)
     if args.recover:
         receipt["recover"] = str(args.recover)
+    if args.worklist:
+        receipt["worklist"] = str(args.worklist)
     if evidence is not None:
         receipt["evidence"] = str(evidence)
     if args.receipt:
