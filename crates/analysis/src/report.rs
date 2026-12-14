@@ -284,11 +284,7 @@ pub fn analyse(document: &Document, claims: &[ClaimRef]) -> Report {
         grade: summary.grade,
         buckets: summary.scores,
     };
-    Report {
-        url: document.url.clone(),
-        findings,
-        scorecard,
-    }
+    Report::new(document.url.clone(), findings, scorecard)
 }
 
 fn claim_finding(
