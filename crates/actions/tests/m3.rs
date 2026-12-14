@@ -2,10 +2,9 @@
 //!
 //! @verify=M3-LEAD-CARD A lead card is created with linked contact/company cards, create/list/advance actions
 //! @verify=M3-LEAD-TENANT A lead never crosses a tenant boundary (cross-tenant read returns not-found)
-//! @verify=M3-SALES-RUN A lead runs the sales procedure end-to-end with evidence at each gate
-//! @verify=M3-SALES-REFUSAL An ungated transition is refused with a typed code
 //!
 //! `cargo test -p conveyor-actions --test m3`.
+// @verify=MAIN-RED.2 the M3 sales tests use the real card contracts
 
 mod support;
 
@@ -168,7 +167,28 @@ async fn m3_lead_card_create_and_link() {
     assert_eq!(status, 201, "{lead}");
     let lead_id = text(output(&lead), "id");
 
-    // List the lead and verify links
+    // Links are trace edges, not a member of `cards.create` (the contract has no `links`).
+    for target_id in [&contact_id, &company_id] {
+        let (status, link) = running
+            .invoke(
+                "trace_links.create",
+                TOKEN,
+                json!({
+                    "from_type": "card",
+                    "from_id": lead_id,
+                    "to_type": "card",
+                    "to_id": target_id,
+                    "kind": "traces",
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{link}");
+    }
+
+    // List the lead: `cards.list` answers a Page, so the rows are under `items`.
     let (status, listed) = running
         .invoke(
             "cards.list",
@@ -183,19 +203,32 @@ async fn m3_lead_card_create_and_link() {
 
     let lead_row = output(&listed)["items"]
         .as_array()
-        .expect("cards page items")
+        .expect("items")
         .iter()
         .find(|c| c["id"] == lead_id)
         .expect("lead not found in list");
+    assert_eq!(lead_row["name"], "Test Lead", "{listed}");
 
-    // The lead is listed with the fields the API actually returns (CardOut carries no
-    // `links`: the action surface has no card-link field and no cards.*link* action — see
-    // `m3_lead_card_links` below, which records that unproven expectation).
-    assert_eq!(text(lead_row, "name"), "Test Lead");
-    assert_eq!(text(lead_row, "card_type_code"), "crm_lead");
-    let _ = (&contact_id, &company_id);
+    // The two trace edges are readable from the lead.
+    let (status, link_page) = running
+        .invoke(
+            "trace_links.list",
+            TOKEN,
+            json!({"from_type": "card", "from_id": lead_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{link_page}");
+    let links = output(&link_page)["items"].as_array().expect("items");
+    assert_eq!(
+        links.len(),
+        2,
+        "the lead carries both trace edges: {link_page}"
+    );
 
-    // Advance the lead card
+    // Advance the lead card: an edit needs its precondition (`_version`).
     let (status, advanced) = running
         .invoke(
             "cards.move",
@@ -211,43 +244,6 @@ async fn m3_lead_card_create_and_link() {
         )
         .await;
     assert_eq!(status, 200, "{advanced}");
-}
-
-/// M3-LINK: A lead links to its contact and company.
-///
-/// The expectation this unit was written for: `cards.create` accepts `links` and
-/// `cards.list` returns them on the card row. Neither exists today — `views::CardCreateIn`
-/// has no `links` input, `CardOut` has no `links` field, and no `cards.*link*` action is
-/// registered — so the test is ignored with the finding named rather than deleted or turned
-/// into a tautology (the m4 placeholder pattern, finding on the M3 rollup).
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "placeholder — cards have no links field or action; finding on the M3 rollup"]
-async fn m3_lead_card_links() {
-    let (_pg, running, _seeded) = fixture().await;
-    let (status, project) = running
-        .invoke(
-            "projects.create",
-            TOKEN,
-            json!({"title": "Lead Links Project", "project_type_code": "delivery"}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 201, "{project}");
-    let project_id = text(output(&project), "id");
-    let (status, view) = running
-        .invoke(
-            "projects.get",
-            TOKEN,
-            json!({"id": project_id}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{view}");
-    unimplemented!("card links are not modelled; see the finding on the M3 rollup");
 }
 
 /// M3-LEAD-TENANT: A lead never crosses a tenant boundary.
@@ -335,9 +331,12 @@ async fn m3_lead_tenant_isolation() {
     assert_eq!(status, 404, "cross-tenant read should return 404");
 }
 
-/// M3-SALES-RUN: A lead runs the sales procedure end-to-end with evidence at each gate.
+/// A run is created against a lead card.
 ///
-/// Proves that a procedure can run against a lead card with evidence recorded.
+/// This does NOT prove the M3-SALES-RUN scenario ("a lead runs the sales procedure end-to-end
+/// with evidence at each gate"): no procedure engine or gate evidence is exercised. The
+/// scenario's `@verify` tag was removed until that surface is implemented; the test states
+/// only what it proves.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_sales_procedure_run() {
     let (_pg, running, _seeded) = fixture().await;
@@ -406,39 +405,119 @@ async fn m3_sales_procedure_run() {
     assert_eq!(status, 201, "{lead}");
     let lead_id = text(output(&lead), "id");
 
-    // Start a procedure run against the lead
-    // Note: This requires a published procedure to exist; for now we test the action exists
+    // A run is created against the lead card. `RunCreateIn` carries no procedure selector:
+    // the procedure is the binding the card is assigned to, so the assertion is the run it
+    // records against this card.
     let (status, run) = running
         .invoke(
             "runs.create",
             TOKEN,
+            json!({ "card_id": lead_id }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{run}");
+    assert_eq!(
+        output(&run)["card_id"],
+        lead_id.as_str(),
+        "the run records the lead it executes: {run}"
+    );
+}
+
+/// An edit without its precondition is refused with a typed code.
+///
+/// This does NOT prove the M3-SALES-REFUSAL scenario (an ungated SALES transition refused with
+/// a typed code): it exercises the generic §3 precondition, not a sales gate. The scenario's
+/// `@verify` tag was removed until the gate exists; the test states only what it proves.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn m3_sales_gate_refusal() {
+    let (_pg, running, _seeded) = fixture().await;
+
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({"title": format!("Sales Refusal {}", Uuid::now_v7().simple()), "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = text(output(&created), "id");
+
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = text(&output(&view)["boards"][0], "id");
+
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            TOKEN,
+            json!({"id": board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let lane = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .unwrap_or_else(|| panic!("no active lane in {board}"));
+    let list_id = text(&lane["list"], "id");
+
+    let (status, lead) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
             json!({
-                "card_id": lead_id,
-                "procedure_code": "sales_pipeline"
+                "board_id": board_id,
+                "list_id": list_id,
+                "name": "Refusal Lead",
+                "card_type_code": "crm_lead"
             }),
             None,
             None,
             None,
         )
         .await;
+    assert_eq!(status, 201, "{lead}");
+    let lead_id = text(output(&lead), "id");
 
-    // The procedure may not exist yet, but the action should be callable
-    // If it returns 201, the run started; if 404, the procedure doesn't exist yet
-    assert!(
-        status == 201 || status == 404,
-        "unexpected status: {status} {run}"
+    // An edit without its precondition is an ungated transition: refused, typed, with the
+    // current representation so the caller can retry against the right version (CONTRACT §3).
+    let (status, refused) = running
+        .invoke(
+            "cards.move",
+            TOKEN,
+            json!({ "id": lead_id, "list_id": list_id }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 412, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "precondition-failed",
+        "the refusal carries its typed code: {refused}"
     );
-}
-
-/// M3-SALES-REFUSAL: An ungated transition is refused with a typed code.
-///
-/// Proves that attempting to skip a gate is refused.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "placeholder — the M3-SALES-REFUSAL scenario is not implemented; this test proves nothing (finding on #2453)"]
-async fn m3_sales_gate_refusal() {
-    let (_pg, _running, _seeded) = fixture().await;
-
-    // This test verifies the gate refusal mechanism exists
-    // The actual gate logic is in the procedure engine
-    unimplemented!("the M3-SALES-REFUSAL scenario is not implemented; finding on #2453");
+    assert!(
+        output(&refused)["current"].is_object(),
+        "the refusal carries the current representation: {refused}"
+    );
 }

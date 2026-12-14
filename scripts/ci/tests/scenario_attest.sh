@@ -136,6 +136,12 @@ if job is None:
     sys.exit("no scenario-attest job")
 if "github.event_name == 'pull_request'" not in job.group(1):
     sys.exit("scenario-attest does not exclude the merge queue")
+# #2548: `checks-shard` runs past a skipped `design-pack` via `always()`, but a job without a
+# status function inherits GitHub's implicit `success()`, which skipped scenario-attest whenever
+# an ancestor need was skipped (run 49275520252: all shards success, design-pack skipped,
+# scenario-attest skipped, `checks` red on every PR). Require `always()` and explicit need results.
+if "always()" not in job.group(1) or "needs.checks-shard.result == 'success'" not in job.group(1):
+    sys.exit("scenario-attest relies on GitHub's implicit success() past a skipped ancestor need")
 if "scenario-attest finished" not in block or "expected skipped" not in block:
     sys.exit("checks does not tolerate the merge-queue skip")
 PY
