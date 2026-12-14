@@ -332,7 +332,7 @@ pub fn Approvals() -> impl IntoView {
                                             let delegate_id = row.id.clone();
                                             let refusal_title = refusal
                                                 .clone()
-                                                .unwrap_or_else(|| "Delegate under the selected published decision document".to_owned());
+                                                .unwrap_or("Delegate under the selected published decision document");
                                             view! {
                                                 <button
                                                     class="btn small ghost"
