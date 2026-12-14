@@ -1,14 +1,23 @@
 {
-  "command": "verify-claims.py --outputs --live --token-file <approver token> --summary (module main, probe_outputs unchanged)",
-  "generated_at": "2026-12-14",
-  "output_file": "docs/evidence/reauthor/2026-12-14/checks/probe-outputs-live.txt",
-  "population": 2248,
-  "schema": "probe-run-note/v1",
-  "status_200": 2248,
-  "verdicts": {
-    "FALSE": 1425,
-    "PROVEN": 284,
-    "UNPROVEN": 539
+  "command": "python3 -I /tmp/r2414/probe16.py (imports scripts/verify-claims.py probe_outputs; monkeypatches ThreadPoolExecutor max_workers=16 and urllib timeout=180)",
+  "correction_pass": "python3 -I /tmp/r2414/probe_subset.py --workers 4 --reason 503 (same probe_outputs over the 315 UNPROVEN 503 rows only, via a filtered ledger of the same row dicts; writes the full ledger through verify_claims.write_ledger)",
+  "correction_result": "subset probe {'outputs': 2248, 'probed': 315}; 0 failures",
+  "final_output_category_verdicts": {
+    "PROVEN": 65,
+    "UNPROVEN": 7
   },
-  "why": "the live design route rebuilds its cached SiteView in ~43s under the live DB and holds the cache 5s; the default 6-worker ThreadPoolExecutor therefore served only ~17 pages per build cycle and exceeded 70 minutes. The same probe_outputs ran with ThreadPoolExecutor widened to 16 and urllib timeout raised from 30s to 180s; 16 concurrent requests were verified to answer 200 before the run (128 concurrent answered 503). No verdict rule, ledger write, or threshold was changed."
+  "final_output_verdicts": {
+    "FALSE": 9,
+    "MISSING": 0,
+    "PROVEN": 2152,
+    "UNPROVEN": 87
+  },
+  "full_run_elapsed_seconds": 2348,
+  "full_run_non_proven_503": 315,
+  "full_run_result": "claims: outputs probe {'outputs': 2248, 'probed': 2248}; 9 failures",
+  "generated_at": "2026-12-14",
+  "issue": 2414,
+  "probe_logic_unchanged": true,
+  "remaining_non_proven": "96 blocked rows with a named disposition (88 uncategorised, 7 no text body, 1 project-scoped without project), all carrying remediation #2414",
+  "why_503": "The live site pods lost readiness during the 16-worker load (readiness probe timeout 1s while the site_view build under live DB load took longer); pages then answered 503 and the probe records non-200 as UNPROVEN, never FALSE."
 }
