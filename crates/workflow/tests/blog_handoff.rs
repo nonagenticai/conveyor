@@ -169,7 +169,7 @@ where
 
 // ── blog.research ───────────────────────────────────────────────────────────────────────────
 
-/// @verify=P4.2 / S3a.1 — research's last output is `blog.beat_slices`, carrying the beat slice
+/// S3a.1 — research's last output is `blog.beat_slices`, carrying the beat slice
 /// map, the merged dossier and the outline; the outline planner saw the brief and dossier TOML.
 #[test]
 fn research_handoff_is_the_slices_output() {

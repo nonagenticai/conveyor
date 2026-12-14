@@ -1132,7 +1132,7 @@ async fn zero_rq_article_publishes_without_a_register_entry() {
     );
 }
 
-/// @verify=P4.5 — `blog.publish` with no configured repository refuses `publish_not_configured`
+/// `blog.publish` with no configured repository refuses `publish_not_configured`
 /// before any transport call.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn publish_refuses_without_repository_id() {

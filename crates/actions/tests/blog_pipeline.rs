@@ -2746,12 +2746,16 @@ async fn review_recheck_refusals_and_legacy_attempt_path() {
 
 // ── Phase 4 P4.8: the whole chain replays identically ──────────────────────────────────────────
 
+/// One workflow's trace rows: the trace identity and its `(position, kind, record)` rows, named
+/// so `WholeChainRun` stays one alias (`clippy::type_complexity` is denied by `-D warnings`).
+type WorkflowTraceRows = Vec<(String, Vec<(i32, String, Value)>)>;
+
 /// One completed offline article run: the recorded process trace, every child workflow trace,
 /// the published article bytes and the publish snapshot identity.
 struct WholeChainRun {
     process_trace: String,
     workflow_traces: Vec<(String, String)>,
-    workflow_rows: Vec<(String, Vec<(i32, String, Value)>)>,
+    workflow_rows: WorkflowTraceRows,
     article_html: String,
     snapshot_sha: String,
 }
