@@ -60,6 +60,39 @@ or change is a `project_register_item` of one of six kinds, and a dependency tha
 benefits it puts at risk through the benefit-map edges. The tranche is the unit the programme
 manages and reviews together; the PI cadence is the delivery rhythm inside it.
 
+### 2.1 The capability envelope — registered 2026-12-13
+
+SPEC_V2 §0 and D80–D86 state what the programme is *for*; this registration is where the record
+matches that statement. The envelope is one multi-agent framework carrying an outcome from
+strategy to completed work package, and serving product applications the tenant owns.
+
+| Layer | The work | Projects | What the tenant gets |
+|---|---|---|---|
+| Strategy | mandate, portfolio, programme, benefits, tranches | P0, T1, T10, T11 | a governed portfolio and tranche plan |
+| Tactical | blueprint, ADM phases, contracts, compliance | T9, T16, T20 | an architecture capability and a chain of command |
+| Operational project execution | charter, WBS, baseline, gates | T3, T4, T6, T7, T19, T19F | projects that start, gate and close on evidence |
+| Work-package completion | story, scenarios, DoR/DoD, card, run | T0, T2, T5, T8, T12, T13–T15 | work that completes with proof |
+
+Beside the spine sit the product capabilities: **M1–M7** (marketing and sales), **M5A–M5C**
+(content creation, analysis and website review) and **M5T/M5V** (the w2v content toolset and the
+video editing studio it already registered), **W1** (web presence — content authored and published
+into a shared harness the conveyor does not own), **C1** (measurement and improvement — the CMMI-5
+loop) and the delivered **A1** agent-layer record. The in-flight `BLOG-PROGRAMME` and `ASSET`
+registers are project rows rather than unattached labels.
+
+**Product applications.** merqi.nl, raisemytickets.com and the w2v estate are the current product
+applications; the conveyor authors their marketing, sales and website content, and the agent
+platform — a separate product — powers the raisemytickets.com conversation as an MCP consumer.
+The conveyor owns no product runtime and no shared website harness (D81–D82).
+
+**Surfaces.** `apps/web` (Leptos), `apps/walk` (Bevy) and `/mcp` are the only user surfaces
+(D83); every other client consumes one of them.
+
+**Measurement.** Evals, benchmarks, hillclimb, the inference ledger and metering measure the
+configuration; C1 makes the loop standing — a baseline, a causal analysis, a versioned change and
+an adoption decision against the measurement (D85–D86). The status of each project in this table
+is the coverage record, not this page's claim.
+
 ## 3. Benefits realization
 
 A benefit profile carries six field groups, and a profile missing a baseline, a target, a

@@ -17,19 +17,39 @@ IMAGE="${IMAGE:-conveyor-proof:local}"
 SRC="${REPO_ROOT}/crates/proof-core/src/lib.rs"
 mkdir -p "${REPO_ROOT}/proof/extracted"
 
-# The inherent `Step` items the proof is about. An item that is absent (renamed)
-# is skipped rather than making Charon refuse the whole extraction; the Lean
-# `#check` in Proof.lean then fails the build, which is the control we want.
+# The inherent items the proof is about, per type (and the two free functions). An item that is
+# absent (renamed) is skipped rather than making Charon refuse the whole extraction; the Lean
+# `#check` in the generated `Spec.lean` then fails the build, which is the control we want
+# (PROOF-LINK / the negative control scripts).
 START_FROM=()
-for item in requires ALL REQUIRED_FOR_CLOSURE as_str; do
-  if grep -qE "pub (fn|const) ${item}[^A-Za-z0-9_]" "${SRC}"; then
-    START_FROM+=("conveyor_proof_core::Step::${item}")
-  else
-    echo "note: ${item} is absent from ${SRC}; skipping its --start-from" >&2
-  fi
-done
+
+add_items() {
+  local module="$1"
+  shift
+  local item
+  for item in "$@"; do
+    if grep -qE "pub (fn|const) ${item}[^A-Za-z0-9_]" "${SRC}"; then
+      START_FROM+=("${module}${item}")
+    else
+      echo "note: ${item} is absent from ${SRC}; skipping its --start-from" >&2
+    fi
+  done
+}
+
+# The original delivery-step leaf (PROOF-ORDER, #2311).
+add_items "conveyor_proof_core::Step::" requires ALL REQUIRED_FOR_CLOSURE as_str
+# The run lifecycle (WAVE1-RUN-STATUS, #2422).
+add_items "conveyor_proof_core::RunStatus::" may_transition_to ALL TERMINAL is_terminal
+# The approval decision (WAVE1-APPROVAL, #2422). The free `decide` pulls in its two enums; the
+# ALL constants are started explicitly so the generated statement can quantify over them.
+add_items "conveyor_proof_core::ApprovalStatus::" ALL
+add_items "conveyor_proof_core::DecisionKind::" ALL
+add_items "conveyor_proof_core::" decide
+# The applied-version tolerance (WAVE1-VERSION, #2422); `tolerated` pulls in its case enum.
+add_items "conveyor_proof_core::" tolerated
+
 if [ "${#START_FROM[@]}" -eq 0 ]; then
-  echo "error: none of the Step items are present in ${SRC}" >&2
+  echo "error: none of the extraction items are present in ${SRC}" >&2
   exit 1
 fi
 

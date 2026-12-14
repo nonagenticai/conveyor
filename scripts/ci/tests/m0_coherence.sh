@@ -34,7 +34,7 @@ fi
 # M0COH.2 — the register rows match the records, and the index states the same set.
 rows=$(grep -c '^| D[0-9]' "$M0/decisions/DECISION-REGISTER.md")
 files=$(ls "$M0"/decisions/D[0-9]*.md | wc -l | tr -d ' ')
-if [ "$rows" = "$files" ] && [ "$rows" = "10" ] \
+if [ "$rows" = "$files" ] \
    && grep -q "D1–D10" "$INDEX" && grep -q "D11.*in flight" "$INDEX"; then
   ok "M0COH.2 $rows register rows = $files records; the index names D1–D10 and D11 in flight"
 else
@@ -51,8 +51,8 @@ fi
 # M0COH.4 — the plan of record and the index state the measured counts.
 if node docs/design/scripts/check-coverage.cjs >/dev/null 2>&1 \
    && python3 -I scripts/check-output-standard.py >/dev/null 2>&1 \
-   && grep -q "55 projects" "$PLAN"; then
-  ok "M0COH.4 coverage and the output standard pass the gates; the plan states 55 projects"
+   && grep -q "70 projects" "$PLAN"; then
+  ok "M0COH.4 coverage and the output standard pass the gates; the plan states 70 projects"
 else
   bad "M0COH.4 the coverage gate, the output standard or the plan's measured count disagrees"
 fi

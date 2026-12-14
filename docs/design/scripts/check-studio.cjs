@@ -443,6 +443,7 @@ let browser;
     "evals",
     "runs",
     "usage",
+    "scope",
   ];
   for (const width of [1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 1000 });
