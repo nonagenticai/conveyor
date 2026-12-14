@@ -40,7 +40,7 @@ fn text(value: &Value, field: &str) -> String {
 /// Proves that a campaign can be created as a programme (MSP) with its projects.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m4_campaign_as_programme() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, running, _seeded) = fixture().await;
 
     // Create a campaign programme
     let (status, programme) = running
@@ -69,7 +69,7 @@ async fn m4_campaign_as_programme() {
 /// Proves that the programme gate refuses when no authorised tranche exists.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m4_campaign_gate_refusal() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, _running, _seeded) = fixture().await;
 
     // This test verifies the gate mechanism exists
     // The actual gate logic is in the programme module
