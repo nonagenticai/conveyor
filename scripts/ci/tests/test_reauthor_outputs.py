@@ -522,13 +522,19 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual((rewritten, uncovered), (1, ["d2"]))
         self.assertEqual(ledger["rows"][0]["subject"], "new-1")
         self.assertEqual(ledger["rows"][0]["id"], "output:new-1")
-        stamped, non_proven, remaining = RO.stamp_remediation(ledger, "2414")
+        stamped, cleared, non_proven, remaining = RO.stamp_remediation(ledger, "2414")
         self.assertEqual(stamped, 2)
+        self.assertEqual(cleared, 0)
         self.assertEqual(non_proven, 2)
         self.assertEqual(remaining, 0)
         self.assertEqual(ledger["rows"][0]["remediation_issue"], "#2414")
         self.assertNotIn("remediation_issue", ledger["rows"][1])
         self.assertEqual(ledger["rows"][2]["remediation_issue"], "#2414")
+        # A PROVEN output row that still carries a stale remediation is cleared.
+        ledger["rows"][1]["remediation_issue"] = "#2414"
+        stamped, cleared, non_proven, remaining = RO.stamp_remediation(ledger, "2414")
+        self.assertEqual((stamped, cleared, non_proven, remaining), (0, 1, 2, 0))
+        self.assertIsNone(ledger["rows"][1]["remediation_issue"])
 
     def test_self_test_passes(self) -> None:
         self.assertEqual(RO.self_test(), 0)

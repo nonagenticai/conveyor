@@ -1395,10 +1395,17 @@ def validate_recover(
 
 def stamp_remediation(
     ledger: dict, issue: str
-) -> tuple[int, int, int]:
-    """Name the remediation unit on every non-PROVEN output and output-category row."""
+) -> tuple[int, int, int, int]:
+    """Name the remediation unit on every non-PROVEN output and output-category row.
+
+    A PROVEN output row is closed: a remediation left on it from an earlier probe is cleared
+    (`remediation_issue: null`). Output-category rows carry the remediation unit while the
+    category still has non-PROVEN rows; the coordinator's invariant keeps `#N` on them.
+    Returns (stamped, cleared, non_proven, remaining).
+    """
     target = issue if str(issue).startswith("#") else f"#{issue}"
     stamped = 0
+    cleared = 0
     non_proven = 0
     for row in ledger.get("rows", []):
         if not isinstance(row, dict):
@@ -1406,12 +1413,19 @@ def stamp_remediation(
         if row.get("kind") not in ("output", "output-category"):
             continue
         if row.get("verdict") == "PROVEN":
+            if row.get("remediation_issue") is not None:
+                if row.get("kind") == "output":
+                    row["remediation_issue"] = None
+                    cleared += 1
+                elif row.get("remediation_issue") != target:
+                    row["remediation_issue"] = target
+                    stamped += 1
             continue
         non_proven += 1
         if row.get("remediation_issue") != target:
             row["remediation_issue"] = target
             stamped += 1
-    return stamped, non_proven, sum(
+    return stamped, cleared, non_proven, sum(
         1
         for row in ledger.get("rows", [])
         if isinstance(row, dict)
@@ -2665,11 +2679,12 @@ def main(argv=None) -> int:
         if not args.issue:
             raise Refusal("--stamp-remediation needs --issue N")
         ledger = load_ledger(args.ledger)
-        stamped, non_proven, remaining = stamp_remediation(ledger, args.issue)
+        stamped, cleared, non_proven, remaining = stamp_remediation(ledger, args.issue)
         verify_claims.write_ledger(ledger, path=args.ledger)
         print(
             f"reauthor-outputs: stamped {stamped} non-PROVEN output/category row(s) -> "
-            f"#{str(args.issue).lstrip('#')}; {non_proven} non-PROVEN rows, {remaining} left"
+            f"#{str(args.issue).lstrip('#')}; cleared {cleared} PROVEN output row(s); "
+            f"{non_proven} non-PROVEN rows, {remaining} left"
         )
         return 0
 
