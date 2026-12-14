@@ -750,7 +750,7 @@ fn coding_workspaces_action(
     scopes: &'static [Scope],
     effect: Effect,
     idempotent: bool,
-    input: Schema,
+    input: fn() -> Schema,
 ) -> ActionSpec {
     let mut action = spec(Target {
         name,
@@ -766,6 +766,34 @@ fn coding_workspaces_action(
     action
 }
 
+fn coding_workspace_create_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceCreateIn)
+}
+fn coding_workspace_id_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceIdIn)
+}
+fn coding_workspace_tree_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceTreeIn)
+}
+fn coding_workspace_read_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceReadIn)
+}
+fn coding_workspace_search_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceSearchIn)
+}
+fn coding_workspace_apply_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceApplyIn)
+}
+fn coding_workspace_import_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceImportIn)
+}
+fn coding_workspace_diff_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceDiffIn)
+}
+fn coding_workspace_symbols_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceSymbolsIn)
+}
+
 fn coding_workspaces_create() -> ActionSpec {
     coding_workspaces_action(
         "coding_workspaces.create",
@@ -773,7 +801,7 @@ fn coding_workspaces_create() -> ActionSpec {
         WRITE,
         Effect::Write,
         false,
-        schemars::schema_for!(CodingWorkspaceCreateIn),
+        coding_workspace_create_input,
     )
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_create) }
@@ -785,7 +813,7 @@ fn coding_workspaces_status() -> ActionSpec {
         READ,
         Effect::Read,
         true,
-        schemars::schema_for!(CodingWorkspaceIdIn),
+        coding_workspace_id_input,
     )
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_status) }
@@ -797,7 +825,7 @@ fn coding_workspaces_tree() -> ActionSpec {
         READ,
         Effect::Read,
         true,
-        schemars::schema_for!(CodingWorkspaceTreeIn),
+        coding_workspace_tree_input,
     )
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_tree) }
@@ -809,7 +837,7 @@ fn coding_workspaces_read() -> ActionSpec {
         READ,
         Effect::Read,
         true,
-        schemars::schema_for!(CodingWorkspaceReadIn),
+        coding_workspace_read_input,
     )
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_read) }
@@ -821,7 +849,7 @@ fn coding_workspaces_search() -> ActionSpec {
         READ,
         Effect::Read,
         true,
-        schemars::schema_for!(CodingWorkspaceSearchIn),
+        coding_workspace_search_input,
     )
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_search) }
@@ -833,7 +861,7 @@ fn coding_workspaces_apply() -> ActionSpec {
         WRITE,
         Effect::Write,
         false,
-        schemars::schema_for!(CodingWorkspaceApplyIn),
+        coding_workspace_apply_input,
     )
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_apply) }
@@ -845,7 +873,7 @@ fn coding_workspaces_import() -> ActionSpec {
         WRITE,
         Effect::Write,
         false,
-        schemars::schema_for!(CodingWorkspaceImportIn),
+        coding_workspace_import_input,
     )
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_import) }
@@ -857,7 +885,7 @@ fn coding_workspaces_diff() -> ActionSpec {
         READ,
         Effect::Read,
         true,
-        schemars::schema_for!(CodingWorkspaceDiffIn),
+        coding_workspace_diff_input,
     )
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_diff) }
@@ -869,7 +897,7 @@ fn coding_workspaces_symbols() -> ActionSpec {
         READ,
         Effect::Read,
         true,
-        schemars::schema_for!(CodingWorkspaceSymbolsIn),
+        coding_workspace_symbols_input,
     )
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_symbols) }
