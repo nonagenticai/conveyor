@@ -368,6 +368,7 @@ class Claims(unittest.TestCase):
 
     # @verify=CLAIM.9
     # @verify=CLAIM-P1.1 — one row per published output in every category (2,248 rows)
+    # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
