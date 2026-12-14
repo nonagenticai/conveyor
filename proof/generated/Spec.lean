@@ -69,9 +69,10 @@ def documentedTolerated : AppliedVersionCase → Bool
 
 def Wave1Version : Prop := ∀ c : AppliedVersionCase, conveyor_proof_core.tolerated c = Result.ok (documentedTolerated c)
 
-/-- The documented effect order and ceiling (SPEC_V2 §11.4, D45):
-    `read < write < spend < destructive`; a binding's ceiling narrows only and permits
-    exactly the requests at or below its own rank. This is the statement, not the
+/-- The four effect classes (read / write / destructive / spend) and "a binding's ceiling
+    narrows only" are documented in SPEC_V2 §11.4 and D45; the strict rank order
+    `read < write < spend < destructive` and the ceiling permitting exactly the requests at
+    or below its rank are documented on `Effect::rank`. This is the statement, not the
     implementation. -/
 def documentedEffectRank : Effect → Nat
   | Effect.Read => 0
