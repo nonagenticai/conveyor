@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "f9cca9c7d6a4ccf2490a40534616cd8086daf93a19f15483dc367a817f0d6e86",
+    "GET /api/actions": "13891bbafe3dc73c768884e9eb40c51b6a6f8877093f9ba88a4c300141204105",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -873,7 +873,7 @@
     "POST /api/actions/tool_bindings.list/invocations": "29e0dba65ad7fa6fafaeeb165600fd40420bcfc8200b79b68d7eb0f65f972d96",
     "POST /api/actions/tool_bindings.retire/invocations": "a5796ad9f6d20995b09edbeec3b9d603d8073d06c550b3b2bad03675e93f4d46",
     "POST /api/actions/tool_bindings.update/invocations": "0a6918755e520240c9f46f3c2eb14e2f3fe9879615d3cdc7ad83c301a481e964",
-    "POST /api/actions/tool_calls.list/invocations": "b83658962df4609a9fdddadab2a1de31a27cdbab6e84cfb62c17e0b7f3c7cd1a",
+    "POST /api/actions/tool_calls.list/invocations": "0d98c6fdc56ff0cb698308d0540e3cd1280f60724973056489e62a263d7d67a8",
     "POST /api/actions/toolkits.discover_mcp/invocations": "5122d095af266bbb5f2a81b1282163bc70983b76872ea9c2238068a8acb19fa8",
     "POST /api/actions/toolkits.import_openapi/invocations": "035f2122ab8399fc1bd3e952d8a4e4a0a90e6fa41e19bf060b38c5bcf7c11817",
     "POST /api/actions/toolkits.list/invocations": "b0514560a0749381cb881523eea4d23983adac8abf25a2a54c84e0583354d055",
