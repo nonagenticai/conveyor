@@ -24,7 +24,7 @@
 use chrono::{DateTime, Datelike, Duration as ChronoDuration, TimeZone, Timelike, Utc};
 use conveyor_domain::TenantId;
 use serde_json::Value;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::scope::begin_scoped;
@@ -302,6 +302,42 @@ pub struct ScheduleRow {
     pub catch_up_policy: String,
 }
 
+/// Insert the default schedule rows for one tenant on an already-scoped connection.
+///
+/// Idempotent (`ON CONFLICT (tenant_id, kind, name) DO NOTHING`): a second call inserts
+/// nothing, and an existing row (including an operator's cron edit) is never rewritten. The
+/// default schedules are maintenance kinds, so their name is the kind and their policy is
+/// skip-backlog.
+async fn insert_defaults_for_tenant(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    now: DateTime<Utc>,
+) -> Result<usize, sqlx::Error> {
+    let mut inserted = 0usize;
+    for (kind, cron) in DEFAULT_SCHEDULES {
+        let next = Cron::parse(cron)
+            .expect("the seeded crons are constants and are unit-tested")
+            .next_after(now)
+            .expect("the seeded crons have an occurrence");
+        let policy = default_catch_up_policy(kind);
+        inserted += sqlx::query(
+            "INSERT INTO schedule (tenant_id, kind, name, cron, timezone, next_run_at,
+                                   catch_up_policy)
+             VALUES ($1, $2, $2, $3, 'UTC', $4, $5)
+             ON CONFLICT (tenant_id, kind, name) DO NOTHING",
+        )
+        .bind(tenant.as_uuid())
+        .bind(kind)
+        .bind(cron)
+        .bind(next)
+        .bind(policy)
+        .execute(&mut *conn)
+        .await?
+        .rows_affected() as usize;
+    }
+    Ok(inserted)
+}
+
 /// Insert the default schedule rows for every active tenant that lacks them.
 ///
 /// Idempotent (`ON CONFLICT (tenant_id, kind, name) DO NOTHING`) and safe to run on every
@@ -313,30 +349,57 @@ pub async fn seed_defaults(pool: &PgPool) -> Result<usize, sqlx::Error> {
     let mut inserted = 0usize;
     for tenant in tenants::active_ids(pool).await? {
         let mut tx = begin_scoped(pool, tenant).await?;
-        for (kind, cron) in DEFAULT_SCHEDULES {
-            let next = Cron::parse(cron)
-                .expect("the seeded crons are constants and are unit-tested")
-                .next_after(now)
-                .expect("the seeded crons have an occurrence");
-            let policy = default_catch_up_policy(kind);
-            inserted += sqlx::query(
-                "INSERT INTO schedule (tenant_id, kind, name, cron, timezone, next_run_at,
-                                       catch_up_policy)
-                 VALUES ($1, $2, $2, $3, 'UTC', $4, $5)
-                 ON CONFLICT (tenant_id, kind, name) DO NOTHING",
-            )
-            .bind(tenant.as_uuid())
-            .bind(kind)
-            .bind(cron)
-            .bind(next)
-            .bind(policy)
-            .execute(&mut *tx)
-            .await?
-            .rows_affected() as usize;
-        }
+        inserted += insert_defaults_for_tenant(&mut tx, tenant, now).await?;
         tx.commit().await?;
     }
     Ok(inserted)
+}
+
+/// Install the default schedule rows for `tenant` in their own scoped transaction.
+///
+/// The per-tenant sibling of [`seed_defaults`], called when a tenant is provisioned or
+/// installed (#2608) so it owns its recovery schedules without waiting for the next migrate.
+pub async fn seed_defaults_for_tenant(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<usize, sqlx::Error> {
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let inserted = insert_defaults_for_tenant(&mut tx, tenant, Utc::now()).await?;
+    tx.commit().await?;
+    Ok(inserted)
+}
+
+/// Install the default schedule rows inside the caller's already-scoped transaction.
+///
+/// Used by `platform::create`, which seeds a freshly provisioned tenant in the same
+/// transaction as the tenant, portfolio and admin membership rows.
+pub async fn seed_defaults_for_tenant_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<usize, sqlx::Error> {
+    insert_defaults_for_tenant(conn, tenant, Utc::now()).await
+}
+
+/// The `DEFAULT_SCHEDULES` kinds `tenant` has no default row (`name = kind`) for.
+///
+/// Ordered as [`DEFAULT_SCHEDULES`], so install verification reports a deterministic kind.
+pub async fn missing_default_schedules(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<Vec<&'static str>, sqlx::Error> {
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let present: Vec<String> =
+        sqlx::query_scalar("SELECT kind FROM schedule WHERE tenant_id = $1 AND name = kind")
+            .bind(tenant.as_uuid())
+            .fetch_all(&mut *tx)
+            .await?;
+    tx.commit().await?;
+    let present: std::collections::HashSet<&str> = present.iter().map(String::as_str).collect();
+    Ok(DEFAULT_SCHEDULES
+        .iter()
+        .map(|(kind, _)| *kind)
+        .filter(|kind| !present.contains(kind))
+        .collect())
 }
 
 /// Materialise every due schedule of `tenant` into jobs.

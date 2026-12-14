@@ -317,6 +317,61 @@ async fn a_pending_job_from_the_previous_tick_suppresses_the_next_job() {
     assert_eq!(live_jobs(pool, tenant, "job.prune").await, 1);
 }
 
+/// @verify=TS10.1 — a tenant provisioned through the platform store path owns every default schedule.
+#[tokio::test]
+async fn provisioned_tenant_has_default_schedules() {
+    let db = common::TestDb::fresh().await;
+    let pool = &db.runtime;
+    let tenant = TenantId::from_uuid(Uuid::now_v7()).expect("non-nil tenant id");
+
+    let mut tx = conveyor_store::begin_scoped(pool, tenant)
+        .await
+        .expect("scope");
+    let (actor, _) = conveyor_store::platform::ensure_human(
+        &mut tx,
+        "provisioned@example.test",
+        "Provisioned Admin",
+    )
+    .await
+    .expect("the admin person row");
+    tx.commit().await.expect("commit");
+
+    conveyor_store::platform::create(
+        pool,
+        conveyor_store::platform::NewTenant {
+            tenant,
+            slug: "provisioned-defaults",
+            name: "Provisioned Defaults",
+            email: "provisioned@example.test",
+            display_name: "Provisioned Admin",
+            actor,
+            request_id: Some("test"),
+        },
+    )
+    .await
+    .expect("provision the tenant");
+
+    let rows = list_schedules(pool, tenant).await;
+    assert_eq!(
+        rows.len(),
+        DEFAULT_SCHEDULES.len(),
+        "a provisioned tenant owns exactly its default schedules: {rows:?}"
+    );
+    for (kind, cron) in DEFAULT_SCHEDULES {
+        let row = rows
+            .iter()
+            .find(|row| row.kind == kind && row.name == kind)
+            .unwrap_or_else(|| {
+                panic!("default schedule {kind} is installed for the tenant: {rows:?}")
+            });
+        assert_eq!(
+            row.cron, cron,
+            "default schedule {kind} keeps its default cron"
+        );
+        assert!(row.enabled, "default schedule {kind} is armed");
+    }
+}
+
 /// @verify=SC4.1 — two `workflow.start` schedules under one tenant keep separate identities.
 #[tokio::test]
 async fn two_workflow_schedules_coexist() {
