@@ -436,7 +436,7 @@ async fn verify_fails_on_a_missing_marker() {
         &pg,
         &seeded,
         json!({
-            "url": url,
+            "url": url.clone(),
             "markers": ["conveyor-plan-sha", "data-kind=\"hero\""],
         }),
     )
@@ -460,7 +460,7 @@ async fn verify_fails_on_a_missing_marker() {
     let unavailable = verify(
         &pg,
         &seeded,
-        json!({"url": url, "markers": ["conveyor-plan-sha"]}),
+        json!({"url": url.clone(), "markers": ["conveyor-plan-sha"]}),
     )
     .await
     .expect_err("a 404 is refused");
@@ -470,7 +470,7 @@ async fn verify_fails_on_a_missing_marker() {
 
     // Empty markers and non-http URLs are invalid input and make no fetch.
     let before = stub.requests().len();
-    let empty = verify(&pg, &seeded, json!({"url": url, "markers": []}))
+    let empty = verify(&pg, &seeded, json!({"url": url.clone(), "markers": []}))
         .await
         .expect_err("no markers is refused");
     assert_eq!(empty.status, 422, "{empty:?}");

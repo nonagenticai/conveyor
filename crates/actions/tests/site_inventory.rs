@@ -55,10 +55,8 @@ fn tables(section: &str) -> Vec<(Vec<String>, Vec<Vec<String>>)> {
             }
         }
     }
-    if in_table {
-        if let Some(header) = header.take() {
-            out.push((header, rows));
-        }
+    if in_table && let Some(header) = header.take() {
+        out.push((header, rows));
     }
     out
 }
