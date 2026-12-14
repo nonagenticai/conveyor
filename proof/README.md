@@ -296,8 +296,15 @@ and the totals.
 | Backend | What the statement is tied to | Plane | Evidence |
 |---|---|---|---|
 | `extracted` | a shipped Rust function through Charon → Aeneas (`Step.requires`; `RunStatus.may_transition_to` and `is_terminal`; `conveyor_proof_core::decide`; `conveyor_proof_core::tolerated`; `Effect.rank` and `conveyor_proof_core::ceiling_permits`; `Scope.granted_to`; `conveyor_proof_core::wip_slots`) | plane 2 | `lake build` |
-| `traced` | any language, through an argued translation (future, not built) | plane 1 | none yet |
+| `traced` | any language, through a recorded JSON-Lines trace of the observed run checked against `proof/trace/TraceModel.lean` (#2580); proves the observed run conforms, **not** the program | plane 1 | `lake env lean` / `lean4.check` over the trace certificate (`bash proof/tests/test_trace.sh`, `crates/actions/tests/proof_trace.rs`) |
 | `model` | a hand-written Lean definition | plane 1 | `lake build` over the model |
+
+The trace tier is built: a `kind: "trace"` facts document carries the events, the scenario's
+requirement predicates and the `TraceModel.lean` digest; `proofs.record` derives
+`link_grade = traced` from the facts kind (never from a caller field) and the rendered per-run
+theorem is closed by `by decide`. Its scope is honest: it certifies that the **observed** run's
+recorded events satisfy the requirements, not that every run or the implementation does. The
+producer is `scripts/proof/trace.py`; see `proof/trace/README.md`.
 
 `link_grade` on a certificate (`proof.link_grade`,
 `migrations/0173_proof_link_grade.sql`) is a **separate axis**: `extracted`,

@@ -44,7 +44,12 @@ Assumed, and stated in every certificate:
   (`conveyor_proof_core::tolerated`), and wave 2's `WAVE2-EFFECT` (`Effect.rank` and
   `conveyor_proof_core::ceiling_permits`), `WAVE2-SCOPE` (`Scope.granted_to` over `Scope` and
   `Role`) and `WAVE2-WIP` (`conveyor_proof_core::wip_slots`); every other committed scenario is
-  a named gap. The remaining assumptions stand:
+  a named gap. The `traced` tier is also built (`proof/trace/`): a language-neutral JSON-Lines
+  trace of one observed run is checked against scenario requirements in pure core Lean, and the
+  certificate records `link_grade = traced`. **A traced certificate proves the observed run's
+  recorded events conform to those requirements; it does not prove the program, nor runs not
+  observed.** The trace emitter's faithfulness is assumed exactly as the observation path is.
+  The remaining assumptions stand:
   I/O, database and clock behaviour are still execution evidence, and the extracted tier is not
   gate-admissible until the Lean 4.36 + Aeneas prover image exists.
 - **The spec pin.** `spec_sha256` names the `docs/SPEC_V2.md` the facts were taken against. The
