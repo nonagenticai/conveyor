@@ -98,7 +98,7 @@ fn the_create_schema_mirrors_the_coding_contract() {
     assert!(!properties.contains_key("workspace_id"), "{schema}");
     assert!(!properties.contains_key("workspace"), "{schema}");
 
-    let kind = &schema["properties"]["kind"];
+    let kind = deref(&schema, &schema["properties"]["kind"]);
     let kinds: Vec<String> = if let Some(values) = kind["enum"].as_array() {
         values
             .iter()
@@ -137,7 +137,7 @@ fn the_create_schema_mirrors_the_coding_contract() {
         );
     }
 
-    let input = &schema["properties"]["input"];
+    let input = deref(&schema, &schema["properties"]["input"]);
     let input_props = input["properties"].as_object().expect("input properties");
     for field in [
         "options",
@@ -155,12 +155,13 @@ fn the_create_schema_mirrors_the_coding_contract() {
 
     // The source discriminator names the workspace kind and the output spec carries the
     // iterative-delivery options.
-    let source_text = serde_json::to_string(&input_props["source"]).expect("serialise");
+    let source = deref(&schema, &input_props["source"]);
+    let source_text = serde_json::to_string(source).expect("serialise");
     assert!(
         source_text.contains("\"workspace\""),
         "source names the workspace kind: {source_text}"
     );
-    let output = &input_props["output"];
+    let output = deref(&schema, &input_props["output"]);
     let output_text = serde_json::to_string(output).expect("serialise");
     for field in ["branch", "commit_message", "draft"] {
         assert!(
@@ -183,4 +184,22 @@ fn the_create_schema_mirrors_the_coding_contract() {
     });
     let errors = conveyor_actions::spec::validate_input(&schema, &body);
     assert!(errors.is_empty(), "the evaluate body validates: {errors:?}");
+}
+
+/// Resolve a local `$ref` against the schema root (schemars emits definitions under `$defs`).
+fn deref<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
+    let Some(reference) = schema.get("$ref").and_then(Value::as_str) else {
+        return schema;
+    };
+    let path = reference
+        .strip_prefix("#/")
+        .unwrap_or_else(|| panic!("not a local ref: {reference}"));
+    let mut current = root;
+    for segment in path.split('/') {
+        let segment = segment.replace("~1", "/").replace("~0", "~");
+        current = current
+            .get(&segment)
+            .unwrap_or_else(|| panic!("unresolved ref {reference}"));
+    }
+    current
 }
