@@ -69,8 +69,15 @@ were created and approved in the record on 2026-12-07 (the `approve-*.md`, `arti
 `01a25034-f203-76fa-bdaf-31380cda2858` Technology standards. The record's later rework
 superseded the Solution concept and the Business capability map with their approved replacements
 `01a25c4c-6bc8-726a-97b5-b61a04d6fee3` Command structure solution concept and
-`01a25c4f-b1ca-7c89-9b89-19137b4afb59` Command structure capability map; those two and five of
-the originals above are the live approved set, while the two superseded rows are history. All
+`01a25c4f-b1ca-7c89-9b89-19137b4afb59` Command structure capability map. On 2026-12-13 the five
+approved Document packages were re-versioned (supersede → attach the T20 set document → approve;
+the receipt is `docs/evidence/rework/artefacts/2026-12-13-packages.md`), so the live approved
+replacements are `01a26f71-d5a0-7ad5-8876-5dd3dc490795` Drivers, goals and objectives,
+`01a26f71-f058-7ca5-a7fe-99e399a65382` Requirements catalog,
+`01a26f71-b037-7e0a-8c57-783da95487b7` Stakeholder map,
+`01a26f72-0bd7-77b4-9286-610641b6805f` Data entity catalog and
+`01a26f72-260d-70ec-b15c-2f1d60bab911` Technology standards. Those five and the two
+command-structure rows are the live approved set; the superseded originals above are history. All
 seven originals were status `approved` at their creation;
 the Solution concept and Business capability map link the composed document
 `01a25037-b0b2-73e5-a452-c0f871c6a97f` (T20 — Architecture artifact (the typed TOGAF set)), and the
