@@ -6587,6 +6587,189 @@ function readBody(req, done) {
       await page.close();
     }
 
+    /* C3 — every study-only destination states the one fixture boundary and its live route. */
+    {
+      // @verify=STUDIOF.5 — study-only destinations state the fixture boundary and their live route
+      const APP_ORIGIN = "https://conveyor.nonagentic.ai";
+      const FIXTURE_ROUTES = {
+        requirements: "/design/requirements",
+        principles: "/design/adm",
+        models: "/design/models",
+        processes: "/build/processes",
+        agents: "/agents",
+        work: "/plan",
+        evals: "/evals",
+        usage: "/measure/usage",
+        benchmarks: "/evals/benchmarks",
+        memory: "/knowledge/memory",
+        knowledge: "/knowledge",
+        "knowledge-design": "/knowledge",
+        runs: "/runs",
+        authoring: "/authoring",
+        improve: "/improve",
+        organisation: "/organisation",
+        jobs: "/jobs",
+        toolkits: "/tools",
+        types: "/project-types",
+        capabilities: null,
+        assurance: null,
+        hillclimb: null,
+        constraints: null,
+        overview: "/portfolio",
+        jobtypes: "/jobs",
+        improvement: "/evals/improvement",
+        tools: "/tools",
+        project: "/projects",
+      };
+      const LIVE_WIRED = [
+        "portfolio",
+        "delivery",
+        "programme",
+        "adm",
+        "plan",
+        "projects",
+        "outputs",
+        "contribute",
+        "control",
+        "execution",
+        "procedures",
+        "metering",
+        "meetings",
+        "validation",
+        "standards",
+        "documents",
+        "architecture",
+        "scope",
+      ];
+      // The test's copy must be the table the page serves: read `FIXTURE_ROUTES` and the app
+      // origin out of v2.js so a route added to the pack and not here fails this check.
+      const v2Source = fs.readFileSync(path.resolve(pack, "v2.js"), "utf8");
+      const sourceOrigin = (v2Source.match(/const APP_ORIGIN = "([^"]+)";/) || [])[1];
+      assert.equal(APP_ORIGIN, sourceOrigin, "the boundary links the app origin v2.js serves");
+      const registryAt = v2Source.indexOf("const FIXTURE_ROUTES = {");
+      assert.ok(registryAt >= 0, "v2.js carries the fixture route registry");
+      const registryText = v2Source.slice(registryAt);
+      const sourceRoutes = {};
+      for (const line of registryText.slice(0, registryText.indexOf("};")).split("\n").slice(1)) {
+        const m = line.match(/^\s*"?([a-z][a-z0-9-]*)"?:\s*(null|"([^"]*)"),?\s*$/);
+        if (m) sourceRoutes[m[1]] = m[2] === "null" ? null : m[3];
+      }
+      assert.deepEqual(
+        sourceRoutes,
+        FIXTURE_ROUTES,
+        "the test's registry copy matches v2.js FIXTURE_ROUTES",
+      );
+
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      consoleState.omitActions = [];
+      consoleState.failApprovalsList = 0;
+      const open = async (key) => {
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#${key}`);
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForSelector("#main .page");
+        return page.locator(`#main [data-fixture-boundary="${key}"]`);
+      };
+
+      // Every study-only destination: one boundary, the key it belongs to, the one copy and
+      // the live route the app actually serves (or the explicit absence of one).
+      for (const key of Object.keys(FIXTURE_ROUTES)) {
+        const route = FIXTURE_ROUTES[key];
+        const boundary = await open(key);
+        assert.equal(
+          await boundary.count(),
+          1,
+          `#${key} carries exactly one fixture boundary`,
+        );
+        assert.equal(
+          await boundary.getAttribute("data-fixture-boundary"),
+          key,
+          `#${key}'s boundary names its destination`,
+        );
+        assert.equal(
+          await boundary.getAttribute("data-route"),
+          route || "",
+          `#${key}'s boundary carries its route`,
+        );
+        const notice = await boundary.innerText();
+        assert.match(
+          notice.toLowerCase(),
+          /local fixture/,
+          `#${key}'s boundary states the local fixture`,
+        );
+        assert.match(
+          notice,
+          /not the tenant's record/,
+          `#${key}'s boundary states it is not the tenant's record`,
+        );
+        assert.match(
+          notice,
+          /reset on reload/,
+          `#${key}'s boundary states changes reset on reload`,
+        );
+        if (route) {
+          assert.equal(
+            await page.locator(`#main a[href="${APP_ORIGIN}${route}"]`).count(),
+            1,
+            `#${key}'s boundary links the live app route ${route}`,
+          );
+        } else {
+          assert.doesNotMatch(
+            notice,
+            /Live app route/,
+            `#${key} claims no live app route`,
+          );
+          assert.match(
+            notice,
+            /No live app route/,
+            `#${key}'s boundary says no live app route exists`,
+          );
+        }
+        assert.equal(
+          await page.locator("#main h1").count(),
+          1,
+          `#${key} renders exactly one h1`,
+        );
+      }
+
+      // A destination that reads live or published rows is not a fixture and carries no notice.
+      for (const key of LIVE_WIRED) {
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#${key}`);
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForSelector("#main .page");
+        assert.equal(
+          await page.locator("#main [data-fixture-boundary]").count(),
+          0,
+          `live-wired #${key} carries no fixture boundary`,
+        );
+      }
+
+      // Signed out, a gated destination is the sign-in gate, not a fixture: no boundary.
+      await page.goto(`http://127.0.0.1:${signedOutServer.port}/studio.html#organisation`);
+      await page.reload();
+      await page.waitForSelector("#main .page");
+      const gate = await page.locator("#main").innerText();
+      assert.match(
+        gate,
+        /part of the conveyor design study and is available after sign-in/,
+        "a signed-out gated destination states the sign-in gate",
+      );
+      assert.equal(
+        await page.locator("#main [data-fixture-boundary]").count(),
+        0,
+        "a signed-out gated destination carries no fixture boundary",
+      );
+      assert.deepEqual(
+        errors,
+        [],
+        "no page error across the fixture-boundary walk: " + errors.join("; "),
+      );
+      await page.close();
+    }
+
     console.log(
       "check-console: 4 servers · homepage + signed-out + snapshot 0 API requests · signed-in cards," +
         " projects, outputs, feedback, publish, runs, gates, programme definition, plan spine, portfolio and architecture",

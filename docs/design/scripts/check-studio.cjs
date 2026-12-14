@@ -658,6 +658,35 @@ let browser;
     path: shot("conveyor-enterprise-dark.png"),
     fullPage: true,
   });
+  // #2557 C3: every study-only destination states the one fixture boundary and its live route.
+  // The full registry is walked by check-console.cjs (STUDIOF.5); this is the smoke set.
+  for (const [id, route] of [
+    ["types", "/project-types"],
+    ["work", "/plan"],
+    ["organisation", "/organisation"],
+    ["knowledge", "/knowledge"],
+    ["runs", "/runs"],
+  ]) {
+    await nav(id);
+    const boundary = page.locator(`#main [data-fixture-boundary="${id}"]`);
+    ok(
+      (await boundary.count()) === 1,
+      id + " states the fixture boundary exactly once",
+    );
+    const notice = await boundary.innerText();
+    ok(
+      notice.toLowerCase().includes("local fixture") &&
+        notice.includes("not the tenant's record") &&
+        notice.includes("reset on reload"),
+      id + " states the local fixture, the not-the-record boundary and the reload reset",
+    );
+    ok(
+      (await page.locator(`#main a[href="https://conveyor.nonagentic.ai${route}"]`).count()) ===
+        1,
+      id + " links its live app route " + route,
+    );
+  }
+  await nav("overview");
   // @verify=RESTYLE.3 — the restyle changes colour, not structure: the structural and runtime
   // assertions in this check are unchanged and must pass with no browser error.
   ok(errors.length === 0, "no browser runtime errors: " + errors.join("; "));

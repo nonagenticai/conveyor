@@ -10606,6 +10606,60 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     control: "Build control",
   };
 
+  // #2557 C3: every study-only destination carries ONE fixture boundary — a local fixture, not
+  // the tenant's record, its changes reset on reload — and links the live app route where the
+  // app has one. A destination that reads live or published rows is absent from this table and
+  // carries no notice: the notice is the absent-data path, never a new fetch.
+  const APP_ORIGIN = "https://conveyor.nonagentic.ai";
+  const FIXTURE_ROUTES = {
+    requirements: "/design/requirements",
+    principles: "/design/adm",
+    models: "/design/models",
+    processes: "/build/processes",
+    agents: "/agents",
+    work: "/plan",
+    evals: "/evals",
+    usage: "/measure/usage",
+    benchmarks: "/evals/benchmarks",
+    memory: "/knowledge/memory",
+    knowledge: "/knowledge",
+    "knowledge-design": "/knowledge",
+    runs: "/runs",
+    authoring: "/authoring",
+    improve: "/improve",
+    organisation: "/organisation",
+    jobs: "/jobs",
+    toolkits: "/tools",
+    types: "/project-types",
+    capabilities: null,
+    assurance: null,
+    hillclimb: null,
+    constraints: null,
+    overview: "/portfolio",
+    jobtypes: "/jobs",
+    improvement: "/evals/improvement",
+    tools: "/tools",
+    project: "/projects",
+  };
+  // A destination the shell gates behind sign-in is not a fixture on screen: the gate says what
+  // it is, and the boundary belongs only where the study actually renders. `types`, `runs` and
+  // their siblings are studio-local pages outside both tables; reached at all, they are fixtures.
+  const gatedNow = (key) =>
+    !studyOn() &&
+    !PUBLIC_PAGES.has(key) &&
+    (Object.prototype.hasOwnProperty.call(pages, key) ||
+      Object.prototype.hasOwnProperty.call(enterprise.titles || {}, key));
+  const unwiredNotice = (key) => {
+    if (!Object.prototype.hasOwnProperty.call(FIXTURE_ROUTES, key)) return "";
+    if (gatedNow(key)) return "";
+    const route = FIXTURE_ROUTES[key];
+    return `<div class="v2-ribbon fixture-boundary" role="note" data-fixture-boundary="${E(key)}" data-route="${E(route || "")}" data-source="study"><strong>LOCAL FIXTURE</strong><span>This page is a local study fixture, not the tenant's record. Changes are local and reset on reload.</span>${
+      route
+        ? `<a class="e-project-link" href="${E(APP_ORIGIN + route)}" target="_blank" rel="noopener">Live app route <span class="mono">${E(route)}</span> ↗</a>`
+        : `<span class="muted">No live app route for this page.</span>`
+    }<span class="v2-src">local fixture · not the record</span></div>`;
+  };
+
   // Signed out, a design-study destination is not part of the public site — even by direct
   // hash. The public pages are the programme; the rest is the operator console's after sign-in.
   const signInGate = (title) =>
@@ -11422,6 +11476,8 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     // The public/design boundary, exported so `studio.js` can gate the legacy pages it
     // merges into the same table (they predate this pack and are not in `pages`).
     publicPages: PUBLIC_PAGES,
+    // #2557 C3: the one fixture boundary notice `studio.js` inserts into a study-only page.
+    unwiredNotice,
     studyOn,
     gate: signInGate,
   };

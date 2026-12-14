@@ -3525,6 +3525,159 @@ const controlStaleFixture = {
       }
     }
 
+    /* #2557 C3: a study-only destination states the one fixture boundary and its live route;
+       a live-wired destination carries no notice. Supporting assertions (the tagged scenario
+       is STUDIOF.5 in check-console.cjs). */
+    {
+      const APP_ORIGIN = "https://conveyor.nonagentic.ai";
+      const REPRESENTATIVE = [
+        ["types", "/project-types"],
+        ["models", "/design/models"],
+        ["runs", "/runs"],
+        ["project", "/projects"],
+        ["work", "/plan"],
+        ["assurance", null],
+        ["organisation", "/organisation"],
+        ["jobs", "/jobs"],
+        ["authoring", "/authoring"],
+        ["improve", "/improve"],
+        ["toolkits", "/tools"],
+        ["evals", "/evals"],
+        ["usage", "/measure/usage"],
+        ["benchmarks", "/evals/benchmarks"],
+        ["memory", "/knowledge/memory"],
+        ["knowledge-design", "/knowledge"],
+        ["overview", "/portfolio"],
+        ["jobtypes", "/jobs"],
+        ["improvement", "/evals/improvement"],
+        ["tools", "/tools"],
+        ["knowledge", "/knowledge"],
+        ["agents", "/agents"],
+        ["constraints", null],
+      ];
+      const LIVE_WIRED = [
+        "portfolio",
+        "delivery",
+        "programme",
+        "adm",
+        "plan",
+        "projects",
+        "outputs",
+        "contribute",
+        "control",
+        "execution",
+        "procedures",
+        "metering",
+        "meetings",
+        "validation",
+        "standards",
+        "documents",
+        "architecture",
+        "scope",
+      ];
+      const context = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+      const page = await context.newPage();
+      const c3Errors = [],
+        c3Failed = [],
+        c3External = [];
+      page.on("pageerror", (e) => c3Errors.push(e.message));
+      page.on("requestfailed", (r) => {
+        if (r.failure()?.errorText === "net::ERR_ABORTED") return;
+        try {
+          const pathname = new URL(r.url()).pathname;
+          if (
+            pathname.endsWith("/data/standards.json") ||
+            pathname.endsWith("/data/assessment.json") ||
+            pathname.endsWith("/data/manifest.json")
+          ) {
+            return;
+          }
+        } catch {
+          // An unparseable URL is a real failure; fall through to the report below.
+        }
+        c3Failed.push(r.url() + ": " + r.failure()?.errorText);
+      });
+      page.on("request", (r) => {
+        if (!/^(file:|data:|blob:)/.test(r.url())) c3External.push(r.url());
+      });
+      await page.addInitScript(() => {
+        window.CONVEYOR_QA_NO_SNAPSHOT = true;
+      });
+      await page.addInitScript((fixture) => {
+        const realFetch = window.fetch;
+        window.fetch = (url, options) => {
+          if (String(url).includes("control.json")) {
+            return Promise.resolve(
+              new Response(JSON.stringify(fixture), {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              }),
+            );
+          }
+          return realFetch ? realFetch(url, options) : Promise.reject(new Error("no fetch"));
+        };
+      }, controlFixture);
+      try {
+        for (const [key, route] of REPRESENTATIVE) {
+          await page.goto(`${base}?design=1#${key}`);
+          await page.reload();
+          await page.waitForSelector("#main h1");
+          const boundary = page.locator(`#main [data-fixture-boundary="${key}"]`);
+          check(
+            (await boundary.count()) === 1,
+            `#${key} carries exactly one fixture boundary`,
+          );
+          const notice = await boundary.innerText();
+          check(
+            notice.toLowerCase().includes("local fixture") &&
+              notice.includes("not the tenant's record") &&
+              notice.includes("reset on reload"),
+            `#${key}'s boundary states the local fixture, the not-the-record boundary and the reload reset`,
+          );
+          if (route) {
+            check(
+              (await boundary.getAttribute("data-route")) === route &&
+                (await page.locator(`#main a[href="${APP_ORIGIN}${route}"]`).count()) === 1,
+              `#${key}'s boundary links the live app route ${route}`,
+            );
+          } else {
+            check(
+              (await boundary.getAttribute("data-route")) === "" &&
+                notice.includes("No live app route"),
+              `#${key}'s boundary says no live app route exists`,
+            );
+          }
+          check(
+            (await page.locator("#main h1").count()) === 1,
+            `#${key} renders exactly one h1`,
+          );
+        }
+        for (const key of LIVE_WIRED) {
+          await page.goto(`${base}?design=1#${key}`);
+          await page.reload();
+          await page.waitForSelector("#main .page");
+          check(
+            (await page.locator("#main [data-fixture-boundary]").count()) === 0,
+            `live-wired #${key} carries no fixture boundary`,
+          );
+        }
+        check(
+          c3Errors.length === 0,
+          "no page error across the fixture-boundary walk: " + c3Errors.join(" | "),
+        );
+        check(
+          c3Failed.length === 0,
+          "no failed asset across the fixture-boundary walk: " + c3Failed.join(" | "),
+        );
+        check(
+          c3External.length === 0,
+          "no external request across the fixture-boundary walk: " + c3External.join(" | "),
+        );
+      } finally {
+        await context.close();
+      }
+    }
+
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
     check(failed.length === 0, "no failed assets: " + failed.join(" | "));
     check(external.length === 0, "no external network dependencies: " + external.join(" | "));

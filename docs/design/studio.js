@@ -1685,6 +1685,14 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
           usage: usagePage,
         }[state.page] || overview
       )();
+    // #2557 C3: a study-only destination states its one fixture boundary inside the page
+    // wrapper; a live-wired destination, and the signed-out sign-in gate, carries none.
+    const boundary = v2Pack && v2Pack.unwiredNotice ? v2Pack.unwiredNotice(state.page) : "";
+    if (boundary && !html.includes("data-fixture-boundary")) {
+      html = /<div class="page[^>]*>/.test(html)
+        ? html.replace(/(<div class="page[^>]*>)/, (_, open) => open + boundary)
+        : boundary + html;
+    }
     $("#main").innerHTML = html;
   }
   // The operator console signs in and out after boot. Re-render through the normal path, and
@@ -3559,6 +3567,9 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
     [
       "overview",
       "projects",
+      // #2557 C3: the project destination is in CONSOLE_PAGES but was missing here, so a
+      // pasted `#project` deep link booted on Portfolio and never reached the fixture.
+      "project",
       "types",
       "capabilities",
       "processes",
