@@ -9,7 +9,7 @@ mod support;
 
 use std::sync::Arc;
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_coding_job_carries_the_callers_tenant_and_verbatim_body() {
