@@ -188,4 +188,5 @@ test("the approvals badge agrees with the queue and disappears with its action",
   });
   await page.reload();
   await expect(page.getByTestId("approvals-badge")).toHaveCount(0);
+  await context.unroute("**/api/actions");
 });
