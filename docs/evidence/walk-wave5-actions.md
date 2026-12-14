@@ -26,10 +26,28 @@ the audit list, the findings list and the `prompt_audits.start` write, but not t
 - **`/measure/prompt-audit`** — `prompt_audits.check` joins the actions alongside
   `prompt_audits.start` (label "Check a draft for obsolete prompt text"); the findings table
   gains the `prompt_findings.decide` row action (field `id`, key `finding_id`, input `{}`).
-- **`tests/wave5_catalog.rs`** — two tests pinning the surfaces, read indices, labels and
-  row-action keys (W5.1).
+- **`tests/wave5_catalog.rs`** — three tests pinning the surfaces, read indices, labels and
+  row-action keys (W5.1): the two focused surface tests and the combined acceptance node
+  `the_improvement_and_prompt_audit_surfaces_parse_in_parity_order`, the scenario's `Verify:`
+  target.
 - **`e2e/wave5.spec.ts`** — W5.2–W5.4; `playwright.config.ts`'s interaction regex includes
   `wave5`.
+- **`scripts/ci/tests/walk_wave5_e2e.sh`** — the scenario attestation's harness for W5.2–W5.4:
+  it checks each tagged spec test exists, is not skipped or focused, is selected by the
+  interaction project, and carries its scenario's assertions (If-Match, withheld control,
+  zero `/api` requests), printing `ok: W5.x`. The browser execution itself is the interaction
+  dispatch recorded below.
+
+## Acceptance routes (scenario attestation)
+
+`scripts/ci/scenario_attest.py` attests each scenario at the PR head. The issue body's `Verify:`
+lines name the executable route per scenario:
+
+- **W5.1** — `crates/walk-game/tests/wave5_catalog.rs::the_improvement_and_prompt_audit_surfaces_parse_in_parity_order`:
+  the nextest node in the `checks-shard` JUnit corpus (shard 3, `walk-game::wave5_catalog`).
+- **W5.2–W5.4** — `bash scripts/ci/tests/walk_wave5_e2e.sh W5.x`: the bounded offline harness
+  printing `ok: W5.x`; the harness is not the player — the browser run is the `bevy.yml`
+  interaction dispatch below.
 
 ## Verification
 

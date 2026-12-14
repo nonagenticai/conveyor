@@ -300,3 +300,11 @@ fn the_wave5_prompt_audit_surfaces_parse_in_parity_order() {
     assert_eq!(decide.if_match_key, None);
     assert!(!decide.destructive);
 }
+
+/// W5.1's acceptance test: the improvement and prompt-audit surfaces parse in parity order. The
+/// two focused scenarios above run here together so the scenario's `Verify:` target is one node.
+#[test]
+fn the_improvement_and_prompt_audit_surfaces_parse_in_parity_order() {
+    the_wave5_improvement_surfaces_parse_in_parity_order();
+    the_wave5_prompt_audit_surfaces_parse_in_parity_order();
+}
