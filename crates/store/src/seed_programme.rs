@@ -167,7 +167,13 @@ pub struct TrancheDefinition {
 /// One project's ADM placement.
 #[derive(Debug, Deserialize)]
 pub struct ProjectDefinition {
-    pub adm_phase: String,
+    /// The project's ADM phase. Absent while the phase is deferred to the install:
+    /// #2465 registered BLOG-PROGRAMME without one ("BLOG phase deferred to the
+    /// install"; `seed/programme.json` carries the matching `adm_phase_note`). The
+    /// conformance audit requires the live meta to declare every phase present in
+    /// this definition, so inventing one here before the install records a drift.
+    #[serde(default)]
+    pub adm_phase: Option<String>,
     /// The programme stage (0138's `project.programme_stage`), not the artefact plateau.
     pub programme_stage: String,
 }
