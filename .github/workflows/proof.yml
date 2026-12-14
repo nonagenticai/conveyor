@@ -65,6 +65,11 @@ jobs:
       - name: lake build the extracted definitions and the theorem
         run: bash proof/scripts/check.sh
 
+      # #2580: the trace model is pure core Lean; check.sh has populated proof/.elan on the host
+      # bind mount, so the trace schema and pilot controls run the kernel here.
+      - name: the traced-tier model and producer controls
+        run: bash proof/tests/test_trace.sh
+
       - name: the spec negative control must downgrade and break the build
         run: bash proof/scripts/spec-negative-control.sh
 
