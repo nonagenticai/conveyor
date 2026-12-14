@@ -88,8 +88,24 @@ Measured at `523627133e`:
   an approval id** although the server declares `confirm = "none"` (`effect = "write"`); the
   flag follows the drafted catalog and wave 3's "destructive per the draft until the manifest's
   effect word says otherwise".
+- **An ingest-derived draft's publish needs an approval the walk cannot carry.** `processes.publish`
+  and `procedures.publish` call `require_human_gate_tx` when the draft has a `source_asset_id`
+  (`crates/actions/src/process/processes.rs:92-100`,
+  `crates/actions/src/procedure/procedures.rs:281-290`), which reads the call's top-level
+  `approval_id` (`crates/actions/src/control/approvals.rs:1632+`). The catalog declares both
+  `destructive: false` (the manifest's effect word — the issue's open question 1 default), so
+  the walk draws no approval field and sends none; publishing an ingest-derived draft from the
+  walk therefore answers `403 approval_required` until an approval channel exists for these
+  non-destructive-but-gated actions (parity has the same effect-based limit).
 - **No `row_route` was added** to the process or process-map lists: neither issue names it, and
   `/build/processes` would put a row-click observer beside its row-action buttons.
+
+## Independent verdict
+
+`validator-deep` (fresh agent) returned **YES** on `b550d29712` across diff scope, the
+catalog↔server contract, W6.1–W6.4 (native + CI logs), evidence/DoD accuracy and scope
+boundaries. One non-blocking finding — the derived-draft publish gate above — is recorded in
+this evidence doc; it does not block the unit.
 
 ## Non-compiling local gates
 
