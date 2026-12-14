@@ -1073,6 +1073,9 @@ const controlStaleFixture = {
     );
     // #2495 P2: inject the claims feed into the coverage document and re-render the Validation
     // page. The feed carries only the non-PROVEN rows; every row names its owning issue.
+    // @verify=P2.1 — each kind shows its PROVEN, FALSE, UNPROVEN, MISSING and HONEST-EMPTY counts.
+    // @verify=P2.2 — every unfinished claim row carries its e-project-link issue anchor.
+    // @verify=P2.3 — a category row shows its sample size and never outranks the sample.
     await page.evaluate((claims) => {
       window.CONVEYOR_COVERAGE = Object.assign({}, window.CONVEYOR_COVERAGE || {}, { claims });
     }, claimsFixture);
@@ -1288,6 +1291,7 @@ const controlStaleFixture = {
     // #2495 P3: the Outputs page joins each output's claim by id and shows its verdict. A
     // non-PROVEN output carries the owning issue; an id in `claims.proven` renders PROVEN; an id
     // in neither list says "no claim" and is never upgraded to PROVEN.
+    // @verify=P3.1 — an output row shows its verdict and a non-PROVEN row links its owning issue.
     await page.evaluate(
       ({ claims, outputs }) => {
         window.CONVEYOR_COVERAGE = Object.assign({}, window.CONVEYOR_COVERAGE || {}, { claims });

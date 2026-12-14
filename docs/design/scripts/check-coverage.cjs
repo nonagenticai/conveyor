@@ -25,6 +25,7 @@
  *
  * @verify=covpath.1 — the self-test exits 0 on a clean, unbuilt checkout (8/8 refusals).
  * @verify=covpath.2 — the `refuse("a missing evidence path")` fixture proves the refusal.
+ * @verify=P4.1 — a non-PROVEN claim whose owning issue is absent or closed fails the gate.
  *
  * Run: node docs/design/scripts/check-coverage.cjs [--self-test]
  */
