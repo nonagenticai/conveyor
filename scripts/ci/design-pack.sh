@@ -250,6 +250,9 @@ DATA=(
   "bash scripts/ci/tests/gate_affected.sh"
   # #1678: the changed packages' own tests run in the local gate, and the #1596 shape reds it.
   "bash scripts/ci/tests/gate_affected_scope.sh"
+  # #2586: the remote (m1) gate route — pinned-commit push, exact exit-code propagation, dirty
+  # refusal, unreachable-host fail-closed, self-test locality and the inner sentinel.
+  "bash scripts/ci/tests/gate_remote.sh"
   # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
   "bash scripts/ci/tests/check_study_freshness.sh"
   # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.

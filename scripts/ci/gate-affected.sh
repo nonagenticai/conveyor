@@ -50,6 +50,14 @@ for arg in "$@"; do
   esac
 done
 
+# ── remote route (opt-in) ────────────────────────────────────────────────────────────────────
+# GATE_AFFECTED_REMOTE=<ssh-host> runs this gate on another host through scripts/ci/gate-remote.sh
+# (an isolated target, ephemeral Postgres/Redis, one gate at a time) instead of the shared local
+# target. Self-test/seam modes and the host-side sentinel GATE_REMOTE_INNER always stay local.
+if [ -z "${GATE_REMOTE_INNER:-}" ] && [ -n "${GATE_AFFECTED_REMOTE:-}" ] && [ -z "$MODE" ]; then
+  exec bash "$ROOT/scripts/ci/gate-remote.sh" "$@"
+fi
+
 # ── pure extractors (self-tested below; no git, no cargo) ─────────────────────────────────────
 
 # Removed `const NAME ... = <value>` lines from a unified diff, one `NAME value` per number.
