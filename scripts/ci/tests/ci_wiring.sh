@@ -11,6 +11,7 @@
 # @verify=ci-policy.protect.1 the workflow comment names the live required set
 # @verify=ci-policy.static.1 the four sub-second static checks run in the always-on policy job
 # @verify=ci-policy.fastfail.1 the cheap invariants refuse before the compile and the suites
+# @verify=ci-policy.fastfail.2 the merge gate needs policy, so a policy red skips the compile
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
 # referenced `check-skills.py` or `test-guards.py`. This fixture asserts the workflow carries both
