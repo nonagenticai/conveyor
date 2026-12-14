@@ -11,6 +11,8 @@ TOP="$PWD"
 unset BASE HEAD GATE_REMOTE_INNER GATE_FULL_REMOTE GATE_NEXTEST_THREADS FAKE_BETTERLEAKS_VERSION
 unset GATE_REMOTE_SSH GATE_REMOTE_URL FAKE_GATE_RC FAKE_FAIL_CHECK FAKE_SSH_RC
 unset GATE_REMOTE_HOST GATE_REMOTE_TASK GATE_REMOTE_QUEUE
+unset CARGO_GUARD CARGO_GUARD_JOBS CARGO_GUARD_MAX_PARALLEL CARGO_GUARD_TIMEOUT
+unset CARGO_GUARD_MIN_FREE_GB CARGO_GUARD_DEBUG CARGO_TARGET_DIR
 
 SB="$(mktemp -d "${TMPDIR:-/tmp}/gate-remote-full-test.XXXXXX")"
 trap 'rm -rf "$SB"' EXIT
@@ -256,6 +258,20 @@ case "$out" in *"REDIS_URL=redis://127.0.0.1:${rd_port}/"*) ok "REDIS_URL names 
 case "$out" in *"TEST_REDIS_PRIVATE_URL=redis://127.0.0.1:${rp_port}/"*) ok "TEST_REDIS_PRIVATE_URL names the second native Redis port" ;; *) bad "TEST_REDIS_PRIVATE_URL missing port $rp_port" ;; esac
 case "$out" in *"TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:${pg_port}/postgres"*) ok "TEST_DATABASE_URL names the native PostgreSQL port" ;; *) bad "TEST_DATABASE_URL missing native PG port $pg_port" ;; esac
 [ "$(cat "$FAKE_DESIGN_PACK_ARGS")" = "--data --no-fetch" ] && ok "gate.sh --no-fetch passes offline design-pack" || bad "native design-pack args: $(cat "$FAKE_DESIGN_PACK_ARGS")"
+# design-pack --no-fetch builds from local refs: fetch-design-pack --offline + build-design-pack --no-fetch.
+DPSB="$SB/dp-offline"
+mkdir -p "$DPSB/scripts/ci"
+cp "$TOP/scripts/ci/design-pack.sh" "$DPSB/scripts/ci/design-pack.sh"
+printf '#!/usr/bin/env bash\nprintf "fetch %%s\\n" "$*" >> "%s/calls"\n' "$DPSB" > "$DPSB/scripts/ci/fetch-design-pack.sh"
+printf '#!/usr/bin/env bash\nprintf "build %%s\\n" "$*" >> "%s/calls"\n' "$DPSB" > "$DPSB/scripts/ci/build-design-pack.sh"
+chmod +x "$DPSB/scripts/ci/fetch-design-pack.sh" "$DPSB/scripts/ci/build-design-pack.sh"
+git -C "$DPSB" init -q
+( cd "$DPSB" && DESIGN_PACK_LIB_ONLY=1 bash -c 'source scripts/ci/design-pack.sh; NO_FETCH=1; build_pack' ) >/dev/null 2>&1
+if grep -q '^fetch --offline$' "$DPSB/calls" 2>/dev/null && grep -q '^build --no-fetch$' "$DPSB/calls" 2>/dev/null; then
+  ok "design-pack --no-fetch materialises from local refs only (offline fetch + no-fetch build)"
+else
+  bad "design-pack offline calls: $(cat "$DPSB/calls" 2>/dev/null || true)"
+fi
 grep -q -- '-j 2' "$FAKE_GUARD_CALLS" 2>/dev/null && ok "bounded nextest threads passed (-j 2)" || bad "nextest missing -j 2"
 grep -q '^dir --redact' "$FAKE_BETTERLEAKS_CALLS" 2>/dev/null && ok "native mode runs betterleaks 1.10.1 scan" || bad "betterleaks scan not run"
 grep -q '^--base origin/main' "$FAKE_RATCHET_CALLS" 2>/dev/null && ok "gate.sh runs the evidence ratchet" || bad "evidence ratchet not run: $(cat "$FAKE_RATCHET_CALLS" 2>/dev/null || true)"
@@ -336,6 +352,7 @@ grep -q 'betterleaks' "$FAKE_SSH_STDIN" 2>/dev/null && ok "provision stream chec
 grep -q '1.10.1' "$FAKE_SSH_LAST" 2>/dev/null && ok "provision command requires betterleaks 1.10.1" || bad "provision command lacks 1.10.1"
 
 # Dirty tracked tree is refused before any transfer.
+# @verify=gate-remote-full.4
 printf 'dirty\n' >> "$REPO/tracked.txt"
 out="$(cd "$REPO" && env PATH="$BIN:$CLEAN_PATH" \
   GATE_REMOTE_SSH="$BIN/ssh" GATE_REMOTE_URL="$REMOTE" \
@@ -345,6 +362,7 @@ case "$out" in *"tracked changes present"*) ok "dirty refusal names the cause" ;
 git -C "$REPO" checkout -q -- tracked.txt
 
 # Unreachable host fails closed (69), never falls back to a local gate.
+# @verify=gate-remote-full.5
 touch "$FAKE_SSH_UNREACHABLE"
 out="$(cd "$REPO" && env PATH="$BIN:$CLEAN_PATH" \
   GATE_REMOTE_SSH="$BIN/ssh" GATE_REMOTE_URL="$REMOTE" \
@@ -404,7 +422,9 @@ RUN_SHA="$(git -C "$GATE_RUN" rev-parse HEAD)"
 RUNNER_SCRIPT="$TOP/scripts/ci/gate-remote-full-runner.sh"
 
 run_runner() { # runner args after <repo-name>; optional env exported by the caller
-  env HOME="$HOME_SB" FAKE_TARGET="$SB/target" bash "$RUNNER_SCRIPT" conveyor "$@"
+  env -u CARGO_GUARD -u CARGO_GUARD_JOBS -u CARGO_GUARD_MAX_PARALLEL -u CARGO_GUARD_TIMEOUT \
+    -u CARGO_GUARD_MIN_FREE_GB -u GATE_NEXTEST_THREADS -u GATE_FULL_REMOTE \
+    HOME="$HOME_SB" FAKE_TARGET="$SB/target" bash "$RUNNER_SCRIPT" conveyor "$@"
 }
 
 rm -f "$HOME_SB/gate/run.log"
