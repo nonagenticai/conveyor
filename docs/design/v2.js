@@ -2842,9 +2842,13 @@ window.installV2 = function (api, enterprise) {
       )}</div>`;
     }
     // A deep link (`#projects/<id>` or `#projects/<id>/wp/<cardId>`) wins over the in-page picker;
-    // an id that is not in this tenant falls back rather than rendering an empty page.
+    // an id that is not in this tenant falls back rather than rendering an empty page. #2557 C4:
+    // the route id is matched against the loaded rows by exact equality, so a non-UUID row id
+    // (`#projects/p-s02`) selects its project; the segment itself is never a selector.
+    const routeProjectId = routeSegments()[1] || "";
     const current =
       rows.find((row) => row.id === routeUuid(1)) ||
+      rows.find((row) => row.id === routeProjectId) ||
       rows.find((row) => row.id === v.projectPage) ||
       rows.find((row) => /^S/.test(String(row.key))) ||
       rows[0];
@@ -10677,6 +10681,204 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     pages[key] = () => (consoleOn() ? inner() : `${inner()}${dataPanel()}`);
   }
 
+  /* ------------------------------------------------------------------ search (#2557 C4) */
+  // The workspace search reads the ACTIVE source and nothing else: the destinations the shell
+  // serves, then the rows this page already holds — the published snapshot, the signed-in
+  // tenant's loaded rows, or the labelled study fixtures. It fetches nothing: a search is a
+  // read of state already on screen, so a query never sends an API request.
+  const SEARCH_SOURCES = {
+    destination: "Destination",
+    snapshot: "Published snapshot",
+    console: "Signed-in console",
+    study: "Study fixture",
+  };
+  // A snapshot/outputs row's static page: only a `docs/…` path the publisher wrote is linked;
+  // anything else falls back to the same page name `outputs` renders, never an external URL.
+  const searchOutputHref = (row) => {
+    const path = String((row && row.path) || "");
+    if (/^docs\/[A-Za-z0-9._\/-]+$/.test(path)) return path;
+    return "docs/output-" + encodeURIComponent(String((row && row.id) || "")) + ".html";
+  };
+  const searchEntry = (name, kind, source, target) => ({
+    name: String(name || ""),
+    kind,
+    source,
+    sourceLabel: SEARCH_SOURCES[source],
+    target,
+  });
+  const searchDestinations = () => {
+    // Enterprise titles carry the studio + learning + V2 names after boot; the V2 map and any
+    // title map the shell passes through the API are merged behind it. First name per page wins
+    // — this keeps `knowledge` as the enterprise's "Knowledge & memory".
+    const merged = new Map();
+    const add = (table) => {
+      for (const [page, name] of Object.entries(table || {})) {
+        if (page === "project") continue; // the record detail, not a destination
+        if (!name || merged.has(page)) continue;
+        merged.set(page, String(name));
+      }
+    };
+    add(enterprise && enterprise.titles);
+    add(titles);
+    add(api && api.titles);
+    return [...merged.entries()].map(([page, name]) =>
+      searchEntry(name, "Page", "destination", { type: "page", page }),
+    );
+  };
+  const searchSnapshotRows = () => {
+    const entries = [];
+    for (const project of snapshotProjects()) {
+      entries.push(
+        searchEntry(project.name || project.key || project.id, "Project", "snapshot", {
+          type: "project",
+          id: project.id,
+          hash: "#projects/" + encodeURIComponent(project.id),
+        }),
+      );
+    }
+    for (const row of list((window.CONVEYOR_OUTPUTS || {}).outputs)) {
+      entries.push(
+        searchEntry(row.title || row.id, "Output", "snapshot", {
+          type: "href",
+          href: searchOutputHref(row),
+        }),
+      );
+    }
+    const config = (live && live.config) || {};
+    for (const row of list(config.procedures)) {
+      entries.push(
+        searchEntry(row.title || row.key || row.id, "Procedure", "snapshot", {
+          type: "procedures",
+          select: "procedure",
+          id: row.id,
+        }),
+      );
+    }
+    for (const row of list(config.processes)) {
+      entries.push(
+        searchEntry(row.title || row.key || row.id, "Process", "snapshot", {
+          type: "procedures",
+          select: "process",
+          id: row.id,
+        }),
+      );
+    }
+    return entries;
+  };
+  const searchConsoleRows = () => {
+    const entries = [];
+    for (const project of consoleProjects()) {
+      entries.push(
+        searchEntry(project.name || project.key || project.id, "Project", "console", {
+          type: "project",
+          id: project.id,
+          hash: "#projects/" + encodeURIComponent(project.id),
+        }),
+      );
+    }
+    for (const row of list(cs.register.items)) {
+      const publishable = !!row.publishable || /^docs\//.test(String(row.path || ""));
+      entries.push(
+        searchEntry(
+          row.title || row.id,
+          "Output",
+          "console",
+          publishable
+            ? { type: "href", href: searchOutputHref(row) }
+            : { type: "page", page: "outputs" },
+        ),
+      );
+    }
+    const proc = cs.proc || {};
+    for (const row of list(proc.procedures)) {
+      entries.push(
+        searchEntry(row.title || row.key || row.id, "Procedure", "console", {
+          type: "procedures",
+          select: "procedure",
+          id: row.id,
+        }),
+      );
+    }
+    for (const row of list(proc.processes)) {
+      entries.push(
+        searchEntry(row.title || row.key || row.id, "Process", "console", {
+          type: "procedures",
+          select: "process",
+          id: row.id,
+        }),
+      );
+    }
+    return entries;
+  };
+  const searchStudyRows = () => {
+    const entries = [];
+    for (const project of list(db.projects)) {
+      entries.push(
+        searchEntry(project.name || project.id, "Project", "study", {
+          type: "page",
+          page: "project",
+          id: project.id,
+        }),
+      );
+    }
+    for (const key of ["types", "capabilities", "processes", "agents", "requirements", "principles", "models"]) {
+      for (const row of list(db[key])) {
+        entries.push(
+          searchEntry(row.name || row.title || row.id, key, "study", {
+            type: "page",
+            page: key,
+            id: row.id,
+          }),
+        );
+      }
+    }
+    return entries;
+  };
+  function searchEntries() {
+    const entries = searchDestinations();
+    if (consoleOn()) return entries.concat(searchConsoleRows());
+    if (live) return entries.concat(searchSnapshotRows());
+    if (designStudy) return entries.concat(searchStudyRows());
+    return entries;
+  }
+  // The result a reader picked, resolved in the source's own state. A project is found by exact
+  // id in the rows this mode holds; a procedure/process in the loaded lists. An entry that is no
+  // longer in state returns false and the click does nothing rather than guessing a route.
+  function openSearchEntry(entry) {
+    const target = (entry && entry.target) || null;
+    if (!target) return false;
+    if (target.type === "project") {
+      const rows = consoleOn() ? consoleProjects() : snapshotProjects();
+      const row = rows.find((item) => item && item.id === target.id);
+      if (!row) return false;
+      v.projectPage = row.id;
+      state.page = "projects";
+      location.hash = "#projects/" + encodeURIComponent(row.id);
+      render();
+      return true;
+    }
+    if (target.type === "procedures") {
+      const config = (live && live.config) || {};
+      const proc = cs.proc || {};
+      const procedures = consoleOn() ? list(proc.procedures) : list(config.procedures);
+      const processes = consoleOn() ? list(proc.processes) : list(config.processes);
+      const rows = target.select === "process" ? processes : procedures;
+      const row = rows.find((item) => item && item.id === target.id);
+      if (!row) return false;
+      if (target.select === "process") {
+        v.procProcess = row.id;
+        v.procProcedure = null;
+      } else {
+        v.procProcedure = row.id;
+        const owner = processes.find((item) => item && item.key === row.key);
+        v.procProcess = owner ? owner.id : null;
+      }
+      navigate("procedures");
+      return true;
+    }
+    return false;
+  }
+
   /* ------------------------------------------------------------------ events */
   document.addEventListener("change", (event) => {
     const projectPage = event.target.closest('[data-v2-input="project-page"]');
@@ -11470,6 +11672,10 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     modeState,
     titles,
     pages,
+    // #2557 C4: the workspace search over the active source — destinations plus the rows this
+    // mode already holds, each labelled by its source. A query fetches nothing.
+    searchEntries,
+    openSearchEntry,
     // #2557 C2: the Decision inbox destination the legacy page map reached as a fixture. The
     // renderer chooses the signed-in console, the published snapshot or the labelled study.
     renderDecisions,

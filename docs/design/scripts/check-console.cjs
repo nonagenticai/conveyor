@@ -6587,6 +6587,177 @@ function readBody(req, done) {
       await page.close();
     }
 
+    /* C4 — signed-in search searches the tenant's loaded rows without new requests. */
+    {
+      // @verify=STUDIOF.7 — signed-in search searches the tenant's loaded rows without new requests
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      consoleState.failProjects = 0;
+      consoleState.omitActions = [];
+      consoleState.failApprovalsList = 0;
+      const fixtureSentinels = [
+        "Customer portal",
+        "Billing API migration",
+        "Identity & access",
+        "Usage insights",
+        "Tenant isolation by construction",
+      ];
+      const openSearch = async () => {
+        await page.click('[data-action="search"]');
+        await page.waitForSelector("#global-search");
+      };
+      const searchResultsText = async (query) => {
+        await page.fill("#global-search", query);
+        await page.waitForFunction(
+          () => (document.querySelector("#search-results")?.innerText || "").length > 0,
+        );
+        return page.locator("#search-results").innerText();
+      };
+      const tempDoc = {
+        id: "doc-srch-1",
+        kind: "document",
+        title: "Console search output",
+        project_id: "p-s02",
+        status: "published",
+        publishable: true,
+        version: 1,
+      };
+      try {
+        // Projects: the loaded tenant rows are searched, labelled by their source, and the
+        // query sends no request.
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects`);
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForSelector('[data-v2-input="project-page"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("Skeleton"),
+        );
+        await page.waitForTimeout(500);
+        const beforeProjects = consoleState.requests.length;
+        await openSearch();
+        const projectText = await searchResultsText("Skeleton");
+        assert.match(projectText, /Skeleton/, "the console search lists the tenant's project");
+        assert.match(
+          projectText,
+          /Signed-in console/,
+          "the console project result is labelled by its source",
+        );
+        assert.ok(
+          (await page.locator('#search-results [data-source="console"]').count()) >= 1,
+          "the console project result is marked data-source=console",
+        );
+        for (const sentinel of fixtureSentinels) {
+          assert.doesNotMatch(
+            projectText,
+            new RegExp(sentinel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+            `no study fixture row in the console search: ${sentinel}`,
+          );
+        }
+        assert.equal(
+          consoleState.requests.length,
+          beforeProjects,
+          "opening the search and querying the console rows sends no request",
+        );
+        await page.locator('#search-results [data-action="search-go"]').first().click();
+        await page.waitForFunction(() => !document.getElementById("dialog").open);
+        await page.waitForFunction(() => location.hash.startsWith("#projects/"));
+        await page.waitForFunction(() =>
+          /S02|Skeleton/.test(document.querySelector("#main")?.innerText || ""),
+        );
+        assert.match(
+          await page.locator("#main").innerText(),
+          /S02|Skeleton/,
+          "a console project result opens the tenant's project",
+        );
+
+        // Procedures: the loaded procedure and process rows are searchable, and the labels say
+        // which source answered — still no request.
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#procedures`);
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Synthetic receiving SOP",
+          ),
+        );
+        await page.waitForTimeout(500);
+        const beforeProcedures = consoleState.requests.length;
+        await openSearch();
+        const procedureText = await searchResultsText("Synthetic receiving SOP");
+        assert.match(
+          procedureText,
+          /Synthetic receiving SOP/,
+          "the console search lists the tenant's procedure row",
+        );
+        assert.match(procedureText, /Signed-in console/, "the procedure result is labelled");
+        assert.match(procedureText, /Procedure/, "the procedure result names its kind");
+        assert.match(procedureText, /Process/, "the process result names its kind");
+        assert.ok(
+          (await page.locator('#search-results [data-source="console"]').count()) >= 2,
+          "both console procedure rows are marked data-source=console",
+        );
+        assert.equal(
+          consoleState.requests.length,
+          beforeProcedures,
+          "searching the console procedures sends no request",
+        );
+        await page.click('#dialog .dialog-head [data-action="close-dialog"]');
+        await page.waitForFunction(() => !document.getElementById("dialog").open);
+
+        // Outputs: a publishable register row is an href result pointing at its static page.
+        consoleState.documents.push(tempDoc);
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#outputs`);
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Console search output",
+          ),
+        );
+        await page.waitForTimeout(500);
+        const beforeOutputs = consoleState.requests.length;
+        await openSearch();
+        await page.fill("#global-search", "Console search output");
+        await page.waitForSelector(
+          'a.search-result[data-source="console"][href="docs/output-doc-srch-1.html"]',
+        );
+        assert.equal(
+          await page
+            .locator(
+              'a.search-result[data-source="console"][href="docs/output-doc-srch-1.html"]',
+            )
+            .count(),
+          1,
+          "the console output is one href result pointing at its static page",
+        );
+        assert.equal(
+          consoleState.requests.length,
+          beforeOutputs,
+          "searching the console outputs sends no request",
+        );
+        const outputText = await page.locator("#search-results").innerText();
+        assert.match(outputText, /Signed-in console/, "the output result is labelled by its source");
+
+        // No fixture row answers a query on the console.
+        for (const query of ["Customer portal", "Billing API migration"]) {
+          await page.fill("#global-search", query);
+          await page.waitForFunction(() =>
+            (document.querySelector("#search-results")?.innerText || "").includes(
+              "No matching record in this source.",
+            ),
+          );
+          assert.match(
+            await page.locator("#search-results").innerText(),
+            /No matching record in this source\./,
+            `an unmatched console query (${query}) says no record in this source`,
+          );
+        }
+        assert.deepEqual(errors, [], "no page error on the console search: " + errors.join("; "));
+      } finally {
+        const at = consoleState.documents.findIndex((row) => row.id === tempDoc.id);
+        if (at >= 0) consoleState.documents.splice(at, 1);
+        await page.close();
+      }
+    }
+
     /* C3 — every study-only destination states the one fixture boundary and its live route. */
     {
       // @verify=STUDIOF.5 — study-only destinations state the fixture boundary and their live route

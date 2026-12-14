@@ -1640,6 +1640,10 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
   // may consult it for the destinations the legacy map still names. It is null until boot, so
   // a render that somehow precedes installation falls back to the legacy page.
   let v2Pack = null;
+  // #2557 C4: the search results currently on screen, in render order. A search-go click is an
+  // INDEX into this array, never a page/id read back from the DOM: the rows are the source of
+  // truth for where a click goes.
+  let searchShown = [];
   function render() {
     paintMode();
     renderSidebar();
@@ -2690,67 +2694,38 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
     );
   }
   function search() {
-    const entries = [
-      ...(enterprise?.searchEntries() || []),
-      ...Object.entries(catalogueInfo).map(([page, i]) => ({
-        name: i.title,
-        page,
-        kind: "Destination",
-      })),
-      ...[
-        "overview",
-        "projects",
-        "decisions",
-        "tools",
-        "requirements",
-        "principles",
-        "models",
-        "evals",
-        "usage",
-      ].map((page) => ({
-        name:
-          {
-            models: "Architecture & UML",
-            evals: "Evaluations",
-            tools: "Tools & actions",
-            usage: "Usage & audit",
-          }[page] || page,
-        page,
-        kind: "Destination",
-      })),
-      ...db.projects.map((p) => ({
-        name: p.name,
-        page: "project",
-        id: p.id,
-        kind: "Project",
-      })),
-      ...[
-        "types",
-        "capabilities",
-        "processes",
-        "agents",
-        "requirements",
-        "principles",
-        "models",
-      ].flatMap((page) =>
-        db[page].map((x) => ({ name: x.name, page, id: x.id, kind: page })),
-      ),
-    ];
+    // #2557 C4: the pack owns the search over the ACTIVE source — the destinations plus the
+    // published snapshot's rows, the signed-in tenant's loaded rows, or the labelled study
+    // fixtures. The fallback is the pre-pack destination list for a shell without the pack.
+    const entries =
+      v2Pack && v2Pack.searchEntries
+        ? v2Pack.searchEntries()
+        : enterprise?.searchEntries() || [];
     openDialog(
       "Search your workspace",
       `<div class="dialog-body"><label class="input-search">${icon("search")}<input id="global-search" placeholder="Projects, definitions, requirements…" autocomplete="off" aria-label="Search workspace content"></label><div class="search-results" id="search-results"></div></div>`,
     );
     function results(q) {
+      searchShown = entries
+        .filter((e) => String(e.name || "").toLowerCase().includes(q.toLowerCase()))
+        .slice(0, 16);
+      const targetOf = (e) =>
+        e.target || { type: "page", page: e.page, id: e.id };
       $("#search-results").innerHTML =
-        entries
-          .filter((e) => e.name.toLowerCase().includes(q.toLowerCase()))
-          .slice(0, 16)
-          .map(
-            (e) =>
-              `<button class="search-result" data-action="search-go" data-page="${e.page}" data-id="${e.id || ""}">${icon("search")}<span>${esc(e.name)}</span><small>${esc(e.kind)}</small></button>`,
-          )
+        searchShown
+          .map((e, i) => {
+            const source = e.source || "destination";
+            const label = e.sourceLabel || e.kind || "Destination";
+            const target = targetOf(e);
+            // A static page (a published output) is an anchor: the browser opens the file and
+            // no navigation handler runs. Every other result navigates by its index.
+            if (target.type === "href") {
+              return `<a class="search-result" data-source="${esc(source)}" href="${esc(target.href)}" target="_blank" rel="noopener">${icon("search")}<span>${esc(e.name)}</span><small>${esc(label)} · ${esc(e.kind)}</small></a>`;
+            }
+            return `<button class="search-result" data-action="search-go" data-index="${i}" data-source="${esc(source)}">${icon("search")}<span>${esc(e.name)}</span><small>${esc(label)} · ${esc(e.kind)}</small></button>`;
+          })
           .join("") ||
-        '<div class="empty">No matching workspace records.</div>';
+        '<div class="empty">No matching record in this source.</div>';
     }
     results("");
     $("#global-search").addEventListener("input", (e) =>
@@ -2837,14 +2812,33 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
       case "search":
         search();
         break;
-      case "search-go":
+      case "search-go": {
         modal.close();
-        if (d.page === "project") navigate("project", d.id);
-        else if (d.page === "models" && d.id) {
-          state.selected.models = d.id;
-          navigate("models");
-        } else navigate(d.page, d.id);
+        // #2557 C4: the result is looked up by its numeric index in the rendered array; the
+        // DOM's data strings are never navigation input.
+        const entry = searchShown[Number(d.index)];
+        if (!entry) break;
+        const target = entry.target || {
+          type: "page",
+          page: entry.page,
+          id: entry.id,
+        };
+        if (target.type === "page") {
+          // Only a page in the router's constant map is navigable. A known destination with an
+          // id keeps it (`project`, and the study's definition pages select by id).
+          if (target.page && CONSOLE_PAGES.has(target.page))
+            navigate(target.page, target.id);
+        } else if (
+          (target.type === "project" || target.type === "procedures") &&
+          v2Pack &&
+          v2Pack.openSearchEntry
+        ) {
+          // The pack resolves the row in the source's own state and moves the route itself; a
+          // row that is no longer loaded is ignored rather than guessed.
+          v2Pack.openSearchEntry(entry);
+        }
         break;
+      }
       case "close-dialog":
         modal.close();
         break;

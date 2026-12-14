@@ -3678,6 +3678,337 @@ const controlStaleFixture = {
       }
     }
 
+    // @verify=STUDIOF.6 — search returns the active snapshot's records and labels study fixtures
+    {
+      const SEARCH_UUID = "6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5";
+      const searchSnapshot = {
+        schema: "design-snapshot/v1",
+        tenant: "nonagentic",
+        generated_at: "2026-11-16T00:00:00Z",
+        deployed_at: "2026-11-16T06:00:00Z",
+        git_sha: "a".repeat(40),
+        payload_sha256: "b".repeat(64),
+        programme: {
+          feedback: [],
+          projects: [
+            {
+              id: SEARCH_UUID,
+              key: "SRCH",
+              name: "Search snapshot project",
+              description: "",
+              status: "active",
+              meta: {},
+              version: 1,
+            },
+          ],
+        },
+        work: {
+          boards: [],
+          lists: [],
+          cards: [],
+          runs: [],
+          approvals: [],
+          approval_decisions: [],
+        },
+        msp: {
+          wbs_nodes: [],
+          programme_baselines: [],
+          project_baselines: [],
+          register_items: [],
+          project_dependencies: [],
+        },
+        organisation: {},
+        measure: {},
+        ops: {},
+        config: {
+          procedures: [
+            {
+              id: "sp-1",
+              key: "srch-proc",
+              title: "Search snapshot procedure",
+              status: "published",
+              version: 1,
+            },
+          ],
+          processes: [
+            {
+              id: "spr-1",
+              key: "srch-proc",
+              title: "Search snapshot process",
+              status: "published",
+              version: 1,
+            },
+          ],
+          process_steps: [],
+        },
+      };
+      const searchOutputs = {
+        outputs: [
+          {
+            id: "out-srch-1",
+            title: "Search snapshot output",
+            project_id: SEARCH_UUID,
+            path: "docs/output-out-srch-1.html",
+            publishable: true,
+          },
+        ],
+      };
+      const fixtureSentinels = [
+        "Customer portal",
+        "Billing API migration",
+        "Identity & access",
+        "Usage insights",
+        "Tenant isolation by construction",
+      ];
+      const openSearchDialog = async (page) => {
+        await page.click('.top-actions [data-action="search"]');
+        await page.waitForSelector("#global-search");
+      };
+      const searchText = async (page, query) => {
+        await page.fill("#global-search", query);
+        await page.waitForFunction(
+          () => (document.querySelector("#search-results")?.innerText || "").length > 0,
+        );
+        return page.locator("#search-results").innerText();
+      };
+
+      // The published snapshot: search returns the snapshot's own project, output and
+      // procedure rows, each labelled by its source; no study fixture row leaks in.
+      {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+        try {
+          const page = await context.newPage();
+          const searchErrors = [];
+          const searchFailed = [];
+          const searchExternal = [];
+          page.on("pageerror", (error) => searchErrors.push(error.message));
+          page.on("requestfailed", (request) => {
+            if (request.failure()?.errorText === "net::ERR_ABORTED") return;
+            try {
+              const pathname = new URL(request.url()).pathname;
+              if (
+                pathname.endsWith("/data/standards.json") ||
+                pathname.endsWith("/data/assessment.json") ||
+                pathname.endsWith("/data/manifest.json")
+              ) {
+                return;
+              }
+            } catch {
+              // An unparseable URL is a real failure; fall through to the report below.
+            }
+            searchFailed.push(request.url() + ": " + request.failure()?.errorText);
+          });
+          page.on("request", (request) => {
+            if (!/^(file:|data:|blob:)/.test(request.url())) searchExternal.push(request.url());
+          });
+          await page.addInitScript((fixtures) => {
+            window.CONVEYOR_QA_NO_SNAPSHOT = false;
+            Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+              configurable: true,
+              set() {},
+              get() {
+                return fixtures.snapshot;
+              },
+            });
+            Object.defineProperty(window, "CONVEYOR_OUTPUTS", {
+              configurable: true,
+              set() {},
+              get() {
+                return fixtures.outputs;
+              },
+            });
+          }, { snapshot: searchSnapshot, outputs: searchOutputs });
+          await page.goto(`${base}?design=1#portfolio`);
+          await page.waitForSelector("h1");
+
+          await openSearchDialog(page);
+          let resultsText = await searchText(page, "Search snapshot project");
+          check(
+            resultsText.includes("Search snapshot project") &&
+              resultsText.includes("Published snapshot"),
+            "the snapshot project result carries its name and its source",
+          );
+          check(
+            (await page.locator('#search-results [data-source="snapshot"]').count()) >= 1,
+            "the snapshot project result is marked data-source=snapshot",
+          );
+          for (const sentinel of fixtureSentinels) {
+            check(
+              !resultsText.includes(sentinel),
+              `no study fixture row in the snapshot search: ${sentinel}`,
+            );
+          }
+          await page.locator('#search-results [data-action="search-go"]').first().click();
+          await page.waitForFunction(() => !document.getElementById("dialog").open);
+          await page.waitForFunction(
+            (id) => location.hash === "#projects/" + id,
+            SEARCH_UUID,
+          );
+          await page.waitForFunction(() =>
+            (document.querySelector("#main")?.innerText || "").includes(
+              "Search snapshot project",
+            ),
+          );
+          check(
+            (await page.locator("#main").innerText()).includes("SRCH"),
+            "a snapshot project result opens the snapshot's own project",
+          );
+
+          await openSearchDialog(page);
+          await page.fill("#global-search", "Search snapshot output");
+          await page.waitForSelector(
+            'a.search-result[data-source="snapshot"][href="docs/output-out-srch-1.html"]',
+          );
+          check(
+            (await page.locator(
+              'a.search-result[data-source="snapshot"][href="docs/output-out-srch-1.html"]',
+            ).count()) === 1,
+            "a published output is one href result pointing at its static page",
+          );
+          check(
+            (await page
+              .locator('a.search-result[href="docs/output-out-srch-1.html"]')
+              .getAttribute("data-action")) === null,
+            "a published output result is an anchor, not a navigation control",
+          );
+
+          await page.fill("#global-search", "Search snapshot procedure");
+          await page.waitForFunction(() =>
+            (document.querySelector("#search-results")?.innerText || "").includes(
+              "Search snapshot procedure",
+            ),
+          );
+          resultsText = await page.locator("#search-results").innerText();
+          check(
+            resultsText.includes("Published snapshot") && resultsText.includes("Procedure"),
+            "the snapshot procedure result is labelled by its source and kind",
+          );
+          await page.locator('#search-results [data-action="search-go"]').first().click();
+          await page.waitForFunction(() => !document.getElementById("dialog").open);
+          await page.waitForFunction(() => location.hash === "#procedures");
+          await page.waitForFunction(() =>
+            (document.querySelector("#main")?.innerText || "").includes(
+              "Search snapshot procedure",
+            ),
+          );
+          check(
+            (await page.locator("#main").innerText()).includes("Search snapshot procedure"),
+            "a snapshot procedure result opens the procedures destination on its row",
+          );
+
+          await openSearchDialog(page);
+          await page.fill("#global-search", "no-such-record-zz");
+          await page.waitForFunction(() =>
+            (document.querySelector("#search-results")?.innerText || "").includes(
+              "No matching record in this source.",
+            ),
+          );
+          check(
+            (await page.locator("#search-results .empty").innerText()).includes(
+              "No matching record in this source.",
+            ),
+            "an unmatched snapshot query says no record in this source",
+          );
+          check(
+            searchErrors.length === 0,
+            "no page error on the snapshot search: " + searchErrors.join(" | "),
+          );
+          check(
+            searchFailed.length === 0,
+            "no failed asset on the snapshot search: " + searchFailed.join(" | "),
+          );
+          check(
+            searchExternal.length === 0,
+            "no external request on the snapshot search: " + searchExternal.join(" | "),
+          );
+        } finally {
+          await context.close();
+        }
+      }
+
+      // The study: search returns labelled study fixtures, and the destinations the shell
+      // serves — every result says which source it came from.
+      {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+        try {
+          const page = await context.newPage();
+          const searchErrors = [];
+          const searchExternal = [];
+          page.on("pageerror", (error) => searchErrors.push(error.message));
+          page.on("request", (request) => {
+            if (!/^(file:|data:|blob:)/.test(request.url()))
+              searchExternal.push(request.url());
+          });
+          await page.addInitScript(() => {
+            window.CONVEYOR_QA_NO_SNAPSHOT = true;
+          });
+          await page.goto(`${base}?design=1#overview`);
+          await page.waitForSelector("h1");
+
+          await openSearchDialog(page);
+          const knowledgeText = await searchText(page, "Knowledge");
+          check(
+            knowledgeText.includes("Knowledge & memory"),
+            "the study search keeps the enterprise Knowledge & memory destination",
+          );
+
+          const fixtureText = await searchText(page, "Customer portal");
+          check(
+            fixtureText.includes("Customer portal") && fixtureText.includes("Study fixture"),
+            "a study project result is labelled as a study fixture",
+          );
+          check(
+            (await page.locator('#search-results [data-source="study"]').count()) >= 1,
+            "the study project result is marked data-source=study",
+          );
+          await page.locator('#search-results [data-action="search-go"]').first().click();
+          await page.waitForFunction(() => !document.getElementById("dialog").open);
+          await page.waitForFunction(() =>
+            (document.querySelector("#main")?.innerText || "").includes("Customer portal"),
+          );
+          check(
+            (await page.locator('#main [data-fixture-boundary="project"]').count()) === 1,
+            "a study project result opens the legacy fixture with its fixture boundary",
+          );
+
+          await openSearchDialog(page);
+          await page.fill("#global-search", "no-such-record-zz");
+          await page.waitForFunction(() =>
+            (document.querySelector("#search-results")?.innerText || "").includes(
+              "No matching record in this source.",
+            ),
+          );
+          check(
+            (await page.locator("#search-results .empty").innerText()).includes(
+              "No matching record in this source.",
+            ),
+            "an unmatched study query says no record in this source",
+          );
+
+          await page.fill("#global-search", "Portfolio");
+          await page.waitForFunction(() =>
+            (document.querySelector("#search-results")?.innerText || "").includes("Portfolio"),
+          );
+          const destinationText = await page.locator("#search-results").innerText();
+          check(
+            destinationText.includes("Destination") &&
+              (await page.locator('#search-results [data-source="destination"]').count()) >= 1,
+            "a destination result is labelled Destination from the destination source",
+          );
+          check(
+            searchErrors.length === 0,
+            "no page error on the study search: " + searchErrors.join(" | "),
+          );
+          check(
+            searchExternal.length === 0,
+            "no external request on the study search: " + searchExternal.join(" | "),
+          );
+        } finally {
+          await context.close();
+        }
+      }
+    }
+
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
     check(failed.length === 0, "no failed assets: " + failed.join(" | "));
     check(external.length === 0, "no external network dependencies: " + external.join(" | "));
