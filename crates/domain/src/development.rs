@@ -107,6 +107,9 @@ impl From<crate::approval::DeciderKind> for ApproverKind {
 // The decision function lives in the dependency-free leaf so a Rust→Lean extractor can translate
 // it (#2311). Re-exported here so every `crate::development::Step` path still resolves.
 pub use conveyor_proof_core::{Step, StepError};
+// The tolerance decision (`tolerated`) and its case type move to the same leaf (#2422); the rule
+// table below keeps the reasons and delegates its verdict to that function.
+pub use conveyor_proof_core::AppliedVersionCase;
 
 /// Why a step's evidence is not the shape the step writes.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -161,22 +164,11 @@ fn string_array(evidence: &Value, key: &str) -> Result<Vec<String>, EvidenceErro
 
 // ── the rollback boundary (issue #669) ──────────────────────────────────────────────────
 
-/// One case a migration ledger can present to a running binary.
-///
-/// These cases are governance facts, not sqlx details: the runtime migrator
-/// (`conveyor_store::migrate`) takes its tolerance from [`APPLIED_VERSION_RULES`], and the
-/// deploy gate and rollback action take their boundary from [`RollbackBoundary`]. Keeping both
-/// here means one reviewer reads the whole rule instead of finding it restated in three
-/// places (issue #669).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AppliedVersionCase {
-    /// `_sqlx_migrations` carries a version this binary does not embed — a newer release
-    /// applied it after this binary was built.
-    NewerThanEmbedded,
-    /// A migration this binary *does* embed has a different checksum in the ledger: an applied
-    /// migration was edited after it ran.
-    EmbeddedChecksumChanged,
-}
+// `AppliedVersionCase` is re-exported from `conveyor-proof-core` above. These cases are
+// governance facts, not sqlx details: the runtime migrator (`conveyor_store::migrate`) takes
+// its tolerance from [`APPLIED_VERSION_RULES`], and the deploy gate and rollback action take
+// their boundary from [`RollbackBoundary`]. Keeping both in view means one reviewer reads the
+// whole rule instead of finding it restated in three places (issue #669).
 
 /// One row of [`APPLIED_VERSION_RULES`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -210,15 +202,15 @@ pub const APPLIED_VERSION_RULES: &[AppliedVersionRule] = &[
     },
 ];
 
-/// Whether the runtime migrator tolerates `case`, read from [`APPLIED_VERSION_RULES`].
+/// Whether the runtime migrator tolerates `case`, delegated to the extracted pure function.
 ///
-/// Fail-closed: a case with no row is refused, so adding a case means adding its rule.
+/// The verdict is `conveyor_proof_core::tolerated`; the domain test
+/// `the_rule_table_agrees_with_the_extracted_tolerance_function` asserts every
+/// [`APPLIED_VERSION_RULES`] row's `tolerated` column equals it, so the table (with its
+/// reasons) and the proved function cannot drift apart.
 #[must_use]
 pub fn applied_version_tolerated(case: AppliedVersionCase) -> bool {
-    APPLIED_VERSION_RULES
-        .iter()
-        .find(|rule| rule.case == case)
-        .is_some_and(|rule| rule.tolerated)
+    conveyor_proof_core::tolerated(case)
 }
 
 /// Which rollback a deploy's recorded plan permits, decided once and read by the deploy gate,
@@ -791,6 +783,22 @@ mod tests {
             .is_err(),
             "a rollback names the schema generation it exercised against"
         );
+    }
+
+    /// Every declared rule row's `tolerated` column must equal the extracted pure function
+    /// (`conveyor_proof_core::tolerated`) that the Lean theorem is stated over. If a row and the
+    /// function disagree, one of them is wrong: the table carries the reason, the function is
+    /// what the runtime migrator actually reads.
+    #[test]
+    fn the_rule_table_agrees_with_the_extracted_tolerance_function() {
+        for rule in APPLIED_VERSION_RULES {
+            assert_eq!(
+                conveyor_proof_core::tolerated(rule.case),
+                rule.tolerated,
+                "rule row {:?} disagrees with the extracted tolerated()",
+                rule.case
+            );
+        }
     }
 
     #[test]

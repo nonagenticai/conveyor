@@ -1,0 +1,3916 @@
+{
+  "clients": [
+    {
+      "module": "src/clients/ai_content_generation_client.py",
+      "name": "ai_content_generation_client"
+    },
+    {
+      "module": "src/clients/analysis_scorecard_client.py",
+      "name": "analysis_scorecard_client"
+    },
+    {
+      "module": "src/clients/app_inspector_client.py",
+      "name": "app_inspector_client"
+    },
+    {
+      "module": "src/clients/base.py",
+      "name": "base"
+    },
+    {
+      "module": "src/clients/bdd_playwright_client.py",
+      "name": "bdd_playwright_client"
+    },
+    {
+      "module": "src/clients/billing_client.py",
+      "name": "billing_client"
+    },
+    {
+      "module": "src/clients/brand_extractor_client.py",
+      "name": "brand_extractor_client"
+    },
+    {
+      "module": "src/clients/critique_client.py",
+      "name": "critique_client"
+    },
+    {
+      "module": "src/clients/design_client.py",
+      "name": "design_client"
+    },
+    {
+      "module": "src/clients/downstream_credential.py",
+      "name": "downstream_credential"
+    },
+    {
+      "module": "src/clients/frontend_test_runner_client.py",
+      "name": "frontend_test_runner_client"
+    },
+    {
+      "module": "src/clients/gpu_busy.py",
+      "name": "gpu_busy"
+    },
+    {
+      "module": "src/clients/identity_inviter.py",
+      "name": "identity_inviter"
+    },
+    {
+      "module": "src/clients/keycloak_admin.py",
+      "name": "keycloak_admin"
+    },
+    {
+      "module": "src/clients/licenses_client.py",
+      "name": "licenses_client"
+    },
+    {
+      "module": "src/clients/media_discovery_client.py",
+      "name": "media_discovery_client"
+    },
+    {
+      "module": "src/clients/ocr_client.py",
+      "name": "ocr_client"
+    },
+    {
+      "module": "src/clients/schemas/ai_content_generation.py",
+      "name": "schemas.ai_content_generation"
+    },
+    {
+      "module": "src/clients/schemas/analysis_scorecard.py",
+      "name": "schemas.analysis_scorecard"
+    },
+    {
+      "module": "src/clients/schemas/app_inspector.py",
+      "name": "schemas.app_inspector"
+    },
+    {
+      "module": "src/clients/schemas/bdd_playwright.py",
+      "name": "schemas.bdd_playwright"
+    },
+    {
+      "module": "src/clients/schemas/brand_extractor.py",
+      "name": "schemas.brand_extractor"
+    },
+    {
+      "module": "src/clients/schemas/critique.py",
+      "name": "schemas.critique"
+    },
+    {
+      "module": "src/clients/schemas/design.py",
+      "name": "schemas.design"
+    },
+    {
+      "module": "src/clients/schemas/keycloak.py",
+      "name": "schemas.keycloak"
+    },
+    {
+      "module": "src/clients/schemas/licenses.py",
+      "name": "schemas.licenses"
+    },
+    {
+      "module": "src/clients/schemas/media_discovery.py",
+      "name": "schemas.media_discovery"
+    },
+    {
+      "module": "src/clients/schemas/slide_service.py",
+      "name": "schemas.slide_service"
+    },
+    {
+      "module": "src/clients/schemas/transcription_worker.py",
+      "name": "schemas.transcription_worker"
+    },
+    {
+      "module": "src/clients/schemas/tts.py",
+      "name": "schemas.tts"
+    },
+    {
+      "module": "src/clients/schemas/tts_gateway.py",
+      "name": "schemas.tts_gateway"
+    },
+    {
+      "module": "src/clients/schemas/video_analyzer.py",
+      "name": "schemas.video_analyzer"
+    },
+    {
+      "module": "src/clients/service_auth.py",
+      "name": "service_auth"
+    },
+    {
+      "module": "src/clients/slide_service_client.py",
+      "name": "slide_service_client"
+    },
+    {
+      "module": "src/clients/transcription_worker_client.py",
+      "name": "transcription_worker_client"
+    },
+    {
+      "module": "src/clients/tts_client.py",
+      "name": "tts_client"
+    },
+    {
+      "module": "src/clients/tts_gateway_client.py",
+      "name": "tts_gateway_client"
+    },
+    {
+      "module": "src/clients/video_analyzer_client.py",
+      "name": "video_analyzer_client"
+    },
+    {
+      "module": "src/clients/video_compile.py",
+      "name": "video_compile"
+    },
+    {
+      "module": "src/clients/video_production_client.py",
+      "name": "video_production_client"
+    },
+    {
+      "module": "src/clients/youtube_upload_client.py",
+      "name": "youtube_upload_client"
+    }
+  ],
+  "counts": {
+    "clients": 41,
+    "e2e_variants": 50,
+    "frontend_surfaces": 272,
+    "project_types": 16,
+    "qa_loops": 6,
+    "routes": 44,
+    "service_lab_slots": 7,
+    "stages": 140
+  },
+  "e2e_variants": [
+    {
+      "flags": [],
+      "name": "action_reel_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "app_review_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "audiobook_happy_path"
+    },
+    {
+      "flags": [
+        "course_thumbnail"
+      ],
+      "name": "course_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "cro_audit_happy_path"
+    },
+    {
+      "flags": [
+        "ship_gate"
+      ],
+      "name": "demo_video_calibration"
+    },
+    {
+      "flags": [],
+      "name": "demo_video_captions_only"
+    },
+    {
+      "flags": [
+        "legal",
+        "record"
+      ],
+      "name": "demo_video_claim_finish"
+    },
+    {
+      "flags": [
+        "direction"
+      ],
+      "name": "demo_video_footage_relief"
+    },
+    {
+      "flags": [
+        "mastering"
+      ],
+      "name": "demo_video_full_chain"
+    },
+    {
+      "flags": [],
+      "name": "demo_video_full_chain_todomvc"
+    },
+    {
+      "flags": [],
+      "name": "demo_video_gen_happy_path"
+    },
+    {
+      "flags": [
+        "direction"
+      ],
+      "name": "demo_video_relief"
+    },
+    {
+      "flags": [],
+      "name": "dual_run_frame_md5"
+    },
+    {
+      "flags": [],
+      "name": "generic_full_chain"
+    },
+    {
+      "flags": [],
+      "name": "growth_bundle_happy"
+    },
+    {
+      "flags": [],
+      "name": "happy_path"
+    },
+    {
+      "flags": [],
+      "name": "icp_from_url_happy"
+    },
+    {
+      "flags": [],
+      "name": "icp_from_url_no_token"
+    },
+    {
+      "flags": [
+        "ai_image_gen",
+        "motion_graphics"
+      ],
+      "name": "lesson_motion_slides_happy_path"
+    },
+    {
+      "flags": [
+        "ai_image_gen"
+      ],
+      "name": "lesson_two_voice_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "marketing_scorecard_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "matrix"
+    },
+    {
+      "flags": [
+        "motion_graphics"
+      ],
+      "name": "motion_graphics_gen_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "multi_source_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "offline_smoke"
+    },
+    {
+      "flags": [],
+      "name": "panel_image_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "promo_happy_path"
+    },
+    {
+      "flags": [
+        "resolution"
+      ],
+      "name": "promo_resolution_2k_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "promo_shotlist_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "promo_shotlist_url_happy_path"
+    },
+    {
+      "flags": [
+        "title_card"
+      ],
+      "name": "promo_title_card_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "score_artifact_happy"
+    },
+    {
+      "flags": [],
+      "name": "score_artifact_no_token"
+    },
+    {
+      "flags": [],
+      "name": "score_delta_happy"
+    },
+    {
+      "flags": [],
+      "name": "seo_audit_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "service_lab_image_generate"
+    },
+    {
+      "flags": [],
+      "name": "service_lab_ocr_extract"
+    },
+    {
+      "flags": [],
+      "name": "service_lab_video_generate"
+    },
+    {
+      "flags": [],
+      "name": "service_lab_vlm_unavailable"
+    },
+    {
+      "flags": [
+        "sound_effects",
+        "title_card"
+      ],
+      "name": "showcase_bed_tail_jazz"
+    },
+    {
+      "flags": [],
+      "name": "showcase_happy_path"
+    },
+    {
+      "flags": [
+        "direction"
+      ],
+      "name": "showcase_relief_overrun"
+    },
+    {
+      "flags": [],
+      "name": "storyboard_merge"
+    },
+    {
+      "flags": [],
+      "name": "tenant_isolation"
+    },
+    {
+      "flags": [],
+      "name": "web_design_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "web_design_v2_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "website_review_50s"
+    },
+    {
+      "flags": [],
+      "name": "website_review_happy_path"
+    },
+    {
+      "flags": [],
+      "name": "website_review_variants_happy_path"
+    }
+  ],
+  "frontend_surfaces": [
+    {
+      "file": "src/lib/api/admin.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/annotations.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/auth.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/blueprints.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/byo-provider.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/client.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/course.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/critique.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/deliverables.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/downloads.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/drafts.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/elements.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/fixes.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/health.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/media.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/music.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/onboarding.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/projects.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/provider-requirements.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/providers.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/redesign.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/review-inbox.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/runs.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/serviceLab.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/signup-approvals.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/spawn-child-run.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/storyboard.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/tenancy.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/tenant-audit.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/tenant-defaults.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/tenant-limits.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/tenant-offboarding.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/tts.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/types.gen.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/upload-resume.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/uploads.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/verbatim.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/api/youtube.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/chunk-reload.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/LicenseBlocked.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/LicenseExpiringBanner.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/PendingInvites.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ReviewInboxBanner.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/audio/AudioPlayer.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/audio/Waveform.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/charts/BarChart.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/critique/BackendSecuritySection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/critique/FindingCard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/critique/FindingsList.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/critique/ScoreCard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/critique/ScoreDashboard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/critique/SeverityBadge.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/critique/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/dashboard/StatsGrid.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/dashboard/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/errors/ErrorBoundary.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/errors/PanelBoundary.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/errors/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/jobs/JobStatusBadge.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/jobs/LogStream.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/jobs/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/offboarding/DeleteOutcomeNotice.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/offboarding/OffboardingQueue.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/offboarding/TenantDeleteDialog.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/offboarding/TenantOffboardingCard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/onboarding/signup-onboarding.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/BeatsStep.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/BriefStep.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/FindMediaStep.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/LessonsStep.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/ReviewStep.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/ShotlistStep.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/SourceStep.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/SourcesStep.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/StoryboardStep.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/TypeStep.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/WizardNav.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/projects/new/create-wizard.svelte.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/providers/ByoProviderRequiredNotice.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/providers/LlmAccessSelect.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/providers/ProviderSlotCard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/providers/YouTubeGrantCard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/providers/YouTubeOAuthClientSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/providers/YouTubePlatformChannelPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/providers/connection-form.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/providers/llm-access.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/providers/manifest.fixture.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/providers/provider-groups.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/providers/slot-api-shapes.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/reviews/FeatureReviewPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/reviews/ReviewPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/reviews/ReviewScoreBar.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/reviews/SuggestionsPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/reviews/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/CancelRunModal.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/CheckpointsPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/DecisionsPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/ProductionDetailsPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/PublishYouTubeModal.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/RegenerateRunModal.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/RestartRunModal.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/RunLauncher.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/RunOutputPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/RunStatusBadge.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/RunWarningsPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/StageElementEditor.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/StageIOInspector.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/StageOutputJson.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/StageOutputView.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/StageStoryline.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/TokenUsage.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/VerbatimPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/AudiobookPlan.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/AuditScorecard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/CourseOutlineTree.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/CritiqueScorecard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/CutPlanTimeline.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/FootageProbeGrid.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/GraphicsOverlayCards.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/GrowthSnippetCards.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/MediaDiscoveryGrid.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/MusicSelectCard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/NarrationTrack.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/RedesignCompare.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/RenderManifestCard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/ScriptDialogue.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/ScriptPacingTimeline.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/SegmentSelectStrip.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/ShotAnalysisSummary.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/SlideGallery.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/SourceGallery.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/StoryboardStrip.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/TextInsightPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/VisualDirectorMap.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/_shared/Duration.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/_shared/Lightbox.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/_shared/LineChip.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/_shared/Markdown.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/_shared/ScoreRing.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/registry.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/runs/renderers/stage-outputs.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/services/RunResult.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/settings/TenantDefaultsCard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/skeletons/CardSkeleton.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/skeletons/StatSkeleton.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/skeletons/TableRowSkeleton.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/skeletons/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/AiVisualsConfig.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/AnnotationItem.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/AnnotationsPanel.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/AudiobookSource.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/BriefForm.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/CheckpointPicker.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/ChildProjectList.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/ClipBeatEditor.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/ClipInspector.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/ClipTimeline.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/DeliverableConfig.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/MediaFinder.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/PauseBanner.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/ProjectTypePicker.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/RecordingPackageSource.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/ShotlistEditor.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/SiteCaptureConfig.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/SourceCollector.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/SyllabusEditor.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/VerbatimItemList.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/VerbatimTwoTrack.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/VideoSourcesUpload.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/__fixtures__/reactive-brief.svelte.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/brief/AiVideoGenSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/brief/AuditsSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/brief/AuthSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/brief/DemoAuthSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/brief/DialogueSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/brief/FieldsSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/brief/HeroSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/brief/KenBurnsSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/brief/TitleCardSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/brief/VerbatimSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/AssetEditor.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/AssetLibrary.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/PanelVisualPicker.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/SceneBoard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/SceneEditor.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/SceneGroup.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/SceneHeader.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/StoryboardBoard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/StoryboardBranchMerge.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/StoryboardBranches.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/StoryboardPanelCard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/StoryboardVersions.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/studio/storyboard/merge-fields.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/tenant/TenantLimitsCard.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Badge.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/BrandMark.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Button.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Card.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Dialog.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/EmptyState.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/ErrorState.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Icon.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Input.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Pagination.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Pill.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Select.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Sheet.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Skeleton.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Spinner.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Tabs.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/ThemeToggle.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Toast.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/ToastContainer.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/Toggle.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/ui/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/video/ChapterEditor.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/video/ChapterMarkers.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/video/ThumbnailPicker.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/video/VideoPlayer.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/video/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/wizard/SettingsPage.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/wizard/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/BranchBanner.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/ProjectWorkspace.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/WorkspaceNav.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/index.ts",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/BriefSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/DeliverablesSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/LatestOutput.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/LessonsSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/OutputsSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/ProjectOverview.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/RunHistorySection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/SceneBoardStub.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/StoryboardSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/VerbatimSection.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/brief/BrandEditor.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/brief/ColorField.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/brief/ThemeEditor.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/sections/brief/VoiceEditor.svelte",
+      "route": null
+    },
+    {
+      "file": "src/lib/components/workspace/workspace-sections.ts",
+      "route": null
+    },
+    {
+      "file": "src/routes/(platform)/active-runs/+page.svelte",
+      "route": "/active-runs"
+    },
+    {
+      "file": "src/routes/(platform)/admin/onboarding/+page.svelte",
+      "route": "/admin/onboarding"
+    },
+    {
+      "file": "src/routes/(platform)/audit/+page.svelte",
+      "route": "/audit"
+    },
+    {
+      "file": "src/routes/(platform)/provision/+page.svelte",
+      "route": "/provision"
+    },
+    {
+      "file": "src/routes/(platform)/request-audit/+page.svelte",
+      "route": "/request-audit"
+    },
+    {
+      "file": "src/routes/(platform)/tenants/+page.svelte",
+      "route": "/tenants"
+    },
+    {
+      "file": "src/routes/(tenant)/admin/+page.svelte",
+      "route": "/admin"
+    },
+    {
+      "file": "src/routes/(tenant)/api-keys/+page.svelte",
+      "route": "/api-keys"
+    },
+    {
+      "file": "src/routes/(tenant)/members/+page.svelte",
+      "route": "/members"
+    },
+    {
+      "file": "src/routes/(tenant)/providers/+page.svelte",
+      "route": "/providers"
+    },
+    {
+      "file": "src/routes/(tenant)/services/[slot]/+page.svelte",
+      "route": "/services/[slot]"
+    },
+    {
+      "file": "src/routes/(tenant)/usage/+page.svelte",
+      "route": "/usage"
+    },
+    {
+      "file": "src/routes/(tenant)/workspace-audit/+page.svelte",
+      "route": "/workspace-audit"
+    },
+    {
+      "file": "src/routes/+page.svelte",
+      "route": "/"
+    },
+    {
+      "file": "src/routes/critique/+page.svelte",
+      "route": "/critique"
+    },
+    {
+      "file": "src/routes/critique/[id]/+page.svelte",
+      "route": "/critique/[id]"
+    },
+    {
+      "file": "src/routes/invite/accept/+page.svelte",
+      "route": "/invite/accept"
+    },
+    {
+      "file": "src/routes/license-upgrade/+page.svelte",
+      "route": "/license-upgrade"
+    },
+    {
+      "file": "src/routes/music/+page.svelte",
+      "route": "/music"
+    },
+    {
+      "file": "src/routes/no-workspace/+page.svelte",
+      "route": "/no-workspace"
+    },
+    {
+      "file": "src/routes/projects/+page.svelte",
+      "route": "/projects"
+    },
+    {
+      "file": "src/routes/projects/[pid]/+page.svelte",
+      "route": "/projects/[pid]"
+    },
+    {
+      "file": "src/routes/projects/[pid]/deliverables/[did]/+page.svelte",
+      "route": "/projects/[pid]/deliverables/[did]"
+    },
+    {
+      "file": "src/routes/projects/[pid]/runs/[id]/+page.svelte",
+      "route": "/projects/[pid]/runs/[id]"
+    },
+    {
+      "file": "src/routes/projects/[pid]/runs/[id]/stages/[stage]/+page.svelte",
+      "route": "/projects/[pid]/runs/[id]/stages/[stage]"
+    },
+    {
+      "file": "src/routes/projects/[pid]/runs/[id]/studio/+page.svelte",
+      "route": "/projects/[pid]/runs/[id]/studio"
+    },
+    {
+      "file": "src/routes/projects/new/+page.svelte",
+      "route": "/projects/new"
+    },
+    {
+      "file": "src/routes/settings/+page.svelte",
+      "route": "/settings"
+    }
+  ],
+  "measured_at": "2026-12-13",
+  "parse_gaps": [],
+  "project_types": [
+    {
+      "code": "action_reel",
+      "compile_cut_stage": "cut_plan",
+      "delivered_stage": "compile",
+      "module": "src/services/blueprints/action_reel.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "SourceIngestStage",
+          "name": "source_ingest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "ocr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "source_ingest"
+          ],
+          "handler": "FootageProbeStage",
+          "name": "footage_probe",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 120
+        },
+        {
+          "depends_on": [
+            "footage_probe"
+          ],
+          "handler": "ShotAnalysisStage",
+          "name": "shot_analysis",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [],
+          "timeout_seconds": 3700
+        },
+        {
+          "depends_on": [
+            "shot_analysis"
+          ],
+          "handler": "SegmentSelectStage",
+          "name": "segment_select",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "source_ingest"
+          ],
+          "handler": "MusicSelectStage",
+          "name": "music_select",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "segment_select",
+            "music_select"
+          ],
+          "handler": "CutPlanStage",
+          "name": "cut_plan",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [],
+          "timeout_seconds": 300
+        },
+        {
+          "depends_on": [
+            "cut_plan"
+          ],
+          "handler": "GraphicsDesignStage",
+          "name": "graphics_design",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": 2000
+        },
+        {
+          "depends_on": [
+            "cut_plan"
+          ],
+          "handler": "ActionReelNarrateStage",
+          "name": "narrate",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 3700
+        },
+        {
+          "depends_on": [
+            "graphics_design",
+            "narrate"
+          ],
+          "handler": "ActionReelCompileStage",
+          "name": "compile",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 11500
+        },
+        {
+          "depends_on": [
+            "compile"
+          ],
+          "handler": "ActionReelRenderManifestStage",
+          "name": "render_manifest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 120
+        }
+      ],
+      "terminal_stage": "compile"
+    },
+    {
+      "code": "app_review",
+      "compile_cut_stage": "app_review_compile",
+      "delivered_stage": "app_review_compile",
+      "module": "src/services/blueprints/app_review.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "AppInspectStage",
+          "name": "app_inspect",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "device_farm"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "app_inspect"
+          ],
+          "handler": "AppCritiqueStage",
+          "name": "app_critique",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "app_critique"
+          ],
+          "handler": "AppReviewScriptStage",
+          "name": "app_review_script",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "app_review_script"
+          ],
+          "handler": "AppReviewRecordStage",
+          "name": "app_review_record",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "app_review_record"
+          ],
+          "handler": "AppReviewCompileStage",
+          "name": "app_review_compile",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 11500
+        },
+        {
+          "depends_on": [
+            "app_review_compile"
+          ],
+          "handler": "GrowthBundleStage",
+          "name": "growth_bundle",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        }
+      ],
+      "terminal_stage": "app_review_compile"
+    },
+    {
+      "code": "audiobook",
+      "compile_cut_stage": "audiobook_stitch",
+      "delivered_stage": "audiobook_stitch",
+      "module": "src/services/blueprints/audiobook.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "AudiobookIngestStage",
+          "name": "audiobook_ingest",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": 3600
+        },
+        {
+          "depends_on": [
+            "audiobook_ingest"
+          ],
+          "handler": "AudiobookPlanStage",
+          "name": "audiobook_plan",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 60
+        },
+        {
+          "depends_on": [
+            "audiobook_plan"
+          ],
+          "handler": "AudiobookSegmentStage",
+          "name": "audiobook_segment",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "audiobook_segment"
+          ],
+          "handler": "AudiobookCastStage",
+          "name": "audiobook_cast",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "audiobook_cast"
+          ],
+          "handler": "AudiobookDirectStage",
+          "name": "audiobook_direct",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "audiobook_cast",
+            "audiobook_direct"
+          ],
+          "handler": "AudiobookNarrateStage",
+          "name": "audiobook_narrate",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 7500
+        },
+        {
+          "depends_on": [
+            "audiobook_narrate"
+          ],
+          "handler": "AudiobookQAStage",
+          "name": "audiobook_qa",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts",
+            "asr"
+          ],
+          "timeout_seconds": 3600
+        },
+        {
+          "depends_on": [
+            "audiobook_narrate",
+            "audiobook_qa"
+          ],
+          "handler": "AudiobookStitchStage",
+          "name": "audiobook_stitch",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 3600
+        }
+      ],
+      "terminal_stage": "audiobook_stitch"
+    },
+    {
+      "code": "course",
+      "compile_cut_stage": "course_stitch",
+      "delivered_stage": "course_stitch",
+      "module": "src/services/blueprints/course.py",
+      "stages": [
+        {
+          "depends_on": [
+            "source_ingest"
+          ],
+          "handler": "CourseOutlineStage",
+          "name": "course_outline",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [],
+          "handler": "SourceIngestStage",
+          "name": "source_ingest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "ocr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [],
+          "handler": "MediaDiscoveryStage",
+          "name": "media_discovery",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 300
+        },
+        {
+          "depends_on": [
+            "course_outline"
+          ],
+          "handler": "CourseCompileLessonsStage",
+          "name": "course_compile_lessons",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 14400
+        },
+        {
+          "depends_on": [
+            "course_compile_lessons"
+          ],
+          "handler": "CourseStitchStage",
+          "name": "course_stitch",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "asr"
+          ],
+          "timeout_seconds": 11500
+        },
+        {
+          "depends_on": [
+            "course_stitch"
+          ],
+          "handler": "GrowthBundleStage",
+          "name": "growth_bundle",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "course_outline"
+          ],
+          "handler": "AiImageGenStage",
+          "name": "ai_image_gen",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "image"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "course_outline"
+          ],
+          "handler": "CourseThumbnailStage",
+          "name": "course_thumbnail",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "image"
+          ],
+          "timeout_seconds": 1300
+        }
+      ],
+      "terminal_stage": "course_stitch"
+    },
+    {
+      "code": "cro_audit",
+      "compile_cut_stage": "cro_audit_compile",
+      "delivered_stage": "cro_audit_compile",
+      "module": "src/services/blueprints/audit_family.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "SourceIngestStage",
+          "name": "source_ingest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "ocr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "source_ingest"
+          ],
+          "handler": "CroAuditScanStage",
+          "name": "cro_audit_scan",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 180
+        },
+        {
+          "depends_on": [
+            "cro_audit_scan"
+          ],
+          "handler": "CroAuditScriptStage",
+          "name": "cro_audit_script",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "cro_audit_script"
+          ],
+          "handler": "CroAuditSlidesStage",
+          "name": "cro_audit_slides",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 60
+        },
+        {
+          "depends_on": [
+            "cro_audit_slides"
+          ],
+          "handler": "CroAuditNarrateStage",
+          "name": "cro_audit_narrate",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "cro_audit_slides"
+          ],
+          "handler": "CroAuditRecordStage",
+          "name": "cro_audit_record",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "cro_audit_narrate",
+            "cro_audit_record"
+          ],
+          "handler": "CroAuditCompileStage",
+          "name": "cro_audit_compile",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 11500
+        }
+      ],
+      "terminal_stage": "cro_audit_compile"
+    },
+    {
+      "code": "demo_video",
+      "compile_cut_stage": "demo_video_compile",
+      "delivered_stage": "final_critique",
+      "module": "src/services/blueprints/demo_video.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "DemoVideoGenStage",
+          "name": "demo_video_gen",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": 1200
+        },
+        {
+          "depends_on": [
+            "demo_video_gen"
+          ],
+          "handler": "ScriptDoctorStage",
+          "name": "script_doctor",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": 5800
+        },
+        {
+          "depends_on": [],
+          "handler": "SourceIngestStage",
+          "name": "source_ingest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "ocr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "script_doctor",
+            "source_ingest"
+          ],
+          "handler": "ClaimFinishStage",
+          "name": "claim_finish",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "claim_finish"
+          ],
+          "handler": "RetentionPlanStage",
+          "name": "retention_plan",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "retention_plan",
+            "demo_video_record"
+          ],
+          "handler": "ReconcileTimelineStage",
+          "name": "reconcile_timeline",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "reconcile_timeline"
+          ],
+          "handler": "VoiceDirectorStage",
+          "name": "voice_director",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "voice_director"
+          ],
+          "handler": "DemoVideoNarrateStage",
+          "name": "demo_video_narrate",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "demo_video_gen"
+          ],
+          "handler": "DemoVideoRecordStage",
+          "name": "demo_video_record",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": 2200
+        },
+        {
+          "depends_on": [
+            "reconcile_timeline",
+            "demo_video_narrate",
+            "demo_video_record"
+          ],
+          "handler": "DemoVideoFootageDirectionStage",
+          "name": "demo_video_footage_direction",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "demo_video_narrate",
+            "demo_video_record",
+            "demo_video_footage_direction"
+          ],
+          "handler": "DemoVideoCompileStage",
+          "name": "demo_video_compile",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts",
+            "asr"
+          ],
+          "timeout_seconds": 11500
+        },
+        {
+          "depends_on": [
+            "demo_video_compile"
+          ],
+          "handler": "DemoVideoFootageCritiqueStage",
+          "name": "demo_video_footage_critique",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts",
+            "asr"
+          ],
+          "timeout_seconds": 2500
+        },
+        {
+          "depends_on": [
+            "demo_video_footage_critique"
+          ],
+          "handler": "EncodeMasterStage",
+          "name": "demo_video_encode_master",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts",
+            "asr"
+          ],
+          "timeout_seconds": 2500
+        },
+        {
+          "depends_on": [
+            "demo_video_encode_master"
+          ],
+          "handler": "FinalCritiqueStage",
+          "name": "final_critique",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts",
+            "asr"
+          ],
+          "timeout_seconds": 2500
+        },
+        {
+          "depends_on": [
+            "final_critique"
+          ],
+          "handler": "GrowthBundleStage",
+          "name": "growth_bundle",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "final_critique"
+          ],
+          "handler": "RenderManifestStage",
+          "name": "render_manifest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 120
+        }
+      ],
+      "terminal_stage": "demo_video_compile"
+    },
+    {
+      "code": "generic",
+      "compile_cut_stage": "video_render",
+      "delivered_stage": "video_render",
+      "module": "src/services/blueprints/generic.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "BriefIntakeStage",
+          "name": "brief_intake",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 30
+        },
+        {
+          "depends_on": [
+            "brief_intake",
+            "source_ingest"
+          ],
+          "handler": "ScriptDraftStage",
+          "name": "script_draft",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "script_draft"
+          ],
+          "handler": "StoryboardDraftStage",
+          "name": "storyboard_draft",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": 60
+        },
+        {
+          "depends_on": [
+            "script_draft"
+          ],
+          "handler": "NarrateStage",
+          "name": "narrate",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "storyboard_draft",
+            "ai_image_gen",
+            "narrate",
+            "source_ingest",
+            "media_discovery",
+            "ai_video_gen",
+            "motion_graphics_gen"
+          ],
+          "handler": "VideoRenderStage",
+          "name": "video_render",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 11500
+        },
+        {
+          "depends_on": [
+            "storyboard_draft",
+            "source_ingest",
+            "media_discovery",
+            "ai_video_gen",
+            "motion_graphics_gen"
+          ],
+          "handler": "GenericAiImageGenStage",
+          "name": "ai_image_gen",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "image"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "script_draft"
+          ],
+          "handler": "AiVideoGenStage",
+          "name": "ai_video_gen",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "video_gen"
+          ],
+          "timeout_seconds": 2500
+        },
+        {
+          "depends_on": [
+            "script_draft"
+          ],
+          "handler": "MotionGraphicsGenStage",
+          "name": "motion_graphics_gen",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 1900
+        },
+        {
+          "depends_on": [],
+          "handler": "SourceIngestStage",
+          "name": "source_ingest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "ocr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "brief_intake"
+          ],
+          "handler": "MediaDiscoveryStage",
+          "name": "media_discovery",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 300
+        }
+      ],
+      "terminal_stage": "video_render"
+    },
+    {
+      "code": "growth_bundle",
+      "compile_cut_stage": null,
+      "delivered_stage": null,
+      "module": "src/services/blueprints/growth_bundle.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "GrowthBundleStage",
+          "name": "growth_bundle",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        }
+      ],
+      "terminal_stage": null
+    },
+    {
+      "code": "lesson",
+      "compile_cut_stage": "lesson_compile",
+      "delivered_stage": "lesson_compile",
+      "module": "src/services/blueprints/lesson.py",
+      "stages": [
+        {
+          "depends_on": [
+            "source_ingest"
+          ],
+          "handler": "LessonScriptStage",
+          "name": "lesson_script",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "lesson_script"
+          ],
+          "handler": "LessonSlidesStage",
+          "name": "lesson_slides",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 60
+        },
+        {
+          "depends_on": [
+            "lesson_slides"
+          ],
+          "handler": "LessonNarrateStage",
+          "name": "lesson_narrate",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "lesson_slides"
+          ],
+          "handler": "LessonAiImageGenStage",
+          "name": "ai_image_gen",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "image"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "lesson_slides",
+            "ai_image_gen"
+          ],
+          "handler": "LessonRecordStage",
+          "name": "lesson_record",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "lesson_narrate",
+            "lesson_record",
+            "source_ingest",
+            "media_discovery",
+            "ai_video_gen"
+          ],
+          "handler": "LessonCompileStage",
+          "name": "lesson_compile",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 11500
+        },
+        {
+          "depends_on": [
+            "lesson_script"
+          ],
+          "handler": "AiVideoGenStage",
+          "name": "ai_video_gen",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "video_gen"
+          ],
+          "timeout_seconds": 2500
+        },
+        {
+          "depends_on": [],
+          "handler": "SourceIngestStage",
+          "name": "source_ingest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "ocr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [],
+          "handler": "MediaDiscoveryStage",
+          "name": "media_discovery",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 300
+        }
+      ],
+      "terminal_stage": "lesson_compile"
+    },
+    {
+      "code": "marketing_scorecard",
+      "compile_cut_stage": null,
+      "delivered_stage": null,
+      "module": "src/services/blueprints/audit_family.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "SourceIngestStage",
+          "name": "source_ingest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "ocr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "source_ingest"
+          ],
+          "handler": "MarketingScorecardScanStage",
+          "name": "marketing_scorecard_scan",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 180
+        }
+      ],
+      "terminal_stage": null
+    },
+    {
+      "code": "promo",
+      "compile_cut_stage": "promo_render",
+      "delivered_stage": "promo_footage_critique",
+      "module": "src/services/blueprints/promo.py",
+      "stages": [
+        {
+          "depends_on": [
+            "source_ingest"
+          ],
+          "handler": "PromoAnalyzeStage",
+          "name": "promo_analyze",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "promo_analyze",
+            "site_capture",
+            "source_ingest"
+          ],
+          "handler": "PromoScriptStage",
+          "name": "promo_script",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "promo_script"
+          ],
+          "handler": "PromoStoryboardStage",
+          "name": "promo_storyboard",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": 60
+        },
+        {
+          "depends_on": [
+            "promo_script"
+          ],
+          "handler": "PromoNarrateStage",
+          "name": "promo_narrate",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "promo_storyboard",
+            "ai_image_gen",
+            "promo_narrate",
+            "site_capture",
+            "promo_visual_director",
+            "promo_slides",
+            "promo_html",
+            "source_ingest",
+            "media_discovery",
+            "ai_video_gen",
+            "motion_graphics_gen",
+            "promo_sound_director",
+            "promo_footage_direction"
+          ],
+          "handler": "PromoRenderStage",
+          "name": "promo_render",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 11500
+        },
+        {
+          "depends_on": [
+            "promo_render"
+          ],
+          "handler": "PromoFootageCritiqueStage",
+          "name": "promo_footage_critique",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "asr"
+          ],
+          "timeout_seconds": 2500
+        },
+        {
+          "depends_on": [
+            "promo_footage_critique"
+          ],
+          "handler": "PromoReviewStage",
+          "name": "promo_review",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "promo_review"
+          ],
+          "handler": "GrowthBundleStage",
+          "name": "growth_bundle",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "promo_script",
+            "promo_storyboard"
+          ],
+          "handler": "PromoImagePromptsStage",
+          "name": "promo_image_prompts",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "promo_script",
+            "promo_image_prompts"
+          ],
+          "handler": "AiImageGenStage",
+          "name": "ai_image_gen",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "image"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "promo_script",
+            "promo_storyboard",
+            "site_capture"
+          ],
+          "handler": "PromoVisualDirectorStage",
+          "name": "promo_visual_director",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "promo_script"
+          ],
+          "handler": "PromoSlidesStage",
+          "name": "promo_slides",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "promo_storyboard",
+            "promo_script",
+            "promo_narrate",
+            "site_capture",
+            "promo_visual_director"
+          ],
+          "handler": "PromoFootageDirectionStage",
+          "name": "promo_footage_direction",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "promo_script"
+          ],
+          "handler": "PromoSoundDirectorStage",
+          "name": "promo_sound_director",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "promo_script"
+          ],
+          "handler": "PromoHtmlStage",
+          "name": "promo_html",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 1800
+        },
+        {
+          "depends_on": [
+            "promo_script"
+          ],
+          "handler": "AiVideoGenStage",
+          "name": "ai_video_gen",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "video_gen"
+          ],
+          "timeout_seconds": 2500
+        },
+        {
+          "depends_on": [
+            "promo_script",
+            "promo_storyboard",
+            "promo_narrate"
+          ],
+          "handler": "PromoMotionBriefStage",
+          "name": "promo_motion_brief",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "promo_script",
+            "promo_motion_brief"
+          ],
+          "handler": "MotionGraphicsGenStage",
+          "name": "motion_graphics_gen",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 1900
+        },
+        {
+          "depends_on": [],
+          "handler": "SiteCaptureStage",
+          "name": "site_capture",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "site_capture"
+          ],
+          "handler": "SourceIngestStage",
+          "name": "source_ingest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "ocr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "promo_analyze"
+          ],
+          "handler": "MediaDiscoveryStage",
+          "name": "media_discovery",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 300
+        }
+      ],
+      "terminal_stage": "promo_footage_critique"
+    },
+    {
+      "code": "seo_audit",
+      "compile_cut_stage": "seo_audit_compile",
+      "delivered_stage": "seo_audit_compile",
+      "module": "src/services/blueprints/audit_family.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "SourceIngestStage",
+          "name": "source_ingest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "ocr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "source_ingest"
+          ],
+          "handler": "SeoAuditScanStage",
+          "name": "seo_audit_scan",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 180
+        },
+        {
+          "depends_on": [
+            "seo_audit_scan"
+          ],
+          "handler": "SeoAuditScriptStage",
+          "name": "seo_audit_script",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "seo_audit_script"
+          ],
+          "handler": "SeoAuditSlidesStage",
+          "name": "seo_audit_slides",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 60
+        },
+        {
+          "depends_on": [
+            "seo_audit_slides"
+          ],
+          "handler": "SeoAuditNarrateStage",
+          "name": "seo_audit_narrate",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "seo_audit_slides"
+          ],
+          "handler": "SeoAuditRecordStage",
+          "name": "seo_audit_record",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "seo_audit_narrate",
+            "seo_audit_record"
+          ],
+          "handler": "SeoAuditCompileStage",
+          "name": "seo_audit_compile",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 11500
+        }
+      ],
+      "terminal_stage": "seo_audit_compile"
+    },
+    {
+      "code": "showcase",
+      "compile_cut_stage": "demo_video_compile",
+      "delivered_stage": "final_critique",
+      "module": "src/services/blueprints/showcase.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "DemoVideoGenStage",
+          "name": "demo_video_gen",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": 1200
+        },
+        {
+          "depends_on": [
+            "demo_video_gen"
+          ],
+          "handler": "ScriptDoctorStage",
+          "name": "script_doctor",
+          "parallel_group": null,
+          "pause_after": true,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": 5800
+        },
+        {
+          "depends_on": [],
+          "handler": "SourceIngestStage",
+          "name": "source_ingest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "ocr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [
+            "script_doctor",
+            "source_ingest"
+          ],
+          "handler": "ClaimFinishStage",
+          "name": "claim_finish",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "claim_finish"
+          ],
+          "handler": "RetentionPlanStage",
+          "name": "retention_plan",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "retention_plan",
+            "demo_video_record"
+          ],
+          "handler": "ReconcileTimelineStage",
+          "name": "reconcile_timeline",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "reconcile_timeline"
+          ],
+          "handler": "VoiceDirectorStage",
+          "name": "voice_director",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "voice_director"
+          ],
+          "handler": "DemoVideoNarrateStage",
+          "name": "demo_video_narrate",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [
+            "demo_video_gen"
+          ],
+          "handler": "DemoVideoRecordStage",
+          "name": "demo_video_record",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": 2200
+        },
+        {
+          "depends_on": [
+            "reconcile_timeline",
+            "demo_video_narrate"
+          ],
+          "handler": "ShowcaseSlidesStage",
+          "name": "showcase_slides",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 1900
+        },
+        {
+          "depends_on": [
+            "reconcile_timeline",
+            "demo_video_narrate"
+          ],
+          "handler": "DemoVideoSoundDirectorStage",
+          "name": "demo_video_sound_director",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "reconcile_timeline",
+            "demo_video_narrate",
+            "demo_video_record"
+          ],
+          "handler": "DemoVideoFootageDirectionStage",
+          "name": "demo_video_footage_direction",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "demo_video_narrate",
+            "demo_video_record",
+            "showcase_slides",
+            "demo_video_sound_director",
+            "demo_video_footage_direction"
+          ],
+          "handler": "DemoVideoCompileStage",
+          "name": "demo_video_compile",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts",
+            "asr"
+          ],
+          "timeout_seconds": 11500
+        },
+        {
+          "depends_on": [
+            "demo_video_compile"
+          ],
+          "handler": "DemoVideoFootageCritiqueStage",
+          "name": "demo_video_footage_critique",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts",
+            "asr"
+          ],
+          "timeout_seconds": 2500
+        },
+        {
+          "depends_on": [
+            "demo_video_footage_critique"
+          ],
+          "handler": "EncodeMasterStage",
+          "name": "demo_video_encode_master",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts",
+            "asr"
+          ],
+          "timeout_seconds": 2500
+        },
+        {
+          "depends_on": [
+            "demo_video_encode_master"
+          ],
+          "handler": "FinalCritiqueStage",
+          "name": "final_critique",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts",
+            "asr"
+          ],
+          "timeout_seconds": 2500
+        },
+        {
+          "depends_on": [
+            "final_critique"
+          ],
+          "handler": "GrowthBundleStage",
+          "name": "growth_bundle",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "final_critique"
+          ],
+          "handler": "RenderManifestStage",
+          "name": "render_manifest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 120
+        }
+      ],
+      "terminal_stage": "demo_video_compile"
+    },
+    {
+      "code": "web_design",
+      "compile_cut_stage": "web_design",
+      "delivered_stage": "web_design",
+      "module": "src/services/blueprints/web_design.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "WebDesignStage",
+          "name": "web_design",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 3000
+        }
+      ],
+      "terminal_stage": "web_design"
+    },
+    {
+      "code": "web_design_v2",
+      "compile_cut_stage": "assemble",
+      "delivered_stage": "assemble",
+      "module": "src/services/blueprints/web_design_v2.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "BrandExtractStage",
+          "name": "brand_extract",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 120
+        },
+        {
+          "depends_on": [
+            "brand_extract"
+          ],
+          "handler": "WebDesignV2Stage",
+          "name": "design",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 3000
+        },
+        {
+          "depends_on": [
+            "design"
+          ],
+          "handler": "WebDesignVerifyStage",
+          "name": "verify",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 60
+        },
+        {
+          "depends_on": [
+            "verify"
+          ],
+          "handler": "WebDesignAssembleStage",
+          "name": "assemble",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 60
+        }
+      ],
+      "terminal_stage": "assemble"
+    },
+    {
+      "code": "website_review",
+      "compile_cut_stage": "website_review_compile",
+      "delivered_stage": "website_review_compile",
+      "module": "src/services/blueprints/website_review.py",
+      "stages": [
+        {
+          "depends_on": [],
+          "handler": "WebsiteCritiqueStage",
+          "name": "website_critique",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 1400
+        },
+        {
+          "depends_on": [
+            "website_critique"
+          ],
+          "handler": "WebsiteRedesignStage",
+          "name": "website_redesign",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 7200
+        },
+        {
+          "depends_on": [
+            "website_critique",
+            "website_redesign",
+            "source_ingest"
+          ],
+          "handler": "WebsiteReviewScriptStage",
+          "name": "website_review_script",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "website_review_script"
+          ],
+          "handler": "WebsiteReviewRecordStage",
+          "name": "website_review_record",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "tts"
+          ],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [],
+          "handler": "SiteCaptureStage",
+          "name": "site_capture",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 1300
+        },
+        {
+          "depends_on": [],
+          "handler": "SourceIngestStage",
+          "name": "source_ingest",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "ocr"
+          ],
+          "timeout_seconds": 900
+        },
+        {
+          "depends_on": [],
+          "handler": "MediaDiscoveryStage",
+          "name": "media_discovery",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 300
+        },
+        {
+          "depends_on": [
+            "website_review_script",
+            "website_redesign",
+            "site_capture"
+          ],
+          "handler": "WebsiteReviewVisualDirectorStage",
+          "name": "website_review_visual_director",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "website_critique",
+            "website_review_script"
+          ],
+          "handler": "WebsiteReviewSlidePlanStage",
+          "name": "website_review_slide_plan",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm"
+          ],
+          "timeout_seconds": null
+        },
+        {
+          "depends_on": [
+            "website_review_script",
+            "website_review_slide_plan"
+          ],
+          "handler": "WebsiteReviewSlidesStage",
+          "name": "website_review_slides",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 600
+        },
+        {
+          "depends_on": [
+            "website_review_record",
+            "site_capture",
+            "website_review_visual_director",
+            "website_review_slides",
+            "source_ingest",
+            "media_discovery"
+          ],
+          "handler": "WebsiteReviewCompileStage",
+          "name": "website_review_compile",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [],
+          "timeout_seconds": 11500
+        },
+        {
+          "depends_on": [
+            "website_review_compile"
+          ],
+          "handler": "GrowthBundleStage",
+          "name": "growth_bundle",
+          "parallel_group": null,
+          "pause_after": false,
+          "provider_slots": [
+            "llm",
+            "tts"
+          ],
+          "timeout_seconds": null
+        }
+      ],
+      "terminal_stage": "website_review_compile"
+    }
+  ],
+  "qa_loops": [
+    {
+      "module": "src/services/evaluation/models.py",
+      "name": "evaluation/models"
+    },
+    {
+      "module": "src/services/evaluation/rubrics/_kernel.py",
+      "name": "evaluation/rubrics/_kernel"
+    },
+    {
+      "module": "src/services/evaluation/rubrics/_text.py",
+      "name": "evaluation/rubrics/_text"
+    },
+    {
+      "module": "src/services/evaluation/rubrics/script_craft.py",
+      "name": "evaluation/rubrics/script_craft"
+    },
+    {
+      "module": "src/services/evaluation/scoring.py",
+      "name": "evaluation/scoring"
+    },
+    {
+      "module": "src/services/stages/audiobook/qa.py",
+      "name": "stages/audiobook/qa"
+    }
+  ],
+  "routes": [
+    {
+      "module": "src/api/routes/admin.py",
+      "paths": [
+        "/api/admin/audit",
+        "/api/admin/overview",
+        "/api/admin/provision",
+        "/api/admin/request-audit",
+        "/api/admin/runs",
+        "/api/admin/runs/{run_id}/cancel",
+        "/api/admin/scope-switch",
+        "/api/admin/tenants",
+        "/api/admin/tenants/{tenant_id}",
+        "/api/admin/tenants/{tenant_id}/llm-access",
+        "/api/admin/tenants/{tenant_id}/partner",
+        "/api/admin/usage"
+      ]
+    },
+    {
+      "module": "src/api/routes/annotations.py",
+      "paths": [
+        "/api/annotations/{annotation_id}"
+      ]
+    },
+    {
+      "module": "src/api/routes/artifact_proxy.py",
+      "paths": [
+        "/api/runs/{run_id}/artifact/{bucket}/{object_key:path}"
+      ]
+    },
+    {
+      "module": "src/api/routes/audit.py",
+      "paths": [
+        "/api/audit"
+      ]
+    },
+    {
+      "module": "src/api/routes/auth.py",
+      "paths": [
+        "/api/auth/me",
+        "/api/license/status"
+      ]
+    },
+    {
+      "module": "src/api/routes/blueprints.py",
+      "paths": [
+        "/api/blueprints",
+        "/api/blueprints/{blueprint_id}"
+      ]
+    },
+    {
+      "module": "src/api/routes/brand.py",
+      "paths": [
+        "/api/brand/extract",
+        "/api/brand/from-url",
+        "/api/brand/icp-from-url"
+      ]
+    },
+    {
+      "module": "src/api/routes/critique.py",
+      "paths": [
+        "/api/critique",
+        "/api/critique/compare",
+        "/api/critique/{job_id}",
+        "/api/critique/{job_id}/report/pdf"
+      ]
+    },
+    {
+      "module": "src/api/routes/deliverables.py",
+      "paths": [
+        "/api/deliverables/{deliverable_id}",
+        "/api/deliverables/{deliverable_id}/runs"
+      ]
+    },
+    {
+      "module": "src/api/routes/fixes.py",
+      "paths": [
+        "/api/fixes/rank"
+      ]
+    },
+    {
+      "module": "src/api/routes/health.py",
+      "paths": [
+        "/health",
+        "/health/live",
+        "/health/ready",
+        "/healthz",
+        "/readyz"
+      ]
+    },
+    {
+      "module": "src/api/routes/internal_provider_slots.py",
+      "paths": [
+        "/api/internal/provider-slots/resolve"
+      ]
+    },
+    {
+      "module": "src/api/routes/media.py",
+      "paths": [
+        "/api/media/search",
+        "/api/media/thumb"
+      ]
+    },
+    {
+      "module": "src/api/routes/media_understanding.py",
+      "paths": [
+        "/api/analyze",
+        "/api/analyze/{job_id}",
+        "/api/analyze/{job_id}/result",
+        "/api/transcribe"
+      ]
+    },
+    {
+      "module": "src/api/routes/music.py",
+      "paths": [
+        "/api/music/tracks"
+      ]
+    },
+    {
+      "module": "src/api/routes/projects.py",
+      "paths": [
+        "/api/projects",
+        "/api/projects/draft",
+        "/api/projects/from-intent",
+        "/api/projects/{project_id}",
+        "/api/projects/{project_id}/children",
+        "/api/projects/{project_id}/children/reorder",
+        "/api/projects/{project_id}/deliverables",
+        "/api/projects/{project_id}/events",
+        "/api/projects/{project_id}/runs"
+      ]
+    },
+    {
+      "module": "src/api/routes/provider_requirements.py",
+      "paths": [
+        "/api/provider-requirements"
+      ]
+    },
+    {
+      "module": "src/api/routes/redesign.py",
+      "paths": [
+        "/api/redesign",
+        "/api/redesign/jobs/{job_id}",
+        "/api/redesign/jobs/{job_id}/html",
+        "/api/redesign/jobs/{job_id}/pdf",
+        "/api/redesign/jobs/{job_id}/result",
+        "/api/redesign/jobs/{job_id}/variants/{style}/html"
+      ]
+    },
+    {
+      "module": "src/api/routes/review_inbox.py",
+      "paths": [
+        "/api/review-inbox",
+        "/api/review-inbox/{run_id}/dismiss"
+      ]
+    },
+    {
+      "module": "src/api/routes/runs/events.py",
+      "paths": [
+        "/{run_id}/events"
+      ]
+    },
+    {
+      "module": "src/api/routes/runs/lifecycle.py",
+      "paths": [
+        "/{run_id}/apply-edits",
+        "/{run_id}/cancel",
+        "/{run_id}/checkpoints",
+        "/{run_id}/pause",
+        "/{run_id}/regenerate",
+        "/{run_id}/regenerate-clip",
+        "/{run_id}/renarrate-clip",
+        "/{run_id}/reorder-clips",
+        "/{run_id}/restart-plan",
+        "/{run_id}/resume"
+      ]
+    },
+    {
+      "module": "src/api/routes/runs/read.py",
+      "paths": [
+        "/{run_id}",
+        "/{run_id}/ancestors",
+        "/{run_id}/captions.srt",
+        "/{run_id}/report/pdf",
+        "/{run_id}/status"
+      ]
+    },
+    {
+      "module": "src/api/routes/runs/stages.py",
+      "paths": [
+        "/{run_id}/stages/course_stitch/chapters",
+        "/{run_id}/stages/course_stitch/thumbnail",
+        "/{run_id}/stages/{stage_name}/annotations",
+        "/{run_id}/stages/{stage_name}/elements/{element_id}",
+        "/{run_id}/stages/{stage_name}/elements/{element_id}/restamp",
+        "/{run_id}/stages/{stage_name}/output"
+      ]
+    },
+    {
+      "module": "src/api/routes/runs/usage.py",
+      "paths": [
+        "/api/runs/{run_id}/usage"
+      ]
+    },
+    {
+      "module": "src/api/routes/service_lab.py",
+      "paths": [
+        "/api/services/asr",
+        "/api/services/enhance",
+        "/api/services/image",
+        "/api/services/llm",
+        "/api/services/ocr",
+        "/api/services/tts",
+        "/api/services/video",
+        "/api/services/vlm",
+        "/api/services/{slot}/history",
+        "/api/services/{slot}/history/{run_id}",
+        "/api/services/{slot}/history/{run_id}/media"
+      ]
+    },
+    {
+      "module": "src/api/routes/signup_approvals.py",
+      "paths": [
+        "/api/admin/signup-approvals",
+        "/api/admin/signup-approvals/invite",
+        "/api/admin/signup-approvals/{signup_id}",
+        "/api/admin/signup-approvals/{signup_id}/approve",
+        "/api/admin/signup-approvals/{signup_id}/reject",
+        "/api/admin/signup-approvals/{signup_id}/removal/resolve",
+        "/api/admin/signup-approvals/{signup_id}/removal/retry",
+        "/api/admin/signup-approvals/{signup_id}/remove",
+        "/api/admin/signup-approvals/{signup_id}/retry",
+        "/api/signup-approvals/intake",
+        "/api/signup-approvals/{signup_id}/telegram-decision"
+      ]
+    },
+    {
+      "module": "src/api/routes/storyboard.py",
+      "paths": [
+        "/api/projects/{project_id}/storyboard/assets",
+        "/api/projects/{project_id}/storyboard/branches",
+        "/api/projects/{project_id}/storyboard/branches/{branch_id}",
+        "/api/projects/{project_id}/storyboard/branches/{branch_id}/diff",
+        "/api/projects/{project_id}/storyboard/branches/{branch_id}/diff-against/{target_branch_id}",
+        "/api/projects/{project_id}/storyboard/branches/{branch_id}/merge",
+        "/api/projects/{project_id}/storyboard/branches/{branch_id}/merge-into",
+        "/api/projects/{project_id}/storyboard/draft",
+        "/api/projects/{project_id}/storyboard/events",
+        "/api/projects/{project_id}/storyboard/export.csv",
+        "/api/projects/{project_id}/storyboard/export.edl",
+        "/api/projects/{project_id}/storyboard/export.fcpxml",
+        "/api/projects/{project_id}/storyboard/export.pdf",
+        "/api/projects/{project_id}/storyboard/panels",
+        "/api/projects/{project_id}/storyboard/panels/reorder",
+        "/api/projects/{project_id}/storyboard/scenes",
+        "/api/projects/{project_id}/storyboard/scenes/reorder",
+        "/api/projects/{project_id}/storyboard/snapshots",
+        "/api/projects/{project_id}/storyboard/snapshots/{snapshot_id}",
+        "/api/storyboard/assets/{asset_id}",
+        "/api/storyboard/panels/{panel_id}",
+        "/api/storyboard/panels/{panel_id}/approve",
+        "/api/storyboard/panels/{panel_id}/events",
+        "/api/storyboard/panels/{panel_id}/image",
+        "/api/storyboard/panels/{panel_id}/image/content",
+        "/api/storyboard/panels/{panel_id}/image/{job_id}",
+        "/api/storyboard/panels/{panel_id}/rewrite",
+        "/api/storyboard/panels/{panel_id}/unapprove",
+        "/api/storyboard/scenes/{scene_id}",
+        "/api/storyboard/snapshots/{snapshot_id}/restore"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/api_keys.py",
+      "paths": [
+        "/api/tenant/api-keys",
+        "/api/tenant/api-keys/{key_id}"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/audit.py",
+      "paths": [
+        "/api/tenant/audit"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/connections.py",
+      "paths": [
+        "/api/tenant/connections",
+        "/api/tenant/connections/{slot}",
+        "/api/tenant/connections/{slot}/models",
+        "/api/tenant/connections/{slot}/test"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/defaults.py",
+      "paths": [
+        "/api/tenant/defaults"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/invites.py",
+      "paths": [
+        "/api/invites/accept",
+        "/api/invites/{invite_id}/accept",
+        "/api/tenant/invites",
+        "/api/tenant/invites/{invite_id}",
+        "/api/tenant/invites/{invite_id}/resend"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/limits.py",
+      "paths": [
+        "/api/tenant/limits"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/me.py",
+      "paths": [
+        "/api/me/tenants"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/members.py",
+      "paths": [
+        "/api/tenant/members",
+        "/api/tenant/members/{subject_id}"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/music.py",
+      "paths": [
+        "/api/tenant/music",
+        "/api/tenant/music/{track_id}",
+        "/api/tenant/music/{track_id}/content"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/offboarding.py",
+      "paths": [
+        "/api/admin/offboarding",
+        "/api/admin/offboarding/{job_id}",
+        "/api/admin/offboarding/{job_id}/approve",
+        "/api/admin/offboarding/{job_id}/download",
+        "/api/admin/offboarding/{job_id}/reject",
+        "/api/admin/tenants/{tenant_id}",
+        "/api/admin/tenants/{tenant_id}/export",
+        "/api/admin/tenants/{tenant_id}/offboarding-plan",
+        "/api/tenant/offboarding",
+        "/api/tenant/offboarding/{job_id}/download"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/partner.py",
+      "paths": [
+        "/api/tenants",
+        "/api/tenants/{tenant_id}/api-keys",
+        "/api/tenants/{tenant_id}/api-keys/{key_id}",
+        "/api/tenants/{tenant_id}/licence-token"
+      ]
+    },
+    {
+      "module": "src/api/routes/tenancy/tenant.py",
+      "paths": [
+        "/api/tenant"
+      ]
+    },
+    {
+      "module": "src/api/routes/tts.py",
+      "paths": [
+        "/api/tts/preview"
+      ]
+    },
+    {
+      "module": "src/api/routes/uploads.py",
+      "paths": [
+        "/api/uploads/document",
+        "/api/uploads/manuscript",
+        "/api/uploads/package",
+        "/api/uploads/storyboard-asset",
+        "/api/uploads/thumbnail",
+        "/api/uploads/voiceover"
+      ]
+    },
+    {
+      "module": "src/api/routes/uploads_video.py",
+      "paths": [
+        "/api/projects/{project_id}/video-sources",
+        "/api/projects/{project_id}/video-sources/uploads",
+        "/api/projects/{project_id}/video-sources/uploads/{upload_id}",
+        "/api/projects/{project_id}/video-sources/uploads/{upload_id}/complete",
+        "/api/projects/{project_id}/video-sources/uploads/{upload_id}/parts/{part_number}",
+        "/api/projects/{project_id}/video-sources/{source_id}"
+      ]
+    },
+    {
+      "module": "src/api/routes/verbatim.py",
+      "paths": [
+        "/api/projects/{project_id}/verbatim-items",
+        "/api/verbatim-items/{item_id}"
+      ]
+    },
+    {
+      "module": "src/api/routes/youtube.py",
+      "paths": [
+        "/api/admin/tenants/{tenant_id}/youtube",
+        "/api/admin/youtube/platform-channel",
+        "/api/admin/youtube/tenants",
+        "/api/youtube/auth/connect",
+        "/api/youtube/auth/disconnect",
+        "/api/youtube/auth/status",
+        "/api/youtube/settings",
+        "/api/youtube/settings/oauth-client",
+        "/api/youtube/upload",
+        "/api/youtube/upload/jobs",
+        "/api/youtube/upload/jobs/{job_id}",
+        "/api/youtube/upload/jobs/{job_id}/privacy",
+        "/api/youtube/upload/jobs/{job_id}/retract"
+      ]
+    }
+  ],
+  "schema": "merqi.legacy-source/1",
+  "service_lab_slots": [
+    "image",
+    "tts",
+    "asr",
+    "llm",
+    "vlm",
+    "ocr",
+    "video"
+  ],
+  "sources": [
+    {
+      "hash": "7826376d0e58018375b2aa37222f1c4d2733a47b",
+      "head_matches_ref": true,
+      "ref": "7826376",
+      "repo": "nonagenticai/w2v_orchestrator"
+    },
+    {
+      "hash": "d737cb3c86ebf25c67953e665636bdcdad5b66da",
+      "head_matches_ref": true,
+      "ref": "d737cb3",
+      "repo": "nonagenticai/w2v_frontend"
+    }
+  ]
+}

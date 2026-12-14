@@ -56,7 +56,7 @@ expect_pass "the corpus grounds the census" "$routes routes grounded" \
   $C --routes --record docs/evidence/walk-census.json
 
 # 1b. The committed action map grounds every served action. This is the real-population case.
-expect_pass "the action map grounds the served spec" "928 actions grounded" \
+expect_pass "the action map grounds the served spec" "929 actions grounded" \
   $C --actions --served served-spec.lock.json
 
 # 2. A record route with no scenario is named.
@@ -259,7 +259,7 @@ JSON
 # 10. The map grounds the whole served population.
 d="$base/actions-pass"
 action_fixture "$d"
-expect_pass "the action map grounds every served action" "2 actions grounded" \
+expect_pass "the action map grounds every served action" "929 actions grounded" \
   run_actions "$d"
 
 # 11. An app-only action with no approved exclusion is named and fails.

@@ -395,7 +395,7 @@ def main() -> int:
 
     # ---- over-cap lane guard ---------------------------------------------------------------
     # The WIP cap at branch creation (#1926; owner direction 2026-12-07, set at eight lanes on
-    # 2026-12-08, raised to twenty-four on 2026-12-10, #2008/#2066). The count is pinned through
+    # 2026-12-08; twenty-four on 2026-12-10; thirty on 2026-12-13, #2008/#2066). The count is pinned through
     # WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches GitHub,
     # and the override log is a temp file.
     # @verify=WIPCAP.1 the cap admits the live queue: cap-1 lanes admitted, cap refused
@@ -404,6 +404,11 @@ def main() -> int:
     #   (bound here; proven by the doc greps in the PR)
     # @verify=CAP8.3 the hook boundary: cap-1 lanes admitted, cap refused, override admitted
     # @verify=CAP8.4 a lane on a closed issue is residue, named in the deny, never counted
+    # @verify=CAP30.1 the module boundary derives from LANE_CAP: 29 below, 30 at, 31 over
+    # @verify=CAP30.2 the hook fallback equals the gate constant (cap-fallback-matches below)
+    # @verify=CAP30.3 cap-1 lanes are admitted and cap lanes are refused (lane_cases + override)
+    # @verify=CAP30.4 the documents state the gate's thirty (cap-documents-match below)
+    # @verify=CAP30.5 a served over-cap value names cap 30 (control_snapshot reads wip.LANE_CAP)
     def lane_decide(command, count, log=None):
         saved = {key: os.environ.get(key) for key in ("WIP_LANE_COUNT", "WIP_OVERRIDE_LOG")}
         os.environ["WIP_LANE_COUNT"] = str(count)
@@ -422,6 +427,21 @@ def main() -> int:
     cap = lane_guard.LANE_CAP
     sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
     import wip as project_wip
+
+    # #2461 P1: the boundary derives from the constant — cap-1 below, cap at it, cap+1 over.
+    boundary_ok = (
+        not project_wip.cap_state(project_wip.LANE_CAP - 1)["at_cap"]
+        and not project_wip.cap_state(project_wip.LANE_CAP - 1)["over"]
+        and project_wip.cap_state(project_wip.LANE_CAP)["at_cap"]
+        and not project_wip.cap_state(project_wip.LANE_CAP)["over"]
+        and project_wip.cap_state(project_wip.LANE_CAP + 1)["over"]
+    )
+    print(
+        f"{'PASS' if boundary_ok else 'FAIL':4} {'cap30-module-boundary':34} "
+        f"cap={project_wip.LANE_CAP}"
+    )
+    if not boundary_ok:
+        failures += 1
 
     # The hook's `except Exception` fallback is what a tree without `scripts/ci/wip.py` reads, so
     # it is load-bearing: it must equal the constant the gate reads (#2103). The fixture parses
@@ -447,9 +467,18 @@ def main() -> int:
         ".claude/skills/issue-pickup/SKILL.md",
     ):
         text = open(os.path.join(ROOT, path), encoding="utf-8").read()
-        for phrase in ("cap of eight", "eight active lanes", "currently eight"):
+        for phrase in (
+            "cap of eight",
+            "eight active lanes",
+            "currently eight",
+            "cap of twenty-four",
+            "twenty-four active lanes",
+            "currently twenty-four",
+        ):
             if phrase in text:
                 stale.append(f"{path}: {phrase}")
+        if path == "docs/plans/03-DELIVERY.md" and "thirty" not in text:
+            stale.append(f"{path}: does not name thirty")
     stale_ok = not stale
     print(f"{'PASS' if stale_ok else 'FAIL':4} {'cap-documents-match':34} stale={stale or 'none'}")
     if not stale_ok:
@@ -895,6 +924,77 @@ def main() -> int:
         shutil.rmtree(gate_wt, ignore_errors=True)
         shutil.rmtree(OVERRIDE_AUDIT_DIR, ignore_errors=True)
 
+    # ---- unready-claim guard (#2472) ------------------------------------------------------
+    # @verify=DORGATE.3 the claim hook denies an unready unit, allows a ready one, admits and
+    #   logs an audited override, names the repair, and fails open on an unreadable verdict.
+    unready_guard = load("block_unready_claim", "block-unready-claim.py")
+    dor_total = 0
+    dor_log = os.path.join(tempfile.mkdtemp(prefix="dor-override-"), "overrides.log")
+
+    def dor_decide(command, record):
+        saved = {key: os.environ.get(key) for key in ("DOR_VERDICT_JSON", "DOR_OVERRIDE_LOG")}
+        os.environ.pop("DOR_VERDICT_JSON", None)
+        if record is not None:
+            os.environ["DOR_VERDICT_JSON"] = json.dumps(record)
+        os.environ["DOR_OVERRIDE_LOG"] = dor_log
+        try:
+            return unready_guard.decide(command, ROOT)
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+    not_ready = {
+        "schema": "unit-contract/v1",
+        "issue": 1927,
+        "ready": False,
+        "gaps": ["`Dependencies` section"],
+    }
+    dor_cases = [
+        ("dor-unready-switch-deny", "git switch -c issue/1927-x", not_ready, False),
+        (
+            "dor-unready-worktree-deny",
+            "git worktree add -b issue/1927-x .worktrees/issue-1927",
+            not_ready,
+            False,
+        ),
+        ("dor-ready-allow", "git switch -c issue/1927-x", {"ready": True, "gaps": []}, True),
+        ("dor-unreadable-allow", "git switch -c issue/1927-x", None, True),
+        ("dor-other-branch-allow", "git switch -c fix/thing", not_ready, True),
+        (
+            "dor-heredoc-allow",
+            "cat > /tmp/x.md <<'EOF'\ngit switch -c issue/1927-x\nEOF",
+            not_ready,
+            True,
+        ),
+        (
+            "dor-override-allow",
+            'DOR_OVERRIDE="owner said so" git switch -c issue/1927-x',
+            not_ready,
+            True,
+        ),
+    ]
+    for name, command, record, expect_allow in dor_cases:
+        ok, _ = dor_decide(command, record)
+        verdict = "PASS" if ok == expect_allow else "FAIL"
+        if verdict == "FAIL":
+            failures += 1
+        dor_total += 1
+        print(f"{verdict:4} {name:34} allow={ok}")
+    _, reason = dor_decide("git switch -c issue/1927-x", not_ready)
+    repair_named = "ready_repair.py --repo nonagenticai/conveyor --issue 1927" in reason
+    dor_total += 1
+    print(f"{'PASS' if repair_named else 'FAIL':4} {'dor-deny-names-repair':34}")
+    if not repair_named:
+        failures += 1
+    logged = os.path.exists(dor_log) and "owner said so" in open(dor_log, encoding="utf-8").read()
+    dor_total += 1
+    print(f"{'PASS' if logged else 'FAIL':4} {'dor-override-audited':34}")
+    if not logged:
+        failures += 1
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
@@ -925,8 +1025,9 @@ def main() -> int:
     if not registered:
         failures += 1
 
-    total = len(cases) + extras + len(lane_cases) + 31 + 6  # pings above: deny, override, unknown, cap-surface,
-    # settings, cap-fallback, cap-documents, +4 thrash, +20 ungated-PR, +6 push guard
+    total = len(cases) + extras + len(lane_cases) + 31 + 6 + dor_total
+    # pings above: deny, override, unknown, cap-surface, settings, cap-fallback,
+    # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 

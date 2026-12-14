@@ -37,6 +37,64 @@ text = "the theorem quantifies over every step and its extracted requires list"
 id = "delivery.precedes_build"
 text = "every prerequisite appears earlier in ALL and lake build exits 0"
 
+# ── WAVE1-RUN-STATUS (#2422): the run lifecycle ──
+
+[[step]]
+id = "run.status_extracted"
+text = "RunStatus extracted by Aeneas from crates/proof-core"
+
+[[step]]
+id = "run.pair_quantification"
+text = "the generated statement quantifies over every ordered pair of run statuses"
+
+[[step]]
+id = "run.terminal_no_transition"
+text = "no terminal status transitions to any status"
+
+[[step]]
+id = "run.table_exact"
+text = "the accepted pairs are exactly the documented data-arch 3.2 table"
+
+# ── WAVE1-APPROVAL (#2422): the dual-control decision ──
+
+[[step]]
+id = "approval.types_extracted"
+text = "the ApprovalStatus and DecisionKind types extracted by Aeneas"
+
+[[step]]
+id = "approval.decision_quantification"
+text = "the generated statement quantifies over pending and non-pending gates, both decision families and every quorum count"
+
+[[step]]
+id = "approval.reject_always"
+text = "a reject or rework resolves the gate at any count"
+
+[[step]]
+id = "approval.approve_at_quorum"
+text = "an approve or delegate resolves it exactly when the tally reaches the required count"
+
+[[step]]
+id = "approval.non_pending_refused"
+text = "a decision on a non-pending gate is refused without changing it"
+
+# ── WAVE1-VERSION (#2422): the applied-version tolerance ──
+
+[[step]]
+id = "version.case_extracted"
+text = "AppliedVersionCase extracted by Aeneas from crates/proof-core"
+
+[[step]]
+id = "version.case_quantification"
+text = "the generated statement quantifies over every case"
+
+[[step]]
+id = "version.case_decided"
+text = "each case is decided in case order"
+
+[[step]]
+id = "version.table_agrees"
+text = "the rule table's tolerated column equals the function for every case"
+
 [[obligation]]
 verify = "PROOF-ORDER"
 theorem = "proof_order"
@@ -61,3 +119,93 @@ statement = """
 backend = "extracted"
 name = "Step.requires"
 type = "Step → Result (Slice Step)"
+
+# ── WAVE1-RUN-STATUS (#2422): the run lifecycle ──
+
+[[obligation]]
+verify = "WAVE1-RUN-STATUS"
+theorem = "wave1_run_status"
+prologue = """
+/-- The documented data-arch §3.2 transition table as a predicate over the extracted
+    `RunStatus`. This is the statement, not a model of `RunStatus.may_transition_to`. -/
+def documentedRunTransition : RunStatus → RunStatus → Bool
+  | RunStatus.Queued, RunStatus.Running => true
+  | RunStatus.Queued, RunStatus.Cancelled => true
+  | RunStatus.Running, RunStatus.WaitingApproval => true
+  | RunStatus.Running, RunStatus.Succeeded => true
+  | RunStatus.Running, RunStatus.Failed => true
+  | RunStatus.Running, RunStatus.Cancelled => true
+  | RunStatus.WaitingApproval, RunStatus.Running => true
+  | RunStatus.WaitingApproval, RunStatus.Cancelled => true
+  | _, _ => false
+"""
+statement = """
+(∀ (a b : RunStatus), RunStatus.may_transition_to a b = Result.ok (documentedRunTransition a b))
+  ∧ (∀ (a b : RunStatus),
+      RunStatus.is_terminal a = Result.ok true →
+      RunStatus.may_transition_to a b = Result.ok false)
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "RunStatus.may_transition_to"
+type = "RunStatus → RunStatus → Result Bool"
+
+# ── WAVE1-APPROVAL (#2422): the dual-control decision ──
+
+[[obligation]]
+verify = "WAVE1-APPROVAL"
+theorem = "wave1_approval"
+prologue = """
+/-- The tally after one approve/delegate decision, exactly as the extracted `decide` computes
+    it (`u16::saturating_add`). -/
+def bumpedApprovals (a : U16) : U16 := core.num.U16.saturating_add a 1#u16
+"""
+statement = """
+(∀ (st : ApprovalStatus) (k : DecisionKind) (a r : U16),
+    st ≠ ApprovalStatus.Pending →
+    conveyor_proof_core.decide st k a r
+      = Result.ok (core.result.Result.Err DecideRefusal.NotPending))
+  ∧ (∀ (k : DecisionKind) (a : U16),
+      conveyor_proof_core.decide ApprovalStatus.Pending k a 0#u16
+        = Result.ok (core.result.Result.Err DecideRefusal.InvalidRequirement))
+  ∧ (∀ (k : DecisionKind) (a r : U16),
+      (k = DecisionKind.Reject ∨ k = DecisionKind.Rework) →
+      r ≠ 0#u16 →
+      conveyor_proof_core.decide ApprovalStatus.Pending k a r
+        = Result.ok (core.result.Result.Ok (ApprovalStatus.Rejected, a)))
+  ∧ (∀ (k : DecisionKind) (a r : U16),
+      (k = DecisionKind.Approve ∨ k = DecisionKind.Delegate) →
+      r ≠ 0#u16 →
+      conveyor_proof_core.decide ApprovalStatus.Pending k a r
+        = (if bumpedApprovals a >= r
+            then Result.ok (core.result.Result.Ok (ApprovalStatus.Approved, bumpedApprovals a))
+            else Result.ok (core.result.Result.Ok (ApprovalStatus.Pending, bumpedApprovals a))))
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "conveyor_proof_core.decide"
+type = "ApprovalStatus → DecisionKind → U16 → U16 → Result (core.result.Result (ApprovalStatus × U16) DecideRefusal)"
+
+# ── WAVE1-VERSION (#2422): the applied-version tolerance ──
+
+[[obligation]]
+verify = "WAVE1-VERSION"
+theorem = "wave1_version"
+prologue = """
+/-- The documented tolerance table as a predicate over the extracted `AppliedVersionCase`.
+    Both current constructors are named, so adding a Rust variant leaves this match incomplete
+    and the generated `Spec.lean` fails to elaborate — that is the control. -/
+def documentedTolerated : AppliedVersionCase → Bool
+  | AppliedVersionCase.NewerThanEmbedded => true
+  | AppliedVersionCase.EmbeddedChecksumChanged => false
+"""
+statement = """
+∀ c : AppliedVersionCase, conveyor_proof_core.tolerated c = Result.ok (documentedTolerated c)
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "conveyor_proof_core.tolerated"
+type = "AppliedVersionCase → Result Bool"

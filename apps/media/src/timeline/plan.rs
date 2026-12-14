@@ -14,6 +14,7 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use super::preview;
 use crate::common::CapabilityError;
 
 /// The one timebase (video-editor-design §4.1).
@@ -287,7 +288,7 @@ impl Edl {
                 TrackKind::Overlay | TrackKind::Audio | TrackKind::Music | TrackKind::Caption => {}
             }
             for clip in &track.clips {
-                clip.validate(index, sources)?;
+                clip.validate(index, track.kind, sources)?;
             }
         }
         if self
@@ -484,7 +485,12 @@ fn default_volume() -> f64 {
 }
 
 impl Clip {
-    fn validate(&self, index: u32, sources: &[&str]) -> Result<(), CapabilityError> {
+    fn validate(
+        &self,
+        index: u32,
+        kind: TrackKind,
+        sources: &[&str],
+    ) -> Result<(), CapabilityError> {
         if self.source.is_empty() {
             return Err(invalid(format!(
                 "segment {index}: a clip names no source input"
@@ -501,6 +507,17 @@ impl Clip {
         if let Some(out) = self.source_out_ticks
             && out <= self.source_in_ticks
         {
+            // A still image is held for its declared source window, so a zero window renders
+            // nothing at all. Refuse it by name rather than let the renderer silently drop it.
+            if preview::is_still(&self.source) {
+                return Err(CapabilityError::refused(
+                    "still_clip_duration_required",
+                    format!(
+                        "segment {index}: still image {:?} declares no visible duration; an image clip needs a positive source window",
+                        self.source
+                    ),
+                ));
+            }
             return Err(invalid(format!(
                 "segment {index}: clip {:?} has source_out_ticks at or before source_in_ticks",
                 self.source
@@ -544,6 +561,17 @@ impl Clip {
                     "segment {index}: clip {:?} transform.scale must be positive",
                     self.source
                 )));
+            }
+            if kind == TrackKind::Video && transform.rotation_deg != 0.0 {
+                // The final video-track compositor has no rotation pass; refuse it by name rather
+                // than render the unrotated source.
+                return Err(CapabilityError::refused(
+                    "video_rotation_unsupported",
+                    format!(
+                        "segment {index}: video clip {:?} declares a rotation; the final compositor may not silently drop it",
+                        self.source
+                    ),
+                ));
             }
         }
         if let Some(transition) = &self.transition_in {

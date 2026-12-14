@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "generated": {
-    "date": "2026-12-12",
-    "git_sha": "90532f9dfc8a240ac4002e5c1471f113bf5c5361",
+    "date": "2026-12-13",
+    "git_sha": "161ef73aedb0b4c1bba730546632b5600bf22c8c",
     "served": "served-spec.lock.json",
     "census": "docs/evidence/walk-census.json",
     "method": "destination hasAction/openAction rows mapped through the route that loads the module; the remainder grounded at the shell palette step"
@@ -1694,6 +1694,7 @@
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
         "proofs.attest",
+        "proofs.catalogue",
         "proofs.get",
         "proofs.list",
         "proofs.record",

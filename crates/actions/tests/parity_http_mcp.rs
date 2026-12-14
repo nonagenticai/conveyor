@@ -6822,6 +6822,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             200,
         ),
+        // #2423: the catalogue is a bounded read of the tenant's certificates plus the installed
+        // extraction index. Both transports read the same rows and the same (possibly absent)
+        // index, so the bodies must match; a missing index is a named gap, not a refusal.
+        expecting(plain("proofs.catalogue", json!({"limit": 10}), None), 200),
         expecting(
             plain(
                 "proofs.record",

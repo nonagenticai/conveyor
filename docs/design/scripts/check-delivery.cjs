@@ -293,10 +293,10 @@ const assessmentFixture = {
     },
     {
       id: "no_baseline",
-      label: "Schedule baseline",
-      value: "0 planned rows; 44 schedule baselines carry 0 dated",
-      tone: "bad",
-      source: "snapshot.programme",
+      label: "Plan model (kanban)",
+      value: "111 of 111 WBS nodes sized (430 pts) · longest chain 12 · widest layer 4",
+      tone: "info",
+      source: "snapshot.programme + snapshot.msp",
     },
   ],
   plan: {
@@ -305,6 +305,27 @@ const assessmentFixture = {
     schedule_baseline_rows: 44,
     dated_baselines: 0,
     note: "No project or tranche planned start/end exists in the pack",
+    kanban: {
+      state: "measured",
+      effort: {
+        state: "measured",
+        nodes: 111,
+        sized: 111,
+        unsized: 0,
+        points: 430,
+        open_points: 120,
+      },
+      sequence: {
+        state: "measured",
+        edges: 176,
+        cycle: false,
+        chain_length: 2,
+        chain: ["S02", "S01", "S00"],
+        projects: 14,
+      },
+      parallel: { state: "measured", cycle: false, width: 4, depth: 8, projects: 14 },
+      note: "kanban: work is done when it is done — effort, sequencing and parallel width are the plan; dates are not required",
+    },
   },
   units: [
     {
@@ -334,7 +355,10 @@ const assessmentWanted = [
   "120 sampled",
   "NOT MEASURED",
   "delivery.units is empty",
-  "No schedule baseline",
+  "Plan model (kanban)",
+  "111 of 111 WBS nodes sized (430 pts)",
+  "longest dependency chain 2",
+  "widest parallel layer 4",
   "0 planned row(s)",
   "44 schedule baseline(s)",
   "WIP over cap",
@@ -343,9 +367,22 @@ const assessmentWanted = [
 ];
 const assessmentMissing = assessmentWanted.filter((needle) => !assessmentHtml.includes(needle));
 if (!assessmentMissing.length) {
-  ok("the assessment panel names the tiers, the flags, the plan gap and the sampled evidence");
+  ok("the assessment panel names the tiers, the flags, the kanban plan and the sampled evidence");
 } else {
   bad(`the assessment panel is missing: ${assessmentMissing.join(", ")}`);
+}
+// @verify=KANBAN.3 the plan is the kanban model rendered as information: the flag's tone is
+// info (never bad) and no copy says dates are required or that no bar is a plan.
+const planFlagInfo = /class="assess-flag info"><strong>Plan model \(kanban\)<\/strong>/.test(
+  assessmentHtml,
+);
+if (
+  planFlagInfo &&
+  !/no bar below is a plan|No schedule baseline|dates are required/.test(assessmentHtml)
+) {
+  ok("KANBAN.3 the plan flag is info, names the kanban measures and no copy requires dates");
+} else {
+  bad("KANBAN.3 the plan flag is not info, does not name the measures, or a copy requires dates");
 }
 if (!assessmentHtml.includes("STALE")) {
   ok("a fresh control snapshot is not labelled stale");
@@ -691,7 +728,9 @@ const verdictWanted = [
   "113 of 120 sampled link a merged PR",
   "7 unproven",
   "0 verified (NOT MEASURED",
-  "No planned dates exist: 0 of 44",
+  "Plan model (kanban): 111 of 111 WBS nodes sized (430 pts)",
+  "longest dependency chain 2",
+  "widest parallel layer 4; dates not used",
   "Open work: 17 active",
 ];
 const verdictMissing = verdictWanted.filter((needle) => !assessmentHtml.includes(needle));
@@ -1207,7 +1246,33 @@ const buildAssessment = {
     blocked: { state: "measured", count: 6 },
     documented_only: { state: "measured", count: 0 },
   },
-  plan: { baseline: false, planned_rows: 0, schedule_baseline_rows: 44, dated_baselines: 0 },
+  plan: {
+    baseline: false,
+    planned_rows: 0,
+    schedule_baseline_rows: 44,
+    dated_baselines: 0,
+    kanban: {
+      state: "measured",
+      effort: {
+        state: "measured",
+        nodes: 111,
+        sized: 111,
+        unsized: 0,
+        points: 430,
+        open_points: 120,
+      },
+      sequence: {
+        state: "measured",
+        edges: 176,
+        cycle: false,
+        chain_length: 2,
+        chain: ["S02", "S01", "S00"],
+        projects: 14,
+      },
+      parallel: { state: "measured", cycle: false, width: 4, depth: 8, projects: 14 },
+      note: "kanban: work is done when it is done — effort, sequencing and parallel width are the plan; dates are not required",
+    },
+  },
   flags: [
     {
       id: "over_cap",
@@ -1299,8 +1364,10 @@ const buildWanted = [
   "NOT MEASURED",
   "delivery.units is empty",
   "33 lanes vs cap 24",
-  "No schedule baseline",
-  "0 of 44 schedule baseline(s) are dated, so no bar below is a plan",
+  "Plan model (kanban): 111 of 111 WBS nodes sized (430 pts)",
+  "longest dependency chain 2 · widest parallel layer 4; dates not used",
+  "111 sized",
+  "430 points · longest chain 2 · widest layer 4 · dates not used",
   "2,281 in record",
   "2,282 page(s)",
   "1 orphan page(s)",
@@ -1317,6 +1384,14 @@ if (!buildMissing.length) {
   ok("BUILDSTATE.1 the band states every measured number with its clocks and source routes");
 } else {
   bad(`BUILDSTATE.1 the band is missing: ${buildMissing.join(", ")}`);
+}
+if (
+  buildBand.includes('class="build-tile" data-build="plan"') &&
+  !/no bar below is a plan|No schedule baseline|dates are required/.test(buildBand)
+) {
+  ok("KANBAN.3 the plan tile is never bad and no copy in the band requires dates");
+} else {
+  bad("KANBAN.3 the plan tile is bad or a copy in the band requires dates");
 }
 const buildAbsent = D.stateOfBuild(null, null);
 if (
