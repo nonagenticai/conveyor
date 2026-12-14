@@ -1,0 +1,8 @@
+{
+  "verify": "svc-10.2",
+  "spec_name": "docs/SPEC_V2.md",
+  "requirements": [
+    {"predicate": "refused_with", "seq": 2, "status": 409, "code": "card-move-not-allowed"},
+    {"predicate": "state_unchanged", "seq": 3, "subject": "card", "state": "waiting"}
+  ]
+}

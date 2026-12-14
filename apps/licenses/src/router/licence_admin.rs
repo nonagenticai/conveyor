@@ -49,7 +49,7 @@ use utoipa::ToSchema;
 use crate::auth::{User, get_tenant_id, require_any_realm_role};
 use crate::billing::metering::{
     BILLING_SENTINEL_TENANT_IDS, METERING_FAILURE_MARKER, METERING_RECONCILE_PATH,
-    MeteringProvisioner, effective_metering_values,
+    MeteringProvisioner, UNLIMITED_TOKEN_BUDGET_CAP, effective_metering_values,
 };
 use crate::commands::reconcile_metering::{MeteringReconcileResult, run_metering_reconcile};
 use crate::db::internal_reads::effective_status;
@@ -604,6 +604,367 @@ pub async fn set_license_budget(
     );
 
     Ok(Json(response(updated, Utc::now())))
+}
+
+/// `LicensePlanChange` — change an existing licence's plan.
+#[derive(Debug, ToSchema)]
+pub struct LicensePlanChange {
+    /// The target plan id (must belong to the licence's app).
+    pub plan_id: String,
+    /// Why the plan changed. Recorded in the audit log line.
+    pub reason: Option<String>,
+}
+
+/// Validate the raw body as the `LicensePlanChange` model (FastAPI 422 array on failure).
+fn parse_plan_change(body: &Bytes) -> Result<(uuid::Uuid, Option<String>), Refusal> {
+    if body.is_empty() {
+        return Err(body_error(json!({
+            "type": "missing",
+            "loc": ["body"],
+            "msg": "Field required",
+            "input": null,
+        })));
+    }
+    let value: Value = axum::Json::<Value>::from_bytes(body)
+        .map(|axum::Json(value)| value)
+        .map_err(|rejection| {
+            body_error(json!({
+                "type": "json_invalid",
+                "loc": ["body"],
+                "msg": "JSON decode error",
+                "input": {},
+                "ctx": {"error": rejection.body_text()},
+            }))
+        })?;
+    let Some(object) = value.as_object() else {
+        return Err(body_error(json!({
+            "type": "model_attributes_type",
+            "loc": ["body"],
+            "msg": "Input should be a valid dictionary or object to extract fields from",
+            "input": value,
+        })));
+    };
+    let plan_id = match object.get("plan_id") {
+        Some(Value::String(text)) if !text.is_empty() => {
+            uuid::Uuid::try_parse(text).map_err(|_| {
+                body_error(json!({
+                    "type": "uuid_parsing",
+                    "loc": ["body", "plan_id"],
+                    "msg": "Input should be a valid UUID",
+                    "input": text,
+                }))
+            })?
+        }
+        Some(Value::String(text)) => {
+            return Err(body_error(json!({
+                "type": "string_too_short",
+                "loc": ["body", "plan_id"],
+                "msg": "String should have at least 1 character",
+                "input": text,
+                "ctx": {"min_length": 1},
+            })));
+        }
+        Some(other) => {
+            return Err(body_error(json!({
+                "type": "string_type",
+                "loc": ["body", "plan_id"],
+                "msg": "Input should be a valid string",
+                "input": other,
+            })));
+        }
+        None => {
+            return Err(body_error(json!({
+                "type": "missing",
+                "loc": ["body", "plan_id"],
+                "msg": "Field required",
+                "input": value,
+            })));
+        }
+    };
+    let reason = match object.get("reason") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(text)) => Some(text.clone()),
+        Some(other) => {
+            return Err(body_error(json!({
+                "type": "string_type",
+                "loc": ["body", "reason"],
+                "msg": "Input should be a valid string",
+                "input": other,
+            })));
+        }
+    };
+    Ok((plan_id, reason))
+}
+
+/// `PATCH /licenses/{license_id}/plan` — move an existing licence to another plan.
+///
+/// Requires 'license-admin' AND the licence-write rule (`_authorize_issuance`). The plan must
+/// belong to the licence's app; a revoked plan is refused unless the tenant already held it
+/// (the same mint-gate rule). The licence write commits before the response and billing's
+/// mirrors are pushed after the response, so a billing failure never fails the edit.
+#[utoipa::path(
+    patch,
+    path = "/licenses/{license_id}/plan",
+    tag = "licenses",
+    operation_id = "change_license_plan",
+    summary = "Change License Plan",
+    description = "Change an existing licence's plan.\n\nRequires 'license-admin' AND the licence-write rule (`_authorize_issuance`): the caller's owner must ISSUE the licence's app AND own the tenant or hold an ACTIVE `tenant_app_grant` on it; `cross_owner` bypasses, audited.\n\nThe target plan must belong to the licence's app. A revoked plan is refused unless the tenant already held it. Billing's token-budget and request-quota mirrors are re-pushed after the response.",
+    params(
+        ("license_id" = String, Path, format = "uuid", description = "License Id"),
+        ("X-Tenant-Id" = Option<String>, Header, description = "Tenant identifier. Omit to accept the service-side default; when sent, it must be the caller's own tenant id.")
+    ),
+    request_body = LicensePlanChange,
+    responses(
+        (status = 200, body = LicenseResponse),
+        (status = 400, body = ErrorResponse),
+        (status = 401, body = ErrorResponse),
+        (status = 403, body = ErrorResponse),
+        (status = 404, body = ErrorResponse),
+        (status = 409, body = ErrorResponse),
+        (status = 422, body = HTTPValidationError),
+        (status = 500, body = ErrorResponse)
+    )
+)]
+pub async fn change_license_plan(
+    State(state): State<AppState>,
+    Extension(user): Extension<User>,
+    Path(license_id): Path<String>,
+    body: Bytes,
+) -> Result<Json<LicenseResponse>, Refusal> {
+    if !user.has_realm_role("license-admin") {
+        return Err(Refusal::detail(
+            StatusCode::FORBIDDEN,
+            "Role 'license-admin' required",
+        ));
+    }
+    let Ok(license_id) = uuid::Uuid::try_parse(&license_id) else {
+        return Err(uuid_parsing("license_id", &license_id));
+    };
+    let (plan_id, reason) = parse_plan_change(&body)?;
+
+    let Some(pool) = state.pool.as_ref() else {
+        return Err(internal_error("Failed to change license plan"));
+    };
+    let Some(license) = licence_admin::get_license(pool, license_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "Failed to change license plan");
+            internal_error("Failed to change license plan")
+        })?
+    else {
+        return Err(Refusal::detail(StatusCode::NOT_FOUND, "License not found"));
+    };
+    issuance::authorize_issuance(
+        pool,
+        &user,
+        license.app_id,
+        Some(license.tenant_id),
+        "license_plan_change",
+    )
+    .await?;
+    if license.status != "active" {
+        return Err(Refusal::detail(
+            StatusCode::CONFLICT,
+            "License is not active",
+        ));
+    }
+    let Some(plan) = licence_admin::plan_for_change(pool, plan_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "Failed to change license plan");
+            internal_error("Failed to change license plan")
+        })?
+    else {
+        return Err(Refusal::detail(StatusCode::NOT_FOUND, "Plan not found"));
+    };
+    if plan.app_id != license.app_id {
+        return Err(Refusal::detail(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Plan does not belong to this licence's app",
+        ));
+    }
+    if plan.revoked {
+        let held = crate::db::user_licenses::tenant_has_licence_on_plan(
+            pool,
+            license.tenant_id,
+            license.app_id,
+            plan_id,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "Failed to change license plan");
+            internal_error("Failed to change license plan")
+        })?;
+        if !held {
+            return Err(Refusal::detail(
+                StatusCode::CONFLICT,
+                json!({
+                    "error": "plan_revoked",
+                    "plan_id": plan_id.to_string(),
+                    "message": "refusing to change plan: plan is revoked and this tenant is not on it -- choose an active plan",
+                }),
+            ));
+        }
+    }
+
+    let previous_plan = license.plan_id;
+    let Some(updated) = licence_admin::set_license_plan(pool, license_id, plan_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "Failed to change license plan");
+            internal_error("Failed to change license plan")
+        })?
+    else {
+        return Err(Refusal::detail(StatusCode::NOT_FOUND, "License not found"));
+    };
+
+    tracing::info!(
+        license = %updated.id,
+        tenant = %updated.tenant_id,
+        from_plan = %previous_plan,
+        to_plan = %plan_id,
+        reason = ?reason,
+        actor = %user.sub,
+        azp = ?user.azp,
+        realm = ?user.realm(),
+        at = %updated.updated_at.to_rfc3339(),
+        "license_plan_changed"
+    );
+    spawn_plan_metering_push(&state, updated.id);
+    Ok(Json(response(updated, Utc::now())))
+}
+
+/// Schedule the billing mirror re-push for ONE licence after a plan change. Spawned, never
+/// awaited: a billing outage can neither delay nor fail the edit.
+fn spawn_plan_metering_push(state: &AppState, license_id: uuid::Uuid) {
+    let Some(metering) = state.metering.clone() else {
+        tracing::warn!(
+            license = %license_id,
+            repair = METERING_RECONCILE_PATH,
+            "METERING_SERVICE_URL unset or unusable: the plan change is not pushed to billing"
+        );
+        return;
+    };
+    let Some(pool) = state.pool.clone() else {
+        return;
+    };
+    let billing = state.billing.clone();
+    tokio::spawn(async move {
+        push_plan_metering(pool, metering, billing, license_id).await;
+    });
+}
+
+/// Re-push BOTH billing mirrors (token budget + request quota) for one licence after a plan
+/// change. Unlimited (`None`) is expressed as an ACTIVE budget with
+/// [`UNLIMITED_TOKEN_BUDGET_CAP`] — the Rust inference-router refuses `no_active_budget` —
+/// and as a deleted quota-config row.
+async fn push_plan_metering(
+    pool: sqlx::PgPool,
+    metering: Arc<MeteringProvisioner>,
+    billing: Option<Arc<crate::billing::BillingTeardown>>,
+    license_id: uuid::Uuid,
+) {
+    let row = match licence_admin::live_plan_metering_for_push(&pool, license_id).await {
+        Ok(Some(row)) => row,
+        Ok(None) => return,
+        Err(error) => {
+            tracing::error!(
+                marker = METERING_FAILURE_MARKER,
+                license = %license_id,
+                %error,
+                repair = METERING_RECONCILE_PATH,
+                "plan-change metering push could not select the licence — nothing pushed"
+            );
+            return;
+        }
+    };
+    let tenant = row.tenant_id;
+    let tenant_key = tenant.to_string();
+    let (effective_budget, effective_quota) = effective_metering_values(
+        row.token_budget_override,
+        row.quota_override,
+        row.plan_token_budget_monthly,
+        row.plan_quota_monthly,
+    );
+    let authorization = metering.authorization().await;
+
+    let mut budget_ok = true;
+    if row.budget_currency.is_some() {
+        tracing::info!(
+            license = %license_id,
+            tenant = %tenant,
+            "plan-change token budget push skipped: money tenant"
+        );
+    } else if BILLING_SENTINEL_TENANT_IDS.contains(&tenant_key.as_str()) {
+        tracing::info!(
+            license = %license_id,
+            tenant = %tenant,
+            "plan-change token budget push skipped: sentinel tenant"
+        );
+    } else {
+        let cap = match effective_budget {
+            Some(value) if value >= 0 => i64::from(value),
+            _ => UNLIMITED_TOKEN_BUDGET_CAP,
+        };
+        budget_ok = metering
+            .push_token_budget(license_id, tenant, cap, authorization.as_deref())
+            .await;
+    }
+
+    let quota_ok = match effective_quota {
+        Some(value) if value >= 0 => {
+            metering
+                .push_quota_config(
+                    license_id,
+                    tenant,
+                    i64::from(value),
+                    Some(row.app_id),
+                    row.app_name.as_deref(),
+                    authorization.as_deref(),
+                )
+                .await
+        }
+        _ => match billing.as_ref() {
+            Some(billing) => {
+                billing
+                    .teardown_quota(&tenant_key, &license_id.to_string())
+                    .await
+            }
+            None => false,
+        },
+    };
+
+    if budget_ok && quota_ok {
+        tracing::info!(
+            license = %license_id,
+            tenant = %tenant,
+            effective_token_budget = ?effective_budget,
+            effective_quota = ?effective_quota,
+            "plan-change metering pushed to billing"
+        );
+        return;
+    }
+    tracing::error!(
+        marker = METERING_FAILURE_MARKER,
+        license = %license_id,
+        tenant = %tenant,
+        effective_token_budget = ?effective_budget,
+        effective_quota = ?effective_quota,
+        budget_ok,
+        quota_ok,
+        repair = METERING_RECONCILE_PATH,
+        "plan-change metering NOT applied in billing; clearing metering_verified_at so the \
+         reconcile sweep repairs it"
+    );
+    if let Err(error) = licence_admin::clear_metering_verified(&pool, license_id).await {
+        tracing::error!(
+            marker = METERING_FAILURE_MARKER,
+            license = %license_id,
+            %error,
+            repair = METERING_RECONCILE_PATH,
+            "could not clear metering_verified_at after a failed plan-change push"
+        );
+    }
 }
 
 /// Python's `str()` for the reference's `int | None` values inside the push reason.

@@ -257,3 +257,38 @@ fn every_implemented_kind_is_accounted_for() {
         "implemented kinds with no parity entry: {unaccounted:?}"
     );
 }
+
+// @verify=INSP.6 — the image declares its native kind explicitly and never smuggles it into a
+// captured service's capabilities.
+#[test]
+fn native_kinds_are_declared_and_disjoint_from_captures() {
+    let native: BTreeSet<&str> = conveyor_media::browser::NATIVE_KINDS
+        .iter()
+        .copied()
+        .collect();
+    let implemented: BTreeSet<&str> = conveyor_media::browser::KINDS.iter().copied().collect();
+    let captured: BTreeSet<String> = conveyor_media::browser::CAPTURES
+        .iter()
+        .flat_map(contract::captured_kinds)
+        .collect();
+
+    for kind in &native {
+        assert!(
+            !captured.contains(*kind),
+            "{kind} is declared native but a capture already owns it"
+        );
+    }
+
+    let unimplemented: Vec<&&str> = native.difference(&implemented).collect();
+    assert!(
+        unimplemented.is_empty(),
+        "native kinds the browser image does not implement: {unimplemented:?}"
+    );
+
+    let mut wanted: BTreeSet<&str> = captured.iter().map(String::as_str).collect();
+    wanted.extend(native);
+    assert_eq!(
+        implemented, wanted,
+        "browser::KINDS must be the captured browser union plus NATIVE_KINDS"
+    );
+}

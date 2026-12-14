@@ -14,12 +14,20 @@ on:
   issues:
     # A label or assignment change does not change the contract the job reads.
     types: [opened, edited, reopened]
+  # A fresh run can be triggered for one issue when an earlier run is stuck queued and
+  # GitHub refuses to cancel it (HTTP 409 "not been queued yet"); the input is required.
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "The issue number whose content contract to check"
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: issue-dor-${{ github.event.issue.number }}
+  group: issue-dor-${{ inputs.issue_number || github.event.issue.number }}
   cancel-in-progress: true
 
 jobs:
@@ -42,7 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.issue.number }}
+          NUMBER: ${{ inputs.issue_number || github.event.issue.number }}
         run: |
           set +e
           python3 scripts/ci/board.py --repo "$REPO" --contract "$NUMBER" --apply

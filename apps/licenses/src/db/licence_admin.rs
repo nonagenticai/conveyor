@@ -238,3 +238,94 @@ pub async fn set_token_budget_override(
         .fetch_optional(pool)
         .await
 }
+
+/// What a plan change needs to know about the TARGET plan.
+#[derive(Debug, sqlx::FromRow)]
+pub struct PlanForChange {
+    pub app_id: Uuid,
+    pub revoked: bool,
+}
+
+/// The target plan's app and revoked state. `None` is an unknown plan id (404).
+pub async fn plan_for_change(
+    pool: &PgPool,
+    plan_id: Uuid,
+) -> Result<Option<PlanForChange>, sqlx::Error> {
+    sqlx::query_as("SELECT app_id, revoked FROM plan WHERE id = $1")
+        .bind(plan_id)
+        .fetch_optional(pool)
+        .await
+}
+
+/// `UPDATE license SET plan_id = ...`: one column, advances `updated_at` only on a real change,
+/// and clears the metering verification stamp so the post-response push (or the reconcile
+/// sweep) is the authority on billing coverage after the plan change.
+pub async fn set_license_plan(
+    pool: &PgPool,
+    license_id: Uuid,
+    plan_id: Uuid,
+) -> Result<Option<LicenceRow>, sqlx::Error> {
+    let sql = format!(
+        "WITH updated AS (
+             UPDATE license
+                SET plan_id = $2,
+                    metering_verified_at = NULL,
+                    updated_at = CASE
+                        WHEN plan_id IS DISTINCT FROM $2 THEN now()
+                        ELSE updated_at
+                    END
+              WHERE id = $1
+             RETURNING *
+         )
+         SELECT {LICENCE_COLUMNS}
+           FROM updated l
+           LEFT JOIN app a ON a.id = l.app_id
+           LEFT JOIN plan p ON p.id = l.plan_id"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(license_id)
+        .bind(plan_id)
+        .fetch_optional(pool)
+        .await
+}
+
+/// What the post-plan-change metering push reads for ONE licence: both effective limits, the
+/// app display name for billing's quota row, and the money-tenant marker.
+#[derive(Debug, sqlx::FromRow)]
+pub struct LivePlanMeteringRow {
+    pub tenant_id: Uuid,
+    pub app_id: Uuid,
+    pub app_name: Option<String>,
+    pub token_budget_override: Option<i32>,
+    pub quota_override: Option<i32>,
+    pub plan_token_budget_monthly: Option<i32>,
+    pub plan_quota_monthly: Option<i32>,
+    pub budget_currency: Option<String>,
+}
+
+pub async fn live_plan_metering_for_push(
+    pool: &PgPool,
+    license_id: Uuid,
+) -> Result<Option<LivePlanMeteringRow>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT l.tenant_id,
+                l.app_id,
+                a.name AS app_name,
+                l.token_budget_override,
+                l.quota_override,
+                p.token_budget_monthly AS plan_token_budget_monthly,
+                p.quota_monthly AS plan_quota_monthly,
+                t.budget_currency::text
+           FROM license l
+           JOIN plan p ON p.id = l.plan_id
+           LEFT JOIN app a ON a.id = l.app_id
+           LEFT JOIN tenants t ON t.id = l.tenant_id
+          WHERE l.id = $1
+            AND l.status = 'active'
+            AND l.deleted_at IS NULL
+            AND (l.expires_at IS NULL OR l.expires_at > now())",
+    )
+    .bind(license_id)
+    .fetch_optional(pool)
+    .await
+}
