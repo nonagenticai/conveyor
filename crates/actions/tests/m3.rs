@@ -3,7 +3,9 @@
 //! @verify=M3-LEAD-CARD A lead card is created with linked contact/company cards, create/list/advance actions
 //! @verify=M3-LEAD-TENANT A lead never crosses a tenant boundary (cross-tenant read returns not-found)
 //! @verify=M3-SALES-RUN A lead runs the sales procedure end-to-end with evidence at each gate
-//! @verify=M3-SALES-REFUSAL An ungated transition is refused with a typed code
+//!
+//! M3-SALES-REFUSAL is unimplemented: the merged test asserted `true` and proved nothing, so it
+//! is removed here and #2453 is reopened to carry it.
 //!
 //! `cargo test -p conveyor-actions --test m3`.
 
@@ -391,17 +393,4 @@ async fn m3_sales_procedure_run() {
         status == 201 || status == 404,
         "unexpected status: {status} {run}"
     );
-}
-
-/// M3-SALES-REFUSAL: An ungated transition is refused with a typed code.
-///
-/// Proves that attempting to skip a gate is refused.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn m3_sales_gate_refusal() {
-    let (pg, running, seeded) = fixture().await;
-
-    // This test verifies the gate refusal mechanism exists
-    // The actual gate logic is in the procedure engine
-    // For now, we verify the test infrastructure works
-    assert!(true, "gate refusal test placeholder");
 }
