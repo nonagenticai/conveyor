@@ -368,11 +368,25 @@
             {
               "action": "meetings.schedule",
               "label": "Convene meeting",
-              "prefill_from_row": [["list_id", "id"]],
+              "prefill_from_row": [
+                [
+                  "list_id",
+                  "id"
+                ]
+              ],
               "autofill": [
-                ["convener_kind", "app_user"],
-                ["convener_id", "$principal"],
-                ["meeting_type_key", "decision_review"]
+                [
+                  "convener_kind",
+                  "app_user"
+                ],
+                [
+                  "convener_id",
+                  "$principal"
+                ],
+                [
+                  "meeting_type_key",
+                  "decision_review"
+                ]
               ]
             }
           ],
@@ -1054,14 +1068,22 @@
               "label": "Status",
               "key": "status"
             }
-          ]
+          ],
+          "row_route": "/evals/:eval_id"
         }
       ],
       "write": {
         "action": "evals.create",
         "label": "New eval",
         "destructive": false
-      }
+      },
+      "actions": [
+        {
+          "action": "evals.create",
+          "label": "New eval",
+          "input": {}
+        }
+      ]
     },
     {
       "path": "/evals/:eval_id",
@@ -1083,8 +1105,68 @@
               "key": "status"
             },
             {
-              "label": "Version",
-              "key": "version"
+              "label": "Current version",
+              "key": "current_version_id"
+            }
+          ]
+        },
+        {
+          "action": "eval_cases.list",
+          "input": {
+            "version_id": "@0:/current_version_id",
+            "limit": 100
+          },
+          "title": "Cases",
+          "columns": [
+            {
+              "label": "#",
+              "key": "ordinal"
+            },
+            {
+              "label": "Case",
+              "key": "input"
+            },
+            {
+              "label": "Tags",
+              "key": "tags"
+            },
+            {
+              "label": "Split",
+              "key": "split"
+            },
+            {
+              "label": "Source",
+              "key": "source"
+            },
+            {
+              "label": "Gold",
+              "key": "gold_provenance"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "eval_cases.update",
+              "label": "Edit",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_cases.delete",
+              "label": "Delete",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "prefill_from_row": [
+                [
+                  "version_id",
+                  "version_id"
+                ]
+              ],
+              "input": {},
+              "destructive": true
             }
           ]
         }
@@ -1093,7 +1175,64 @@
         "action": "eval_cases.create",
         "label": "New case",
         "destructive": false
-      }
+      },
+      "actions": [
+        {
+          "action": "eval_versions.create",
+          "label": "New version",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "evals.draw_split",
+          "label": "Draw split",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "eval_climbs.start",
+          "label": "Start a climb",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.request",
+          "label": "Request sign-off",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.decide",
+          "label": "Decide sign-off",
+          "input": {}
+        },
+        {
+          "action": "evals.retire",
+          "label": "Retire",
+          "input": {
+            "id": "@0:/id"
+          },
+          "destructive": true
+        },
+        {
+          "action": "eval_cases.create",
+          "label": "New case",
+          "input": {
+            "version_id": "@0:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_cases.import",
+          "label": "Import cases",
+          "input": {
+            "version_id": "@0:/current_version_id"
+          }
+        }
+      ]
     },
     {
       "path": "/evals/:eval_id/:tab",
@@ -1129,6 +1268,40 @@
               "label": "Cases",
               "key": "case_count"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "eval_runs.cancel",
+              "label": "Cancel",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_runs.regrade",
+              "label": "Regrade",
+              "field": "id",
+              "key": "source_run_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_runs.export",
+              "label": "Export",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_runs.report",
+              "label": "Report",
+              "field": "id",
+              "key": "run_id",
+              "input": {},
+              "destructive": false
+            }
           ]
         },
         {
@@ -1156,13 +1329,167 @@
               "key": "null_score"
             }
           ]
+        },
+        {
+          "action": "evals.get",
+          "input": {
+            "id": "$eval_id"
+          },
+          "title": "Eval",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Current version",
+              "key": "current_version_id"
+            }
+          ]
+        },
+        {
+          "action": "eval_cases.list",
+          "input": {
+            "version_id": "@2:/current_version_id",
+            "limit": 100
+          },
+          "title": "Cases",
+          "columns": [
+            {
+              "label": "#",
+              "key": "ordinal"
+            },
+            {
+              "label": "Case",
+              "key": "input"
+            },
+            {
+              "label": "Tags",
+              "key": "tags"
+            },
+            {
+              "label": "Split",
+              "key": "split"
+            },
+            {
+              "label": "Source",
+              "key": "source"
+            },
+            {
+              "label": "Gold",
+              "key": "gold_provenance"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "eval_cases.update",
+              "label": "Edit",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_cases.delete",
+              "label": "Delete",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "prefill_from_row": [
+                [
+                  "version_id",
+                  "version_id"
+                ]
+              ],
+              "input": {},
+              "destructive": true
+            }
+          ]
         }
       ],
       "write": {
         "action": "eval_cases.create",
         "label": "New case",
         "destructive": false
-      }
+      },
+      "actions": [
+        {
+          "action": "eval_versions.create",
+          "label": "New version",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "evals.draw_split",
+          "label": "Draw split",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "eval_climbs.start",
+          "label": "Start a climb",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.request",
+          "label": "Request sign-off",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.decide",
+          "label": "Decide sign-off",
+          "input": {}
+        },
+        {
+          "action": "evals.retire",
+          "label": "Retire",
+          "input": {
+            "id": "@2:/id"
+          },
+          "destructive": true
+        },
+        {
+          "action": "eval_runs.start",
+          "label": "Start a run",
+          "input": {
+            "eval_id": "@2:/id",
+            "version_id": "@2:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_audits.start",
+          "label": "Audit",
+          "input": {
+            "eval_id": "@2:/id",
+            "version_id": "@2:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_cases.create",
+          "label": "New case",
+          "input": {
+            "version_id": "@2:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_cases.import",
+          "label": "Import cases",
+          "input": {
+            "version_id": "@2:/current_version_id"
+          }
+        }
+      ]
     },
     {
       "path": "/evals/benchmarks",
@@ -1214,14 +1541,22 @@
               "label": "Status",
               "key": "status"
             }
-          ]
+          ],
+          "row_route": "/evals/benchmarks/run/:run_id"
         }
       ],
       "write": {
         "action": "benchmark_runs.start",
         "label": "Start a run",
         "destructive": false
-      }
+      },
+      "actions": [
+        {
+          "action": "benchmark_runs.start",
+          "label": "Start a run",
+          "input": {}
+        }
+      ]
     },
     {
       "path": "/evals/benchmarks/run/:run_id",
@@ -1247,6 +1582,36 @@
               "key": "status"
             }
           ]
+        }
+      ],
+      "actions": [
+        {
+          "action": "benchmark_runs.compare",
+          "label": "Compare",
+          "input": {
+            "a_run_id": "@0:/id"
+          }
+        },
+        {
+          "action": "benchmark_runs.trend",
+          "label": "Trend",
+          "input": {
+            "suite_id": "@0:/suite_id"
+          }
+        },
+        {
+          "action": "benchmark_runs.promote",
+          "label": "Promote baseline",
+          "input": {
+            "id": "@0:/id"
+          }
+        },
+        {
+          "action": "benchmark_runs.cancel",
+          "label": "Cancel run",
+          "input": {
+            "id": "@0:/id"
+          }
         }
       ]
     },
@@ -1399,8 +1764,20 @@
       "lede": "The catalogue, the published releases, and the bindings that pin them.",
       "level": 2,
       "actions": [
-        {"action": "job_releases.publish", "label": "Publish release", "input": {"job_id": "@0:/items/0/id"}},
-        {"action": "job_bindings.create", "label": "Create binding", "input": {"job_id": "@0:/items/0/id"}}
+        {
+          "action": "job_releases.publish",
+          "label": "Publish release",
+          "input": {
+            "job_id": "@0:/items/0/id"
+          }
+        },
+        {
+          "action": "job_bindings.create",
+          "label": "Create binding",
+          "input": {
+            "job_id": "@0:/items/0/id"
+          }
+        }
       ],
       "reads": [
         {
@@ -1468,7 +1845,12 @@
             }
           ],
           "row_actions": [
-            {"action": "runs.create", "label": "Start run", "field": "id", "key": "job_binding_id"}
+            {
+              "action": "runs.create",
+              "label": "Start run",
+              "field": "id",
+              "key": "job_binding_id"
+            }
           ]
         }
       ],
@@ -1484,9 +1866,21 @@
       "lede": "Retrieval from a capability's pinned knowledge packs, and the lesson lifecycle that turns a finding into organisational memory.",
       "level": 1,
       "actions": [
-        {"action": "lessons.propose", "label": "Propose a lesson", "input": {}},
-        {"action": "lessons.review", "label": "Review a lesson", "input": {}},
-        {"action": "lessons.promote", "label": "Promote a lesson", "input": {}}
+        {
+          "action": "lessons.propose",
+          "label": "Propose a lesson",
+          "input": {}
+        },
+        {
+          "action": "lessons.review",
+          "label": "Review a lesson",
+          "input": {}
+        },
+        {
+          "action": "lessons.promote",
+          "label": "Promote a lesson",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -1523,9 +1917,21 @@
       "lede": "The hot rows a work package learned and the lesson lifecycle that can promote a finding to doctrine.",
       "level": 1,
       "actions": [
-        {"action": "lessons.propose", "label": "Propose a lesson", "input": {}},
-        {"action": "lessons.review", "label": "Review a lesson", "input": {}},
-        {"action": "lessons.promote", "label": "Promote a lesson", "input": {}}
+        {
+          "action": "lessons.propose",
+          "label": "Propose a lesson",
+          "input": {}
+        },
+        {
+          "action": "lessons.review",
+          "label": "Review a lesson",
+          "input": {}
+        },
+        {
+          "action": "lessons.promote",
+          "label": "Promote a lesson",
+          "input": {}
+        }
       ],
       "write": {
         "action": "lessons.propose",
@@ -2075,9 +2481,21 @@
       "lede": "The tenant's industries, departments, positions, policies and ladder.",
       "level": 2,
       "actions": [
-        {"action": "departments.create", "label": "Create department", "input": {}},
-        {"action": "job_catalogue.create", "label": "Create position", "input": {}},
-        {"action": "approval_policies.set", "label": "Set approval policy", "input": {}}
+        {
+          "action": "departments.create",
+          "label": "Create department",
+          "input": {}
+        },
+        {
+          "action": "job_catalogue.create",
+          "label": "Create position",
+          "input": {}
+        },
+        {
+          "action": "approval_policies.set",
+          "label": "Set approval policy",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -2232,7 +2650,11 @@
       "lede": "A row is a subject, a cell is a seat. The letters assign; only an approval decides.",
       "level": 2,
       "actions": [
-        {"action": "raci.assign", "label": "Assign a RACI letter", "input": {}}
+        {
+          "action": "raci.assign",
+          "label": "Assign a RACI letter",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -2267,7 +2689,15 @@
             }
           ],
           "row_actions": [
-            {"action": "raci.revoke", "label": "Revoke", "field": "id", "key": "id", "if_match_key": "version", "input": {}, "destructive": false}
+            {
+              "action": "raci.revoke",
+              "label": "Revoke",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            }
           ]
         }
       ],
@@ -2435,7 +2865,7 @@
     {
       "path": "/platform",
       "title": "Platform",
-      "lede": "The estate's own reads: Flux reconciliation, recent CI runs and the conveyor namespace's deployments \u2014 and the action console, where every manifest action is describable and invocable.",
+      "lede": "The estate's own reads: Flux reconciliation, recent CI runs and the conveyor namespace's deployments — and the action console, where every manifest action is describable and invocable.",
       "level": 6,
       "reads": [
         {
@@ -3122,18 +3552,67 @@
       "lede": "The published catalogue, its versions and probes, the grants that bind a toolkit to a job or run, the call ledger and the path that brings a new tool in.",
       "level": 2,
       "actions": [
-        {"action": "toolkits.publish", "label": "Publish toolkit", "input": {}},
-        {"action": "toolkits.register_mcp", "label": "Register MCP toolkit", "input": {}},
-        {"action": "toolkits.import_openapi", "label": "Import OpenAPI", "input": {}},
-        {"action": "tools.probe", "label": "Probe toolkits", "input": {}},
-        {"action": "tools.call", "label": "Call a tool", "input": {}},
-        {"action": "tools.retire", "label": "Retire a toolkit", "input": {}, "destructive": true},
-        {"action": "tool_authoring.draft", "label": "Draft a tool", "input": {}},
-        {"action": "tool_authoring.review", "label": "Review a draft", "input": {}},
-        {"action": "tools.publish", "label": "Publish a draft", "input": {}},
-        {"action": "tool_authoring.test", "label": "Test a draft", "input": {}},
-        {"action": "tool_authoring.validate", "label": "Validate a draft", "input": {}},
-        {"action": "tool_authoring.promote", "label": "Promote a draft", "input": {}}
+        {
+          "action": "toolkits.publish",
+          "label": "Publish toolkit",
+          "input": {}
+        },
+        {
+          "action": "toolkits.register_mcp",
+          "label": "Register MCP toolkit",
+          "input": {}
+        },
+        {
+          "action": "toolkits.import_openapi",
+          "label": "Import OpenAPI",
+          "input": {}
+        },
+        {
+          "action": "tools.probe",
+          "label": "Probe toolkits",
+          "input": {}
+        },
+        {
+          "action": "tools.call",
+          "label": "Call a tool",
+          "input": {}
+        },
+        {
+          "action": "tools.retire",
+          "label": "Retire a toolkit",
+          "input": {},
+          "destructive": true
+        },
+        {
+          "action": "tool_authoring.draft",
+          "label": "Draft a tool",
+          "input": {}
+        },
+        {
+          "action": "tool_authoring.review",
+          "label": "Review a draft",
+          "input": {}
+        },
+        {
+          "action": "tools.publish",
+          "label": "Publish a draft",
+          "input": {}
+        },
+        {
+          "action": "tool_authoring.test",
+          "label": "Test a draft",
+          "input": {}
+        },
+        {
+          "action": "tool_authoring.validate",
+          "label": "Validate a draft",
+          "input": {}
+        },
+        {
+          "action": "tool_authoring.promote",
+          "label": "Promote a draft",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -3198,9 +3677,34 @@
             }
           ],
           "row_actions": [
-            {"action": "tool_bindings.update", "label": "Edit grant", "field": "id", "key": "id", "if_match_key": "version",
-             "prefill_from_row": [["effect_ceiling", "effect_ceiling"], ["credential_alias", "credential_alias"]], "input": {}, "destructive": true},
-            {"action": "tool_bindings.retire", "label": "Retire grant", "field": "id", "key": "id", "if_match_key": "version", "input": {}, "destructive": true}
+            {
+              "action": "tool_bindings.update",
+              "label": "Edit grant",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "prefill_from_row": [
+                [
+                  "effect_ceiling",
+                  "effect_ceiling"
+                ],
+                [
+                  "credential_alias",
+                  "credential_alias"
+                ]
+              ],
+              "input": {},
+              "destructive": true
+            },
+            {
+              "action": "tool_bindings.retire",
+              "label": "Retire grant",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": true
+            }
           ]
         },
         {
@@ -3283,10 +3787,22 @@
           },
           "title": "Storyboards",
           "columns": [
-            { "label": "Key", "key": "key" },
-            { "label": "Title", "key": "title" },
-            { "label": "Draft", "key": "draft" },
-            { "label": "Approved", "key": "approved" }
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Draft",
+              "key": "draft"
+            },
+            {
+              "label": "Approved",
+              "key": "approved"
+            }
           ]
         }
       ]
@@ -3304,9 +3820,18 @@
           },
           "title": "Board",
           "columns": [
-            { "label": "Status", "key": "status" },
-            { "label": "Version", "key": "version" },
-            { "label": "Lock", "key": "lock_version" }
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Lock",
+              "key": "lock_version"
+            }
           ]
         }
       ]
