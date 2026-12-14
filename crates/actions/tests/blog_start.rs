@@ -120,7 +120,18 @@ fn start_input() -> Value {
 /// The pinned taxonomy a brief's `audience` and `word_target` are validated against. `research`
 /// carries the band 1000–1800, so 5000 is out of band; `leader` is a taxonomy audience id.
 const TAXONOMY: &str = r#"{
-  "beats": {"order": ["claim", "classical", "transfer", "mechanism", "evidence", "frontier", "action"]},
+  "beats": {
+    "order": ["claim", "classical", "transfer", "mechanism", "evidence", "frontier", "action"],
+    "labels": {
+      "claim": "The claim",
+      "classical": "What the classical account says",
+      "transfer": "What transfers, and what does not",
+      "mechanism": "What conveyor actually does",
+      "evidence": "The evidence",
+      "frontier": "What is still unproven",
+      "action": "What you can do next"
+    }
+  },
   "series": {"research": {"words": [1000, 1800]}},
   "audience": {"leader": {}, "consultant": {}, "technical": {}},
   "evidence": {"hypothesis": {}, "demonstrated": {}, "measured": {}},

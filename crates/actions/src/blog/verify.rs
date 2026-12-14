@@ -437,7 +437,7 @@ pub(crate) async fn verify_retrieval_core(
             409,
             "merge_sha_moved",
             format!(
-                "PR #{} now reports merge SHA {merge_sha}, not the pinned {expected}; re-read                  `blog.pr_status` before verifying",
+                "PR #{} now reports merge SHA {merge_sha}, not the pinned {expected}; re-read `blog.pr_status` before verifying",
                 input.pr_number
             ),
         ));

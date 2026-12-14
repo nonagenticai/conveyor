@@ -970,6 +970,105 @@ async fn multi_rq_register_edit_and_its_refusals() {
     assert_eq!(refused.code, "register_list_malformed", "{refused:?}");
 }
 
+/// @verify=P4.6 — a register edit naming another article is refused typed before transport.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn register_edit_refuses_article_slug_mismatch() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let mut mismatch = plan_with_article(&pg, &seeded, repository_id, ARTICLE_WITH_RQS).await;
+    add_register_entry(&mut mismatch, "RQ-1", "another-article");
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, mismatch),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect_err("a register edit for another article is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "register_article_mismatch", "{refused:?}");
+    assert!(
+        github.calls().is_empty(),
+        "the mismatch is refused before any transport call: {:?}",
+        github.calls()
+    );
+}
+
+/// @verify=P4.6 — a register edit that names only some of the article's manifest RQs is refused
+/// typed before transport.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn register_edit_refuses_incomplete_rq_coverage() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let mut incomplete = plan_with_article(&pg, &seeded, repository_id, ARTICLE_WITH_TWO_RQS).await;
+    incomplete["files"]
+        .as_array_mut()
+        .expect("files")
+        .push(json!({
+            "repo_path": REGISTER_PATH,
+            "register_edit": {"rqs": ["RQ-1:supports"], "article_slug": SLUG},
+        }));
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, incomplete),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect_err("a register edit missing a manifest RQ is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "register_edit_incomplete", "{refused:?}");
+    assert!(
+        refused.detail.contains("RQ-2"),
+        "the refusal names the missing RQ: {refused:?}"
+    );
+    assert!(
+        github.calls().is_empty(),
+        "the incomplete edit is refused before any transport call: {:?}",
+        github.calls()
+    );
+}
+
+/// @verify=P4.6 — a register edit whose base branch resolves to an empty commit SHA is refused
+/// `rq_register_ref_missing`: the register read is never unpinned.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn register_edit_without_a_pinned_ref_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    github.add_base_file(REGISTER_PATH, REGISTER_BASE.as_bytes());
+    github.state.lock().expect("gh").base_commit = String::new();
+
+    let mut unpinned = plan_with_article(&pg, &seeded, repository_id, ARTICLE_WITH_RQS).await;
+    add_register_entry(&mut unpinned, "RQ-1", SLUG);
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, unpinned),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect_err("an unpinned register ref is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "rq_register_ref_missing", "{refused:?}");
+    assert_eq!(github.count("POST", "/git/refs"), 0, "no branch ref");
+    assert_eq!(github.count("POST", "/git/commits"), 0, "no commit");
+    assert_eq!(github.count("POST", "/pulls"), 0, "no pull request");
+}
+
 /// @verify=P4.6 — a zero-RQ article publishes with no register edit at all, and an empty register
 /// edit is optional and omitted from the tree rather than failing deserialisation.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

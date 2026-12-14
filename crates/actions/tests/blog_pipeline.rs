@@ -2957,6 +2957,10 @@ async fn the_whole_chain_replays_identically() {
     }
 
     // Every child workflow trace replays identically under the same-system effect diff.
+    assert!(
+        !first.workflow_traces.is_empty(),
+        "the run recorded at least one child workflow trace"
+    );
     assert_eq!(
         first.workflow_traces.len(),
         second.workflow_traces.len(),
@@ -2972,6 +2976,10 @@ async fn the_whole_chain_replays_identically() {
             conveyor_actions::workflow::trace::parse_jsonl(first_jsonl).expect("parse first trace");
         let second_records = conveyor_actions::workflow::trace::parse_jsonl(second_jsonl)
             .expect("parse second trace");
+        assert!(
+            !first_records.is_empty() && !second_records.is_empty(),
+            "workflow {first_key} recorded a non-empty child trace"
+        );
         let report =
             conveyor_actions::workflow::trace::diff_records(&first_records, &second_records)
                 .expect("compare workflow traces");

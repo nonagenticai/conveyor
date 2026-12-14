@@ -196,20 +196,26 @@ pub fn parse_taxonomy(text: &str) -> Result<Taxonomy, LoadError> {
         .collect::<Option<Vec<_>>>()
         .ok_or_else(|| LoadError::invalid("taxonomy.json", "'beats.order' has a non-string"))?;
 
-    let mut beat_labels = BTreeMap::new();
-    if let Some(labels) = beats_object
+    let labels = beats_object
         .get("labels")
         .and_then(|value| value.as_object())
-    {
-        for (id, label) in labels {
-            let label = label.as_str().ok_or_else(|| {
-                LoadError::invalid(
-                    "taxonomy.json",
-                    format!("'beats.labels.{id}' is not a string"),
-                )
-            })?;
-            beat_labels.insert(id.clone(), label.to_owned());
-        }
+        .ok_or_else(|| LoadError::invalid("taxonomy.json", "'beats.labels' is not an object"))?;
+    if labels.is_empty() {
+        return Err(LoadError::invalid(
+            "taxonomy.json",
+            "'beats.labels' must not be empty: the homepage taxonomy_problems requires the \
+             beat labels the heading rule rejects",
+        ));
+    }
+    let mut beat_labels = BTreeMap::new();
+    for (id, label) in labels {
+        let label = label.as_str().ok_or_else(|| {
+            LoadError::invalid(
+                "taxonomy.json",
+                format!("'beats.labels.{id}' is not a string"),
+            )
+        })?;
+        beat_labels.insert(id.clone(), label.to_owned());
     }
 
     let series_object = object
@@ -363,4 +369,43 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
         out.push_str(&format!("{byte:02x}"));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn taxonomy_json(beats: &str) -> String {
+        format!(
+            r#"{{"beats": {beats}, "series": {{}}, "audience": {{}}, "evidence": {{}}, "stance": {{}}, "relevance": {{}}, "topics": {{}}}}"#
+        )
+    }
+
+    #[test]
+    fn missing_or_empty_beat_labels_are_refused() {
+        for (case, beats) in [
+            ("missing labels", r#"{"order": ["claim"]}"#),
+            ("empty labels", r#"{"order": ["claim"], "labels": {}}"#),
+            ("non-object labels", r#"{"order": ["claim"], "labels": []}"#),
+        ] {
+            let error = parse_taxonomy(&taxonomy_json(beats)).expect_err(case);
+            assert_eq!(error.field(), "taxonomy.json", "{case}: {error}");
+            assert!(
+                error.to_string().contains("beats.labels"),
+                "{case}: the typed finding names beats.labels: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn non_empty_beat_labels_load() {
+        let taxonomy = parse_taxonomy(&taxonomy_json(
+            r#"{"order": ["claim"], "labels": {"claim": "The claim"}}"#,
+        ))
+        .expect("a labels map loads");
+        assert_eq!(
+            taxonomy.beat_labels.get("claim").map(String::as_str),
+            Some("The claim")
+        );
+    }
 }
