@@ -25,9 +25,27 @@ use sha2::{Digest, Sha256};
 /// The hand-written model, embedded verbatim at the head of every rendered source.
 pub const MODEL_SOURCE: &str = include_str!("../../../../docs/spec/lean/DeliveryModel.lean");
 
+/// The trace model (#2580), embedded verbatim at the head of every rendered `trace` source.
+pub const TRACE_MODEL_SOURCE: &str = include_str!("../../../../proof/trace/TraceModel.lean");
+
 /// The digest a facts document must name in `model_sha256`.
 pub fn model_sha256() -> String {
     sha256_hex(MODEL_SOURCE.as_bytes())
+}
+
+/// The digest of the trace model (`proof/trace/TraceModel.lean`).
+pub fn trace_model_sha256() -> String {
+    sha256_hex(TRACE_MODEL_SOURCE.as_bytes())
+}
+
+/// The model digest a facts `kind` names: the trace model for `trace`, the delivery model for
+/// every other kind. A facts document naming the wrong model is refused, never silently rendered.
+pub fn model_sha256_for_kind(kind: &str) -> String {
+    if kind == "trace" {
+        trace_model_sha256()
+    } else {
+        model_sha256()
+    }
 }
 
 /// Lower-case hex SHA-256, the spelling every digest column in this corpus uses.
@@ -70,7 +88,8 @@ pub fn render(facts: &Value, theorem: &str) -> Result<String, RenderError> {
         return Err(RenderError::TheoremName(theorem.to_owned()));
     }
     let object = facts.as_object().ok_or(RenderError::NotAnObject)?;
-    let embedded = model_sha256();
+    let kind = text(object, "kind")?;
+    let embedded = model_sha256_for_kind(kind);
     let named = text(object, "model_sha256")?;
     if named != embedded {
         return Err(RenderError::ModelMismatch {
@@ -79,7 +98,6 @@ pub fn render(facts: &Value, theorem: &str) -> Result<String, RenderError> {
         });
     }
     let spec = digest(object, "spec_sha256")?;
-    let kind = text(object, "kind")?;
 
     let mut body = String::new();
     let (structure, checker) = match kind {
@@ -305,6 +323,9 @@ pub fn render(facts: &Value, theorem: &str) -> Result<String, RenderError> {
         // emitter and its own theorem pair. Failing units are deliberately *not* refused here —
         // the kernel is what refuses them, and the resulting unproven certificate is the point.
         "unit_ledger" => return render_unit_ledger(object, theorem),
+        // The trace tier (#2580): a language-neutral JSON-Lines run. Like the ledger, a
+        // non-conforming trace still renders — the kernel (`by decide`) is what refuses it.
+        "trace" => return render_trace(object, theorem),
         other => return Err(RenderError::UnknownKind(other.to_owned())),
     };
 
@@ -838,6 +859,160 @@ fn unit_literal(entry: &UnitEntry) -> String {
         option_lean(entry.story, |value| value.to_string()),
         option_lean(entry.scenarios, |value| value.to_string()),
     )
+}
+
+// ── the trace tier (#2580) ────────────────────────────────────────────────────────────────
+
+/// Render a `trace` facts document: the trace model, the observed events, the scenario's
+/// requirements, and the per-run theorem the kernel closes. A non-conforming trace still renders
+/// — `by decide` is what refuses it, so the certificate is `unproven`, never hidden.
+fn render_trace(object: &Map<String, Value>, theorem: &str) -> Result<String, RenderError> {
+    let verify = text(object, "verify")?;
+    if verify.is_empty() {
+        return Err(RenderError::Incomplete(
+            "\"verify\": the scenario's verify id is empty".to_owned(),
+        ));
+    }
+    let events = trace_event_literals(object)?;
+    let requirements = trace_requirement_literals(object)?;
+
+    let mut source = String::new();
+    source.push_str(TRACE_MODEL_SOURCE);
+    source.push_str("\ndef traceEvents : List Event := ");
+    push_lean_block(&mut source, &events);
+    source.push_str("\n\ndef traceRequirements : List Requirement := ");
+    push_lean_block(&mut source, &requirements);
+    source.push_str(&format!(
+        "\n\ntheorem {theorem} : conforms traceRequirements traceEvents = true := by decide\n"
+    ));
+    Ok(source)
+}
+
+/// Emit a list literal: `[]` when empty, otherwise one item per line inside brackets.
+fn push_lean_block(out: &mut String, items: &[String]) {
+    if items.is_empty() {
+        out.push_str("[]");
+        return;
+    }
+    out.push_str("[\n");
+    out.push_str(&items.join(",\n"));
+    out.push_str("\n]");
+}
+
+fn trace_event_literals(object: &Map<String, Value>) -> Result<Vec<String>, RenderError> {
+    let items = object
+        .get("events")
+        .ok_or_else(|| RenderError::Missing("events".to_owned()))?
+        .as_array()
+        .ok_or_else(|| RenderError::NotA("events is not a list".to_owned()))?;
+    let mut out = Vec::with_capacity(items.len());
+    for (index, item) in items.iter().enumerate() {
+        let event = item
+            .as_object()
+            .ok_or_else(|| RenderError::NotA(format!("events[{index}] is not an object")))?;
+        let seq = event.get("seq").and_then(Value::as_u64).ok_or_else(|| {
+            RenderError::NotA(format!("events[{index}].seq is not a non-negative integer"))
+        })?;
+        let kind = event
+            .get("kind")
+            .and_then(Value::as_str)
+            .ok_or_else(|| RenderError::NotA(format!("events[{index}].kind is not a string")))?;
+        check_text("events.kind", kind)?;
+        if kind.is_empty() {
+            return Err(RenderError::NotA(format!("events[{index}].kind is empty")));
+        }
+        let fields = event
+            .get("fields")
+            .and_then(Value::as_object)
+            .ok_or_else(|| RenderError::NotA(format!("events[{index}].fields is not an object")))?;
+        let mut pairs: Vec<(String, String)> = Vec::with_capacity(fields.len());
+        for (name, value) in fields {
+            check_text("events.fields", name)?;
+            let value = value.as_str().ok_or_else(|| {
+                RenderError::NotA(format!("events[{index}].fields[{name:?}] is not a string"))
+            })?;
+            check_text("events.fields", value)?;
+            pairs.push((name.clone(), value.to_owned()));
+        }
+        pairs.sort_by(|left, right| left.0.cmp(&right.0));
+        let fields_literal: Vec<String> = pairs
+            .iter()
+            .map(|(name, value)| format!("({}, {})", quoted(name), quoted(value)))
+            .collect();
+        out.push(format!(
+            "  {{ seq := {seq}, kind := {}, fields := [{}] }}",
+            quoted(kind),
+            fields_literal.join(", ")
+        ));
+    }
+    Ok(out)
+}
+
+fn trace_requirement_literals(object: &Map<String, Value>) -> Result<Vec<String>, RenderError> {
+    let items = object
+        .get("requirements")
+        .ok_or_else(|| RenderError::Missing("requirements".to_owned()))?
+        .as_array()
+        .ok_or_else(|| RenderError::NotA("requirements is not a list".to_owned()))?;
+    let mut out = Vec::with_capacity(items.len());
+    for (index, item) in items.iter().enumerate() {
+        let req = item
+            .as_object()
+            .ok_or_else(|| RenderError::NotA(format!("requirements[{index}] is not an object")))?;
+        let predicate = req
+            .get("predicate")
+            .and_then(Value::as_str)
+            .ok_or_else(|| {
+                RenderError::NotA(format!("requirements[{index}].predicate is not a string"))
+            })?;
+        let natural = |field: &str| -> Result<u64, RenderError> {
+            req.get(field).and_then(Value::as_u64).ok_or_else(|| {
+                RenderError::NotA(format!(
+                    "requirements[{index}].{field} is not a non-negative integer"
+                ))
+            })
+        };
+        let string = |field: &str| -> Result<&str, RenderError> {
+            let value = req.get(field).and_then(Value::as_str).ok_or_else(|| {
+                RenderError::NotA(format!("requirements[{index}].{field} is not a string"))
+            })?;
+            check_text("requirements", value)?;
+            Ok(value)
+        };
+        let literal = match predicate {
+            "refused_with" => format!(
+                "Requirement.refusedWith {} {} {}",
+                natural("seq")?,
+                natural("status")?,
+                quoted(string("code")?)
+            ),
+            "state_unchanged" => format!(
+                "Requirement.stateUnchanged {} {} {}",
+                natural("seq")?,
+                quoted(string("subject")?),
+                quoted(string("state")?)
+            ),
+            "event_recorded" => format!(
+                "Requirement.eventRecorded {} {}",
+                natural("seq")?,
+                quoted(string("kind")?)
+            ),
+            "one_event_recorded" => {
+                format!("Requirement.oneEventRecorded {}", quoted(string("kind")?))
+            }
+            "zero_events_recorded" => {
+                format!("Requirement.zeroEventsRecorded {}", quoted(string("kind")?))
+            }
+            other => {
+                return Err(RenderError::NotA(format!(
+                    "requirements[{index}].predicate {other:?} is not one of refused_with, \
+                     state_unchanged, event_recorded, one_event_recorded, zero_events_recorded"
+                )));
+            }
+        };
+        out.push(format!("  {literal}"));
+    }
+    Ok(out)
 }
 
 fn option_lean<T>(value: Option<T>, render: impl Fn(T) -> String) -> String {
