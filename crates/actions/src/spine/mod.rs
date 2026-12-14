@@ -5607,8 +5607,8 @@ async fn cadences_plan(
         .await
         .map_err(|error| spine_error(error, ctx.action))?;
     // #2609: each project whose backlog card was drafted is a handoff point for the one
-    // project-start seam — a pending start begins once when its content is ready, or records
-    // the named prerequisite on the project; a refusal never undoes the materialisation.
+    // project-start seam — a pending start begins once when its content is ready, or records the
+    // named pending prerequisite on the project. A non-pending refusal surfaces.
     for project_id in &drafted.projects {
         crate::board::projects::start_project_for_handoff_tx(&mut *tx, ctx.clone(), *project_id)
             .await?;

@@ -561,6 +561,34 @@ pub async fn project_start_card_tx(
     Ok(found)
 }
 
+/// Whether `card_id` is this project's start card: a card of `card_type_code` on one of the
+/// project's boards. Archived cards still count, so a task reading the project's start run can
+/// still resolve after the card leaves the intake lane.
+pub async fn is_project_start_card_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    card_id: Uuid,
+    card_type_code: &str,
+) -> Result<bool, sqlx::Error> {
+    let found: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1
+              FROM card c
+              JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+              JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+             WHERE c.tenant_id = $1 AND b.project_id = $2 AND c.id = $3 AND t.code = $4
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(card_id)
+    .bind(card_type_code)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(found)
+}
+
 /// Merge the engine-owned start fields into a project's `meta` without bumping its version.
 ///
 /// The start state is a lifecycle fact written in the same transaction as the start card or

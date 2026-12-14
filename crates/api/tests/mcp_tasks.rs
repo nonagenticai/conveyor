@@ -1,8 +1,8 @@
 //! S06c — the MCP tasks extension (`io.modelcontextprotocol/tasks`) over the conveyor's `/mcp`.
 //!
-//! The task IS a run: `projects.execute` creates the project's live card-less run, the task id
-//! is that run's id, and `tasks/get|update|cancel` read and mutate the same rows the HTTP
-//! surface does. This file proves the S06c §7 property table over the real transport:
+//! The task IS a run: `projects.execute` starts (or re-attaches to) the project's published
+//! start process on its start card, the task id is that start-card run's id, and
+//! `tasks/get|update|cancel` read and mutate the same rows the HTTP surface does. This file proves the S06c §7 property table over the real transport:
 //! the extension is advertised; a call starts a task; a pending approval surfaces as an
 //! `inputRequest`; an answer decides it (idempotently); a blank-reason rejection stays open;
 //! terminal runs map to `completed` / `cancelled`; and every ownership failure is one `-32602`
@@ -555,4 +555,124 @@ async fn mcp_tasks_answers_a_question_under_a_delegation() {
         kind, "human",
         "a malformed delegation is ignored, never invented"
     );
+}
+
+/// #2609 — the project's start-card run is a task; an ordinary card-scoped run stays unknown.
+#[tokio::test]
+async fn only_the_start_card_run_is_a_project_task() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("catalogue seed");
+    conveyor_actions::board::matrix::clear_cache();
+    let running = support::Running::start(&pg).await;
+    support::publish_start_process(&running, "dev:alice").await;
+
+    let (status, project) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "S06c start-card task", "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{project}");
+    let project_id = project["output"]["id"]
+        .as_str()
+        .expect("a project id")
+        .to_owned();
+
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = view["output"]["boards"][0]["id"]
+        .as_str()
+        .expect("a board id")
+        .to_owned();
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": &board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let active_id = board["output"]["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .map(|row| {
+            row["list"]["id"]
+                .as_str()
+                .expect("active lane id")
+                .to_owned()
+        })
+        .expect("an active lane");
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": &board_id,
+                "list_id": &active_id,
+                "name": "Not a task",
+                "card_type_code": "feature",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = card["output"]["id"].as_str().expect("a card id").to_owned();
+    let (status, card_run) = running
+        .invoke(
+            "runs.create",
+            "dev:alice",
+            json!({"card_id": &card_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card_run}");
+    let card_run_id = card_run["output"]["id"]
+        .as_str()
+        .expect("a card run id")
+        .to_owned();
+
+    let mut mcp =
+        support::Mcp::connect_with_capabilities(&running, "dev:alice", declaring_capabilities())
+            .await;
+    let task = mcp
+        .call("projects_execute", json!({"project_id": &project_id}), None)
+        .await;
+    let task_id = task["taskId"].as_str().expect("a task id").to_owned();
+    let view = task_get(&mut mcp, &task_id).await;
+    assert_eq!(view["status"], "working", "{view}");
+    assert_eq!(
+        view["_meta"]["ai.nonagentic/conveyor"]["run_id"], task_id,
+        "the start-card run is the task: {view}"
+    );
+    assert_eq!(
+        rpc_error(&mut mcp, "tasks/get", json!({"taskId": card_run_id})).await,
+        -32602,
+        "an ordinary card-scoped run is not a project task"
+    );
+    running.shutdown().await;
 }

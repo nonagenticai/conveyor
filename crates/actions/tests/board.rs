@@ -1360,6 +1360,13 @@ const START_PROCESS_KEY: &str = "project_start_request_analysis.READY";
 /// `cards.comment` steps over a published SOP, with no capability binding that could make the
 /// start unready.
 async fn publish_start_process(running: &support::Running) -> String {
+    publish_start_process_with_card_type(running, START_CARD_TYPE).await
+}
+
+async fn publish_start_process_with_card_type(
+    running: &support::Running,
+    card_type: &str,
+) -> String {
     let sop =
         support::publish_sop(running, &format!("start-sop-{}", Uuid::now_v7().simple())).await;
     let steps = json!([
@@ -1381,7 +1388,7 @@ async fn publish_start_process(running: &support::Running) -> String {
             json!({
                 "key": START_PROCESS_KEY,
                 "title": "Project start request analysis",
-                "card_type_code": START_CARD_TYPE,
+                "card_type_code": card_type,
                 "steps": steps,
             }),
             None,
@@ -2149,5 +2156,109 @@ async fn wip_pull_starts_materialised_card() {
         Some(Uuid::parse_str(&process_id).expect("process id"))
     );
     assert_eq!(run_card, Some(start_card));
+    running.shutdown().await;
+}
+
+/// #2609 — two concurrent `projects.execute` calls serialise on the start card and re-attach to
+/// the one live run; neither loses to `LiveRunExists` nor overwrites the started state.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn concurrent_project_execute_reattaches_one_start_run() {
+    let (pg, running, seeded) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Concurrent execute {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    publish_start_process(&running).await;
+
+    let left = running.invoke(
+        "projects.execute",
+        "dev:alice",
+        json!({"project_id": &project_id}),
+        None,
+        None,
+        None,
+    );
+    let right = running.invoke(
+        "projects.execute",
+        "dev:alice",
+        json!({"project_id": &project_id}),
+        None,
+        None,
+        None,
+    );
+    let ((left_status, left_body), (right_status, right_body)) = tokio::join!(left, right);
+    assert_eq!(left_status, 200, "{left_body}");
+    assert_eq!(right_status, 200, "{right_body}");
+    let left_run = id_of(output(&left_body), "id");
+    let right_run = id_of(output(&right_body), "id");
+    assert_eq!(
+        left_run, right_run,
+        "concurrent execute calls re-attach to the same live run"
+    );
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        1,
+        "exactly one start-process run exists"
+    );
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    assert_eq!(
+        output(&view)["project"]["meta"]["start_state"],
+        "started",
+        "the race does not overwrite the started state back to pending: {view}"
+    );
+    running.shutdown().await;
+}
+
+/// #2609 — a handoff does not swallow a non-pending refusal: a published start process for the
+/// wrong card type fails the creation instead of recording a pending start over it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn project_create_surfaces_a_non_pending_start_refusal() {
+    let (pg, running, seeded) = fixture().await;
+    publish_start_process_with_card_type(&running, "feature").await;
+    let (status, body) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "Mismatched start process"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "process.card_type_mismatch", "{body}");
+    let projects: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project
+          WHERE tenant_id = $1 AND name = 'Mismatched start process'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count projects");
+    assert_eq!(
+        projects, 0,
+        "a non-pending start refusal rolls the creation back"
+    );
     running.shutdown().await;
 }

@@ -11,7 +11,7 @@
 //!
 //! * `process_runs.start` — a card's run (`crates/actions/src/process/runs.rs`);
 //! * `workflow_runs.start` — a workflow run (`crates/actions/src/workflow/runs.rs`);
-//! * `projects.execute` — the project's durable execution task;
+//! * `projects.execute` — the project's start-process run on its start card;
 //! * `wip.pull` — the board's pull into the active lane.
 //!
 //! The closure counterpart is enforced by `projects.close` (#302): the same declared outputs are

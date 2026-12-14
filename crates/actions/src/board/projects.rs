@@ -39,7 +39,7 @@ use super::{
 pub use conveyor_store::board::{DEFAULT_BOARD_NAME, DEFAULT_TEMPLATE_CODE};
 
 /// The card type of the start card every fresh project is born with (S13 §5.8).
-const START_CARD_TYPE_CODE: &str = "project_start_request_analysis";
+pub(crate) const START_CARD_TYPE_CODE: &str = "project_start_request_analysis";
 
 /// The published process the start card's root run executes (S13 §5.8).
 const START_PROCESS_KEY: &str = "project_start_request_analysis.READY";
@@ -416,13 +416,15 @@ pub(crate) async fn insert_start_card_and_run(
 /// Retry the start card's published start process for a project.
 ///
 /// One handler shared by `projects.execute` and every automatic handoff: creation, activation,
-/// cadence materialisation and `wip.pull`. It locates the project's start card, re-attaches to
-/// its live root run when one exists, otherwise starts a run of the tenant's published
-/// `project_start_request_analysis.READY` process through `process_runs_start` — never a second
-/// start path. In `Execute` mode every refusal is returned (a missing/unready prerequisite is a
-/// `409` naming it); in `Handoff` mode a `4xx` refusal is recorded on the project's `meta` as a
-/// pending start with its reason, so the project reports what is missing and starts once when
-/// the content is ready. A `500`/database error is always returned.
+/// cadence materialisation and `wip.pull`. It locates the project's start card, locks it so
+/// concurrent starts serialise, re-attaches to its live root run when one exists, otherwise
+/// starts a run of the tenant's published `project_start_request_analysis.READY` process through
+/// `process_runs_start` — never a second start path. In `Execute` mode every refusal is returned
+/// (a missing/unready prerequisite is a `409` naming it); in `Handoff` mode only a genuinely
+/// pending prerequisite — missing/unpublished start process, capability not ready, or the
+/// project/tranche not startable yet — is recorded on `meta` as a pending start. Any other
+/// refusal (a card-type mismatch, an open `blocks` dependency, an inception output gate, an
+/// engaged andon cord) and every `500`/database error is surfaced.
 pub(crate) async fn start_project_tx(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
@@ -451,27 +453,16 @@ pub(crate) async fn start_project_tx(
     .map_err(|error| store_error(error, action))?;
 
     let Some(card_id) = card_id else {
-        if mode == StartProjectMode::Execute {
-            return Err(ActionError::new(
-                409,
-                "start_card_missing",
-                format!(
-                    "project {} has no active {START_CARD_TYPE_CODE} start card; create the \
-                     project through projects.create or restore its start card",
-                    project.key
-                ),
-            ));
-        }
-        if state == Some(START_STATE_PENDING) {
-            let reason = "start_card_missing".to_owned();
-            let detail = format!(
-                "project {} has no active {START_CARD_TYPE_CODE} start card",
-                project.key
-            );
-            record_pending_start(tx, ctx.tenant, project_id, &reason, &detail, action).await?;
-            return Ok(StartOutcome::Pending { reason, detail });
-        }
-        return Ok(StartOutcome::AlreadyStarted);
+        return missing_start_card(
+            tx,
+            ctx.tenant,
+            project_id,
+            &project.key,
+            mode,
+            state == Some(START_STATE_PENDING),
+            action,
+        )
+        .await;
     };
 
     // A handoff starts a pending start once: a project the seam already started needs no
@@ -480,6 +471,39 @@ pub(crate) async fn start_project_tx(
     if mode == StartProjectMode::Handoff && state == Some(START_STATE_STARTED) {
         return Ok(StartOutcome::AlreadyStarted);
     }
+
+    // Serialise concurrent starts on this start card. The lock is held until this transaction
+    // commits, so a concurrent caller waits and then sees the winner's live run below instead
+    // of racing to `LiveRunExists` (#2609). Without it two `projects.execute` calls could both
+    // see no live run and one would return a 409 conflict.
+    if !store::card::lock_card_tx(&mut *tx, ctx.tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+    {
+        return missing_start_card(
+            tx,
+            ctx.tenant,
+            project_id,
+            &project.key,
+            mode,
+            state == Some(START_STATE_PENDING),
+            action,
+        )
+        .await;
+    }
+
+    // Re-read the start state under the lock: a concurrent winner may have recorded `started`
+    // while this caller waited for the row lock.
+    let handoff_started = if mode == StartProjectMode::Handoff {
+        let fresh = load_project(&mut *tx, ctx.tenant, project_id).await?;
+        fresh
+            .meta
+            .get(START_META_STATE)
+            .and_then(serde_json::Value::as_str)
+            == Some(START_STATE_STARTED)
+    } else {
+        false
+    };
 
     if let Some(live) = store::run::live_run_for_card_tx(&mut *tx, ctx.tenant, card_id)
         .await
@@ -492,6 +516,10 @@ pub(crate) async fn start_project_tx(
             run: out,
             etag: Some(live.version.etag()),
         });
+    }
+
+    if handoff_started {
+        return Ok(StartOutcome::AlreadyStarted);
     }
 
     let started = crate::process::runs::process_runs_start(
@@ -530,7 +558,7 @@ pub(crate) async fn start_project_tx(
             match mode {
                 StartProjectMode::Execute => Err(error),
                 StartProjectMode::Handoff => {
-                    if error.status >= 500 {
+                    if !is_pending_prerequisite(&error) {
                         return Err(error);
                     }
                     let reason = error.code.to_owned();
@@ -548,6 +576,52 @@ pub(crate) async fn start_project_tx(
             }
         }
     }
+}
+
+/// The outcome when a project has no live start card: `Execute` refuses `409 start_card_missing`;
+/// a `Handoff` keeps a pending start naming the missing card, and otherwise does nothing.
+async fn missing_start_card(
+    tx: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+    project_key: &str,
+    mode: StartProjectMode,
+    pending: bool,
+    action: &str,
+) -> Result<StartOutcome, ActionError> {
+    if mode == StartProjectMode::Execute {
+        return Err(ActionError::new(
+            409,
+            "start_card_missing",
+            format!(
+                "project {project_key} has no active {START_CARD_TYPE_CODE} start card; create \
+                 the project through projects.create or restore its start card"
+            ),
+        ));
+    }
+    if pending {
+        let reason = "start_card_missing".to_owned();
+        let detail =
+            format!("project {project_key} has no active {START_CARD_TYPE_CODE} start card");
+        record_pending_start(tx, tenant, project_id, &reason, &detail, action).await?;
+        return Ok(StartOutcome::Pending { reason, detail });
+    }
+    Ok(StartOutcome::AlreadyStarted)
+}
+
+/// The only start refusals a handoff may hold as a pending start: the tenant's start content is
+/// missing or not ready, or the project/tranche is not startable yet. A card-type mismatch, an
+/// open dependency, an unpublished inception output, an engaged andon cord, a coach block and
+/// every other 4xx are real refusals and are surfaced to the caller.
+fn is_pending_prerequisite(error: &ActionError) -> bool {
+    error.status == 409
+        && matches!(
+            error.code,
+            "start_process_missing"
+                | "capability_not_ready"
+                | "project_not_active"
+                | "tranche_not_authorised"
+        )
 }
 
 /// Handoff helper for callers that already hold a transaction (cadence materialisation).
