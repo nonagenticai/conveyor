@@ -129,6 +129,10 @@
       "class": "write",
       "target": "crates/api/tests/architecture_capability.rs::a_skills_assessment_names_its_role"
     },
+    "audiobook.direction": {
+      "class": "write",
+      "target": "crates/actions/tests/narration.rs::direction_and_cast_pin_round_trip"
+    },
     "authoring.draft": {
       "class": "write",
       "target": "crates/actions/tests/asset_review.rs::an_asset_never_widens_a_tool_grant"
@@ -1061,6 +1065,14 @@
       "class": "write",
       "target": "crates/actions/tests/music_library.rs::register_requires_attestation"
     },
+    "narration.phrases_create": {
+      "class": "write",
+      "target": "crates/actions/tests/narration.rs::phrase_rows_round_trip"
+    },
+    "narration.pronunciation_accept": {
+      "class": "write",
+      "target": "crates/actions/tests/narration.rs::proposal_is_inert_until_accepted"
+    },
     "nonfunctional_requirements.create": {
       "class": "write",
       "target": "crates/actions/tests/runway.rs::nfr_profile_roundtrip"
@@ -1860,160 +1872,218 @@
     "youtube.upload": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::upload_enqueues_one_job_carrying_the_validated_parameters"
-    },
-    "narration.phrases_create": {
-      "class": "write",
-      "target": "crates/actions/tests/narration.rs::phrase_rows_round_trip"
-    },
-    "audiobook.direction": {
-      "class": "write",
-      "target": "crates/actions/tests/narration.rs::direction_and_cast_pin_round_trip"
-    },
-    "narration.pronunciation_accept": {
-      "class": "write",
-      "target": "crates/actions/tests/narration.rs::proposal_is_inert_until_accepted"
     }
   },
   "residuals": {
     "agent.run": {
       "class": "write",
-      "reason": "executor-driven internal action; the action surface returns 409 by contract"
+      "reason": "executor-driven internal action; the action surface returns 409 by contract",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
     },
     "architecture.artifacts_delete": {
       "class": "destructive",
-      "reason": "the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_duplicate_is_deleted_and_the_superseded_row_retained is not in a recorded ci-public run; re-probe after the next deploy"
+      "reason": "the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_duplicate_is_deleted_and_the_superseded_row_retained is not in a recorded ci-public run; re-probe after the next deploy",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
     },
     "architecture.iterations_focus_clear": {
       "class": "write",
-      "reason": "parity sample asserts a refusal; no successful execution exists"
+      "reason": "parity sample asserts a refusal; no successful execution exists",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
     },
     "architecture.types_create": {
       "class": "write",
-      "reason": "the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_type_can_be_created is not in a recorded ci-public run; re-probe after the next deploy"
-    },
-    "benchmark_runs.cancel": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "benchmark_runs.promote": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "blog.dossier_export": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "blog.dossier_slice": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "business_capabilities.update": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "job_catalogue.retire": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "meetings.defer": {
-      "class": "write",
-      "reason": "parity sample asserts a refusal; no successful execution exists"
-    },
-    "model_elements.update": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "model_views.update": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "models.update": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "ops.flag_flip": {
-      "class": "destructive",
-      "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal"
-    },
-    "ops.host_restart_unit": {
-      "class": "destructive",
-      "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal"
-    },
-    "ops.restart": {
-      "class": "destructive",
-      "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal"
-    },
-    "ops.rollback": {
-      "class": "destructive",
-      "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal"
-    },
-    "organisation_layers.set": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "pi_objectives.update": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "pi_risks.update": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "procedures.convert_source": {
-      "class": "write",
-      "reason": "parity sample asserts a refusal; no successful execution exists"
-    },
-    "programmes.project_unassign": {
-      "class": "write",
-      "reason": "parity sample asserts a refusal; no successful execution exists"
-    },
-    "research.web_capture": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "review.reject": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "review.waive": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "schedules.upsert": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "teams.update": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "tenants.update_settings": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "value_streams.update": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "view_connections.delete": {
-      "class": "destructive",
-      "reason": "parity sample only (status unasserted); dedicated tests assert the gate refusal"
-    },
-    "view_objects.delete": {
-      "class": "destructive",
-      "reason": "parity sample only (status unasserted); dedicated tests assert the gate refusal"
-    },
-    "view_objects.update": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test"
-    },
-    "narration.pronunciation_propose": {
-      "class": "spend",
-      "reason": "the proposal action spends on the inference router; the shared compose transport cannot run in a unit test, so the store half (proposals stored pending and inert) is proven by narration.rs::proposal_is_inert_until_accepted, and the live model round trip waits for the scratch-tenant probe (#2084)"
+      "reason": "the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_type_can_be_created is not in a recorded ci-public run; re-probe after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
     },
     "audiobook.reroll": {
       "class": "write",
-      "reason": "the splice is proven by narration.rs::surgical_reroll_changes_only_the_span; the handler only composes the shared fetch_bytes/create_from_bytes document path, whose live round trip waits for the scratch-tenant probe (#2084)"
+      "reason": "the splice is proven by narration.rs::surgical_reroll_changes_only_the_span; the handler only composes the shared fetch_bytes/create_from_bytes document path, whose live round trip waits for the scratch-tenant probe (#2084)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "benchmark_runs.cancel": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "benchmark_runs.promote": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "blog.dossier_export": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "blog.dossier_slice": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "business_capabilities.update": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "job_catalogue.retire": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "meetings.defer": {
+      "class": "write",
+      "reason": "parity sample asserts a refusal; no successful execution exists",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "model_elements.update": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "model_views.update": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "models.update": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "narration.pronunciation_propose": {
+      "class": "spend",
+      "reason": "the proposal action spends on the inference router; the shared compose transport cannot run in a unit test, so the store half (proposals stored pending and inert) is proven by narration.rs::proposal_is_inert_until_accepted, and the live model round trip waits for the scratch-tenant probe (#2084)",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "ops.flag_flip": {
+      "class": "destructive",
+      "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "ops.host_restart_unit": {
+      "class": "destructive",
+      "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "ops.restart": {
+      "class": "destructive",
+      "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "ops.rollback": {
+      "class": "destructive",
+      "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "organisation_layers.set": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "pi_objectives.update": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "pi_risks.update": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "procedures.convert_source": {
+      "class": "write",
+      "reason": "parity sample asserts a refusal; no successful execution exists",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "programmes.project_unassign": {
+      "class": "write",
+      "reason": "parity sample asserts a refusal; no successful execution exists",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "research.web_capture": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "review.reject": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "review.waive": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "schedules.upsert": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "teams.update": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "tenants.update_settings": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "value_streams.update": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "view_connections.delete": {
+      "class": "destructive",
+      "reason": "parity sample only (status unasserted); dedicated tests assert the gate refusal",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "view_objects.delete": {
+      "class": "destructive",
+      "reason": "parity sample only (status unasserted); dedicated tests assert the gate refusal",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "view_objects.update": {
+      "class": "write",
+      "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
     }
   },
   "live_probes": {

@@ -1,4 +1,4 @@
--- 0179_narration.sql — project-scoped narration phrases, acting direction, pronunciation
+-- 0181_narration.sql — project-scoped narration phrases, acting direction, pronunciation
 -- proposals and the accepted lexicon (conveyor#2416, SPEC_V2 §10.4; CI-A34/CI-A35,
 -- PR-P35/PR-P37/PR-P38/PR-P63).
 --

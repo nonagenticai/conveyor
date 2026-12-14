@@ -646,7 +646,8 @@ pub async fn usage_by_level_tx(
                LEFT JOIN job_binding jb ON jb.id = r.job_binding_id
                LEFT JOIN job_department jd ON jd.job_id = jb.job_id AND jd.is_primary
                LEFT JOIN department dep ON dep.id = jd.department_id
-              WHERE tc.tenant_id = $1 AND tc.created_at >= $2 AND tc.created_at < $3{filter_clause}
+              WHERE tc.tenant_id = $1 AND tc.created_at >= $2 AND tc.created_at < $3
+                AND tc.status <> 'refused'{filter_clause}
          )
          SELECT {key} AS key,
                 count(*)::bigint AS tool_calls,
@@ -1150,7 +1151,8 @@ pub async fn usage_summary_tx(
     .await?;
     let tool_calls: i64 = sqlx::query_scalar(
         "SELECT count(*)::bigint FROM tool_call
-          WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3",
+          WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3
+            AND status <> 'refused'",
     )
     .bind(tenant.as_uuid())
     .bind(since)
@@ -1178,7 +1180,8 @@ pub async fn usage_summary_tx(
     let unpriced_tools: i64 = sqlx::query_scalar(
         "SELECT count(*)::bigint FROM tool_call
           WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3
-            AND cost IS NULL",
+            AND cost IS NULL
+            AND status <> 'refused'",
     )
     .bind(tenant.as_uuid())
     .bind(since)
