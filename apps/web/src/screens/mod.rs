@@ -42,6 +42,7 @@ pub mod review;
 pub mod roles;
 pub mod run_detail;
 pub mod runs;
+pub mod scope;
 pub mod search;
 pub mod services;
 pub mod sign_in;

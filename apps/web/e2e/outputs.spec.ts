@@ -731,3 +731,62 @@ test("a truncated source leaves the counts labelled", async ({ page }) => {
   await expect(page.getByTestId("outputs-loaded")).toBeVisible();
   await expect(page.getByTestId("outputs-tree-truncated")).toBeVisible();
 });
+
+// @verify=programme-workspace-11 — an open item follows the selected scope: a request in another
+// programme is not "open here", and a request naming no project stays, labelled tenant-wide.
+test("a request inside the scope appears and one outside does not", async ({ page, request }) => {
+  const tag = unique("e2e scope request");
+  const first = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `${tag} A`,
+  });
+  const second = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `${tag} B`,
+  });
+  const firstProject = await invoke<{ id: string }>(request, "projects.create", {
+    title: `${tag} A project`,
+    project_type_code: "delivery",
+    programme_id: first.id,
+    test_row: true,
+  });
+  const secondProject = await invoke<{ id: string }>(request, "projects.create", {
+    title: `${tag} B project`,
+    project_type_code: "delivery",
+    programme_id: second.id,
+    test_row: true,
+  });
+  const inside = await invoke<{ id: string }>(request, "documents.compose", {
+    title: `${tag} inside`,
+    project_id: firstProject.id,
+    body: "# inside",
+    category: "evidence",
+  });
+  const outside = await invoke<{ id: string }>(request, "documents.compose", {
+    title: `${tag} outside`,
+    project_id: secondProject.id,
+    body: "# outside",
+    category: "evidence",
+  });
+  const tenant = await invoke<{ id: string }>(request, "documents.compose", {
+    title: `${tag} tenant`,
+    body: "# tenant",
+    category: "evidence",
+  });
+  await requestPublish(request, inside.id);
+  await requestPublish(request, outside.id);
+  await requestPublish(request, tenant.id);
+
+  await page.goto(`/outputs?programme=${first.id}&view=review`);
+  const insideRow = page.locator(
+    `[data-testid="outputs-review-row"][data-id="${inside.id}"]`,
+  );
+  await expect(insideRow).toBeVisible({ timeout: 60_000 });
+  await expect(
+    page.locator(`[data-testid="outputs-review-row"][data-id="${outside.id}"]`),
+  ).toHaveCount(0);
+  const tenantRow = page.locator(
+    `[data-testid="outputs-review-row"][data-id="${tenant.id}"]`,
+  );
+  await expect(tenantRow).toBeVisible();
+  await expect(tenantRow).toHaveAttribute("data-scope", "tenant");
+  await expect(tenantRow).toContainText("tenant-wide");
+});
