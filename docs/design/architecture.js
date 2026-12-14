@@ -2021,7 +2021,7 @@ erDiagram
       title: "Architecture → studio destinations",
       spec: "§10.5, STUDIO-SPEC destination map",
       caption:
-        "Each destination is a view over one or more aggregates; V1 surfaces carry no ribbon, V2 previews never claim a write path. The table below covers every sidebar destination.",
+        "Each destination is a view over one or more aggregates; retained V1 surfaces carry a V1 SURFACE ribbon that names and links their V2 successor, V2 previews never claim a write path, and each page's ribbon states its source. The table below maps every sidebar destination and retained V1 surface.",
       tall: true,
     },
     "uml-model": {
@@ -2508,7 +2508,7 @@ erDiagram
     `<div class="e-table-scroll"><table class="e-table arch-ui-table"><thead><tr><th>Studio destination</th><th>Page id</th><th>Architecture element(s)</th><th>SPEC_V2</th>${admin ? "" : "<th>Status</th>"}</tr></thead><tbody>${rows
       .map(
         (r) =>
-          `<tr ${admin ? `data-admin-surface="${E(r[1])}"` : `data-ui-page="${E(r[1])}"`}><td><strong>${E(r[0])}</strong></td><td class="mono">${E(r[1])}</td><td>${E(r[2])}</td><td class="mono">${E(r[3])}</td>${admin ? "" : `<td>${statusBadge(r[4])}</td>`}</tr>`,
+          `<tr ${admin ? `data-admin-surface="${E(r[1])}"` : `data-ui-page="${E(r[1])}"`}><td>${admin ? `<strong>${E(r[0])}</strong>` : button(r[0], `data-page="${E(r[1])}"`, "small")}</td><td class="mono">${E(r[1])}</td><td>${E(r[2])}</td><td class="mono">${E(r[3])}</td>${admin ? "" : `<td>${statusBadge(r[4])}</td>`}</tr>`,
       )
       .join("")}</tbody></table></div>`;
 
@@ -2711,7 +2711,7 @@ erDiagram
       ${panel("Architecture → studio destinations", "§10.5, STUDIO-SPEC destination map", figure("ui-map"))}
       ${panel(
         "Every sidebar destination",
-        "36 destinations · R = V1 implemented · P = V2 proposed · L = legacy study",
+        `${UI_ROWS.length} rows · R = V1-implemented surface · P = V2-proposed destination · R + P = both · L = legacy study · design study = static study page. Status is the SPEC_V2 position, not the page's data source; each page's ribbon states its source (LIVE, published snapshot, V2 preview or study fixture).`,
         `${uiTable(UI_ROWS)}<p class="arch-prose">The row for a destination names the aggregates and rows it views; a V2 preview never claims a write path. The <span class="mono">architecture</span> row is this page itself.</p>`,
       )}
       ${panel(
