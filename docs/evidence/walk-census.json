@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 931,
-    "attrs": 885,
+    "actions": 932,
+    "attrs": 886,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "16b512866c58bd6f0f3e1ad40f752b1f952f9523c70323df3008ad03469a1638",
-    "actions_json_sha256": "68c2136900f4723d84d3e7bf688f2bb90c39f87e9be02ea3b7aa87091c7707fa",
+    "actions_sha256": "5f8bcd8fc4c8eb1e825f11da6127e15043b9a20d782f80bf4c3e9a441f2f9f6b",
+    "actions_json_sha256": "82d4e6abd3eae205af1f001d1c520c643a2cccc110846c5f2e39cebdd41b504f",
     "scope_map_entries": 83
   },
   "routes": [
@@ -7226,6 +7226,21 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 1200000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "media.inspect_app",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
       "scopes": [
         "capabilities:write"
       ],

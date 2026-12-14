@@ -15,7 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use conveyor_media::common::{Config, process};
 use conveyor_media::timeline::plan::{
-    Clip, Edl, Plan, Segment, Settings, Speed, Track, TrackKind, Transform,
+    CaptionMode, Clip, Edl, Plan, Segment, Settings, Speed, Track, TrackKind, Transform,
 };
 use conveyor_media::timeline::preview;
 
@@ -167,6 +167,7 @@ async fn two_clips_and_an_overlay_compose_within_the_declared_tolerance() {
         fps: 30,
         sample_rate: 48_000,
         name: None,
+        caption_mode: CaptionMode::Cue,
     };
     // The request is the cut at 1.0 s; the window is the request ±1 frame (3 frames: 0.9667,
     // 1.0 and 1.0333 s).
@@ -275,6 +276,7 @@ async fn the_cut_moves_the_base_picture_at_the_frame_boundary() {
         fps: 30,
         sample_rate: 48_000,
         name: None,
+        caption_mode: CaptionMode::Cue,
     };
     let edl = Edl {
         tracks: vec![Track {
