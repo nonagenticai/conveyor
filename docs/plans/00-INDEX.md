@@ -339,8 +339,12 @@ first, so a create must map **both** `uq_procedure_draft` and `procedure_tenant_
 ⚠️ **`sqlx::migrate!` embeds the migration set at COMPILE time** — a newly added `.sql` file is invisible to
 `migrate` until the crate rebuilds, and the command still exits 0. Touch `crates/store/src/migrate.rs` after
 adding one; verify by the ledger, never by the migrate log line.
-⚠️ **The eight externals share one stub in tests** (a catch-all answering every path), so what is proven is the
-contract — declared spec, timeout, breaker, idempotency, audit, parity — not any real service's response shape.
+⚠️ **Each declared external is proven on its own path** (#2594): the test stub routes the 15 services'
+declared `(method, path)` pairs explicitly (`crates/actions/tests/support/mod.rs`
+`EXTERNAL_ROUTES`) and answers 404 for an undeclared path; `externals_declared` still asserts the
+per-service prefix and `crates/actions/tests/external_paths.rs` asserts the exact table both ways.
+What is proven is the contract — declared spec, timeout, breaker, idempotency, audit, parity — not
+any real service's response shape.
 `externals_declared` also asserts no `reqwest::` call exists outside the three permitted transports.
 
 **Implementation 2026-11-08 (previous lane):** S01–S08 and S06b are built in `$HOME/Movies/conveyor` — still **no
