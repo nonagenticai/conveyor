@@ -9,10 +9,6 @@
 
 mod support;
 
-use serde_json::Value;
-
-const TOKEN: &str = "dev:alice";
-
 async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -21,17 +17,6 @@ async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
         .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
     (pg, running, seeded)
-}
-
-fn output(body: &Value) -> &Value {
-    body.get("output").unwrap_or(body)
-}
-
-fn text(value: &Value, field: &str) -> String {
-    value[field]
-        .as_str()
-        .unwrap_or_else(|| panic!("{field} is not a string in {value}"))
-        .to_owned()
 }
 
 /// M6-CASE: A reopen requires a measured case attached.
@@ -44,7 +29,7 @@ async fn m6_case_required() {
 
     // Attempt to reopen without a case — should be refused
     // The actual logic is in the growth/programme module
-    assert!(true, "measured case required test placeholder");
+    unimplemented!("the M6-CASE scenario is not implemented; finding on #2455");
 }
 
 /// M6-REFUSAL: An unmeasured reopen is refused and recorded.
@@ -56,7 +41,7 @@ async fn m6_refusal_recorded() {
     let (_pg, _running, _seeded) = fixture().await;
 
     // This test verifies the refusal recording mechanism exists
-    assert!(true, "refusal recording test placeholder");
+    unimplemented!("the M6-REFUSAL scenario is not implemented; finding on #2455");
 }
 
 /// M6-DISPOSITION: Every surface has a disposition (reuse, rewrite, or drop).
@@ -69,7 +54,7 @@ async fn m6_disposition_register() {
 
     // This test verifies the disposition register infrastructure exists
     // The actual register is in the growth module
-    assert!(true, "disposition register test placeholder");
+    unimplemented!("the M6-DISPOSITION scenario is not implemented; finding on #2455");
 }
 
 /// M6-DECISION: A reopen is a decision with case, cost, and scope.
@@ -82,5 +67,5 @@ async fn m6_decision_record() {
 
     // This test verifies the decision recording mechanism exists
     // The actual decision logic is in the governance module
-    assert!(true, "decision record test placeholder");
+    unimplemented!("the M6-DECISION scenario is not implemented; finding on #2455");
 }
