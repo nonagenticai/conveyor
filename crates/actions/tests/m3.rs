@@ -119,7 +119,7 @@ async fn m3_lead_card_create_and_link() {
             json!({
                 "board_id": board_id,
                 "list_id": list_id,
-                "title": "Test Contact",
+                "name": "Test Contact",
                 "card_type_code": "crm_contact"
             }),
             None,
@@ -138,7 +138,7 @@ async fn m3_lead_card_create_and_link() {
             json!({
                 "board_id": board_id,
                 "list_id": list_id,
-                "title": "Test Company",
+                "name": "Test Company",
                 "card_type_code": "crm_company"
             }),
             None,
@@ -157,7 +157,7 @@ async fn m3_lead_card_create_and_link() {
             json!({
                 "board_id": board_id,
                 "list_id": list_id,
-                "title": "Test Lead",
+                "name": "Test Lead",
                 "card_type_code": "crm_lead",
                 "links": [
                     {"target_id": contact_id, "kind": "contact"},
@@ -273,7 +273,7 @@ async fn m3_lead_tenant_isolation() {
             json!({
                 "board_id": board_a_id,
                 "list_id": list_a_id,
-                "title": "Tenant A Lead",
+                "name": "Tenant A Lead",
                 "card_type_code": "crm_lead"
             }),
             None,
@@ -358,7 +358,7 @@ async fn m3_sales_procedure_run() {
             json!({
                 "board_id": board_id,
                 "list_id": list_id,
-                "title": "Sales Lead",
+                "name": "Sales Lead",
                 "card_type_code": "crm_lead"
             }),
             None,
