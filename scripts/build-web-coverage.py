@@ -53,7 +53,6 @@ APP = ROOT / "apps/web/src/app.rs"
 WEB = ROOT / "apps/web/src"
 E2E = ROOT / "apps/web/e2e"
 STATUS = ROOT / "apps/web/src/status.rs"
-SPEC_RS = ROOT / "crates/actions/src/spec.rs"
 REPORT = ROOT / "docs/evidence/web-coverage.json"
 # The role/scope definitions moved to the dependency-free leaf for Aeneas extraction
 # (conveyor#2579); `build_from_repo` reads both through `walk.spec_source()`.

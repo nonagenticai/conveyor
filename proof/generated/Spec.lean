@@ -94,10 +94,14 @@ def Wave2Effect : Prop := (∀ (e : Effect), Effect.rank e = Result.ok (document
       conveyor_proof_core.ceiling_permits ceiling requested
         = Result.ok (documentedCeilingPermits ceiling requested))
 
-/-- The documented role→scope rule (`Scope::granted_to` doc comment, AS-16, CONTRACT):
-    reads are open to viewer, member, admin and kata_executor; a write on the work itself is
-    member/admin/kata_executor; a write on platform configuration is admin/kata_executor; and
-    the eval, studio and lesson scopes are the documented exceptions. This is the statement,
+/-- The documented role→scope rule, from the `Scope::granted_to` doc comment and the
+    per-variant comments in `crates/proof-core/src/lib.rs` (with CONTRACT §20 for the
+    `evals:approve` sign-off exception, M5V §9.1 for `studio:write`/`studio:propose`, and D36
+    for `lessons:review`): reads are open to viewer, member, admin and kata_executor; work
+    writes are member/admin/kata_executor; platform-configuration writes are
+    admin/kata_executor (`kata_executor` is the synthetic admin-equivalent); and the literal
+    exceptions are `evals:approve` = Admin only, `studio:write` = Admin|Member,
+    `studio:propose` = KataExecutor, `lessons:review` = Admin|Member. This is the statement,
     not a copy of the match arms. -/
 inductive DocumentedScopeClass where
   | openRead : DocumentedScopeClass
@@ -239,9 +243,12 @@ def documentedGrant (scope : Scope) (role : Role) : Bool :=
 def Wave2Scope : Prop := (∀ (scope : Scope) (role : Role),
   Scope.granted_to scope role = Result.ok (documentedGrant scope role))
 
-/-- The documented WIP admission rule: an uncapped lane is unlimited; a capped lane admits
-    `max(0, cap - busy)` slots (Nat subtraction is truncated at zero) and never more than its
-    cap. This is the statement, not a copy of the implementation. -/
+/-- The documented WIP admission rule: the `wip.pull` module doc in
+    `crates/actions/src/board/pull.rs` states the intake lane's live cards are selected up to
+    `wip_limit − active_count`, and the `wip_slots` doc comment in
+    `crates/proof-core/src/lib.rs` states an uncapped lane is unlimited while a capped lane
+    admits `max(0, cap - busy)` slots (Nat subtraction is truncated at zero) and never more
+    than its cap. This is the statement, not a copy of the implementation. -/
 def documentedWipSlots (limit : WipLimit) (busy : U32) (slots : WipSlots) : Prop :=
   match slots with
   | WipSlots.Unlimited => limit = WipLimit.Unlimited
