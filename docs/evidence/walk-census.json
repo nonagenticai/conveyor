@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 932,
-    "attrs": 886,
+    "actions": 936,
+    "attrs": 890,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "5f8bcd8fc4c8eb1e825f11da6127e15043b9a20d782f80bf4c3e9a441f2f9f6b",
-    "actions_json_sha256": "82d4e6abd3eae205af1f001d1c520c643a2cccc110846c5f2e39cebdd41b504f",
+    "actions_sha256": "8dd6eb196477b70a7bdaa97a755bc7d6d9f3358a05ea1a3e73deace4c0fc1370",
+    "actions_json_sha256": "d45e5c726d93711255f07d951c7591d32276d13f7ee35ef49b0d512f4de524b5",
     "scope_map_entries": 83
   },
   "routes": [
@@ -13434,6 +13434,21 @@
       "status": "absent"
     },
     {
+      "name": "tools.absence_probe",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tools:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "tools.call",
       "source": "manual",
       "kind": "internal",
@@ -13444,6 +13459,21 @@
       "timeout_ms": 1200000,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "tools.caller_matrix",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "tools:read"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {
@@ -13472,6 +13502,36 @@
       "timeout_ms": 300000,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "tools.drop_register",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tools:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tools.drop_sign",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tools:write"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {

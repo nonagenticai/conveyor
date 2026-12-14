@@ -975,10 +975,22 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "tools.absence_probe": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "tools.call": {
       "class": "fixture",
       "reason": "input fixture absent (input: unsupported type None)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "tools.caller_matrix": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "tools.contract_check": {
@@ -991,6 +1003,18 @@
       "class": "fixture",
       "reason": "input fixture absent (source_id: no discovery is declared for tools.dispatch)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "tools.drop_register": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "tools.drop_sign": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "tools.get": {

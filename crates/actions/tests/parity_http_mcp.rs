@@ -8387,6 +8387,29 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         expecting(plain("toolkits.publish", json!({}), None), 200),
         expecting(plain("tools.probe", json!({"dry_run": true}), None), 200),
         expecting(plain("tools.usage", json!({"window_days": 30}), None), 200),
+        // #2634 M7: the caller matrix, the drop register, and the typed refusals of the signed
+        // drop entry and the live absence probe (their happy paths are `m7.rs`'s fixture).
+        expecting(plain("tools.caller_matrix", json!({}), None), 200),
+        expecting(plain("tools.drop_register", json!({}), None), 200),
+        expecting(
+            plain(
+                "tools.drop_sign",
+                json!({
+                    "toolkit_key": "parity_unknown",
+                    "decision_ref": "018f3f7c-0000-7000-8000-0000000000ff",
+                }),
+                None,
+            ),
+            422,
+        ),
+        expecting(
+            plain(
+                "tools.absence_probe",
+                json!({"toolkit_key": "parity_unknown"}),
+                None,
+            ),
+            404,
+        ),
         // ── the job-storage path and the tool-grant writer ────────────────────────────────
         // `storage.put` is a real round trip on the in-memory backend (`CONVEYOR_S3_BACKEND`,
         // set before the server starts); `storage.get` samples the typed miss, because the
