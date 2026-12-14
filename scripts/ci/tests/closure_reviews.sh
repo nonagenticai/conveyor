@@ -19,6 +19,9 @@
 # @verify=DEBT.3
 # @verify=DEBT.4
 # @verify=DEBT.6
+# #2592: the delivered items are cleared from the debt reviews; the open ones stay carried.
+# @verify=CLOSURE.DEBT.1
+# @verify=CLOSURE.DEBT.2
 set -euo pipefail
 
 dir=docs/evidence/standards-authoring/closure-review

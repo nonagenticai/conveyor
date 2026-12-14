@@ -2,6 +2,8 @@
 # T17's one reproducing gate command (#2592 / T17 closure item 1).
 #
 # @verify=T17.GATE.1 — one command runs the five T17 clauses and names the tests that prove them.
+# @verify=T17.LEDGER.1 — the authored T17 review and the published closure review agree on the
+# remaining open item, and the carrier ledger's check passes.
 #
 # The gate is the offline half: it asserts the five clause test targets exist in the tree, that
 # the evidence document carries a `## Gate` section naming this script, and that the publish-time
@@ -49,5 +51,21 @@ ok "clause 4 (no grant widening) target exists"
 have crates/store/src/authoring.rs 'ensure_dependencies_published'
 have scripts/check-claims.py '--publish-order'
 ok "clause 5 (publish-time dependency check) code exists"
+
+# The authored review and the published closure review list one remaining open item each: the
+# tranche-5 authorisation. The delivered items are evidence lines, not open items.
+authored="$(awk '/^## Open items/{f=1;next} f&&/^## /{exit} f' docs/evidence/standards-authoring/closure-review/T17.md)"
+published="$(awk '/^## Open items/{f=1;next} f&&/^## /{exit} f' docs/plans/T17/closure-review.md)"
+[ "$(printf '%s\n' "$authored" | grep -cE '^[0-9]+\.')" -eq 1 ] \
+  || fail "the authored T17 review must list one remaining open item"
+printf '%s\n' "$authored" | grep -Fq 'tranche-5 authorisation' \
+  || fail "the authored T17 review's remaining item is not the tranche-5 authorisation"
+[ "$(printf '%s\n' "$published" | grep -cE '^- ')" -eq 1 ] \
+  || fail "the published T17 closure review must list one remaining open item"
+printf '%s\n' "$published" | grep -Fq 'tranche-5 authorisation' \
+  || fail "the published T17 closure review's remaining item is not the tranche-5 authorisation"
+python3 -I scripts/closure-open-items.py --check --seed docs/evidence/closure-open-items.json >/dev/null \
+  || fail "the carrier ledger check failed"
+ok "T17 authored review, published review and carrier ledger agree"
 
 echo "t17 gate: pass (five clauses; tests run in ci-public and web.yml)"

@@ -347,6 +347,7 @@ DATA=(
   "bash scripts/ci/tests/package_c_review.sh"
   # #2592: T17's one reproducing gate command (the closure review's item 1).
   "bash scripts/ci/tests/t17_gate.sh"
+  "bash scripts/ci/tests/standing_gates.sh"
   # #2150: the T0 project brief carries the output standard's eight headings, its cited paths
   # resolve, and its committed live receipt shows the published row and the live output page.
   "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
