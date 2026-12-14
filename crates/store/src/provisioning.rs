@@ -305,7 +305,7 @@ pub async fn provision(
     // Converge the first admin's human principal first so the tenant audit row names a person.
     let mut tx = begin_scoped(pool, tenant).await?;
     let (admin_user_id, created_admin) =
-        platform::ensure_human(&mut *tx, admin_email, admin_name).await?;
+        platform::ensure_human(&mut tx, admin_email, admin_name).await?;
     tx.commit().await?;
 
     // An existing tenant converges: `platform::create` writes a `tenant_created` audit row and
@@ -329,7 +329,7 @@ pub async fn provision(
     // Domain vocabulary, starter capabilities, site slug and the sealed licence bearer commit
     // together in one tenant-scoped transaction.
     let mut tx = begin_scoped(pool, tenant).await?;
-    let domains = capability_domain::ensure_capability_domains_tx(&mut *tx, tenant).await?;
+    let domains = capability_domain::ensure_capability_domains_tx(&mut tx, tenant).await?;
     let domain_count = domains.len();
     let mut domain_by_code: HashMap<String, Uuid> = HashMap::with_capacity(domains.len());
     for domain in &domains {
@@ -338,7 +338,7 @@ pub async fn provision(
 
     let mut created_capabilities = 0usize;
     for starter in STARTER_CAPABILITIES {
-        if capability::get_capability_by_code_tx(&mut *tx, tenant, starter.code)
+        if capability::get_capability_by_code_tx(&mut tx, tenant, starter.code)
             .await?
             .is_some()
         {
@@ -350,7 +350,7 @@ pub async fn provision(
             .map(|pattern| (*pattern).to_owned())
             .collect();
         capability::create_capability_tx(
-            &mut *tx,
+            &mut tx,
             tenant,
             &NewCapability {
                 portfolio_id: None,
@@ -369,7 +369,7 @@ pub async fn provision(
     }
 
     let mut site_slug_changed = false;
-    if let Some(row) = crate::actions::tenant_get(&mut *tx, tenant).await? {
+    if let Some(row) = crate::actions::tenant_get(&mut tx, tenant).await? {
         let mut settings = row.settings.clone();
         if !settings.is_object() {
             settings = json!({});
@@ -380,7 +380,7 @@ pub async fn provision(
             .map(str::to_owned);
         if current.as_deref() != Some(site_slug) {
             settings["site_slug"] = Value::String(site_slug.to_owned());
-            crate::actions::tenant_update_settings(&mut *tx, tenant, &settings, None)
+            crate::actions::tenant_update_settings(&mut tx, tenant, &settings, None)
                 .await?
                 .map_err(|_| {
                     ProvisionError::Invalid(
@@ -393,29 +393,23 @@ pub async fn provision(
 
     let mut licence_secret_created = false;
     if let Some(token) = licence_token.as_deref()
-        && !secret::exists_named_tx(&mut *tx, tenant, "licence.token").await?
+        && !secret::exists_named_tx(&mut tx, tenant, "licence.token").await?
     {
-        secret::create_secret_tx(
-            &mut *tx,
-            tenant,
-            "licence.token",
-            token.as_bytes(),
-            "tenant",
-        )
-        .await?;
+        secret::create_secret_tx(&mut tx, tenant, "licence.token", token.as_bytes(), "tenant")
+            .await?;
         licence_secret_created = true;
     }
 
     let total_capabilities: i64 =
         sqlx::query_scalar("SELECT count(*)::bigint FROM capability WHERE tenant_id = $1")
             .bind(tenant.as_uuid())
-            .fetch_one(&mut *tx)
+            .fetch_one(&mut tx)
             .await?;
     let total_capabilities = usize::try_from(total_capabilities).unwrap_or(0);
 
     if !existing_tenant || created_capabilities > 0 || licence_secret_created || site_slug_changed {
         audit::record(
-            &mut *tx,
+            &mut tx,
             tenant,
             &AuditEntry {
                 actor_id: Some(admin_user_id),
