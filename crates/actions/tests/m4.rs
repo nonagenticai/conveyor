@@ -94,6 +94,7 @@ async fn m4_content_governance() {
         .await;
     assert_eq!(status, 201, "{project}");
     let project_id = text(output(&project), "id");
+    assert!(!project_id.is_empty(), "the created project carries an id");
 
     // Attempt to create content — the governance gate should be in place
     // For now, we verify the infrastructure works
