@@ -3068,6 +3068,146 @@ const controlStaleFixture = {
       "the programme head badge sums its boarded members' open, done and archived cards",
     );
 
+    // @verify=STUDIOF.1 — the shell and About state the active mode instead of a hard-coded sandbox
+    // A fresh context per mode: the init scripts above accumulate (the live snapshot fixture is
+    // the latest one), so the sandbox shape needs its own page with only the QA flag.
+    {
+      const sandboxContext = await browser.newContext({
+        viewport: { width: 1440, height: 1060 },
+      });
+      try {
+        const sandboxPage = await sandboxContext.newPage();
+        await sandboxPage.addInitScript(() => {
+          window.CONVEYOR_QA_NO_SNAPSHOT = true;
+        });
+        await sandboxPage.goto(`${base}?design=1#portfolio`);
+        await sandboxPage.waitForSelector("h1");
+        check(
+          (await sandboxPage.locator("#mode-label").innerText()).includes("DESIGN SANDBOX"),
+          "the sandbox shell label names the design sandbox",
+        );
+        check(
+          (await sandboxPage.locator("#site-status").innerText()).includes("Design sandbox"),
+          "the sandbox footer names the design sandbox",
+        );
+        await sandboxPage.click('.statusbar [data-action="about"]');
+        await sandboxPage.waitForSelector("#dialog[open]");
+        const sandboxAbout = await sandboxPage.locator("#dialog").innerText();
+        check(
+          sandboxAbout.includes("local, interactive design study"),
+          "sandbox About keeps the local design study copy",
+        );
+        check(
+          sandboxAbout.includes("resets on reload"),
+          "sandbox About states work data resets on reload",
+        );
+        check(
+          sandboxAbout.includes("No backend"),
+          "sandbox About states no backend is connected",
+        );
+        await sandboxPage.click('#dialog .dialog-head [data-action="close-dialog"]');
+        await sandboxPage.waitForFunction(() => !document.getElementById("dialog").open);
+      } finally {
+        await sandboxContext.close();
+      }
+    }
+    // The published snapshot is read-only: the shell says PUBLISHED SNAPSHOT, a payload older
+    // than the deployed build is marked STALE, and About makes no local-study or no-backend claim.
+    {
+      const snapshotContext = await browser.newContext({
+        viewport: { width: 1440, height: 1060 },
+      });
+      try {
+        const snapshotPage = await snapshotContext.newPage();
+        const snapshotErrors = [];
+        const snapshotExternal = [];
+        snapshotPage.on("pageerror", (error) => snapshotErrors.push(error.message));
+        snapshotPage.on("request", (request) => {
+          if (!/^(file:|data:|blob:)/.test(request.url()))
+            snapshotExternal.push(request.url());
+        });
+        await snapshotPage.addInitScript(() => {
+          window.CONVEYOR_QA_NO_SNAPSHOT = false;
+          Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+            configurable: true,
+            set() {},
+            get() {
+              return {
+                schema: "design-snapshot/v1",
+                tenant: "nonagentic",
+                generated_at: "2026-11-16T00:00:00Z",
+                git_sha: "a".repeat(40),
+                deployed_at: "2026-11-16T06:00:00Z",
+                payload_sha256: "b".repeat(64),
+                programme: { feedback: [], projects: [] },
+                work: { boards: [], lists: [], cards: [] },
+                organisation: {},
+                measure: {},
+              };
+            },
+          });
+        });
+        await snapshotPage.goto(`${base}?design=1#portfolio`);
+        await snapshotPage.waitForSelector("h1");
+        check(
+          (await snapshotPage.locator("#mode-label").innerText()).includes(
+            "PUBLISHED SNAPSHOT",
+          ),
+          "the snapshot shell label names the published snapshot",
+        );
+        check(
+          (await snapshotPage.locator("#site-status").innerText()).includes(
+            "STALE snapshot",
+          ),
+          "a snapshot older than the deployed build is marked STALE in the footer",
+        );
+        check(
+          !(await snapshotPage.locator("#sidebar .sidebar-bottom").innerText()).includes(
+            "SPEC_V2 design study",
+          ),
+          "the study sidebar footer states the mode, not a hard-coded design study",
+        );
+        await snapshotPage.click('.statusbar [data-action="about"]');
+        await snapshotPage.waitForSelector("#dialog[open]");
+        const snapshotAbout = await snapshotPage.locator("#dialog").innerText();
+        check(
+          snapshotAbout.includes("published programme snapshot"),
+          "snapshot About names the published programme snapshot",
+        );
+        check(
+          snapshotAbout.includes("read-only"),
+          "snapshot About says the page is read-only",
+        );
+        check(
+          !snapshotAbout.includes("No backend"),
+          "snapshot About makes no no-backend claim",
+        );
+        check(
+          !snapshotAbout.includes("resets on reload"),
+          "snapshot About makes no resets-on-reload claim",
+        );
+        check(
+          !snapshotAbout.includes("DESIGN SANDBOX"),
+          "snapshot About does not claim the design sandbox",
+        );
+        check(
+          !snapshotAbout.includes("UI simulations"),
+          "snapshot About does not claim UI simulations",
+        );
+        check(
+          snapshotErrors.length === 0,
+          "no page error in the snapshot mode: " + snapshotErrors.join(" | "),
+        );
+        check(
+          snapshotExternal.length === 0,
+          "no external network dependency in the snapshot mode: " +
+            snapshotExternal.join(" | "),
+        );
+      } finally {
+        await snapshotContext.close();
+      }
+    }
+
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
     check(failed.length === 0, "no failed assets: " + failed.join(" | "));
     check(external.length === 0, "no external network dependencies: " + external.join(" | "));

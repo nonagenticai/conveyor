@@ -170,6 +170,45 @@ window.installV2 = function (api, enterprise) {
   // drives the same functions with fixtures.
   const PORTFOLIO = window.CONVEYOR_PORTFOLIO || null;
   const consoleOn = () => !!(C && C.signedIn());
+  // The shell states the mode this page is actually in: the signed-in console (rows read and
+  // written through the app's actions), the published snapshot (rows published at build), or
+  // the offline design sandbox (local fixtures). `studio.js` repaints its topbar and footer
+  // from this, and its About dialog chooses its copy by the same state.
+  const modeName = () => (consoleOn() ? "console" : live ? "snapshot" : "sandbox");
+  const modeState = () => {
+    if (consoleOn()) {
+      const st = C && typeof C.status === "function" ? C.status() : {};
+      return {
+        mode: "console",
+        label: "SIGNED-IN CONSOLE",
+        tone: "green",
+        tenant: st.tenant || (C && C.tenant ? C.tenant() : "") || "",
+        name: st.name || "",
+        detail: st.tenant ? "tenant rows via the app" : "signed in",
+      };
+    }
+    if (live) {
+      return {
+        mode: "snapshot",
+        label: "PUBLISHED SNAPSHOT",
+        tone: staleLive ? "amber" : "green",
+        tenant: live.tenant || "",
+        generated_at: generatedAt,
+        deployed_at: deployedAt,
+        stale: staleLive,
+        sha: live.payload_sha256 || "",
+        detail: staleLive ? "snapshot predates the deployed build" : "published at build",
+      };
+    }
+    return {
+      mode: "sandbox",
+      label: "DESIGN SANDBOX",
+      tone: "orange",
+      designStudy,
+      signedOutOrigin: !!(C && typeof C.config === "function" && C.config()),
+      detail: designStudy ? "design study · local fixtures" : "local fixtures",
+    };
+  };
   const consoleAdmState = () => ({
     loaded: false,
     loading: false,
@@ -5627,12 +5666,24 @@ window.installV2 = function (api, enterprise) {
 
   function publicSidebar() {
     const projectCount = live ? snapshotProjects().length : 0;
+    const mode = modeState();
+    const footer =
+      mode.mode === "snapshot"
+        ? `<i class="dot ${mode.stale ? "orange" : "green"}"></i> PUBLISHED SNAPSHOT${mode.stale ? " · STALE" : ""}`
+        : `<i class="dot orange"></i> DESIGN SANDBOX · local fixtures`;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
   }
 
   function sidebar() {
     if (!studyOn()) return publicSidebar();
+    const mode = modeState();
+    const footer =
+      mode.mode === "console"
+        ? `<i class="dot green"></i> SIGNED IN · ${E(mode.tenant || mode.name || "operator")}`
+        : mode.mode === "snapshot"
+          ? `<i class="dot ${mode.stale ? "orange" : "green"}"></i> PUBLISHED SNAPSHOT${mode.stale ? " · STALE" : ""}`
+          : `<i class="dot orange"></i> DESIGN SANDBOX · local study`;
     const projectCount =
       consoleOn() && cs.projects.length
         ? cs.projects.length
@@ -5646,7 +5697,7 @@ window.installV2 = function (api, enterprise) {
       <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
       <div class="nav-group"><div class="nav-label">KNOWLEDGE &amp; MEMORY</div>${N("knowledge-design", "Knowledge design", "branch")}${N("knowledge", "Sources &amp; retrieval", "book")}${N("memory", "Memory explorer", "layers")}</div>
       <div class="nav-group"><div class="nav-label">MEASURE &amp; IMPROVE</div>${N("improve", "Improve", "chart")}${N("evals", "Evaluation studio", "shield")}${N("hillclimb", "Hillclimb lab", "branch")}${N("benchmarks", "Benchmark harness", "code")}${N("usage", "Inference &amp; prompt audit", "chart")}${N("metering", "Metering", "chart")}</div>
-      <div class="nav-group"><div class="nav-label">OPERATIONS</div>${N("operations", "Operations", "run")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>SPEC_V2 design study</div></div>`;
+      <div class="nav-group"><div class="nav-label">OPERATIONS</div>${N("operations", "Operations", "run")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
   }
 
   /* ------------------------------------------------------------------ Portfolio */
@@ -11064,6 +11115,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
 
   return {
     sidebar,
+    modeState,
     titles,
     pages,
     // The public/design boundary, exported so `studio.js` can gate the legacy pages it

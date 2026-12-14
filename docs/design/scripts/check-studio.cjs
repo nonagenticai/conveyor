@@ -102,6 +102,30 @@ let browser;
     });
   await nav("overview");
   await page.evaluate(() => document.fonts.ready);
+  // C1: the shell and About state the sandbox the file:// pack actually runs in.
+  ok(
+    (await page.locator("#mode-label").innerText()).includes("DESIGN SANDBOX"),
+    "the shell label states the design sandbox",
+  );
+  ok(
+    (await page.locator("#site-status").innerText()).includes("Design sandbox"),
+    "the footer states the design sandbox",
+  );
+  await old("about");
+  const aboutText = await page.locator("#dialog").innerText();
+  ok(
+    aboutText.includes("local, interactive design study"),
+    "About keeps the local study copy in the sandbox",
+  );
+  ok(
+    aboutText.includes("resets on reload"),
+    "About states work data resets on reload in the sandbox",
+  );
+  ok(
+    aboutText.includes("No backend"),
+    "About states no backend is connected in the sandbox",
+  );
+  await close();
   // @verify=RESTYLE.1 — the light palette is the homepage identity — paper, ink and a rust accent — and
   // the muted text and primary button meet WCAG AA on their own backgrounds.
   const light = await palette();

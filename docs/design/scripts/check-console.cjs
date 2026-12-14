@@ -3853,6 +3853,26 @@ function readBody(req, done) {
         "no workspace write control without a config",
       );
       assert.equal(homepage.requests.length, 0, "no API request from the homepage projects page");
+      // @verify=STUDIOF.2 — the signed-in console and signed-out page state their real mode
+      assert.match(
+        await page.locator("#mode-label").innerText(),
+        /DESIGN SANDBOX/,
+        "the homepage shell states the design sandbox",
+      );
+      assert.match(
+        await page.locator("#site-status").innerText(),
+        /Design sandbox/,
+        "the homepage footer states the design sandbox",
+      );
+      await page.click('.statusbar [data-action="about"]');
+      await page.waitForSelector("#dialog[open]");
+      assert.match(
+        await page.locator("#dialog").innerText(),
+        /No backend/,
+        "the homepage About is the local design study",
+      );
+      await page.click('#dialog .dialog-head [data-action="close-dialog"]');
+      await page.waitForFunction(() => !document.getElementById("dialog").open);
       await page.screenshot({ path: shot("console-homepage.png"), fullPage: true });
       await page.close();
     }
@@ -3889,6 +3909,28 @@ function readBody(req, done) {
         await page.locator('[data-v2="run-cancel"], [data-v2="approval-approve"]').count(),
         0,
         "no execution control before signing in",
+      );
+      assert.match(
+        await page.locator("#mode-label").innerText(),
+        /DESIGN SANDBOX/,
+        "the signed-out shell states the design sandbox",
+      );
+      await page.click('.statusbar [data-action="about"]');
+      await page.waitForSelector("#dialog[open]");
+      const signedOutAbout = await page.locator("#dialog").innerText();
+      assert.match(signedOutAbout, /Not signed in/, "the signed-out About says not signed in");
+      assert.match(signedOutAbout, /sign in/, "the signed-out About offers sign-in");
+      assert.doesNotMatch(
+        signedOutAbout,
+        /Signed in to the operator console/,
+        "the signed-out About does not claim a console session",
+      );
+      await page.click('#dialog .dialog-head [data-action="close-dialog"]');
+      await page.waitForFunction(() => !document.getElementById("dialog").open);
+      assert.equal(
+        signedOutState.requests.length,
+        0,
+        "no API request from the signed-out About dialog",
       );
       await page.close();
     }
@@ -6121,6 +6163,66 @@ function readBody(req, done) {
       assert.match(text, /Status\s+Archived/, "archived stays Archived");
       consoleState.project.status = original;
       assert.deepEqual(errors, [], "no page error on the project status render");
+      await page.close();
+    }
+
+    /* C1 — signed in, the shell and About state the console mode; sign-out repaints the shell. */
+    {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      consoleState.failProjects = 0;
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#plan`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.getElementById("mode-label")?.innerText || "").includes("SIGNED-IN CONSOLE"),
+      );
+      const consoleStatus = await page.locator("#site-status").innerText();
+      assert.match(consoleStatus, /Signed in/, "the signed-in footer says signed in");
+      assert.match(consoleStatus, /nonagentic/, "the signed-in footer names the tenant");
+      await page.click('.statusbar [data-action="about"]');
+      await page.waitForSelector("#dialog[open]");
+      const consoleAbout = await page.locator("#dialog").innerText();
+      assert.match(
+        consoleAbout,
+        /Signed in to the operator console/,
+        "the console About names the signed-in console",
+      );
+      assert.doesNotMatch(consoleAbout, /No backend/, "the console About makes no no-backend claim");
+      assert.doesNotMatch(
+        consoleAbout,
+        /resets on reload/,
+        "the console About makes no resets-on-reload claim",
+      );
+      await page.click('#dialog .dialog-head [data-action="close-dialog"]');
+      await page.waitForFunction(() => !document.getElementById("dialog").open);
+
+      // A study destination carries the same mode footer, never the hard-coded study label.
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#organisation`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#sidebar .sidebar-bottom")?.innerText || "").includes(
+          "SIGNED IN",
+        ),
+      );
+      assert.doesNotMatch(
+        await page.locator("#sidebar .sidebar-bottom").innerText(),
+        /SPEC_V2 design study/,
+        "the signed-in sidebar footer states the mode, not the design study",
+      );
+
+      // Signing out repaints the topbar label and the footer from the same state.
+      await page.click("#console-chip");
+      await page.waitForSelector('#console-chip[data-state="out"]');
+      await page.waitForFunction(() =>
+        (document.getElementById("mode-label")?.innerText || "").includes("DESIGN SANDBOX"),
+      );
+      assert.doesNotMatch(
+        await page.locator("#site-status").innerText(),
+        /Signed in/,
+        "the signed-out footer no longer says signed in",
+      );
+      assert.deepEqual(errors, [], "no page error on the mode repaint: " + errors.join("; "));
       await page.close();
     }
 

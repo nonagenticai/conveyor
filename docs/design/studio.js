@@ -1587,7 +1587,57 @@ Finding: cache-hostile ordering
 Proposal: reorder source classes
 Effect: no changes applied automatically</div>${btn("Inspect agent context", "open-definition", 'data-kind="agents" data-id="builder"', "small", "agent")}</div></section></div></div>`;
   }
+  // The shell states the mode the page is actually in. `v2Pack.modeState()` is the pack's one
+  // source of truth — the signed-in console, the published snapshot, or the design sandbox —
+  // and the About dialog chooses its copy from the same state. Without a V2 pack the pre-mode
+  // snapshot-only footer is kept, so an absent pack degrades rather than inventing a mode.
+  function paintMode() {
+    const mode =
+      v2Pack && typeof v2Pack.modeState === "function" ? v2Pack.modeState() : null;
+    const label = document.getElementById("mode-label");
+    const status = document.getElementById("site-status");
+    if (mode) {
+      if (label) {
+        label.innerHTML = `<i></i> ${esc(mode.label)}`;
+        label.dataset.mode = mode.mode;
+      }
+      if (status) {
+        if (mode.mode === "console") {
+          status.innerHTML = `<i class="dot green"></i> Signed in · ${esc(
+            mode.tenant || mode.name || "operator",
+          )} · tenant rows from the app`;
+        } else if (mode.mode === "snapshot") {
+          status.innerHTML = mode.stale
+            ? `<i class="dot orange"></i> STALE snapshot <span class="footer-extra">· ${esc(
+                mode.tenant || "tenant",
+              )} · ${esc(mode.generated_at)} · predates deployed build ${esc(
+                mode.deployed_at,
+              )}</span>`
+            : `<i class="dot green"></i> LIVE · programme from Postgres <span class="footer-extra">· ${esc(
+                mode.tenant || "tenant",
+              )} · ${esc(String(mode.generated_at || "").slice(0, 19))}</span>`;
+        } else {
+          status.innerHTML = `<i class="dot orange"></i> Design sandbox <span class="footer-extra">· ${
+            mode.designStudy ? "design study" : "no snapshot"
+          } · local fixtures</span>`;
+        }
+        status.dataset.mode = mode.mode;
+      }
+      return;
+    }
+    const snapshot = window.CONVEYOR_SNAPSHOT;
+    const liveSite = snapshot && snapshot.schema === "design-snapshot/v1";
+    if (status) {
+      status.innerHTML = liveSite
+        ? `<i class="dot green"></i> LIVE · programme from Postgres <span class="footer-extra">· ${esc(
+            snapshot.tenant || "tenant",
+          )} · ${esc(String(snapshot.generated_at || "").slice(0, 19))}</span>`
+        : `<i class="dot orange"></i> No snapshot <span class="footer-extra">· sign in at the app origin</span>`;
+      status.dataset.mode = liveSite ? "snapshot" : "sandbox";
+    }
+  }
   function render() {
+    paintMode();
     renderSidebar();
     const titles = {
       overview: "Overview",
@@ -1692,6 +1742,7 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
     ].map((page) => [page, page]),
   );
   window.addEventListener("conveyor-console", () => {
+    paintMode();
     const page = CONSOLE_PAGES.get(location.hash.slice(1).split("/")[0]);
     if (page) state.page = page;
     render();
@@ -2693,9 +2744,31 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
     $("#global-search").focus();
   }
   function about() {
+    const mode =
+      v2Pack && typeof v2Pack.modeState === "function" ? v2Pack.modeState() : null;
+    const tenant = mode && mode.tenant ? esc(mode.tenant) : "";
+    const studyIntro =
+      "This is a local, interactive design study. Work data resets on reload; only the color theme is remembered. No backend, model, coding workspace or repository is connected.";
+    const studyClosing = `The coding catalogue is extracted from the local n8n-nodes-coding OpenAPI snapshot: ${coding.count} operations. Definitions, publication, grants, validation and decisions are UI simulations. Semantic modelling validation and production readiness enforcement remain server responsibilities.`;
+    let intro = studyIntro;
+    let closing = studyClosing;
+    if (mode && mode.mode === "console") {
+      intro = `Signed in to the operator console${tenant ? " · tenant " + tenant : ""}. The tenant's rows are read through the app's actions and writes go to the record. Pages that still render study fixtures carry a boundary notice.`;
+      closing = `The coding catalogue is extracted from the local n8n-nodes-coding OpenAPI snapshot: ${coding.count} operations. Tenant rows are read and written through the app's actions; a control that cannot be called is not rendered. Semantic modelling validation and production readiness enforcement remain server responsibilities.`;
+    } else if (mode && mode.mode === "snapshot") {
+      intro = `This is the published programme snapshot${tenant ? " for " + tenant : ""}${
+        mode.generated_at ? ", generated " + esc(mode.generated_at) : ""
+      }. It is read-only: the rows were published at build time and this page makes no live API read.${
+        mode.stale ? " The snapshot predates the deployed build and is marked STALE." : ""
+      }`;
+      closing = `The coding catalogue is extracted from the local n8n-nodes-coding OpenAPI snapshot: ${coding.count} operations. Definitions, publication, grants, validation and decisions are rendered from the published snapshot; this page is read-only and makes no live API read. Semantic modelling validation and production readiness enforcement remain server responsibilities.`;
+    } else if (mode && mode.mode === "sandbox" && mode.signedOutOrigin) {
+      intro =
+        "Not signed in. This origin is the operator console: sign in at the top of the page to read and operate the tenant's rows. Until then this is the local design study; work data resets on reload and only the color theme is remembered.";
+    }
     openDialog(
       "A tenant’s entire conveyor",
-      `<div class="dialog-body stack"><p>This is a local, interactive design study. Work data resets on reload; only the color theme is remembered. No backend, model, coding workspace or repository is connected.</p><div class="info-note">Operate many projects. Define project types → capabilities → processes → agents → tools. Govern intent with principles and requirements; connect it to ArchiMate/UML models and views.</div><p style="font-size:12px" class="muted">Influences: ChatDev’s workflow canvas, DeepSeek Harness’s workbench, the Care Bus agent console, fr’s tenant catalogue and PM matrix, w2v’s stage input/output inspector, and requirements_management’s model/view distinction.</p><p style="font-size:12px" class="muted">The coding catalogue is extracted from the local n8n-nodes-coding OpenAPI snapshot: ${coding.count} operations. Definitions, publication, grants, validation and decisions are UI simulations. Semantic modelling validation and production readiness enforcement remain server responsibilities.</p><div class="row" style="flex-wrap:wrap"><a href="docs/design/STUDIO-SPEC.html">Design rationale ↗</a><a href="docs/SPEC.html">Product spec ↗</a></div></div>`,
+      `<div class="dialog-body stack"><p>${intro}</p><div class="info-note">Operate many projects. Define project types → capabilities → processes → agents → tools. Govern intent with principles and requirements; connect it to ArchiMate/UML models and views.</div><p style="font-size:12px" class="muted">Influences: ChatDev’s workflow canvas, DeepSeek Harness’s workbench, the Care Bus agent console, fr’s tenant catalogue and PM matrix, w2v’s stage input/output inspector, and requirements_management’s model/view distinction.</p><p style="font-size:12px" class="muted">${closing}</p><div class="row" style="flex-wrap:wrap"><a href="docs/design/STUDIO-SPEC.html">Design rationale ↗</a><a href="docs/SPEC.html">Product spec ↗</a></div></div>`,
     );
   }
   function saveGrant(form) {
@@ -3495,18 +3568,8 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
     ].includes(initial)
   )
     state.page = initial;
-  // The status bar says what the reader is looking at: the live programme or an empty pack.
-  {
-    const snapshot = window.CONVEYOR_SNAPSHOT;
-    const liveSite = snapshot && snapshot.schema === "design-snapshot/v1";
-    const status = document.getElementById("site-status");
-    if (status) {
-      status.innerHTML = liveSite
-        ? `<i class="dot green"></i> LIVE · programme from Postgres <span class="footer-extra">· ${esc(
-            snapshot.tenant || "tenant",
-          )} · ${esc(String(snapshot.generated_at || "").slice(0, 19))}</span>`
-        : `<i class="dot orange"></i> No snapshot <span class="footer-extra">· sign in at the app origin</span>`;
-    }
-  }
+  // The status bar and the topbar label state the mode the pack is in; every render repaints
+  // them, and the console's sign-in/out event re-renders through the same path.
+  paintMode();
   render();
 })();
