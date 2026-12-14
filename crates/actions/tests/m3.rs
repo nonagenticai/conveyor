@@ -185,7 +185,7 @@ async fn m3_lead_card_create_and_link() {
         .await;
     assert_eq!(status, 200, "{listed}");
 
-    let lead_row = output(&listed)
+    let lead_row = output(&listed)["items"]
         .as_array()
         .expect("cards array")
         .iter()
@@ -202,7 +202,7 @@ async fn m3_lead_card_create_and_link() {
             "cards.move",
             TOKEN,
             json!({
-                "card_id": lead_id,
+                "id": lead_id,
                 "list_id": list_id
             }),
             None,
