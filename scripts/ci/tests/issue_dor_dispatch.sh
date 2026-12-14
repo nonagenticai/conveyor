@@ -20,6 +20,7 @@ import sys
 path = sys.argv[1]
 lines = open(path, encoding="utf-8").read().splitlines()
 fail = False
+ok_lines = []
 
 
 def fail_msg(message):
@@ -74,7 +75,7 @@ else:
             f"`issues` trigger types are {types!r}, expected opened, edited, reopened"
         )
     else:
-        print("ok: issues trigger keeps opened, edited, reopened")
+        ok_lines.append("ok: DORDISPATCH-1.2 issues trigger keeps opened, edited, reopened")
 
 dispatch_index = next(
     (
@@ -118,7 +119,9 @@ else:
         if not fields.get("description"):
             fail_msg("`workflow_dispatch.inputs.issue_number` has no description")
         if not fail:
-            print("ok: workflow_dispatch declares required string issue_number input")
+            ok_lines.append(
+                "ok: DORDISPATCH-1.1 workflow_dispatch declares required string issue_number input"
+            )
 
 # DORDISPATCH-1.1 / DORDISPATCH-1.2: both the concurrency group and NUMBER carry the fallback.
 group_lines = [
@@ -132,7 +135,10 @@ if group_lines != [expected_group]:
         f"concurrency group is {group_lines!r}, expected {[expected_group]!r}"
     )
 else:
-    print(f"ok: concurrency group is issue-dor-{EXPECTED}")
+    ok_lines.append(f"ok: DORDISPATCH-1.1 concurrency group is issue-dor-{EXPECTED}")
+    ok_lines.append(
+        f"ok: DORDISPATCH-1.2 issue number fallback is {EXPECTED}"
+    )
 
 jobs_block = top_block("jobs")
 job_start = next(
@@ -154,9 +160,11 @@ else:
     if number_lines != [expected_number]:
         fail_msg(f"contract job NUMBER is {number_lines!r}, expected {[expected_number]!r}")
     else:
-        print(f"ok: contract job NUMBER is {EXPECTED}")
+        ok_lines.append(f"ok: DORDISPATCH-1.1 contract job NUMBER is {EXPECTED}")
 
 if fail:
     sys.exit(1)
+for line in ok_lines:
+    print(line)
 print("ok: issue-dor workflow_dispatch input and fallback expressions pinned")
 PY
