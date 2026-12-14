@@ -5,11 +5,63 @@
 #[path = "../../../apps/server/tests/common/mod.rs"]
 mod common;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeZone, Utc};
 use conveyor_domain::TenantId;
-use conveyor_store::schedule::{self, DEFAULT_SCHEDULES};
+use conveyor_store::actions::{ScheduleRowOut, ScheduleUpsert, schedule_upsert, schedules_list};
+use conveyor_store::schedule::{
+    self, CATCH_UP_CAP, CATCH_UP_CATCH_UP, CATCH_UP_SKIP_BACKLOG, DEFAULT_SCHEDULES,
+};
+use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
+
+fn at(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(y, mo, d, h, mi, 0)
+        .single()
+        .expect("a valid UTC instant")
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn upsert_schedule(
+    pool: &PgPool,
+    tenant: TenantId,
+    kind: &str,
+    name: &str,
+    cron: &str,
+    next_run_at: DateTime<Utc>,
+    catch_up_policy: &str,
+    payload: Value,
+) -> ScheduleRowOut {
+    let mut tx = conveyor_store::begin_scoped(pool, tenant)
+        .await
+        .expect("scope");
+    let row = schedule_upsert(
+        &mut tx,
+        tenant,
+        &ScheduleUpsert {
+            kind,
+            name,
+            cron,
+            enabled: true,
+            next_run_at,
+            payload: &payload,
+            catch_up_policy,
+        },
+    )
+    .await
+    .expect("upsert schedule");
+    tx.commit().await.expect("commit");
+    row
+}
+
+async fn list_schedules(pool: &PgPool, tenant: TenantId) -> Vec<ScheduleRowOut> {
+    let mut tx = conveyor_store::begin_scoped(pool, tenant)
+        .await
+        .expect("scope");
+    let rows = schedules_list(&mut tx).await.expect("list schedules");
+    tx.commit().await.expect("commit");
+    rows
+}
 
 async fn tenants(db: &common::TestDb) -> Vec<TenantId> {
     let mut out = Vec::new();
@@ -263,4 +315,302 @@ async fn a_pending_job_from_the_previous_tick_suppresses_the_next_job() {
         "the same schedule must not create a second job: {second_kinds:?}"
     );
     assert_eq!(live_jobs(pool, tenant, "job.prune").await, 1);
+}
+
+/// @verify=SC4.1 — two `workflow.start` schedules under one tenant keep separate identities.
+#[tokio::test]
+async fn two_workflow_schedules_coexist() {
+    let db = common::TestDb::fresh().await;
+    let tenant = tenants(&db).await[0];
+    let pool = &db.runtime;
+    let next = at(2026, 12, 14, 12, 0);
+    upsert_schedule(
+        pool,
+        tenant,
+        "workflow.start",
+        "workflow-a",
+        "0 * * * *",
+        next,
+        CATCH_UP_CATCH_UP,
+        json!({"workflow_key": "workflow-a", "project_id": Uuid::now_v7().to_string()}),
+    )
+    .await;
+    upsert_schedule(
+        pool,
+        tenant,
+        "workflow.start",
+        "workflow-b",
+        "0 * * * *",
+        next,
+        CATCH_UP_CATCH_UP,
+        json!({"workflow_key": "workflow-b", "project_id": Uuid::now_v7().to_string()}),
+    )
+    .await;
+
+    let rows = list_schedules(pool, tenant).await;
+    assert_eq!(rows.len(), 2, "both workflow schedules survive: {rows:?}");
+    let names: Vec<&str> = rows.iter().map(|row| row.name.as_str()).collect();
+    assert_eq!(names, vec!["workflow-a", "workflow-b"]);
+    assert!(rows.iter().all(|row| row.kind == "workflow.start"));
+}
+
+/// @verify=SC4.2 — re-upserting the same `(kind, name)` updates the row and bumps its version.
+#[tokio::test]
+async fn upsert_same_name_updates() {
+    let db = common::TestDb::fresh().await;
+    let tenant = tenants(&db).await[0];
+    let pool = &db.runtime;
+    let first = upsert_schedule(
+        pool,
+        tenant,
+        "workflow.start",
+        "alpha",
+        "0 * * * *",
+        at(2026, 12, 14, 12, 0),
+        CATCH_UP_CATCH_UP,
+        json!({"workflow_key": "alpha"}),
+    )
+    .await;
+    assert_eq!(first.version, 1);
+
+    let second = upsert_schedule(
+        pool,
+        tenant,
+        "workflow.start",
+        "alpha",
+        "*/5 * * * *",
+        at(2026, 12, 14, 12, 5),
+        CATCH_UP_CATCH_UP,
+        json!({"workflow_key": "alpha"}),
+    )
+    .await;
+    assert_eq!(second.id, first.id, "the same schedule row is updated");
+    assert_eq!(second.cron, "*/5 * * * *");
+    assert_eq!(second.version, 2, "the version is incremented on update");
+
+    let rows = list_schedules(pool, tenant).await;
+    assert_eq!(rows.len(), 1, "one row exists for the same key");
+    assert_eq!(rows[0].name, "alpha");
+    assert_eq!(rows[0].cron, "*/5 * * * *");
+    assert_eq!(rows[0].version, 2);
+}
+
+/// @verify=SC4.3 — the 0181 migration backfills `name = kind` under FORCE RLS and the row runs.
+#[tokio::test]
+async fn migration_backfills_schedule_name() {
+    const MIGRATION: &str = include_str!("../../../migrations/0181_schedule_identity.sql");
+    let db = common::TestDb::fresh_at(180).await;
+    let tenants = tenants(&db).await;
+    let now = at(2026, 12, 14, 12, 0);
+
+    let mut ids = Vec::new();
+    for tenant in &tenants {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO schedule (tenant_id, kind, cron, timezone, enabled, next_run_at)
+             VALUES ($1, 'event.prune', '0 * * * *', 'UTC', true, $2)
+             RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(at(2026, 12, 14, 11, 0))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("pre-migration event.prune schedule");
+        ids.push(id);
+    }
+
+    sqlx::raw_sql(MIGRATION)
+        .execute(&db.owner)
+        .await
+        .expect("apply the 0181 migration as the schema owner");
+
+    for (tenant, id) in tenants.iter().zip(&ids) {
+        let (name, policy): (String, String) =
+            sqlx::query_as("SELECT name, catch_up_policy FROM schedule WHERE id = $1")
+                .bind(id)
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("backfilled schedule row");
+        assert_eq!(name, "event.prune", "name is backfilled to kind");
+        assert_eq!(
+            policy, CATCH_UP_SKIP_BACKLOG,
+            "maintenance keeps skip-backlog"
+        );
+
+        let created = schedule::materialise(&db.runtime, *tenant, now)
+            .await
+            .expect("materialise after the migration");
+        assert_eq!(
+            created.len(),
+            1,
+            "the backfilled maintenance schedule still fires once"
+        );
+    }
+}
+
+/// @verify=SC4.4 — a catch-up workflow schedule materialises each missed occurrence.
+#[tokio::test]
+async fn missed_workflow_occurrences_materialise() {
+    let db = common::TestDb::fresh().await;
+    let tenant = tenants(&db).await[0];
+    let pool = &db.runtime;
+    let now = at(2026, 12, 14, 12, 0);
+    upsert_schedule(
+        pool,
+        tenant,
+        "workflow.start",
+        "workflow-a",
+        "0 * * * *",
+        at(2026, 12, 14, 10, 0),
+        CATCH_UP_CATCH_UP,
+        json!({"workflow_key": "workflow-a"}),
+    )
+    .await;
+    sqlx::query(
+        "UPDATE schedule SET last_run_at = $1
+          WHERE tenant_id = $2 AND kind = 'workflow.start' AND name = 'workflow-a'",
+    )
+    .bind(at(2026, 12, 14, 9, 0))
+    .bind(tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("last_run_at three intervals ago");
+
+    let created = schedule::materialise(pool, tenant, now)
+        .await
+        .expect("materialise");
+    assert_eq!(
+        created.len(),
+        3,
+        "one job per missed occurrence: {created:?}"
+    );
+    assert_eq!(live_jobs(pool, tenant, "workflow.start").await, 3);
+
+    let keys: Vec<String> = sqlx::query_scalar(
+        "SELECT dedupe_key FROM job
+          WHERE tenant_id = $1 AND kind = 'workflow.start'
+          ORDER BY dedupe_key",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("job dedupe keys");
+    let unique: std::collections::BTreeSet<&String> = keys.iter().collect();
+    assert_eq!(
+        unique.len(),
+        3,
+        "each occurrence has its own dedupe key: {keys:?}"
+    );
+
+    let (last_run_at, next_run_at): (Option<DateTime<Utc>>, DateTime<Utc>) = sqlx::query_as(
+        "SELECT last_run_at, next_run_at FROM schedule
+          WHERE tenant_id = $1 AND kind = 'workflow.start' AND name = 'workflow-a'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("schedule row");
+    assert_eq!(last_run_at, Some(now));
+    assert_eq!(
+        next_run_at,
+        at(2026, 12, 14, 13, 0),
+        "advanced past the last materialised occurrence"
+    );
+}
+
+/// @verify=SC4.5 — a skip-backlog maintenance schedule still fires once after downtime.
+#[tokio::test]
+async fn maintenance_keeps_skip_backlog() {
+    let db = common::TestDb::fresh().await;
+    let tenant = tenants(&db).await[0];
+    let pool = &db.runtime;
+    let now = at(2026, 12, 14, 12, 0);
+    upsert_schedule(
+        pool,
+        tenant,
+        "event.prune",
+        "event.prune",
+        "0 * * * *",
+        at(2026, 12, 14, 10, 0),
+        CATCH_UP_SKIP_BACKLOG,
+        json!({}),
+    )
+    .await;
+    sqlx::query(
+        "UPDATE schedule SET last_run_at = $1
+          WHERE tenant_id = $2 AND kind = 'event.prune' AND name = 'event.prune'",
+    )
+    .bind(at(2026, 12, 14, 9, 0))
+    .bind(tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("last_run_at three intervals ago");
+
+    let created = schedule::materialise(pool, tenant, now)
+        .await
+        .expect("materialise");
+    assert_eq!(
+        created.len(),
+        1,
+        "skip-backlog fires exactly once after downtime"
+    );
+    assert_eq!(live_jobs(pool, tenant, "event.prune").await, 1);
+    let next_run_at: DateTime<Utc> = sqlx::query_scalar(
+        "SELECT next_run_at FROM schedule
+          WHERE tenant_id = $1 AND kind = 'event.prune' AND name = 'event.prune'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("next_run_at");
+    assert_eq!(
+        next_run_at,
+        at(2026, 12, 14, 13, 0),
+        "next_run_at is computed from now, skipping the backlog"
+    );
+}
+
+/// Catch-up materialises at most the cap in one tick and keeps the cursor on the rest.
+#[tokio::test]
+async fn catch_up_is_bounded_by_the_cap() {
+    let db = common::TestDb::fresh().await;
+    let tenant = tenants(&db).await[0];
+    let pool = &db.runtime;
+    let now = at(2026, 12, 14, 12, 0);
+    upsert_schedule(
+        pool,
+        tenant,
+        "workflow.start",
+        "capped",
+        "* * * * *",
+        at(2026, 12, 14, 9, 30),
+        CATCH_UP_CATCH_UP,
+        json!({}),
+    )
+    .await;
+
+    let created = schedule::materialise(pool, tenant, now)
+        .await
+        .expect("materialise");
+    assert_eq!(
+        created.len(),
+        CATCH_UP_CAP,
+        "at most {CATCH_UP_CAP} missed occurrences per tick"
+    );
+    assert_eq!(
+        live_jobs(pool, tenant, "workflow.start").await,
+        CATCH_UP_CAP as i64
+    );
+    let next_run_at: DateTime<Utc> = sqlx::query_scalar(
+        "SELECT next_run_at FROM schedule
+          WHERE tenant_id = $1 AND kind = 'workflow.start' AND name = 'capped'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("next_run_at");
+    assert_eq!(
+        next_run_at,
+        at(2026, 12, 14, 11, 10),
+        "the cursor sits on the first occurrence the cap left for the next tick"
+    );
 }
