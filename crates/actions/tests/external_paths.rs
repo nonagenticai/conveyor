@@ -75,3 +75,28 @@ async fn an_undeclared_path_is_refused_404() {
     let body: serde_json::Value = declared.json().await.expect("json body");
     assert_eq!(body["path"], "/api/chat/completions");
 }
+
+/// The 00-INDEX note no longer describes a catch-all stub (#2594, EXT.PATH.4).
+#[test]
+fn the_index_note_describes_the_per_path_stub() {
+    // @verify=EXT.PATH.4
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("crates/")
+        .parent()
+        .expect("repo root");
+    let text = std::fs::read_to_string(root.join("docs/plans/00-INDEX.md"))
+        .expect("read docs/plans/00-INDEX.md");
+    assert!(
+        text.contains("15\nservices"),
+        "the note must name the 15 services of the committed route table"
+    );
+    assert!(
+        text.contains("EXTERNAL_ROUTES") && text.contains("answers 404"),
+        "the note must describe the explicit route table and the 404 fallback"
+    );
+    assert!(
+        !text.contains("eight externals share one stub"),
+        "the stale catch-all note is gone"
+    );
+}

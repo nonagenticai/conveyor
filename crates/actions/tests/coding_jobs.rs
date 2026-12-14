@@ -11,6 +11,8 @@ use std::sync::Arc;
 
 use serde_json::json;
 
+// @verify=EXT.PATH.3 — the coding-jobs stub routes its declared /api/jobs path explicitly
+// (an undeclared path is 404) and the test asserts the path reached on the wire.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_coding_job_carries_the_callers_tenant_and_verbatim_body() {
     let pg = support::Pg::fresh().await;
