@@ -21,7 +21,8 @@ use conveyor_media::common::{CapabilityError, Config, process};
 use conveyor_media::timeline;
 use conveyor_media::timeline::captions::{self, Format};
 use conveyor_media::timeline::plan::{
-    Clip, Cue, Edl, Plan, Segment, Settings, TICKS_PER_SECOND, Track, TrackKind, Transform, Word,
+    CaptionMode, Clip, Cue, Edl, Plan, Segment, Settings, TICKS_PER_SECOND, Track, TrackKind,
+    Transform, Word,
 };
 use serde_json::json;
 
@@ -413,6 +414,8 @@ async fn narration_music_and_captions_meet_the_contract() {
         fps: 30,
         sample_rate: 48_000,
         name: Some("mix.mp4".to_string()),
+        // This case's captions carry word timing and prove the word-by-word burn path.
+        caption_mode: CaptionMode::Word,
     };
     let edl = Edl {
         tracks: vec![
@@ -616,6 +619,7 @@ async fn one_changed_clip_rerenders_only_its_segment() {
         fps: 30,
         sample_rate: 48_000,
         name: Some("first.mp4".to_string()),
+        caption_mode: CaptionMode::Cue,
     };
     let build_edl = |source: &str| Edl {
         tracks: vec![
@@ -780,6 +784,7 @@ async fn overlay_track_composes_final() {
         fps: 30,
         sample_rate: 48_000,
         name: Some("overlay.mp4".to_string()),
+        caption_mode: CaptionMode::Cue,
     };
     let mut badge = clip("badge.png", 2);
     badge.transform = Some(Transform {
@@ -865,6 +870,7 @@ async fn overlay_spans_segment_boundary() {
         fps: 30,
         sample_rate: 48_000,
         name: Some("boundary.mp4".to_string()),
+        caption_mode: CaptionMode::Cue,
     };
     // A two-second overlay window across two one-second segments: each segment must compose the
     // half of the overlay its own window covers.
@@ -947,6 +953,7 @@ async fn overlay_final_unsupported_refused() {
         fps: 30,
         sample_rate: 48_000,
         name: Some("rotated.mp4".to_string()),
+        caption_mode: CaptionMode::Cue,
     };
     let mut badge = clip("badge.png", 1);
     badge.transform = Some(Transform {
@@ -1020,6 +1027,7 @@ async fn video_rotation_unsupported_refused() {
         fps: 30,
         sample_rate: 48_000,
         name: Some("rotated-video.mp4".to_string()),
+        caption_mode: CaptionMode::Cue,
     };
     let mut base = clip("base.mp4", 1);
     base.transform = Some(Transform {
@@ -1086,6 +1094,7 @@ async fn still_image_holds_duration() {
         fps: 30,
         sample_rate: 48_000,
         name: Some("stills.mp4".to_string()),
+        caption_mode: CaptionMode::Cue,
     };
     let mut slide = clip("slide.png", 3);
     slide.start_ticks = TICKS_PER_SECOND; // the slide opens the second second
@@ -1161,6 +1170,7 @@ async fn still_image_requires_duration() {
         fps: 30,
         sample_rate: 48_000,
         name: Some("still-video.mp4".to_string()),
+        caption_mode: CaptionMode::Cue,
     };
     let video_edl = Edl {
         tracks: vec![Track {

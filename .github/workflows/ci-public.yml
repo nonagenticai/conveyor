@@ -360,6 +360,9 @@ jobs:
       - name: issue content contract fixtures
         run: bash scripts/ci/tests/issue_dor.sh
 
+      - name: issue-dor dispatchable trigger fixture
+        run: bash scripts/ci/tests/issue_dor_dispatch.sh
+
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 

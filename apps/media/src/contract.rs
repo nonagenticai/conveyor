@@ -93,10 +93,24 @@ pub fn operations(document: &serde_json::Value) -> BTreeSet<String> {
 
 /// Check an image's kinds against its captures, in both directions.
 pub fn check(captures: &[Capture], kinds: &[&str]) -> Result<Summary, LockError> {
+    check_with_native(captures, kinds, &[])
+}
+
+/// As [`check`], but the image also declares conveyor-native kinds that no capture owns.
+///
+/// A native kind is wanted like a captured one — the image must implement it — but it is not
+/// coverage of a captured service, so it never belongs in a `capabilities.txt`. The wanted set is
+/// the captured union extended with `native`; anything outside it is still drift.
+pub fn check_with_native(
+    captures: &[Capture],
+    kinds: &[&str],
+    native: &[&str],
+) -> Result<Summary, LockError> {
     if captures.is_empty() || captures.iter().all(|c| captured_kinds(c).is_empty()) {
         return Err(LockError::Uncaptured);
     }
-    let want = captured_union(captures);
+    let mut want = captured_union(captures);
+    want.extend(native.iter().map(|k| (*k).to_string()));
     let have: BTreeSet<String> = kinds.iter().map(|k| (*k).to_string()).collect();
 
     let missing: Vec<&String> = want.difference(&have).collect();
@@ -179,5 +193,37 @@ mod tests {
             capabilities: "",
         };
         assert!(matches!(check(&[empty], &[]), Err(LockError::Uncaptured)));
+    }
+
+    #[test]
+    fn a_native_kind_satisfies_the_check_without_a_capture() {
+        let summary = check_with_native(
+            &[CAPTURE],
+            &[
+                "media.render_html",
+                "media.compile_video",
+                "media.inspect_app",
+            ],
+            &["media.inspect_app"],
+        )
+        .unwrap();
+        assert_eq!(
+            summary,
+            Summary {
+                services: 1,
+                kinds: 3
+            }
+        );
+    }
+
+    #[test]
+    fn a_native_kind_absent_from_the_image_is_missing() {
+        let err = check_with_native(
+            &[CAPTURE],
+            &["media.render_html", "media.compile_video"],
+            &["media.inspect_app"],
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("media.inspect_app"), "{err}");
     }
 }

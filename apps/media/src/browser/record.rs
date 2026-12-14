@@ -1992,7 +1992,7 @@ fn chrome_args(
 /// box's stock Chrome. A configured path that does not exist is not a browser; it falls through
 /// to the candidates rather than failing the launch. `None` is the "no browser is installed"
 /// refusal.
-fn chrome_binary() -> Option<PathBuf> {
+pub(crate) fn chrome_binary() -> Option<PathBuf> {
     std::env::var_os(CHROME_ENV)
         .map(PathBuf::from)
         .into_iter()
