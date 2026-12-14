@@ -773,6 +773,9 @@ mod tests {
                 // conveyor#2603: a schedule is identified by (tenant_id, kind, name) and carries
                 // a stored catch-up policy (0181_schedule_identity.sql).
                 (181, "schedule identity".to_owned()),
+                // conveyor#2607: the worker's liveness heartbeat row, read by `/health/ready`
+                // (0183_worker_heartbeat.sql; 0182 is reserved for #2604).
+                (183, "worker heartbeat".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

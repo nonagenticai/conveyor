@@ -294,12 +294,23 @@ impl Worker {
         Ok(())
     }
 
+    /// Run one poll tick and report the outcome.
+    ///
+    /// Production drives this from [`run`] once per [`TICK`]; tests drive one tick directly
+    /// without waiting for the process shutdown signal.
+    pub async fn poll_once(self: &Arc<Self>) -> Result<(), sqlx::Error> {
+        self.tick().await
+    }
+
     /// One tick: materialise schedules, then drain a bounded batch per tenant.
     ///
     /// A claimed job is spawned, not awaited: the loop must keep polling so one handler that
     /// never returns cannot stop the queue (#421). The semaphore is acquired BEFORE the claim,
     /// so the worker never claims a job it has no permit to run.
     async fn tick(self: &Arc<Self>) -> Result<(), sqlx::Error> {
+        // The liveness heartbeat (#2607): written every tick, before any work, so readiness sees
+        // a live worker even while the queue is empty or a handler is busy.
+        store::worker_heartbeat::record(&self.pool).await?;
         match store::schedule::materialise_all(&self.pool, Utc::now()).await {
             Ok(created) if !created.is_empty() => {
                 tracing::info!(jobs = created.len(), "materialised scheduled jobs");
