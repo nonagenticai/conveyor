@@ -3,8 +3,9 @@
 //! The scenarios pin the whole contract: the first call publishes `produce.<blueprint>` and starts
 //! a run whose steps follow the blueprint's order; a second call reuses the same published
 //! workflow (no version churn); and an unknown blueprint or a missing phase input is a typed 422
-//! naming the field. The last test pins the store's own rule — one live card-less run per project —
-//! so the 409 is a documented contract, not a surprise.
+//! naming the field. A blueprint with a procedure-bound phase needs a card-scoped run: card-less
+//! is refused up front with `produce.procedure_requires_card`, while an unbound blueprint stays
+//! card-less capable and its one-live-project-run rule surfaces as a 409 (the last test).
 //!
 //! `cargo test -p conveyor-actions --test produce_run`.
 
@@ -35,7 +36,11 @@ fn codes(body: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// A fresh database with the dev catalogue seeded (projects.create needs a board template).
+/// The published procedure the `course` blueprint's outline phase binds.
+const COURSE_PROCEDURE: &str = "merqi.produce.authoring";
+
+/// A fresh database with the dev catalogue seeded (projects.create needs a board template) and
+/// the procedure the `course` blueprint's bound phase names, published.
 async fn fixture() -> (support::Pg, support::Seeded, support::Running) {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -43,6 +48,7 @@ async fn fixture() -> (support::Pg, support::Seeded, support::Running) {
         .await
         .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
+    support::publish_sop(&running, COURSE_PROCEDURE).await;
     (pg, seeded, running)
 }
 
@@ -138,6 +144,7 @@ async fn run_workflow(pg: &support::Pg, run_id: &str) -> (Uuid, String, String, 
 async fn a_blueprint_starts_a_run_whose_steps_follow_the_blueprint() {
     let (pg, _seeded, running) = fixture().await;
     let project_id = project(&running, "Produce run").await;
+    let card_id = card(&running, &project_id, "Course run").await;
 
     let (status, body) = running
         .invoke(
@@ -146,6 +153,7 @@ async fn a_blueprint_starts_a_run_whose_steps_follow_the_blueprint() {
             json!({
                 "blueprint": "course",
                 "project_id": project_id,
+                "card_id": card_id,
                 "phases": course_phases(),
             }),
             None,
@@ -172,12 +180,20 @@ async fn a_blueprint_starts_a_run_whose_steps_follow_the_blueprint() {
         ["outline", "per_lesson_compilation", "stitch", "thumbnail"]
     );
     assert_eq!(
-        definition["nodes"][0]["action"], "produce.script",
-        "the run's first step is the blueprint's first action"
+        definition["nodes"][0]["kind"], "procedure",
+        "the blueprint's bound outline phase compiles to a procedure step"
     );
     assert_eq!(
-        definition["nodes"][0]["input_template"], "{{ run.inputs.phases.outline }}",
-        "the caller's input travels as a run input"
+        definition["nodes"][0]["procedure_key"], COURSE_PROCEDURE,
+        "the procedure step carries the published procedure key"
+    );
+    assert_eq!(
+        definition["nodes"][0]["inputs"], "{{ run.inputs.phases.outline }}",
+        "the caller's input travels as the procedure node's input template"
+    );
+    assert!(
+        definition["nodes"][0].get("action").is_none(),
+        "a procedure step carries no action"
     );
     assert_eq!(definition["edges"].as_array().expect("edges").len(), 3);
 
@@ -204,6 +220,7 @@ async fn a_blueprint_starts_a_run_whose_steps_follow_the_blueprint() {
 async fn a_draft_at_the_key_is_published_as_the_next_version() {
     let (pg, _seeded, running) = fixture().await;
     let project_id = project(&running, "Produce draft").await;
+    let card_id = card(&running, &project_id, "Course draft").await;
 
     // The caller's own draft occupies v1. `produce.run` must not reuse an unpublished row.
     let (status, body) = running
@@ -233,6 +250,7 @@ async fn a_draft_at_the_key_is_published_as_the_next_version() {
             json!({
                 "blueprint": "course",
                 "project_id": project_id,
+                "card_id": card_id,
                 "phases": course_phases(),
             }),
             None,
@@ -391,17 +409,251 @@ async fn unknown_blueprint_and_missing_phase_input_are_typed_refusals() {
     assert_eq!(runs, 0, "a refusal wrote run state");
 }
 
+/// A procedure-bound blueprint needs a card-scoped run: the procedure node starts a child
+/// procedure under the parent run and the workflow executor requires a card for that edge. A
+/// card-less `produce.run` is refused up front with `produce.procedure_requires_card` naming the
+/// phase, and writes no workflow or run row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_card_less_procedure_bound_blueprint_is_refused_by_name() {
+    let (pg, _seeded, running) = fixture().await;
+    let project_id = project(&running, "Produce card-less procedure").await;
+
+    let (status, body) = running
+        .invoke(
+            "produce.run",
+            "dev:alice",
+            json!({
+                "blueprint": "course",
+                "project_id": project_id,
+                "phases": course_phases(),
+            }),
+            None,
+            None,
+            Some("rid-prn-cardless-procedure"),
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        codes(&body).contains(&"produce.procedure_requires_card".to_owned()),
+        "the refusal names its code: {body}"
+    );
+    let errors = body["errors"].as_array().expect("field errors");
+    let detail = errors[0]["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("outline"),
+        "the refusal names the procedure-bound phase: {body}"
+    );
+    assert!(
+        detail.contains("card_id"),
+        "the refusal names the missing field: {body}"
+    );
+
+    let runs: i64 = sqlx::query_scalar("SELECT count(*) FROM run")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count runs");
+    assert_eq!(runs, 0, "the refusal wrote no run row");
+    let workflows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM workflow WHERE key = 'produce.course'")
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count workflows");
+    assert_eq!(
+        workflows, 0,
+        "the refusal wrote no workflow row before the card check"
+    );
+}
+
+/// A card-scoped run of a procedure-bound phase actually executes as a procedure step: the
+/// workflow tick starts a child procedure under the parent run and step, and the phase settles
+/// when the child succeeds.
+// @verify=BP7.2 — the blueprint's bound phases run as procedure steps through the workflow executor.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_card_scoped_bound_phase_executes_as_a_procedure_step() {
+    let (pg, seeded, running) = fixture().await;
+    let project_id = project(&running, "Produce procedure execution").await;
+    let card_id = card(&running, &project_id, "Bound phase").await;
+
+    // The child process the bound phase names. The fixture already published a SOP under the
+    // same key for publish validation; this process is what `start_procedure` starts at runtime.
+    let step_sop = support::publish_sop(&running, "course.authoring.step").await;
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            "dev:alice",
+            json!({
+                "key": COURSE_PROCEDURE,
+                "title": "Course authoring child",
+                "steps": [{
+                    "action": "cards.get",
+                    "procedure_id": step_sop,
+                    "input_template": {"id": "{{card.id}}"}
+                }]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let process_id = id_of(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            "dev:alice",
+            json!({"process_id": process_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "produce.run",
+            "dev:alice",
+            json!({
+                "blueprint": "course",
+                "project_id": project_id,
+                "card_id": card_id,
+                "phases": course_phases(),
+            }),
+            None,
+            None,
+            Some("rid-prn-exec"),
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let run_id = id_of(output(&body), "id");
+    let run_uuid = Uuid::parse_str(&run_id).expect("run id");
+
+    // One tick runs the bound outline phase: it starts the child procedure and parks on it.
+    conveyor_actions::workflow::node::execute_node(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        run_uuid,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("workflow tick: {}", failure.message));
+
+    let (node_id, action, status, step_id, step_output): (
+        Option<String>,
+        String,
+        String,
+        Uuid,
+        Value,
+    ) = sqlx::query_as(
+        "SELECT node_id, action, status, id, output FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the outline run_step row");
+    assert_eq!(node_id.as_deref(), Some("outline"));
+    assert_eq!(
+        action, COURSE_PROCEDURE,
+        "the procedure step records its procedure key"
+    );
+    assert_eq!(
+        status, "running",
+        "the bound phase is parked on its child procedure"
+    );
+    let child_id = step_output["child_run_id"]
+        .as_str()
+        .expect("the step records its child run id")
+        .to_owned();
+    let child_uuid = Uuid::parse_str(&child_id).expect("child run id");
+
+    let (parent_run, child_workflow_step, depth, child_status, child_step): (
+        Option<Uuid>,
+        Option<Uuid>,
+        i32,
+        String,
+        Option<Uuid>,
+    ) = sqlx::query_as(
+        "SELECT parent_run_id, workflow_step_id, depth, status, step_id FROM run
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(child_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the child procedure run");
+    assert_eq!(
+        parent_run,
+        Some(run_uuid),
+        "the child procedure runs under the blueprint run"
+    );
+    assert_eq!(
+        child_workflow_step,
+        Some(step_id),
+        "the run-tree edge names the bound phase's run_step"
+    );
+    assert_eq!(depth, 1, "a child sits one level below its parent");
+    assert_eq!(child_status, "running");
+    assert_eq!(
+        child_step, None,
+        "a workflow child names no process_step (the edge is a run_step, 0037)"
+    );
+
+    // Execute the child procedure's step, then tick the parent once: the bound phase settles.
+    conveyor_actions::process::step::execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        child_uuid,
+        1,
+        1,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("child step: {}", failure.message));
+    conveyor_actions::workflow::node::execute_node(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        run_uuid,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("settling tick: {}", failure.message));
+
+    let (status, output): (String, Value) = sqlx::query_as(
+        "SELECT status, output FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the settled outline row");
+    assert_eq!(
+        status, "succeeded",
+        "the bound phase succeeds once its child procedure does"
+    );
+    assert_eq!(output["child_run_id"], json!(child_id));
+}
+
 /// The store's rule, surfaced: a card-less run is project-scoped and one live run per project is
-/// permitted (`uq_run_project_live`, migration 0023), so the second start is a 409.
+/// permitted (`uq_run_project_live`, migration 0023), so the second start is a 409. An unbound
+/// analysis blueprint (`website_review`) stays card-less capable.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_second_live_project_scoped_run_is_a_conflict() {
     let (_pg, _seeded, running) = fixture().await;
     let project_id = project(&running, "Produce one live").await;
 
     let input = json!({
-        "blueprint": "course",
+        "blueprint": "website_review",
         "project_id": project_id,
-        "phases": course_phases(),
+        "phases": {
+            "capture": {},
+            "analyse": {},
+            "slide_plan": {},
+            "slides": {},
+            "report": {},
+        },
     });
     let (status, body) = running
         .invoke(

@@ -3,7 +3,12 @@
   "title": "A multi-lesson course",
   "family": "production",
   "phases": [
-    { "id": "outline", "action": "produce.script", "params": {} },
+    {
+      "id": "outline",
+      "action": "produce.script",
+      "params": {},
+      "procedure_key": "merqi.produce.authoring"
+    },
     { "id": "per_lesson_compilation", "action": "media.compile_video", "params": {} },
     { "id": "stitch", "action": "media.compile_video", "params": {} },
     { "id": "thumbnail", "action": "media.thumbnail", "params": {} }
