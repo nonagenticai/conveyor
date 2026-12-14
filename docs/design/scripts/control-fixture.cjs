@@ -128,4 +128,42 @@ const controlFixture = (() => {
   };
 })();
 
+// #2557: the stale control snapshot shared by the split V2 surface checkers, so the control and
+// snapshot walks exercise the same stale shape. Non-enumerable: the page stub keeps its payload.
+const controlStaleFixture = {
+  schema: "conveyor-control/v1",
+  measured_at: "2020-01-01T00:00:00Z",
+  stale_after_seconds: 21600,
+  source_sha: "d".repeat(40),
+  wip: {
+    open_pull_requests: 1,
+    holds: null,
+    open_units: null,
+    claim_branches: null,
+    queue_entries: null,
+    // One readable source remains: the single PR head names one lane. Never a fabricated zero.
+    cap: 4,
+    active_lanes: 1,
+    over_cap: false,
+    failing_pull_requests: 0,
+    cancelled_only_pull_requests: 0,
+  },
+  check_counts: { failure: 0, cancelled: 1, "in-progress": 0, skipped: 0, success: 1, unknown: 0 },
+  pull_requests: controlFixture.pull_requests.filter((pr) => pr.number === 901),
+  holds: null,
+  units: null,
+  claims: null,
+  merge_queue: null,
+  merge_latency: null,
+  // #1776 P4: unread coverage and agreement arrive as null / ok:null; the page must say
+  // unknown with the reason named, never green and never a fabricated count.
+  coverage: null,
+  agreement: { ok: null, reason: "the live record route did not answer" },
+  errors: ["merge queue: the queue could not be read", "units: the unit list could not be read"],
+};
+Object.defineProperty(controlFixture, "controlStaleFixture", {
+  value: controlStaleFixture,
+  enumerable: false,
+});
+
 module.exports = controlFixture;
