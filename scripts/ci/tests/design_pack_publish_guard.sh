@@ -1,0 +1,234 @@
+#!/usr/bin/env bash
+# Guard fixture for .github/workflows/design-pack-publish.yml (#2636).
+#
+#   @verify=CI-HK.3 the publish job runs only for refs/heads/main on push, workflow_dispatch and
+#             schedule; a branch workflow_dispatch (run 49321056864) cannot move design-pack-live
+#
+# Evaluates the publish job's `if:` expression with a tiny boolean parser over recorded contexts,
+# so a mutation control that restores the permissive branch-dispatch condition is actually
+# refused rather than grepped. Runs offline in seconds.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+workflow=.github/workflows/design-pack-publish.yml
+tmpd=$(mktemp -d)
+trap 'rm -rf "$tmpd"' EXIT
+fail=0
+ok() { echo "ok: CI-HK.3 $1"; }
+bad() { echo "FAIL: CI-HK.3 $1"; fail=1; }
+
+check_file() { # <workflow-path> -> exit 0 when the guard admits main and refuses every other ref
+  python3 - "$1" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+lines = path.read_text(encoding="utf-8").splitlines()
+
+
+def publish_job_if(lines: list[str]) -> str | None:
+    start = None
+    for i, line in enumerate(lines):
+        if re.match(r"^  publish:\s*$", line):
+            start = i + 1
+            break
+    if start is None:
+        return None
+    block: list[str] = []
+    for line in lines[start:]:
+        if re.match(r"^  [A-Za-z0-9_-]+:\s*$", line):
+            break
+        block.append(line)
+    for line in block:
+        m = re.match(r"^    if:\s*(.*?)\s*$", line)
+        if m:
+            return m.group(1)
+    return None
+
+
+TOKEN = re.compile(r"\s*(&&|\|\||==|!=|!|\(|\)|'[^']*'|\"[^\"]*\"|[A-Za-z_][A-Za-z0-9_.-]*)")
+
+
+def tokenize(text: str) -> list[str]:
+    tokens: list[str] = []
+    pos = 0
+    while pos < len(text):
+        m = TOKEN.match(text, pos)
+        if not m:
+            raise ValueError(f"unsupported token near {text[pos:]!r}")
+        tokens.append(m.group(1))
+        pos = m.end()
+    return tokens
+
+
+class Parser:
+    def __init__(self, tokens: list[str], ctx: dict[str, object]) -> None:
+        self.tokens = tokens
+        self.pos = 0
+        self.ctx = ctx
+
+    def peek(self) -> str | None:
+        return self.tokens[self.pos] if self.pos < len(self.tokens) else None
+
+    def take(self) -> str:
+        tok = self.peek()
+        if tok is None:
+            raise ValueError("unexpected end of expression")
+        self.pos += 1
+        return tok
+
+    def parse(self) -> object:
+        value = self.or_expr()
+        if self.peek() is not None:
+            raise ValueError(f"unexpected trailing token {self.peek()!r}")
+        return value
+
+    def or_expr(self) -> object:
+        left = self.and_expr()
+        while self.peek() == "||":
+            self.take()
+            right = self.and_expr()
+            left = bool(left) or bool(right)
+        return left
+
+    def and_expr(self) -> object:
+        left = self.not_expr()
+        while self.peek() == "&&":
+            self.take()
+            right = self.not_expr()
+            left = bool(left) and bool(right)
+        return left
+
+    def not_expr(self) -> object:
+        if self.peek() == "!":
+            self.take()
+            return not bool(self.not_expr())
+        return self.compare()
+
+    def compare(self) -> object:
+        left = self.primary()
+        tok = self.peek()
+        if tok in ("==", "!="):
+            self.take()
+            right = self.primary()
+            return (left == right) if tok == "==" else (left != right)
+        return left
+
+    def primary(self) -> object:
+        tok = self.take()
+        if tok == "(":
+            value = self.or_expr()
+            if self.take() != ")":
+                raise ValueError("missing closing parenthesis")
+            return value
+        if tok.startswith("'") and tok.endswith("'"):
+            return tok[1:-1]
+        if tok.startswith('"') and tok.endswith('"'):
+            return tok[1:-1]
+        if tok in self.ctx:
+            return self.ctx[tok]
+        if tok == "true":
+            return True
+        if tok == "false":
+            return False
+        raise ValueError(f"unknown identifier {tok!r}")
+
+
+def evaluate(expr: str, event: str, ref: str, private: bool) -> bool:
+    text = expr.strip()
+    if text.startswith("${{") and text.endswith("}}"):
+        text = text[3:-2].strip()
+    ctx = {
+        "github.event.repository.private": private,
+        "github.ref": ref,
+        "github.event_name": event,
+    }
+    return bool(Parser(tokenize(text), ctx).parse())
+
+
+expr = publish_job_if(lines)
+if expr is None:
+    print("publish job carries no if: guard", file=sys.stderr)
+    sys.exit(1)
+
+cases = [
+    ("main push runs", "push", "refs/heads/main", False, True),
+    ("main workflow_dispatch runs", "workflow_dispatch", "refs/heads/main", False, True),
+    ("main schedule runs", "schedule", "refs/heads/main", False, True),
+    ("branch workflow_dispatch refused", "workflow_dispatch", "refs/heads/issue/2414-reauthor-population", False, False),
+    ("branch push refused", "push", "refs/heads/issue/2636-ci-housekeeping", False, False),
+    ("branch schedule refused", "schedule", "refs/heads/issue/2636-ci-housekeeping", False, False),
+    ("private repository refused", "pull_request", "refs/heads/main", True, False),
+]
+for label, event, ref, private, expected in cases:
+    try:
+        got = evaluate(expr, event, ref, private)
+    except ValueError as exc:
+        print(f"{label}: cannot evaluate {expr!r}: {exc}", file=sys.stderr)
+        sys.exit(1)
+    if got is not expected:
+        print(f"{label}: guard evaluated to {got}, expected {expected} ({expr})", file=sys.stderr)
+        sys.exit(1)
+    print(label)
+PY
+}
+
+if check_file "$workflow" >"$tmpd/cases.out" 2>"$tmpd/cases.err"; then
+  while IFS= read -r line; do ok "$line"; done <"$tmpd/cases.out"
+else
+  bad "publish guard: $(tr '\n' ' ' <"$tmpd/cases.err")"
+fi
+
+mutate_if() { # <out-path> <mode>
+  python3 - "$workflow" "$1" "$2" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+src = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+out = Path(sys.argv[2])
+mode = sys.argv[3]
+lines: list[str] = []
+in_publish = False
+replaced = False
+for line in src:
+    if re.match(r"^  publish:\s*$", line):
+        in_publish = True
+        lines.append(line)
+        continue
+    if in_publish and re.match(r"^  [A-Za-z0-9_-]+:\s*$", line):
+        in_publish = False
+    if in_publish and re.match(r"^    if:\s*", line):
+        replaced = True
+        if mode == "permissive":
+            lines.append("    if: ${{ !github.event.repository.private && (github.event_name != 'push' || github.ref == 'refs/heads/main') }}")
+        elif mode == "missing":
+            pass
+        elif mode == "private-ignored":
+            lines.append("    if: ${{ github.ref == 'refs/heads/main' }}")
+        else:
+            raise SystemExit(f"unknown mutation mode {mode}")
+        continue
+    lines.append(line)
+if not replaced and mode != "missing":
+    raise SystemExit("publish if: not found for mutation")
+out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
+}
+
+for mode in permissive missing private-ignored; do
+  mutant="$tmpd/mutant-$mode.yml"
+  mutate_if "$mutant" "$mode"
+  if check_file "$mutant" >/dev/null 2>&1; then
+    bad "mutation control ($mode) was not refused"
+  else
+    ok "mutation control ($mode) refused"
+  fi
+done
+
+if [ "$fail" -ne 0 ]; then
+  echo "design_pack_publish_guard: FAILED"
+  exit 1
+fi
+echo "design_pack_publish_guard: OK"
