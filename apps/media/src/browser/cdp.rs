@@ -497,7 +497,11 @@ impl Session {
     }
 
     /// `Runtime.evaluate` of one expression by value, with the promise awaited.
-    async fn evaluate(&mut self, expression: &str, step: &str) -> Result<Value, CapabilityError> {
+    pub async fn evaluate(
+        &mut self,
+        expression: &str,
+        step: &str,
+    ) -> Result<Value, CapabilityError> {
         let result = self
             .call(
                 "Runtime.evaluate",
