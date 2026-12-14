@@ -8,7 +8,7 @@
 
 mod common;
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use axum::Router;
@@ -24,10 +24,77 @@ use conveyor_inference_router::routing::RouterService;
 use conveyor_inference_router::state::{AppDeps, AppState};
 use serde_json::{Value, json};
 use tower::ServiceExt;
+use tracing_subscriber::fmt::MakeWriter;
 
 /// The oracle's request hash for `contract/golden/completion_attributed.request`.
 const GOLDEN_REQUEST_SHA256: &str =
     "86e40348206a3f554dd6bf74ed35eef822db7ffe9e84f731b33da1dfd6f45813";
+
+/// The upstream's own 400 reason, verbatim from the measured failure (2026-12-14).
+const UPSTREAM_400: &str =
+    "conflict thinking settings: enable_thinking=True reasoning_effort='off'";
+
+const P21_TENANT: &str = "00000000-0000-4000-8000-0000000000d1";
+const P23_TENANT: &str = "00000000-0000-4000-8000-0000000000d3";
+
+/// The one log buffer this test binary writes through; installed once, shared by every test.
+#[derive(Clone, Default)]
+struct LogBuffer(Arc<Mutex<Vec<u8>>>);
+
+impl LogBuffer {
+    fn text(&self) -> String {
+        String::from_utf8_lossy(&self.0.lock().expect("log buffer")).to_string()
+    }
+}
+
+struct LogWriter(Arc<Mutex<Vec<u8>>>);
+
+impl std::io::Write for LogWriter {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().expect("log buffer").extend_from_slice(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> MakeWriter<'a> for LogBuffer {
+    type Writer = LogWriter;
+
+    fn make_writer(&'a self) -> Self::Writer {
+        LogWriter(self.0.clone())
+    }
+}
+
+/// The WARN lines logged for one (model, tenant): the pair identifies one request.
+fn refusal_lines(log: &LogBuffer, model: &str, tenant: &str) -> Vec<String> {
+    log.text()
+        .lines()
+        .filter(|line| {
+            line.contains("completion request refused")
+                && line.contains(model)
+                && line.contains(tenant)
+        })
+        .map(str::to_owned)
+        .collect()
+}
+
+fn capture_log() -> LogBuffer {
+    static BUFFER: OnceLock<LogBuffer> = OnceLock::new();
+    BUFFER
+        .get_or_init(|| {
+            let buffer = LogBuffer::default();
+            let _ = tracing_subscriber::fmt()
+                .with_writer(buffer.clone())
+                .with_ansi(false)
+                .with_max_level(tracing::Level::WARN)
+                .try_init();
+            buffer
+        })
+        .clone()
+}
 
 #[derive(Default)]
 struct Recorder(Mutex<Vec<CostEvent>>);
@@ -50,6 +117,27 @@ async fn stub_provider() -> std::net::SocketAddr {
             "choices": [{"index": 0, "message": {"role": "assistant", "content": "stub completion"}, "finish_reason": "stop"}],
             "usage": {"prompt_tokens": 7, "completion_tokens": 3, "total_tokens": 10}
         }))
+    }
+    let app = Router::new().route("/v1/chat/completions", post(handler));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind stub");
+    let address = listener.local_addr().expect("address");
+    tokio::spawn(async move { axum::serve(listener, app).await.expect("stub serves") });
+    address
+}
+
+/// A provider that rejects the request with the upstream's own 400 reason (the measured shape).
+async fn bad_request_stub_provider() -> std::net::SocketAddr {
+    async fn handler(
+        axum::Json(_body): axum::Json<Value>,
+    ) -> (axum::http::StatusCode, axum::Json<Value>) {
+        (
+            axum::http::StatusCode::BAD_REQUEST,
+            axum::Json(
+                json!({"error": {"message": UPSTREAM_400, "type": "invalid_request_error"}}),
+            ),
+        )
     }
     let app = Router::new().route("/v1/chat/completions", post(handler));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -592,8 +680,10 @@ async fn a_policy_routed_request_records_the_hop_it_took() {
     assert_eq!(row["key_owner"], "platform");
 }
 
+/// @verify=P2.2
 #[tokio::test]
 async fn a_policy_refusal_happens_before_anything_is_dialled_or_written() {
+    let log = capture_log();
     let db = common::fresh().await;
     conveyor_inference_router::db::migrate(&db.pool)
         .await
@@ -613,11 +703,115 @@ async fn a_policy_refusal_happens_before_anything_is_dialled_or_written() {
         .expect("router answers");
     assert_eq!(response.status(), axum::http::StatusCode::BAD_REQUEST);
 
+    let lines = refusal_lines(&log, "stub-model", TENANT);
+    assert_eq!(
+        lines.len(),
+        1,
+        "the policy refusal is logged once: {lines:?}"
+    );
+    let line = &lines[0];
+    for needle in ["status=400", "outside_policy", "stub-model", TENANT] {
+        assert!(line.contains(needle), "the line carries {needle:?}: {line}");
+    }
+
     let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM inference_call")
         .fetch_one(&db.pool)
         .await
         .expect("count");
     assert_eq!(rows, 0, "a refused request must not reach the ledger");
+}
+
+/// @verify=P2.1
+#[tokio::test]
+async fn a_pinned_upstream_400_logs_the_provider_and_its_message() {
+    let log = capture_log();
+    let address = bad_request_stub_provider().await;
+    let catalog = Catalog::from_yaml(&format!(
+        "providers:\n  - name: stub-refusing\n    enabled: true\n    customer_eligible: true\n    protocol: openai\n    endpoint: http://{address}/v1\n    model: p21-model\n    model_aliases:\n      p21-model: p21-model\ndefault_chain: [stub-refusing]\n"
+    ))
+    .expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let state = AppState::with_deps(
+        Config::from_lookup(|_| None).expect("defaults"),
+        router,
+        AppDeps::default(),
+    );
+
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("x-tenant-id", P21_TENANT)
+                .body(policy_request("p21-model"))
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    assert_eq!(response.status(), axum::http::StatusCode::BAD_REQUEST);
+    let bytes = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .expect("body");
+    let body: Value = serde_json::from_slice(&bytes).expect("json");
+    assert_eq!(
+        body["error"]["message"],
+        json!(UPSTREAM_400),
+        "the response body carries the upstream's message as today: {body}"
+    );
+
+    let lines = refusal_lines(&log, "p21-model", P21_TENANT);
+    assert_eq!(lines.len(), 1, "exactly one warn line: {lines:?}");
+    let line = &lines[0];
+    for needle in [
+        "status=400",
+        "upstream_400",
+        "p21-model",
+        "provider=stub-refusing",
+        UPSTREAM_400,
+    ] {
+        assert!(line.contains(needle), "the line carries {needle:?}: {line}");
+    }
+}
+
+/// @verify=P2.3
+#[tokio::test]
+async fn no_request_message_text_reaches_the_log() {
+    let log = capture_log();
+    let secret = "NEVER-LOG-SECRET-PROMPT-TEXT";
+    let address = bad_request_stub_provider().await;
+    let catalog = Catalog::from_yaml(&format!(
+        "providers:\n  - name: stub-refusing\n    enabled: true\n    customer_eligible: true\n    protocol: openai\n    endpoint: http://{address}/v1\n    model: p23-model\n    model_aliases:\n      p23-model: p23-model\ndefault_chain: [stub-refusing]\n"
+    ))
+    .expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let state = AppState::with_deps(
+        Config::from_lookup(|_| None).expect("defaults"),
+        router,
+        AppDeps::default(),
+    );
+
+    let body = json!({
+        "model": "p23-model",
+        "messages": [{"role": "user", "content": secret}],
+    });
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("x-tenant-id", P23_TENANT)
+                .body(Body::from(body.to_string()))
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    assert_eq!(response.status(), axum::http::StatusCode::BAD_REQUEST);
+
+    let lines = refusal_lines(&log, "p23-model", P23_TENANT);
+    assert_eq!(lines.len(), 1, "the refusal is logged: {lines:?}");
+    assert!(
+        !log.text().contains(secret),
+        "no log line carries a request message: {}",
+        log.text()
+    );
 }
 
 /// The oracle's own 429 body for an over-budget tenant.

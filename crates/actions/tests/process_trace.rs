@@ -225,6 +225,7 @@ fn exit_code(expect: &str, new: &str) -> i32 {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// @verify=P11.4.2
 async fn an_exported_process_trace_round_trips_and_a_changed_output_is_a_positioned_delta() {
     let (pg, running, seeded) = fixture().await;
     let sop = support::publish_sop(&running, "process-trace-sop").await;
