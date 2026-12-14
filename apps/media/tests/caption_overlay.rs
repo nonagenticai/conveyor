@@ -19,8 +19,10 @@
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use conveyor_media::common::{Config, process};
+use conveyor_media::common::{CapabilityError, Config, process};
 use conveyor_media::ffmpeg::compile::compile;
+use conveyor_media::timeline::captions;
+use conveyor_media::timeline::plan::{CaptionMode, Cue, Plan, Word};
 use serde_json::json;
 
 fn strings(values: &[&str]) -> Vec<String> {
@@ -326,4 +328,198 @@ async fn burned_in_captions_render_into_the_frames() {
         "",
         "a burned-in render carries no separate subtitle stream"
     );
+}
+
+/// A cue whose phrase is split into equal word windows.
+fn cue_with_words(id: &str, text: &str, start: u64, end: u64) -> Cue {
+    let spoken: Vec<&str> = text.split_whitespace().collect();
+    let span = (end - start) / spoken.len() as u64;
+    let words = spoken
+        .iter()
+        .enumerate()
+        .map(|(position, word)| Word {
+            text: (*word).to_string(),
+            start_ticks: start + span * position as u64,
+            end_ticks: if position + 1 == spoken.len() {
+                end
+            } else {
+                start + span * (position as u64 + 1)
+            },
+        })
+        .collect();
+    Cue {
+        id: Some(id.to_string()),
+        start_ticks: start,
+        end_ticks: end,
+        text: text.to_string(),
+        words,
+    }
+}
+
+/// The text lines of the first (and only) cue in a burn-in sheet.
+fn first_cue_lines(srt: &str) -> Vec<&str> {
+    let block = srt.split("\n\n").next().expect("a cue block");
+    block.lines().skip(2).collect()
+}
+
+// @verify=CAP.P1.1
+#[test]
+fn cue_mode_burns_phrases() {
+    let cue = cue_with_words("cue_01", "one two", 0, 90_000);
+    let srt = captions::burn_in_srt(&[cue], 0, 90_000, CaptionMode::Cue)
+        .expect("cue mode burns the phrase");
+    assert_eq!(
+        srt.matches(" --> ").count(),
+        1,
+        "one subtitle for the whole phrase: {srt}"
+    );
+    assert!(
+        srt.contains("00:00:00,000 --> 00:00:01,000"),
+        "the subtitle keeps the cue window: {srt}"
+    );
+    assert!(
+        srt.contains("one two"),
+        "the subtitle keeps the cue text: {srt}"
+    );
+}
+
+// @verify=CAP.P1.2
+#[test]
+fn word_mode_keeps_word_cues() {
+    let cue = cue_with_words("cue_01", "one two", 0, 90_000);
+    let srt = captions::burn_in_srt(&[cue], 0, 90_000, CaptionMode::Word)
+        .expect("word mode burns the words");
+    assert_eq!(
+        srt.matches(" --> ").count(),
+        2,
+        "one subtitle per word: {srt}"
+    );
+    assert!(
+        srt.contains("00:00:00,000 --> 00:00:00,500\none"),
+        "the first word keeps its spoken window: {srt}"
+    );
+    assert!(
+        srt.contains("00:00:00,500 --> 00:00:01,000\ntwo"),
+        "the second word keeps its spoken window: {srt}"
+    );
+    assert!(
+        !srt.contains("one two"),
+        "word mode never burns the whole phrase: {srt}"
+    );
+}
+
+// @verify=CAP.P1.3
+#[test]
+fn karaoke_mode_refused() {
+    let cue = cue_with_words("cue_01", "one two", 0, 90_000);
+    let error = captions::burn_in_srt(&[cue], 0, 90_000, CaptionMode::Karaoke)
+        .expect_err("karaoke is refused");
+    match error {
+        CapabilityError::Refused { code, message } => {
+            assert_eq!(code, "captions_karaoke_unsupported");
+            assert!(
+                message.contains("#2437"),
+                "the refusal names #2437 as the owner: {message}"
+            );
+        }
+        other => panic!("expected a named refusal, got {other}"),
+    }
+}
+
+// @verify=CAP.P2.1
+#[test]
+fn phrase_wraps_and_overlong_refused() {
+    let phrase = cue_with_words(
+        "cue_wrap",
+        "a finished cut needs one record and a caption that wraps",
+        0,
+        90_000,
+    );
+    let srt = captions::burn_in_srt(&[phrase], 0, 90_000, CaptionMode::Cue)
+        .expect("a two-line phrase burns");
+    let lines = first_cue_lines(&srt);
+    assert!(
+        (1..=2).contains(&lines.len()),
+        "at most two lines: {lines:?}"
+    );
+    assert!(
+        lines.iter().all(|line| line.chars().count() <= 42),
+        "every line is at most 42 characters: {lines:?}"
+    );
+
+    let overlong = cue_with_words(
+        "cue_long",
+        "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen \
+         sixteen",
+        0,
+        90_000,
+    );
+    let error = captions::burn_in_srt(&[overlong], 0, 90_000, CaptionMode::Cue)
+        .expect_err("a phrase needing a third line is refused");
+    match error {
+        CapabilityError::Refused { code, message } => {
+            assert_eq!(code, "caption_cue_too_long");
+            assert!(
+                message.contains("cue_long"),
+                "the refusal names the cue: {message}"
+            );
+        }
+        other => panic!("expected a named refusal, got {other}"),
+    }
+}
+
+// @verify=CAP.P2.2
+#[test]
+fn sidecar_export_whole_cues() {
+    let cue = cue_with_words("cue_01", "one two", 0, 90_000);
+    let srt = captions::export(std::slice::from_ref(&cue), captions::Format::Srt);
+    assert_eq!(
+        srt.matches(" --> ").count(),
+        1,
+        "the SRT sidecar carries one whole cue, not one per word: {srt}"
+    );
+    assert!(
+        srt.contains("00:00:00,000 --> 00:00:01,000") && srt.contains("one two"),
+        "the SRT keeps the cue window and text: {srt}"
+    );
+    let vtt = captions::export(&[cue], captions::Format::Vtt);
+    assert!(vtt.starts_with("WEBVTT\n\n"), "{vtt}");
+    assert_eq!(
+        vtt.matches(" --> ").count(),
+        1,
+        "the VTT sidecar carries one whole cue, not one per word: {vtt}"
+    );
+    let vtt_text = vtt.split("\n\n").nth(1).expect("a cue block");
+    assert!(
+        vtt_text.lines().skip(2).collect::<Vec<_>>() == vec!["one two"],
+        "the VTT keeps the whole cue text: {vtt}"
+    );
+}
+
+// @verify=CAP.P3.1
+#[test]
+fn caption_mode_defaults_on_old_plan() {
+    let old_plan = json!({
+        "schema": "studio.render-plan/1",
+        "settings": {"width": 640, "height": 360, "fps": 30, "sample_rate": 48000},
+        "segments": [{
+            "index": 0,
+            "start_ticks": 0,
+            "end_ticks": 90_000,
+            "key": "a".repeat(64),
+            "edl": {"tracks": [], "captions": []}
+        }]
+    });
+    let plan = Plan::parse(&serde_json::to_vec(&old_plan).expect("json"))
+        .expect("a plan written before the field existed parses");
+    assert_eq!(plan.settings.caption_mode, CaptionMode::Cue);
+    let settings = serde_json::to_value(&plan.settings).expect("the settings serialise");
+    assert_eq!(settings["caption_mode"], json!("cue"));
+
+    // The default renders whole cues, never one subtitle per word.
+    let cue = cue_with_words("cue_01", "one two", 0, 90_000);
+    let srt = captions::burn_in_srt(&[cue], 0, 90_000, plan.settings.caption_mode)
+        .expect("the default mode burns");
+    assert_eq!(srt.matches(" --> ").count(), 1, "{srt}");
+    assert!(srt.contains("one two"), "{srt}");
 }
