@@ -294,7 +294,9 @@ pub use project::{NewProgramme, NewProject, ProjectStoreError};
 pub use revision::RevisionStoreError;
 pub use run::{NewRun, RunStoreError};
 pub use schedule::{
-    Cron, CronError, DEFAULT_SCHEDULES, ScheduleRow, materialise, materialise_all, seed_defaults,
+    CATCH_UP_CAP, CATCH_UP_CATCH_UP, CATCH_UP_SKIP_BACKLOG, Cron, CronError, DEFAULT_SCHEDULES,
+    ScheduleRow, default_catch_up_policy, materialise, materialise_all, seed_defaults,
+    valid_catch_up_policy,
 };
 pub use scope::{begin_scoped, begin_scoped_read_only, set_tenant};
 pub use search::{

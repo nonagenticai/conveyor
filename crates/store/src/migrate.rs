@@ -770,6 +770,9 @@ mod tests {
                 // redacted, capped input the agent sent (0180_tool_call_refused_input.sql;
                 // renumbered from 0179 at this merge over main's usage event).
                 (180, "tool call refused input".to_owned()),
+                // conveyor#2603: a schedule is identified by (tenant_id, kind, name) and carries
+                // a stored catch-up policy (0181_schedule_identity.sql).
+                (181, "schedule identity".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
