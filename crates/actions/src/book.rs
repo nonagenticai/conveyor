@@ -2164,11 +2164,12 @@ async fn book_delivery_read(
     }
     let filename = if kind == "audio" {
         format!(
-            "Common_Practice_audiobook_{}.mp3",
+            "{}_audiobook_{}.mp3",
+            payload.product.replace('-', "_"),
             language.to_ascii_uppercase()
         )
     } else {
-        format!("common-practice-{language}.epub")
+        format!("{}-{language}.epub", payload.product)
     };
     Ok(BookDeliveryReadOut {
         document_id: payload.did.to_string(),
@@ -3416,7 +3417,8 @@ async fn book_coaching_message(
     let truncated = input.truncated.unwrap_or(false);
 
     let session: Option<(Uuid, String, String, String, chrono::DateTime<Utc>)> = sqlx::query_as(
-        "SELECT conversation_id, status, product_key, reader_ref, created_at
+        "SELECT conversation_id, status, product_key, reader_ref,
+                coalesce(revived_at, created_at)
            FROM book_coaching_session
           WHERE tenant_id = $1 AND id = $2
           FOR UPDATE",
@@ -3426,7 +3428,7 @@ async fn book_coaching_message(
     .fetch_optional(&mut *tx)
     .await
     .map_err(|error| store_error(error, action))?;
-    let Some((conversation_id, status, product_key, reader_ref, session_created_at)) = session
+    let Some((conversation_id, status, product_key, reader_ref, mut session_created_at)) = session
     else {
         return Err(ActionError::resource_not_found("coaching session"));
     };
@@ -3463,6 +3465,7 @@ async fn book_coaching_message(
         sqlx::query(
             "UPDATE book_coaching_session
                 SET status = 'in_progress', revive_count = revive_count + 1,
+                    revived_at = now(),
                     ended_at = NULL, analysis_attempts = 0, analysis_attempted_at = NULL,
                     version = version + 1, updated_at = now()
               WHERE tenant_id = $1 AND id = $2 AND status = 'abandoned'",
@@ -3473,6 +3476,7 @@ async fn book_coaching_message(
         .await
         .map_err(|error| store_error(error, action))?;
         current_status = "in_progress".to_owned();
+        session_created_at = Utc::now();
     }
     if let Some(id) = client_msg_id.as_deref() {
         let existing: Option<TurnRow> = sqlx::query_as(

@@ -54,6 +54,7 @@ CREATE TABLE book_coaching_session (
     summary                text,
     analysis               jsonb,
     revive_count           integer NOT NULL DEFAULT 0,
+    revived_at             timestamptz,
     analysis_attempts      integer NOT NULL DEFAULT 0,
     analysis_attempted_at  timestamptz,
     notified_at            timestamptz,

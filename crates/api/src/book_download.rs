@@ -93,6 +93,10 @@ pub async fn file(State(state): State<AppState>, Query(query): Query<FileQuery>)
     {
         Ok(outcome) => outcome,
         Err(error) => {
+            if (400..500).contains(&error.status) {
+                let status = StatusCode::from_u16(error.status).unwrap_or(StatusCode::GONE);
+                return problem(status, error.code, &error.detail);
+            }
             tracing::error!(%error, "book download: delivery_read failed");
             return problem(
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -111,7 +115,9 @@ pub async fn file(State(state): State<AppState>, Query(query): Query<FileQuery>)
         let code = outcome
             .body
             .get("code")
+            .or_else(|| outcome.body.get("type"))
             .and_then(serde_json::Value::as_str)
+            .filter(|value| *value != "about:blank")
             .unwrap_or("delivery_handle_invalid");
         return problem(status, code, detail);
     }
@@ -158,8 +164,9 @@ pub async fn file(State(state): State<AppState>, Query(query): Query<FileQuery>)
     {
         headers.insert(header::CONTENT_DISPOSITION, value);
     }
-    if let Ok(value) = header::HeaderValue::from_static("no-store") {
-        headers.insert(header::CACHE_CONTROL, value);
-    }
+    headers.insert(
+        header::CACHE_CONTROL,
+        header::HeaderValue::from_static("no-store"),
+    );
     response
 }

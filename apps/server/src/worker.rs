@@ -646,7 +646,9 @@ async fn invoke_scheduled_action(
         approval_id: None,
         actor_id: actor,
         actor_kind: "service".to_owned(),
-        role: Role::Member,
+        // The scheduled book actions carry `cards:write` / `messages:write`, which are
+        // admin-granted scopes; the tenant's service actor is the admin role for these ticks.
+        role: Role::Admin,
         policy: Default::default(),
         authority: conveyor_actions::invoke::Authority::Internal,
         request_id: Some(format!("{action}:{}", Uuid::now_v7())),
@@ -659,6 +661,10 @@ async fn invoke_scheduled_action(
         .await
     {
         Ok(outcome) if (200..300).contains(&outcome.status) => Ok(()),
+        Ok(outcome) if (400..500).contains(&outcome.status) => Err(JobFailure::permanent(format!(
+            "{action} refused with status {}",
+            outcome.status
+        ))),
         Ok(outcome) => Err(JobFailure::retryable(format!(
             "{action} refused with status {}",
             outcome.status

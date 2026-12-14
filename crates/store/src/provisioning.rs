@@ -286,11 +286,12 @@ pub async fn provision(
     // Resolve the tenant id: an explicit id is adopted, otherwise an existing slug converges
     // and a fresh tenant gets a v7 id that `platform::create` will insert.
     let (tenant, existing_tenant) = match spec.tenant_id {
-        Some(id) => (
-            TenantId::from_uuid(id)
-                .map_err(|error| ProvisionError::Invalid(format!("tenant id: {error}")))?,
-            crate::tenants::id_by_slug(pool, slug).await?.is_some(),
-        ),
+        Some(id) => {
+            let tenant = TenantId::from_uuid(id)
+                .map_err(|error| ProvisionError::Invalid(format!("tenant id: {error}")))?;
+            let existing = crate::tenants::id_by_slug(pool, slug).await? == Some(tenant);
+            (tenant, existing)
+        }
         None => match crate::tenants::id_by_slug(pool, slug).await? {
             Some(found) => (found, true),
             None => (
