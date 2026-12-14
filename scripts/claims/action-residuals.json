@@ -807,6 +807,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "storyboards.asset_list": {
+      "class": "intake",
+      "reason": "no live invocation yet: the action is new (#2433) and the deployed manifest the last sweep measured does not carry it; its bound branch test crates/actions/tests/storyboard_assets.rs::asset_crud_round_trip (STB.P3.1+STB.P3.2) proves the behaviour, and the receipt is recorded once a deployed build carries it",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "storyboards.branches": {
       "class": "fixture",
       "reason": "input fixture absent (storyboard_id: no discovery is declared for storyboards.branches)",
@@ -819,10 +825,22 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "storyboards.events": {
+      "class": "intake",
+      "reason": "no live invocation yet: the action is new (#2433) and the deployed manifest the last sweep measured does not carry it; its bound branch test crates/actions/tests/storyboard_snapshots.rs::panel_and_scene_event_feeds (STB.P4.2) proves the behaviour, and the receipt is recorded once a deployed build carries it",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "storyboards.get": {
       "class": "fixture",
       "reason": "input fixture absent (id: no discovery is declared for storyboards.get)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "storyboards.snapshot_list": {
+      "class": "intake",
+      "reason": "no live invocation yet: the action is new (#2433) and the deployed manifest the last sweep measured does not carry it; its bound branch test crates/actions/tests/storyboard_snapshots.rs::snapshot_restore_and_delete (STB.P4.1+STB.P4.2) proves the behaviour, and the receipt is recorded once a deployed build carries it",
+      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "strategic_themes.get": {
