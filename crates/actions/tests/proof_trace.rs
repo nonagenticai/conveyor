@@ -119,6 +119,30 @@ theorem trace_ok : conforms traceRequirements traceEvents = true := by decide
         );
     }
 
+    // Empty string arguments to a requirement are refused too: `zeroEventsRecorded ""` would be
+    // true of every trace.
+    for requirement in [
+        json!({"predicate": "refused_with", "seq": 1, "status": 409, "code": ""}),
+        json!({"predicate": "state_unchanged", "seq": 1, "subject": "", "state": "waiting"}),
+        json!({"predicate": "state_unchanged", "seq": 1, "subject": "card", "state": ""}),
+        json!({"predicate": "event_recorded", "seq": 1, "kind": ""}),
+        json!({"predicate": "one_event_recorded", "kind": ""}),
+        json!({"predicate": "zero_events_recorded", "kind": ""}),
+    ] {
+        let mut vacuous = facts.clone();
+        vacuous["requirements"] = json!([requirement]);
+        let error = render::render(&vacuous, TRACE_THEOREM)
+            .expect_err("an empty requirement string argument is refused");
+        assert!(
+            matches!(error, render::RenderError::Incomplete(_)),
+            "empty requirement string: {error:?}"
+        );
+        assert!(
+            format!("{error:?}").contains("is empty"),
+            "the refusal names the empty argument: {error:?}"
+        );
+    }
+
     // A non-conforming trace still renders: the kernel is what refuses it, not the renderer.
     let mut tampered = facts.clone();
     tampered["events"][1]["fields"]["status"] = json!("200");
@@ -477,9 +501,45 @@ async fn a_traced_claim_cannot_be_supplied_by_the_caller() {
     );
 }
 
+/// Record a trace facts document through `proofs.record` with a valid prover invocation, so the
+/// refusal under test is the renderer's facts check, not a missing invocation.
+async fn record_trace_facts(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    pilot_source: &str,
+    facts: &Value,
+) -> Result<conveyor_actions::InvokeOutcome, conveyor_actions::ActionError> {
+    let spec_sha256 = facts["spec_sha256"].clone();
+    let facts_text = facts.to_string();
+    let (key, check_input) = proof::check(pg, seeded, pilot_source).await;
+    conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        proof::request(
+            "proofs.record",
+            seeded.user_id,
+            json!({
+                "action": "lean4.check",
+                "idempotency_key": key,
+                "invocation_input": check_input,
+                "subject_type": "card",
+                "subject_id": Uuid::now_v7().to_string(),
+                "spec_name": "docs/SPEC_V2.md",
+                "spec_sha256": spec_sha256,
+                "facts_canonical": facts_text,
+                "theorem": TRACE_THEOREM,
+                "trust": "kernel",
+            }),
+            None,
+        ),
+    )
+    .await
+}
+
 /// A caller that skips the producer and sends a trace facts document with an empty `requirements`
-/// list (or empty `events`) straight to `proofs.record` is refused before a certificate is
-/// written: an empty list would make `conforms` vacuously true.
+/// list, empty `events`, or an empty requirement string argument (`zero_events_recorded kind ""`)
+/// straight to `proofs.record` is refused before a certificate is written.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_vacuous_trace_facts_document_is_refused_by_proofs_record() {
     let pg = support::Pg::fresh().await;
@@ -493,33 +553,9 @@ async fn a_vacuous_trace_facts_document_is_refused_by_proofs_record() {
     for field in ["requirements", "events"] {
         let mut facts = pilot_facts.clone();
         facts[field] = json!([]);
-        let spec_sha256 = facts["spec_sha256"].clone();
-        let facts_text = facts.to_string();
-        let (key, check_input) = proof::check(&pg, &seeded, &pilot_source).await;
-        let error = conveyor_actions::invoke(
-            &pg.runtime,
-            conveyor_actions::registry(),
-            seeded.tenant,
-            proof::request(
-                "proofs.record",
-                seeded.user_id,
-                json!({
-                    "action": "lean4.check",
-                    "idempotency_key": key,
-                    "invocation_input": check_input,
-                    "subject_type": "card",
-                    "subject_id": Uuid::now_v7().to_string(),
-                    "spec_name": "docs/SPEC_V2.md",
-                    "spec_sha256": spec_sha256,
-                    "facts_canonical": facts_text,
-                    "theorem": TRACE_THEOREM,
-                    "trust": "kernel",
-                }),
-                None,
-            ),
-        )
-        .await
-        .expect_err("a vacuous trace facts document cannot back a traced certificate");
+        let error = record_trace_facts(&pg, &seeded, &pilot_source, &facts)
+            .await
+            .expect_err("a vacuous trace facts document cannot back a traced certificate");
         assert_eq!(error.status, 422, "{field}: {error:?}");
         assert_eq!(error.code, "proof_facts_incomplete", "{field}: {error:?}");
         assert!(
@@ -527,4 +563,16 @@ async fn a_vacuous_trace_facts_document_is_refused_by_proofs_record() {
             "the refusal names the empty field: {field}: {error:?}"
         );
     }
+
+    let mut empty_kind = pilot_facts.clone();
+    empty_kind["requirements"] = json!([{"predicate": "zero_events_recorded", "kind": ""}]);
+    let error = record_trace_facts(&pg, &seeded, &pilot_source, &empty_kind)
+        .await
+        .expect_err("an empty requirement kind cannot back a traced certificate");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.code, "proof_facts_incomplete", "{error:?}");
+    assert!(
+        error.detail.contains("kind") && error.detail.contains("is empty"),
+        "the refusal names the empty kind: {error:?}"
+    );
 }

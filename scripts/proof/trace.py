@@ -176,7 +176,13 @@ def validate_requirement(index: int, item: object) -> dict:
         if kind == "nat":
             normalized[name] = check_nat(f"{where}.{name}", value)
         else:
-            normalized[name] = check_text(f"{where}.{name}", value)
+            text = check_text(f"{where}.{name}", value)
+            if not text:
+                raise TraceError(
+                    f"{where}.{name} is empty; a trace requirement's string arguments must be "
+                    "non-empty"
+                )
+            normalized[name] = text
     return normalized
 
 

@@ -70,6 +70,11 @@ expect_lean_reject() {
     cat "${TMP}/lean.out" >&2
     fail "${label}: Lean accepted a non-conforming source"
   fi
+  if ! grep -Fq 'Tactic `decide` proved' "${TMP}/lean.out" \
+    || ! grep -Fq 'is false' "${TMP}/lean.out"; then
+    cat "${TMP}/lean.out" >&2
+    fail "${label}: rejection was not the kernel decide false verdict"
+  fi
 }
 
 expect_refused() {
@@ -161,6 +166,50 @@ trace render \
   --out "${TMP}/tampered.lean"
 expect_lean_reject "${TMP}/tampered.lean" "tampered refusal code"
 echo "PASS TRACE-SCHEMA tampered field rejected"
+
+say "TRACE-SCHEMA: empty requirement string arguments are refused"
+cat >"${TMP}/one-event.jsonl" <<'JSONL'
+{"seq":1,"kind":"request","fields":{}}
+JSONL
+for case in \
+  'zero_events_recorded_kind|{"predicate":"zero_events_recorded","kind":""}' \
+  'one_event_recorded_kind|{"predicate":"one_event_recorded","kind":""}' \
+  'event_recorded_kind|{"predicate":"event_recorded","seq":1,"kind":""}' \
+  'refused_with_code|{"predicate":"refused_with","seq":1,"status":409,"code":""}' \
+  'state_unchanged_subject|{"predicate":"state_unchanged","seq":1,"subject":"","state":"waiting"}' \
+  'state_unchanged_state|{"predicate":"state_unchanged","seq":1,"subject":"card","state":""}'
+do
+  label="${case%%|*}"
+  requirement="${case#*|}"
+  printf '{"verify":"svc-10.2","requirements":[%s]}\n' "${requirement}" \
+    >"${TMP}/empty-req.scenario.json"
+  expect_refused "empty requirement argument ${label}" trace facts \
+    --trace "${TMP}/one-event.jsonl" --scenario "${TMP}/empty-req.scenario.json"
+  if ! grep -q "is empty" "${TMP}/refused.out"; then
+    cat "${TMP}/refused.out" >&2
+    fail "empty requirement argument ${label}: refusal did not name the empty argument"
+  fi
+done
+printf '{"verify":"svc-10.2","requirements":[{"predicate":"zero_events_recorded","kind":""}]}\n' \
+  >"${TMP}/empty-kind.scenario.json"
+expect_refused "empty requirement kind render" trace render \
+  --trace "${TMP}/one-event.jsonl" --scenario "${TMP}/empty-kind.scenario.json"
+{
+  cat "${TRACE_MODEL}"
+  cat <<'LEAN'
+def traceEvents : List Event := [
+  { seq := 1, kind := "request", fields := [] }
+]
+
+def traceRequirements : List Requirement := [
+  Requirement.zeroEventsRecorded ""
+]
+
+theorem trace_ok : conforms traceRequirements traceEvents = true := by decide
+LEAN
+} >"${TMP}/empty-kind.lean"
+expect_lean_reject "${TMP}/empty-kind.lean" "empty requirement kind in the model"
+echo "PASS TRACE-SCHEMA empty requirement strings refused"
 
 # ── TRACE-CONTROLS ─────────────────────────────────────────────────────────────────────────
 

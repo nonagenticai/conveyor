@@ -57,6 +57,16 @@ def countKind (kind : String) : List Event → Nat
 def wellSequenced (events : List Event) : Bool :=
   (events.map Event.seq) == ((List.range events.length).map (fun index => index + 1))
 
+/-- Every string argument a requirement compares is non-empty: an empty code, subject, state
+    or kind would make a predicate trivially true of every trace. -/
+def wellFormed (requirement : Requirement) : Bool :=
+  match requirement with
+  | Requirement.refusedWith _ _ code => !code.isEmpty
+  | Requirement.stateUnchanged _ subject state => !subject.isEmpty && !state.isEmpty
+  | Requirement.eventRecorded _ kind => !kind.isEmpty
+  | Requirement.oneEventRecorded kind => !kind.isEmpty
+  | Requirement.zeroEventsRecorded kind => !kind.isEmpty
+
 /-- One requirement holds of the observed events. -/
 def holds (requirement : Requirement) (events : List Event) : Bool :=
   match requirement with
@@ -82,6 +92,8 @@ def holds (requirement : Requirement) (events : List Event) : Bool :=
   | Requirement.oneEventRecorded kind => countKind kind events == 1
   | Requirement.zeroEventsRecorded kind => countKind kind events == 0
 
-/-- Every requirement holds and the events are sequenced 1..n in order. -/
+/-- Every requirement is well formed and holds, both lists are non-empty (so the predicate is
+    never vacuous), and the events are sequenced 1..n in order. -/
 def conforms (requirements : List Requirement) (events : List Event) : Bool :=
-  wellSequenced events && requirements.all (fun requirement => holds requirement events)
+  wellSequenced events && events != [] && requirements != [] &&
+    requirements.all (fun requirement => wellFormed requirement && holds requirement events)

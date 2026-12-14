@@ -53,11 +53,14 @@ A requirement is a JSON object with a `predicate` and its arguments:
 | `one_event_recorded` | `kind` | exactly one event in the trace has kind `kind` |
 | `zero_events_recorded` | `kind` | no event in the trace has kind `kind` |
 
-`conforms` is true only when the events are sequenced exactly `1..n` in order **and** every
-requirement holds. The renderer emits the model, the event and requirement literals, and a
-per-run theorem `theorem <name> : conforms traceRequirements traceEvents = true := by decide`;
-the Lean kernel reduces it. Dropping a required event or changing a field makes `by decide`
-fail.
+Every string argument of a requirement must be non-empty (`code`, `subject`, `state`, `kind`),
+and the `requirements` and `events` lists must both be non-empty; this is enforced in the
+renderer, the producer and the model's `wellFormed`/list checks, so `conforms` is never
+vacuously true. `conforms` is true only when the events are sequenced exactly `1..n` in order,
+both lists are non-empty, every requirement is well formed, and every requirement holds. The
+renderer emits the model, the event and requirement literals, and a per-run theorem
+`theorem <name> : conforms traceRequirements traceEvents = true := by decide`; the Lean kernel
+reduces it. Dropping a required event or changing a field makes `by decide` fail.
 
 ## Facts document and grade
 
@@ -75,8 +78,9 @@ The facts document carries:
 ```
 
 `crates/actions/src/proof/render.rs` validates the shape (a malformed document is refused with
-`proof_facts_invalid`/`proof_facts_incomplete`, and a trace with an empty `requirements` list or
-an empty `events` list is refused as vacuous), embeds `TraceModel.lean` verbatim, and emits the
+`proof_facts_invalid`/`proof_facts_incomplete`; a trace with an empty `requirements` list, an
+empty `events` list, or an empty requirement string argument is refused as vacuous), embeds
+`TraceModel.lean` verbatim, and emits the
 theorem. `proofs.record` derives `link_grade = traced` from `kind = "trace"` — never from the
 caller. `trust` is **not** derived by the engine: it is the caller's declaration in the record
 input (`kernel` or `native`), and the engine checks only that the value is one of those and

@@ -991,6 +991,12 @@ fn trace_requirement_literals(object: &Map<String, Value>) -> Result<Vec<String>
                 RenderError::NotA(format!("requirements[{index}].{field} is not a string"))
             })?;
             check_text("requirements", value)?;
+            if value.is_empty() {
+                return Err(RenderError::Incomplete(format!(
+                    "requirements[{index}].{field} is empty; a trace requirement's string \
+                     arguments must be non-empty"
+                )));
+            }
             Ok(value)
         };
         let literal = match predicate {
