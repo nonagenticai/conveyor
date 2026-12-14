@@ -750,6 +750,15 @@
       "title": "ADM",
       "lede": "The adopted ADM profile, the Board's decisions and the delivery contracts awaiting a signature. Every act below is an engine action; the Board decides its own gates.",
       "level": 1,
+      "actions": [
+        {"action": "architecture.phases_advance", "label": "Advance a phase", "input": {}},
+        {"action": "architecture.artifacts_create", "label": "New artefact", "input": {}},
+        {"action": "architecture.contracts_request", "label": "Request a contract", "input": {}},
+        {"action": "architecture.reviews_record", "label": "Record a review", "input": {}},
+        {"action": "architecture.board_open", "label": "Open the Board", "input": {}},
+        {"action": "architecture.maturity_assess", "label": "Assess maturity", "input": {}},
+        {"action": "architecture.profile_tailor", "label": "Tailor the profile", "input": {}}
+      ],
       "reads": [
         {
           "action": "architecture.profile_get",
@@ -832,6 +841,10 @@
       "title": "Models",
       "lede": "The architecture models, their languages and revisions.",
       "level": 1,
+      "actions": [
+        {"action": "models.create", "label": "New model", "input": {}},
+        {"action": "models.import_xmi", "label": "Import XMI", "input": {}}
+      ],
       "reads": [
         {
           "action": "models.list",
@@ -871,6 +884,11 @@
       "title": "Model",
       "lede": "The model's identity and the views generated from it.",
       "level": 1,
+      "actions": [
+        {"action": "models.update", "label": "Edit", "input": {"id": "$model_id"}, "if_match_key": "version"},
+        {"action": "models.validate", "label": "Validate", "input": {"id": "$model_id"}},
+        {"action": "models.publish", "label": "Publish", "input": {"id": "$model_id"}, "if_match_key": "version"}
+      ],
       "reads": [
         {
           "action": "models.get",
@@ -916,6 +934,9 @@
               "label": "Status",
               "key": "status"
             }
+          ],
+          "row_actions": [
+            {"action": "model_views.generate", "label": "Generate", "field": "id", "key": "view_id", "if_match_key": "version"}
           ]
         }
       ],
@@ -930,6 +951,9 @@
       "title": "Requirements",
       "lede": "The requirements the architecture answers, each with its status, version and phase.",
       "level": 1,
+      "actions": [
+        {"action": "requirements.create", "label": "New requirement", "input": {}}
+      ],
       "reads": [
         {
           "action": "requirements.list",
@@ -971,6 +995,11 @@
       "path": "/design/requirements/:id",
       "title": "Requirement",
       "level": 1,
+      "actions": [
+        {"action": "requirements.update", "label": "Edit", "input": {"id": "$id"}, "if_match_key": "version"},
+        {"action": "requirements.transition", "label": "Transition", "input": {"id": "$id"}},
+        {"action": "requirements.compare", "label": "Compare revisions", "input": {"id": "$id"}}
+      ],
       "reads": [
         {
           "action": "requirements.get",
