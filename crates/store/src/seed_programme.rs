@@ -167,7 +167,16 @@ pub struct TrancheDefinition {
 /// One project's ADM placement.
 #[derive(Debug, Deserialize)]
 pub struct ProjectDefinition {
-    pub adm_phase: String,
+    /// The ADM phase the project is placed in. Optional: a programme-track placeholder
+    /// (`BLOG-PROGRAMME`) owns a plan and issues but no delivery phase yet, and the domain
+    /// already reads the placement as optional (`snapshot::phase_progress` counts only the
+    /// projects that declare `meta.adm_phase`). A missing placement is not a seed defect, and
+    /// the seed must not invent one the live record does not carry — the conformance audit's
+    /// `seed_live_drift` refuses exactly that difference (measured 2026-12-14: the #2450 seed
+    /// added BLOG-PROGRAMME without a placement, and requiring it here failed every
+    /// `crates/store` seed test on main).
+    #[serde(default)]
+    pub adm_phase: Option<String>,
     /// The programme stage (0138's `project.programme_stage`), not the artefact plateau.
     pub programme_stage: String,
 }
