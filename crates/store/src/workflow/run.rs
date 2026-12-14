@@ -49,11 +49,15 @@ pub async fn enqueue_workflow_node_tx(
     // A pending successor already exists: replaying the same enqueue collapses onto it. A
     // running tick is never a successor to collapse onto — it is a tick whose own successor must
     // still be inserted — and overlapping running ticks (one finishing while the next is
-    // claimed) must not suppress the successor either. The monotonic key plus the live-dedupe
-    // unique index make two concurrent re-arms collapse onto the one pending row.
-    let pending: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM job
-          WHERE tenant_id = $1 AND kind = $2 AND dedupe_key LIKE $3 AND status = 'pending'",
+    // claimed) must not suppress the successor either. Pending and highest-ordinal are read in
+    // one statement so a concurrent commit cannot slip between the two reads and admit two
+    // pending successors with different keys; the monotonic key plus the live-dedupe unique
+    // index collapse two simultaneous re-arms onto the one pending row.
+    let (pending, next): (i64, i64) = sqlx::query_as(
+        "SELECT count(*) FILTER (WHERE status = 'pending'),
+                coalesce(max(split_part(dedupe_key, ':', 3)::bigint), -1) + 1
+           FROM job
+          WHERE tenant_id = $1 AND kind = $2 AND dedupe_key LIKE $3",
     )
     .bind(tenant.as_uuid())
     .bind(WORKFLOW_NODE_KIND)
@@ -63,18 +67,6 @@ pub async fn enqueue_workflow_node_tx(
     if pending > 0 {
         return Ok(None);
     }
-    // Monotonic over every tick the run has ever had (including terminal rows), so a rearm that
-    // appended no `run_step` still gets a key distinct from the running caller's.
-    let next: i64 = sqlx::query_scalar(
-        "SELECT coalesce(max(split_part(dedupe_key, ':', 3)::bigint), -1) + 1
-           FROM job
-          WHERE tenant_id = $1 AND kind = $2 AND dedupe_key LIKE $3",
-    )
-    .bind(tenant.as_uuid())
-    .bind(WORKFLOW_NODE_KIND)
-    .bind(&prefix)
-    .fetch_one(&mut *conn)
-    .await?;
     let payload = json!({ "run_id": run_id });
     let row: Option<(Uuid,)> = sqlx::query_as(
         "INSERT INTO job (tenant_id, kind, dedupe_key, payload, max_attempts, run_after)

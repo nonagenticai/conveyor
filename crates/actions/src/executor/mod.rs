@@ -269,12 +269,11 @@ pub async fn execute_run(
             return Ok(());
         }
     };
-    // A reclaimed (or retryable-failed) bound job finds its run `running` because the start
-    // transaction committed the transition before dispatch. Returning success here would strand
-    // the run with no job to drive it; resume dispatch under the same idempotency prefix instead,
-    // and once the job's attempts are spent fail it with a named cause.
-    if resume && run.job_binding_id.is_some() {
-        let (attempts, max_attempts): (i32, i32) = sqlx::query_as(
+    // The driving job's attempt counter tells a first claim from a reclaimed one: `runs.create`
+    // enqueues `attempts = 0`, the first claim makes it 1, and a reclaim after an expired lease
+    // (or a retry after a failed attempt) makes it >= 2.
+    let (attempts, max_attempts): (i32, i32) = if resume {
+        sqlx::query_as(
             "SELECT attempts, max_attempts FROM job
               WHERE tenant_id = $1 AND kind = $2 AND dedupe_key = $3
               ORDER BY created_at DESC, id DESC LIMIT 1",
@@ -285,11 +284,19 @@ pub async fn execute_run(
         .fetch_optional(&mut *tx)
         .await
         .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?
-        .unwrap_or((0, store::run::RUN_EXECUTE_MAX_ATTEMPTS));
-        if max_attempts > 0 && attempts >= max_attempts {
+        .unwrap_or((0, store::run::RUN_EXECUTE_MAX_ATTEMPTS))
+    } else {
+        (0, store::run::RUN_EXECUTE_MAX_ATTEMPTS)
+    };
+    // A reclaimed (or retryable-failed) bound job finds its run `running` because the start
+    // transaction committed the transition before dispatch. Returning success here would strand
+    // the run with no job to drive it; resume dispatch under the same idempotency prefix instead.
+    // The final allowed attempt still dispatches; only an exhausted failure after it fails the run.
+    if resume && run.job_binding_id.is_some() {
+        if max_attempts > 0 && attempts > max_attempts {
             let detail = format!(
-                "the run.execute job was reclaimed with the run still running after {attempts} of \
-                 {max_attempts} attempts"
+                "the run.execute job exhausted {attempts} attempts past its limit of {max_attempts} \
+                 with the run still running"
             );
             finish_failed(
                 &mut tx,
@@ -335,19 +342,24 @@ pub async fn execute_run(
 
     // The T0 start hook: a NON-JOB run with no organisation pin is a bare `queued → running`
     // task, which is what `projects.execute` creates. It keeps working exactly as before. A
-    // reclaimed retry of an unbound run has no executor to resume and writes no step: returning
-    // success would leave a zero-step running run with its job succeeded, so fail it explicitly.
+    // reclaimed retry of an unbound run (prior attempt spent) has no executor to resume and
+    // writes no step: returning success would leave a zero-step running run with its job
+    // succeeded, so fail it explicitly. The first claim after `runs.start` moved the run
+    // `running` is not a reclaim and stays the pre-fix benign no-op.
     let Some(binding_id) = run.job_binding_id else {
         if resume {
-            finish_failed(
-                &mut tx,
-                tenant,
-                app_key,
-                run_id,
-                "dispatch_reclaimed",
-                "an unbound run has no executor to resume after its run.execute job was reclaimed",
-            )
-            .await?;
+            if attempts > 1 {
+                finish_failed(
+                    &mut tx,
+                    tenant,
+                    app_key,
+                    run_id,
+                    "dispatch_reclaimed",
+                    "an unbound run has no executor to resume after its run.execute job was \
+                     reclaimed",
+                )
+                .await?;
+            }
             tx.commit()
                 .await
                 .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
@@ -615,7 +627,7 @@ pub async fn execute_run(
             .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?,
     };
     let handler = runtime.require(&kind).expect("the kind was required above");
-    handler
+    let outcome = handler
         .execute(RunRequest {
             pool,
             tenant,
@@ -625,5 +637,31 @@ pub async fn execute_run(
             anatomy,
             actor_id,
         })
-        .await
+        .await;
+    // The claim that reaches `max_attempts` is still an allowed dispatch. Only once that final
+    // attempt has run and still failed is the job exhausted — fail the run with a named cause so
+    // no running run is left without a driver after the queue dead-letters the job.
+    if resume && max_attempts > 0 && attempts >= max_attempts && outcome.is_err() {
+        let mut tx = store::begin_scoped(pool, tenant)
+            .await
+            .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+        let detail = format!(
+            "the run.execute job exhausted {attempts} of {max_attempts} attempts with the run \
+             still running after dispatch was reclaimed"
+        );
+        finish_failed(
+            &mut tx,
+            tenant,
+            app_key,
+            run_id,
+            "dispatch_reclaimed",
+            &detail,
+        )
+        .await?;
+        tx.commit()
+            .await
+            .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+        return Ok(());
+    }
+    outcome
 }

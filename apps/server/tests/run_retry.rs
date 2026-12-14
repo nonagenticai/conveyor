@@ -897,6 +897,13 @@ async fn reclaimed_job_resumes_or_fails() {
     .execute(&fixture.db.super_pool)
     .await
     .expect("move the job to its last attempt");
+    let started_at_before: chrono::DateTime<chrono::Utc> =
+        sqlx::query_scalar("SELECT started_at FROM run_step WHERE tenant_id = $1 AND run_id = $2")
+            .bind(fixture.tenant.as_uuid())
+            .bind(run_id)
+            .fetch_one(&fixture.db.super_pool)
+            .await
+            .expect("the step's started_at");
     conveyor_actions::executor::execute_run(
         &fixture.db.runtime,
         fixture.tenant,
@@ -905,6 +912,17 @@ async fn reclaimed_job_resumes_or_fails() {
     )
     .await
     .expect("an exhausted reclaim records the failure and returns Ok");
+    let started_at_after: chrono::DateTime<chrono::Utc> =
+        sqlx::query_scalar("SELECT started_at FROM run_step WHERE tenant_id = $1 AND run_id = $2")
+            .bind(fixture.tenant.as_uuid())
+            .bind(run_id)
+            .fetch_one(&fixture.db.super_pool)
+            .await
+            .expect("the step's started_at");
+    assert!(
+        started_at_after > started_at_before,
+        "the final allowed attempt still dispatched before failing the exhausted run"
+    );
 
     let (status, _, error_class, _) = run_row(&fixture.db, run_id).await;
     assert_eq!(
@@ -1025,8 +1043,65 @@ async fn duplicate_retry_dispatches_once() {
     assert_eq!(status, "running");
 }
 
-/// A reclaimed unbound `run.execute` has no executor to resume and writes no step: it fails the
-/// run explicitly instead of returning success and leaving a zero-step running run behind.
+/// `runs.start` may move an unbound run `queued → running` before the worker claims the
+/// `run.execute` job `runs.create` enqueued. That first claim is not a reclaim: the run stays
+/// running and the job succeeds as it did before #2600.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn runs_start_before_worker_claim_leaves_unbound_run_running() {
+    let fixture = Fixture::new().await;
+    let (status, _, created) = fixture
+        .call("runs.create", json!({"card_id": fixture.card_id}))
+        .await;
+    assert_eq!(status, 201, "runs.create: {created}");
+    let run_id = id_of(&created["output"]["id"]);
+
+    let (status, _, started) = fixture.call("runs.start", json!({"id": run_id})).await;
+    assert_eq!(status, 200, "runs.start: {started}");
+    assert_eq!(started["output"]["status"], "running");
+    assert_eq!(event_count(&fixture.db, run_id, "run.started").await, 1);
+
+    // The worker's first claim: attempts 0 -> 1, the run is already running from `runs.start`.
+    let claimed = store::jobs::claim_with(
+        &fixture.db.runtime,
+        fixture.tenant,
+        60,
+        Some(&["run.execute"]),
+    )
+    .await
+    .expect("claim")
+    .expect("the queued run.execute job is claimable");
+    assert_eq!(claimed.attempts, 1, "a first claim is not a reclaim");
+    let token = claimed.lease_token().expect("claim token");
+
+    conveyor_actions::executor::execute_run(
+        &fixture.db.runtime,
+        fixture.tenant,
+        "conveyor",
+        run_id,
+    )
+    .await
+    .expect("a first claim after runs.start stays a benign no-op");
+
+    let (status, _, error_class, _) = run_row(&fixture.db, run_id).await;
+    assert_eq!(
+        status, "running",
+        "runs.start winning before the first claim leaves the run running"
+    );
+    assert_eq!(error_class, None);
+    assert!(
+        store::jobs::finish_succeeded(&fixture.db.runtime, fixture.tenant, claimed.id, token)
+            .await
+            .expect("finish the job"),
+        "the benign first claim lets the job succeed"
+    );
+    assert_eq!(event_count(&fixture.db, run_id, "run.started").await, 1);
+    let (_, job_status, _) = job_row(&fixture.db, run_id).await;
+    assert_eq!(job_status, "succeeded");
+}
+
+/// A genuinely reclaimed unbound `run.execute` (a prior attempt was spent) has no executor to
+/// resume and writes no step: it fails the run explicitly instead of returning success and
+/// leaving a zero-step running run behind.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn unbound_reclaimed_run_fails_explicitly() {
     let fixture = Fixture::new().await;
@@ -1057,7 +1132,20 @@ async fn unbound_reclaimed_run_fails_explicitly() {
     .bind(format!("run:{run_id}"))
     .execute(&fixture.db.super_pool)
     .await
-    .expect("reclaim the unbound run.execute job");
+    .expect("park the job after its first attempt with an expired lease");
+    let reclaimed = store::jobs::claim_with(
+        &fixture.db.runtime,
+        fixture.tenant,
+        60,
+        Some(&["run.execute"]),
+    )
+    .await
+    .expect("reclaim")
+    .expect("the expired unbound run.execute job is reclaimed");
+    assert_eq!(
+        reclaimed.attempts, 2,
+        "a reclaim follows a spent attempt and increments attempts"
+    );
     let started_before = event_count(&fixture.db, run_id, "run.started").await;
 
     conveyor_actions::executor::execute_run(
