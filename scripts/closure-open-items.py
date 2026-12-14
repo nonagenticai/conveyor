@@ -14,6 +14,10 @@ outputs (`--seed-out`) and then checked against them (`--check`).  A ledger row 
 longer matches the published review fails, so an edit to a review cannot silently drop its carrier.
 A review re-staged under a new output id is still carried: a page with no ledger row of its own is
 matched by its normalised item texts, in order, to the seeded row that carries the same items.
+`--seed-out` applies the same rule when it builds a fresh ledger: a review whose id is in no issue
+body but whose whole item-text list matches a committed row exactly, in order and content, reuses
+that row's carriers per item (an item that cites an issue keeps its citation); anything not
+text-identical refuses.
 
     python3 scripts/closure-open-items.py --check
     python3 scripts/closure-open-items.py --check --seed docs/evidence/closure-open-items.json
@@ -37,6 +41,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 
 DEFAULT_SEED = os.path.join("docs", "evidence", "closure-open-items.json")
 DEFAULT_OUTPUTS = os.path.join("docs", "design", "docs")
@@ -362,7 +367,47 @@ def issue_qualifications(issues: list[dict], review_id: str) -> list[tuple[int, 
     return qualified
 
 
-def build_seed(outputs_dir: str, issues_path: str | None) -> tuple[dict, list[str]]:
+def committed_carriers(
+    ledger_path: str | None,
+) -> dict[tuple[str, ...], tuple[str, list[dict]]]:
+    """The committed ledger's rows keyed by their normalised item texts, in order.
+
+    A re-staged review is published under a new output id that appears in no issue body, but its
+    items are text-identical, in order and content, to the row that already carries the original
+    generation; that row's carriers can be reused per item.  A missing ledger is no fallback; a
+    ledger that cannot be read is an error, never a silently empty map.
+    """
+    if not ledger_path or not os.path.exists(ledger_path):
+        return {}
+    seed = load_seed(ledger_path)
+    carriers: dict[tuple[str, ...], tuple[str, list[dict]]] = {}
+    for row in seed["reviews"]:
+        if not isinstance(row, dict) or not isinstance(row.get("review"), str):
+            continue
+        seeded = row.get("items")
+        if not isinstance(seeded, list):
+            continue
+        entries = [entry for entry in seeded if isinstance(entry, dict)]
+        if len(entries) != len(seeded):
+            continue
+        texts: list[str] = []
+        usable = True
+        for entry in entries:
+            text = entry.get("text")
+            if not isinstance(text, str):
+                usable = False
+                break
+            texts.append(normalise(text))
+        if usable:
+            carriers.setdefault(tuple(texts), (row["review"], entries))
+    return carriers
+
+
+def build_seed(
+    outputs_dir: str,
+    issues_path: str | None,
+    ledger_path: str | None = DEFAULT_SEED,
+) -> tuple[dict, list[str]]:
     reviews = load_reviews(outputs_dir)
     issues: list[dict] = []
     if issues_path:
@@ -370,6 +415,7 @@ def build_seed(outputs_dir: str, issues_path: str | None) -> tuple[dict, list[st
             issues = json.load(handle)
         if not isinstance(issues, list):
             raise ValueError(f"{issues_path}: expected a JSON list of issues")
+    committed = committed_carriers(ledger_path)
 
     uncarried: list[str] = []
     rows: list[dict] = []
@@ -380,9 +426,19 @@ def build_seed(outputs_dir: str, issues_path: str | None) -> tuple[dict, list[st
         qualified = issue_qualifications(issues, review_id)
         numbers = [number for _, number in qualified]
         ranks = {number: rank for rank, number in qualified}
+        citations_by_item = [
+            [int(number) for number in re.findall(r"#(\d+)", text)]
+            for text in review["items"]
+        ]
+        # A review whose id is in no issue body but whose whole item-text list matches a committed
+        # row exactly is a re-staged generation: its non-citing items reuse that row's carriers,
+        # per position; an item that cites an issue keeps its citation (the existing precedence).
+        fallback = (
+            committed.get(tuple(review["items"])) if not numbers else None
+        )
         items: list[dict] = []
-        for text in review["items"]:
-            citations = [int(number) for number in re.findall(r"#(\d+)", text)]
+        for position, text in enumerate(review["items"]):
+            citations = citations_by_item[position]
             if numbers:
                 chosen = next((n for n in citations if n in numbers), numbers[0])
                 if chosen in citations:
@@ -399,6 +455,22 @@ def build_seed(outputs_dir: str, issues_path: str | None) -> tuple[dict, list[st
                 reason = HISTORICAL[review_id]
                 carrier = f"historical:{reason}"
                 evidence = "the review text records no actionable carrier"
+            elif fallback is not None:
+                source_review, source_entries = fallback
+                carrier = source_entries[position].get("carrier")
+                source_evidence = source_entries[position].get("evidence", "")
+                problem = carrier_error(carrier)
+                if problem:
+                    # A committed row's bad carrier is never laundered into a fresh ledger.
+                    uncarried.append(
+                        f"UNCARRIED {review_id} :: {text} :: committed carrier is "
+                        f"unusable: {problem}"
+                    )
+                    continue
+                evidence = (
+                    f"the review's item texts match committed ledger row {source_review}; "
+                    f"carrier reused ({source_evidence})"
+                )
             else:
                 uncarried.append(f"UNCARRIED {review_id} :: {text}")
                 continue
@@ -416,7 +488,8 @@ def build_seed(outputs_dir: str, issues_path: str | None) -> tuple[dict, list[st
         "schema": SCHEMA,
         "generated_from": (
             "the published closure-review outputs in docs/design/docs; carriers from the "
-            "package-A issue References and each review's own text (2026-12-10)"
+            "package-A issue References, each review's own text, and a committed row's carriers "
+            "where a re-staged review's item texts match it exactly (2026-12-13)"
         ),
         "reviews": rows,
     }
@@ -484,12 +557,71 @@ def self_test() -> int:
     body = extract_section(page, "Open items")
     if body is None or extract_items(body):
         failures.append("the closed set before </main> leaked the footer as an item")
+
+    # RESEED.2: a re-staged review (a page id in no issue body) reuses a committed row's carriers
+    # when its whole item-text list matches exactly; a text-different item still refuses.
+    with tempfile.TemporaryDirectory() as tmp:
+        outputs = os.path.join(tmp, "pack")
+        os.makedirs(outputs)
+
+        def write_review(review_id: str, items_html: str) -> None:
+            with open(
+                os.path.join(outputs, f"output-{review_id}.html"), "w", encoding="utf-8"
+            ) as handle:
+                handle.write(
+                    '<!doctype html><html><body><main class="doc-body" '
+                    'data-provenance-kind="closure-review"><h1>Closure Review</h1>'
+                    f"<h2>Open items</h2>{items_html}</main></body></html>"
+                )
+
+        write_review("restaged", "<ol><li>alpha</li><li>beta</li></ol>")
+        ledger_path = os.path.join(tmp, "committed.json")
+        with open(ledger_path, "w", encoding="utf-8") as handle:
+            json.dump(
+                {
+                    "reviews": [
+                        {
+                            "review": "output-original",
+                            "items": [
+                                {"text": "alpha", "carrier": "issue:11", "evidence": "e"},
+                                {"text": "beta", "carrier": "decision:D-1", "evidence": "e"},
+                            ],
+                        }
+                    ]
+                },
+                handle,
+            )
+        seeded, uncarried = build_seed(outputs, None, ledger_path)
+        restaged = next(
+            (row for row in seeded["reviews"] if row["review"] == "output-restaged"), None
+        )
+        if uncarried or restaged is None:
+            failures.append(
+                f"a text-identical re-staged review was not carried: {uncarried!r}"
+            )
+        elif [item["carrier"] for item in restaged["items"]] != ["issue:11", "decision:D-1"]:
+            failures.append(
+                "the re-staged review did not reuse the committed carriers: "
+                f"{restaged['items']!r}"
+            )
+
+        write_review("restaged-different", "<ol><li>alpha</li><li>beta changed</li></ol>")
+        _, uncarried_different = build_seed(outputs, None, ledger_path)
+        if not any(
+            line.startswith("UNCARRIED output-restaged-different")
+            for line in uncarried_different
+        ):
+            failures.append(
+                "a text-different item was not refused: " + repr(uncarried_different)
+            )
+
     for failure in failures:
         print(f"FAIL: self-test — {failure}", file=sys.stderr)
     if failures:
         return 1
     print(
-        "ok: closure-open-items self-test — None. is zero items; a numbered item is one"
+        "ok: closure-open-items self-test — None. is zero items; a numbered item is one; "
+        "a re-staged review reuses its committed carriers"
     )
     return 0
 
