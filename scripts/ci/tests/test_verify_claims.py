@@ -31,6 +31,7 @@ import urllib.parse
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 LEDGER = ROOT / "docs" / "evidence" / "claims.json"
 SCREENS = ROOT / "docs" / "evidence" / "claim-screens" / "screens.json"
+OUTPUTS = ROOT / "docs" / "design" / "docs" / "outputs.js"
 RECEIPT_SCHEMA = "project-acceptance/v1"
 # The probe-time window's fixture clock: a receipt dated 2026-12-08 is inside it, 2026-11-10 is not.
 NOW = dt.datetime(2026, 12, 11, 12, 0, tzinfo=dt.timezone.utc)
@@ -421,6 +422,28 @@ class Claims(unittest.TestCase):
             ]
         }
         self.assertEqual(module.missing_published_outputs(ledger(), complete), [])
+
+    # @verify=CLAIMS27.1
+    def test_every_published_output_has_a_ledger_row(self) -> None:
+        # The published index is built by the design pack; a checkout that does not carry it
+        # (the design-pack job materialises `docs/design/docs/outputs.js`) cannot compare sets.
+        if not OUTPUTS.exists():
+            self.skipTest("docs/design/docs/outputs.js is not present in this checkout")
+        module = load_verify_claims()
+        index = module.parse_outputs(OUTPUTS.read_text(encoding="utf-8"))
+        self.assertIsNotNone(index, "outputs.js is not a CONVEYOR_OUTPUTS assignment")
+        published = [item["id"] for item in index.get("outputs", [])]
+        self.assertEqual(len(published), len(set(published)), "the index repeats an output id")
+        output_rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
+        recorded = [row["subject"] for row in output_rows]
+        self.assertEqual(len(recorded), len(set(recorded)), "the ledger repeats an output row")
+        self.assertEqual(set(recorded), set(published))
+        categories = {item.get("category") or "uncategorised" for item in index["outputs"]}
+        category_rows = [row for row in ledger()["rows"] if row["kind"] == "output-category"]
+        self.assertEqual({row["subject"] for row in category_rows}, categories)
+        self.assertEqual(module.missing_published_outputs(ledger(), index), [])
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     # @verify=CLAIM.10
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
