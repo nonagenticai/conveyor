@@ -19,9 +19,9 @@ on:
   workflow_dispatch:
   push:
     branches: ['issue/**', 'lane/**', 'slice/**']
-    paths: ['proof/**', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
   pull_request:
-    paths: ['proof/**', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
 
 permissions:
   contents: read
@@ -55,6 +55,16 @@ jobs:
 
       - name: the extraction index generator's own tests
         run: python3 scripts/proof/tests/test_extraction_index.py
+
+      # #2581: the conformance audit corpus, verdicts and witnesses are derived and falsifiable.
+      - name: the conformance corpus is derived from the 14 service documents
+        run: python3 scripts/proof/conformance-corpus.py --check
+
+      - name: every audit witness fails as recorded and every absence reproduces
+        run: bash proof/scripts/audit-witnesses.sh
+
+      - name: the conformance audit tests
+        run: python3 scripts/proof/tests/test_conformance.py
 
       - name: a hand edit must leave proof/generated dirty
         run: git diff --exit-code proof/generated

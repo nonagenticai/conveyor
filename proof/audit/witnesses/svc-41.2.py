@@ -22,22 +22,66 @@ RETRIEVAL = ROOT / "crates" / "actions" / "src" / "knowledge" / "retrieval.rs"
 QUERY = ROOT / "crates" / "actions" / "src" / "knowledge" / "query.rs"
 
 
+def noncomment(text: str) -> str:
+    return "\n".join(line for line in text.splitlines() if not line.strip().startswith("//"))
+
+
+def brace_block_from(text: str, open_index: int) -> str:
+    depth = 0
+    for index in range(open_index, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_index + 1 : index]
+    return ""
+
+
 def main() -> int:
     text = RETRIEVAL.read_text(encoding="utf-8")
     query = QUERY.read_text(encoding="utf-8")
+    retr_code = noncomment(text)
+    query_code = noncomment(query)
 
     empty_packs_none = re.search(
-        r"let credential = if packs\.is_empty\(\) \{\s*None\s*\} else", text
+        r"let credential = if packs\.is_empty\(\) \{\s*None\s*\} else", retr_code
     ) is not None
     unbound_ok = re.search(
         r"let Some\(credential\) = &targets\.credential else \{\s*return Ok\(Retrieval",
-        text,
+        retr_code,
     ) is not None
-    handler_refuses_empty = re.search(r"packs\.is_empty\(\)", query) is not None and re.search(
-        r"ActionError::new", query
-    ) is not None and "packs.is_empty" in query
 
-    if not empty_packs_none and not unbound_ok:
+    # Positive criterion 1: the knowledge.query handler refuses an empty pack set.
+    handler_refuses_empty = False
+    empty_in_handler = re.search(r"packs\.is_empty\s*\(\)", query_code)
+    if empty_in_handler:
+        window = query_code[max(0, empty_in_handler.start() - 300) : empty_in_handler.end() + 300]
+        handler_refuses_empty = (
+            re.search(r"ActionError::new|return Err\(|\.ok_or", window) is not None
+        )
+
+    # Positive criterion 2: resolve_targets_tx returns an error for an empty pack set.
+    resolve_errors_on_empty = False
+    empty_branch = re.search(r"if\s+packs\.is_empty\(\)\s*\{", retr_code)
+    if empty_branch:
+        block = brace_block_from(retr_code, retr_code.index("{", empty_branch.start()))
+        resolve_errors_on_empty = re.search(r"\bErr\s*\(|ActionError|ok_or", block) is not None
+
+    # Positive criterion 3: retrieve errors when there is no credential (unbound capability).
+    retrieve_errors_without_credential = False
+    credential_else = re.search(r"let Some\(credential\) = &targets\.credential else \{", retr_code)
+    if credential_else:
+        block = brace_block_from(retr_code, retr_code.index("{", credential_else.start()))
+        retrieve_errors_without_credential = (
+            re.search(r"\bErr\s*\(|ActionError|ok_or", block) is not None
+        )
+
+    if (
+        handler_refuses_empty
+        or resolve_errors_on_empty
+        or retrieve_errors_without_credential
+    ):
         print("OK svc-41.2: an unbound capability is refused before any retrieval")
         return 0
 

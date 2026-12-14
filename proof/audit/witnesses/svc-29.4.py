@@ -105,8 +105,13 @@ def main() -> int:
         "store::project::insert_project_tx(" in guard_code
         or "store::development::insert_tx(" in guard_code
     )
+    refusal_present = (
+        re.search(r"ActionError::new|return Err\(|\binvalid\(", guard_code) is not None
+    )
 
-    if (claim_gate or issue_ref_required) and inserts:
+    # Requiring issue_ref alone is not a claim/pushed-lane guard: the OK branch needs the guard
+    # code construct plus a refusal path, alongside the real row-writing path.
+    if claim_gate and refusal_present and inserts:
         print("OK svc-29.4: dev.open refuses an unclaimed, unpushed lane before writing rows")
         return 0
 

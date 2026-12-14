@@ -33,13 +33,21 @@ def main() -> int:
         if match:
             statuses.append((name, int(match.group(1))))
 
-    if statuses and all(status == 409 for _, status in statuses):
+    if not statuses:
+        print(
+            "PATH-CHANGED svc-01.3: none of the precondition constructors (precondition / "
+            "precondition_with / precondition_slug_with) matched in "
+            f"{INVOKE.relative_to(ROOT)}; the cited path changed and needs re-audit"
+        )
+        return 2
+
+    if all(status == 409 for _, status in statuses):
         print("OK svc-01.3: a missing/stale If-Match is refused with 409")
         return 0
 
     print(
         "CONTRADICTED svc-01.3: a missing or stale If-Match on portfolios.update is refused "
-        f"with {statuses[0][1] if statuses else 'unknown'} `precondition-failed`, not 409"
+        f"with {statuses[0][1]} `precondition-failed`, not 409"
     )
     for name, status in statuses:
         for offset, line in enumerate(text.splitlines(), 1):
