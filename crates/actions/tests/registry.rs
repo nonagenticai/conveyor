@@ -1307,8 +1307,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, and the #2359
     // lane's internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three
     // internal `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations at the
-    // 2026-12-13 merge: 893 internal + 38 external = 931.
-    assert_eq!((internal, external), (893, 38));
+    // 2026-12-13 merge: 893 internal + 38 external = 931. #2588 adds nine external
+    // `coding_workspaces.*` actions: 893 internal + 47 external = 940.
+    assert_eq!((internal, external), (893, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
