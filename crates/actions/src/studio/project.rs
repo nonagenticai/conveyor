@@ -290,6 +290,7 @@ async fn studio_project_create(
             position,
             parent_card_id: None,
             due_at: None,
+            start_at: None,
             assignee_id: None,
             created_by: Some(ctx.actor_id),
             job_binding_id: None,

@@ -40,6 +40,8 @@ pub struct NewCard {
     pub parent_card_id: Option<Uuid>,
     /// When the card is due.
     pub due_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// The instant before which the card may not be moved (0197).
+    pub start_at: Option<chrono::DateTime<chrono::Utc>>,
     /// The initial assignee, when the card is created already claimed.
     pub assignee_id: Option<Uuid>,
     /// The creating user.
@@ -70,6 +72,7 @@ impl NewCard {
             position,
             parent_card_id: None,
             due_at: None,
+            start_at: None,
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
@@ -205,9 +208,9 @@ pub async fn insert_card_tx(
     }
     let sql = format!(
         "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, parent_card_id,
-                           name, description, position, due_at, assignee_id, created_by,
+                           name, description, position, due_at, start_at, assignee_id, created_by,
                            job_binding_id, feature_id, meta)
-         SELECT $1, l.board_id, l.id, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
+         SELECT $1, l.board_id, l.id, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
            FROM list l
           WHERE l.tenant_id = $1 AND l.id = $2
          RETURNING {COLUMNS}"
@@ -221,6 +224,7 @@ pub async fn insert_card_tx(
         .bind(&input.description)
         .bind(input.position)
         .bind(input.due_at)
+        .bind(input.start_at)
         .bind(input.assignee_id)
         .bind(input.created_by)
         .bind(input.job_binding_id)
@@ -462,6 +466,8 @@ pub struct CardRecord {
     pub parent_card_id: Option<Uuid>,
     /// When the card is due.
     pub due_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// The instant before which the card may not be moved.
+    pub start_at: Option<chrono::DateTime<chrono::Utc>>,
     /// When the card's due date was marked done.
     pub due_done_at: Option<chrono::DateTime<chrono::Utc>>,
     /// The read-only stopwatch's start, when running.
@@ -503,6 +509,7 @@ struct CardRecordRow {
     position: Decimal,
     parent_card_id: Option<Uuid>,
     due_at: Option<chrono::DateTime<chrono::Utc>>,
+    start_at: Option<chrono::DateTime<chrono::Utc>>,
     due_done_at: Option<chrono::DateTime<chrono::Utc>>,
     stopwatch_started_at: Option<chrono::DateTime<chrono::Utc>>,
     stopwatch_seconds: i32,
@@ -537,6 +544,7 @@ impl From<CardRecordRow> for CardRecord {
             position: row.position,
             parent_card_id: row.parent_card_id,
             due_at: row.due_at,
+            start_at: row.start_at,
             due_done_at: row.due_done_at,
             stopwatch_started_at: row.stopwatch_started_at,
             stopwatch_seconds: row.stopwatch_seconds,
@@ -554,7 +562,7 @@ impl From<CardRecordRow> for CardRecord {
 const RECORD_COLUMNS: &str = "c.id, c.list_id, c.card_type_id, c.board_id, c.archived_at, \
      c.assignee_id, c.lease_expires_at, c.lease_token, c.claim_fence, c.prev_list_id, \
      c.list_changed_at, c.version, c.name, c.description, c.position, c.parent_card_id, \
-     c.due_at, c.due_done_at, c.stopwatch_started_at, c.stopwatch_seconds, c.created_by, \
+     c.due_at, c.start_at, c.due_done_at, c.stopwatch_started_at, c.stopwatch_seconds, c.created_by, \
      c.job_binding_id, c.feature_id, c.meta, c.created_at, c.updated_at, t.code AS card_type_code";
 
 /// Read one card as a record inside the caller's scoped transaction.
@@ -766,6 +774,8 @@ pub struct CardUpdate {
     pub description: Option<String>,
     /// The due instant.
     pub due_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// The start instant; `None` leaves it unchanged.
+    pub start_at: Option<chrono::DateTime<chrono::Utc>>,
     /// `Some(true)` stamps `due_done_at = now()`; `Some(false)` clears it.
     pub due_done: Option<bool>,
     /// The job binding to assign the card to; absent leaves the assignment unchanged (S21
@@ -796,16 +806,17 @@ pub async fn update_card_tx(
             SET name = coalesce($3, name),
                 description = coalesce($4, description),
                 due_at = coalesce($5::timestamptz, due_at),
+                start_at = coalesce($6::timestamptz, start_at),
                 due_done_at = CASE
-                    WHEN $6::boolean IS NULL THEN due_done_at
-                    WHEN $6 THEN now()
+                    WHEN $7::boolean IS NULL THEN due_done_at
+                    WHEN $7 THEN now()
                     ELSE NULL
                 END,
-                job_binding_id = coalesce($7::uuid, job_binding_id),
-                feature_id = coalesce($8::uuid, feature_id),
+                job_binding_id = coalesce($8::uuid, job_binding_id),
+                feature_id = coalesce($9::uuid, feature_id),
                 version = version + 1,
                 updated_at = now()
-          WHERE tenant_id = $1 AND id = $2 AND version = $9
+          WHERE tenant_id = $1 AND id = $2 AND version = $10
           RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -813,6 +824,7 @@ pub async fn update_card_tx(
     .bind(patch.name.as_deref())
     .bind(patch.description.as_deref())
     .bind(patch.due_at)
+    .bind(patch.start_at)
     .bind(patch.due_done)
     .bind(patch.job_binding_id)
     .bind(patch.feature_id)

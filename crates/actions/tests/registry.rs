@@ -201,8 +201,9 @@ use serde_json::{Value, json};
 /// internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), and #2377 retiring
 /// `business_capabilities.*` in favour of the merged `capabilities.*` and
-/// `capability_domains.*`: **935 actions, 897 internal + 38 external**.
-const EXPECTED: [&str; 935] = [
+/// `capability_domains.*`, plus #2377 U3's five internal actions (`site.plan|publish|verify`,
+/// `lead.capture`, `email.send`): **940 actions, 902 internal + 38 external**.
+const EXPECTED: [&str; 961] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -365,6 +366,27 @@ const EXPECTED: [&str; 935] = [
     "blog.vocabulary_load",
     "boards.get",
     "boards.set_member",
+    "book.asset_import",
+    "book.coaching_finalize",
+    "book.coaching_get",
+    "book.coaching_message",
+    "book.coaching_reap",
+    "book.coaching_start",
+    "book.coaching_stats",
+    "book.coaching_transcript_read",
+    "book.delivery_read",
+    "book.downloads_audio_mint",
+    "book.downloads_consume",
+    "book.downloads_expire",
+    "book.downloads_issue",
+    "book.downloads_read",
+    "book.editions_ensure",
+    "book.editions_list",
+    "book.followup_run",
+    "book.followup_schedule",
+    "book.interview_event",
+    "book.request_create",
+    "book.waitlist_backfill",
     "cadences.approve_plan",
     "cadences.create",
     "cadences.credit_demo",
@@ -499,6 +521,7 @@ const EXPECTED: [&str; 935] = [
     "documents.revision_list",
     "documents.revision_restore",
     "documents.update",
+    "email.send",
     "epics.create",
     "epics.get",
     "epics.list",
@@ -623,6 +646,7 @@ const EXPECTED: [&str; 935] = [
     "laya.judge",
     "laya_configs.create",
     "laya_configs.list",
+    "lead.capture",
     "lean4.check",
     "lean4.elaborate",
     "lean4.prove",
@@ -980,6 +1004,9 @@ const EXPECTED: [&str; 935] = [
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "site.plan",
+    "site.publish",
+    "site.verify",
     "speech.voices",
     "stakeholders.create",
     "stakeholders.delete",
@@ -1303,8 +1330,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three internal
     // `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations, and #2377 replacing
     // `business_capabilities.*` by `capabilities.*` and `capability_domains.*` at the
-    // 2026-12-13 merge: 897 internal + 38 external = 935.
-    assert_eq!((internal, external), (897, 38));
+    // 2026-12-13 merge: 897 internal + 38 external = 935. #2377 U3 adds five internal actions
+    // (`site.plan|publish|verify`, `lead.capture`, `email.send`): 902 internal + 38 external
+    // = 940.
+    assert_eq!((internal, external), (923, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

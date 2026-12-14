@@ -4791,6 +4791,489 @@
       "verified_by": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
     },
     {
+      "claim": "the action book.asset_import is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.asset_import",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.asset_import/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.asset_import",
+      "title": "book.asset_import",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.coaching_finalize is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.coaching_finalize",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.coaching_finalize/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.coaching_finalize",
+      "title": "book.coaching_finalize",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.coaching_get is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.coaching_get",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.coaching_get/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.coaching_get",
+      "title": "book.coaching_get",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.coaching_message is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.coaching_message",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.coaching_message/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.coaching_message",
+      "title": "book.coaching_message",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.coaching_reap is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.coaching_reap",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.coaching_reap/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.coaching_reap",
+      "title": "book.coaching_reap",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.coaching_start is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.coaching_start",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.coaching_start/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.coaching_start",
+      "title": "book.coaching_start",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.coaching_stats is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.coaching_stats",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.coaching_stats/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.coaching_stats",
+      "title": "book.coaching_stats",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.coaching_transcript_read is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.coaching_transcript_read",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.coaching_transcript_read/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.coaching_transcript_read",
+      "title": "book.coaching_transcript_read",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.delivery_read is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.delivery_read",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.delivery_read/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.delivery_read",
+      "title": "book.delivery_read",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.downloads_audio_mint is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.downloads_audio_mint",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.downloads_audio_mint/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.downloads_audio_mint",
+      "title": "book.downloads_audio_mint",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.downloads_consume is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.downloads_consume",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.downloads_consume/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.downloads_consume",
+      "title": "book.downloads_consume",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.downloads_expire is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.downloads_expire",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.downloads_expire/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.downloads_expire",
+      "title": "book.downloads_expire",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.downloads_issue is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.downloads_issue",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.downloads_issue/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.downloads_issue",
+      "title": "book.downloads_issue",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.downloads_read is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.downloads_read",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.downloads_read/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.downloads_read",
+      "title": "book.downloads_read",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.editions_ensure is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.editions_ensure",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.editions_ensure/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.editions_ensure",
+      "title": "book.editions_ensure",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.editions_list is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.editions_list",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.editions_list/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.editions_list",
+      "title": "book.editions_list",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.followup_run is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.followup_run",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.followup_run/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.followup_run",
+      "title": "book.followup_run",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.followup_schedule is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.followup_schedule",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.followup_schedule/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.followup_schedule",
+      "title": "book.followup_schedule",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.interview_event is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.interview_event",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.interview_event/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.interview_event",
+      "title": "book.interview_event",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.request_create is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.request_create",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.request_create/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.request_create",
+      "title": "book.request_create",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action book.waitlist_backfill is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:book.waitlist_backfill",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/book.waitlist_backfill/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "book.waitlist_backfill",
+      "title": "book.waitlist_backfill",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
       "claim": "the action cadences.approve_plan is served and does what its schema says",
       "claimed_status": "unrecorded",
       "evidence": {
@@ -8598,6 +9081,29 @@
       "verified_by": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
     },
     {
+      "claim": "the action email.send is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:email.send",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/email.send/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "email.send",
+      "title": "email.send",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
       "claim": "the action epics.create is served and does what its schema says",
       "claimed_status": "unrecorded",
       "evidence": {
@@ -11996,6 +12502,29 @@
       "title": "laya_configs.list",
       "verdict": "PROVEN",
       "verified_by": "verify-claims --actions (read proof)"
+    },
+    {
+      "claim": "the action lead.capture is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:lead.capture",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/lead.capture/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "lead.capture",
+      "title": "lead.capture",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
     },
     {
       "claim": "the action lean4.check is served and does what its schema says",
@@ -22380,6 +22909,75 @@
       "title": "sheets.import",
       "verdict": "UNPROVEN",
       "verified_by": "verify-claims --actions (read proof)"
+    },
+    {
+      "claim": "the action site.plan is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:site.plan",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/site.plan/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "site.plan",
+      "title": "site.plan",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action site.publish is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:site.publish",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/site.publish/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "site.publish",
+      "title": "site.publish",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
+    },
+    {
+      "claim": "the action site.verify is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T12:07:20+00:00"
+      },
+      "id": "action:site.verify",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/site.verify/invocations with a valid input and read the result back",
+      "reason": "no probe recorded",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "site.verify",
+      "title": "site.verify",
+      "verdict": "UNPROVEN",
+      "verified_by": "#2377 branch declaration (intake)"
     },
     {
       "claim": "the action speech.voices is served and does what its schema says",

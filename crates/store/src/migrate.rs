@@ -785,6 +785,34 @@ mod tests {
                 // conveyor#2377 (D12, P5): the tenant halt row the invoke boundary reads before
                 // any effect (0184_tenant_halt.sql).
                 (184, "tenant halt".to_owned()),
+                // conveyor#2377 (D12, U3): the site publish ledger (`site.publish` / `site.verify`)
+                // (0190_site_publish.sql).
+                (190, "site publish".to_owned()),
+                // conveyor#2377 (D12, U3): lead capture dedupe and caps (`lead.capture`)
+                // (0191_lead_capture.sql).
+                (191, "lead capture".to_owned()),
+                // conveyor#2377 (D12, U3): the governed Microsoft 365 sender config (`email.send`)
+                // (0192_email_sender.sql).
+                (192, "email sender".to_owned()),
+                // conveyor#2377 (D12, U3): server-side recipient suppression (`email.send`)
+                // (0193_email_suppression.sql).
+                (193, "email suppression".to_owned()),
+                // conveyor#2377 (D12, U3): the email send ledger, alignment record and the
+                // `email_send` usage kind (0194_email_send.sql).
+                (194, "email send".to_owned()),
+                // conveyor#2377 (D12, U2): the book campaign catalogue — eight language editions
+                // per product and the idempotent asset-import manifest
+                // (0195_book_catalog.sql).
+                (195, "book catalog".to_owned()),
+                // conveyor#2377 (D12, U2): book requests, one-time download tokens, audiobook
+                // events, email log and interview tokens (0196_book_requests_downloads.sql).
+                (196, "book requests downloads".to_owned()),
+                // conveyor#2377 (D12, U2): `card.start_at`, the 40-day follow-up step's trigger
+                // (0197_book_followup.sql).
+                (197, "book followup".to_owned()),
+                // conveyor#2377 (D12, U2): coaching conversations and sessions over the existing
+                // chat channel, plus the coaching turn flags (0198_book_coaching.sql).
+                (198, "book coaching".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -1,6 +1,6 @@
 //! `seed_programme_definition`: the buildout's own MSP definition seeds as rows.
 //!
-//! A fresh tenant gets the seven benefit profiles and their map, the seventeen tranches, and each
+//! A fresh tenant gets the twelve benefit profiles and their map, the seventeen tranches, and each
 //! project's ADM phase/plateau in `meta`. A second run inserts nothing and never overwrites a
 //! published row.
 //!
@@ -20,8 +20,8 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         .await
         .expect("first run");
     let counts = first[0].1;
-    assert_eq!(counts.benefits, 7, "the seven benefit profiles");
-    assert_eq!(counts.links, 9, "the benefits map");
+    assert_eq!(counts.benefits, 12, "the twelve benefit profiles");
+    assert_eq!(counts.links, 15, "the benefits map");
     assert_eq!(counts.tranches, 17, "seventeen tranches");
 
     let benefits: Vec<(String, String)> = sqlx::query_as(
@@ -32,7 +32,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     .fetch_all(&db.super_pool)
     .await
     .expect("benefits");
-    assert_eq!(benefits.len(), 7);
+    assert_eq!(benefits.len(), 12);
     assert_eq!(benefits[0].0, "B1");
     assert!(
         benefits.iter().all(|(_, status)| status == "draft"),
@@ -56,7 +56,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         .fetch_one(&db.super_pool)
         .await
         .expect("links");
-    assert_eq!(links, 9);
+    assert_eq!(links, 15);
 
     let tranches: Vec<(i32, String)> = sqlx::query_as(
         "SELECT number, state FROM programme_tranche
@@ -120,7 +120,7 @@ async fn a_repeated_seed_is_a_no_op_and_never_overwrites_a_published_row() {
     let first = seed_programme(&db.super_pool, Some("msp-repeat"))
         .await
         .expect("first run");
-    assert_eq!(first[0].1.benefits, 7);
+    assert_eq!(first[0].1.benefits, 12);
 
     // A profile moved out of draft is not the seed's to rewrite.
     sqlx::query(
@@ -154,7 +154,7 @@ async fn a_repeated_seed_is_a_no_op_and_never_overwrites_a_published_row() {
             .fetch_one(&db.super_pool)
             .await
             .expect("benefit count");
-    assert_eq!(benefits, 7);
+    assert_eq!(benefits, 12);
     let tranches: i64 =
         sqlx::query_scalar("SELECT count(*) FROM programme_tranche WHERE tenant_id = $1")
             .bind(seeded.tenant)

@@ -381,6 +381,32 @@ enum AdminCommand {
         #[arg(long)]
         manifest: Option<PathBuf>,
     },
+    /// Provision (or converge) one tenant: tenant row, default portfolio, nine capability
+    /// domains, starter capability set, active licence, site slug and optional sealed licence
+    /// bearer (#2377 U2). Idempotent; shared by tenants C, A and B.
+    Provision {
+        /// The canonical tenant slug (`commonpractice`, `merqi`, `raisemyticket`).
+        #[arg(long)]
+        tenant: String,
+        /// The tenant's display name (defaults to the preset for a known slug).
+        #[arg(long)]
+        name: Option<String>,
+        /// The website site slug (defaults to the preset for a known slug).
+        #[arg(long = "site-slug")]
+        site_slug: Option<String>,
+        /// The first admin's verified email.
+        #[arg(long = "admin-email")]
+        admin_email: String,
+        /// The first admin's display name.
+        #[arg(long = "admin-name")]
+        admin_name: String,
+        /// Adopt this tenant id instead of resolving by slug / minting one.
+        #[arg(long = "tenant-id")]
+        tenant_id: Option<Uuid>,
+        /// Read the licence bearer from stdin and seal it as `licence.token`.
+        #[arg(long = "licence-token-stdin")]
+        licence_token_stdin: bool,
+    },
     /// Seal every pre-`0014` plaintext webhook signing secret under the tenant KEK. Idempotent.
     ResealWebhooks,
     /// Provision the machine principal a licence bearer resolves to (#760).
@@ -1318,6 +1344,41 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
             )
             .await
             .map_err(|error| RunError::Refused(error.to_string()))?;
+            println!("{}", serde_json::to_string_pretty(&report.json())?);
+        }
+        AdminCommand::Provision {
+            tenant,
+            name,
+            site_slug,
+            admin_email,
+            admin_name,
+            tenant_id,
+            licence_token_stdin,
+        } => {
+            let licence_token = if licence_token_stdin {
+                let mut line = String::new();
+                std::io::stdin().read_line(&mut line).map_err(|error| {
+                    RunError::Refused(format!("read the licence token from stdin: {error}"))
+                })?;
+                Some(line.trim().to_owned())
+            } else {
+                None
+            };
+            let report = admin::provision::run(
+                &pool,
+                &admin::provision::ProvisionArgs {
+                    tenant: &tenant,
+                    name: name.as_deref(),
+                    site_slug: site_slug.as_deref(),
+                    admin_email: &admin_email,
+                    admin_name: &admin_name,
+                    tenant_id,
+                    licence_token: licence_token.as_deref(),
+                },
+                &config.app_key,
+            )
+            .await
+            .map_err(RunError::Refused)?;
             println!("{}", serde_json::to_string_pretty(&report.json())?);
         }
         AdminCommand::Action {
