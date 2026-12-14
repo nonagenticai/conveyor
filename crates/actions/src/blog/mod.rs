@@ -1745,6 +1745,9 @@ async fn blog_cores_compose(
 }
 
 /// `blog.check_shape`: the seven-section order, questions bounds and claim equality.
+///
+/// A draft that fails the shape guard is a typed `422 shape_invalid` refusal carrying the
+/// serialized `ShapeReport`, so the action node fails the run before any downstream render.
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CheckShapeIn {
@@ -1773,10 +1776,14 @@ async fn blog_check_shape(
     input: CheckShapeIn,
 ) -> Result<conveyor_workflow::blog::ShapeReport, ActionError> {
     let draft: conveyor_workflow::blog::ArticleDraft = parse_object_or_text(&input.draft, "draft")?;
-    Ok(conveyor_workflow::blog::check_shape(
-        &draft,
-        &input.manifest_claim,
-    ))
+    let report = conveyor_workflow::blog::check_shape(&draft, &input.manifest_claim);
+    if !report.ok {
+        let detail = serde_json::to_string(&report).unwrap_or_else(|_| {
+            "the article draft failed the seven-section shape check".to_owned()
+        });
+        return Err(bad("shape_invalid", detail));
+    }
+    Ok(report)
 }
 
 // ── B06 (#1718): the review rung ────────────────────────────────────────────────────────────

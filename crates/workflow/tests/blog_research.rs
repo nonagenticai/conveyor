@@ -18,6 +18,25 @@ use conveyor_workflow::{Definition, Engine, RunStatus};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+/// The merged dossier TOML the outline planner and the slice step read in these fixtures.
+const DOSSIER_TOML: &str = "[meta]\nslug = \"research\"\ntitle = \"Research\"\n";
+/// A production-shaped outline agent return: the model's JSON text.
+const OUTLINE_JSON: &str = r#"{"outline":"the article outline","beat_claims":{"claim":["c1"],"transfer":["c2"],"mechanism":["c3"],"frontier":["c4"]}}"#;
+
+/// The brief inputs the outline planner's user prompt embeds.
+fn brief_inputs(plan_in: &ResearchPlanIn) -> Value {
+    json!({
+        "claim": plan_in.claim,
+        "rqs": plan_in.rqs,
+        "rqs_text": plan_in.rqs.join(", "),
+        "sources": plan_in.sources,
+        "artefacts": plan_in.artefacts,
+        "series": "origins",
+        "audience": "engineering leaders",
+        "word_target": 1800,
+    })
+}
+
 /// A brief with `sources` source ids and `artefacts` artefact ids.
 fn plan_in(rqs: &[&str], sources: usize, artefacts: usize) -> ResearchPlanIn {
     ResearchPlanIn {
@@ -153,12 +172,7 @@ fn each_item_binds_its_researcher() {
         4,
         0,
     );
-    let inputs = json!({
-        "claim": plan_in.claim,
-        "rqs": plan_in.rqs,
-        "sources": plan_in.sources,
-        "artefacts": plan_in.artefacts,
-    });
+    let inputs = brief_inputs(&plan_in);
     let plan_value = serde_json::to_value(research_plan(&plan_in)).expect("the plan serialises");
     let ResearchPlanResult::Plan { items, .. } =
         serde_json::from_value::<ResearchPlanResult>(plan_value.clone()).expect("plan decodes")
@@ -202,7 +216,42 @@ fn each_item_binds_its_researcher() {
                         let research = compose_research(&items).expect("the outputs compose");
                         json!({"research": research})
                     }
-                    "merge" => json!({"output": {"dossier": {"document_id": "d1"}}}),
+                    "merge" => json!({
+                        "dossier": {
+                            "document_id": "d1",
+                            "sha256": "sha",
+                            "toml": DOSSIER_TOML
+                        },
+                        "conflicts": [],
+                        "stats": {
+                            "sources": 1,
+                            "claims": 4,
+                            "artefacts": 0,
+                            "open_questions": 0,
+                            "dropped": 0
+                        }
+                    }),
+                    "outline" => json!({"output": OUTLINE_JSON, "turns": 1, "tool_calls": []}),
+                    "slices" => json!({
+                        "beat_slices": {
+                            "claim": "slice-claim",
+                            "transfer": "slice-transfer",
+                            "mechanism": "slice-mechanism",
+                            "frontier": "slice-frontier"
+                        },
+                        "claim_ids": {
+                            "claim": ["c1"],
+                            "transfer": ["c2"],
+                            "mechanism": ["c3"],
+                            "frontier": ["c4"]
+                        },
+                        "dossier": {
+                            "document_id": "d1",
+                            "sha256": "sha",
+                            "toml": DOSSIER_TOML
+                        },
+                        "outline": "the article outline"
+                    }),
                     other => panic!("unexpected node {other}"),
                 };
                 let row = conveyor_workflow::scheduler::apply(
@@ -318,12 +367,7 @@ fn merge_receives_composed_research() {
     let mut engine = Engine::new(&definition).expect("the definition starts");
 
     let plan_in = plan_in(&["RQ-1:supports", "RQ-2:challenges"], 2, 0);
-    let inputs = json!({
-        "claim": plan_in.claim,
-        "rqs": plan_in.rqs,
-        "sources": plan_in.sources,
-        "artefacts": plan_in.artefacts,
-    });
+    let inputs = brief_inputs(&plan_in);
     let plan_value = serde_json::to_value(research_plan(&plan_in)).expect("the plan serialises");
 
     let mut rows: Vec<conveyor_workflow::engine::RecordedStep> = Vec::new();
@@ -366,8 +410,43 @@ fn merge_receives_composed_research() {
                     }
                     "merge" => {
                         merge_input = Some(request.input.clone());
-                        json!({"output": {"dossier": {"document_id": "d1"}}})
+                        json!({
+                            "dossier": {
+                                "document_id": "d1",
+                                "sha256": "sha",
+                                "toml": DOSSIER_TOML
+                            },
+                            "conflicts": [],
+                            "stats": {
+                                "sources": 1,
+                                "claims": 4,
+                                "artefacts": 0,
+                                "open_questions": 0,
+                                "dropped": 0
+                            }
+                        })
                     }
+                    "outline" => json!({"output": OUTLINE_JSON, "turns": 1, "tool_calls": []}),
+                    "slices" => json!({
+                        "beat_slices": {
+                            "claim": "slice-claim",
+                            "transfer": "slice-transfer",
+                            "mechanism": "slice-mechanism",
+                            "frontier": "slice-frontier"
+                        },
+                        "claim_ids": {
+                            "claim": ["c1"],
+                            "transfer": ["c2"],
+                            "mechanism": ["c3"],
+                            "frontier": ["c4"]
+                        },
+                        "dossier": {
+                            "document_id": "d1",
+                            "sha256": "sha",
+                            "toml": DOSSIER_TOML
+                        },
+                        "outline": "the article outline"
+                    }),
                     other => panic!("unexpected node {other}"),
                 };
                 let row = conveyor_workflow::scheduler::apply(

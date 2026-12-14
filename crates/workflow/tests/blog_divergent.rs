@@ -721,10 +721,8 @@ fn a_qualifying_merge_reaches_the_synthesiser() {
     assert_eq!(status, RunStatus::Succeeded, "{emitted:?}");
 }
 
-/// R01 (#1941): the render node sits between the synthesiser and the shape guard.
-///
-/// The node is appended as node 11 but the edges place it before the guard, so the shape guard
-/// still joins the false branches and the synthesiser no longer reaches it directly.
+/// R01 (#1941): the shape guard gate sits before the render node; the render node is the
+/// synthesiser's terminal hand-off so the child's last output is the `RenderOut`.
 #[test]
 fn render_node_follows_the_synthesiser() {
     let definition = divergent_authoring_definition();
@@ -740,21 +738,32 @@ fn render_node_follows_the_synthesiser() {
         definition
             .edges
             .iter()
-            .any(|edge| edge.from == "synthesise" && edge.to == "render"),
-        "synthesise feeds render"
+            .any(|edge| edge.from == "synthesise" && edge.to == "shape_guard"),
+        "synthesise feeds shape_guard"
     );
     assert!(
         definition
             .edges
             .iter()
-            .any(|edge| edge.from == "render" && edge.to == "shape_guard"),
-        "render feeds shape_guard"
+            .any(|edge| edge.from == "shape_guard" && edge.to == "render"),
+        "shape_guard feeds render"
     );
     assert!(
         !definition
             .edges
             .iter()
-            .any(|edge| edge.from == "synthesise" && edge.to == "shape_guard"),
-        "synthesise no longer edges directly to shape_guard"
+            .any(|edge| edge.from == "synthesise" && edge.to == "render"),
+        "synthesise no longer edges directly to render"
+    );
+    assert!(
+        !definition
+            .edges
+            .iter()
+            .any(|edge| edge.from == "render" && edge.to == "shape_guard"),
+        "render no longer precedes shape_guard"
+    );
+    assert!(
+        definition.nodes.last().map(|node| node.id.as_str()) == Some("render"),
+        "render is the last node"
     );
 }

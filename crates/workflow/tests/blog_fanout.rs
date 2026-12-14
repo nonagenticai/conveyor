@@ -113,6 +113,10 @@ fn one_verifier_per_sentence() {
     .expect("the plan serialises");
     assert_eq!(plan_value["count"], 6, "six unresolved sentences");
 
+    let beat_map: serde_json::Map<String, Value> = DRAFT_BEATS
+        .iter()
+        .map(|beat| ((*beat).to_owned(), json!(format!("the {beat} beat"))))
+        .collect();
     let inputs = json!({
         "vocabulary": {},
         "article": {},
@@ -120,9 +124,15 @@ fn one_verifier_per_sentence() {
         "body": "the article body",
         "dossier_toml": "unused by the host",
         "writer_run": "run-authoring-1",
-        "sections": {"order": [], "beats": {}},
+        "sections": {"order": DRAFT_BEATS, "beats": Value::Object(beat_map)},
         "failing_beat": "transfer",
         "dossier_slice": "the sliced dossier",
+        "contract": {},
+        "questions": [
+            {"question": "Q1?", "answer": "A1."},
+            {"question": "Q2?", "answer": "A2."},
+            {"question": "Q3?", "answer": "A3."}
+        ],
     });
 
     let mut rows: Vec<conveyor_workflow::engine::RecordedStep> = Vec::new();
@@ -168,7 +178,16 @@ fn one_verifier_per_sentence() {
                         serde_json::to_value(review_converge(&input)).expect("converge output")
                     }
                     id if id.starts_with("fix") => json!({"output": "{}"}),
-                    id if id.starts_with("apply") => json!({"sections": {}, "changed_beats": []}),
+                    id if id.starts_with("apply") => {
+                        let beat_map: serde_json::Map<String, Value> = DRAFT_BEATS
+                            .iter()
+                            .map(|beat| ((*beat).to_owned(), json!(format!("the {beat} beat"))))
+                            .collect();
+                        json!({
+                            "sections": {"order": DRAFT_BEATS, "beats": Value::Object(beat_map)},
+                            "changed_beats": []
+                        })
+                    }
                     id if id.starts_with("recheck") => {
                         json!({"state": {}, "decision": "terminal"})
                     }

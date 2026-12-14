@@ -164,12 +164,6 @@ workflows:
           input_template:
             draft: "{{nodes.synthesise.output.output}}"
             manifest_claim: "{{run.inputs.claim}}"
-        - id: render
-          kind: action
-          action: blog.render
-          input_template:
-            contract: "{{run.inputs.contract}}"
-            draft: "{{nodes.synthesise.output.output}}"
         - id: split_refuse
           kind: action
           action: blog.split_refuse
@@ -183,6 +177,15 @@ workflows:
           input_template:
             code: merge_disqualified
             detail: "{{nodes.merge_guard.output}}"
+        # The hand-off: the shape guard refuses a malformed draft before anything is rendered, and
+        # `render` is the LAST node so the child's last succeeded output is its `RenderOut`
+        # (`document_id`, `sha256`, `html`).
+        - id: render
+          kind: action
+          action: blog.render
+          input_template:
+            contract: "{{run.inputs.contract}}"
+            draft: "{{nodes.synthesise.output.output}}"
       edges:
         - {from: framings, to: framings.ok}
         - {from: framings.ok, to: cores, when: "true"}
@@ -195,8 +198,8 @@ workflows:
         - {from: merge_guard, to: merge.ok}
         - {from: merge.ok, to: synthesise, when: "true"}
         - {from: merge.ok, to: merge_refuse, when: "false"}
-        - {from: synthesise, to: render}
-        - {from: render, to: shape_guard}
+        - {from: synthesise, to: shape_guard}
+        - {from: shape_guard, to: render}
 
   # R07 (#1979): a deterministic plan partitions the brief into at most eight items; one researcher
   # runs per item with only its own question and candidate sources, and one merge runs after the
@@ -444,16 +447,42 @@ workflows:
           action: blog.research_compose
           input_template:
             items: "{{loops.research.outputs}}"
-        - id: merge
-          kind: action
-          action: blog.dossier_merge
-          input_template:
-            research: "{{nodes.research_compose.output.research}}"
         - id: split_refuse
           kind: action
           action: blog.split_refuse
           input_template:
             kind: "{{steps.1.output.kind}}"
+        - id: merge
+          kind: action
+          action: blog.dossier_merge
+          input_template:
+            research: "{{nodes.research_compose.output.research}}"
+        # The hand-off chain: the merged dossier feeds the outline planner, and `slices` (the
+        # child's LAST node) stores one slice per beat and returns the beat slice map, the merged
+        # dossier and the outline for the parent process. The template engine refuses an embedded
+        # array, so the brief's `rqs` array is rendered as the scalar input `rqs_text` for the
+        # prompt; `research_plan` still receives the `rqs` array.
+        - id: outline
+          kind: action
+          action: agent.run
+          timeout_ms: 300000
+          input_template:
+            model: local-llm
+            max_turns: 8
+            max_tool_calls: 20
+            timeout_ms: 300000
+            messages:
+              - role: system
+                content: 'You are a blog outline planner. Given the brief (claim, rqs, series, audience, word_target) and the merged dossier TOML, partition the dossier''s stable claim ids across the beats and write the article outline. Return ONLY a JSON object {"outline": string, "beat_claims": {"claim": [ids], "transfer": [ids], "mechanism": [ids], "frontier": [ids], plus optional "classical", "evidence", "action" when the dossier supports them}}. Every one of the four core beats needs at least one stable claim id from the dossier; use only ids present in the dossier; a beat slice must not name every claim in the dossier.'
+              - role: user
+                content: "Brief claim: {{run.inputs.claim}}. Brief rqs: {{run.inputs.rqs_text}}. Series: {{run.inputs.series}}. Audience: {{run.inputs.audience}}. Word target: {{run.inputs.word_target}}. Merged dossier TOML:\n{{nodes.merge.output.dossier.toml}}\nWrite the article outline as the JSON object {\"outline\": string, \"beat_claims\": {\"claim\": [ids], \"transfer\": [ids], \"mechanism\": [ids], \"frontier\": [ids], optional \"classical\", \"evidence\", \"action\"}}."
+        - id: slices
+          kind: action
+          action: blog.beat_slices
+          input_template:
+            dossier:
+              toml: "{{nodes.merge.output.dossier.toml}}"
+            outline_result: "{{nodes.outline.output.output}}"
       edges:
         - {from: research_plan, to: research.ok}
         - {from: research.ok, to: research, when: "true"}
@@ -462,6 +491,8 @@ workflows:
         - {from: researcher, to: research}
         - {from: research, to: research_compose, when: "done"}
         - {from: research_compose, to: merge}
+        - {from: merge, to: outline}
+        - {from: outline, to: slices}
 
   # R08 (#1979): the deterministic review plan filters the claim map to its unresolved sentences;
   # one fresh verifier runs per sentence with only its own candidates, and one convergence action
@@ -587,7 +618,7 @@ workflows:
           kind: action
           action: blog.review_fix
           input_template:
-            sections: "{{run.inputs.sections}}"
+            sections: "{{nodes.apply1.output.sections}}"
             request: "{{nodes.fix2.output.output}}"
         - id: recheck2
           kind: action
@@ -613,7 +644,7 @@ workflows:
           kind: action
           action: blog.review_fix
           input_template:
-            sections: "{{run.inputs.sections}}"
+            sections: "{{nodes.apply2.output.sections}}"
             request: "{{nodes.fix3.output.output}}"
         - id: recheck3
           kind: action
@@ -627,6 +658,26 @@ workflows:
           input_template:
             kind: "{{steps.3.output.kind}}"
             sentences: "{{steps.3.output.sentences}}"
+        # The hand-off: render the REVIEWED sections (the corrected `blog.review_fix` output; the
+        # `RecheckLoop` state carries only attempts/last/passed, never the sections) and make
+        # `render` the LAST node so the child's last succeeded output is its `RenderOut`.
+        # Inputs: `run.inputs.contract` (the `RenderContract`) and `run.inputs.questions` (the
+        # closing Q&A pairs the draft needs) are required alongside the existing inputs.
+        - id: render
+          kind: action
+          action: blog.render
+          input_template:
+            contract: "{{run.inputs.contract}}"
+            draft:
+              sections:
+                - {id: claim, text: "{{nodes.apply3.output.sections.beats.claim}}"}
+                - {id: classical, text: "{{nodes.apply3.output.sections.beats.classical}}"}
+                - {id: transfer, text: "{{nodes.apply3.output.sections.beats.transfer}}"}
+                - {id: mechanism, text: "{{nodes.apply3.output.sections.beats.mechanism}}"}
+                - {id: evidence, text: "{{nodes.apply3.output.sections.beats.evidence}}"}
+                - {id: frontier, text: "{{nodes.apply3.output.sections.beats.frontier}}"}
+                - {id: action, text: "{{nodes.apply3.output.sections.beats.action}}"}
+              questions: "{{run.inputs.questions}}"
       edges:
         - {from: check, to: claim_map}
         - {from: claim_map, to: review_plan}
@@ -647,3 +698,4 @@ workflows:
         - {from: recheck2, to: fix3}
         - {from: fix3, to: apply3}
         - {from: apply3, to: recheck3}
+        - {from: recheck3, to: render}

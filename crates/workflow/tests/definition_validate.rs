@@ -409,6 +409,7 @@ fn the_seeded_blog_workflows_pass_publish_validation() {
     // the idempotency flag does not affect the verdict.
     let actions: Vec<ActionFacts> = [
         "agent.run",
+        "blog.beat_slices",
         "blog.check",
         "blog.claim_map",
         "blog.dossier_merge",

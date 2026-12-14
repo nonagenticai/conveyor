@@ -32,6 +32,8 @@ mod support;
 
 use base64::Engine as _;
 use conveyor_actions::{invoke, registry};
+use conveyor_blog::model::Dossier;
+use conveyor_blog::slice::claim_ids;
 use conveyor_domain::template::{StepOutcome, TemplateCtx};
 use conveyor_workflow::Engine;
 use conveyor_workflow::blog::{
@@ -92,6 +94,11 @@ async fn invoke_action(
 
 fn b64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+/// The arithmetic-free scalar rendering of an rqs list for the outline prompt.
+fn rqs_csv(rqs: &[String]) -> String {
+    rqs.join(", ")
 }
 
 /// Store one captured source document through `documents.create` and return its id.
@@ -164,8 +171,12 @@ async fn drive_research(pg: &support::Pg, seeded: &support::Seeded) -> ResearchR
     let inputs = json!({
         "claim": "The bounded queue sets the pace of the whole line.",
         "rqs": rqs,
+        "rqs_text": rqs_csv(&rqs),
         "sources": sources,
         "artefacts": Vec::<String>::new(),
+        "series": "origins",
+        "audience": "engineering leaders",
+        "word_target": 1800,
     });
 
     // One captured source document per plan item; the deterministic plan places sorted source `k`
@@ -252,6 +263,40 @@ async fn drive_research(pg: &support::Pg, seeded: &support::Seeded) -> ResearchR
                             first_merge = output.clone();
                         }
                         output
+                    }
+                    "outline" => {
+                        // The real merge wrote the dossier TOML; the outline planner binds its
+                        // stable claim ids across the beats. Its output is the production agent
+                        // shape: `{"output": "<model JSON text>"}`.
+                        let toml = first_merge["dossier"]["toml"]
+                            .as_str()
+                            .expect("the merge output carries the dossier TOML");
+                        let dossier = Dossier::parse_toml(toml).expect("the merged dossier parses");
+                        let ids = claim_ids(&dossier);
+                        assert!(
+                            ids.len() >= 7,
+                            "seven beats need distinct stable claim ids: {ids:?}"
+                        );
+                        let outline = json!({
+                            "outline": "The seven-beat article outline.",
+                            "beat_claims": {
+                                "claim": [ids[0]],
+                                "classical": [ids[4]],
+                                "transfer": [ids[1]],
+                                "mechanism": [ids[2]],
+                                "evidence": [ids[5]],
+                                "frontier": [ids[3]],
+                                "action": [ids[6]],
+                            }
+                        });
+                        json!({
+                            "output": serde_json::to_string(&outline).expect("outline json"),
+                            "turns": 1,
+                            "tool_calls": []
+                        })
+                    }
+                    "slices" => {
+                        invoke_action(pg, seeded, "blog.beat_slices", request.input.clone()).await
                     }
                     other => panic!("unexpected research node {other}"),
                 };

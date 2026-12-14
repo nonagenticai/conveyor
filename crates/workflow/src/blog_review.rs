@@ -20,8 +20,16 @@
 //!
 //! ```text
 //! check → claim_map → review_plan → [sentences: verify] → converge → editor → certify
-//!       → fix.1 → recheck.1 → fix.2 → recheck.2 → fix.3 → recheck.3
+//!       → fix.1 → apply.1 → recheck.1 → fix.2 → apply.2 → recheck.2 → fix.3 → apply.3
+//!       → recheck.3 → render
 //! ```
+//!
+//! Each `apply` consumes the previous `apply`'s corrected sections, and the terminal `render`
+//! (`blog.render`) renders the reviewed sections and is the LAST node, handing the parent
+//! `RenderOut`. Its inputs add `contract` (`{{run.inputs.contract}}`, the `RenderContract`) and
+//! `questions` (the closing Q&A pairs the draft needs) to the existing review inputs. The
+//! corrected sections live in the latest `blog.review_fix` output (`ReviewFixOut.sections`), not
+//! in `RecheckLoop` (which carries only `attempts`/`last`/`passed`).
 //!
 //! * `blog.review_plan` filters the claim map to its `unresolved` sentences (a `failed` sentence is
 //!   not re-verified — it fails the gate) and refuses above [`SENTENCE_CAP`] rather than truncating.
@@ -428,15 +436,24 @@ pub fn review_definition() -> Definition {
             }),
         ),
         // B06.4: exactly three bounded fix → apply → recheck triples — no loop, no fourth attempt.
+        // Each apply feeds the next with its corrected sections so the chain accumulates.
         fixer_node("fix1", 1, "{{nodes.editor.output.output}}"),
-        apply_node("apply1", "{{nodes.fix1.output.output}}"),
+        apply_node(
+            "apply1",
+            "{{run.inputs.sections}}",
+            "{{nodes.fix1.output.output}}",
+        ),
         action_node(
             "recheck1",
             "blog.review_recheck",
             json!({"state": {}, "attempt": "{{nodes.fix1.output.output}}"}),
         ),
         fixer_node("fix2", 2, "{{nodes.editor.output.output}}"),
-        apply_node("apply2", "{{nodes.fix2.output.output}}"),
+        apply_node(
+            "apply2",
+            "{{nodes.apply1.output.sections}}",
+            "{{nodes.fix2.output.output}}",
+        ),
         action_node(
             "recheck2",
             "blog.review_recheck",
@@ -446,7 +463,11 @@ pub fn review_definition() -> Definition {
             }),
         ),
         fixer_node("fix3", 3, "{{nodes.editor.output.output}}"),
-        apply_node("apply3", "{{nodes.fix3.output.output}}"),
+        apply_node(
+            "apply3",
+            "{{nodes.apply2.output.sections}}",
+            "{{nodes.fix3.output.output}}",
+        ),
         action_node(
             "recheck3",
             "blog.review_recheck",
@@ -463,6 +484,30 @@ pub fn review_definition() -> Definition {
             json!({
                 "kind": "{{steps.3.output.kind}}",
                 "sentences": "{{steps.3.output.sentences}}"
+            }),
+        ),
+        // The hand-off: render the REVIEWED sections (the corrected `blog.review_fix` output; the
+        // `RecheckLoop` state carries only attempts/last/passed, never the sections) and make
+        // `render` the LAST node so the child's last succeeded output is its `RenderOut`.
+        // Inputs: `run.inputs.contract` (the `RenderContract`) and `run.inputs.questions` (the
+        // closing Q&A pairs the draft needs) are required alongside the existing inputs.
+        action_node(
+            "render",
+            "blog.render",
+            json!({
+                "contract": "{{run.inputs.contract}}",
+                "draft": {
+                    "sections": [
+                        {"id": "claim", "text": "{{nodes.apply3.output.sections.beats.claim}}"},
+                        {"id": "classical", "text": "{{nodes.apply3.output.sections.beats.classical}}"},
+                        {"id": "transfer", "text": "{{nodes.apply3.output.sections.beats.transfer}}"},
+                        {"id": "mechanism", "text": "{{nodes.apply3.output.sections.beats.mechanism}}"},
+                        {"id": "evidence", "text": "{{nodes.apply3.output.sections.beats.evidence}}"},
+                        {"id": "frontier", "text": "{{nodes.apply3.output.sections.beats.frontier}}"},
+                        {"id": "action", "text": "{{nodes.apply3.output.sections.beats.action}}"}
+                    ],
+                    "questions": "{{run.inputs.questions}}"
+                }
             }),
         ),
     ];
@@ -487,6 +532,7 @@ pub fn review_definition() -> Definition {
         edge("recheck2", "fix3"),
         edge("fix3", "apply3"),
         edge("apply3", "recheck3"),
+        edge("recheck3", "render"),
     ];
 
     Definition {
@@ -532,11 +578,11 @@ fn agent_node(id: &str, input: serde_json::Value, profile: AgentProfile) -> Node
 }
 
 /// The `blog.review_fix` node: apply the fixer's patch with its scope enforced.
-fn apply_node(id: &str, request: &str) -> Node {
+fn apply_node(id: &str, sections: &str, request: &str) -> Node {
     action_node(
         id,
         "blog.review_fix",
-        json!({"sections": "{{run.inputs.sections}}", "request": request}),
+        json!({"sections": sections, "request": request}),
     )
 }
 
