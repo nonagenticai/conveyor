@@ -911,10 +911,9 @@ async fn push_plan_metering(
             .await;
     }
 
-    let mut quota_ok = true;
-    match effective_quota {
+    let quota_ok = match effective_quota {
         Some(value) if value >= 0 => {
-            quota_ok = metering
+            metering
                 .push_quota_config(
                     license_id,
                     tenant,
@@ -923,17 +922,17 @@ async fn push_plan_metering(
                     row.app_name.as_deref(),
                     authorization.as_deref(),
                 )
-                .await;
+                .await
         }
         _ => match billing.as_ref() {
             Some(billing) => {
-                quota_ok = billing
+                billing
                     .teardown_quota(&tenant_key, &license_id.to_string())
-                    .await;
+                    .await
             }
-            None => quota_ok = false,
+            None => false,
         },
-    }
+    };
 
     if budget_ok && quota_ok {
         tracing::info!(
