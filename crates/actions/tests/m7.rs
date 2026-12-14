@@ -7,34 +7,6 @@
 //!
 //! `cargo test -p conveyor-actions --test m7`.
 
-mod support;
-
-use serde_json::{Value, json};
-use uuid::Uuid;
-
-const TOKEN: &str = "dev:alice";
-
-async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
-    let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
-        .await
-        .expect("the catalogue seed");
-    let running = support::Running::start(&pg).await;
-    (pg, running, seeded)
-}
-
-fn output(body: &Value) -> &Value {
-    body.get("output").unwrap_or(body)
-}
-
-fn text(value: &Value, field: &str) -> String {
-    value[field]
-        .as_str()
-        .unwrap_or_else(|| panic!("{field} is not a string in {value}"))
-        .to_owned()
-}
-
 /// M7-MATRIX: Every surface has a probe (caller, replacement, probe result).
 ///
 /// Proves that the retirement probe matrix can be published.
