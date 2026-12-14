@@ -3,7 +3,7 @@
 //!
 //! One capability has one ceiling — `off` < `assist` < `approval` < `automatic` — and a programme
 //! may override it. The two scopes are separate rows in `capability_autonomy`
-//! (`migrations/0176_capability_autonomy.sql`): `programme_id IS NULL` is the tenant-wide default
+//! (`migrations/0181_capability_autonomy.sql`): `programme_id IS NULL` is the tenant-wide default
 //! and a named `programme_id` is that programme's override. [`get_ceiling_tx`] resolves the
 //! programme row first and falls back to the tenant row; [`set_ceiling_tx`] upserts one scope;
 //! [`delete_ceiling_tx`] removes one.
