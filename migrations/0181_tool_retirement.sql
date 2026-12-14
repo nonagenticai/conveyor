@@ -65,7 +65,7 @@ CREATE TABLE tool_drop_entry (
     absence_http_status int,
     absence_probed_at   timestamptz,
     closed_at           timestamptz,
-    version             int NOT NULL DEFAULT 1 CHECK (version >= 1),
+    version             bigint NOT NULL DEFAULT 1 CHECK (version >= 1),
     updated_at          timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT tool_drop_entry_tenant_fk FOREIGN KEY (tenant_id)
         REFERENCES tenant (id) ON DELETE CASCADE,
