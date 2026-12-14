@@ -143,6 +143,13 @@
       "title": "Approvals",
       "lede": "The gates waiting for a person, the policy that governs each action, and the principal's own decision. The walk never acquires an approval on your behalf.",
       "level": 5,
+      "actions": [
+        {
+          "action": "approvals.request",
+          "label": "Request an approval",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "approvals.list",
@@ -171,6 +178,28 @@
               "label": "Requested by",
               "key": "requested_by_label"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "approvals.decide",
+              "label": "Approve",
+              "field": "id",
+              "key": "approval_id",
+              "input": {
+                "decision": "approve"
+              },
+              "destructive": true
+            },
+            {
+              "action": "approvals.decide",
+              "label": "Reject",
+              "field": "id",
+              "key": "approval_id",
+              "input": {
+                "decision": "reject"
+              },
+              "destructive": true
+            }
           ]
         },
         {
@@ -193,6 +222,19 @@
             {
               "label": "Decisions",
               "key": "required_decisions"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "approval_policies.set",
+              "label": "Record the sole-holder waiver",
+              "field": "action",
+              "key": "action",
+              "input": {
+                "approval": "required",
+                "self_approval": "allowed"
+              },
+              "destructive": true
             }
           ]
         }
@@ -1894,6 +1936,23 @@
       "title": "Execution room",
       "lede": "The tenant's runs, with the selected run's steps and tool ledger.",
       "level": 3,
+      "actions": [
+        {
+          "action": "runs.cancel",
+          "label": "Stop run",
+          "input": {
+            "id": "@0:/items/0/id"
+          },
+          "destructive": true
+        },
+        {
+          "action": "runs.nudge",
+          "label": "Nudge run",
+          "input": {
+            "run_id": "@0:/items/0/id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "runs.list",
@@ -1961,6 +2020,45 @@
             {
               "label": "Status",
               "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "presence.list",
+          "input": {},
+          "title": "Presence",
+          "columns": [
+            {
+              "label": "Agent",
+              "key": "agent"
+            },
+            {
+              "label": "Run",
+              "key": "run_id"
+            },
+            {
+              "label": "Card",
+              "key": "card_id"
+            },
+            {
+              "label": "Executor",
+              "key": "executor_kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Working",
+              "key": "working"
+            },
+            {
+              "label": "Started",
+              "key": "started_at"
+            },
+            {
+              "label": "Lease until",
+              "key": "lease_until"
             }
           ]
         }
@@ -2708,6 +2806,30 @@
       "path": "/meetings/:id",
       "title": "Meeting",
       "level": 3,
+      "actions": [
+        {
+          "action": "meetings.open",
+          "label": "Open meeting",
+          "input": {
+            "meeting_id": "$id"
+          }
+        },
+        {
+          "action": "meetings.close",
+          "label": "Close meeting",
+          "input": {
+            "meeting_id": "$id"
+          },
+          "destructive": true
+        },
+        {
+          "action": "meetings.position",
+          "label": "Record position",
+          "input": {
+            "meeting_id": "$id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "meetings.get",
@@ -3792,7 +3914,17 @@
               "key": "created_at"
             }
           ],
-          "row_route": "/runs/:run_id"
+          "row_route": "/runs/:run_id",
+          "row_actions": [
+            {
+              "action": "runs.cancel",
+              "label": "Cancel run",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": true
+            }
+          ]
         }
       ]
     },
@@ -3848,6 +3980,37 @@
       "title": "Settings",
       "lede": "The tenant, its settings and the actions that change them.",
       "level": 6,
+      "actions": [
+        {
+          "action": "tenants.update_settings",
+          "label": "Update settings",
+          "input": {
+            "settings": "@0:/settings"
+          },
+          "if_match_key": "version",
+          "destructive": true
+        },
+        {
+          "action": "audit.list",
+          "label": "Audit log",
+          "input": {}
+        },
+        {
+          "action": "licences.get",
+          "label": "Licence",
+          "input": {}
+        },
+        {
+          "action": "billing.summary",
+          "label": "Billing summary",
+          "input": {}
+        },
+        {
+          "action": "billing.rollup",
+          "label": "Billing rollup",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "tenants.get",
@@ -3912,6 +4075,24 @@
       "title": "Settings",
       "lede": "The tenant's members and their roles.",
       "level": 3,
+      "actions": [
+        {
+          "action": "invites.create",
+          "label": "Invite a member",
+          "input": {}
+        },
+        {
+          "action": "invites.list",
+          "label": "Invitations",
+          "input": {}
+        },
+        {
+          "action": "invites.revoke",
+          "label": "Revoke an invitation",
+          "input": {},
+          "destructive": true
+        }
+      ],
       "reads": [
         {
           "action": "members.list",
@@ -3932,6 +4113,31 @@
               "label": "Status",
               "key": "status"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "members.set_role",
+              "label": "Change role",
+              "field": "user_id",
+              "key": "user_id",
+              "if_match_key": "version",
+              "prefill_from_row": [
+                [
+                  "role",
+                  "role"
+                ]
+              ],
+              "input": {},
+              "destructive": true
+            },
+            {
+              "action": "members.remove",
+              "label": "Remove",
+              "field": "user_id",
+              "key": "user_id",
+              "input": {},
+              "destructive": true
+            }
           ]
         }
       ],
@@ -3946,6 +4152,20 @@
       "title": "Settings",
       "lede": "The tenant's role policy.",
       "level": 3,
+      "actions": [
+        {
+          "action": "roles.policy_set",
+          "label": "Set the policy",
+          "input": {},
+          "destructive": true
+        },
+        {
+          "action": "roles.policy_reset",
+          "label": "Reset the policy",
+          "input": {},
+          "destructive": true
+        }
+      ],
       "reads": [
         {
           "action": "roles.policy_get",
@@ -3978,6 +4198,20 @@
       "title": "Settings",
       "lede": "The tenant's registered service endpoints and their sealed credentials.",
       "level": 6,
+      "actions": [
+        {
+          "action": "service_endpoint.set",
+          "label": "Register an endpoint",
+          "input": {},
+          "destructive": true
+        },
+        {
+          "action": "service_endpoint.delete",
+          "label": "Remove the endpoint",
+          "input": {},
+          "destructive": true
+        }
+      ],
       "reads": [
         {
           "action": "service_endpoint.list",
@@ -3995,6 +4229,15 @@
             {
               "label": "Credential",
               "key": "credential_present"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "service_endpoint.test",
+              "label": "Test",
+              "field": "service",
+              "key": "service",
+              "input": {}
             }
           ]
         }
