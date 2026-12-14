@@ -4645,11 +4645,13 @@ pub struct PiMaterialisation {
 /// The backlog is a `wbs_node(kind='deliverable', status='open')` row with no card yet, across
 /// every project whose `programme_id` is the cadence's programme (the ART's standing backlog).
 /// The score is `(business_value + time_criticality + risk_reduction) / job_size`, computed in
-/// the ordering and never stored (D-T1-4). The drafts land in the board named by
-/// `meta.board_id`'s intake lane, bounded by the active lane's `wip_limit` minus the cards live
-/// there; the cadence then moves `planned → materialised` in the same transaction, so a second
-/// tick creates nothing. A tick with no free slot writes nothing and leaves the cadence
-/// un-materialised, so a later tick still drafts.
+/// the ordering and never stored (D-T1-4). Each draft lands in the intake lane of the first
+/// board (by position) of the project that owns the WBS node, so a deliverable of project B is
+/// carded on project B's board; a project with no board falls back to the configured
+/// `meta.board_id`. The selection is bounded by the configured board's active lane's
+/// `wip_limit` minus the cards live there; the cadence then moves `planned → materialised` in
+/// the same transaction, so a second tick creates nothing. A tick with no free slot writes
+/// nothing and leaves the cadence un-materialised, so a later tick still drafts.
 pub async fn materialise_pi_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -4698,8 +4700,8 @@ pub async fn materialise_pi_tx(
         .and_then(Value::as_str)
         .ok_or(PlanStoreError::Illegal(PlanError::CadenceCardTypeMissing))?
         .to_owned();
-    // The board names the lanes the drafts land in and must exist; the BACKLOG is the cadence's
-    // programme, not the board's one project (v1-p82-5).
+    // The configured board must exist and names the lane whose WIP bound caps the selection; the
+    // BACKLOG is the cadence's programme, not the board's one project (v1-p82-5).
     let board_project: Option<Uuid> =
         sqlx::query_scalar("SELECT project_id FROM board WHERE tenant_id = $1 AND id = $2")
             .bind(tenant.as_uuid())
@@ -4751,25 +4753,26 @@ pub async fn materialise_pi_tx(
         return Ok(PiMaterialisation::default());
     }
 
-    let backlog_sql = "SELECT n.id, n.title, n.business_value, n.time_criticality,
+    let backlog_sql = "SELECT n.id, n.project_id, n.title, n.business_value, n.time_criticality,
                               n.risk_reduction, n.job_size
            FROM wbs_node n
            JOIN project p ON p.tenant_id = n.tenant_id AND p.id = n.project_id
           WHERE n.tenant_id = $1 AND p.programme_id = $2 AND n.kind = 'deliverable'
             AND n.status = 'open' AND n.card_id IS NULL
             AND n.planned_cadence_id IS NULL";
-    let rows: Vec<(Uuid, String, i32, i32, i32, i32)> = sqlx::query_as(AssertSqlSafe(format!(
-        "{backlog_sql}
+    let rows: Vec<(Uuid, Uuid, String, i32, i32, i32, i32)> =
+        sqlx::query_as(AssertSqlSafe(format!(
+            "{backlog_sql}
          ORDER BY ((n.business_value + n.time_criticality + n.risk_reduction)::numeric
                    / n.job_size) DESC,
                   n.position, n.id
          LIMIT $3"
-    )))
-    .bind(tenant.as_uuid())
-    .bind(cadence.programme_id)
-    .bind(slots)
-    .fetch_all(&mut *conn)
-    .await?;
+        )))
+        .bind(tenant.as_uuid())
+        .bind(cadence.programme_id)
+        .bind(slots)
+        .fetch_all(&mut *conn)
+        .await?;
     let backlog_total: i64 = sqlx::query_scalar(AssertSqlSafe(format!(
         "SELECT count(*) FROM ({backlog_sql}) backlog"
     )))
@@ -4779,8 +4782,10 @@ pub async fn materialise_pi_tx(
     .await?;
 
     let mut cards = Vec::with_capacity(rows.len());
-    for (index, (node_id, title, business_value, time_criticality, risk_reduction, job_size)) in
-        rows.iter().enumerate()
+    for (
+        index,
+        (node_id, node_project, title, business_value, time_criticality, risk_reduction, job_size),
+    ) in rows.iter().enumerate()
     {
         // The domain is the arithmetic's single owner: a row whose inputs do not score is not
         // drafted, even if a CHECK were ever loosened.
@@ -4790,6 +4795,37 @@ pub async fn materialise_pi_tx(
             risk_reduction: *risk_reduction,
             job_size: *job_size,
         })?;
+        // Each deliverable's card lives on its own project's board (the first board by
+        // position, the one `projects.create` creates). A project row with no board keeps the
+        // previous behaviour and falls back to the cadence's configured board.
+        let project_board: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM board
+              WHERE tenant_id = $1 AND project_id = $2
+              ORDER BY position, id
+              LIMIT 1",
+        )
+        .bind(tenant.as_uuid())
+        .bind(*node_project)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let target_board = project_board.unwrap_or(board_id);
+        let target_intake: Uuid = if target_board == board_id {
+            intake
+        } else {
+            sqlx::query_scalar(
+                "SELECT id FROM list
+                  WHERE tenant_id = $1 AND board_id = $2 AND kind = 'intake'
+                  ORDER BY position, id
+                  LIMIT 1",
+            )
+            .bind(tenant.as_uuid())
+            .bind(target_board)
+            .fetch_optional(&mut *conn)
+            .await?
+            .ok_or(PlanStoreError::NotFound {
+                what: "intake lane",
+            })?
+        };
         let card_id: Uuid = sqlx::query_scalar(
             "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description,
                                position, meta)
@@ -4799,7 +4835,7 @@ pub async fn materialise_pi_tx(
              RETURNING id",
         )
         .bind(tenant.as_uuid())
-        .bind(intake)
+        .bind(target_intake)
         .bind(card_type_id)
         .bind(title)
         .bind(rust_decimal::Decimal::from(index as i64))
