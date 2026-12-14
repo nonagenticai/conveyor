@@ -519,6 +519,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "narration.phrases_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2416). the list handler runs against Postgres in phrase_rows_round_trip and derives status from the event track",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "nonfunctional_requirements.get": {
       "class": "fixture",
       "reason": "input fixture absent (id): nonfunctional_requirements.list returned no rows",

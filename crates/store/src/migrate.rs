@@ -770,10 +770,16 @@ mod tests {
                 // redacted, capped input the agent sent (0180_tool_call_refused_input.sql;
                 // renumbered from 0179 at this merge over main's usage event).
                 (180, "tool call refused input".to_owned()),
+                // conveyor#2416: project-scoped verbatim narration phrases, acting direction,
+                // pronunciation proposals and the accepted lexicon (0181_narration.sql;
+                // renumbered from 0180 above main's 0180_tool_call_refused_input at the
+                // 2026-12-14 merge).
+                (181, "narration".to_owned()),
                 // conveyor#2634 (merqi M7): recorded toolkit probes and the separate signed
                 // drop-register entry the live absence probe closes
-                // (0181_tool_retirement.sql).
-                (181, "tool retirement".to_owned()),
+                // (0182_tool_retirement.sql; renumbered from 0181 over main's narration
+                // at this merge).
+                (182, "tool retirement".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

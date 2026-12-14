@@ -615,6 +615,8 @@ async fn studio_media_generate(
                     text: text.to_owned(),
                     voice: params.voice,
                     speed: params.speed,
+                    voice_acting: None,
+                    lexicon: None,
                 },
             )
             .await?;
