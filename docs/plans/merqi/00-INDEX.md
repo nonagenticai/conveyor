@@ -1,7 +1,9 @@
 # merqi — programme pack index
 
-Status: draft (M0 registration, issue #1513) · Measured against `main@e3c62e77d5`, 2026-12-10:
-55 projects (`check-coverage.cjs`), D1–D10 on main, D11 in flight on #1749.
+Status: active (M0 registration, issue #1513; envelope registration, issue #2450) · Measured
+against `main@2fd283f3a5`, 2026-12-13: 70 projects in the seed, D1–D10 on main with D11 in flight
+on #1749, and SPEC_V2 D80–D86 stating the wider envelope. M0, M1 and M2 are recorded delivered; the
+M5A–M5C units are in flight; M3 and M4 are gated by the owner's implementation decision after M2.
 
 This pack registers and defines the **merqi consolidation increment** of the `conveyor-buildout`
 programme: the marketing and sales capability, including the w2v production toolset it depends on,
@@ -70,9 +72,17 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 One programme of record remains `conveyor-buildout`. The increment is a new project class with
 track `merqi`:
 
-- **Registered now:** `M0` — this registration and definition pack, issue #1513, tranche 14; and
-  `M5T` — content tool estate — content analysis and creation, issue #1725, tranche 15 (D10); and
-  `M5V` — video editing studio — the multi-track NLE, issue #1749, tranche 15 (D11).
+- **Registered and delivered:** `M0` — this registration and definition pack, issue #1513,
+  tranche 14; `M1` — the as-is audit, issue #2079; `M2` — the full capability design, issue #2104.
+- **Registered and in flight:** `M5T` — content tool estate, issue #1725, tranche 15 (D10);
+  `M5V` — video editing studio, issue #1749, tranche 15 (D11); `M5A`, `M5B` and `M5C` — content
+  creation, analysis and website review/redesign, their units open in tranche 15.
+- **Registered, not started:** `M3` sales and `M4` marketing (tranche 15), `M6` growth/Twenty
+  (tranche 15, paused; reopens only on a measured M1 case) and `M7` cutover/retirement (tranche 16).
+- **Beside the increment:** `W1` — web presence (`docs/plans/web-presence.md`) carries website
+  content authoring and publication into the shared harness (D82); `C1` — measurement and
+  improvement (`docs/plans/maturity/C1-measurement-and-improvement.md`) carries the CMMI-5 loop
+  (D85–D86).
 - **Dossier candidates (not yet seed rows):** `M1`–`M4`, `M5A`–`M5C`, `M6`–`M7` — registered
   individually when their first unit is opened. The design-pack gate refuses a non-built project
   with no open unit

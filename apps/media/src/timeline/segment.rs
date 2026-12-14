@@ -5,7 +5,8 @@
 //! every other segment so the final join is a stream copy.
 //!
 //! v1 composition contract (stated, not implied): a segment carries at most one `video` track, its
-//! clips are laid end to end from the segment's start in track order, and at most one unmuted
+//! clips are laid end to end from the segment's start in track order, its `overlay` tracks are
+//! composited in track order with the preview's geometry and opacity, and at most one unmuted
 //! narration clip and one music clip are honoured per segment. The plan builder cuts segments at
 //! clip boundaries, so each segment is exactly this shape; anything more is refused by name rather
 //! than silently dropped.
@@ -15,7 +16,8 @@ use std::path::{Path, PathBuf};
 use serde_json::json;
 
 use super::captions;
-use super::plan::{Clip, Segment, Settings, TrackKind, Transition, ticks_to_seconds};
+use super::plan::{Clip, Fit, Segment, Settings, TrackKind, Transition, ticks_to_seconds};
+use super::preview;
 use crate::common::{CapabilityError, Config, process};
 use crate::ffmpeg::music;
 
@@ -74,6 +76,37 @@ fn refused(code: &str, message: impl Into<String>) -> CapabilityError {
     CapabilityError::refused(code, message)
 }
 
+/// Milliseconds of the job's CPU quota per ffmpeg thread.
+pub const CPU_MILLIS_PER_THREAD: u32 = 500;
+
+/// The floor: even a job below one whole thread gets one encoder and one filter thread.
+pub const MIN_THREADS: u32 = 1;
+
+/// The ceiling: past this, x264's lookahead frame pool costs memory without buying speed.
+pub const MAX_THREADS: u32 = 8;
+
+/// The encoder and filter thread count for a job holding `cpu_millis` millicores of CPU quota.
+///
+/// One thread per [`CPU_MILLIS_PER_THREAD`] of quota — a 500m job gets one, a 2000m job four —
+/// clamped to [`MIN_THREADS`]..=[`MAX_THREADS`]. The quota is the pod's `limits.cpu` (the
+/// instruction's `cpu_millis`), never the host's core count: x264 derives its lookahead frame
+/// pool from its thread count, so an uncapped 12-core node sized a 500m render far past its
+/// memory limit (the memcg OOM measured in deployment, #2464).
+pub fn threads_for_cpu_millis(cpu_millis: u32) -> u32 {
+    (cpu_millis / CPU_MILLIS_PER_THREAD).clamp(MIN_THREADS, MAX_THREADS)
+}
+
+/// The `-threads` and `-filter_complex_threads` pair for a job's CPU quota.
+pub fn thread_args(cpu_millis: u32) -> Vec<String> {
+    let threads = threads_for_cpu_millis(cpu_millis).to_string();
+    vec![
+        "-threads".to_owned(),
+        threads.clone(),
+        "-filter_complex_threads".to_owned(),
+        threads,
+    ]
+}
+
 /// A clip's playable length: its source window, bounded by the segment duration.
 fn clip_seconds(clip: &Clip, segment_seconds: f64) -> f64 {
     let window = match clip.source_out_ticks {
@@ -83,8 +116,8 @@ fn clip_seconds(clip: &Clip, segment_seconds: f64) -> f64 {
     window.min(segment_seconds).max(0.0)
 }
 
-/// Assemble one segment's film (picture + narration) into `film`, without the music bed and
-/// without mastering. Returns the number of video clips composed.
+/// Assemble one segment's film (picture, overlay tracks and narration) into `film`, without the
+/// music bed and without mastering.
 pub async fn encode_film(
     segment: &Segment,
     settings: &Settings,
@@ -130,6 +163,36 @@ pub async fn encode_film(
         ));
     }
 
+    // The overlay clips this segment composes, in track order: every clip of a non-hidden overlay
+    // track whose timeline window intersects the segment. A hidden track contributes nothing,
+    // exactly as it does in the preview.
+    let mut overlays: Vec<(&Clip, u64, u64)> = Vec::new();
+    for track in &edl.tracks {
+        if track.hidden || track.kind != TrackKind::Overlay {
+            continue;
+        }
+        for clip in &track.clips {
+            if let Some((visible_start, visible_end)) = preview::visible(clip, segment) {
+                overlays.push((clip, visible_start, visible_end));
+            }
+        }
+    }
+    // A rotation is outside the final compositor's contract; refuse it by name, never drop it.
+    for (clip, _, _) in &overlays {
+        if clip
+            .transform
+            .is_some_and(|transform| transform.rotation_deg != 0.0)
+        {
+            return Err(refused(
+                "overlay_final_not_supported",
+                format!(
+                    "segment {}: overlay clip {:?} declares a rotation; the final compositor may not silently drop it",
+                    segment.index, clip.source
+                ),
+            ));
+        }
+    }
+
     let mut args: Vec<String> = vec![
         "-y".into(),
         "-hide_banner".into(),
@@ -140,6 +203,23 @@ pub async fn encode_film(
     // Inputs: the video clips in order, then the narration clip, then a silence source when the
     // segment has no narration. Track their ffmpeg input indices as we build.
     for clip in video_clips {
+        let length = clip_seconds(clip, duration);
+        let still = preview::is_still(&clip.source);
+        if still && length <= 0.0 {
+            return Err(refused(
+                "still_clip_duration_required",
+                format!(
+                    "segment {}: still image {:?} declares no visible duration; an image clip needs a positive source window",
+                    segment.index, clip.source
+                ),
+            ));
+        }
+        if still {
+            // A still has one frame of its own: loop it so the trim below holds it for its
+            // declared window, exactly as an image clip on a timeline is meant to.
+            args.push("-loop".into());
+            args.push("1".into());
+        }
         let path = process::resolve_input(&config.work_dir, &clip.source)?;
         args.push("-i".into());
         args.push(path.display().to_string());
@@ -162,6 +242,21 @@ pub async fn encode_film(
         Some(video_clips.len())
     };
 
+    // Overlay inputs follow the picture and narration inputs, in track order. A still image is
+    // looped so its trim window holds it, as on the video track.
+    let mut overlay_inputs: Vec<(&Clip, u64, u64, usize)> = Vec::with_capacity(overlays.len());
+    for (clip, visible_start, visible_end) in overlays {
+        let path = process::resolve_input(&config.work_dir, &clip.source)?;
+        if preview::is_still(&clip.source) {
+            args.push("-loop".into());
+            args.push("1".into());
+        }
+        let index = args.iter().filter(|arg| *arg == "-i").count();
+        args.push("-i".into());
+        args.push(path.display().to_string());
+        overlay_inputs.push((clip, visible_start, visible_end, index));
+    }
+
     let mut graph: Vec<String> = Vec::new();
 
     // Picture: trim/fit each clip, then join (xfade where a transition was declared).
@@ -178,7 +273,7 @@ pub async fn encode_film(
              crop={width}:{height},setsar=1[v{index}]"
         ));
     }
-    let picture = if video_clips.is_empty() {
+    let mut picture = if video_clips.is_empty() {
         // A segment with no picture is a black card at the project cadence.
         args.push("-f".into());
         args.push("lavfi".into());
@@ -221,6 +316,33 @@ pub async fn encode_film(
         }
         joined
     };
+
+    // Overlays: every live overlay clip is trimmed to this segment's window, placed on the
+    // segment clock, fitted into its transform box, given its opacity and chained over the
+    // assembled picture — the geometry, opacity and enable window the preview composes.
+    for (position, &(clip, visible_start, visible_end, index)) in overlay_inputs.iter().enumerate()
+    {
+        let (box_width, box_height, x, y) =
+            preview::overlay_geometry(clip.transform, encoder.width, encoder.height);
+        let source_start = preview::source_seconds_at(clip, visible_start);
+        let source_duration = ticks_to_seconds(visible_end - visible_start);
+        let rel_start = ticks_to_seconds(visible_start - segment.start_ticks);
+        let rel_end = ticks_to_seconds(visible_end - segment.start_ticks);
+        let opacity = clip.opacity.unwrap_or(1.0).clamp(0.0, 1.0);
+        let fit = preview::fit_chain(clip.fit.unwrap_or(Fit::Cover), box_width, box_height);
+        let overlay_label = format!("ov{position}");
+        graph.push(format!(
+            "[{index}:v]trim=start={source_start:.6}:duration={source_duration:.6},\
+             setpts=PTS-STARTPTS+{rel_start:.6}/TB,{fit},setsar=1,format=rgba,\
+             colorchannelmixer=aa={opacity:.4}[{overlay_label}]"
+        ));
+        let next = format!("over{position}");
+        graph.push(format!(
+            "[{picture}][{overlay_label}]overlay=x={x}:y={y}:format=auto:\
+             enable='gte(t,{rel_start:.6})*lt(t,{rel_end:.6})'[{next}]"
+        ));
+        picture = next;
+    }
 
     // Caption burn-in over the assembled picture.
     let burned = captions::burn_in_srt(&edl.captions, segment.start_ticks, segment.end_ticks);
@@ -271,6 +393,9 @@ pub async fn encode_film(
         }
     };
 
+    // The thread pools follow the job's CPU quota, not the host's core count, so the frame pool a
+    // modestly capped job allocates stays inside its memory limit (#2464).
+    args.extend(thread_args(process::cpu_millis()));
     args.push("-filter_complex".into());
     args.push(graph.join(";"));
     args.push("-map".into());

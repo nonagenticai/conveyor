@@ -76,7 +76,7 @@ fn parse_feature_rejects_a_feature_with_no_verify_tag() {
 }
 
 #[test]
-fn the_proof_order_scenario_is_the_only_formal_one() {
+fn every_committed_formal_scenario_has_an_obligation_and_its_link() {
     let root = repo_root();
     let ir = build(
         &root.join("proof/features"),
@@ -84,23 +84,50 @@ fn the_proof_order_scenario_is_the_only_formal_one() {
         &root.join("proof/vocabulary.toml"),
     )
     .expect("build the IR");
+    // The committed formal set: the #2335 spine scenario plus the three wave-1 decisions
+    // (#2422). A scenario moves into this list only with an obligation and an extracted link.
+    let mut formal: Vec<&str> = ir
+        .scenarios
+        .iter()
+        .filter(|scenario| scenario.formal)
+        .map(|scenario| scenario.verify.as_str())
+        .collect();
+    formal.sort_unstable();
+    assert_eq!(
+        formal,
+        [
+            "PROOF-ORDER",
+            "WAVE1-APPROVAL",
+            "WAVE1-RUN-STATUS",
+            "WAVE1-VERSION"
+        ],
+        "the formal set is exactly the committed obligations"
+    );
     let order = ir
         .scenarios
         .iter()
         .find(|scenario| scenario.verify == "PROOF-ORDER")
         .expect("PROOF-ORDER is committed");
-    assert!(order.formal, "PROOF-ORDER must be formal");
     assert_eq!(
         order.obligation.as_ref().expect("obligation").link.name,
         "Step.requires"
     );
-    assert!(
-        ir.scenarios
-            .iter()
-            .filter(|scenario| scenario.verify != "PROOF-ORDER")
-            .all(|scenario| !scenario.formal),
-        "only PROOF-ORDER has an obligation"
-    );
+    for scenario in ir.scenarios.iter().filter(|scenario| scenario.formal) {
+        let obligation = scenario
+            .obligation
+            .as_ref()
+            .expect("formal needs an obligation");
+        assert!(
+            !obligation.link.name.is_empty(),
+            "{} is formal but links no symbol",
+            scenario.verify
+        );
+        assert_eq!(
+            obligation.link.backend, "extracted",
+            "{} must link the extracted code",
+            scenario.verify
+        );
+    }
 }
 
 #[test]
@@ -268,9 +295,17 @@ fn an_informal_scenario_is_only_a_gap_comment_and_a_manifest_gap() {
     );
     assert_eq!(manifest["version"], 1);
     let entries = manifest["scenarios"].as_array().expect("entries");
-    assert_eq!(entries.len(), 1);
     assert_eq!(
-        entries[0]["theorem"], "proof_order",
+        entries.len(),
+        4,
+        "the three wave-1 decisions join the #2335 spine as formal entries"
+    );
+    let order = entries
+        .iter()
+        .find(|entry| entry["verify"] == "PROOF-ORDER")
+        .expect("PROOF-ORDER is a formal entry");
+    assert_eq!(
+        order["theorem"], "proof_order",
         "the manifest names the hand theorem, not the generated Prop"
     );
 }

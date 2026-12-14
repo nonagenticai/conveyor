@@ -124,6 +124,9 @@ CONTEXT_OVERRIDES = {
     # `document_`/`run_` child, so no prefix rule sees them.
     "app_capture": "knowledge",
     "app_review": "work",
+    # #2443: the tenant's metered consumption is a commercial record — it feeds the billing
+    # rollup and the licence cap — not a `tool_`/`conversation_` child; no prefix rule sees it.
+    "usage_event": "licensing",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

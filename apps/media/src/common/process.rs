@@ -113,6 +113,82 @@ pub fn available(tool: &str) -> bool {
     resolve(tool).is_some()
 }
 
+/// The CPU available to this process, in millicores: the container's cgroup CPU quota — how the
+/// instruction's `cpu_millis` is enforced as the pod's `limits.cpu` — or every core when no quota
+/// is declared.
+///
+/// A child process sizes its thread pools from this, never from the host's core count: a pod
+/// capped at 500m on a 12-core node must not start twelve encoder threads.
+pub fn cpu_millis() -> u32 {
+    quota_millis().unwrap_or_else(|| {
+        std::thread::available_parallelism()
+            .map(|cores| cores.get() as u32)
+            .unwrap_or(1)
+            .saturating_mul(1000)
+    })
+}
+
+/// The declared cgroup CPU quota in millicores, if any: cgroup v2's `cpu.max`, then v1's
+/// `cpu.cfs_quota_us`/`cpu.cfs_period_us`. A `max` quota means "no limit" and is `None`.
+fn quota_millis() -> Option<u32> {
+    // A private cgroup namespace (k8s default) puts the container's own limit at the root; a host
+    // namespace names the pod's path in `/proc/self/cgroup`, so try it before the root.
+    if let Ok(cgroups) = std::fs::read_to_string("/proc/self/cgroup") {
+        for line in cgroups.lines() {
+            if let Some(path) = line.strip_prefix("0::")
+                && !path.trim().is_empty()
+                && path.trim() != "/"
+                && let Some(millis) = v2_quota(
+                    &Path::new("/sys/fs/cgroup")
+                        .join(path.trim().trim_start_matches('/'))
+                        .join("cpu.max"),
+                )
+            {
+                return Some(millis);
+            }
+        }
+    }
+    if let Some(millis) = v2_quota(Path::new("/sys/fs/cgroup/cpu.max")) {
+        return Some(millis);
+    }
+    let quota = std::fs::read_to_string("/sys/fs/cgroup/cpu/cpu.cfs_quota_us")
+        .ok()?
+        .trim()
+        .parse::<u64>()
+        .ok()?;
+    let period = std::fs::read_to_string("/sys/fs/cgroup/cpu/cpu.cfs_period_us")
+        .ok()?
+        .trim()
+        .parse::<u64>()
+        .ok()?;
+    if quota == 0 {
+        // v1's zero quota is "no limit", like the -1 the kernel usually writes.
+        return None;
+    }
+    Some(millicores(quota, period))
+}
+
+/// One cgroup v2 `cpu.max` file: `"<quota_us> <period_us>"`, or `"max <period_us>"`.
+fn v2_quota(path: &Path) -> Option<u32> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let mut fields = text.split_whitespace();
+    let quota = fields.next()?;
+    let period = fields.next()?.parse::<u64>().ok()?;
+    if quota == "max" || quota == "0" {
+        return None;
+    }
+    Some(millicores(quota.parse::<u64>().ok()?, period))
+}
+
+/// Quota and period in microseconds as millicores (zero when the period is malformed).
+fn millicores(quota_us: u64, period_us: u64) -> u32 {
+    if period_us == 0 {
+        return 0;
+    }
+    let millis = quota_us.saturating_mul(1000) / period_us;
+    millis.clamp(1, u32::MAX as u64) as u32
+}
+
 /// Resolve a caller-named input inside `root`, refusing anything that escapes it.
 ///
 /// Every path a job names is joined to the scratch directory and canonicalised, so a `..` segment

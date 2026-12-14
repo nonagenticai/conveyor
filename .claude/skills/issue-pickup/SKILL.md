@@ -92,7 +92,7 @@ python3 scripts/ci/board.py --repo <owner/name> --dor N  # Programme + INVEST/Do
 ### Claim
 
 ```bash
-python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check N  # exit 0 admits; exit 1 refuses at the cap
+python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check N  # exit 0 admits; exit 1 refuses at the cap OR on the DoR gaps
 git fetch origin
 git worktree add -b issue/N-<slug> .worktrees/issue-N origin/main
 git commit --allow-empty --signoff -m "claim: conveyor#N <slug> (nonce $(uuidgen))"
@@ -106,6 +106,11 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
   (`git rev-list --no-merges`), and `dco` is a required context. An unsigned marker fails the whole
   PR before a reviewer sees it — measured on conveyor#2022, whose claim commit was the only one
   missing the trailer.
+- The readiness verdict is read first: `--claim-check` refuses an unready unit with its gaps
+  before it looks at the cap, and `.claude/hooks/block-unready-claim.py` denies the branch
+  creation itself. Repair with `python3 scripts/ci/ready_repair.py --repo <owner/name> --issue N`
+  (it prints the derived fixes and the human items); a deliberate exception is
+  `DOR_OVERRIDE="reason"` and is logged.
 - The nonce is load-bearing: identical marker commits can share a SHA and make the loser's push
   look successful.
 - Write the `## Claim` block into the body in the same operation — branch, HEAD, session, updated,

@@ -100,9 +100,14 @@ for issue in json.load(open(src, encoding="utf-8")):
     # the live registry also ports. The raw body, its author and the identity-bearing fields never
     # enter the row, and every published string passes the title's redaction.
     if any(label["name"] == "unit" for label in labels):
-        row["readiness"] = clean_detail(
-            issue_contract.readiness_detail(issue.get("body") or "")
+        body = issue.get("body") or ""
+        row["readiness"] = clean_detail(issue_contract.readiness_detail(body))
+        # The readiness verdict (#2472): the same contract the claim and merge gates read, so the
+        # studio shows why a unit is not ready instead of a count that says it is incomplete.
+        gaps = issue_contract.contract_gaps(
+            body, require_invest=True, require_story=True, require_evidence=True
         )
+        row["verdict"] = {"ready": not gaps, "gaps": [clean(gap) for gap in gaps]}
     rows.append(row)
 
 registry = {

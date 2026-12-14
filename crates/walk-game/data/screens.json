@@ -2074,6 +2074,11 @@
       "title": "Organisation",
       "lede": "The tenant's industries, departments, positions, policies and ladder.",
       "level": 2,
+      "actions": [
+        {"action": "departments.create", "label": "Create department", "input": {}},
+        {"action": "job_catalogue.create", "label": "Create position", "input": {}},
+        {"action": "approval_policies.set", "label": "Set approval policy", "input": {}}
+      ],
       "reads": [
         {
           "action": "industries.list",
@@ -2226,6 +2231,9 @@
       "title": "RACI",
       "lede": "A row is a subject, a cell is a seat. The letters assign; only an approval decides.",
       "level": 2,
+      "actions": [
+        {"action": "raci.assign", "label": "Assign a RACI letter", "input": {}}
+      ],
       "reads": [
         {
           "action": "raci.matrix",
@@ -2257,6 +2265,9 @@
               "label": "Version",
               "key": "version"
             }
+          ],
+          "row_actions": [
+            {"action": "raci.revoke", "label": "Revoke", "field": "id", "key": "id", "if_match_key": "version", "input": {}, "destructive": false}
           ]
         }
       ],
@@ -3110,6 +3121,20 @@
       "title": "Tools",
       "lede": "The published catalogue, its versions and probes, the grants that bind a toolkit to a job or run, the call ledger and the path that brings a new tool in.",
       "level": 2,
+      "actions": [
+        {"action": "toolkits.publish", "label": "Publish toolkit", "input": {}},
+        {"action": "toolkits.register_mcp", "label": "Register MCP toolkit", "input": {}},
+        {"action": "toolkits.import_openapi", "label": "Import OpenAPI", "input": {}},
+        {"action": "tools.probe", "label": "Probe toolkits", "input": {}},
+        {"action": "tools.call", "label": "Call a tool", "input": {}},
+        {"action": "tools.retire", "label": "Retire a toolkit", "input": {}, "destructive": true},
+        {"action": "tool_authoring.draft", "label": "Draft a tool", "input": {}},
+        {"action": "tool_authoring.review", "label": "Review a draft", "input": {}},
+        {"action": "tools.publish", "label": "Publish a draft", "input": {}},
+        {"action": "tool_authoring.test", "label": "Test a draft", "input": {}},
+        {"action": "tool_authoring.validate", "label": "Validate a draft", "input": {}},
+        {"action": "tool_authoring.promote", "label": "Promote a draft", "input": {}}
+      ],
       "reads": [
         {
           "action": "tools.list",
@@ -3171,6 +3196,11 @@
               "label": "Enabled",
               "key": "enabled"
             }
+          ],
+          "row_actions": [
+            {"action": "tool_bindings.update", "label": "Edit grant", "field": "id", "key": "id", "if_match_key": "version",
+             "prefill_from_row": [["effect_ceiling", "effect_ceiling"], ["credential_alias", "credential_alias"]], "input": {}, "destructive": true},
+            {"action": "tool_bindings.retire", "label": "Retire grant", "field": "id", "key": "id", "if_match_key": "version", "input": {}, "destructive": true}
           ]
         },
         {
