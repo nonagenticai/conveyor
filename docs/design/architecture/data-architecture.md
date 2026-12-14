@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-236 tables in 13 bounded contexts; 28 core entities.
+238 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -362,9 +362,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tool_binding` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_call` | inference | force | append-only (created, never updated) | `0055_tool_platform.sql` |
 | `tool_credential_health` | inference | force | mutable (updated in place) | `0177_tool_credential_health.sql` |
+| `tool_drop_entry` | inference | force | mutable (updated in place) | `0182_tool_retirement.sql` |
 | `tool_promotion` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `tool_source` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `toolkit` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
+| `toolkit_probe` | inference | force | mutable | `0182_tool_retirement.sql` |
 | `work_package_memory` | inference | force | append-only (created, never updated) | `0020_capability.sql` |
 | `kata` | kata | force | mutable (updated in place) | `0066_kata.sql` |
 | `kata_adoption` | kata | force | append-only (created, never updated) | `0067_kata_gate.sql` |

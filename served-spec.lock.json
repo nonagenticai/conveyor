@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "6f482a03fcfd14fbdd37f1524406036ba8f4d685edc7f06fad2712777a5b61e2",
+    "GET /api/actions": "a796eb5a5de66f477ce276d275d8ce646c81c8a0da3e5b5a7e5a62cc6cf1c8ae",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -886,9 +886,13 @@
     "POST /api/actions/toolkits.list/invocations": "b0514560a0749381cb881523eea4d23983adac8abf25a2a54c84e0583354d055",
     "POST /api/actions/toolkits.publish/invocations": "d56a4419e97cb96dbe608c44aefcae0de33e8a36713e42050fbc4665cdb80d0b",
     "POST /api/actions/toolkits.register_mcp/invocations": "82b37019ca0e001700b245d82fb548fe3bb566e2ac66ea8b53b405e8f8f60d07",
+    "POST /api/actions/tools.absence_probe/invocations": "50c3bec61791c8402be1576abaa41a2228493e44eadc512b8c325fe5df46de91",
     "POST /api/actions/tools.call/invocations": "e51a25f09c93acf25d10aa764634ff9b3de9e4a0ea8384238f3728943f8401d7",
+    "POST /api/actions/tools.caller_matrix/invocations": "0547d683651047e0c4148b2929c55f8949fc2908b9c2036456625ed94bbe9d54",
     "POST /api/actions/tools.contract_check/invocations": "474eb43dfacd026da71be21d0bf1812fd6ad0ec0576f79a802d2d282b257b956",
     "POST /api/actions/tools.dispatch/invocations": "f9fdcd64e81acccc6dbdb518755cc812f9d2d08a23c1d85493c6375589f8c1d6",
+    "POST /api/actions/tools.drop_register/invocations": "1acd994d6044486dd0b3a72c7f3754aa16b46787dc2875179a627fda3a8bff40",
+    "POST /api/actions/tools.drop_sign/invocations": "97d2d57335af5f2f07e822504c2785591f0a883109ddc6ee887bc82a11f56f63",
     "POST /api/actions/tools.get/invocations": "402ae0d94f873d538eca63357a2ad46fefa121513bbc63429bc56dbe4a5da682",
     "POST /api/actions/tools.list/invocations": "0831e17db1938d4739810c7071b0d723b48ea8315d36d83a5e645d28d1af9c54",
     "POST /api/actions/tools.probe/invocations": "e831a20b263e16d0b00bb89e466b3984525f2db804606599f34bd0805a30df37",
