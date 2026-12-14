@@ -4,14 +4,14 @@ Every write this run made through `scripts/programme-record.py` (the deployed en
 
 ```
 mux_client_request_session: session request failed: Session open refused by peer
-Connection closed by 100.81.177.99 port 22
+Connection closed by 192.0.2.10 port 22
 FAILED: documents.compose: transport exited 255
 ```
 
 ```
 mux_client_request_session: session request failed: Session open refused by peer
 kex_exchange_identification: read: Connection reset by peer
-Connection reset by 100.81.177.99 port 22
+Connection reset by 192.0.2.10 port 22
 FAILED: documents.compose: transport exited 255
 ```
 
