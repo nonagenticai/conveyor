@@ -118,7 +118,9 @@ pub struct StackPodsOut {
     /// Why the section is not `ok`; never a fabricated value.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    /// The pods read; empty when `state` is not `ok`, and always serialised: the output schema
+    /// marks it required, so omitting it when empty would return a body its own contract calls
+    /// impossible. `state` and `reason` tell the caller why the list is empty.
     pub items: Vec<Value>,
 }
 
@@ -402,6 +404,21 @@ mod tests {
             body.get("dependencies"),
             Some(&json!([])),
             "an empty list must still be present: the output schema requires it"
+        );
+    }
+
+    /// PODS.1: the withheld constructor's empty list is still serialised. The output schema
+    /// marks `items` required, so the tenant tier's 200 body must carry `items: []` alongside
+    /// the `state` and `reason` that explain the withholding.
+    #[test]
+    fn a_withheld_pods_section_always_serialises_items() {
+        let out = withheld("no cluster credential in this process");
+        let body = serde_json::to_value(&out).expect("StackPodsOut serialises");
+        assert_eq!(body.get("state"), Some(&json!("withheld")));
+        assert_eq!(
+            body.get("items"),
+            Some(&json!([])),
+            "a withheld section must still carry items: the output schema requires it"
         );
     }
 }

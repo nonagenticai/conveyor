@@ -1,4 +1,4 @@
--- 0181_schedule_identity.sql — conveyor#2603: a schedule is identified by
+-- 0182_schedule_identity.sql — conveyor#2603: a schedule is identified by
 -- (tenant_id, kind, name), and carries a catch-up policy.
 --
 -- Existing rows are backfilled with `name = kind` so each keeps the identity it had under the

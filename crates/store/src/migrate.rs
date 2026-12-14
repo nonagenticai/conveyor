@@ -770,15 +770,21 @@ mod tests {
                 // redacted, capped input the agent sent (0180_tool_call_refused_input.sql;
                 // renumbered from 0179 at this merge over main's usage event).
                 (180, "tool call refused input".to_owned()),
+                // conveyor#2416: project-scoped verbatim narration phrases, acting direction,
+                // pronunciation proposals and the accepted lexicon (0181_narration.sql;
+                // renumbered from 0180 above main's 0180_tool_call_refused_input at the
+                // 2026-12-14 merge).
+                (181, "narration".to_owned()),
                 // conveyor#2603: a schedule is identified by (tenant_id, kind, name) and carries
-                // a stored catch-up policy (0181_schedule_identity.sql).
-                (181, "schedule identity".to_owned()),
+                // a stored catch-up policy (0182_schedule_identity.sql; renumbered above main's
+                // 0181_narration at the 2026-12-14 merge).
+                (182, "schedule identity".to_owned()),
                 // conveyor#2604: legacy `meta.depends_on` is backfilled to typed `blocks`
-                // `project_dependency` edges (0182_project_dependency_backfill.sql).
-                (182, "project dependency backfill".to_owned()),
+                // `project_dependency` edges (0183_project_dependency_backfill.sql).
+                (183, "project dependency backfill".to_owned()),
                 // conveyor#2607: the worker's liveness heartbeat row, read by `/health/ready`
-                // (0183_worker_heartbeat.sql; 0182 is reserved for #2604).
-                (183, "worker heartbeat".to_owned()),
+                // (0184_worker_heartbeat.sql).
+                (184, "worker heartbeat".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

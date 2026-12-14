@@ -1,4 +1,4 @@
--- 0183_worker_heartbeat.sql — conveyor#2607: the worker's liveness heartbeat, read by
+-- 0184_worker_heartbeat.sql — conveyor#2607: the worker's liveness heartbeat, read by
 -- `/health/ready` so a healthy API cannot mask an execution outage.
 --
 -- One row per worker identity; the poll loop upserts its row on every tick. Global (no

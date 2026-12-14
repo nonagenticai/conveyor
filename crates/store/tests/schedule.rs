@@ -453,7 +453,7 @@ async fn upsert_same_name_updates() {
 /// @verify=SC4.3 — the 0181 migration backfills `name = kind` under FORCE RLS and the row runs.
 #[tokio::test]
 async fn migration_backfills_schedule_name() {
-    const MIGRATION: &str = include_str!("../../../migrations/0181_schedule_identity.sql");
+    const MIGRATION: &str = include_str!("../../../migrations/0182_schedule_identity.sql");
     let db = common::TestDb::fresh_at(180).await;
     let tenants = tenants(&db).await;
     let now = at(2026, 12, 14, 12, 0);

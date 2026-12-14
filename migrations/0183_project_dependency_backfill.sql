@@ -1,4 +1,4 @@
--- 0182_project_dependency_backfill.sql — conveyor#2604: the typed `project_dependency` table is
+-- 0183_project_dependency_backfill.sql — conveyor#2604: the typed `project_dependency` table is
 -- the one dependency authority every project-start path reads; legacy `meta.depends_on` is
 -- converted to `blocks` edges.
 --

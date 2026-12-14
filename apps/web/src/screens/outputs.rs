@@ -8,6 +8,8 @@
 //! is simulated: an action absent from the manifest is named, and a failed read renders its error
 //! while the other sources still render.
 
+use std::collections::HashSet;
+
 use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
 use leptos_router::{NavigateOptions, hooks::use_navigate};
@@ -1662,6 +1664,15 @@ fn CoverageTab(
 
 // ── review ────────────────────────────────────────────────────────────────────────────────
 
+/// Where an open item stands against the selected scope: inside it, outside it, or tenant-wide
+/// (a row that records no project belongs to every scope, and stays, labelled).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ScopeState {
+    In,
+    TenantWide,
+    Out,
+}
+
 #[component]
 fn ReviewTab(
     refresh: RwSignal<u32>,
@@ -1705,16 +1716,79 @@ fn ReviewTab(
     });
     let retry = Callback::new(move |_| data.refetch());
 
+    // The Open-items view is scope-true: with a programme or project facet selected, a row whose
+    // project is outside it is not "open here". A row naming no project stays and is labelled
+    // tenant-wide — it genuinely belongs to every scope.
+    let scope_ids = Signal::derive(move || {
+        let register = register_data.get().unwrap_or_default();
+        let project_filter = filters.project.get();
+        let programme_filter = filters.programme.get();
+        let wp_filter = filters.wp.get();
+        // A scope is only judged when its projects are known: a failed register load leaves the
+        // rows visible rather than hiding them behind an unverified scope.
+        let scoped =
+            (!project_filter.is_empty() || !programme_filter.is_empty() || !wp_filter.is_empty())
+                && !register.projects.is_empty();
+        let ids: HashSet<String> = register
+            .projects
+            .iter()
+            .filter(|project| {
+                (project_filter.is_empty() || project.id == project_filter)
+                    && (programme_filter.is_empty()
+                        || project.programme_id.as_deref() == Some(programme_filter.as_str()))
+            })
+            .map(|project| project.id.clone())
+            .collect();
+        (scoped, ids, wp_filter)
+    });
+    let scope_of = move |row: &Value| -> ScopeState {
+        let (scoped, ids, wp) = scope_ids.get();
+        if !scoped {
+            return ScopeState::In;
+        }
+        if !wp.is_empty() {
+            return match row.get("card_id").and_then(Value::as_str) {
+                Some(card) if card == wp => ScopeState::In,
+                _ => ScopeState::Out,
+            };
+        }
+        match row.get("project_id").and_then(Value::as_str) {
+            Some(project) if !project.is_empty() => {
+                if ids.contains(project) {
+                    ScopeState::In
+                } else {
+                    ScopeState::Out
+                }
+            }
+            _ => ScopeState::TenantWide,
+        }
+    };
+    let request_count = move || match data.get() {
+        Some(Ok((requests, _))) => requests
+            .into_iter()
+            .filter(|row| scope_of(row) != ScopeState::Out)
+            .count(),
+        _ => 0,
+    };
+
     let requests_panel = move || match data.get() {
         None => view! { <p class="muted">"Reading the publish requests…"</p> }.into_any(),
         Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-        Some(Ok((requests, _))) if requests.is_empty() => {
-            view! { <Empty message="No draft is waiting for review.".to_owned()/> }.into_any()
-        }
         Some(Ok((requests, _))) => {
+            let requests: Vec<Value> = requests
+                .into_iter()
+                .filter(|row| scope_of(row) != ScopeState::Out)
+                .collect();
+            if requests.is_empty() {
+                return view! {
+                    <Empty message="No draft is waiting for review in this scope.".to_owned()/>
+                }
+                .into_any();
+            }
             let rows = requests
                 .into_iter()
                 .map(|request| {
+                    let tenant_wide = scope_of(&request) == ScopeState::TenantWide;
                     let id = string(&request, "id");
                     let version = request.get("version").and_then(Value::as_i64).unwrap_or(0);
                     let title = string(&request, "title");
@@ -1743,8 +1817,13 @@ fn ReviewTab(
                     let can_publish = ctx.has_action("documents.publish");
                     let can_return = ctx.has_action("documents.return");
                     view! {
-                        <tr data-testid="outputs-review-row" data-id=id.clone()>
-                            <td><strong>{title}</strong></td>
+                        <tr data-testid="outputs-review-row" data-id=id.clone() data-scope=if tenant_wide { "tenant" } else { "scope" }>
+                            <td>
+                                <strong>{title}</strong>
+                                {tenant_wide.then(|| view! {
+                                    <small class="muted">" · tenant-wide"</small>
+                                })}
+                            </td>
                             <td>{if author.is_empty() { "—".to_owned() } else { author }}</td>
                             <td><small>{requested}</small></td>
                             <td>
@@ -1884,9 +1963,7 @@ fn ReviewTab(
             <section class="panel" data-testid="outputs-review">
                 <div class="panel-head">
                     <h2>"Awaiting publication"</h2>
-                    <span class="badge">
-                        {move || data.get().and_then(|value| value.ok()).map(|(rows, _)| rows.len()).unwrap_or(0)}
-                    </span>
+                    <span class="badge">{request_count}</span>
                 </div>
                 <div class="panel-body">{requests_panel}</div>
             </section>
@@ -1897,7 +1974,14 @@ fn ReviewTab(
                         {move || data.get().and_then(|value| value.ok()).map(|(_, rows)| rows.len()).unwrap_or(0)}
                     </span>
                 </div>
-                <div class="panel-body">{inbox_panel}</div>
+                <div class="panel-body">
+                    {move || scope_ids.get().0.then(|| view! {
+                        <p class="muted" role="note">
+                            "A run review does not record its project in this read, so these items stay tenant-wide."
+                        </p>
+                    })}
+                    {inbox_panel}
+                </div>
             </section>
         </div>
         <div class="grid two">
@@ -2169,4 +2253,115 @@ fn expected_outputs_block(project_id: &str, data: &Register) -> AnyView {
         </div>
     }
     .into_any()
+}
+
+/// The register scoped to one programme, for the programme workspace. Same data layer, same row
+/// model: the programme is a scope facet over the tenant's rows, never a second aggregate read.
+#[component]
+pub fn ProgrammeDeliverables(programme_id: String) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let kind = RwSignal::new(String::new());
+    let state = RwSignal::new(String::new());
+    let resource_id = programme_id.clone();
+    let register = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let client = ctx.client();
+        let programme_id = resource_id.clone();
+        let caps = Caps {
+            programmes: true,
+            documents: ctx.has_action("documents.list"),
+            models: ctx.has_action("models.list"),
+            artifacts: ctx.has_action("architecture.artifacts_list"),
+            profile: ctx.has_action("architecture.profile_get"),
+            wbs: ctx.has_action("wbs.list"),
+        };
+        async move {
+            let scope = Scope {
+                programme: (!programme_id.is_empty()).then(|| IdName {
+                    id: programme_id.clone(),
+                    name: String::new(),
+                }),
+                project: None,
+                work_package: None,
+            };
+            load_register(&client, &caps, &scope, true).await
+        }
+    });
+    let retry = Callback::new(move |_| register.refetch());
+    let outputs_href = format!("/outputs?programme={programme_id}");
+
+    view! {
+        <section class="panel" data-testid="programme-deliverables">
+            <div class="panel-head">
+                <h2>"Deliverables"</h2>
+                <a class="e-project-link" href=outputs_href>"Open in Outputs ↗"</a>
+            </div>
+            <div class="filterbar">
+                <label class="field">
+                    <span>"Type"</span>
+                    <select prop:value=move || kind.get() on:change=move |event| kind.set(event_target_value(&event))>
+                        <option value="">"All types"</option>
+                        {OutputKind::ALL.into_iter().map(|kind| view! {
+                            <option value=kind.key()>{kind.short()}</option>
+                        }).collect_view()}
+                    </select>
+                </label>
+                <label class="field">
+                    <span>"State"</span>
+                    <select prop:value=move || state.get() on:change=move |event| state.set(event_target_value(&event))>
+                        <option value="">"Any state"</option>
+                        <option value="open">"Open"</option>
+                        <option value="published">"Published"</option>
+                    </select>
+                </label>
+            </div>
+            <div class="panel-body">
+                {move || match register.get() {
+                    None => view! { <p class="muted">"Reading the programme's outputs…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                    Some(Ok(data)) => {
+                        let rows: Vec<OutputRow> = data
+                            .rows
+                            .into_iter()
+                            .filter(|row| kind.get().is_empty() || row.kind.key() == kind.get())
+                            .filter(|row| state.get().is_empty() || row.bucket() == state.get())
+                            .collect();
+                        if rows.is_empty() {
+                            return view! {
+                                <Empty message="No output of this programme matches the filters.".to_owned()/>
+                            }.into_any();
+                        }
+                        let projects = data.projects;
+                        view! {
+                            <table class="table" data-testid="programme-deliverables-table">
+                                <thead>
+                                    <tr><th>"Output"</th><th>"Type"</th><th>"Project"</th><th>"Detail"</th><th>"State"</th><th>"Updated"</th></tr>
+                                </thead>
+                                <tbody>
+                                    {rows.into_iter().map(|row| {
+                                        let project = row
+                                            .project_id
+                                            .as_deref()
+                                            .and_then(|id| projects.iter().find(|project| project.id == id))
+                                            .map(|project| project.key.clone())
+                                            .unwrap_or_else(|| "—".to_owned());
+                                        view! {
+                                            <tr data-kind=row.kind.key() data-open=row.open.to_string() data-testid="programme-deliverable-row">
+                                                <td><strong>{row.title.clone()}</strong></td>
+                                                <td><span class=format!("badge {}", row.kind.tone())>{row.kind.short()}</span></td>
+                                                <td><small>{project}</small></td>
+                                                <td><small class="muted">{row.detail.clone()}</small></td>
+                                                <td><StatusPill status=row.state.clone()/></td>
+                                                <td><small>{row.updated_at.clone().unwrap_or_else(|| "—".to_owned())}</small></td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        }.into_any()
+                    }
+                }}
+            </div>
+        </section>
+    }
 }
