@@ -1,0 +1,11 @@
+{
+  "schema": "conveyor.ci-report/1",
+  "check": "lint",
+  "verdict": "findings",
+  "now": "2026-12-13",
+  "duration_ms": 12,
+  "error": "",
+  "findings": [
+    {"check": "actionlint", "message": "a workflow step is not actionlint-clean", "path": ".github/workflows/ci-public.yml", "line": 42}
+  ]
+}
