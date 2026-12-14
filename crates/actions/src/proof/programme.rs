@@ -51,8 +51,11 @@ use super::render;
 /// (§15.2 questions #6/#14/#15/#16/#18/#20/#21 decided and D61–D63 accepted). The Lean
 /// model (`DeliveryModel.lean`) is unchanged,
 /// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
-/// remain valid against the model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "ae1b2d1c109abfa3ae3d7de82d4ab6964589f243abe46c3bda43b32337700a61";
+/// remain valid against the model they were proven on and are never re-rendered. Re-pinned at
+/// #2418, whose §10.4 studio row lists the three per-clip operations; merged with main's
+/// #2099 amendment, #2423 and #2359: the model is unchanged, so this is a spec re-pin, not a
+/// model edit.
+pub const SPEC_V2_SHA256: &str = "e380bc006da7a96c9f13293af5fcfb534520183780ec80bed2e0eb660fb983bd";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
