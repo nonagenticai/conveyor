@@ -74,69 +74,70 @@ run_wrapper() {
       GATE_REMOTE_HOST=stubhost bash scripts/ci/gate-remote.sh "$@" )
 }
 
-# 1. @verify=gate-remote.1 @verify=gate-remote.2 @verify=gate-remote.3 — routing, exit codes, stamp.
+# 1. @verify=gate-remote.1 @verify=gate-remote.2 @verify=gate-remote.3 @verify=gate-remote.6 — routing, exit codes, stamp.
 out="$(cd "$REPO" && env -u BASE -u HEAD -u GATE_REMOTE_INNER GATE_REMOTE_HOST=stubhost GATE_AFFECTED_REMOTE=stubhost bash scripts/ci/gate-affected.sh 2>&1)" && rc=0 || rc=$?
-[ "$rc" -eq 0 ] && ok "routed gate exits 0" || bad "routed gate exit $rc: $out"
-case "$out" in *"fake-remote-gate ran"*) ok "wrapper streamed remote output" ;; *) bad "missing remote output: $out" ;; esac
-[ "$(git --git-dir="$REMOTE" rev-parse refs/gate/head)" = "$HEAD_SHA" ] && ok "pushed exact HEAD" || bad "refs/gate/head mismatch"
-[ "$(git --git-dir="$REMOTE" rev-parse refs/gate/base)" = "$BASE_SHA" ] && ok "pushed pinned BASE" || bad "refs/gate/base mismatch"
-[ "$(git --git-dir="$REMOTE" rev-parse refs/gate/main)" = "$BASE_SHA" ] && ok "pushed origin/main sha" || bad "refs/gate/main mismatch"
-[ -f "$STAMP" ] && ok "stamp written on success" || bad "stamp missing after success"
+[ "$rc" -eq 0 ] && ok "gate-remote.1 routed gate exits 0" || bad "gate-remote.1 routed gate exit $rc: $out"
+case "$out" in *"fake-remote-gate ran"*) ok "gate-remote.1 wrapper streamed remote output" ;; *) bad "gate-remote.1 missing remote output: $out" ;; esac
+case "$out" in *"fake-remote-gate ran"*) ok "gate-remote.6 environment routing ran the remote runner" ;; *) bad "gate-remote.6 environment routing did not run the remote runner" ;; esac
+[ "$(git --git-dir="$REMOTE" rev-parse refs/gate/head)" = "$HEAD_SHA" ] && ok "gate-remote.1 pushed exact HEAD" || bad "gate-remote.1 refs/gate/head mismatch"
+[ "$(git --git-dir="$REMOTE" rev-parse refs/gate/base)" = "$BASE_SHA" ] && ok "gate-remote.1 pushed pinned BASE" || bad "gate-remote.1 refs/gate/base mismatch"
+[ "$(git --git-dir="$REMOTE" rev-parse refs/gate/main)" = "$BASE_SHA" ] && ok "gate-remote.1 pushed origin/main sha" || bad "gate-remote.1 refs/gate/main mismatch"
+[ -f "$STAMP" ] && ok "gate-remote.3 stamp written on success" || bad "gate-remote.3 stamp missing after success"
 if [ -f "$STAMP" ]; then
   read -r s_sha s_epoch < "$STAMP"
-  [ "$s_sha" = "$HEAD_SHA" ] && ok "stamp names the gated HEAD" || bad "stamp sha $s_sha"
+  [ "$s_sha" = "$HEAD_SHA" ] && ok "gate-remote.3 stamp names the gated HEAD" || bad "gate-remote.3 stamp sha $s_sha"
 fi
 
 # 2. a failing remote gate propagates its exact exit code and writes no stamp.
 rm -f "$STAMP"; printf '1\n' > "$RC_FILE"
 out="$(run_wrapper 2>&1)" && rc=0 || rc=$?
-[ "$rc" -eq 1 ] && ok "exit 1 propagated" || bad "expected exit 1, got $rc"
-[ ! -f "$STAMP" ] && ok "no stamp on failure" || bad "stamp written on failure"
+[ "$rc" -eq 1 ] && ok "gate-remote.2 exit 1 propagated" || bad "gate-remote.2 expected exit 1, got $rc"
+[ ! -f "$STAMP" ] && ok "gate-remote.2 no stamp on failure" || bad "gate-remote.2 stamp written on failure"
 printf '75\n' > "$RC_FILE"
 out="$(run_wrapper 2>&1)" && rc=0 || rc=$?
-[ "$rc" -eq 75 ] && ok "GATE BUSY exit 75 propagated" || bad "expected exit 75, got $rc"
+[ "$rc" -eq 75 ] && ok "gate-remote.2 GATE BUSY exit 75 propagated" || bad "gate-remote.2 expected exit 75, got $rc"
 printf '0\n' > "$RC_FILE"
 
 # 3. dirty tracked tree is refused before any ssh run.
 printf 'dirty\n' >> "$REPO/tracked.txt"
 out="$(run_wrapper 2>&1)" && rc=0 || rc=$?
-[ "$rc" -eq 2 ] && ok "dirty tracked tree refused (2)" || bad "dirty tree exit $rc"
-case "$out" in *"tracked changes present"*) ok "dirty refusal names the cause" ;; *) bad "dirty refusal message: $out" ;; esac
+[ "$rc" -eq 2 ] && ok "gate-remote.4 dirty tracked tree refused (2)" || bad "gate-remote.4 dirty tree exit $rc"
+case "$out" in *"tracked changes present"*) ok "gate-remote.4 dirty refusal names the cause" ;; *) bad "gate-remote.4 dirty refusal message: $out" ;; esac
 git -C "$REPO" checkout -q -- tracked.txt
 
-# 4. @verify=gate-remote.4 @verify=gate-remote.5 — unreachable host fail-closed; dirty tree refusal above.
+# 4. @verify=gate-remote.5 @verify=gate-remote.4 — unreachable host fail-closed; dirty tree refusal in section 3 above.
 rm -f "$STAMP"; touch "$UNREACH"
 out="$(run_wrapper 2>&1)" && rc=0 || rc=$?
-[ "$rc" -eq 69 ] && ok "unreachable host exits 69" || bad "unreachable exit $rc"
-case "$out" in *"cannot reach"*) ok "unreachable message names the host" ;; *) bad "unreachable message: $out" ;; esac
-[ ! -f "$STAMP" ] && ok "no stamp when unreachable" || bad "stamp written when unreachable"
+[ "$rc" -eq 69 ] && ok "gate-remote.5 unreachable host exits 69" || bad "gate-remote.5 unreachable exit $rc"
+case "$out" in *"cannot reach"*) ok "gate-remote.5 unreachable message names the host" ;; *) bad "gate-remote.5 unreachable message: $out" ;; esac
+[ ! -f "$STAMP" ] && ok "gate-remote.5 no stamp when unreachable" || bad "gate-remote.5 stamp written when unreachable"
 rm -f "$UNREACH"
 
-# 5. @verify=gate-remote.6 @verify=gate-remote.7 @verify=gate-remote.8 — routing, self-test locality, sentinel.
+# 5. @verify=gate-remote.7 @verify=gate-remote.8 — self-test locality, inner sentinel.
 out="$(cd "$REPO" && env -u BASE -u HEAD -u GATE_REMOTE_INNER GATE_AFFECTED_REMOTE=stubhost GATE_REMOTE_SSH="$BIN/ssh" bash scripts/ci/gate-affected.sh --self-test 2>&1)" && rc=0 || rc=$?
-case "$out" in *"gate-affected self-test:"*) ok "--self-test stays local" ;; *) bad "self-test did not run locally: $out" ;; esac
-case "$out" in *"fake-remote-gate"*) bad "self-test was routed" ;; *) ok "self-test not routed" ;; esac
+case "$out" in *"gate-affected self-test:"*) ok "gate-remote.7 --self-test stays local" ;; *) bad "gate-remote.7 self-test did not run locally: $out" ;; esac
+case "$out" in *"fake-remote-gate"*) bad "gate-remote.7 self-test was routed" ;; *) ok "gate-remote.7 self-test not routed" ;; esac
 
 # 6. the inner sentinel makes gate-affected run locally (no second route) and succeed.
 rm -f "$STAMP"
 out="$(cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" CARGO_GUARD=/nonexistent GATE_REMOTE_INNER=1 \
   GATE_AFFECTED_REMOTE=stubhost GATE_REMOTE_SSH="$BIN/ssh" GATE_REMOTE_URL="$REMOTE" \
   bash scripts/ci/gate-affected.sh --no-fetch 2>&1)" && rc=0 || rc=$?
-[ "$rc" -eq 0 ] && ok "inner sentinel runs the gate locally (0)" || bad "inner sentinel exit $rc: $out"
-case "$out" in *"fake-remote-gate"*) bad "inner sentinel routed remotely" ;; *) ok "inner sentinel did not route" ;; esac
-case "$out" in *"gate-affected: OK"*) ok "inner sentinel reached the gate verdict" ;; *) bad "inner sentinel output: $out" ;; esac
+[ "$rc" -eq 0 ] && ok "gate-remote.8 inner sentinel runs the gate locally (0)" || bad "gate-remote.8 inner sentinel exit $rc: $out"
+case "$out" in *"fake-remote-gate"*) bad "gate-remote.8 inner sentinel routed remotely" ;; *) ok "gate-remote.8 inner sentinel did not route" ;; esac
+case "$out" in *"gate-affected: OK"*) ok "gate-remote.8 inner sentinel reached the gate verdict" ;; *) bad "gate-remote.8 inner sentinel output: $out" ;; esac
 
 # 7. @verify=gate-remote.9 — registration in the shared data list; runner clears host stamp.
 # (a stamp left in the host repo makes the next run's guard fixture treat that repo as gated).
 if grep -Fq 'bash scripts/ci/tests/gate_remote.sh' "$TOP/scripts/ci/design-pack.sh"; then
-  ok "gate_remote.sh is registered in design-pack.sh DATA"
+  ok "gate-remote.9 gate_remote.sh is registered in design-pack.sh DATA"
 else
-  bad "gate_remote.sh is not registered in scripts/ci/design-pack.sh"
+  bad "gate-remote.9 gate_remote.sh is not registered in scripts/ci/design-pack.sh"
 fi
 if grep -Fq 'rm -f "$GATE_DIR/.git/conveyor-gate-ok"' "$TOP/scripts/ci/gate-remote-runner.sh"; then
-  ok "runner clears the host-side gate stamp"
+  ok "gate-remote.9 runner clears the host-side gate stamp"
 else
-  bad "runner does not clear the host-side gate stamp"
+  bad "gate-remote.9 runner does not clear the host-side gate stamp"
 fi
 
 [ "$fail" -eq 0 ] && echo "gate_remote: all checks passed" || echo "gate_remote: FAILED"
