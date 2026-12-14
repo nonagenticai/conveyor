@@ -22,6 +22,13 @@ The committed `data/issues.json` is the **build-time fallback**: its payload car
 `scripts/fetch-issues.sh` remains runnable to regenerate that fallback by hand; there is no
 generated registry pull request (#1082).
 
+**[Capability scope](studio.html#scope)** is the pack's statement of the programme envelope
+(SPEC_V2 §0, D80–D86): the four-layer outcome chain, the three interaction surfaces, the product
+applications the conveyor serves, the capability domains with each project's measured status, the
+CMMI-5 improvement loop and the non-goals. Its data is authored in `scope.js` (tracked source, no
+fetch); it shows a project's status only from the published coverage record and says so when the
+checkout has none.
+
 **The real operator UI is the app, not this pack.** Every V2 destination is a route in `apps/web`
 (Leptos CSR in the same binary); SPEC_V2 §10.5 is its normative specification and
 `docs/plans/T18-real-v2-ui.md` is the delivery plan. The pack remains the public programme site and

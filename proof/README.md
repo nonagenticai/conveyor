@@ -297,3 +297,47 @@ evidence for CI and readers, not a certificate. An unlinked scenario is a
 **named gap** — a `-- GAP <verify>: <reason>` comment in the generated Lean and
 an entry in the manifest's `gaps` list — never a `def … : Prop`, which would
 read like evidence without being any.
+
+## Publication
+
+The recorded evidence is published as one contract, so a reader sees what was proved, how
+strongly it is linked to the code, and what is not proved — without reading `proof/` or
+querying a database (#2423).
+
+| Surface | What it carries | Produced by |
+|---|---|---|
+| `docs/design/data/proofs.json` | each certificate's subject, specification digest, theorem, verdict, trust, link grade, link and certificate digest — no Lean source or canonical facts body; the digests travel in their place | `conveyor snapshot` (the pack's DB-derived half) |
+| `docs/design/data/extraction.json` | the proof manifests flattened: verify id, theorem, statement, link, grade, evidence command, digests, CI identity, and the named `gaps` | `scripts/proof/extraction-index.py` (a build output, no database, no clock) |
+| `proofs.catalogue` | `{certificates, extractions, gaps}`: the tenant's certificates newest-first and bounded, plus the installed index's extractions and gaps | `crates/actions/src/proof/mod.rs` |
+
+The extraction index is **derived, never authored**. The gate generates it, then checks it:
+`scripts/ci/build-design-pack.sh` runs `scripts/proof/extraction-index.py` to write
+`docs/design/data/extraction.json` before the pack's manifest rehash, and
+`python3 scripts/proof/extraction-index.py --check` then regenerates the bytes in memory and
+fails an absent or hand-edited file. On a clean checkout `--check` alone is therefore correctly
+red — the index is a gitignored build output — and its "absent" refusal names the generator to
+run. A scenario the pipeline could not formalise stays under `gaps` with its reason and is never
+promoted into `extractions`; a gap is a publishable absence, not a weaker proof. The catalogue
+reads the installed index from the site root (`CONVEYOR_WEB_ROOT`, else `/srv/site`) and, when
+it is absent, publishes an empty extraction list plus one named gap rather than an error that
+would hide the absence.
+
+The two certificate surfaces deliberately differ in shape. The public pack's `proofs.json`
+carries digests only — no `lean_source` or `facts_canonical` body — because it is served on the
+unauthenticated design site. `proofs.catalogue` returns the same full `ProofOut` the tenant
+already reads from `proofs.list`, including the recorded source and canonical facts, under the
+`approvals:read` scope: an authenticated, tenant-scoped read, not a public payload.
+
+`link_grade` here is the same evidence-metadata axis the certificate table records (`extracted`,
+`traced`, `assumed`). Two mechanisms bound it, and publication changes neither:
+
+- **Record time.** `proofs.record` refuses a facts document that claims `extracted`
+  (`422 proof_link_grade_not_produced`): no producer on this plane extracts code, so a
+  hand-written model's certificate may not masquerade as code-level evidence. Extraction is the
+  cross-repo `lake build`, recorded by that path.
+- **Gate time.** A policy's `required_link_grade` floor compares grades with
+  `satisfies(self >= required)`, so an `extracted` floor *admits* an `extracted` certificate (and
+  refuses weaker `assumed`/`traced` rows). It never rejects a row for being extracted.
+
+Publication is read-only — `proofs.json` and `proofs.catalogue` render recorded rows and compute
+no verdict — so it adds no gate and changes none.

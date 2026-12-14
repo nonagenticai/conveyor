@@ -1,0 +1,49 @@
+flowchart LR
+  subgraph SURF["Three interaction surfaces"]
+    WEB["Leptos web UI - apps/web"]:::v2
+    WALK["Bevy Gemba Walk - apps/walk"]:::v2
+    MCP["MCP - /mcp"]:::v2
+  end
+  subgraph CHAIN["One outcome chain"]
+    STR["Strategy - mandate, portfolio, benefits, tranches"]:::v1
+    TAC["Tactical - blueprint, ADM, contracts, RACI"]:::v1
+    EXE["Operational project execution - charter, WBS, gates"]:::v1
+    WP["Work-package completion - story, card, run, proof"]:::v1
+  end
+  subgraph DOMAIN["Capability domains"]
+    ORG["Organisational management"]:::v1
+    SOFT["Software delivery"]:::v2
+    MKT["Marketing and sales M1-M7"]:::v2
+    CONT["Content, web and media M5A-M5C, W1"]:::v2
+    MEAS["Measurement and improvement C1"]:::v2
+  end
+  subgraph PROD["Product applications"]
+    CV["conveyor itself"]:::ext
+    MQ["merqi.nl"]:::ext
+    RMT["raisemytickets.com"]:::ext
+    W2V["w2v media estate"]:::ext
+  end
+  subgraph LOOP["CMMI-5 loop"]
+    BASE["Baseline - run, eval, benchmark"]:::v2
+    CAUSE["Causal analysis - kata, coach, decision"]:::v2
+    CHANGE["Configuration change - versioned rows"]:::v2
+    ADOPT["Adoption - a person decides"]:::v2
+  end
+  WEB --> STR
+  WALK --> STR
+  MCP --> STR
+  STR --> TAC --> EXE --> WP
+  WP --> ORG
+  WP --> SOFT
+  WP --> MKT
+  WP --> CONT
+  WP --> MEAS
+  ORG --> CV
+  MKT --> MQ
+  MKT --> RMT
+  CONT --> W2V
+  BASE --> CAUSE --> CHANGE --> ADOPT
+  ADOPT -. changes the configuration .-> WP
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24

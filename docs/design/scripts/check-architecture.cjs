@@ -110,6 +110,7 @@ const shot = (name) =>
     );
     for (const value of [
       "High level",
+      "Capability envelope",
       "Runtime",
       "Data & knowledge",
       "Improvement & delivery",
@@ -262,6 +263,29 @@ const shot = (name) =>
       missing.length === 0,
       `every record link resolves to a committed render (${missing.length} missing)`,
     );
+
+    // 3b. The capability envelope: the programme-level diagrams (§0, D80–D86).
+    await tab("Capability envelope");
+    check(
+      (await page.locator("figure[data-diagram]").count()) === 10,
+      "ten capability-envelope diagrams",
+    );
+    for (const key of [
+      "capability-envelope",
+      "programme-capability-map",
+      "outcome-chain",
+      "capability-resource-map",
+      "layered-services",
+      "current-state-domains",
+      "current-state-data",
+      "future-state-domains",
+      "future-state-transition",
+      "plateau-roadmap",
+    ])
+      check(
+        (await page.locator(`figure[data-diagram="${key}"]`).count()) === 1,
+        `the ${key} diagram is present`,
+      );
 
     // 4. Runtime: the five low-level diagrams.
     await tab("Runtime");
