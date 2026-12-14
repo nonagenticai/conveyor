@@ -19,6 +19,8 @@
 //!                                     per-project/per-card spend the delivery view reads
 //! docs/design/data/delivery.json      each delivery unit's charter, steps, gates and closure,
 //!                                     and the programme-health section (#782 P1)
+//! docs/design/data/proofs.json        the recorded proof certificates, their grade and link
+//!                                     (#2423; digests only, never the Lean source body)
 //! docs/design/data/secrets.json       secret METADATA only — never a value
 //! docs/design/data/evidence.json      the evidence/plan documents and their hashes
 //! docs/design/data/feedback.json      the external feedback issues
@@ -329,6 +331,14 @@ pub async fn run_with_pool(
         &args.out,
         "delivery.json",
         with_header(data.delivery, SCHEMA, &generated_at),
+        &mut files,
+    )?;
+    // #2423 P1: the recorded proof certificates. A build output like every other section: the
+    // store query returns the rows newest first, so two runs over one database are byte-identical.
+    write_file(
+        &args.out,
+        "proofs.json",
+        with_header(data.proofs, SCHEMA, &generated_at),
         &mut files,
     )?;
     write_file(
@@ -706,6 +716,7 @@ pub(crate) fn snapshot_js(
         "ops": data.ops,
         "measure": data.measure,
         "delivery": data.delivery,
+        "proofs": data.proofs,
         "programme_health": data.programme_health,
     });
     // The register is not a store section (`SnapshotData` is owned by `conveyor_store`), so it
@@ -1127,6 +1138,7 @@ mod tests {
             ops: empty.clone(),
             measure: empty.clone(),
             delivery: empty.clone(),
+            proofs: empty.clone(),
             programme_health: empty.clone(),
             secrets: empty.clone(),
         }

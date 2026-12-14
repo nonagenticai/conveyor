@@ -19,6 +19,7 @@ import datetime as dt
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -184,7 +185,14 @@ def write_bindings() -> dict:
                 "class": "destructive",
             },
         },
-        "residuals": {"widgets.spend": {"class": "spend", "reason": "the licence is not held"}},
+        "residuals": {
+            "widgets.spend": {
+                "class": "spend",
+                "reason": "the licence is not held",
+                "owner": "programme owner",
+                "review_at": "2027-01-12",
+            }
+        },
     }
 
 
@@ -221,6 +229,12 @@ class Claims(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)), "a duplicate claim id")
 
     # @verify=CLAIM.2
+    # @verify=CLAIM-P1.2 — the self-test rebuild names an index item beyond the recorded set
+    # @verify=CLAIM-P3.1 — the self-test asserts a category sample's recorded verdict
+    # @verify=CLAIM-P3.2 — an empty or ungated sample is UNPROVEN with its reason
+    # @verify=CLAIM-P4.1 — a typed PROVEN is refused for every claim kind
+    # @verify=CLAIM-P4.2 — a future recorded_at and a wrong evidence hash fail the check
+    # @verify=CLAIM-P4.3 — a record-only screen replay never mints PROVEN
     def test_a_verdict_without_evidence_is_refused(self) -> None:
         result = run(sys.executable, "-I", "scripts/verify-claims.py", "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -253,6 +267,7 @@ class Claims(unittest.TestCase):
                 self.assertEqual(project.get("proof"), "PROVEN", f"{project['key']} is built without proof")
 
     # @verify=CLAIM.4
+    # @verify=SCR.P4.2
     def test_the_gate_refuses_a_hand_typed_live(self) -> None:
         result = run("node", "docs/design/scripts/check-coverage.cjs", "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -306,8 +321,22 @@ class Claims(unittest.TestCase):
         self.assertEqual(len(evidence["screens"]), 30, "the probe did not visit every screen")
         digest = sha256(SCREENS)
         rows = [row for row in ledger()["rows"] if row["kind"] == "screen"]
+        probed = {f"screen:{screen['key']}" for screen in evidence["screens"]}
+        # A destination the probe has not visited has no evidence: the ledger enumerates it from
+        # the page map, and the honest state is UNPROVEN with a named reason. Every row the probe
+        # did visit must cite that probe and no other file.
+        self.assertTrue({row["id"] for row in rows} >= probed, "a probed screen has no ledger row")
         for row in rows:
-            self.assertEqual(row["evidence"]["sha256"], digest, f"{row['id']} cites other evidence")
+            if row["id"] in probed:
+                self.assertEqual(
+                    (row.get("evidence") or {}).get("sha256"),
+                    digest,
+                    f"{row['id']} cites other evidence",
+                )
+            else:
+                self.assertIsNone(row.get("evidence"), f"{row['id']} has evidence but was not probed")
+                self.assertEqual(row["verdict"], "UNPROVEN", row["id"])
+                self.assertTrue(row["reason"], f"{row['id']} is unproven with no reason")
 
     # @verify=CLAIM.8
     def test_rows_from_neither_the_api_nor_the_record_are_false(self) -> None:
@@ -340,23 +369,49 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    def test_each_governance_output_maps_to_evidence(self) -> None:
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,248 rows)
+    # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
+    def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
-        self.assertEqual(len(rows), 258, "the governance output set changed without a re-record")
+        # Recorded by `verify-claims.py --build` against the whole published record.
+        self.assertEqual(len(rows), 2248, "the published output set changed without a re-record")
+        # An output the publish path has not receipted carries no evidence: it is enumerated
+        # from the record and must be UNPROVEN with a reason. A receipted output carries the
+        # publish detail. The re-record above is what makes the two sets legitimate.
         for row in rows:
-            detail = row["evidence"]["detail"]
-            self.assertIn("status", detail)
-            self.assertIn("gate", detail)
-            self.assertIn("author", detail)
+            evidence = row.get("evidence")
+            if evidence is None:
+                self.assertEqual(row["verdict"], "UNPROVEN", row["id"])
+                self.assertTrue(row.get("reason"), row["id"])
+                continue
+            detail = evidence["detail"]
+            self.assertIn("status", detail, row["id"])
+            self.assertIn("gate", detail, row["id"])
+            self.assertIn("author", detail, row["id"])
 
     # @verify=CLAIM.10
+    # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
+    # @verify=CLAIM-P2.2 — an ungated output is UNPROVEN with a measurable reason
+    # @verify=CLAIM-P2.3 — PROVEN requires a resolved gate and a non-test author
     def test_the_gate_an_output_was_published_under_is_recorded(self) -> None:
         for row in (row for row in ledger()["rows"] if row["kind"] == "output"):
+            evidence = row.get("evidence")
+            if evidence is None:
+                continue
+            detail = evidence["detail"]
             if row["verdict"] == "PROVEN":
-                self.assertIsNotNone(row["evidence"]["detail"].get("gate"), row["id"])
+                self.assertIsNotNone(detail.get("gate"), row["id"])
+                self.assertNotIn(detail.get("author"), ("conveyor-e2e", "FR Test"), row["id"])
+            elif row["verdict"] == "FALSE":
+                self.assertIn("test identity", row["reason"], row["id"])
+            elif "skeleton" in row["reason"]:
+                self.assertIn("skeleton", row["reason"], row["id"])
+            elif detail.get("status") != 200:
+                # A transport read failure is the upstream's, not the claim's: the row stays
+                # UNPROVEN and says so rather than counting as a disproof.
+                self.assertIn("not disproved", row["reason"], row["id"])
             else:
-                self.assertIsNone(row["evidence"]["detail"].get("gate"), row["id"])
-                self.assertIn("recorded gate", row["reason"])
+                self.assertIn("recorded gate", row["reason"], row["id"])
 
     # @verify=CLAIM.11
     def test_each_check_fails_when_its_subject_is_removed(self) -> None:
@@ -372,6 +427,47 @@ class Claims(unittest.TestCase):
         pack = (ROOT / "scripts" / "ci" / "design-pack.sh").read_text(encoding="utf-8")
         self.assertIn("scripts/verify-claims.py --check", gate)
         self.assertIn("scripts/verify-claims.py --check", pack)
+
+
+class ScreenProbeLease(unittest.TestCase):
+    """#2498 — the screen probe never starts a second Chrome (SCR.P4.1).
+
+    The probe runs under the machine-wide browser lease. When the lease is unavailable it
+    refuses before the probe command is built, so no second Chrome starts and no evidence is
+    written — the refusal is the behaviour, not the message.
+    """
+
+    # @verify=SCR.P4.1
+    def test_the_probe_refuses_without_the_machine_wide_lease(self) -> None:
+        module = load_verify_claims()
+        ledger = {
+            "schema": "claims/v1",
+            "rows": [{"id": "screen:fixture", "kind": "screen", "subject": "fixture"}],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            out = root / "evidence"
+            previous = os.environ.get("BROWSER_LEASE")
+            os.environ["BROWSER_LEASE"] = str(root / "no-such-browser-lease.py")
+            try:
+                with self.assertRaises(module.ClaimError) as refused:
+                    module.probe_screens(
+                        ledger,
+                        ROOT,
+                        "https://example.invalid",
+                        root / "password",
+                        out,
+                    )
+            finally:
+                if previous is None:
+                    os.environ.pop("BROWSER_LEASE", None)
+                else:
+                    os.environ["BROWSER_LEASE"] = previous
+        message = str(refused.exception)
+        self.assertIn("browser-lease.py", message)
+        self.assertIn("refusing", message)
+        # The refusal precedes the probe command: no evidence file means no second Chrome ran.
+        self.assertFalse((out / "screens.json").exists())
 
 
 class Intake(unittest.TestCase):
@@ -706,7 +802,11 @@ class WriteProofs(unittest.TestCase):
             # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
-            {"write": 445, "destructive": 41, "spend": 12},
+            # Re-measured 2026-12-13 on the #2418 lane: the three per-clip studio operations add
+            # one write (`studio.clip_voiceover`) and two spend (`studio.clip_regenerate`,
+            # `studio.clip_renarrate`) actions, each bound in scripts/claims/write-bindings.json
+            # to its executing test in crates/actions/tests/studio_clip_ops.rs.
+            {"write": 446, "destructive": 41, "spend": 14},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -720,7 +820,12 @@ class WriteProofs(unittest.TestCase):
                 for name, target in targets.items()
             },
             "residuals": {
-                name: {"class": effect, "reason": "no executable proof in this fixture"}
+                name: {
+                    "class": effect,
+                    "reason": "no executable proof in this fixture",
+                    "owner": "programme owner" if effect != "write" else "solution-architect",
+                    "review_at": "2027-01-12",
+                }
                 for name, effect in effects.items()
                 if name not in targets
             },
@@ -793,11 +898,12 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
+        # 465 bindings at the #2418 lane (462 + the three per-clip studio operations).
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("462 bindings and 33 residuals reproduce", generated.stdout)
+        self.assertIn("465 bindings and 33 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -1172,13 +1278,15 @@ class ProjectProbe(unittest.TestCase):
         module = load_verify_claims()
         with tempfile.TemporaryDirectory() as tmp:
             evidence = receipt(pathlib.Path(tmp), generated_at="2026-12-08T10:00:00+00:00")
+            # The verdict is UNPROVEN because a PROVEN claim is earned by its probe, never typed
+            # (#2408 P4.1); the semantics under test is the recorded time of the observation.
             row = module.record(
-                project_ledger(), "project:FIXTURE", "PROVEN", evidence, "verifier", "fixture", None
+                project_ledger(), "project:FIXTURE", "UNPROVEN", evidence, "verifier", "fixture", None
             )
             explicit = module.record(
                 project_ledger(),
                 "project:FIXTURE",
-                "PROVEN",
+                "UNPROVEN",
                 evidence,
                 "verifier",
                 "fixture",

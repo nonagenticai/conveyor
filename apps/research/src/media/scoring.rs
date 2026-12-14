@@ -35,6 +35,7 @@ fn source_reliability(source: &str) -> f64 {
         "vimeo" => 0.85,
         "podcast" => 0.7,
         "wikimedia" => 0.9,
+        "commons" => 0.9,
         "web_scraper" => 0.5,
         _ => 0.5,
     }

@@ -25,7 +25,10 @@ else
 fi
 
 # LOCKW.2: the required PR job calls the shared script, not an inline command.
-job="$(awk '/^  checks-fast:/{f=1} f && /^  dco:/{exit} f' .github/workflows/ci-public.yml)"
+# The end sentinel is the next job's header, not the old standalone `dco:` job: #2470 (the CI
+# consolidation) moved dco into the `policy` job, and a missing sentinel captures to EOF — a path
+# whose size makes `printf … | grep -q` take SIGPIPE under `pipefail` and read as a false miss.
+job="$(awk '/^  checks-fast:/{f=1; next} f && /^  [A-Za-z0-9_-]+:$/ {exit} f' .github/workflows/ci-public.yml)"
 if [ -n "$job" ]; then ok; else bad "the checks-fast job was not found in ci-public.yml"; fi
 
 if printf '%s\n' "$job" | grep -q 'scripts/ci/served-spec-lock.sh'; then

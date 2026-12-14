@@ -196,7 +196,7 @@ fn clip_span(clip: &Clip, segment: &Segment) -> (u64, u64) {
 }
 
 /// The part of `[clip_start, clip_end)` inside the segment, in timeline ticks.
-fn visible(clip: &Clip, segment: &Segment) -> Option<(u64, u64)> {
+pub(super) fn visible(clip: &Clip, segment: &Segment) -> Option<(u64, u64)> {
     let (clip_start, clip_end) = clip_span(clip, segment);
     let start = clip_start.max(segment.start_ticks);
     let end = clip_end.min(segment.end_ticks);
@@ -204,7 +204,7 @@ fn visible(clip: &Clip, segment: &Segment) -> Option<(u64, u64)> {
 }
 
 /// The source position, in seconds, at timeline tick `at` inside `clip`.
-fn source_seconds_at(clip: &Clip, at: u64) -> f64 {
+pub(super) fn source_seconds_at(clip: &Clip, at: u64) -> f64 {
     let speed = clip.speed.unwrap_or_default();
     let advance = speed
         .source_per_timeline(at.saturating_sub(clip.start_ticks))
@@ -213,7 +213,7 @@ fn source_seconds_at(clip: &Clip, at: u64) -> f64 {
 }
 
 /// The filter chain that maps a clip's source into a `width × height` picture box.
-fn fit_chain(fit: Fit, width: u32, height: u32) -> String {
+pub(super) fn fit_chain(fit: Fit, width: u32, height: u32) -> String {
     match fit {
         // Fill the box and crop the overflow: the base picture's contract.
         Fit::Cover => format!(
@@ -228,7 +228,7 @@ fn fit_chain(fit: Fit, width: u32, height: u32) -> String {
 }
 
 /// Whether a source path is a still image the compositor must loop into a window.
-fn is_still(source: &str) -> bool {
+pub(super) fn is_still(source: &str) -> bool {
     let lower = source.to_ascii_lowercase();
     [".png", ".jpg", ".jpeg"]
         .iter()
@@ -236,7 +236,7 @@ fn is_still(source: &str) -> bool {
 }
 
 /// The overlay's box and position from the clip's normalised transform.
-fn overlay_geometry(
+pub(super) fn overlay_geometry(
     transform: Option<super::plan::Transform>,
     width: u32,
     height: u32,

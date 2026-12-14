@@ -73,6 +73,9 @@ pub struct ResolvedTool {
     pub handler_action: String,
     /// The write verification declaration (§11.3); `{}` on a non-writing tool.
     pub verify: Value,
+    /// The declared scope echo `{sent_field, echo_pointer, required}` (P7, #2359), or `null` when
+    /// the tool declares none and the broker does not check the answer's scope.
+    pub scope_echo: Value,
     /// The registered source an authored/BYO tool dispatches to (T15), when it has one.
     pub source_id: Option<Uuid>,
     /// `{kind, method, path}` or `{kind, mcp_tool}` for a registered source; `{}` otherwise.
@@ -144,7 +147,8 @@ pub async fn step_belongs_to_run(
 
 const RESOLVED_COLUMNS: &str = "t.id AS tool_id, k.id AS toolkit_id, b.id AS binding_id, \
      k.key AS toolkit_key, k.toolkit_version, t.key AS tool_key, t.input_schema, t.effect, \
-     t.idempotency, t.timeout_secs, t.redact, t.handler_action, t.verify, t.source_id, \
+     t.idempotency, t.timeout_secs, t.redact, t.handler_action, t.verify, \
+     COALESCE(t.scope_echo, 'null'::jsonb) AS scope_echo, t.source_id, \
      t.destination, b.effect_ceiling, b.credential_alias, k.auth_adapter, \
      b.meta->>'namespace' AS namespace";
 
@@ -163,6 +167,7 @@ struct ResolvedRow {
     redact: Value,
     handler_action: String,
     verify: Value,
+    scope_echo: Value,
     source_id: Option<Uuid>,
     destination: Value,
     effect_ceiling: String,
@@ -187,6 +192,7 @@ impl From<ResolvedRow> for ResolvedTool {
             redact: row.redact,
             handler_action: row.handler_action,
             verify: row.verify,
+            scope_echo: row.scope_echo,
             source_id: row.source_id,
             destination: row.destination,
             effect_ceiling: row.effect_ceiling,
@@ -305,7 +311,7 @@ pub struct NewToolCall<'a> {
     pub toolkit_version: i64,
     /// The SHA-256 of the validated input.
     pub input_hash: &'a str,
-    /// `ok | precondition_failed | check_failed | pending | backend_error`.
+    /// `ok | precondition_failed | check_failed | pending | backend_error | refused`.
     pub status: &'a str,
     /// The destination's HTTP status, when it answered.
     pub http_status: Option<i32>,
@@ -323,6 +329,9 @@ pub struct NewToolCall<'a> {
     pub error_message: Option<&'a str>,
     /// The long-operation resume token, written only on a `pending` row (§11.3).
     pub resume_token: Option<&'a str>,
+    /// The input a call refused before dispatch carried, after the tool's declared redaction and
+    /// the broker's size cap; `None` on every row that reached its destination.
+    pub input: Option<&'a Value>,
 }
 
 /// Append one ledger row and return its id.
@@ -338,9 +347,9 @@ pub async fn insert_call(
         "INSERT INTO tool_call (tenant_id, run_id, run_step_id, card_id, tool_id, binding_id,
                                 tool_key, toolkit_key, toolkit_version, input_hash, status,
                                 http_status, latency_ms, request_bytes, response_bytes, cost,
-                                error_class, error_message, resume_token)
+                                error_class, error_message, resume_token, input)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
-                 $18, $19)
+                 $18, $19, $20)
          RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -362,7 +371,18 @@ pub async fn insert_call(
     .bind(call.error_class)
     .bind(call.error_message)
     .bind(call.resume_token)
-    .fetch_one(conn)
+    .bind(call.input)
+    .fetch_one(&mut *conn)
+    .await?;
+    // #2443 P1: meter the tool call in the same transaction. The unit's own id is the subject, so
+    // the `usage_event_unit_key` constraint makes a replay a no-op.
+    crate::usage::record_usage_tx(
+        &mut *conn,
+        tenant,
+        crate::usage::TOOL_CALL,
+        &id.0.to_string(),
+        1,
+    )
     .await?;
     Ok(id.0)
 }
@@ -437,6 +457,8 @@ pub struct ToolCallRow {
     pub error_class: Option<String>,
     /// The failure message, when the call failed.
     pub error_message: Option<String>,
+    /// The input a refused call carried (redacted, capped); `None` for a dispatched call.
+    pub input: Option<Value>,
     /// When the call was recorded — the ledger cursor's first component.
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
@@ -450,7 +472,8 @@ pub async fn calls_for_run(
     let rows: Vec<ToolCallRow> = sqlx::query_as(
         "SELECT c.id, c.run_id, c.tool_id, c.binding_id, c.tool_key, c.toolkit_key,
                 c.toolkit_version, c.input_hash, c.status, c.http_status, c.latency_ms,
-                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message
+                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message,
+                c.input
            FROM tool_call c
            LEFT JOIN tool_binding b
                   ON b.id = c.binding_id AND b.tenant_id = c.tenant_id
@@ -476,7 +499,8 @@ pub async fn calls_for_tool(
     let rows: Vec<ToolCallRow> = sqlx::query_as(
         "SELECT c.id, c.run_id, c.tool_id, c.binding_id, c.tool_key, c.toolkit_key,
                 c.toolkit_version, c.input_hash, c.status, c.http_status, c.latency_ms,
-                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message
+                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message,
+                c.input
            FROM tool_call c
            LEFT JOIN tool_binding b
                   ON b.id = c.binding_id AND b.tenant_id = c.tenant_id
@@ -593,12 +617,18 @@ pub struct NewTool<'a> {
     pub output_schema: &'a Value,
     /// The write verification declaration (§11.3); `{}` on a non-writing tool.
     pub verify: &'a Value,
+    /// The declared scope echo `{sent_field, echo_pointer, required}` (P7, #2359), or JSON `null`
+    /// when the tool declares none.
+    pub scope_echo: &'a Value,
     /// The effect class copied from the action.
     pub effect: &'a str,
     /// `required | optional | forbidden`.
     pub idempotency: &'a str,
-    /// 1..=300.
+    /// 1..=1200.
     pub timeout_secs: i32,
+    /// The declared timeout class (`fast | standard | slow`), or `None` when the manifest declared
+    /// none and `timeout_secs` came from the action's own budget (P5, #2359).
+    pub timeout_class: Option<&'a str>,
     /// The result fields the broker redacts.
     pub redact: &'a Value,
     /// The verification declaration, or an empty object.
@@ -698,8 +728,10 @@ pub async fn insert_tool(
 ) -> Result<Uuid, ToolStoreError> {
     let (id,): (Uuid,) = sqlx::query_as(
         "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, output_schema, effect,
-                           idempotency, timeout_secs, redact, meta, handler_action, verify, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'published')
+                           idempotency, timeout_secs, timeout_class, redact, meta, handler_action,
+                           verify, scope_echo, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                 NULLIF($14, 'null'::jsonb), 'published')
          RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -710,10 +742,12 @@ pub async fn insert_tool(
     .bind(tool.effect)
     .bind(tool.idempotency)
     .bind(tool.timeout_secs)
+    .bind(tool.timeout_class)
     .bind(tool.redact)
     .bind(tool.meta)
     .bind(tool.handler_action)
     .bind(tool.verify)
+    .bind(tool.scope_echo)
     .fetch_one(conn)
     .await?;
     Ok(id)
@@ -878,6 +912,7 @@ pub async fn usage_since(
            JOIN toolkit k ON k.id = t.toolkit_id AND k.tenant_id = t.tenant_id
            LEFT JOIN tool_call c
                   ON c.tool_id = t.id AND c.tenant_id = t.tenant_id AND c.created_at >= $2
+                 AND c.status <> 'refused'
           WHERE t.tenant_id = $1 AND t.status = 'published' AND k.status = 'published'
           GROUP BY k.key, t.key, k.owner, k.toolkit_version, t.id
           ORDER BY k.key, t.key, k.toolkit_version",
@@ -1273,7 +1308,8 @@ pub async fn calls_page(
     let rows = sqlx::query_as(
         "SELECT c.id, c.run_id, c.tool_id, c.binding_id, c.tool_key, c.toolkit_key,
                 c.toolkit_version, c.input_hash, c.status, c.http_status, c.latency_ms,
-                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message
+                c.created_at, b.credential_alias, s.output AS evidence, c.error_class, c.error_message,
+                c.input
            FROM tool_call c
            LEFT JOIN tool_binding b
                   ON b.id = c.binding_id AND b.tenant_id = c.tenant_id

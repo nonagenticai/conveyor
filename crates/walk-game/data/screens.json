@@ -750,6 +750,15 @@
       "title": "ADM",
       "lede": "The adopted ADM profile, the Board's decisions and the delivery contracts awaiting a signature. Every act below is an engine action; the Board decides its own gates.",
       "level": 1,
+      "actions": [
+        {"action": "architecture.phases_advance", "label": "Advance a phase", "input": {}},
+        {"action": "architecture.artifacts_create", "label": "New artefact", "input": {}},
+        {"action": "architecture.contracts_request", "label": "Request a contract", "input": {}},
+        {"action": "architecture.reviews_record", "label": "Record a review", "input": {}},
+        {"action": "architecture.board_open", "label": "Open the Board", "input": {}},
+        {"action": "architecture.maturity_assess", "label": "Assess maturity", "input": {}},
+        {"action": "architecture.profile_tailor", "label": "Tailor the profile", "input": {}}
+      ],
       "reads": [
         {
           "action": "architecture.profile_get",
@@ -832,6 +841,10 @@
       "title": "Models",
       "lede": "The architecture models, their languages and revisions.",
       "level": 1,
+      "actions": [
+        {"action": "models.create", "label": "New model", "input": {}},
+        {"action": "models.import_xmi", "label": "Import XMI", "input": {}}
+      ],
       "reads": [
         {
           "action": "models.list",
@@ -871,6 +884,11 @@
       "title": "Model",
       "lede": "The model's identity and the views generated from it.",
       "level": 1,
+      "actions": [
+        {"action": "models.update", "label": "Edit", "input": {"id": "$model_id"}, "if_match_key": "version"},
+        {"action": "models.validate", "label": "Validate", "input": {"id": "$model_id"}},
+        {"action": "models.publish", "label": "Publish", "input": {"id": "$model_id"}, "if_match_key": "version"}
+      ],
       "reads": [
         {
           "action": "models.get",
@@ -916,6 +934,9 @@
               "label": "Status",
               "key": "status"
             }
+          ],
+          "row_actions": [
+            {"action": "model_views.generate", "label": "Generate", "field": "id", "key": "view_id", "if_match_key": "version"}
           ]
         }
       ],
@@ -930,6 +951,9 @@
       "title": "Requirements",
       "lede": "The requirements the architecture answers, each with its status, version and phase.",
       "level": 1,
+      "actions": [
+        {"action": "requirements.create", "label": "New requirement", "input": {}}
+      ],
       "reads": [
         {
           "action": "requirements.list",
@@ -971,6 +995,11 @@
       "path": "/design/requirements/:id",
       "title": "Requirement",
       "level": 1,
+      "actions": [
+        {"action": "requirements.update", "label": "Edit", "input": {"id": "$id"}, "if_match_key": "version"},
+        {"action": "requirements.transition", "label": "Transition", "input": {"id": "$id"}},
+        {"action": "requirements.compare", "label": "Compare revisions", "input": {"id": "$id"}}
+      ],
       "reads": [
         {
           "action": "requirements.get",
@@ -1483,6 +1512,11 @@
       "title": "Knowledge",
       "lede": "Retrieval from a capability's pinned knowledge packs, and the lesson lifecycle that turns a finding into organisational memory.",
       "level": 1,
+      "actions": [
+        {"action": "lessons.propose", "label": "Propose a lesson", "input": {}},
+        {"action": "lessons.review", "label": "Review a lesson", "input": {}},
+        {"action": "lessons.promote", "label": "Promote a lesson", "input": {}}
+      ],
       "reads": [
         {
           "action": "capabilities.list",
@@ -1517,6 +1551,11 @@
       "title": "Memory",
       "lede": "The hot rows a work package learned and the lesson lifecycle that can promote a finding to doctrine.",
       "level": 1,
+      "actions": [
+        {"action": "lessons.propose", "label": "Propose a lesson", "input": {}},
+        {"action": "lessons.review", "label": "Review a lesson", "input": {}},
+        {"action": "lessons.promote", "label": "Promote a lesson", "input": {}}
+      ],
       "write": {
         "action": "lessons.propose",
         "label": "Propose a lesson",
@@ -2064,6 +2103,11 @@
       "title": "Organisation",
       "lede": "The tenant's industries, departments, positions, policies and ladder.",
       "level": 2,
+      "actions": [
+        {"action": "departments.create", "label": "Create department", "input": {}},
+        {"action": "job_catalogue.create", "label": "Create position", "input": {}},
+        {"action": "approval_policies.set", "label": "Set approval policy", "input": {}}
+      ],
       "reads": [
         {
           "action": "industries.list",
@@ -2216,6 +2260,9 @@
       "title": "RACI",
       "lede": "A row is a subject, a cell is a seat. The letters assign; only an approval decides.",
       "level": 2,
+      "actions": [
+        {"action": "raci.assign", "label": "Assign a RACI letter", "input": {}}
+      ],
       "reads": [
         {
           "action": "raci.matrix",
@@ -2247,6 +2294,9 @@
               "label": "Version",
               "key": "version"
             }
+          ],
+          "row_actions": [
+            {"action": "raci.revoke", "label": "Revoke", "field": "id", "key": "id", "if_match_key": "version", "input": {}, "destructive": false}
           ]
         }
       ],
@@ -2255,6 +2305,125 @@
         "label": "Assign a RACI letter",
         "destructive": false
       }
+    },
+    {
+      "path": "/outputs",
+      "title": "Outputs",
+      "lede": "One register of the tenant's documents, models, architecture artefacts and BDD work packages, filtered by project, type and state, with the review tab for publish requests and the needs-review queue.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "documents.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Documents",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        },
+        {
+          "action": "models.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Models",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Language",
+              "key": "language"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        },
+        {
+          "action": "architecture.artifacts_list",
+          "input": {},
+          "title": "Architecture artefacts",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "artifact_kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "wbs.list",
+          "input": {},
+          "title": "Work packages",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "review.inbox",
+          "input": {},
+          "title": "Review queue",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "run_id"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        }
+      ]
     },
     {
       "path": "/plan",
@@ -2616,6 +2785,120 @@
       }
     },
     {
+      "path": "/projects",
+      "title": "Projects",
+      "lede": "The tenant's projects, grouped by programme, with status and phase.",
+      "level": 2,
+      "reads": [
+        {
+          "get": "/api/projects?limit=50",
+          "input": {},
+          "title": "Projects",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Project",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Phase",
+              "key": "meta.phase"
+            }
+          ],
+          "row_route": "/projects/:project_id"
+        },
+        {
+          "action": "programmes.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Programmes",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/projects/:project_id",
+      "title": "Project",
+      "lede": "One project's deliverables register, WBS work packages and boards.",
+      "level": 4,
+      "reads": [
+        {
+          "get": "/api/projects/$project_id",
+          "input": {},
+          "title": "Project",
+          "columns": [
+            {
+              "label": "Project",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Phase",
+              "key": "meta.phase"
+            }
+          ]
+        },
+        {
+          "action": "programmes.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Programmes",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "wbs.list",
+          "input": {
+            "project_id": "$project_id"
+          },
+          "title": "Work packages",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "path": "/runs",
       "title": "Runs",
       "lede": "The queue, newest first. Every row is the state machine's current position.",
@@ -2867,6 +3150,20 @@
       "title": "Tools",
       "lede": "The published catalogue, its versions and probes, the grants that bind a toolkit to a job or run, the call ledger and the path that brings a new tool in.",
       "level": 2,
+      "actions": [
+        {"action": "toolkits.publish", "label": "Publish toolkit", "input": {}},
+        {"action": "toolkits.register_mcp", "label": "Register MCP toolkit", "input": {}},
+        {"action": "toolkits.import_openapi", "label": "Import OpenAPI", "input": {}},
+        {"action": "tools.probe", "label": "Probe toolkits", "input": {}},
+        {"action": "tools.call", "label": "Call a tool", "input": {}},
+        {"action": "tools.retire", "label": "Retire a toolkit", "input": {}, "destructive": true},
+        {"action": "tool_authoring.draft", "label": "Draft a tool", "input": {}},
+        {"action": "tool_authoring.review", "label": "Review a draft", "input": {}},
+        {"action": "tools.publish", "label": "Publish a draft", "input": {}},
+        {"action": "tool_authoring.test", "label": "Test a draft", "input": {}},
+        {"action": "tool_authoring.validate", "label": "Validate a draft", "input": {}},
+        {"action": "tool_authoring.promote", "label": "Promote a draft", "input": {}}
+      ],
       "reads": [
         {
           "action": "tools.list",
@@ -2928,6 +3225,11 @@
               "label": "Enabled",
               "key": "enabled"
             }
+          ],
+          "row_actions": [
+            {"action": "tool_bindings.update", "label": "Edit grant", "field": "id", "key": "id", "if_match_key": "version",
+             "prefill_from_row": [["effect_ceiling", "effect_ceiling"], ["credential_alias", "credential_alias"]], "input": {}, "destructive": true},
+            {"action": "tool_bindings.retire", "label": "Retire grant", "field": "id", "key": "id", "if_match_key": "version", "input": {}, "destructive": true}
           ]
         },
         {

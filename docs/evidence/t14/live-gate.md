@@ -122,6 +122,24 @@ nothing that carries identity. Flux applied `main@sha1:d44b7ce9…`; a catalogue
 (request `3fc81fcc-bb36-4f72-ac2b-fb7c8f093b76`) returns twelve rows, **all live**, `retrieval v2`
 and `scientific v1` included. The measurement above stays as the record that found it.
 
+## 2026-12-13 execution — the `unlimited_svg` toolkit (#2530)
+
+`unlimited_svg` is published by this run: the destination had been live since 2026-12-07, but
+#1746 shipped the toolkit as a draft and its publication follow-on was never filed. The named
+probe reads `latest_toolkit` whatever its status, so it was measurable while the row was draft;
+the render is an external action, which the admin CLI refuses, so it went through the deployed
+action route as the human `conveyor-approver` bearer (role `admin`, tenant `nonagentic`).
+
+| Clause | Result | Receipt |
+|---|---|---|
+| a live probe for `unlimited_svg` | **PASS** — `tools.probe {"toolkit":"unlimited_svg","dry_run":true}` → `probe: live`, HTTP 200, 13 ms, toolkit v1 | `2026-12-13/01-probe.json` |
+| one live call for `unlimited_svg` | **PASS** — `media.generate_svg {"document":"01a27098-…"}` → a 176-byte SVG (`<svg …>`), host `seconds` 16.61, engine `duration_ms` 21 206, stored document `01a27099-6392-7017-8d0e-89189c51ff27` (`image/svg+xml`, hash `a6641231…`), request `2c64daa9-…` | `2026-12-13/14-call-unlimited_svg.json` (input and envelope beside it) |
+
+The live `toolkits.publish` runs **after** this merge deploys, for the same reason as webscraper:
+`publish.rs:59` reads the embedded manifests, so the deployed binary cannot write a `published`
+row before it carries them. These two receipts prove the engine path, not the DB row; the
+post-merge publish plus probe is the row's proof.
+
 ## Open, not gate-blocking
 
 - Retrieval returns zero hits for this tenant: it has no indexed leaves. The call reached the

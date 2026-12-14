@@ -293,10 +293,10 @@ const assessmentFixture = {
     },
     {
       id: "no_baseline",
-      label: "Schedule baseline",
-      value: "0 planned rows; 44 schedule baselines carry 0 dated",
-      tone: "bad",
-      source: "snapshot.programme",
+      label: "Plan model (kanban)",
+      value: "111 of 111 WBS nodes sized (430 pts) · longest chain 12 · widest layer 4",
+      tone: "info",
+      source: "snapshot.programme + snapshot.msp",
     },
   ],
   plan: {
@@ -305,6 +305,27 @@ const assessmentFixture = {
     schedule_baseline_rows: 44,
     dated_baselines: 0,
     note: "No project or tranche planned start/end exists in the pack",
+    kanban: {
+      state: "measured",
+      effort: {
+        state: "measured",
+        nodes: 111,
+        sized: 111,
+        unsized: 0,
+        points: 430,
+        open_points: 120,
+      },
+      sequence: {
+        state: "measured",
+        edges: 176,
+        cycle: false,
+        chain_length: 2,
+        chain: ["S02", "S01", "S00"],
+        projects: 14,
+      },
+      parallel: { state: "measured", cycle: false, width: 4, depth: 8, projects: 14 },
+      note: "kanban: work is done when it is done — effort, sequencing and parallel width are the plan; dates are not required",
+    },
   },
   units: [
     {
@@ -334,7 +355,10 @@ const assessmentWanted = [
   "120 sampled",
   "NOT MEASURED",
   "delivery.units is empty",
-  "No schedule baseline",
+  "Plan model (kanban)",
+  "111 of 111 WBS nodes sized (430 pts)",
+  "longest dependency chain 2",
+  "widest parallel layer 4",
   "0 planned row(s)",
   "44 schedule baseline(s)",
   "WIP over cap",
@@ -343,9 +367,22 @@ const assessmentWanted = [
 ];
 const assessmentMissing = assessmentWanted.filter((needle) => !assessmentHtml.includes(needle));
 if (!assessmentMissing.length) {
-  ok("the assessment panel names the tiers, the flags, the plan gap and the sampled evidence");
+  ok("the assessment panel names the tiers, the flags, the kanban plan and the sampled evidence");
 } else {
   bad(`the assessment panel is missing: ${assessmentMissing.join(", ")}`);
+}
+// @verify=KANBAN.3 the plan is the kanban model rendered as information: the flag's tone is
+// info (never bad) and no copy says dates are required or that no bar is a plan.
+const planFlagInfo = /class="assess-flag info"><strong>Plan model \(kanban\)<\/strong>/.test(
+  assessmentHtml,
+);
+if (
+  planFlagInfo &&
+  !/no bar below is a plan|No schedule baseline|dates are required/.test(assessmentHtml)
+) {
+  ok("KANBAN.3 the plan flag is info, names the kanban measures and no copy requires dates");
+} else {
+  bad("KANBAN.3 the plan flag is not info, does not name the measures, or a copy requires dates");
 }
 if (!assessmentHtml.includes("STALE")) {
   ok("a fresh control snapshot is not labelled stale");
@@ -691,7 +728,9 @@ const verdictWanted = [
   "113 of 120 sampled link a merged PR",
   "7 unproven",
   "0 verified (NOT MEASURED",
-  "No planned dates exist: 0 of 44",
+  "Plan model (kanban): 111 of 111 WBS nodes sized (430 pts)",
+  "longest dependency chain 2",
+  "widest parallel layer 4; dates not used",
   "Open work: 17 active",
 ];
 const verdictMissing = verdictWanted.filter((needle) => !assessmentHtml.includes(needle));
@@ -1180,6 +1219,198 @@ if (
   ok("RECSTATE.6 the drift line reports manifest coverage, never a dead-link count");
 } else {
   bad("RECSTATE.6 the drift line must report coverage, not dead links");
+}
+
+// @verify=BUILDSTATE.1 the band states every measured number with its clocks and source routes.
+// @verify=BUILDSTATE.2 an absent assessment is NOT MEASURED with its reason, never zero.
+// @verify=BUILDSTATE.4 the manifest is coverage provenance, never a dead-link claim.
+// #2388: the studio landing's state band. One measured fixture binds BUILDSTATE.1 (every
+// number states its source), BUILDSTATE.2 (an absent assessment is NOT MEASURED) and
+// BUILDSTATE.4 (manifest coverage is provenance, never a dead-link claim).
+const buildAssessment = {
+  schema: "design-pack-assessment/v1",
+  generated_at: "2026-12-12T10:34:53Z",
+  clocks: {
+    snapshot: { generated_at: "2026-12-11T21:03:38Z" },
+    control: { measured_at: "2026-12-12T10:30:00Z" },
+  },
+  tiers: {
+    merged: { state: "measured", count: 118, total: 1054, sampled: 120, unproven: 2 },
+    verified: {
+      state: "not_measured",
+      count: 0,
+      reason: "delivery.units is empty: the record carries no unit closure rows",
+    },
+    active: { state: "measured", count: 12 },
+    claimed_only: { state: "measured", count: 14 },
+    blocked: { state: "measured", count: 6 },
+    documented_only: { state: "measured", count: 0 },
+  },
+  plan: {
+    baseline: false,
+    planned_rows: 0,
+    schedule_baseline_rows: 44,
+    dated_baselines: 0,
+    kanban: {
+      state: "measured",
+      effort: {
+        state: "measured",
+        nodes: 111,
+        sized: 111,
+        unsized: 0,
+        points: 430,
+        open_points: 120,
+      },
+      sequence: {
+        state: "measured",
+        edges: 176,
+        cycle: false,
+        chain_length: 2,
+        chain: ["S02", "S01", "S00"],
+        projects: 14,
+      },
+      parallel: { state: "measured", cycle: false, width: 4, depth: 8, projects: 14 },
+      note: "kanban: work is done when it is done — effort, sequencing and parallel width are the plan; dates are not required",
+    },
+  },
+  flags: [
+    {
+      id: "over_cap",
+      label: "WIP over cap",
+      value: "33 lanes vs cap 24",
+      tone: "bad",
+      source: "control.wip",
+    },
+    {
+      id: "merge_latency",
+      label: "Merge latency (median)",
+      value: "6734 s (n=30)",
+      tone: "info",
+      source: "control.merge_latency",
+    },
+  ],
+  record: {
+    families: [
+      {
+        id: "standards",
+        label: "Standards artefacts",
+        source: "data/standards.json ↔ docs/standards/*.html",
+        record: 2281,
+        indexed: 2281,
+        pages: 2282,
+        dead: 0,
+        orphans: 1,
+        state: "measured",
+        reason: null,
+      },
+      {
+        id: "outputs",
+        label: "Platform outputs",
+        source: "docs/outputs.js ↔ docs/output-*.html",
+        record: 2180,
+        indexed: 2180,
+        pages: 2180,
+        dead: 0,
+        orphans: 0,
+        state: "measured",
+        reason: null,
+      },
+      {
+        id: "documents",
+        label: "Tracked documents",
+        source: "docs/documents.js ↔ docs/**",
+        record: 1367,
+        indexed: 1367,
+        pages: 1367,
+        dead: 0,
+        orphans: 0,
+        state: "measured",
+        reason: null,
+      },
+    ],
+    totals: [
+      {
+        id: "architecture",
+        label: "Architecture artefacts",
+        count: 922,
+        state: "measured",
+        route: "#architecture",
+      },
+      {
+        id: "wbs",
+        label: "WBS nodes",
+        count: null,
+        state: "not_measured",
+        reason: "msp.json is absent",
+        route: "#plan",
+      },
+    ],
+    dead_links: { count: 0, sample: [] },
+    duplicates: { shared_titles: 287, rows: 2180, content_groups: 0 },
+  },
+};
+const buildBand = D.stateOfBuild(buildAssessment, {
+  state: "measured",
+  indexed: 2180,
+  listed: 2131,
+  unlisted: 49,
+  generated_at: "2026-12-11T21:03:38Z",
+});
+const buildWanted = [
+  "The state of the build",
+  "1,054 closed unit issues",
+  "118 of 120 sampled link a merged PR",
+  "2 unproven",
+  "NOT MEASURED",
+  "delivery.units is empty",
+  "33 lanes vs cap 24",
+  "Plan model (kanban): 111 of 111 WBS nodes sized (430 pts)",
+  "longest dependency chain 2 · widest parallel layer 4; dates not used",
+  "111 sized",
+  "430 points · longest chain 2 · widest layer 4 · dates not used",
+  "2,281 in record",
+  "2,282 page(s)",
+  "1 orphan page(s)",
+  "922",
+  "#architecture",
+  "lists 2,131 of 2,180",
+  "All 2,281 artefacts",
+  "assessment 2026-12-12T10:34:53Z",
+  "pack 2026-12-11T21:03:38Z",
+  "control 2026-12-12T10:30:00Z",
+];
+const buildMissing = buildWanted.filter((needle) => !buildBand.includes(needle));
+if (!buildMissing.length) {
+  ok("BUILDSTATE.1 the band states every measured number with its clocks and source routes");
+} else {
+  bad(`BUILDSTATE.1 the band is missing: ${buildMissing.join(", ")}`);
+}
+if (
+  buildBand.includes('class="build-tile" data-build="plan"') &&
+  !/no bar below is a plan|No schedule baseline|dates are required/.test(buildBand)
+) {
+  ok("KANBAN.3 the plan tile is never bad and no copy in the band requires dates");
+} else {
+  bad("KANBAN.3 the plan tile is bad or a copy in the band requires dates");
+}
+const buildAbsent = D.stateOfBuild(null, null);
+if (
+  /NOT MEASURED/.test(buildAbsent) &&
+  /published assessment is not loaded/.test(buildAbsent) &&
+  !/1,054|2,281|2180/.test(buildAbsent)
+) {
+  ok("BUILDSTATE.2 an absent assessment is NOT MEASURED with its reason and no number");
+} else {
+  bad("BUILDSTATE.2 an absent assessment must be NOT MEASURED with its reason");
+}
+if (
+  /lists 2,131 of 2,180/.test(buildBand) &&
+  !/name no page/.test(buildBand) &&
+  !/dead link/i.test(buildBand)
+) {
+  ok("BUILDSTATE.4 the manifest is coverage provenance, never a dead-link claim");
+} else {
+  bad("BUILDSTATE.4 the band must report coverage, not dead links");
 }
 
 const standardsFixture = {

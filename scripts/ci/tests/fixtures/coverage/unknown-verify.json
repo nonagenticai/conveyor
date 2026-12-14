@@ -1,0 +1,17 @@
+{
+  "rows": [
+    {
+      "id": "video|demo_video|produce.script",
+      "kind": "stage",
+      "owner": {
+        "action": "produce.script",
+        "kind": "action",
+        "test": "apps/web/e2e/shell.spec.ts",
+        "verify": "NOPE.P1.1"
+      },
+      "source_ref": "legacy:demo_video_gen",
+      "state": "open"
+    }
+  ],
+  "schema": "merqi.coverage-register/1"
+}
