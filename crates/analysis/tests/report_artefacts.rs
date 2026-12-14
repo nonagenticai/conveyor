@@ -40,6 +40,9 @@ fn report(url: &str, findings: Vec<Finding>, buckets: &[(&str, f64)]) -> Report 
                 .map(|(bucket, score)| ((*bucket).to_owned(), *score))
                 .collect(),
         },
+        intent: None,
+        degraded: false,
+        degraded_reason: None,
     }
 }
 

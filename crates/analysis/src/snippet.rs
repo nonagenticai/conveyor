@@ -140,6 +140,9 @@ mod tests {
                     .into_iter()
                     .collect(),
             },
+            intent: None,
+            degraded: false,
+            degraded_reason: None,
         };
 
         let snippets = derive(&report);

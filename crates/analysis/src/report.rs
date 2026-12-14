@@ -106,7 +106,7 @@ pub struct OcrEntry {
 }
 
 /// The evidence sections a report names beside its findings and scorecard.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct ReportEvidence<'a> {
     /// Extracted frames named in the report.
     pub frames: &'a [FrameRef],
@@ -114,16 +114,6 @@ pub struct ReportEvidence<'a> {
     pub ocr: &'a [OcrEntry],
     /// Typed snippets named in the report.
     pub snippets: &'a [Snippet],
-}
-
-impl<'a> Default for ReportEvidence<'a> {
-    fn default() -> Self {
-        Self {
-            frames: &[],
-            ocr: &[],
-            snippets: &[],
-        }
-    }
 }
 
 /// Merge a base report with extra findings and other reports' findings.
@@ -135,8 +125,8 @@ impl<'a> Default for ReportEvidence<'a> {
 pub fn merge(base: Report, reports: &[Report], extra: &[Finding]) -> Report {
     let Report {
         url: base_url,
-        findings: mut findings,
-        scorecard: _,
+        mut findings,
+        ..
     } = base;
     findings.extend(extra.iter().cloned());
     for report in reports {
@@ -158,11 +148,7 @@ pub fn merge(base: Report, reports: &[Report], extra: &[Finding]) -> Report {
             .unwrap_or_default()
             .to_owned()
     };
-    Report {
-        url,
-        findings,
-        scorecard,
-    }
+    Report::new(url, findings, scorecard)
 }
 
 /// Render the deterministic part of the source's `generate_markdown_report`.
