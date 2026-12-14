@@ -55,6 +55,8 @@ E2E = ROOT / "apps/web/e2e"
 STATUS = ROOT / "apps/web/src/status.rs"
 SPEC_RS = ROOT / "crates/actions/src/spec.rs"
 REPORT = ROOT / "docs/evidence/web-coverage.json"
+# The role/scope definitions moved to the dependency-free leaf for Aeneas extraction
+# (conveyor#2579); `build_from_repo` reads both through `walk.spec_source()`.
 
 HUMAN_ROLES = frozenset({"Admin", "Member", "Viewer"})
 CONTROL_CALL = re.compile(r"\b(?:invoke|read_rows)\s*\(")
@@ -126,25 +128,40 @@ def is_control(sources: dict[str, str], rel: str, line_number: int) -> bool:
 
 
 def parse_grants(spec_text: str) -> dict[str, set[str]]:
-    """`Scope::Variant -> roles that hold it`, from the `granted_to` match itself."""
+    """`Scope::Variant -> roles that hold it`, from the `granted_to` match itself.
+
+    Handles both expression arms (`true`, `member`, `admin`, `matches!(role, ...)`) and the
+    explicit `match role { ... }` exception arms the leaf uses for `evals:approve`,
+    `studio:write`, `studio:propose` and `lessons:review`.
+    """
     match = re.search(
         r"pub fn granted_to\(self, role: Role\) -> bool \{(.*?)\n    \}\n\}", spec_text, re.S
     )
     if not match:
         return {}
     grants: dict[str, set[str]] = {}
-    for names, expression in re.findall(
-        r"((?:Self::\w+(?:\s*\|\s*Self::\w+)*))\s*=>\s*([^\n]+)", match.group(1)
-    ):
-        expression = " ".join(expression.rstrip(",").split())
-        if expression == "true":
+    arm = re.compile(
+        r"((?:Self::\w+(?:\s*\|\s*Self::\w+)*))\s*=>\s*"
+        r"(?:(true|member|admin)\b|matches!\(([^)]*)\)|match role \{([^{}]*)\})",
+        re.S,
+    )
+    for found in arm.finditer(match.group(1)):
+        names, simple, matched, nested = found.groups()
+        if simple == "true":
             roles = {"Admin", "Member", "Viewer", "KataExecutor"}
-        elif expression == "member":
+        elif simple == "member":
             roles = {"Admin", "Member", "KataExecutor"}
-        elif expression == "admin":
+        elif simple == "admin":
             roles = {"Admin", "KataExecutor"}
+        elif matched:
+            roles = set(re.findall(r"Role::(\w+)", matched))
         else:
-            roles = set(re.findall(r"Role::(\w+)", expression))
+            roles = set()
+            for guards, verdict in re.findall(
+                r"((?:Role::\w+(?:\s*\|\s*Role::\w+)*))\s*=>\s*(true|false)", nested
+            ):
+                if verdict == "true":
+                    roles.update(re.findall(r"Role::(\w+)", guards))
         for variant in re.findall(r"Self::(\w+)", names):
             grants[variant] = roles
     return grants
@@ -446,8 +463,9 @@ def build_from_repo() -> dict[str, Any]:
     app_text = APP.read_text()
     walk = load_module("build_walk_coverage", ROOT / "scripts/build-walk-coverage.py")
     live_views = walk.parse_routes(app_text)
-    scope_map = walk.parse_scope_map(SPEC_RS.read_text())
-    grants = parse_grants(SPEC_RS.read_text())
+    spec_text = walk.spec_source()
+    scope_map = walk.parse_scope_map(spec_text)
+    grants = parse_grants(spec_text)
     return build_report(
         census,
         live_actions,

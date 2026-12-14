@@ -100,16 +100,16 @@ toolchain the Charon build needs); the workspace's `rust-toolchain.toml`
 
 | Path | What |
 |---|---|
-| `proof/extracted/proof_core.llbc` | Charon's LLBC, 220 KB |
-| `proof/extracted/ProofCore.lean` | Aeneas' Lean translation, 89 lines |
+| `proof/extracted/proof_core.llbc` | Charon's LLBC, 560 KB |
+| `proof/extracted/ProofCore.lean` | Aeneas' Lean translation, 581 lines |
 
 The file is `module`-level and imports only `Aeneas`; the Lean module is
 `ProofCore`. `lakefile.lean` declares a default-target `lean_lib «ProofExtracted»`
 with `srcDir := "extracted"`, so `lake build` elaborates it and it is imported
 as `import ProofCore` (not `extracted.ProofCore`).
 
-`lake build` result: `Build completed successfully (3616 jobs)`, with
-`ProofCore` built in 3.8 s. `lake env lean` on a scratch file importing
+`lake build` result: `Build completed successfully (3619 jobs)`, with
+`ProofCore` built in 9.0 s (wave 2). `lake env lean` on a scratch file importing
 `ProofCore` checks `Step.requires` and reduces `Step.requires Step.Branch` /
 `Step.requires Step.Deploy` by `rfl`.
 

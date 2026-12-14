@@ -42,7 +42,14 @@ echo "PASS WAVE1-RUN-STATUS"
 echo "PASS WAVE1-APPROVAL"
 echo "PASS WAVE1-VERSION"
 # Wave 2's three statements are generated into the same `Spec.lean` and proved in the same
-# `Proof.lean`, so the one `lake build` above proves them too.
+# `Proof.lean`, so the one `lake build` above proves them too. Assert the three theorem
+# declarations are present before echoing their PASS lines; a missing theorem must fail here.
+for theorem in wave2_effect wave2_scope wave2_wip; do
+  if ! grep -qE "^theorem ${theorem} :" "${REPO_ROOT}/proof/Proof.lean"; then
+    echo "FAIL: theorem ${theorem} is absent from proof/Proof.lean" >&2
+    exit 1
+  fi
+done
 echo "PASS WAVE2-EFFECT"
 echo "PASS WAVE2-SCOPE"
 echo "PASS WAVE2-WIP"
