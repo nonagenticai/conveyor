@@ -161,6 +161,7 @@ async fn produce_run(
     let blueprint = load_blueprint(&names, &input.blueprint)?;
 
     let definition = define::build(&blueprint, &input.phases).map_err(define_error)?;
+    let all_definition = define::build_all(&blueprint).map_err(define_error)?;
     let document = serde_json::to_value(&definition).map_err(|error| {
         tracing::error!(%error, action = ACTION, "serialise the workflow definition");
         ActionError::internal()
@@ -207,22 +208,15 @@ async fn produce_run(
     .map(|sop| sop.key)
     .collect();
 
-    validate_publish(
-        &definition,
-        &PublishFacts {
-            actions: &actions,
-            procedures: &procedures,
-            gates: &gates,
-        },
-    )
-    .map_err(|error| match error {
-        PublishError::UnknownAction { node, action } => stage_action_unknown(&node, &action),
-        other => invalid(
-            "definition",
-            "produce.definition_invalid",
-            format!("the compiled blueprint is not a publishable workflow: {other}"),
-        ),
-    })?;
+    let facts = PublishFacts {
+        actions: &actions,
+        procedures: &procedures,
+        gates: &gates,
+    };
+    validate_publish(&definition, &facts).map_err(publish_error)?;
+    // A phase the caller's inputs deselect is still a committed declaration: validate the
+    // all-phases definition too so its action, retry policy and templates are checked.
+    validate_publish(&all_definition, &facts).map_err(publish_error)?;
 
     let key = format!("produce.{}", blueprint.key);
     // Two callers racing to publish the same blueprint would both compute the same next version;
@@ -318,6 +312,18 @@ async fn publish_new(
     Ok(outcome.workflow)
 }
 
+/// A publish refusal as a 422 on the field the caller can fix.
+fn publish_error(error: PublishError) -> ActionError {
+    match error {
+        PublishError::UnknownAction { node, action } => stage_action_unknown(&node, &action),
+        other => invalid(
+            "definition",
+            "produce.definition_invalid",
+            format!("the compiled blueprint is not a publishable workflow: {other}"),
+        ),
+    }
+}
+
 /// A compile refusal as a 422 on the field the caller can fix.
 fn define_error(error: define::DefineError) -> ActionError {
     use define::DefineError as E;
@@ -337,5 +343,16 @@ fn define_error(error: define::DefineError) -> ActionError {
             "produce.phase_input_not_accepted",
             error.to_string(),
         ),
+        E::WhenInvalid { .. } => {
+            invalid("blueprint", "produce.phase_when_invalid", error.to_string())
+        }
+        E::WhenUnevaluable { .. } => invalid(
+            "phases",
+            "produce.phase_when_unevaluable",
+            error.to_string(),
+        ),
+        E::NoSelectedPhases { .. } => {
+            invalid("phases", "produce.no_phases_selected", error.to_string())
+        }
     }
 }

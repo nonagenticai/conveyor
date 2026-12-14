@@ -8,9 +8,14 @@
 use std::collections::BTreeMap;
 
 use conveyor_domain::process::ActionFacts;
+use conveyor_domain::template::{StepOutcome, TemplateCtx};
 use conveyor_produce::define::{self, DefineError};
 use conveyor_produce::manifest::{self, Blueprint, Family, Phase};
-use conveyor_workflow::definition::{NodeKindTag, PublishFacts, validate_publish};
+use conveyor_workflow::definition::{
+    NodeKindTag, Predicate, PublishError, PublishFacts, validate_publish,
+};
+use conveyor_workflow::scheduler::{self, HostResult, Plan, Positions};
+use conveyor_workflow::{Definition, Engine, RecordedStep, WORKFLOW_NODE_NS};
 use serde_json::{Value, json};
 
 /// The phases that require a caller input, matching `define::build`'s rule: an empty-param phase
@@ -68,7 +73,21 @@ fn phase(id: &str, action: &str) -> Phase {
         id: id.to_owned(),
         action: action.to_owned(),
         params: json!({}),
+        when: None,
     }
+}
+
+/// A `when` guard in the committed JSON shape: the phase runs when the named knob equals
+/// `right`. Parsing through `Predicate`'s own serde form pins the wire syntax blueprint authors
+/// write.
+fn knob_eq(phase: &str, knob: &str, right: Value) -> Predicate {
+    let predicate: Predicate = serde_json::from_value(json!({
+        "op": "eq",
+        "left": format!("{{{{ run.inputs.phases.{phase}.{knob} }}}}"),
+        "right": right,
+    }))
+    .expect("the guard JSON parses as a Predicate");
+    predicate
 }
 
 #[test]
@@ -129,6 +148,12 @@ fn every_committed_blueprint_compiles_and_publishes() {
 
         validate_publish(&definition, &publish_facts)
             .unwrap_or_else(|error| panic!("{}: {error}", blueprint.key));
+
+        let all = define::build_all(blueprint)
+            .unwrap_or_else(|error| panic!("{} (all phases): {error}", blueprint.key));
+        assert_eq!(all.nodes.len(), blueprint.phases.len(), "{}", blueprint.key);
+        validate_publish(&all, &publish_facts)
+            .unwrap_or_else(|error| panic!("{} (all phases): {error}", blueprint.key));
     }
 }
 
@@ -218,6 +243,7 @@ fn committed_params_become_the_literal_template() {
         id: "outline".to_owned(),
         action: "produce.script".to_owned(),
         params: json!({"duration_s": 30}),
+        when: None,
     };
     let pinned_blueprint = blueprint("pinned", vec![pinned]);
     let definition = define::build(&pinned_blueprint, &BTreeMap::new())
@@ -245,6 +271,7 @@ fn a_templated_phase_requires_and_carries_the_caller_input() {
             "url": "{{ run.inputs.phases.site_capture.url }}",
             "session": "{{ run.inputs.phases.site_capture.session }}",
         }),
+        when: None,
     };
     let capture_blueprint = blueprint("generic", vec![capture]);
 
@@ -279,4 +306,374 @@ fn an_empty_blueprint_is_refused() {
     let empty = blueprint("empty", Vec::new());
     let error = define::build(&empty, &BTreeMap::new()).expect_err("no phases is not a run");
     assert!(matches!(error, DefineError::NoPhases { .. }));
+}
+
+#[test]
+fn a_when_false_phase_is_omitted_and_its_input_is_ignored() {
+    let pinned = Phase {
+        id: "pinned".to_owned(),
+        action: "media.compile_video".to_owned(),
+        params: json!({"duration_s": 30}),
+        when: Some(knob_eq("scope", "include_llm", json!(true))),
+    };
+    let guarded = blueprint(
+        "guarded",
+        vec![
+            phase("scope", "produce.script"),
+            pinned,
+            phase("ends", "media.thumbnail"),
+        ],
+    );
+    let mut inputs = BTreeMap::new();
+    inputs.insert("scope".to_owned(), json!({"include_llm": false}));
+    // `pinned` has literal committed params: if it were selected this key would be refused.
+    inputs.insert("pinned".to_owned(), json!({"duration_s": 60}));
+    inputs.insert("ends".to_owned(), json!({}));
+
+    let definition = define::build(&guarded, &inputs).expect("the false guard omits the phase");
+    let ids: Vec<&str> = definition
+        .nodes
+        .iter()
+        .map(|node| node.id.as_str())
+        .collect();
+    assert_eq!(ids, ["scope", "ends"]);
+    assert!(definition.node("pinned").is_none());
+    // Edges stay consecutive over the kept phases.
+    assert_eq!(definition.edges.len(), 1);
+    assert_eq!(definition.edges[0].from, "scope");
+    assert_eq!(definition.edges[0].to, "ends");
+    assert!(definition.edges[0].when.is_none());
+
+    // With the guard true the phase is selected and its literal params still refuse a caller key.
+    let mut kept = inputs.clone();
+    kept.insert("scope".to_owned(), json!({"include_llm": true}));
+    let error = define::build(&guarded, &kept)
+        .expect_err("a selected literal phase still refuses a caller input");
+    assert_eq!(
+        error,
+        DefineError::PhaseInputNotAccepted {
+            blueprint: "guarded".to_owned(),
+            phase: "pinned".to_owned(),
+        }
+    );
+}
+
+#[test]
+fn a_when_true_phase_is_kept_and_edges_stay_consecutive() {
+    let guarded = blueprint(
+        "guarded",
+        vec![
+            phase("scope", "produce.script"),
+            Phase {
+                id: "optional".to_owned(),
+                action: "media.compile_video".to_owned(),
+                params: json!({}),
+                when: Some(knob_eq("scope", "include_llm", json!(true))),
+            },
+            phase("ends", "media.thumbnail"),
+        ],
+    );
+    let mut inputs = BTreeMap::new();
+    inputs.insert("scope".to_owned(), json!({"include_llm": true}));
+    inputs.insert("optional".to_owned(), json!({}));
+    inputs.insert("ends".to_owned(), json!({}));
+
+    let definition = define::build(&guarded, &inputs).expect("the true guard keeps the phase");
+    let ids: Vec<&str> = definition
+        .nodes
+        .iter()
+        .map(|node| node.id.as_str())
+        .collect();
+    assert_eq!(ids, ["scope", "optional", "ends"]);
+    assert_eq!(definition.edges.len(), 2);
+    assert_eq!(
+        (
+            definition.edges[0].from.as_str(),
+            definition.edges[0].to.as_str()
+        ),
+        ("scope", "optional")
+    );
+    assert_eq!(
+        (
+            definition.edges[1].from.as_str(),
+            definition.edges[1].to.as_str()
+        ),
+        ("optional", "ends")
+    );
+    let optional = definition
+        .node("optional")
+        .expect("the guarded phase is kept");
+    assert_eq!(
+        optional.input_template,
+        Some(json!("{{ run.inputs.phases.optional }}"))
+    );
+}
+
+#[test]
+fn an_invalid_when_predicate_is_refused_with_a_typed_error() {
+    let invalid: Predicate =
+        serde_json::from_value(json!({"op": "and", "of": []})).expect("the and shape parses");
+    let bad = blueprint(
+        "bad",
+        vec![Phase {
+            id: "outline".to_owned(),
+            action: "produce.script".to_owned(),
+            params: json!({}),
+            when: Some(invalid),
+        }],
+    );
+    let mut inputs = BTreeMap::new();
+    inputs.insert("outline".to_owned(), json!({}));
+    let error = define::build(&bad, &inputs).expect_err("an empty `and` is not a predicate");
+    match error {
+        DefineError::WhenInvalid {
+            blueprint,
+            phase,
+            source,
+        } => {
+            assert_eq!(blueprint, "bad");
+            assert_eq!(phase, "outline");
+            assert!(
+                matches!(source, PublishError::EmptyPredicate { .. }),
+                "{source:?}"
+            );
+        }
+        other => panic!("expected WhenInvalid, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_when_guard_that_cannot_be_evaluated_is_refused() {
+    let when: Predicate = serde_json::from_value(json!({
+        "op": "in",
+        "left": "x",
+        "right": 7,
+    }))
+    .expect("the in shape parses");
+    let bad = blueprint(
+        "bad",
+        vec![Phase {
+            id: "outline".to_owned(),
+            action: "produce.script".to_owned(),
+            params: json!({}),
+            when: Some(when),
+        }],
+    );
+    let mut inputs = BTreeMap::new();
+    inputs.insert("outline".to_owned(), json!({}));
+    let error = define::build(&bad, &inputs).expect_err("`in` needs an array on the right");
+    match error {
+        DefineError::WhenUnevaluable {
+            blueprint,
+            phase,
+            source,
+        } => {
+            assert_eq!(blueprint, "bad");
+            assert_eq!(phase, "outline");
+            assert!(
+                matches!(source, conveyor_workflow::NodeError::Predicate { .. }),
+                "{source:?}"
+            );
+        }
+        other => panic!("expected WhenUnevaluable, got {other:?}"),
+    }
+}
+
+#[test]
+fn zero_selected_phases_is_refused() {
+    let empty_selection = blueprint(
+        "empty-selection",
+        vec![Phase {
+            id: "outline".to_owned(),
+            action: "produce.script".to_owned(),
+            params: json!({}),
+            when: Some(knob_eq("outline", "include_llm", json!(true))),
+        }],
+    );
+    let mut inputs = BTreeMap::new();
+    inputs.insert("outline".to_owned(), json!({"include_llm": false}));
+    let error = define::build(&empty_selection, &inputs).expect_err("no phase would run");
+    assert_eq!(
+        error,
+        DefineError::NoSelectedPhases {
+            blueprint: "empty-selection".to_owned(),
+        }
+    );
+}
+
+#[test]
+fn build_all_keeps_guarded_phases_for_publish_validation() {
+    let guarded = blueprint(
+        "all-phases",
+        vec![
+            phase("outline", "produce.script"),
+            Phase {
+                id: "optional".to_owned(),
+                action: "media.compile_video".to_owned(),
+                params: json!({}),
+                when: Some(knob_eq("outline", "include_llm", json!(true))),
+            },
+        ],
+    );
+    let all = define::build_all(&guarded).expect("all phases compile without caller inputs");
+    let ids: Vec<&str> = all.nodes.iter().map(|node| node.id.as_str()).collect();
+    assert_eq!(ids, ["outline", "optional"]);
+    assert_eq!(all.edges.len(), 1);
+    let facts = registry_facts();
+    validate_publish(
+        &all,
+        &PublishFacts {
+            actions: &facts,
+            procedures: &[],
+            gates: &[],
+        },
+    )
+    .expect("the all-phases definition is publishable");
+}
+
+/// Drive a compiled definition through the real scheduler, returning each executed
+/// `(position, node_id, resolved input)`. Templates resolve against the runner's context:
+/// `steps.<n>` from the rows so far and `nodes.<id>.output` from the engine's completed outputs.
+fn drive_definition(definition: &Definition, run: &Value) -> Vec<(u32, String, Value)> {
+    let mut engine = Engine::resume(definition, &[]).expect("the definition resumes");
+    let mut rows: Vec<RecordedStep> = Vec::new();
+    let mut calls = Vec::new();
+    loop {
+        let ctx = TemplateCtx {
+            run: run.clone(),
+            steps: rows
+                .iter()
+                .map(|row| StepOutcome {
+                    output: row.output.clone(),
+                })
+                .collect::<Vec<StepOutcome>>(),
+            card: json!({}),
+            board: json!({}),
+            process: json!({}),
+            loops: json!({}),
+            nodes: json!({}),
+            position: rows.len() + 1,
+        };
+        let positions = Positions::new(&rows);
+        match scheduler::plan(definition, &mut engine, WORKFLOW_NODE_NS, &ctx, &positions)
+            .expect("the scheduler plans")
+        {
+            Plan::Execute(request) | Plan::Poll(request) => {
+                calls.push((
+                    request.position,
+                    request.node_id.clone(),
+                    request.input.clone(),
+                ));
+                let output = json!({
+                    "from": request.node_id.clone(),
+                    "input": request.input.clone(),
+                });
+                let row = scheduler::apply(
+                    definition,
+                    &mut engine,
+                    &request,
+                    HostResult::succeeded(output),
+                )
+                .expect("the scheduler applies");
+                rows.push(row);
+            }
+            Plan::Recorded(row) => {
+                calls.push((row.position, row.node_id.clone(), row.input.clone()));
+                rows.push(row);
+            }
+            Plan::Finished(_) => break,
+            Plan::Gate(_) | Plan::Waiting { .. } => {
+                panic!("a serial action blueprint has no gate")
+            }
+        }
+    }
+    calls
+}
+
+#[test]
+fn step_numbering_is_over_selected_nodes_and_node_output_templates_resolve() {
+    let guarded = blueprint(
+        "variant",
+        vec![
+            phase("first", "produce.script"),
+            Phase {
+                id: "optional".to_owned(),
+                action: "media.compile_video".to_owned(),
+                params: json!({}),
+                when: Some(knob_eq("first", "generate_video", json!(true))),
+            },
+            Phase {
+                id: "third".to_owned(),
+                action: "documents.compose".to_owned(),
+                params: json!({
+                    "by_step": "{{ steps.1.output }}",
+                    "by_node": "{{ nodes.first.output }}",
+                }),
+                when: None,
+            },
+        ],
+    );
+    let mut inputs = BTreeMap::new();
+    inputs.insert("first".to_owned(), json!({"generate_video": false}));
+    inputs.insert("optional".to_owned(), json!({}));
+    let definition = define::build(&guarded, &inputs).expect("the variant compiles");
+    let ids: Vec<&str> = definition
+        .nodes
+        .iter()
+        .map(|node| node.id.as_str())
+        .collect();
+    assert_eq!(ids, ["first", "third"]);
+
+    let run = json!({"inputs": define::run_inputs(&inputs)});
+    let calls = drive_definition(&definition, &run);
+    let sequence: Vec<(u32, &str)> = calls
+        .iter()
+        .map(|(position, node, _)| (*position, node.as_str()))
+        .collect();
+    assert_eq!(
+        sequence,
+        vec![(1, "first"), (2, "third")],
+        "the selected nodes are numbered 1, 2 — the omitted phase takes no position"
+    );
+    assert_eq!(calls[0].2, json!({"generate_video": false}));
+    let first_output = json!({"from": "first", "input": {"generate_video": false}});
+    assert_eq!(
+        calls[1].2,
+        json!({"by_step": first_output.clone(), "by_node": first_output})
+    );
+}
+
+#[test]
+fn a_committed_when_guard_parses_through_the_manifest_loader() {
+    let document = r#"{
+      "key": "variant",
+      "title": "A variant blueprint",
+      "family": "production",
+      "phases": [
+        {
+          "id": "outline",
+          "action": "produce.script",
+          "params": {},
+          "when": {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.outline.include_llm }}",
+            "right": true
+          }
+        }
+      ],
+      "unresolved": []
+    }"#;
+    let loaded =
+        manifest::load(document, &["produce.script"]).expect("the guarded blueprint loads");
+    let phase = &loaded.blueprint.phases[0];
+    assert_eq!(
+        phase.when,
+        Some(knob_eq("outline", "include_llm", json!(true)))
+    );
+
+    let mut inputs = BTreeMap::new();
+    inputs.insert("outline".to_owned(), json!({"include_llm": true}));
+    let definition =
+        define::build(&loaded.blueprint, &inputs).expect("the guarded blueprint compiles");
+    assert_eq!(definition.nodes.len(), 1);
 }

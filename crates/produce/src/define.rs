@@ -17,13 +17,23 @@
 //! entirely literal carries them verbatim, and a caller key for that phase is refused rather than
 //! silently ignored: the manifest is the one source of truth for what a phase says.
 //!
-//! Only serial `action` nodes are emitted. There are no conditions, loops, predicates or output
-//! threading — a blueprint is an ordering, not a control-flow language, and the engine's richer
-//! kinds are not invented here.
+//! **Optional `when` guards.** A phase may carry a `when` predicate over the run's phase inputs
+//! (`run.inputs.phases.<phase>.<knob>`). `build` validates and evaluates the guard at compile
+//! time: a false guard omits the phase (and its caller input key is accepted and ignored), and a
+//! blueprint that selects no phase is refused. Ungated phases behave exactly as before.
+//! `build_all` compiles every phase regardless of guard for publish validation, so a deselected
+//! phase is still checked for a registered action, retry validity and template vocabulary.
+//!
+//! Only serial `action` nodes are emitted. There are no conditions, loops or output threading —
+//! a blueprint is an ordering with optional compile-time guards, not a control-flow language, and
+//! the engine's richer kinds are not invented here.
 
 use std::collections::BTreeMap;
 
-use conveyor_workflow::definition::{Definition, Edge, Node, NodeKindTag, SCHEMA_VERSION};
+use conveyor_workflow::definition::{
+    Definition, Edge, Node, NodeKindTag, PublishError, SCHEMA_VERSION,
+};
+use conveyor_workflow::nodes::{NodeError, evaluate_predicate, input_context};
 use serde_json::{Value, json};
 
 use crate::manifest::{Blueprint, Phase};
@@ -52,6 +62,28 @@ pub enum DefineError {
         "blueprint `{blueprint}` phase `{phase}` takes its committed params; a caller input is refused"
     )]
     PhaseInputNotAccepted { blueprint: String, phase: String },
+
+    /// A phase's `when` guard is not a valid predicate.
+    #[error("blueprint `{blueprint}` phase `{phase}` has an invalid `when` guard: {source}")]
+    WhenInvalid {
+        blueprint: String,
+        phase: String,
+        source: PublishError,
+    },
+
+    /// A phase's `when` guard could not be evaluated against the caller's phase inputs.
+    #[error(
+        "blueprint `{blueprint}` phase `{phase}` `when` guard could not be evaluated: {source}"
+    )]
+    WhenUnevaluable {
+        blueprint: String,
+        phase: String,
+        source: NodeError,
+    },
+
+    /// Every phase was excluded by its `when` guard, so the blueprint would run nothing.
+    #[error("blueprint `{blueprint}` selects no phases: every phase's `when` guard is false")]
+    NoSelectedPhases { blueprint: String },
 }
 
 /// Whether a phase id is safe as both a workflow node id and a `{{ }}` path segment.
@@ -96,8 +128,10 @@ fn params_templated(phase: &Phase) -> bool {
 
 /// Compile one blueprint into the workflow definition its runs start from.
 ///
-/// `phases` is the caller's per-phase input map. Every empty-param phase needs one entry; a key
-/// that names no phase, or names a phase with committed params, is refused by name.
+/// `phases` is the caller's per-phase input map. Every selected empty-param phase needs one entry;
+/// a key that names no phase, or names a selected phase with literal committed params, is refused
+/// by name. A phase whose `when` guard is false is omitted and its caller input key is accepted
+/// and ignored. When no phase remains after the guards are applied, compilation is refused.
 pub fn build(
     blueprint: &Blueprint,
     phases: &BTreeMap<String, Value>,
@@ -117,7 +151,10 @@ pub fn build(
         }
     }
 
-    let mut nodes = Vec::with_capacity(blueprint.phases.len());
+    // The guard sees the same `{"phases": ...}` document the runner hands the workflow as
+    // `run.inputs`; every other template root is empty before the run starts.
+    let ctx = input_context(run_inputs(phases));
+    let mut selected = Vec::with_capacity(blueprint.phases.len());
     for phase in &blueprint.phases {
         if !safe_id(&phase.id) {
             return Err(DefineError::UnsafePhaseId {
@@ -125,6 +162,35 @@ pub fn build(
                 phase: phase.id.clone(),
             });
         }
+        if let Some(when) = &phase.when {
+            when.validate(&phase.id)
+                .map_err(|source| DefineError::WhenInvalid {
+                    blueprint: blueprint.key.clone(),
+                    phase: phase.id.clone(),
+                    source,
+                })?;
+            let keep = evaluate_predicate(&phase.id, when, &ctx).map_err(|source| {
+                DefineError::WhenUnevaluable {
+                    blueprint: blueprint.key.clone(),
+                    phase: phase.id.clone(),
+                    source,
+                }
+            })?;
+            if !keep {
+                continue;
+            }
+        }
+        selected.push(phase);
+    }
+
+    if selected.is_empty() {
+        return Err(DefineError::NoSelectedPhases {
+            blueprint: blueprint.key.clone(),
+        });
+    }
+
+    let mut nodes = Vec::with_capacity(selected.len());
+    for phase in selected {
         let input_template = if params_empty(phase) || params_templated(phase) {
             if !phases.contains_key(&phase.id) {
                 return Err(DefineError::PhaseInputMissing {
@@ -148,24 +214,69 @@ pub fn build(
             }
             phase.params.clone()
         };
-        nodes.push(Node {
-            id: phase.id.clone(),
-            kind: NodeKindTag::Action,
-            action: Some(phase.action.clone()),
-            input_template: Some(input_template),
-            on_error: None,
-            max_attempts: None,
-            timeout_ms: None,
-            procedure_key: None,
-            inputs: None,
-            predicate: None,
-            items: None,
-            max_iterations: None,
-            gate_kind: None,
-            scenario_keys: Vec::new(),
-        });
+        nodes.push(action_node(phase, input_template));
     }
 
+    Ok(definition_from_nodes(nodes))
+}
+
+/// Compile every phase of a blueprint regardless of its `when` guard.
+///
+/// Publish validation runs over this all-phases definition as well as the selected one, so a phase
+/// the caller's inputs deselect still passes every node check (action registration, retry policy,
+/// template vocabulary). It takes no caller inputs because it is never executed.
+pub fn build_all(blueprint: &Blueprint) -> Result<Definition, DefineError> {
+    if blueprint.phases.is_empty() {
+        return Err(DefineError::NoPhases {
+            blueprint: blueprint.key.clone(),
+        });
+    }
+    let mut nodes = Vec::with_capacity(blueprint.phases.len());
+    for phase in &blueprint.phases {
+        if !safe_id(&phase.id) {
+            return Err(DefineError::UnsafePhaseId {
+                blueprint: blueprint.key.clone(),
+                phase: phase.id.clone(),
+            });
+        }
+        if let Some(when) = &phase.when {
+            when.validate(&phase.id)
+                .map_err(|source| DefineError::WhenInvalid {
+                    blueprint: blueprint.key.clone(),
+                    phase: phase.id.clone(),
+                    source,
+                })?;
+        }
+        let input_template = if params_empty(phase) {
+            phase_template(&phase.id)
+        } else {
+            phase.params.clone()
+        };
+        nodes.push(action_node(phase, input_template));
+    }
+    Ok(definition_from_nodes(nodes))
+}
+
+fn action_node(phase: &Phase, input_template: Value) -> Node {
+    Node {
+        id: phase.id.clone(),
+        kind: NodeKindTag::Action,
+        action: Some(phase.action.clone()),
+        input_template: Some(input_template),
+        on_error: None,
+        max_attempts: None,
+        timeout_ms: None,
+        procedure_key: None,
+        inputs: None,
+        predicate: None,
+        items: None,
+        max_iterations: None,
+        gate_kind: None,
+        scenario_keys: Vec::new(),
+    }
+}
+
+fn definition_from_nodes(nodes: Vec<Node>) -> Definition {
     let edges = nodes
         .windows(2)
         .map(|pair| Edge {
@@ -174,12 +285,11 @@ pub fn build(
             when: None,
         })
         .collect();
-
-    Ok(Definition {
+    Definition {
         schema: SCHEMA_VERSION,
         nodes,
         edges,
-    })
+    }
 }
 
 /// The run inputs the definition's templates read: the caller's per-phase map under `phases`.
