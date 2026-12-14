@@ -74,7 +74,7 @@ run_wrapper() {
       GATE_REMOTE_HOST=stubhost bash scripts/ci/gate-remote.sh "$@" )
 }
 
-# 1. routing through gate-affected.sh, success: exit 0, remote refs pinned, stamp written.
+# 1. @verify=gate-remote.1 @verify=gate-remote.2 @verify=gate-remote.3 — routing, exit codes, stamp.
 out="$(cd "$REPO" && env -u BASE -u HEAD -u GATE_REMOTE_INNER GATE_REMOTE_HOST=stubhost GATE_AFFECTED_REMOTE=stubhost bash scripts/ci/gate-affected.sh 2>&1)" && rc=0 || rc=$?
 [ "$rc" -eq 0 ] && ok "routed gate exits 0" || bad "routed gate exit $rc: $out"
 case "$out" in *"fake-remote-gate ran"*) ok "wrapper streamed remote output" ;; *) bad "missing remote output: $out" ;; esac
@@ -104,7 +104,7 @@ out="$(run_wrapper 2>&1)" && rc=0 || rc=$?
 case "$out" in *"tracked changes present"*) ok "dirty refusal names the cause" ;; *) bad "dirty refusal message: $out" ;; esac
 git -C "$REPO" checkout -q -- tracked.txt
 
-# 4. unreachable host: exit 69, clear message, no stamp, no local fallback.
+# 4. @verify=gate-remote.4 @verify=gate-remote.5 — unreachable host fail-closed; dirty tree refusal above.
 rm -f "$STAMP"; touch "$UNREACH"
 out="$(run_wrapper 2>&1)" && rc=0 || rc=$?
 [ "$rc" -eq 69 ] && ok "unreachable host exits 69" || bad "unreachable exit $rc"
@@ -112,7 +112,7 @@ case "$out" in *"cannot reach"*) ok "unreachable message names the host" ;; *) b
 [ ! -f "$STAMP" ] && ok "no stamp when unreachable" || bad "stamp written when unreachable"
 rm -f "$UNREACH"
 
-# 5. --self-test stays local (never routed).
+# 5. @verify=gate-remote.6 @verify=gate-remote.7 @verify=gate-remote.8 — routing, self-test locality, sentinel.
 out="$(cd "$REPO" && env -u BASE -u HEAD -u GATE_REMOTE_INNER GATE_AFFECTED_REMOTE=stubhost GATE_REMOTE_SSH="$BIN/ssh" bash scripts/ci/gate-affected.sh --self-test 2>&1)" && rc=0 || rc=$?
 case "$out" in *"gate-affected self-test:"*) ok "--self-test stays local" ;; *) bad "self-test did not run locally: $out" ;; esac
 case "$out" in *"fake-remote-gate"*) bad "self-test was routed" ;; *) ok "self-test not routed" ;; esac
@@ -126,7 +126,7 @@ out="$(cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" CARGO_GUARD=/nonexist
 case "$out" in *"fake-remote-gate"*) bad "inner sentinel routed remotely" ;; *) ok "inner sentinel did not route" ;; esac
 case "$out" in *"gate-affected: OK"*) ok "inner sentinel reached the gate verdict" ;; *) bad "inner sentinel output: $out" ;; esac
 
-# 7. the fixture is registered in the shared data list, and the runner clears the host stamp
+# 7. @verify=gate-remote.9 — registration in the shared data list; runner clears host stamp.
 # (a stamp left in the host repo makes the next run's guard fixture treat that repo as gated).
 if grep -Fq 'bash scripts/ci/tests/gate_remote.sh' "$TOP/scripts/ci/design-pack.sh"; then
   ok "gate_remote.sh is registered in design-pack.sh DATA"
