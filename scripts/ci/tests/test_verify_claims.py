@@ -751,7 +751,11 @@ class WriteProofs(unittest.TestCase):
             # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
-            {"write": 449, "destructive": 41, "spend": 13},
+            # Re-measured 2026-12-13 on the merge of #2416 (narration and audiobook actions) and
+            # the #2418 lane's three per-clip studio operations (one write
+            # `studio.clip_voiceover`, two spend `studio.clip_regenerate|clip_renarrate`), each
+            # bound in scripts/claims/write-bindings.json to its executing test.
+            {"write": 450, "destructive": 41, "spend": 15},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -838,11 +842,12 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
+        # 468 bindings at the merged #2416 + #2418 tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("465 bindings and 35 residuals reproduce", generated.stdout)
+        self.assertIn("468 bindings and 35 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
