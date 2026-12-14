@@ -4,9 +4,10 @@ import { t } from "./timeouts";
 // Issue #2396 (wave 8 of the GEMBA-WALK rollout): the execution and settings floors. The
 // manifest is the contract — a granted action draws a control and an ungranted one draws
 // nothing and calls nothing. `runs.cancel` is state-guarded: the row action sends the run row's
-// id and no `If-Match` (measured at origin/main: the handler never reads ctx.version). The
-// signed-out demo models none of the execution actions, so opening `/execution` draws no
-// control and stays off `/api`.
+// id and no `If-Match` (measured at origin/main: the handler never reads ctx.version), and it
+// declares effect=write so no approval id is put on the envelope (the manifest's effect is the
+// only gate). The signed-out demo models none of the execution actions, so opening `/execution`
+// draws no control and stays off `/api`.
 //
 //   @verify=W8.2 runs.cancel sends the run row's id and no If-Match
 //   @verify=W8.3 an ungranted settings action draws nothing
@@ -374,11 +375,6 @@ async function clickKey(page: Page, key: string): Promise<void> {
   await clickRect(page, rect);
 }
 
-async function typeInto(page: Page, key: string, text: string): Promise<void> {
-  await clickKey(page, key);
-  await page.keyboard.type(text);
-}
-
 /** Opens a screen by the fragment the bridge listens to (as destinations.spec.ts does). */
 async function openScreen(page: Page, path: string, level: number): Promise<void> {
   await page.evaluate(
@@ -448,9 +444,13 @@ test("@verify=W8.2 runs.cancel sends the run row's id and no If-Match", async ({
     undefined,
     { timeout: t(20_000) },
   );
-  // The action is destructive in the catalog, so the form demands an approval id: a real
-  // approval names the cancel; the run row's version is not the precondition.
-  await typeInto(page, "dest.action.runs-cancel.approval_id", "ap-wave8-1");
+  // runs.cancel declares effect=write with confirm=none: the form asks for no approval id and
+  // the run row's version is not the precondition either.
+  const formNodes = await uiNodes(page);
+  expect(
+    formNodes["dest.action.runs-cancel.approval_id"],
+    "a write with no server gate draws no approval-id field",
+  ).toBeUndefined();
   await clickKey(page, "dest.action.runs-cancel.submit");
 
   await expect
@@ -472,9 +472,10 @@ test("@verify=W8.2 runs.cancel sends the run row's id and no If-Match", async ({
   ).toBeUndefined();
   const body = bodyOf(sent!) as { input?: Record<string, unknown>; approval_id?: string };
   expect(body.input?.id, "the row's own id fills runs.cancel's id").toBe("r-1");
-  expect(body.approval_id, "the destructive gate carries the approval id on the envelope").toBe(
-    "ap-wave8-1",
-  );
+  expect(
+    body.approval_id,
+    "runs.cancel is effect=write: no approval id is put on the envelope",
+  ).toBeUndefined();
 });
 
 test("@verify=W8.3 an ungranted settings action draws nothing", async ({ page }) => {

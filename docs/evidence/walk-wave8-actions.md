@@ -16,50 +16,50 @@ invites, member role/remove, role policy, service endpoints and their test) were
 
 ## The change
 
-- **`data/screens.json`** — 18 screen actions and 7 row actions across the wave's 13 routes:
+- **`data/screens.json`** — 19 screen actions and 6 row actions across the wave's 13 routes,
+  none of them destructive:
   - `/execution`: adds the `presence.list` read at index 3 (Agent/Run/Card/Executor/Status/
-    Working/Started/Lease until); actions `runs.cancel` "Stop run" (destructive, input
+    Working/Started/Lease until); actions `runs.cancel` "Stop run" (input
     `{"id": "@0:/items/0/id"}`) and `runs.nudge` "Nudge run" (input
     `{"run_id": "@0:/items/0/id"}`).
   - `/meetings/:id`: actions `meetings.open` "Open meeting", `meetings.close` "Close meeting"
-    (destructive) and `meetings.position` "Record position", all prefilled with
-    `{"meeting_id": "$id"}`; the existing write `meetings.open` stays. `/meetings` stays
-    action-less.
-  - `/runs`: row action `runs.cancel` "Cancel run" (destructive) on `runs.list`, field `id`,
-    key `id`, input `{}`, no `if_match_key`.
+    and `meetings.position` "Record position", all prefilled with `{"meeting_id": "$id"}`; the
+    existing write `meetings.open` stays. `/meetings` stays action-less.
+  - `/runs`: row action `runs.cancel` "Cancel run" on `runs.list`, field `id`, key `id`,
+    input `{}`, no `if_match_key`.
   - `/approvals`: action `approvals.request` "Request an approval"; row actions on
     `approvals.list` — `approvals.decide` "Approve" (`decision: "approve"`) and "Reject"
-    (`decision: "reject"`), field `id`, key `approval_id`, destructive; and on
-    `approval_policies.list` — `approval_policies.set` "Record the sole-holder waiver", field
-    `action`, key `action`, input `{"approval": "required", "self_approval": "allowed"}`,
-    destructive. The existing write `approvals.decide` stays.
+    (`decision: "reject"`), field `id`, key `approval_id`; and on `approval_policies.list` —
+    `approval_policies.set` "Record the sole-holder waiver", field `action`, key `action`,
+    input `{"approval": "required", "self_approval": "allowed"}`. The existing write
+    `approvals.decide` stays.
   - `/settings/admin`: actions `tenants.update_settings` "Update settings" (input
-    `{"settings": "@0:/settings"}`, `if_match_key: "version"`, destructive), `audit.list`
-    "Audit log", `licences.get` "Licence", `billing.summary` "Billing summary", `billing.rollup`
-    "Billing rollup"; the existing write stays.
+    `{"settings": "@0:/settings"}`, `if_match_key: "version"`), `audit.list` "Audit log",
+    `licences.get` "Licence", `billing.summary` "Billing summary", `billing.rollup` "Billing
+    rollup"; the existing write stays.
   - `/settings/members`: actions `invites.create` "Invite a member", `invites.list`
-    "Invitations", `invites.revoke` "Revoke an invitation" (destructive); row actions on
-    `members.list` — `members.set_role` "Change role" (field `user_id`, key `user_id`,
-    `if_match_key: "version"`, `prefill_from_row: [["role", "role"]]`, destructive) and
-    `members.remove` "Remove" (field `user_id`, key `user_id`, destructive). The existing write
-    `members.set_role` stays.
+    "Invitations", `invites.revoke` "Revoke an invitation"; row actions on `members.list` —
+    `members.set_role` "Change role" (field `user_id`, key `user_id`, `if_match_key:
+    "version"`, `prefill_from_row: [["role", "role"]]`) and `members.remove` "Remove" (field
+    `user_id`, key `user_id`). The existing write `members.set_role` stays.
   - `/settings/roles`: actions `roles.policy_set` "Set the policy" and `roles.policy_reset`
-    "Reset the policy" (both destructive); the existing write stays.
-  - `/settings/services`: actions `service_endpoint.set` "Register an endpoint" and
-    `service_endpoint.delete` "Remove the endpoint" (both destructive); row action
-    `service_endpoint.test` "Test" on `service_endpoint.list` (field `service`, key `service`,
-    input `{}`); the existing write stays.
+    "Reset the policy"; the existing write stays.
+  - `/settings/services`: actions `service_endpoint.set` "Register an endpoint",
+    `service_endpoint.delete` "Remove the endpoint" and the `service_endpoint.test` "Test"
+    probe; the probe is a screen action whose schema form collects `service` (the read's
+    `{services: [...]}` wrapper cannot key a row action — see the boundaries); the existing
+    write stays.
   - `/programme`, `/validation`, `/platform` and `/search` declare no actions.
-- **`tests/wave8_catalog.rs`** — seven focused tests and the W8.1 acceptance node
+- **`tests/wave8_catalog.rs`** — eight focused tests and the W8.1 acceptance node
   `the_execution_and_settings_surfaces_parse_in_parity_order`: the routes, read indices,
-  labels, inputs, row-action keys, destructive flags, and that only `tenants.update_settings`
-  and `members.set_role` declare an `if_match_key` (`version`).
+  labels, inputs, row-action keys, that no wave-8 action is destructive, and that only
+  `tenants.update_settings` and `members.set_role` declare an `if_match_key` (`version`).
 - **`e2e/wave8.spec.ts`** — W8.2–W8.4; `playwright.config.ts`'s interaction regex includes
   `wave8`.
 - **`scripts/ci/tests/walk_wave8_e2e.sh`** — the scenario attestation's offline harness for
   W8.2–W8.4: each tagged spec test exists, is not skipped or focused, is selected by the
-  interaction project, and carries its scenario's assertions (runs.cancel id and no If-Match,
-  withheld control, zero `/api` requests), printing `ok: W8.x`.
+  interaction project, and carries its scenario's assertions (runs.cancel id, no If-Match and
+  no approval id; withheld control; zero `/api` requests), printing `ok: W8.x`.
 
 ## Acceptance routes (scenario attestation)
 
@@ -91,6 +91,19 @@ handlers say otherwise, and the issue body was corrected to the measured contrac
   from the row's `id` and fix `decision` to `approve` / `reject`.
 - `members.set_role` takes `{user_id, role}` and its row action fills both from the member row;
   `runs.cancel` takes `{id}`; `service_endpoint.test` takes `{service}`.
+- **No wave-8 handler is destructive.** Every one declares `effect = "write"` (the probes
+  `"read"`) with `confirm = "none"`; the manifest's `effect` decides the confirmation
+  (`docs/design/GEMBA-WALK-ECS.md`: "the server's gate is the only gate") and parity derives
+  destructive from `describe.effect === "destructive"` (`apps/walk/src/shell/shell.js`), false
+  for all of them. The walk ORs the catalog `destructive` with the served effect
+  (`crates/walk-game/src/destinations/state.rs`), so a catalog `true` here would demand an
+  approval id the server ignores and the API parses as a uuid
+  (`crates/api/src/actions.rs:parse_body`). The catalog marks none of the wave's entries
+  destructive.
+- `service_endpoint.list` outputs `{"services": [...]}` (`ServiceEndpointListOut`), while
+  `screens::rows` unwraps only `items`, a bare array or a single object: the read renders the
+  wrapper row, and a row action keyed off it finds no `service` and would sit dead. The probe
+  is therefore catalogued as a screen action whose form collects `service`.
 
 ## Verification
 
@@ -120,12 +133,22 @@ Measured at `622a06604c`:
   `pending` rows and the sole-holder waiver only when `self_approval !== "allowed"`. The screen
   schema has no row-state condition, so the controls draw on every row/route; the server's
   refusal (409/422) is shown verbatim. A status-gated action feature is its own unit.
-- **Destructive flags make the walk shell demand an approval id** although the server declares
-  `confirm = "none"` for these actions (`effect = "write"`). The flags follow the drafted catalog
-  and the parity confirmation controls (and match the existing writes: `runs.cancel` on
-  `/runs/:run_id`, `approvals.decide`, `tenants.update_settings`, `members.set_role`,
-  `roles.policy_set`, `service_endpoint.set`, `approval_policies.set` are already destructive).
-  `approval_policies.set` does require an approved gate server-side for a waiver.
+- **Pre-existing `write` entries carry the destructive flag.** Earlier waves declared
+  `destructive: true` on the legacy write of `/runs/:run_id` (`runs.cancel`), `/approvals`
+  (`approvals.decide`), `/settings/admin` (`tenants.update_settings`), `/settings/members`
+  (`members.set_role`), `/settings/roles` (`roles.policy_set`), `/settings/services`
+  (`service_endpoint.set`) and `/settings/inference` (`approval_policies.set`), though each
+  handler declares `effect = "write"`, `confirm = "none"`. This unit does not alter those
+  entries and does not copy the flag into its new controls; a cleanup of the legacy writes is
+  its own unit. (`approval_policies.set` gates only a `waived` approval or an `auto`
+  approver server-side; the catalog's waiver input is `approval: "required", self_approval:
+  "allowed"`, `approver_kind` defaulting to human, which is not gated.)
+- **`/settings/services`' read renders its wrapper.** `service_endpoint.list` answers
+  `{"services": [...]}` and the walk's row extractor has no wrapped-list selector (existing
+  `screens::rows` behaviour), so the table shows one wrapper row and the existing `url` column
+  does not match the view's `resolved_url`. The read predates this unit; the new Test probe
+  is a screen action for that reason. A wrapped-list selector in the screen schema is its own
+  unit.
 - **`/execution`'s screen controls take the first row of `runs.list` (`@0:/items/0/id`), not a
   selected run.** The walk renderer draws screen actions off the first read row; parity's
   selected-run panel is approximated by the list's first row and the row action on `/runs`.

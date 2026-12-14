@@ -11,6 +11,13 @@
 //! `if_match_key: "version"`; every other wave-8 action is state-guarded and takes none
 //! (`runs.cancel` in particular never reads `ctx.version`). `presence.list` is a read of
 //! `/execution` (`{long_running_after_s, items}`), so it joins the reads, not the actions.
+//!
+//! No wave-8 action is destructive: every handler declares `effect = "write"` (or `read` for
+//! the probes) with `confirm = "none"`, and the manifest's `effect` decides the confirmation
+//! (GEMBA-WALK-ECS "the server's gate is the only gate"); the walk ORs a catalog `destructive`
+//! with `effect == "destructive"`, so a `true` here would demand an approval id the server
+//! ignores and the API parses as a uuid. Earlier waves' pre-existing `write` entries are not
+//! this unit's.
 
 use walk_game::destinations::screens;
 
@@ -108,8 +115,8 @@ fn the_wave8_execution_surface_parses_in_parity_order() {
         "runs.nudge takes the selected run's id"
     );
     assert!(
-        execution.actions[0].destructive,
-        "runs.cancel is destructive (the /runs/:run_id write declares the same)"
+        !execution.actions[0].destructive,
+        "runs.cancel is effect=write with confirm=none: the manifest effect decides the gate"
     );
     assert!(!execution.actions[1].destructive, "runs.nudge is not");
     assert!(
@@ -190,12 +197,10 @@ fn the_wave8_meeting_surfaces_parse_in_parity_order() {
             action.action
         );
     }
-    assert!(!detail.actions[0].destructive, "meetings.open is not");
     assert!(
-        detail.actions[1].destructive,
-        "meetings.close is destructive"
+        detail.actions.iter().all(|action| !action.destructive),
+        "meetings.open/close/position are effect=write: none is destructive"
     );
-    assert!(!detail.actions[2].destructive, "meetings.position is not");
     assert!(
         detail
             .actions
@@ -239,7 +244,10 @@ fn the_wave8_run_surfaces_parse_in_parity_order() {
             .as_object()
             .is_some_and(|object| object.is_empty())
     );
-    assert!(cancel.destructive, "runs.cancel is destructive");
+    assert!(
+        !cancel.destructive,
+        "runs.cancel is effect=write with confirm=none: no approval gate"
+    );
     assert_eq!(reads[0].row_route.as_deref(), Some("/runs/:run_id"));
 
     let detail = screen(&catalog, "/runs/:run_id");
@@ -300,7 +308,10 @@ fn the_wave8_approval_surfaces_parse_in_parity_order() {
             serde_json::json!({"decision": decision}),
             "the row action fixes the decision"
         );
-        assert!(action.destructive, "approvals.decide is destructive");
+        assert!(
+            !action.destructive,
+            "approvals.decide is effect=write with confirm=none: no approval gate"
+        );
     }
 
     // The sole-holder waiver is a row action on the policy rows.
@@ -314,7 +325,10 @@ fn the_wave8_approval_surfaces_parse_in_parity_order() {
         waiver.input,
         serde_json::json!({"approval": "required", "self_approval": "allowed"})
     );
-    assert!(waiver.destructive, "the waiver changes governance");
+    assert!(
+        !waiver.destructive,
+        "approval_policies.set declares effect=write; the handler gates only a waiver/auto input"
+    );
 
     assert_eq!(
         approvals.write.as_ref().map(|write| write.action.as_str()),
@@ -370,7 +384,10 @@ fn the_wave8_settings_surfaces_parse_in_parity_order() {
         Some("version"),
         "tenants.update_settings compares If-Match to the tenant row's version"
     );
-    assert!(admin.actions[0].destructive);
+    assert!(
+        !admin.actions[0].destructive,
+        "tenants.update_settings declares effect=write: the manifest effect decides the gate"
+    );
     for action in &admin.actions[1..] {
         assert!(!action.destructive, "{} is a read", action.action);
         assert_eq!(action.if_match_key, None);
@@ -399,7 +416,10 @@ fn the_wave8_settings_surfaces_parse_in_parity_order() {
     );
     assert!(!members.actions[0].destructive);
     assert!(!members.actions[1].destructive, "invites.list is a read");
-    assert!(members.actions[2].destructive);
+    assert!(
+        !members.actions[2].destructive,
+        "invites.revoke declares effect=write, not destructive"
+    );
     let reads = members.read_specs();
     assert_eq!(reads.len(), 1);
     assert_eq!(reads[0].action, "members.list");
@@ -426,7 +446,10 @@ fn the_wave8_settings_surfaces_parse_in_parity_order() {
             .as_object()
             .is_some_and(|object| object.is_empty())
     );
-    assert!(set_role.destructive);
+    assert!(
+        !set_role.destructive,
+        "members.set_role declares effect=write, not destructive"
+    );
     let remove = &reads[0].row_actions[1];
     assert_eq!(remove.label, "Remove");
     assert_eq!(remove.field, "user_id");
@@ -441,7 +464,10 @@ fn the_wave8_settings_surfaces_parse_in_parity_order() {
             .as_object()
             .is_some_and(|object| object.is_empty())
     );
-    assert!(remove.destructive);
+    assert!(
+        !remove.destructive,
+        "members.remove declares effect=write, not destructive"
+    );
     assert_eq!(
         members.write.as_ref().map(|write| write.action.as_str()),
         Some("members.set_role")
@@ -457,7 +483,10 @@ fn the_wave8_settings_surfaces_parse_in_parity_order() {
         ],
         &serde_json::json!({}),
     );
-    assert!(roles.actions[0].destructive && roles.actions[1].destructive);
+    assert!(
+        roles.actions.iter().all(|action| !action.destructive),
+        "roles.policy_set/reset declare effect=write, not destructive"
+    );
     assert!(
         roles
             .actions
@@ -482,10 +511,14 @@ fn the_wave8_settings_surfaces_parse_in_parity_order() {
         &[
             ("service_endpoint.set", "Register an endpoint"),
             ("service_endpoint.delete", "Remove the endpoint"),
+            ("service_endpoint.test", "Test"),
         ],
         &serde_json::json!({}),
     );
-    assert!(services.actions[0].destructive && services.actions[1].destructive);
+    assert!(
+        services.actions.iter().all(|action| !action.destructive),
+        "service_endpoint.set/delete/test are effect=write/read, not destructive"
+    );
     assert!(
         services
             .actions
@@ -495,18 +528,11 @@ fn the_wave8_settings_surfaces_parse_in_parity_order() {
     let reads = services.read_specs();
     assert_eq!(reads.len(), 1);
     assert_eq!(reads[0].action, "service_endpoint.list");
-    assert_eq!(row_action_order(&reads[0]), ["service_endpoint.test"]);
-    let test = &reads[0].row_actions[0];
-    assert_eq!(test.label, "Test");
-    assert_eq!(test.field, "service");
-    assert_eq!(test.key, "service");
-    assert_eq!(test.if_match_key, None);
     assert!(
-        test.input
-            .as_object()
-            .is_some_and(|object| object.is_empty())
+        reads[0].row_actions.is_empty(),
+        "service_endpoint.list returns {{services: [...]}}; screens::rows does not unwrap it, \
+         so a row action keyed off the wrapper row would be dead — the probe is the screen action"
     );
-    assert!(!test.destructive, "the probe is a read");
     assert_eq!(
         services.write.as_ref().map(|write| write.action.as_str()),
         Some("service_endpoint.set")
@@ -573,6 +599,33 @@ fn only_the_two_versioned_actions_declare_an_if_match_key() {
     );
 }
 
+/// No wave-8 action is declared destructive: the manifest's effect is the only gate, and no
+/// wave-8 handler declares `effect = "destructive"`.
+#[test]
+fn no_wave8_action_declares_destructive() {
+    let catalog = screens::load();
+    let mut flagged: Vec<String> = Vec::new();
+    for path in WAVE8_ROUTES {
+        let screen = screen(&catalog, path);
+        for action in &screen.actions {
+            if action.destructive {
+                flagged.push(format!("{path} {}", action.action));
+            }
+        }
+        for read in screen.read_specs() {
+            for action in &read.row_actions {
+                if action.destructive {
+                    flagged.push(format!("{path} {}", action.action));
+                }
+            }
+        }
+    }
+    assert!(
+        flagged.is_empty(),
+        "no wave-8 entry is destructive (the manifest effect decides the gate): {flagged:?}"
+    );
+}
+
 /// W8.1's acceptance test: the wave's 13 routes parse their parity actions over the added
 /// `presence.list` read. The focused scenarios above run here together so the scenario's
 /// `Verify:` target is one node.
@@ -585,4 +638,5 @@ fn the_execution_and_settings_surfaces_parse_in_parity_order() {
     the_wave8_settings_surfaces_parse_in_parity_order();
     the_wave8_actionless_routes_declare_no_actions();
     only_the_two_versioned_actions_declare_an_if_match_key();
+    no_wave8_action_declares_destructive();
 }

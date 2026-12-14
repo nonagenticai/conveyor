@@ -187,8 +187,7 @@
               "key": "approval_id",
               "input": {
                 "decision": "approve"
-              },
-              "destructive": true
+              }
             },
             {
               "action": "approvals.decide",
@@ -197,8 +196,7 @@
               "key": "approval_id",
               "input": {
                 "decision": "reject"
-              },
-              "destructive": true
+              }
             }
           ]
         },
@@ -233,8 +231,7 @@
               "input": {
                 "approval": "required",
                 "self_approval": "allowed"
-              },
-              "destructive": true
+              }
             }
           ]
         }
@@ -1942,8 +1939,7 @@
           "label": "Stop run",
           "input": {
             "id": "@0:/items/0/id"
-          },
-          "destructive": true
+          }
         },
         {
           "action": "runs.nudge",
@@ -2819,8 +2815,7 @@
           "label": "Close meeting",
           "input": {
             "meeting_id": "$id"
-          },
-          "destructive": true
+          }
         },
         {
           "action": "meetings.position",
@@ -3921,8 +3916,7 @@
               "label": "Cancel run",
               "field": "id",
               "key": "id",
-              "input": {},
-              "destructive": true
+              "input": {}
             }
           ]
         }
@@ -3987,8 +3981,7 @@
           "input": {
             "settings": "@0:/settings"
           },
-          "if_match_key": "version",
-          "destructive": true
+          "if_match_key": "version"
         },
         {
           "action": "audit.list",
@@ -4089,8 +4082,7 @@
         {
           "action": "invites.revoke",
           "label": "Revoke an invitation",
-          "input": {},
-          "destructive": true
+          "input": {}
         }
       ],
       "reads": [
@@ -4127,16 +4119,14 @@
                   "role"
                 ]
               ],
-              "input": {},
-              "destructive": true
+              "input": {}
             },
             {
               "action": "members.remove",
               "label": "Remove",
               "field": "user_id",
               "key": "user_id",
-              "input": {},
-              "destructive": true
+              "input": {}
             }
           ]
         }
@@ -4156,14 +4146,12 @@
         {
           "action": "roles.policy_set",
           "label": "Set the policy",
-          "input": {},
-          "destructive": true
+          "input": {}
         },
         {
           "action": "roles.policy_reset",
           "label": "Reset the policy",
-          "input": {},
-          "destructive": true
+          "input": {}
         }
       ],
       "reads": [
@@ -4202,14 +4190,17 @@
         {
           "action": "service_endpoint.set",
           "label": "Register an endpoint",
-          "input": {},
-          "destructive": true
+          "input": {}
         },
         {
           "action": "service_endpoint.delete",
           "label": "Remove the endpoint",
-          "input": {},
-          "destructive": true
+          "input": {}
+        },
+        {
+          "action": "service_endpoint.test",
+          "label": "Test",
+          "input": {}
         }
       ],
       "reads": [
@@ -4229,15 +4220,6 @@
             {
               "label": "Credential",
               "key": "credential_present"
-            }
-          ],
-          "row_actions": [
-            {
-              "action": "service_endpoint.test",
-              "label": "Test",
-              "field": "service",
-              "key": "service",
-              "input": {}
             }
           ]
         }

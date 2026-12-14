@@ -10,7 +10,7 @@
 # each tagged test is a real test (not skipped or focused), the interaction project selects the
 # file, and each test carries the assertion its scenario names.
 #
-#   ok: W8.2 the wave8 spec's W8.2 test asserts the run row id and no If-Match on runs.cancel
+#   ok: W8.2 the wave8 spec's W8.2 test asserts the run row id, no If-Match and no approval id on runs.cancel
 #   ok: W8.3 an ungranted settings action is not drawn and nothing is issued
 #   ok: W8.4 the signed-out demo draws no execution control and stays off /api
 #
@@ -34,7 +34,8 @@ TAG = "@verify="  # built once: no literal tag sits in this script
 
 # Per scenario: the tokens its tagged test must carry.
 #   W8.2: runs.cancel sends the run row's id ("r-1") and no If-Match (its header assertion is
-#         toBeUndefined()); the destructive gate carries the approval id on the envelope.
+#         toBeUndefined()); it is effect=write, so no approval-id field draws and the envelope
+#         carries no approval_id (asserted toBeUndefined()).
 #   W8.3: invites.revoke is ungranted — no control/cell drawn, no describe or invocation issued.
 #   W8.4: the signed-out demo draws no execution control and makes no /api request.
 NEEDS = {
