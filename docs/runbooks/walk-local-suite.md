@@ -41,9 +41,9 @@ two, never a remembered tag.
 
 ### `up`
 
-Starts the three containers, creates `conveyor_e2e` and its two roles if absent, runs
-`migrate --dev-seed`, waits for `/health/ready` and fetches the wasm. It leaves the stack
-running.
+Starts the containers (Postgres, Redis, the server and its worker), creates `conveyor_e2e` and
+its two roles if absent, runs `migrate --dev-seed`, waits for `/health/ready` (which requires a
+fresh worker heartbeat, #2607) and fetches the wasm. It leaves the stack running.
 
 ```
 $ scripts/walk-local.sh up
@@ -56,6 +56,7 @@ roles loaded from scripts/db-roles.sql
 <the migrate output>
 migrate --dev-seed complete
 started conveyor-walk-local-app
+started conveyor-walk-local-worker
 READY http://127.0.0.1:8930/health/ready
 fetching https://game.nonagentic.ai/pkg/walk_world.js
 fetching https://game.nonagentic.ai/pkg/walk_world_bg.wasm
@@ -95,14 +96,15 @@ server and points the suite at an external origin instead.
 
 ### `down`
 
-Removes exactly the three `conveyor-walk-local-*` containers. It never touches another
-container and never prunes.
+Removes exactly the `conveyor-walk-local-*` containers. It never touches another container
+and never prunes.
 
 ```
 $ scripts/walk-local.sh down
 removed conveyor-walk-local-pg
 removed conveyor-walk-local-redis
 removed conveyor-walk-local-app
+removed conveyor-walk-local-worker
 ```
 
 Running it again prints `no container conveyor-walk-local-pg` and so on.
@@ -115,6 +117,7 @@ ports: postgres 55432, redis 56379, server 8930 (loopback only)
 conveyor-walk-local-pg           running
 conveyor-walk-local-redis        running
 conveyor-walk-local-app          running
+conveyor-walk-local-worker       running
 health: http://127.0.0.1:8930/health/ready ready
 ```
 

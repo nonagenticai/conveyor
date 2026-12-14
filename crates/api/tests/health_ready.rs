@@ -15,13 +15,22 @@ mod support;
 use std::time::{Duration, Instant};
 
 use conveyor_api::routes::health::{READINESS_TTL, fingerprint_reads};
+use conveyor_store::worker_heartbeat;
 use serde_json::Value;
+
+/// Record a fresh worker heartbeat through the runtime role, as a live poll tick would.
+async fn install_fresh_heartbeat(pg: &support::Pg) {
+    worker_heartbeat::record(&pg.runtime)
+        .await
+        .expect("record a fresh worker heartbeat");
+}
 
 /// @verify=readyfp.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn readiness_resolves_the_tenant_action_surface() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    install_fresh_heartbeat(&pg).await;
     let running = support::Running::start(&pg).await;
 
     let healthy = reqwest::get(format!("{}/health/ready", running.base()))
@@ -134,6 +143,7 @@ async fn make_registry_unreadable(pg: &support::Pg) {
 async fn a_warm_cache_does_not_read_the_registry_per_probe() {
     let pg = support::Pg::fresh().await;
     let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    install_fresh_heartbeat(&pg).await;
     let running = support::Running::start(&pg).await;
 
     let fingerprint = running
@@ -168,6 +178,7 @@ async fn a_warm_cache_does_not_read_the_registry_per_probe() {
 async fn a_stale_fingerprint_is_refreshed_off_path_and_the_probe_answers_the_last_value() {
     let pg = support::Pg::fresh().await;
     let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    install_fresh_heartbeat(&pg).await;
     let running = support::Running::start(&pg).await;
 
     // A stale last value with a fresh sweep keyed to it: the probe must answer the last value
@@ -217,6 +228,7 @@ async fn a_stale_fingerprint_is_refreshed_off_path_and_the_probe_answers_the_las
 async fn a_dead_database_still_yields_the_typed_503() {
     let pg = support::Pg::fresh().await;
     let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    install_fresh_heartbeat(&pg).await;
     let running = support::Running::start(&pg).await;
 
     // Warm both slots so only the ping can fail: the cache must never mask a dead database.
@@ -240,5 +252,161 @@ async fn a_dead_database_still_yields_the_typed_503() {
     assert!(
         body.get("detail").is_some() || body.get("title").is_some(),
         "the refusal is a typed problem document: {body}"
+    );
+}
+
+/// @verify=WR9.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn fresh_worker_heartbeat_is_ready() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    install_fresh_heartbeat(&pg).await;
+    let running = support::Running::start(&pg).await;
+
+    let response = reqwest::get(format!("{}/health/ready", running.base()))
+        .await
+        .expect("the readiness probe");
+    assert_eq!(
+        response.status(),
+        200,
+        "a fresh worker heartbeat keeps readiness 200"
+    );
+    let body: Value = response.json().await.expect("the readiness document");
+    assert_eq!(body["status"], "ok", "the probe succeeded: {body}");
+    assert_eq!(
+        body["components"]["worker"]["status"], "ok",
+        "the response reports the worker component ok: {body}"
+    );
+    assert_eq!(
+        body["components"]["database"]["status"], "ok",
+        "the database component is reported: {body}"
+    );
+    assert_eq!(
+        body["components"]["action_registry"]["status"], "ok",
+        "the action-registry component is reported: {body}"
+    );
+}
+
+/// @verify=WR9.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stale_or_absent_worker_not_ready() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    // Absent: no worker has ever recorded a heartbeat.
+    let response = reqwest::get(format!("{}/health/ready", running.base()))
+        .await
+        .expect("the readiness probe");
+    assert_eq!(
+        response.status(),
+        503,
+        "an absent worker heartbeat is not ready"
+    );
+    let body: Value = response.json().await.expect("the problem document");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("worker"),
+        "the refusal names the worker: {detail}"
+    );
+    assert!(
+        detail.contains("absent"),
+        "the refusal names the absent state: {detail}"
+    );
+
+    // Stale: a heartbeat older than the freshness window.
+    let stale_secs = worker_heartbeat::FRESHNESS.as_secs() as i64 * 2;
+    sqlx::query(
+        "INSERT INTO worker_heartbeat (worker, last_seen_at) \
+         VALUES ($1, now() - ($2::bigint * interval '1 second'))",
+    )
+    .bind(worker_heartbeat::WORKER_NAME)
+    .bind(stale_secs)
+    .execute(&pg.super_pool)
+    .await
+    .expect("plant a stale heartbeat");
+
+    let response = reqwest::get(format!("{}/health/ready", running.base()))
+        .await
+        .expect("the readiness probe");
+    assert_eq!(
+        response.status(),
+        503,
+        "a stale worker heartbeat is not ready"
+    );
+    let body: Value = response.json().await.expect("the problem document");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("worker"),
+        "the stale refusal names the worker: {detail}"
+    );
+    assert!(
+        detail.contains("stale"),
+        "the stale refusal names the stale state: {detail}"
+    );
+
+    // A fresh heartbeat restores readiness.
+    install_fresh_heartbeat(&pg).await;
+    let response = reqwest::get(format!("{}/health/ready", running.base()))
+        .await
+        .expect("the readiness probe");
+    assert_eq!(response.status(), 200, "a fresh heartbeat is ready again");
+}
+
+/// @verify=WR9.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn worker_heartbeat_refreshes() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let worker = std::sync::Arc::new(
+        conveyor_server::worker::Worker::connect(support::config(&pg))
+            .await
+            .expect("connect the worker"),
+    );
+
+    // A poll tick over an empty queue records a heartbeat.
+    worker.poll_once().await.expect("the first poll tick");
+    let first: Option<chrono::DateTime<chrono::Utc>> =
+        sqlx::query_scalar("SELECT max(last_seen_at) FROM worker_heartbeat")
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the heartbeat");
+    let first = first.expect("the polling worker recorded a heartbeat");
+
+    // Two freshness windows elapse with no poll: the stored heartbeat is stale.
+    let aged_secs = worker_heartbeat::FRESHNESS.as_secs() as i64 * 2 + 1;
+    sqlx::query(
+        "UPDATE worker_heartbeat SET last_seen_at = now() - ($1::bigint * interval '1 second')",
+    )
+    .bind(aged_secs)
+    .execute(&pg.super_pool)
+    .await
+    .expect("age the heartbeat past the freshness window");
+    let response = reqwest::get(format!("{}/health/ready", running.base()))
+        .await
+        .expect("the readiness probe");
+    assert_eq!(response.status(), 503, "the aged heartbeat is stale");
+
+    // The next poll writes a new heartbeat time.
+    tokio::time::sleep(Duration::from_millis(10)).await;
+    worker.poll_once().await.expect("the second poll tick");
+    let second: Option<chrono::DateTime<chrono::Utc>> =
+        sqlx::query_scalar("SELECT max(last_seen_at) FROM worker_heartbeat")
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the refreshed heartbeat");
+    let second = second.expect("the refreshed heartbeat");
+    assert!(
+        second > first,
+        "the second poll recorded a new heartbeat time: {first} -> {second}"
+    );
+    let response = reqwest::get(format!("{}/health/ready", running.base()))
+        .await
+        .expect("the readiness probe");
+    assert_eq!(
+        response.status(),
+        200,
+        "the refreshed heartbeat is ready again"
     );
 }

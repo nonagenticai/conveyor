@@ -242,6 +242,8 @@ pub mod trace_link;
 pub mod validation;
 pub mod view;
 pub mod webhook;
+// conveyor#2607: the worker's liveness heartbeat row, read by `/health/ready`.
+pub mod worker_heartbeat;
 // S13: the workflow engine's rows — one document, its publish freeze, and the one-published-per-key
 // rule the database owns. `run_step`'s trace writes land with the executor.
 pub mod workflow;

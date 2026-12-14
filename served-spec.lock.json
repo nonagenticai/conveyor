@@ -25,7 +25,7 @@
     "GET /api/tenants/{id}/billing": "473cd5162f1a6212c1eb075d77645202558a823cde2b8203e05f62a9cc6a2891",
     "GET /health": "a5c3da65771d8c130a626a2b5a564056b744618f65992aad2a5e957ae2ee72b6",
     "GET /health/live": "225981809685ef457b72ae9d7cbf2a197c45a3f18b0d1b5be563c99a167723d3",
-    "GET /health/ready": "6af5172f3bd97584b76c92e3a0007e5a6b51dcc605f7136ee2d01daa6f96ff0f",
+    "GET /health/ready": "28116dc75d10817f83e05dbe1ce0dc1c3aea24ff25212b1dc0a1921831193595",
     "POST /api/actions/actions.available/invocations": "d0733983820aa896cc3091b0f01d1aa6582ae20076ce6aefa10bc413dbb4407b",
     "POST /api/actions/actions.describe/invocations": "72374ae29bff572b287ecd09905c5e5024abd61978c5f69aa2e47d971815cd53",
     "POST /api/actions/actions.list/invocations": "a33bd00906f5f50099e3cf8e1f2f5ea1856cc8f88332cac187919863f4ab4a0f",

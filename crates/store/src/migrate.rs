@@ -776,6 +776,9 @@ mod tests {
                 // conveyor#2604: legacy `meta.depends_on` is backfilled to typed `blocks`
                 // `project_dependency` edges (0182_project_dependency_backfill.sql).
                 (182, "project dependency backfill".to_owned()),
+                // conveyor#2607: the worker's liveness heartbeat row, read by `/health/ready`
+                // (0183_worker_heartbeat.sql; 0182 is reserved for #2604).
+                (183, "worker heartbeat".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
