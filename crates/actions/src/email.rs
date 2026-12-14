@@ -57,7 +57,7 @@ fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
 
 fn normalize_address(raw: &str, field: &str) -> Result<String, ActionError> {
     let trimmed = raw.trim();
-    let lower = trimmed.to_ascii_lowercase();
+    let lower = trimmed.to_lowercase();
     if lower.is_empty()
         || lower.len() > 254
         || lower.chars().any(char::is_whitespace)

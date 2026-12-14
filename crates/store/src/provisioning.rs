@@ -285,13 +285,19 @@ pub async fn provision(
 
     // Resolve the tenant id: an explicit id is adopted, otherwise an existing slug converges
     // and a fresh tenant gets a v7 id that `platform::create` will insert.
-    let tenant = match spec.tenant_id {
-        Some(id) => TenantId::from_uuid(id)
-            .map_err(|error| ProvisionError::Invalid(format!("tenant id: {error}")))?,
-        None => match crate::tenants::id_by_slug(pool, slug).await? {
-            Some(found) => found,
-            None => TenantId::from_uuid(Uuid::now_v7())
+    let (tenant, existing_tenant) = match spec.tenant_id {
+        Some(id) => (
+            TenantId::from_uuid(id)
                 .map_err(|error| ProvisionError::Invalid(format!("tenant id: {error}")))?,
+            crate::tenants::id_by_slug(pool, slug).await?.is_some(),
+        ),
+        None => match crate::tenants::id_by_slug(pool, slug).await? {
+            Some(found) => (found, true),
+            None => (
+                TenantId::from_uuid(Uuid::now_v7())
+                    .map_err(|error| ProvisionError::Invalid(format!("tenant id: {error}")))?,
+                false,
+            ),
         },
     };
 
@@ -301,19 +307,23 @@ pub async fn provision(
         platform::ensure_human(&mut *tx, admin_email, admin_name).await?;
     tx.commit().await?;
 
-    platform::create(
-        pool,
-        platform::NewTenant {
-            tenant,
-            slug,
-            name,
-            email: admin_email,
-            display_name: admin_name,
-            actor: admin_user_id,
-            request_id: spec.request_id.or(Some("tenant.provision")),
-        },
-    )
-    .await?;
+    // An existing tenant converges: `platform::create` writes a `tenant_created` audit row and
+    // bumps the admin membership version, so a repeated provision must not call it.
+    if !existing_tenant {
+        platform::create(
+            pool,
+            platform::NewTenant {
+                tenant,
+                slug,
+                name,
+                email: admin_email,
+                display_name: admin_name,
+                actor: admin_user_id,
+                request_id: spec.request_id.or(Some("tenant.provision")),
+            },
+        )
+        .await?;
+    }
 
     // Domain vocabulary, starter capabilities, site slug and the sealed licence bearer commit
     // together in one tenant-scoped transaction.
@@ -357,6 +367,7 @@ pub async fn provision(
         created_capabilities += 1;
     }
 
+    let mut site_slug_changed = false;
     if let Some(row) = crate::actions::tenant_get(&mut *tx, tenant).await? {
         let mut settings = row.settings.clone();
         if !settings.is_object() {
@@ -375,6 +386,7 @@ pub async fn provision(
                         "the tenant vanished while setting the site slug".to_owned(),
                     )
                 })?;
+            site_slug_changed = true;
         }
     }
 
@@ -400,28 +412,30 @@ pub async fn provision(
             .await?;
     let total_capabilities = usize::try_from(total_capabilities).unwrap_or(0);
 
-    audit::record(
-        &mut *tx,
-        tenant,
-        &AuditEntry {
-            actor_id: Some(admin_user_id),
-            actor_kind: "user".to_owned(),
-            action: "tenant.provisioned".to_owned(),
-            status: "ok".to_owned(),
-            resource_type: Some("tenant".to_owned()),
-            resource_id: Some(tenant.as_uuid()),
-            request_id: spec.request_id.map(str::to_owned),
-            details: json!({
-                "slug": slug,
-                "site_slug": site_slug,
-                "domains": domain_count,
-                "created_capabilities": created_capabilities,
-                "total_capabilities": total_capabilities,
-                "licence_secret_created": licence_secret_created,
-            }),
-        },
-    )
-    .await?;
+    if !existing_tenant || created_capabilities > 0 || licence_secret_created || site_slug_changed {
+        audit::record(
+            &mut *tx,
+            tenant,
+            &AuditEntry {
+                actor_id: Some(admin_user_id),
+                actor_kind: "user".to_owned(),
+                action: "tenant.provisioned".to_owned(),
+                status: "ok".to_owned(),
+                resource_type: Some("tenant".to_owned()),
+                resource_id: Some(tenant.as_uuid()),
+                request_id: spec.request_id.map(str::to_owned),
+                details: json!({
+                    "slug": slug,
+                    "site_slug": site_slug,
+                    "domains": domain_count,
+                    "created_capabilities": created_capabilities,
+                    "total_capabilities": total_capabilities,
+                    "licence_secret_created": licence_secret_created,
+                }),
+            },
+        )
+        .await?;
+    }
     tx.commit().await?;
 
     // The active entitlement row is what the invocation gate requires; an already-active row

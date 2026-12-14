@@ -202,7 +202,7 @@ use serde_json::{Value, json};
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), and #2377 retiring
 /// `business_capabilities.*` in favour of the merged `capabilities.*` and
 /// `capability_domains.*`, plus #2377 U3's five internal actions (`site.plan|publish|verify`,
-/// `lead.capture`, `email.send`): **940 actions, 902 internal + 38 external**.
+/// `lead.capture`, `email.send`): **961 actions, 923 internal + 38 external**.
 const EXPECTED: [&str; 961] = [
     "actions.available",
     "actions.describe",
@@ -1331,7 +1331,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations, and #2377 replacing
     // `business_capabilities.*` by `capabilities.*` and `capability_domains.*` at the
     // 2026-12-13 merge: 897 internal + 38 external = 935. #2377 U3 adds five internal actions
-    // (`site.plan|publish|verify`, `lead.capture`, `email.send`): 902 internal + 38 external
+    // (`site.plan|publish|verify`, `lead.capture`, `email.send`, 21 `book.*`): 923 internal + 38 external
     // = 940.
     assert_eq!((internal, external), (923, 38));
     println!(

@@ -616,6 +616,57 @@ pub async fn finalize_succeeded_render(pool: &PgPool, app_key: &str, tenant: Ten
     }
 }
 
+/// Invoke one scheduled internal action as the tenant's own service actor (the same identity
+/// rule as `finalize_succeeded_render`): the actor comes from the store, never from a request.
+async fn invoke_scheduled_action(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+    action: &str,
+    input: serde_json::Value,
+) -> Result<(), JobFailure> {
+    let actor = match store::identity::tenant_actor(pool, tenant).await {
+        Ok(Some(actor)) => actor,
+        Ok(None) => {
+            tracing::warn!(action, tenant = %tenant, "scheduled action skipped: no active tenant member");
+            return Ok(());
+        }
+        Err(error) => {
+            return Err(JobFailure::retryable(format!(
+                "{action}: read the tenant actor: {error}"
+            )));
+        }
+    };
+    let request = conveyor_actions::invoke::InvokeRequest {
+        credential_alias: None,
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: "service".to_owned(),
+        role: Role::Member,
+        policy: Default::default(),
+        authority: conveyor_actions::invoke::Authority::Internal,
+        request_id: Some(format!("{action}:{}", Uuid::now_v7())),
+        trace_id: None,
+        depth: 1,
+        app_key: app_key.to_owned(),
+        usage: None,
+    };
+    match conveyor_actions::invoke::invoke(pool, conveyor_actions::registry(), tenant, request)
+        .await
+    {
+        Ok(outcome) if (200..300).contains(&outcome.status) => Ok(()),
+        Ok(outcome) => Err(JobFailure::retryable(format!(
+            "{action} refused with status {}",
+            outcome.status
+        ))),
+        Err(error) => Err(JobFailure::retryable(format!("{action} failed: {error}"))),
+    }
+}
+
 /// One uuid out of a job payload, or a permanent failure naming what is missing.
 fn payload_uuid(payload: &serde_json::Value, key: &str) -> Result<Uuid, JobFailure> {
     payload
@@ -1123,6 +1174,38 @@ async fn dispatch(
         // whose kind has an image in `CONVEYOR_RUNNER_IMAGES` is handled by `runner_dispatch`
         // BEFORE this match (see `tick`), because the step needs the job row and its lease.
         "runner.reap" => crate::runner_dispatch::reap(pool, config, tenant).await?,
+        // #2377 U2: the book campaign's schedule ticks. The due card is chosen by `card.start_at`
+        // inside the action, never by the cron; each tick is bounded and idempotent.
+        "book.followup.run" => {
+            invoke_scheduled_action(
+                pool,
+                &config.app_key,
+                tenant,
+                "book.followup_run",
+                serde_json::json!({ "limit": 100 }),
+            )
+            .await?
+        }
+        "book.downloads.expire" => {
+            invoke_scheduled_action(
+                pool,
+                &config.app_key,
+                tenant,
+                "book.downloads_expire",
+                serde_json::json!({}),
+            )
+            .await?
+        }
+        "book.coaching.reap" => {
+            invoke_scheduled_action(
+                pool,
+                &config.app_key,
+                tenant,
+                "book.coaching_reap",
+                serde_json::json!({ "idle_minutes": 15, "batch": 200 }),
+            )
+            .await?
+        }
         // S18 — the conveyor arm's producer (one case per job) and the improvement loop's verdict.
         "benchmark.case.produce" => {
             crate::benchmark_producer::produce(pool, tenant, &config.app_key, payload).await?

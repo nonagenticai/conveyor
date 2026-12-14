@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Book-fulfillment parity harness — offline against recorded fixtures, or a live read-only probe.
 
-The Stage 8 parity checklist names six endpoint families that `book-fulfillment` serves today:
+The Stage 8 parity checklist names nine endpoint families that `book-fulfillment` serves today:
 `POST /api/requests`, `GET/POST /api/downloads/*`, `GET /api/languages`, `GET /api/stats`,
 `GET /admin/requests` and `POST /internal/interview-event`. This harness records their current
 behaviour as JSON fixtures under `fixtures/book-fulfillment/` and checks the fixture set offline.
 
     python3 -I scripts/book_parity_probe.py --check
-    python3 -I scripts/book_parity_probe.py --record http://book-fulfillment.internal:8080
+    python3 -I scripts/book_parity_probe.py --record https://book-fulfillment.example
     python3 -I scripts/book_parity_probe.py --record http://... --admin-token T --probe-email you@example.com
 
 `--check` (the default) never opens a socket: it validates the recorded fixtures, their endpoint
@@ -126,11 +126,19 @@ def load_fixtures(directory: pathlib.Path) -> tuple[list[tuple[pathlib.Path, dic
 
 
 def cases_by_name(loaded: list[tuple[pathlib.Path, dict]]) -> dict[str, dict]:
-    out: dict[str, dict] = {}
+    import collections
+
+    counts: collections.Counter[str] = collections.Counter()
     for _, document in loaded:
         for case in document.get("cases", []):
             if "name" in case:
-                out[case["name"]] = case
+                counts[case["name"]] += 1
+    out: dict[str, dict] = {}
+    for path, document in loaded:
+        for case in document.get("cases", []):
+            if "name" in case:
+                key = f"{path.stem}:{case['name']}" if counts[case["name"]] > 1 else case["name"]
+                out[key] = case
     return out
 
 
@@ -159,10 +167,18 @@ def validate(loaded: list[tuple[pathlib.Path, dict]]) -> list[str]:
 
     # Required named scenarios per fixture family.
     by_name = cases_by_name(loaded)
+    family_stems = {
+        "GET /admin/requests": "admin_requests",
+        "POST /internal/interview-event": "interview_event",
+    }
     for family, names in REQUIRED_CASES.items():
+        stem = family_stems.get(family)
         for name in names:
-            if name not in by_name:
-                failures.append(f"{family}: recorded case {name!r} is missing")
+            if name in by_name:
+                continue
+            if stem and f"{stem}:{name}" in by_name:
+                continue
+            failures.append(f"{family}: recorded case {name!r} is missing")
 
     # Languages: eight editions, each with readiness, public response has no PII.
     languages = by_name.get("languages_list", {}).get("response", {})
@@ -266,7 +282,7 @@ def validate(loaded: list[tuple[pathlib.Path, dict]]) -> list[str]:
         failures.append("get_issued_after_audio_mint: audio mint must not consume the token")
 
     # Admin: auth, filters, last email error visible.
-    if response_status("unauthorized") != 401:
+    if response_status("admin_requests:unauthorized") != 401:
         failures.append("admin unauthorized: expected 401")
     if response_status("invalid_language_filter") != 400:
         failures.append("invalid_language_filter: expected 400")
@@ -279,7 +295,7 @@ def validate(loaded: list[tuple[pathlib.Path, dict]]) -> list[str]:
     # Interview event: idempotent per ending, owner notified once.
     if response_status("unconfigured") != 503:
         failures.append("interview unconfigured: expected 503")
-    if response_status("unauthorized") != 401:
+    if response_status("interview_event:unauthorized") != 401:
         failures.append("interview unauthorized: expected 401")
     if response_status("invalid_request_id") != 400:
         failures.append("invalid_request_id: expected 400")
@@ -377,6 +393,26 @@ def record_live(args: argparse.Namespace) -> int:
         }
         (FIXTURE_DIR / "requests-live.json").write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
         print(f"recorded live POST /api/requests (status {status})")
+    if args.admin_token:
+        status, response_headers, parsed = http_json(
+            base,
+            "GET",
+            "/admin/requests",
+            headers={"authorization": f"Bearer {args.admin_token}"},
+        )
+        document = {
+            **meta,
+            "endpoint": "GET /admin/requests",
+            "cases": [
+                {
+                    "name": "live_probe_admin_requests",
+                    "request": {"method": "GET", "path": "/admin/requests"},
+                    "response": {"status": status, "headers": response_headers, "body": parsed},
+                }
+            ],
+        }
+        (FIXTURE_DIR / "admin-requests-live.json").write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+        print(f"recorded live GET /admin/requests (status {status})")
     if args.internal_token and args.request_id:
         status, response_headers, parsed = http_json(
             base,

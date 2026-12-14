@@ -490,7 +490,7 @@ mod tests {
         // (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), and #2377's
         // `capabilities.*` / `capability_domains.*` replacing `business_capabilities.*`, plus
         // #2377 U3's five internal actions (`site.plan|publish|verify`, `lead.capture`,
-        // `email.send`): 902 internal + 38 external = 940.
+        // `email.send`, 21 `book.*`): 923 internal + 38 external = 961.
         assert_eq!(
             registry.len(),
             961,

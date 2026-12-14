@@ -106,7 +106,7 @@ pub struct LeadCaptureOut {
 
 fn normalize_address(raw: &str) -> Result<String, ActionError> {
     let trimmed = raw.trim();
-    let lower = trimmed.to_ascii_lowercase();
+    let lower = trimmed.to_lowercase();
     if lower.is_empty()
         || lower.len() > 254
         || lower.chars().any(char::is_whitespace)
@@ -432,6 +432,12 @@ async fn lead_capture(
             ));
         };
         for (key, value) in object {
+            if matches!(
+                key.as_str(),
+                "address" | "source" | "site" | "locale" | "utm"
+            ) {
+                continue;
+            }
             meta_map.insert(key.clone(), value.clone());
         }
     }

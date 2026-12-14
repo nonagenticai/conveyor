@@ -157,7 +157,7 @@ pub fn HaltScreen() -> impl IntoView {
                 None => view! { <p class="muted">"Loading the tenant halt state…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                 Some(Ok(data)) => view! {
-                    <HaltBody data=data reason=reason toggle=toggle can_halt=ctx.has_action("authority.halt_set")/>
+                    <HaltBody data=data reason=reason toggle=toggle can_halt=ctx.has_action("authority.halt_set") && ctx.has_action("approvals.request")/>
                 }.into_any(),
             }}
         </section>

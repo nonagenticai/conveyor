@@ -1,4 +1,4 @@
--- 0197_book_followup.sql — `card.start_at`: the instant before which a card is not yet due to
+-- 0192_book_followup.sql — `card.start_at`: the instant before which a card is not yet due to
 -- act, replacing the daily send-interview-emails cron with a card-driven 40-day step (#2377 U2).
 --
 -- Expand-only: one nullable column and one partial index. A card with no `start_at` is unchanged

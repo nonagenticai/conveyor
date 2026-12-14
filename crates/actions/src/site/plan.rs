@@ -164,6 +164,10 @@ pub(crate) fn valid_segment(value: &str) -> bool {
     !value.is_empty()
         && value
             .chars()
+            .next()
+            .is_some_and(|ch| ch.is_ascii_alphanumeric())
+        && value
+            .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'))
 }
 

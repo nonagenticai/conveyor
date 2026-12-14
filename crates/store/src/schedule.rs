@@ -32,7 +32,7 @@ use crate::tenants;
 /// `licence.sync` every 5 minutes keeps `app_licence.checked_at` inside the one-hour
 /// staleness window (`crates/auth`'s `LICENCE_MAX_AGE_SECS`) with twelve missed runs to
 /// spare — the licence extractor refuses a row older than that.
-pub const DEFAULT_SCHEDULES: [(&str, &str); 26] = [
+pub const DEFAULT_SCHEDULES: [(&str, &str); 29] = [
     ("event.prune", "15 3 * * *"),
     ("job.prune", "45 3 * * *"),
     // The three rules §6 stated and nothing produced until 0012: the invocation trace (30 d), terminal
@@ -89,6 +89,11 @@ pub const DEFAULT_SCHEDULES: [(&str, &str); 26] = [
     // #144's runner reaper: deletes the Kubernetes objects a long-abandoned attempt left behind
     // and marks its row `lost`. Polling is NOT a cron — it rides the job's own deferred row.
     ("runner.reap", "*/15 * * * *"),
+    // #2377 U2: the book campaign's due-card follow-up (due is decided by `card.start_at`, not
+    // by the cron), the expired download-token sweep and the 15-minute coaching reaper.
+    ("book.followup.run", "*/5 * * * *"),
+    ("book.downloads.expire", "*/15 * * * *"),
+    ("book.coaching.reap", "*/5 * * * *"),
 ];
 
 /// The furthest ahead the next-run search looks. A cron with no occurrence inside a year

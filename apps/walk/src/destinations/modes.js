@@ -127,7 +127,7 @@ export async function render(ctx) {
                   onClick: () =>
                     ctx.shell.openAction("authority.autonomy_set", {
                       title: `Set autonomy for ${text(capability, "label")}`,
-                      initial: { capability_id: id, ceiling: text(mode, "ceiling") || "assist" },
+                      initial: { capability_id: id, ceiling: typeof mode?.ceiling === "string" && mode.ceiling ? mode.ceiling : "assist" },
                     }),
                 })
               : "—";

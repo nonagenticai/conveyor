@@ -759,6 +759,22 @@ async fn book_asset_import(
         .unwrap_or("book-common-practice")
         .to_owned();
 
+    // Serialize concurrent imports of the same asset so the manifest claim is one row and no
+    // orphan document is created by the loser.
+    let lock_key = format!(
+        "book_asset_import:{}:{}:{}:{}:{}",
+        ctx.tenant.as_uuid(),
+        product,
+        language,
+        kind,
+        sha
+    );
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(&lock_key)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, action))?;
+
     let existing: Option<(Uuid, i64)> = sqlx::query_as(
         "SELECT document_id, byte_len
            FROM book_asset_import
@@ -775,6 +791,25 @@ async fn book_asset_import(
     .map_err(|error| store_error(error, action))?;
 
     if let Some((document_id, byte_len)) = existing {
+        if let Some(encoded) = input.content_base64.as_deref() {
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(encoded.trim())
+                .map_err(|_| bad("content_base64", "invalid_value", "not base64"))?;
+            if crate::spec::sha256_hex(&bytes) != sha {
+                return Err(bad(
+                    "content_sha256",
+                    "checksum_mismatch",
+                    "the supplied bytes do not match the declared sha256",
+                ));
+            }
+            if bytes.len() as i64 != byte_len {
+                return Err(bad(
+                    "byte_len",
+                    "invalid_value",
+                    "the supplied bytes do not match the recorded byte length",
+                ));
+            }
+        }
         attach_edition_document_tx(
             &mut *tx,
             ctx.tenant,
@@ -1032,7 +1067,7 @@ async fn create_lead_card_tx(
 ) -> Result<Uuid, ActionError> {
     let lane = store::list::get_list_record_tx(&mut *conn, ctx.tenant, list_id)
         .await
-        .map_err(|error| store_error(error, action))?
+        .map_err(|error| crate::board::list_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("lane"))?;
     if let Some(expected) = board_id
         && lane.list.board_id != expected
@@ -1786,7 +1821,7 @@ async fn book_downloads_consume(
     let payload_bytes = serde_json::to_vec(&payload).map_err(|_| ActionError::internal())?;
     let handle = sign_handle("delivery:", &payload_bytes)?;
     let download_url = format!("/api/downloads/file?h={handle}");
-    let filename = format!("common-practice-{}.epub", row.language);
+    let filename = format!("{}-{}.epub", row.product_key, row.language);
     emit_event(
         &mut *tx,
         ctx.tenant,
@@ -1974,7 +2009,8 @@ async fn book_downloads_audio_mint(
     let handle = sign_handle("delivery:", &payload_bytes)?;
     let audio_download_url = format!("/api/downloads/file?h={handle}");
     let audio_filename = format!(
-        "Common_Practice_audiobook_{}.mp3",
+        "{}_audiobook_{}.mp3",
+        row.product_key.replace('-', "_"),
         row.language.to_ascii_uppercase()
     );
     Ok(BookAudioMintOut {
@@ -2221,7 +2257,7 @@ async fn book_followup_schedule(
         .unwrap_or_else(|| request.created_at + Duration::days(days));
     let lane = store::list::get_list_record_tx(&mut *tx, ctx.tenant, input.list_id)
         .await
-        .map_err(|error| store_error(error, action))?
+        .map_err(|error| crate::board::list_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("lane"))?;
     if lane.list.board_id != input.board_id {
         return Err(bad(
@@ -3346,8 +3382,8 @@ async fn book_coaching_message(
     let partial = input.partial.unwrap_or(false);
     let truncated = input.truncated.unwrap_or(false);
 
-    let session: Option<(Uuid, String, i32)> = sqlx::query_as(
-        "SELECT conversation_id, status, revive_count
+    let session: Option<(Uuid, String, String, String, chrono::DateTime<Utc>)> = sqlx::query_as(
+        "SELECT conversation_id, status, product_key, reader_ref, created_at
            FROM book_coaching_session
           WHERE tenant_id = $1 AND id = $2
           FOR UPDATE",
@@ -3357,7 +3393,8 @@ async fn book_coaching_message(
     .fetch_optional(&mut *tx)
     .await
     .map_err(|error| store_error(error, action))?;
-    let Some((conversation_id, status, _revive_count)) = session else {
+    let Some((conversation_id, status, product_key, reader_ref, session_created_at)) = session
+    else {
         return Err(ActionError::resource_not_found("coaching session"));
     };
     if status == "complete" {
@@ -3369,6 +3406,27 @@ async fn book_coaching_message(
     }
     let mut current_status = status;
     if current_status == "abandoned" {
+        // One live interview per reader is a partial unique index; a revive must not collide
+        // with another live session for the same reader.
+        let other_live: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM book_coaching_session
+              WHERE tenant_id = $1 AND product_key = $2 AND reader_ref = $3
+                AND status = 'in_progress' AND id <> $4",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(&product_key)
+        .bind(&reader_ref)
+        .bind(input.session_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, action))?;
+        if other_live.is_some() {
+            return Err(ActionError::new(
+                409,
+                "coaching_session_live",
+                "another coaching session is live for this reader",
+            ));
+        }
         sqlx::query(
             "UPDATE book_coaching_session
                 SET status = 'in_progress', revive_count = revive_count + 1,
@@ -3418,39 +3476,55 @@ async fn book_coaching_message(
     )
     .await?;
     let mut completion_detected = false;
-    if role == "assistant"
-        && !partial
-        && content
-            .to_ascii_lowercase()
-            .contains("george@nonagentic.ai")
-    {
-        let assistant_turns: i64 = sqlx::query_scalar(
-            "SELECT count(*)::bigint FROM conversation_turn
-              WHERE tenant_id = $1 AND conversation_id = $2
-                AND role = 'assistant' AND partial = false",
+    if role == "assistant" && !partial {
+        // The closing move is the tenant's configured marker; the default keeps the original
+        // reader-channel CTA. Count only assistant turns since this session began, so a revived
+        // session starts its own count instead of inheriting the reader's earlier conversation.
+        let marker: Option<String> = sqlx::query_scalar(
+            "SELECT settings->>'coaching_closing_marker' FROM tenant WHERE id = $1",
         )
         .bind(ctx.tenant.as_uuid())
-        .bind(conversation_id)
-        .fetch_one(&mut *tx)
+        .fetch_optional(&mut *tx)
         .await
-        .map_err(|error| store_error(error, action))?;
-        if assistant_turns >= 4 {
-            let completed: Option<Uuid> = sqlx::query_scalar(
-                "UPDATE book_coaching_session
+        .map_err(|error| store_error(error, action))?
+        .flatten();
+        let marker = marker
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or("george@nonagentic.ai")
+            .to_ascii_lowercase();
+        if content.to_ascii_lowercase().contains(&marker) {
+            let assistant_turns: i64 = sqlx::query_scalar(
+                "SELECT count(*)::bigint FROM conversation_turn
+              WHERE tenant_id = $1 AND conversation_id = $2
+                AND role = 'assistant' AND partial = false
+                AND created_at >= $3",
+            )
+            .bind(ctx.tenant.as_uuid())
+            .bind(conversation_id)
+            .bind(session_created_at)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|error| store_error(error, action))?;
+            if assistant_turns >= 4 {
+                let completed: Option<Uuid> = sqlx::query_scalar(
+                    "UPDATE book_coaching_session
                     SET status = 'complete', ended_at = now(),
                         completion_detected_at = coalesce(completion_detected_at, now()),
                         version = version + 1, updated_at = now()
                   WHERE tenant_id = $1 AND id = $2 AND status = 'in_progress'
                   RETURNING id",
-            )
-            .bind(ctx.tenant.as_uuid())
-            .bind(input.session_id)
-            .fetch_optional(&mut *tx)
-            .await
-            .map_err(|error| store_error(error, action))?;
-            if completed.is_some() {
-                completion_detected = true;
-                current_status = "complete".to_owned();
+                )
+                .bind(ctx.tenant.as_uuid())
+                .bind(input.session_id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(|error| store_error(error, action))?;
+                if completed.is_some() {
+                    completion_detected = true;
+                    current_status = "complete".to_owned();
+                }
             }
         }
     }
@@ -3613,6 +3687,8 @@ async fn book_coaching_finalize(
             "UPDATE book_coaching_session
                 SET summary = $3, analysis = coalesce($4::jsonb, analysis),
                     summary_epoch = revive_count,
+                    analysis_attempts = analysis_attempts + 1,
+                    analysis_attempted_at = now(),
                     version = version + 1, updated_at = now()
               WHERE tenant_id = $1 AND id = $2
                 AND summary_epoch IS DISTINCT FROM revive_count
@@ -3644,12 +3720,14 @@ async fn book_coaching_finalize(
                 SET meta = meta || jsonb_build_object('coaching_summary', $3::jsonb),
                     version = version + 1, updated_at = now()
               WHERE tenant_id = $1 AND id = $2
-                AND meta->'coaching_summary' IS NULL
+                AND (meta->'coaching_summary' IS NULL
+                     OR meta->'coaching_summary'->>'session_id' IS DISTINCT FROM $4)
               RETURNING id, board_id",
         )
         .bind(ctx.tenant.as_uuid())
         .bind(card_id)
         .bind(&summary_meta)
+        .bind(input.session_id.to_string())
         .fetch_optional(&mut *tx)
         .await
         .map_err(|error| store_error(error, action))?;

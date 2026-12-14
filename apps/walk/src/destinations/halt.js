@@ -108,7 +108,7 @@ export async function render(ctx) {
           el(
             "thead",
             {},
-            el("tr", {}, el("th", { text: "When" }), el("th", { text: "Decision" }), el("th", { text: "Actor" })),
+            el("tr", {}, el("th", { text: "When" }), el("th", { text: "Action" }), el("th", { text: "Decision" }), el("th", { text: "Actor" })),
           ),
         );
         const tbody = el("tbody");
@@ -118,6 +118,7 @@ export async function render(ctx) {
               "tr",
               {},
               el("td", { text: text(row, "created_at") }),
+              el("td", { text: text(row, "action") }),
               el("td", { text: text(row, "status") }),
               el("td", { text: text(row, "actor_id") }),
             ),
