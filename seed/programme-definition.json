@@ -690,6 +690,7 @@
       "programme_stage": "capability"
     },
     "BLOG-PROGRAMME": {
+      "adm_phase": "G",
       "programme_stage": "delivery"
     },
     "ASSET": {
