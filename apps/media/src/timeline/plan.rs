@@ -38,6 +38,24 @@ fn invalid(message: impl Into<String>) -> CapabilityError {
     CapabilityError::Invalid(message.into())
 }
 
+/// How the burn-in renders a caption cue (§4).
+///
+/// A word-timed transcription is a `cue` by default: one subtitle for the whole phrase, so the
+/// picture does not flicker one word at a time. Word timing is kept in the document and drives
+/// only an explicitly selected `word` render; karaoke highlighting is refused until #2437
+/// delivers it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CaptionMode {
+    /// One subtitle per caption cue, clipped and re-timed to the segment (the default).
+    #[default]
+    Cue,
+    /// One subtitle per word, in the word's spoken window.
+    Word,
+    /// Per-word highlighting; refused until #2437 delivers it.
+    Karaoke,
+}
+
 /// The project and encoder settings; part of every cache key.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -57,6 +75,10 @@ pub struct Settings {
     /// The output name of a final timeline render; `render.mp4` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// How captions burn into the picture; `cue` when absent, so a plan written before the field
+    /// existed renders readable phrases rather than a failure.
+    #[serde(default)]
+    pub caption_mode: CaptionMode,
 }
 
 fn default_width() -> u32 {
@@ -80,6 +102,7 @@ impl Default for Settings {
             fps: DEFAULT_FPS,
             sample_rate: DEFAULT_SAMPLE_RATE,
             name: None,
+            caption_mode: CaptionMode::Cue,
         }
     }
 }
@@ -637,7 +660,8 @@ pub struct Cue {
     pub start_ticks: u64,
     pub end_ticks: u64,
     pub text: String,
-    /// Word-level timing; when present it drives the burn-in's word-by-word cues.
+    /// Word-level timing; an explicit `caption_mode: word` burns these as per-word cues, while
+    /// the default `cue` mode burns the whole phrase and keeps these timings unused.
     #[serde(default)]
     pub words: Vec<Word>,
 }
