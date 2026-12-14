@@ -55,6 +55,7 @@ git archive HEAD -- \
   apps/walk/e2e \
   apps/walk/src/router/routes \
   crates/actions/src \
+  crates/proof-core/src \
   docs/design/data/actions.json \
   scripts/build-v2-coverage.py \
   scripts/build-walk-coverage.py \

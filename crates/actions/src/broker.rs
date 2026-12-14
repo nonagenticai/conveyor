@@ -39,7 +39,7 @@ use crate::invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, UsageContext, invoke,
 };
 use crate::registry::registry;
-use crate::spec::{ActionKind, Effect, FieldError, validate_input};
+use crate::spec::{ActionKind, Effect, FieldError, ceiling_permits, validate_input};
 use conveyor_domain::organisation::{ReleaseAnatomy, parse_release_anatomy};
 
 /// The largest destination body the broker passes through. A bigger answer is refused rather
@@ -522,7 +522,7 @@ async fn invoke_call(
             format!("the binding for {} carries an unknown ceiling", call.tool),
         )
     })?;
-    if effect.rank() > ceiling.rank() {
+    if !ceiling_permits(ceiling, effect) {
         return Err(ActionError::new(
             403,
             "tool_effect_forbidden",
