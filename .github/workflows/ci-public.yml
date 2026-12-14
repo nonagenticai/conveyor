@@ -1254,7 +1254,14 @@ jobs:
   scenario-attest:
     name: Scenario attestation
     needs: [classify, checks-shard]
-    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' }}
+    # `always()` + explicit need results: `checks-shard` runs past a path-gated skip of
+    # `design-pack` (its own `if` uses `always()`), but a `pull_request` job without a status
+    # function gets GitHub's implicit `success()`, which skipped this job whenever an ancestor
+    # need was skipped — measured on run 49275520252: all four shards succeeded, `design-pack`
+    # was skipped, and scenario-attest was skipped, reding `checks` on every PR since #2493.
+    # Run only when classify and every shard succeeded on a pull request; docs-only/generated-only
+    # and push/merge_group skip it, and `checks` already accepts those skips on those paths.
+    if: ${{ always() && !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.result == 'success' && needs.checks-shard.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
