@@ -1,7 +1,7 @@
 # Wave 6 — the procedural floors author, publish and govern — unit #2394 evidence
 
-Head of record: `issue/2394-wave6-actions` (to fill at close). Baseline
-`origin/main@fe5fea6bd5`. Scenario ids `W6.1`–`W6.4` in the unit issue. Parity:
+Code head of record: `issue/2394-wave6-actions@523627133e` (the evidence commit follows it).
+Baseline `origin/main@fe5fea6bd5`. Scenario ids `W6.1`–`W6.4` in the unit issue. Parity:
 `apps/walk/src/destinations/{authoring,process-map,processes,procedures}.js` at `origin/main`.
 
 ## The gap, measured
@@ -56,14 +56,24 @@ handlers say otherwise, and the issue body was corrected to the measured contrac
 
 ## Verification
 
-(to fill: head, run ids, per-scenario results)
+Measured at `523627133e`:
+
+- `preflight.yml`
+  [49308074014](https://github.com/nonagenticai/conveyor/actions/runs/49308074014) **success**
+  (fmt + clippy `--all-targets -D warnings`).
+- Push run [49308073506](https://github.com/nonagenticai/conveyor/actions/runs/49308073506)
+  (`bevy.yml`): **native success · wasm success · e2e success** (render/boot smoke).
+- Interaction dispatch
+  [49309566897](https://github.com/nonagenticai/conveyor/actions/runs/49309566897)
+  (`bevy.yml`, `e2e_profile=full`, `e2e_project=interaction`, `e2e_grep=@verify=W6`):
+  **native success (1.1 m) · wasm success (8.0 m) · e2e success — 3 passed (5.2 m)**.
 
 | Scenario | Result |
 |---|---|
-| W6.1 | to fill |
-| W6.2 | to fill |
-| W6.3 | to fill |
-| W6.4 | to fill |
+| W6.1 | PASS — `wave6_catalog` 5 tests in the native job of run 49309566897 (and 49308073506); coverage `routes 71 · actions 931 · gaps 0` |
+| W6.2 | PASS 3.6 m — `processes.update` carried `If-Match: 5` from the record's `lock_version` and the path's `process_id`; the publish row action sent no `If-Match` |
+| W6.3 | PASS 1.2 m — the withheld `processes.retire` drew no control or cell and issued nothing; exactly the granted screen action drew |
+| W6.4 | PASS 23.3 s — the signed-out demo drew no procedural control and made zero `/api` requests |
 
 ## Known boundaries (recorded, not hidden)
 
@@ -86,4 +96,6 @@ handlers say otherwise, and the issue body was corrected to the measured contrac
 `cargo fmt --all -- --check` 0 · `cargo metadata --locked` 0 · `bash
 scripts/ci/tests/walk_game_e2e.sh` 0 · `git diff --check` 0 ·
 `python3 scripts/build-walk-coverage.py --check --game` `routes 71 · actions 931 · gaps 0` ·
-`cargo test -p walk-game --test wave6_catalog` (through cargo-guard).
+`python3 -I scripts/ci/walk-grounding-check.py --routes --record docs/evidence/walk-census.json`
+71 routes grounded · `cargo test -p walk-game --test wave6_catalog` 5 passed (through
+cargo-guard).
