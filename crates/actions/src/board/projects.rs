@@ -650,7 +650,7 @@ pub async fn handoff_project_start(
         ActionError::internal()
     })?;
     let ctx = crate::executor::service_ctx(tenant, None, app_key, "projects.start");
-    start_project_for_handoff_tx(&mut *tx, ctx, project_id).await?;
+    start_project_for_handoff_tx(&mut tx, ctx, project_id).await?;
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, "projects.start: commit the handoff");
         ActionError::internal()
