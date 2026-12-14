@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "c3cd217187fc24199488af0530a31efd41ad0b3f1948bd78a8501263b7f633e8",
+    "GET /api/actions": "fa150e09771e131f938db48993434e031d819e75a19028cf9a2a7509dbc3e716",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -468,6 +468,7 @@
     "POST /api/actions/media.generate_image/invocations": "e0b2ac02af1e4265fef28143627bd37f0628413b8fb7743921f9b7660ea985a1",
     "POST /api/actions/media.generate_svg/invocations": "24697a190df498b803018b79f66cde139d1185cd9b9dce39a3abe2d32b8d856e",
     "POST /api/actions/media.generate_video/invocations": "75b3957716836c67d1a7f819d538381659f94b5de59290896d9d4962fc2a3a89",
+    "POST /api/actions/media.inspect_app/invocations": "16376f3dfdd42c8533e01898906ef60b5c9d7724c358302b535bfe0675f6d8eb",
     "POST /api/actions/media.mux_video/invocations": "19d1a1b7a147bbd1f5b8eb1833dd945cdef0e49b719c442a1e663920724ca6f5",
     "POST /api/actions/media.ocr/invocations": "d943b48408f8997a69370b5528c418be5b1fba3d2aed087336de405c261a3ba5",
     "POST /api/actions/media.probe_video/invocations": "ec3642669aa93934118dff2b7ab260357f7566a3213c2ff112d81f103a663193",
@@ -844,7 +845,7 @@
     "POST /api/actions/studio.presence_list/invocations": "e9c9aef0b9e0293ec2eacb87626224a27d7010e4f3d8a22f017dfae660d7074b",
     "POST /api/actions/studio.presence_report/invocations": "6583cf6b45ef30290c969db606e4b1557ed15aa7ad00b4e9d17bcee7bb629ec6",
     "POST /api/actions/studio.preview_render/invocations": "71799f97a39d1f47dacfa1f1915ce33b40d43ae5337afacbde9749297e8f54f2",
-    "POST /api/actions/studio.project_create/invocations": "ff9479e2bfcb2eab951fc90194dae5964b05e462227a594b92b0666593ed746e",
+    "POST /api/actions/studio.project_create/invocations": "7991d3589726602784f4b9623e19912286f7e2197ed7c9d9acdaf6e50d2100e0",
     "POST /api/actions/studio.project_get/invocations": "bb6939589bd7ddc44abb07d084e8a2670c81b17f434266346911fc7847ccdd81",
     "POST /api/actions/studio.proposal_decide/invocations": "1fcca396cec6ffd0526f7d9a540f0de82f8682e12948d12065936e8012d0a5f1",
     "POST /api/actions/studio.propose/invocations": "ffcc52a399860fa6ba145e5d1e55fef4abb35092737176bc0d1f55208e6c9576",

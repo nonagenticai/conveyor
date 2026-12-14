@@ -198,9 +198,10 @@ use serde_json::{Value, json};
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
 /// actions, #2423's internal `proofs.catalogue`, the #2359 lane's internal `run.gate` and
 /// `tools.progress` actions, #2418's three internal per-clip studio operations
-/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`) and #2416's narration and
-/// audiobook actions at the 2026-12-13 merge: **937 actions, 899 internal + 38 external**.
-const EXPECTED: [&str; 937] = [
+/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
+/// audiobook actions, and #2409's internal `media.inspect_app` action at the 2026-12-14
+/// merge: **938 actions, 900 internal + 38 external**.
+const EXPECTED: [&str; 938] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -643,6 +644,7 @@ const EXPECTED: [&str; 937] = [
     "media.generate_image",
     "media.generate_svg",
     "media.generate_video",
+    "media.inspect_app",
     "media.mux_video",
     "media.ocr",
     "media.probe_video",
@@ -1299,11 +1301,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here, then #2347's
-    // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, the #2359
-    // lane's internal `run.gate` and `tools.progress` actions, #2418's three internal
-    // `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations and #2416's narration
-    // actions at the 2026-12-13 merge: 899 internal + 38 external = 937.
-    assert_eq!((internal, external), (899, 38));
+    // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, the #2359 lane's
+    // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
+    // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
+    // narration and audiobook actions, and #2409's internal `media.inspect_app` action at the
+    // 2026-12-14 merge: 900 internal + 38 external = 938.
+    assert_eq!((internal, external), (900, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
