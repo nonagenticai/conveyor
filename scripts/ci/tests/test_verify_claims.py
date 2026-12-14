@@ -338,6 +338,45 @@ class Claims(unittest.TestCase):
                 self.assertEqual(row["verdict"], "UNPROVEN", row["id"])
                 self.assertTrue(row["reason"], f"{row['id']} is unproven with no reason")
 
+    # @verify=REDRESS.1
+    def test_a_record_only_replay_never_cites_an_unprobed_screen(self) -> None:
+        # Measured 2026-12-14: record_screens assigned evidence before the screen-is-None
+        # branch, so a record-only replay cited the probe file for a destination the probe had
+        # not visited (screen:scope) and the ledger test refused it. The producer must leave the
+        # row evidence-free and UNPROVEN, whatever order the branches take.
+        module = load_verify_claims()
+        ledger = {
+            "rows": [
+                {
+                    "kind": "screen",
+                    "id": "screen:scope",
+                    "subject": "scope",
+                    "verdict": "UNPROVEN",
+                    "reason": "no probe recorded",
+                    "evidence": None,
+                    "verified_by": None,
+                    "remediation_issue": None,
+                }
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence_file = pathlib.Path(tmp) / "screens.json"
+            evidence_file.write_text(
+                json.dumps({"signed_in": True, "lease_owner": "test", "screens": []}),
+                encoding="utf-8",
+            )
+            module.record_screens(
+                ledger,
+                json.loads(evidence_file.read_text(encoding="utf-8")),
+                evidence_file,
+                record_only=True,
+            )
+        row = ledger["rows"][0]
+        self.assertIsNone(row["evidence"], "an unprobed screen must not cite the probe file")
+        self.assertNotIn("verified_by", row)
+        self.assertEqual(row["verdict"], "UNPROVEN")
+        self.assertEqual(row["reason"], "the probe produced no record for this screen")
+
     # @verify=CLAIM.8
     def test_rows_from_neither_the_api_nor_the_record_are_false(self) -> None:
         module = load_verify_claims()
