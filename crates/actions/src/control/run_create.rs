@@ -179,6 +179,11 @@ pub(crate) async fn create_bound_run_tx(
         .map_err(|error| store_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("board"))?;
 
+    // #2604: this is the one root-run path for `runs.create` and `cards.assign`; the same
+    // project-start authority every launch path calls (active status, authorised tranche, typed
+    // `blocks` dependencies, inception outputs) refuses an ungoverned start before any write.
+    crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, board.project_id).await?;
+
     // A card materialised from the WBS only runs under the project that owns its node; a card
     // sitting on another project's board is refused before any write, so no run row lands.
     assert_card_wbs_project_tx(&mut *tx, ctx.tenant, card.id, board.project_id, action).await?;

@@ -2312,6 +2312,27 @@ async fn typed_blocks_edge_blocks_every_start_path() {
         "{body}"
     );
 
+    // #2604 P3: the shared root-run seam (`runs.create`) reaches the same authority.
+    let (status, body) = running
+        .invoke(
+            "runs.create",
+            "dev:alice",
+            json!({"card_id": &blocked_card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "blocked_by", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&blocker_key),
+        "{body}"
+    );
+
     let runs: i64 =
         sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND project_id = $2")
             .bind(seeded.tenant_id)
@@ -2459,5 +2480,85 @@ async fn activation_checks_project_tranche_two() {
             .unwrap_or_default()
             .contains("tranche 2"),
         "the refusal names tranche 2: {refused}"
+    );
+}
+
+/// #2604 P3 — `wip.pull` is a launch path: a paused project's board pull is refused by the
+/// project-start authority and its intake card does not move.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wip_pull_refuses_a_paused_project() {
+    let (pg, running, seeded) = running_fixture().await;
+    let (project_id, _key, board_id, _card) = gt6_project_with_card(&running, "GT6 wip pull").await;
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": &board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let intake = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "intake")
+        .unwrap_or_else(|| panic!("no intake lane in {board}"));
+    let intake_id = text(&intake["list"], "id");
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": &board_id,
+                "list_id": &intake_id,
+                "name": "GT6 intake card",
+                "card_type_code": "feature",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = text(output(&card), "id");
+
+    let (status, paused) = running
+        .invoke(
+            "projects.pause",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{paused}");
+
+    let error = conveyor_actions::board::pull::wip_pull(
+        &pg.runtime,
+        "conveyor-test",
+        seeded.tenant,
+        Uuid::parse_str(&board_id).expect("board uuid"),
+    )
+    .await
+    .expect_err("a paused project's pull is refused");
+    assert_eq!(error.status, 409, "{}", error.detail);
+    assert_eq!(error.code, "project_not_active", "{}", error.detail);
+    assert!(error.detail.contains("not active"), "{}", error.detail);
+
+    let list_id: Uuid =
+        sqlx::query_scalar("SELECT list_id FROM card WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&card_id).expect("card uuid"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the card's lane");
+    assert_eq!(
+        list_id,
+        Uuid::parse_str(&intake_id).expect("intake lane uuid"),
+        "the refused pull moved none of the intake cards"
     );
 }

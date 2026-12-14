@@ -1248,8 +1248,8 @@ async fn a_root_workflow_run_refuses_card_node_project_mismatch() {
     assert_eq!(runs, 0, "the refusal writes no run row");
 }
 
-/// @verify=GT6.4 — a paused project's workflow start and root process start are both refused
-/// `409 project_not_active` naming the project as not active; neither creates a run.
+/// @verify=GT6.4 — a paused project's workflow start, root process start and `runs.create` are
+/// refused `409 project_not_active` naming the project as not active; none creates a run.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn paused_project_workflow_start_refused() {
     let (pg, seeded, running) = fixture().await;
@@ -1310,6 +1310,27 @@ async fn paused_project_workflow_start_refused() {
             "process_runs.start",
             "dev:alice",
             json!({"card_id": &card_id, "process_id": &process_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "project_not_active", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("not active"),
+        "{refused}"
+    );
+
+    // #2604 P3: `runs.create` shares the root-run gate, so it refuses the same paused project.
+    let (status, refused) = running
+        .invoke(
+            "runs.create",
+            "dev:alice",
+            json!({"card_id": &card_id}),
             None,
             None,
             None,
