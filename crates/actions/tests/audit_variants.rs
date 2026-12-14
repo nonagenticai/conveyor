@@ -18,6 +18,7 @@ use base64::Engine as _;
 use conveyor_store::begin_scoped;
 use conveyor_store::secret::create_secret_tx;
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 /// One test at a time: the destination base URLs are process-global.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -298,6 +299,8 @@ fn assert_every_finding_names_intent(output: &Value, intent: &str) {
     }
 }
 
+// @verify=AUD.P1.2
+// @verify=AUD.P1.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn sitemap_crawl_fetches_only_allowed_hosts_and_names_every_competitor() {
     let _serial = SERIAL.lock().await;
@@ -407,6 +410,7 @@ async fn sitemap_crawl_fetches_only_allowed_hosts_and_names_every_competitor() {
     assert_every_finding_names_intent(output, INTENT);
 }
 
+// @verify=AUD.P1.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn sitemap_crawl_off_fetches_only_the_target_url() {
     let _serial = SERIAL.lock().await;
@@ -596,6 +600,7 @@ async fn assess_include_llm_failure_is_a_degraded_success() {
     );
 }
 
+// @verify=AUD.P5.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn auth_login_authenticates_before_the_read_without_leaking() {
     let _serial = SERIAL.lock().await;
@@ -811,4 +816,113 @@ async fn a_missing_auth_secret_is_a_typed_refusal() {
         "a refused read fetches nothing: {:?}",
         fixture.stub.requests()
     );
+}
+
+// @verify=AUD.P1.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_intent_selector_reaches_the_scan() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    conveyor_store::seed::catalogue(&fixture.pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let document = fixture
+        .create_document(b"<html><body><p>No title or heading here.</p></body></html>")
+        .await;
+    let (status, created) = fixture
+        .invoke(
+            "projects.create",
+            json!({
+                "title": format!("Intent proof {}", Uuid::now_v7().simple()),
+                "project_type_code": "seo_audit",
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "projects.create: {created}");
+    let project = created["output"]["id"]
+        .as_str()
+        .expect("the project id")
+        .to_owned();
+
+    // A seo_audit brief naming an intent; generate_video is absent, so the scan and report run.
+    let (status, body) = fixture
+        .running
+        .invoke(
+            "produce.run",
+            "dev:alice",
+            json!({
+                "blueprint": "seo_audit",
+                "project_id": project,
+                "phases": {
+                    "crawl": {"document_id": document, "url": TARGET, "intent": INTENT},
+                    "analyse": {
+                        "document_id": document,
+                        "url": TARGET,
+                        "rubric": "site",
+                        "intent": INTENT
+                    }
+                }
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        status == 200 || status == 201,
+        "produce.run seo_audit: {body}"
+    );
+    let run_id =
+        Uuid::parse_str(body["output"]["id"].as_str().expect("the run id")).expect("run uuid");
+
+    // Tick the scan phase (the first selected node) and read its resolved input and output.
+    conveyor_actions::workflow::node::execute_node(
+        &fixture.pg.runtime,
+        fixture.seeded.tenant,
+        "dev",
+        run_id,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("crawl tick: {}", failure.message));
+    let (input, output): (Value, Value) = sqlx::query_as(
+        "SELECT input, output FROM run_step
+          WHERE run_id = $1 AND node_id = 'crawl' AND action = 'analyse.site'
+          ORDER BY position, attempt
+          LIMIT 1",
+    )
+    .bind(run_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("the crawl step row");
+    assert_eq!(
+        input["intent"],
+        json!(INTENT),
+        "the scan-phase params carry the intent: {input}"
+    );
+    assert_eq!(
+        output["intent"],
+        json!(INTENT),
+        "the scan report carries the intent: {output}"
+    );
+    assert_every_finding_names_intent(&output, INTENT);
+
+    // Finish the run (analyse, report, store and the settling tick) so no live run remains.
+    for _ in 0..6 {
+        conveyor_actions::workflow::node::execute_node(
+            &fixture.pg.runtime,
+            fixture.seeded.tenant,
+            "dev",
+            run_id,
+        )
+        .await
+        .unwrap_or_else(|failure| panic!("settling tick: {}", failure.message));
+        let status: String = sqlx::query_scalar("SELECT status FROM run WHERE id = $1")
+            .bind(run_id)
+            .fetch_one(&fixture.pg.super_pool)
+            .await
+            .expect("the run status");
+        if status == "succeeded" || status == "failed" {
+            break;
+        }
+    }
 }

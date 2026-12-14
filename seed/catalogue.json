@@ -5466,9 +5466,14 @@
         "phases": [
           "crawl",
           "analyse",
+          "script",
           "slides",
+          "narrate",
+          "record",
+          "compile",
           "report",
-          "store"
+          "store",
+          "deliver"
         ],
         "card_types": [],
         "matrix": {}
@@ -5571,6 +5576,7 @@
           "gather",
           "score",
           "report",
+          "pdf",
           "store"
         ],
         "card_types": [],
@@ -5608,9 +5614,14 @@
         "phases": [
           "crawl",
           "analyse",
+          "script",
           "slides",
+          "narrate",
+          "record",
+          "compile",
           "report",
-          "store"
+          "store",
+          "deliver"
         ],
         "card_types": [],
         "matrix": {}
@@ -5668,7 +5679,16 @@
           "slide_plan",
           "slides",
           "report",
-          "store"
+          "store",
+          "critique",
+          "critique_store",
+          "redesign",
+          "redesign_store",
+          "script",
+          "narrate",
+          "record",
+          "compile",
+          "deliver"
         ],
         "card_types": [],
         "matrix": {}
