@@ -205,6 +205,10 @@
       "class": "write",
       "target": "crates/actions/tests/benefit_lifecycle.rs::a_benefit_profile_gate_approval_also_protects_the_measurement"
     },
+    "blog.beat_slices": {
+      "class": "write",
+      "target": "crates/actions/tests/blog_pipeline.rs::beat_slices_partition_one_slice_per_beat"
+    },
     "blog.dossier_merge": {
       "class": "write",
       "target": "crates/actions/tests/blog_ingestion.rs::complete_reference_accepted"

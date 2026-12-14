@@ -4,13 +4,14 @@
 //!
 //! The scenarios are [`beat_slices_partition_one_slice_per_beat`],
 //! [`beat_slices_refuses_a_missing_core_beat`], [`beat_slices_refuses_an_unknown_claim`],
-//! [`beat_slices_refuses_a_whole_dossier_slice`],
+//! [`beat_slices_refuses_a_whole_dossier_slice`], [`beat_slices_refuses_an_unknown_beat`],
+//! [`beat_slices_skips_an_empty_optional_beat`],
 //! [`beat_slices_accepts_the_agent_json_string`] and [`beat_slices_refuses_an_unreadable_outline`].
 
 mod blog_support;
 mod support;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use conveyor_actions::{ActionError, invoke, registry};
 use conveyor_blog::model::Dossier;
@@ -109,6 +110,18 @@ async fn stored_slice(pg: &support::Pg, tenant: Uuid, id: &str) -> Dossier {
         .expect("the stored slice parses")
 }
 
+/// Count this tenant's stored blog-dossier documents. A refused call must add none.
+async fn dossier_documents(pg: &support::Pg, tenant: Uuid) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM document \
+          WHERE tenant_id = $1 AND kind = 'export' AND meta->>'format' = 'blog-dossier'",
+    )
+    .bind(tenant)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the blog-dossier documents")
+}
+
 /// Five distinct source claims and one open question, so a beat's slice is always a strict subset.
 const DOSSIER: &str = r#"
 [meta]
@@ -190,6 +203,15 @@ async fn beat_slices_partition_one_slice_per_beat() {
         "the map is in deterministic BTree order"
     );
     assert_eq!(slices.len(), 5, "one stored slice per beat");
+    let slice_ids: BTreeSet<&str> = slices
+        .values()
+        .map(|value| value.as_str().expect("a slice id per beat"))
+        .collect();
+    assert_eq!(
+        slice_ids.len(),
+        slices.len(),
+        "each beat's slice is its own document, so the slice ids are distinct"
+    );
 
     // The hand-off payload: the same merged dossier the slice was drawn from, and the outline.
     assert_eq!(
@@ -294,6 +316,7 @@ async fn beat_slices_refuses_an_unreadable_outline() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-beat-unreadable", "alice", "Alice").await;
     let merged = merge(&pg, &seeded, DOSSIER).await;
+    let before = dossier_documents(&pg, seeded.tenant_id).await;
 
     let refused = beat_slices(
         &pg,
@@ -308,6 +331,11 @@ async fn beat_slices_refuses_an_unreadable_outline() {
         "the refusal is typed: {} — {}",
         refused.code, refused.detail
     );
+    assert_eq!(
+        dossier_documents(&pg, seeded.tenant_id).await,
+        before,
+        "a refused call writes no slice document"
+    );
 }
 
 /// `@verify=P4.2` — a core beat that is absent, or present with no claim ids, is refused
@@ -317,6 +345,7 @@ async fn beat_slices_refuses_a_missing_core_beat() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-beat-missing", "alice", "Alice").await;
     let merged = merge(&pg, &seeded, DOSSIER).await;
+    let before = dossier_documents(&pg, seeded.tenant_id).await;
 
     let mut absent = partition(&merged.claim_ids);
     absent.remove("frontier");
@@ -327,6 +356,11 @@ async fn beat_slices_refuses_a_missing_core_beat() {
         refused.code, "missing_core_beat",
         "the refusal is typed: {} — {}",
         refused.code, refused.detail
+    );
+    assert_eq!(
+        dossier_documents(&pg, seeded.tenant_id).await,
+        before,
+        "an absent core beat writes no slice document"
     );
 
     let mut empty = partition(&merged.claim_ids);
@@ -339,6 +373,87 @@ async fn beat_slices_refuses_a_missing_core_beat() {
         "the refusal is typed: {} — {}",
         refused.code, refused.detail
     );
+    assert_eq!(
+        dossier_documents(&pg, seeded.tenant_id).await,
+        before,
+        "an empty core beat writes no slice document"
+    );
+}
+
+/// `@verify=P4.2` — a beat outside `DRAFT_BEATS` is refused `unknown_beat` and writes no slice.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_refuses_an_unknown_beat() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-beat-unknown-beat", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+    let before = dossier_documents(&pg, seeded.tenant_id).await;
+
+    let mut beat_claims = partition(&merged.claim_ids);
+    beat_claims.insert("prologue".to_owned(), vec![merged.claim_ids[0].clone()]);
+    let refused = beat_slices(
+        &pg,
+        &seeded,
+        &merged.document_id,
+        outline_result(&beat_claims),
+    )
+    .await
+    .expect_err("an unknown beat is refused");
+    assert_eq!(
+        refused.code, "unknown_beat",
+        "the refusal is typed: {} — {}",
+        refused.code, refused.detail
+    );
+    assert_eq!(
+        dossier_documents(&pg, seeded.tenant_id).await,
+        before,
+        "an unknown beat writes no slice document"
+    );
+}
+
+/// `@verify=P4.2` — an optional beat present with an empty id list is skipped while the four core
+/// beats are sliced, so no slice document exists for the empty beat.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_skips_an_empty_optional_beat() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-beat-empty-optional", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+
+    let mut beat_claims = partition(&merged.claim_ids);
+    beat_claims.insert("action".to_owned(), Vec::new());
+    let outcome = beat_slices(
+        &pg,
+        &seeded,
+        &merged.document_id,
+        outline_result(&beat_claims),
+    )
+    .await
+    .expect("the empty optional beat is skipped, not refused");
+    let slices = outcome["output"]["beat_slices"]
+        .as_object()
+        .expect("the output carries a beat→slice map");
+    let beats: Vec<&str> = slices.keys().map(String::as_str).collect();
+    assert_eq!(
+        beats,
+        vec!["claim", "classical", "frontier", "mechanism", "transfer"],
+        "the empty optional beat is skipped while the core beats are sliced"
+    );
+    assert!(
+        !slices.contains_key("action"),
+        "no slice document is stored for the empty optional beat"
+    );
+    let carried_claims = outcome["output"]["claim_ids"]
+        .as_object()
+        .expect("the output carries the beat→claim map");
+    assert!(
+        !carried_claims.contains_key("action"),
+        "the skipped beat carries no claim ids"
+    );
+    for beat in conveyor_workflow::blog::CORE_BEATS {
+        assert!(
+            slices.contains_key(beat),
+            "the core beat {beat} is still sliced"
+        );
+    }
 }
 
 /// `@verify=P4.2` — a claim id the dossier does not carry is refused `slice_unknown_claim`.
@@ -347,6 +462,7 @@ async fn beat_slices_refuses_an_unknown_claim() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-beat-unknown", "alice", "Alice").await;
     let merged = merge(&pg, &seeded, DOSSIER).await;
+    let before = dossier_documents(&pg, seeded.tenant_id).await;
 
     let mut beat_claims = partition(&merged.claim_ids);
     beat_claims.insert("classical".to_owned(), vec!["c-does-not-exist".to_owned()]);
@@ -363,6 +479,11 @@ async fn beat_slices_refuses_an_unknown_claim() {
         "the refusal is typed: {} — {}",
         refused.code, refused.detail
     );
+    assert_eq!(
+        dossier_documents(&pg, seeded.tenant_id).await,
+        before,
+        "an unknown claim id writes no slice document"
+    );
 }
 
 /// `@verify=P4.2` — a beat whose ids cover every claim in the dossier is refused
@@ -372,6 +493,7 @@ async fn beat_slices_refuses_a_whole_dossier_slice() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-beat-whole", "alice", "Alice").await;
     let merged = merge(&pg, &seeded, DOSSIER).await;
+    let before = dossier_documents(&pg, seeded.tenant_id).await;
 
     let mut beat_claims = partition(&merged.claim_ids);
     // The claim beat lists every claim the dossier carries.
@@ -388,5 +510,10 @@ async fn beat_slices_refuses_a_whole_dossier_slice() {
         refused.code, "slice_covers_whole_dossier",
         "the refusal is typed: {} — {}",
         refused.code, refused.detail
+    );
+    assert_eq!(
+        dossier_documents(&pg, seeded.tenant_id).await,
+        before,
+        "a whole-dossier selection writes no slice document"
     );
 }

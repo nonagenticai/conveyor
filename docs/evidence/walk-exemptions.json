@@ -1192,6 +1192,13 @@
    "expires": "2027-03-10"
   },
   {
+   "surface": "blog.beat_slices",
+   "disposition": "exempt",
+   "reason": "workflow-internal: slices the merged dossier once per beat for the authoring workflow; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
+  },
+  {
    "surface": "blog.claims_query",
    "disposition": "exempt",
    "reason": "agent-facing ledger read: cross-article claim query; no walk route",
