@@ -11,9 +11,8 @@
 # bootstraps the pinned toolchain from `proof/lean-toolchain` into a temporary `ELAN_HOME`
 # (removed on exit), using the pinned elan-init script whose SHA-256 is verified first.
 # Nothing here writes to a tracked file.
-#
-# @verify=TRACE-SCHEMA
-# @verify=TRACE-CONTROLS
+# The scenario @verify tags live in proof/tests/test_trace.sh (one tag per changed test file;
+# repeating them here would make the PR-contract binding ambiguous).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
