@@ -882,7 +882,7 @@
     {
       "table": "capability_autonomy",
       "context": "inference",
-      "created_in": "0181_capability_autonomy.sql",
+      "created_in": "0182_capability_autonomy.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -901,7 +901,7 @@
     {
       "table": "capability_domain",
       "context": "inference",
-      "created_in": "0180_capability_domain_patterns.sql",
+      "created_in": "0181_capability_domain_patterns.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -4084,7 +4084,7 @@
     {
       "table": "tenant_halt",
       "context": "spine",
-      "created_in": "0182_tenant_halt.sql",
+      "created_in": "0183_tenant_halt.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -4316,6 +4316,21 @@
         },
         {
           "to": "team",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "usage_event",
+      "context": "licensing",
+      "created_in": "0179_usage_event.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
           "kind": "foreign_key"
         }
       ]

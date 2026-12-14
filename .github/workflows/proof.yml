@@ -45,6 +45,17 @@ jobs:
       - name: the committed Lean and manifest must be re-derived, not hand edited
         run: cargo run --locked -p conveyor-spec-ir -- emit-lean --check
 
+      # #2423 P2: the extraction index is derived from the committed manifests and never authored.
+      # Generating it in the same environment as the check is the determinism the --check asserts.
+      - name: the extraction index is derived from the manifests
+        run: python3 scripts/proof/extraction-index.py
+
+      - name: the extraction index is current (a gap stays a gap, never a proof)
+        run: python3 scripts/proof/extraction-index.py --check
+
+      - name: the extraction index generator's own tests
+        run: python3 scripts/proof/tests/test_extraction_index.py
+
       - name: a hand edit must leave proof/generated dirty
         run: git diff --exit-code proof/generated
 

@@ -497,3 +497,107 @@ fn the_recorded_ops_receipt_is_the_serve_routes_own_answer() {
         "the recorded request names no run: {input}"
     );
 }
+
+/// The `unlimited_svg` toolkit (#1746's follow-on, #2530): the 2026-12-13 run proves the
+/// destination answers its health path and one render was made, and the manifest declares
+/// published.
+///
+/// The named probe reads `latest_toolkit` whatever its status, so it was measurable while the row
+/// was still draft; the render went through the deployed action route because the admin CLI
+/// refuses external actions. Both receipts are the engine's own output. The post-merge
+/// `toolkits.publish` + probe is the row's proof, exactly as for webscraper on 2026-12-06.
+///
+/// @verify=svg-toolkit-published
+/// @verify=svg-toolkit-probe-live
+/// @verify=svg-live-call
+#[test]
+fn the_unlimited_svg_toolkit_carries_its_2026_12_13_receipts() {
+    let dir = live_dir().join("2026-12-13");
+    let probe = read_json(&dir.join("01-probe.json"));
+    let row = probe
+        .get("toolkits")
+        .and_then(serde_json::Value::as_array)
+        .unwrap_or_else(|| panic!("{} has no toolkits array: {probe}", dir.display()))
+        .iter()
+        .find(|row| row.get("key").and_then(serde_json::Value::as_str) == Some("unlimited_svg"))
+        .unwrap_or_else(|| panic!("the 2026-12-13 probe names no unlimited_svg row: {probe}"));
+    assert_eq!(
+        row.get("probe").and_then(serde_json::Value::as_str),
+        Some("live"),
+        "the unlimited_svg probe is not live: {row}"
+    );
+    assert_eq!(
+        row.get("http_status").and_then(serde_json::Value::as_u64),
+        Some(200),
+        "the unlimited_svg probe did not answer 200: {row}"
+    );
+
+    let call = read_json(&dir.join("14-call-unlimited_svg.json"));
+    assert!(
+        call.get("svg")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|svg| svg.starts_with("<svg")),
+        "the recorded render is not an SVG document: {call}"
+    );
+    assert!(
+        call.get("bytes")
+            .and_then(serde_json::Value::as_u64)
+            .is_some_and(|bytes| bytes > 0),
+        "the recorded render carries no byte count: {call}"
+    );
+    assert!(
+        call.get("seconds")
+            .and_then(serde_json::Value::as_f64)
+            .is_some_and(|seconds| seconds > 0.0),
+        "the recorded render carries no host duration: {call}"
+    );
+    assert_eq!(
+        call.pointer("/document/content_type")
+            .and_then(serde_json::Value::as_str),
+        Some("image/svg+xml"),
+        "the stored document is not an SVG: {call}"
+    );
+
+    let envelope = read_json(&dir.join("14-call-unlimited_svg-envelope.json"));
+    assert!(
+        envelope
+            .get("request_id")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the live call carries no engine request id: {envelope}"
+    );
+    assert!(
+        envelope
+            .get("duration_ms")
+            .and_then(serde_json::Value::as_u64)
+            .is_some(),
+        "the live call carries no engine duration: {envelope}"
+    );
+
+    let input = read_json(&dir.join("14-call-unlimited_svg-input.json"));
+    assert!(
+        input
+            .pointer("/input/document")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|document| !document.is_empty()),
+        "the recorded request names no source document: {input}"
+    );
+
+    let manifest = manifests()
+        .expect("the embedded toolkit manifests parse")
+        .iter()
+        .find(|manifest| manifest.key.as_str() == "unlimited_svg")
+        .expect("the unlimited_svg manifest is embedded");
+    assert_eq!(
+        manifest.status.as_str(),
+        "published",
+        "the unlimited_svg manifest is not published"
+    );
+    assert!(
+        manifest
+            .tools
+            .iter()
+            .any(|tool| tool.key == "generate" && tool.action == "media.generate_svg"),
+        "the published toolkit no longer binds generate to media.generate_svg: {manifest:?}"
+    );
+}

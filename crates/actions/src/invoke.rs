@@ -1121,6 +1121,97 @@ fn budget_exceeded(detail: String) -> ActionError {
     ActionError::new(429, "tool_budget_exceeded", detail)
 }
 
+/// The SPEC's typed tenant-quota refusal: nothing was dispatched, so nothing is charged.
+fn usage_quota_exceeded(detail: String) -> ActionError {
+    ActionError::new(429, "usage_quota_exceeded", detail)
+}
+
+/// The tenant-wide usage quota (conveyor#2443 P2), beside the run's spend budget.
+///
+/// A **tool call** (`tools.call`) is metered as `tool_call`; a dispatch attributed to a
+/// conversation turn (any other action carrying `usage.conversation_turn_id`) is metered as
+/// `turn` — the two kinds P1 writes to `usage_event`. The cap is the tenant's synced licence
+/// entitlement: `app_licence.raw.usage_caps.<kind>` for the request's `app_key`. An entitlement
+/// that names no cap for the kind is **unlimited** — never a silent zero — and an absent
+/// entitlement row is not a zero either (the licence gate owns that refusal).
+///
+/// The count is the period's `usage_event` rows for the tenant and kind (calendar month, UTC);
+/// model units stay in `inference_call` and are never counted. The refusal precedes the handler,
+/// any network call and any `usage_event` write, exactly as the spend budget does.
+async fn enforce_usage_quota(
+    pool: &PgPool,
+    tenant: TenantId,
+    request: &InvokeRequest,
+) -> Result<(), ActionError> {
+    let kind = match request.action.as_str() {
+        "tools.call" => store::usage::TOOL_CALL,
+        _ if request
+            .usage
+            .as_ref()
+            .and_then(|usage| usage.conversation_turn_id)
+            .is_some() =>
+        {
+            store::usage::TURN
+        }
+        _ => return Ok(()),
+    };
+    enforce_usage_quota_for(pool, tenant, &request.app_key, kind).await
+}
+
+/// The tenant-wide usage quota for one metered kind (conveyor#2443 P2), callable outside
+/// [`invoke`].
+///
+/// The turn route writes the `conversation_turn` row (and its `usage_event`) through
+/// `conversation_turn` append, which returns before [`invoke`] ever runs — so a refused turn would
+/// still be charged unless the route checks the cap FIRST. Both the sync turn and the
+/// `?mode=async` acceptance call this before their append, sharing the exact count below (never a
+/// duplicated count).
+///
+/// The cap is the tenant's synced licence entitlement: `app_licence.raw.usage_caps.<kind>` for
+/// `app_key`. An entitlement that names no cap for the kind is **unlimited** — never a silent
+/// zero — and an absent entitlement row is not a zero either (the licence gate owns that refusal).
+/// The count is the period's `usage_event` rows for the tenant and kind (calendar month, UTC);
+/// model units stay in `inference_call` and are never counted. A unit at or over the cap is
+/// refused with `429 usage_quota_exceeded` before the caller writes anything.
+pub async fn enforce_usage_quota_for(
+    pool: &PgPool,
+    tenant: TenantId,
+    app_key: &str,
+    kind: &str,
+) -> Result<(), ActionError> {
+    let entitlement = store::licence::get(pool, tenant, app_key)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the tenant's usage entitlement");
+            ActionError::internal()
+        })?;
+    let Some(cap) = entitlement
+        .as_ref()
+        .and_then(|row| store::licence::usage_cap(row, kind))
+    else {
+        return Ok(());
+    };
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "scope the tenant's usage count");
+            ActionError::internal()
+        })?;
+    let used = store::usage::count_period_tx(&mut tx, tenant, kind).await;
+    let _ = tx.rollback().await;
+    let used = used.map_err(|error| {
+        tracing::error!(%error, %kind, "count the tenant's usage");
+        ActionError::internal()
+    })?;
+    if used >= cap {
+        return Err(usage_quota_exceeded(format!(
+            "the tenant has {used} {kind} events in the calendar month (UTC) against its \
+             licence cap of {cap}; the call was refused before dispatch"
+        )));
+    }
+    Ok(())
+}
+
 /// The run-level inference pre-call gate (#526; SPEC_V2 §7.5, §11.3 step 2).
 ///
 /// A `captures_usage` action dispatches a billable model call. The broker's spend gate covers a
@@ -1328,6 +1419,12 @@ pub async fn precheck(
     {
         enforce_run_budget(pool, registry, tenant, run_id).await?;
     }
+
+    // #2443 P2: the tenant-wide usage quota, beside the run's spend budget and before the input is
+    // parsed. A tool call or a turn is metered against the tenant's per-kind licence cap for the
+    // calendar month (UTC); a unit that would exceed it is refused before the handler, any
+    // network call and any `usage_event` write. An entitlement that names no cap is unlimited.
+    enforce_usage_quota(pool, tenant, request).await?;
 
     // #526 (finding v1-w1b-5): the tenant's meta-role authority, resolved through the run's job
     // binding (§6.7). This is the enforcement half of `store::job_authority::enforce_run_tx`: a

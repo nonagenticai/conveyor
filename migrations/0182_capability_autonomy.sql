@@ -1,4 +1,4 @@
--- 0181_capability_autonomy.sql — the autonomy ceiling, per capability, with an optional
+-- 0182_capability_autonomy.sql — the autonomy ceiling, per capability, with an optional
 -- programme override (#2377 P4a).
 --
 -- One capability has one ceiling (`off` < `assist` < `approval` < `automatic`) and a programme

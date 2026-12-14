@@ -1,4 +1,4 @@
--- 0182_tenant_halt.sql — one tenant-scoped halt row, read at the invoke boundary (#2377 P5a).
+-- 0183_tenant_halt.sql — one tenant-scoped halt row, read at the invoke boundary (#2377 P5a).
 --
 -- A tenant is halted exactly while its row exists, and release deletes the row: there is no
 -- `halted` flag to get out of step with a timestamp. The audit trail is the `action_invocation`

@@ -689,6 +689,7 @@
     "prompt_recipes.list",
     "prompt_recipes.retire",
     "proofs.attest",
+    "proofs.catalogue",
     "proofs.get",
     "proofs.list",
     "proofs.record",
