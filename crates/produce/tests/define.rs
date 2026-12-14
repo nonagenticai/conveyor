@@ -106,18 +106,24 @@ fn every_committed_blueprint_compiles_and_publishes() {
     };
 
     for blueprint in &loaded.blueprints {
+        // The caller supplies `{}` for every phase whose input is caller-supplied; a phase whose
+        // compile-time `when` guard is false under those inputs is omitted, so the selected
+        // definition is an ordered subsequence of the blueprint's phases.
         let inputs = one_input_per_phase(blueprint);
         let definition = define::build(blueprint, &inputs)
             .unwrap_or_else(|error| panic!("{}: {error}", blueprint.key));
-
-        // One action node per phase, in blueprint order.
-        assert_eq!(
-            definition.nodes.len(),
-            blueprint.phases.len(),
-            "{}",
-            blueprint.key
-        );
-        for (node, phase) in definition.nodes.iter().zip(&blueprint.phases) {
+        assert!(!definition.nodes.is_empty(), "{}", blueprint.key);
+        let mut remaining = blueprint.phases.iter();
+        for node in &definition.nodes {
+            let phase = remaining
+                .by_ref()
+                .find(|phase| phase.id == node.id)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{}: node {} is out of blueprint order",
+                        blueprint.key, node.id
+                    )
+                });
             assert_eq!(node.id, phase.id);
             assert_eq!(node.kind, NodeKindTag::Action);
             assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
@@ -135,10 +141,10 @@ fn every_committed_blueprint_compiles_and_publishes() {
             assert_eq!(node.input_template, Some(expected), "{}", phase.id);
             assert!(node.scenario_keys.is_empty());
         }
-        // Serial edges: n-1, each pairing consecutive nodes.
+        // Serial edges: n-1, each pairing consecutive selected nodes.
         assert_eq!(
             definition.edges.len(),
-            blueprint.phases.len().saturating_sub(1)
+            definition.nodes.len().saturating_sub(1)
         );
         for (edge, pair) in definition.edges.iter().zip(definition.nodes.windows(2)) {
             assert_eq!(edge.from, pair[0].id);
@@ -149,9 +155,16 @@ fn every_committed_blueprint_compiles_and_publishes() {
         validate_publish(&definition, &publish_facts)
             .unwrap_or_else(|error| panic!("{}: {error}", blueprint.key));
 
+        // `build_all` keeps every phase regardless of its `when` guard, so publish validation
+        // still checks every committed declaration (action, retry policy, template vocabulary).
         let all = define::build_all(blueprint)
             .unwrap_or_else(|error| panic!("{} (all phases): {error}", blueprint.key));
         assert_eq!(all.nodes.len(), blueprint.phases.len(), "{}", blueprint.key);
+        for (node, phase) in all.nodes.iter().zip(&blueprint.phases) {
+            assert_eq!(node.id, phase.id);
+            assert_eq!(node.kind, NodeKindTag::Action);
+            assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
+        }
         validate_publish(&all, &publish_facts)
             .unwrap_or_else(|error| panic!("{} (all phases): {error}", blueprint.key));
     }

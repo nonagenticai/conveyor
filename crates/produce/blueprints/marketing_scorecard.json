@@ -5,7 +5,24 @@
   "phases": [
     { "id": "gather", "action": "analyse.brand", "params": {} },
     { "id": "score", "action": "analyse.content", "params": {} },
-    { "id": "report", "action": "analyse.report", "params": {} },
+    {
+      "id": "report",
+      "action": "analyse.report",
+      "params": {
+        "document_id": "{{ run.inputs.phases.gather.document_id }}",
+        "reports": ["{{ nodes.gather.output }}", "{{ nodes.score.output }}"],
+        "html": true
+      }
+    },
+    {
+      "id": "pdf",
+      "action": "media.render_html",
+      "params": {
+        "html": "{{ nodes.report.output.html }}",
+        "format": "pdf",
+        "name": "marketing-scorecard"
+      }
+    },
     {
       "id": "store",
       "action": "documents.compose",
@@ -13,7 +30,7 @@
         "title": "Marketing scorecard findings",
         "project_id": "{{ run.project_id }}",
         "body": "# Marketing scorecard\n\nThe findings and scorecard are recorded in this document's metadata.",
-        "meta": "{{ steps.3.output }}"
+        "meta": "{{ nodes.report.output }}"
       }
     }
   ],
