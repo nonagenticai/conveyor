@@ -658,6 +658,344 @@ pub(crate) async fn enqueue_job(
     })
 }
 
+// ── deliverable video documents ──────────────────────────────────────────────────────────
+
+/// A 422 on the delivery list, named by the action that asked for the document.
+fn delivery_refusal(code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: "documents".to_owned(),
+        code: code.to_owned(),
+        detail: detail.into(),
+    }])
+}
+
+/// The stored document's title for one job's video artefact.
+///
+/// The kind names what the job did; the artefact's own file name keeps the output identifiable.
+fn video_document_title(kind: &str, artefact_name: &str) -> String {
+    let label = if kind == crate::media_mux::MUX_VIDEO {
+        "Narrated video"
+    } else if kind == COMPILE_VIDEO {
+        "Compiled video"
+    } else if kind == RECORD_BROWSER {
+        "Recorded video"
+    } else if kind == PRODUCE_VIDEO {
+        "Produced video"
+    } else if kind == RENDER_TIMELINE {
+        "Rendered video"
+    } else if kind == RENDER_SEGMENT {
+        "Rendered segment"
+    } else {
+        "Video"
+    };
+    format!("{label} {artefact_name}")
+}
+
+/// One job's rendered video artefact, whether read from the runner's stored artefact row or
+/// from the capability result document the job carries on `payload.result`.
+struct DeliverableVideo {
+    name: String,
+    sha256: String,
+    bytes: i64,
+    content_type: String,
+    object_key: String,
+}
+
+/// The capability's own result document on a job payload, when it carries one.
+///
+/// A runner report stores the result document bare (`payload.result.output`, ...); a recorded
+/// run-result wrapper nests it under `result` beside a `status` of `succeeded`/`failed`.
+fn capability_result(payload: &Value) -> Option<&Value> {
+    let result = payload.get("result")?;
+    let wrapped = result
+        .get("result")
+        .filter(|inner| inner.is_object())
+        .filter(|_| {
+            matches!(
+                result.get("status").and_then(Value::as_str),
+                Some("succeeded") | Some("failed")
+            )
+        });
+    if wrapped.is_some() {
+        wrapped
+    } else if result.is_object() {
+        Some(result)
+    } else {
+        None
+    }
+}
+
+/// Store one succeeded media job's rendered video as an active tenant document.
+///
+/// The bytes already live in conveyor's own object store: the runner wrote them and bound a
+/// `runner_artefact` row to the job's latest succeeded attempt. This function writes a `document`
+/// row naming that object key and hash — it never copies the bytes — with `content_type =
+/// video/mp4`, and carries the job id, the job kind and the artefact name in the document's
+/// metadata. The artefact is the job's first declared `video/mp4` output the attempt stored, so a
+/// `media.render_timeline` job's final render wins over its per-segment files.
+///
+/// A job completed through the store's result channel without a runner attempt carries the
+/// executor's result document on `payload.result`; its `output`, `sha256`, `bytes` and content
+/// type identify the artefact and the object key follows the runner's upload-path convention for
+/// the job's attempt (the first attempt when the job was never claimed).
+///
+/// The document id is derived from the tenant, the job and the artefact's sha256, so a re-run
+/// reuses the same active row instead of writing a second copy. Every refusal is a typed 422 on
+/// `documents`: an unknown id (the same `not_found` refusal a missing document gets), a job that
+/// has not succeeded, a failed latest attempt, or a job that stored no video/mp4 artefact.
+pub async fn store_video_artefact_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    job_id: Uuid,
+    action: &'static str,
+) -> Result<store::document::DocumentRecord, ActionError> {
+    let job = store::jobs::get_tx(&mut *tx, ctx.tenant, job_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, action, "media: read the delivery job");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            delivery_refusal(
+                "not_found",
+                format!("document {job_id} is not in this tenant"),
+            )
+        })?;
+    if job.status != "succeeded" {
+        return Err(delivery_refusal(
+            "not_succeeded",
+            format!(
+                "job {job_id} has status {}; only a succeeded job can be delivered",
+                job.status
+            ),
+        ));
+    }
+    let run = store::runner::latest_tx(&mut *tx, ctx.tenant, job_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, action, "media: read the delivery job's attempt");
+            ActionError::internal()
+        })?;
+    if let Some(run) = &run
+        && !matches!(run.status.as_str(), "succeeded" | "reported")
+    {
+        return Err(delivery_refusal(
+            "not_succeeded",
+            format!(
+                "job {job_id}'s latest attempt has status {}, not succeeded",
+                run.status
+            ),
+        ));
+    }
+    let declared_video_names: Vec<&str> = job
+        .payload
+        .get("outputs")
+        .and_then(Value::as_array)
+        .map(|outputs| {
+            outputs
+                .iter()
+                .filter(|output| {
+                    output
+                        .get("content_type")
+                        .and_then(Value::as_str)
+                        .is_some_and(|content_type| content_type.eq_ignore_ascii_case("video/mp4"))
+                })
+                .filter_map(|output| output.get("name").and_then(Value::as_str))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut artefact: Option<DeliverableVideo> = None;
+    if let Some(run) = &run {
+        let artefacts = store::runner::artefacts_tx(&mut *tx, run.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %job_id, action, "media: read the delivery job's artefacts");
+                ActionError::internal()
+            })?;
+        let stored = declared_video_names
+            .iter()
+            .find_map(|name| {
+                artefacts.iter().find(|artefact| {
+                    artefact.name.as_str() == *name
+                        && artefact.content_type.eq_ignore_ascii_case("video/mp4")
+                })
+            })
+            .or_else(|| {
+                artefacts
+                    .iter()
+                    .find(|artefact| artefact.content_type.eq_ignore_ascii_case("video/mp4"))
+            });
+        if let Some(row) = stored {
+            artefact = Some(DeliverableVideo {
+                name: row.name.clone(),
+                sha256: row.sha256.clone(),
+                bytes: row.bytes,
+                content_type: row.content_type.clone(),
+                object_key: row.object_key.clone(),
+            });
+        }
+    }
+    // A job completed through the store's result channel without a runner attempt (the test
+    // harness' `complete_job`, or an in-process capability) carries the executor's result
+    // document on `payload.result`: its `output`, `sha256`, `bytes` and content type are the
+    // artefact's identity, and the object key is the runner's own upload-path convention for the
+    // job's attempt (the first attempt when the job was never claimed).
+    let result = if artefact.is_none() {
+        capability_result(&job.payload)
+    } else {
+        None
+    };
+    if let Some(result) = result {
+        let name = result
+            .get("output")
+            .or_else(|| result.get("name"))
+            .and_then(Value::as_str)
+            .filter(|name| {
+                !name.is_empty()
+                    && *name != "."
+                    && *name != ".."
+                    && !name.contains('/')
+                    && !name.contains('\\')
+            });
+        let sha256 = result
+            .get("sha256")
+            .and_then(Value::as_str)
+            .filter(|sha| sha.len() == 64 && sha.chars().all(|c| c.is_ascii_hexdigit()));
+        let bytes = result
+            .get("bytes")
+            .and_then(Value::as_i64)
+            .filter(|bytes| *bytes > 0);
+        if let (Some(name), Some(sha256), Some(bytes)) = (name, sha256, bytes) {
+            let content_type = result
+                .get("content_type")
+                .and_then(Value::as_str)
+                .or_else(|| {
+                    job.payload
+                        .get("outputs")
+                        .and_then(Value::as_array)
+                        .and_then(|outputs| {
+                            outputs.iter().find(|output| {
+                                output.get("name").and_then(Value::as_str) == Some(name)
+                            })
+                        })
+                        .and_then(|output| output.get("content_type").and_then(Value::as_str))
+                })
+                .unwrap_or("video/mp4");
+            if content_type.eq_ignore_ascii_case("video/mp4") {
+                let attempt = run
+                    .as_ref()
+                    .map(|run| run.attempt)
+                    .unwrap_or(if job.attempts > 0 { job.attempts } else { 1 });
+                let object_key = format!(
+                    "tenant/{}/jobs/{job_id}/{attempt}/{name}",
+                    ctx.tenant.as_uuid()
+                );
+                artefact = Some(DeliverableVideo {
+                    name: name.to_owned(),
+                    sha256: sha256.to_owned(),
+                    bytes,
+                    content_type: content_type.to_owned(),
+                    object_key,
+                });
+            }
+        }
+    }
+    let artefact = artefact.ok_or_else(|| {
+        delivery_refusal(
+            "no_video_artefact",
+            format!("job {job_id} ({}) stored no video/mp4 artefact", job.kind),
+        )
+    })?;
+
+    let job_text = job_id.to_string();
+    let document_id = Uuid::new_v5(
+        &Uuid::NAMESPACE_URL,
+        format!(
+            "conveyor:media-video:{}:{job_id}:{}",
+            ctx.tenant.as_uuid(),
+            artefact.sha256
+        )
+        .as_bytes(),
+    );
+    let recorded_by = (!ctx.actor_id.is_nil()).then_some(ctx.actor_id);
+    if let Some(existing) = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, action, "media: read the existing video document");
+            ActionError::internal()
+        })?
+    {
+        let same_job = existing
+            .meta
+            .get("job_id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| id == job_text.as_str());
+        let same_hash = existing.content_hash.as_deref() == Some(artefact.sha256.as_str());
+        if existing.status == "active" && same_job && same_hash {
+            return Ok(existing);
+        }
+        return Err(delivery_refusal(
+            "document_conflict",
+            format!(
+                "the video document for job {job_id} already exists as {} ({})",
+                existing.id, existing.status
+            ),
+        ));
+    }
+
+    let title = video_document_title(&job.kind, &artefact.name);
+    let meta = serde_json::json!({
+        "content_type": artefact.content_type.clone(),
+        "size_bytes": artefact.bytes,
+        "sha256": artefact.sha256.clone(),
+        "job_id": job_text,
+        "job_kind": job.kind.clone(),
+        "artefact": artefact.name.clone(),
+        "action": action,
+    });
+    let record = store::document::create_document_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::document::NewDocument {
+            id: document_id,
+            project_id: None,
+            card_id: None,
+            parent_document_id: None,
+            kind: "document".to_owned(),
+            title,
+            status: "active".to_owned(),
+            object_key: Some(artefact.object_key.clone()),
+            content_hash: Some(artefact.sha256.clone()),
+            body: None,
+            external_ref: None,
+            meta,
+            publishable: false,
+            category: None,
+            unit: None,
+            created_by: recorded_by,
+            updated_by: recorded_by,
+        },
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, %job_id, action, "media: store the video document");
+        ActionError::internal()
+    })?;
+    store::document::write_document_revision_tx(
+        &mut *tx,
+        ctx.tenant,
+        &record,
+        "created",
+        recorded_by,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, %job_id, action, "media: append the video document revision");
+        ActionError::internal()
+    })?;
+    Ok(record)
+}
+
 // ── views ────────────────────────────────────────────────────────────────────────────────
 
 /// What a media action returns: the job the broker polls, and the kind it will execute.
