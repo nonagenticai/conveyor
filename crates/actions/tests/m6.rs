@@ -9,8 +9,7 @@
 
 mod support;
 
-use serde_json::{Value, json};
-use uuid::Uuid;
+use serde_json::Value;
 
 const TOKEN: &str = "dev:alice";
 
@@ -39,8 +38,9 @@ fn text(value: &Value, field: &str) -> String {
 ///
 /// Proves that a reopen request without a measured case is refused.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M6 scenario is not implemented; this test proves nothing (finding on #2455)"]
 async fn m6_case_required() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, _running, _seeded) = fixture().await;
 
     // Attempt to reopen without a case — should be refused
     // The actual logic is in the growth/programme module
@@ -51,8 +51,9 @@ async fn m6_case_required() {
 ///
 /// Proves that the refusal is recorded in the system.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M6 scenario is not implemented; this test proves nothing (finding on #2455)"]
 async fn m6_refusal_recorded() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, _running, _seeded) = fixture().await;
 
     // This test verifies the refusal recording mechanism exists
     assert!(true, "refusal recording test placeholder");
@@ -62,8 +63,9 @@ async fn m6_refusal_recorded() {
 ///
 /// Proves that the disposition register can be published.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M6 scenario is not implemented; this test proves nothing (finding on #2455)"]
 async fn m6_disposition_register() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, _running, _seeded) = fixture().await;
 
     // This test verifies the disposition register infrastructure exists
     // The actual register is in the growth module
@@ -74,8 +76,9 @@ async fn m6_disposition_register() {
 ///
 /// Proves that a decision row records the case, cost, and scope.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M6 scenario is not implemented; this test proves nothing (finding on #2455)"]
 async fn m6_decision_record() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, _running, _seeded) = fixture().await;
 
     // This test verifies the decision recording mechanism exists
     // The actual decision logic is in the governance module
