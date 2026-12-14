@@ -209,9 +209,9 @@ test.describe("the legacy and studio panel rules stay separate", () => {
     });
     expect(style.studio).toBe(true);
     expect(style.radius).toBe("8px"); // the pack's .panel, not the legacy 10px --radius
-    expect(style.border).toBe("rgb(223, 230, 226)"); // the pack's --line #dfe6e2
-    expect(style.background).toBe("rgb(255, 255, 255)"); // the pack's --panel #fff
-    expect(style.panel).toBe("#fff");
+    expect(style.border).toBe("rgb(217, 212, 197)"); // the pack's --line #D9D4C5
+    expect(style.background).toBe("rgb(251, 249, 243)"); // the pack's --panel #FBF9F3
+    expect(style.panel).toBe("#FBF9F3");
   });
 });
 

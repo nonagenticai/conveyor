@@ -4274,7 +4274,7 @@ window.installV2 = function (api, enterprise) {
       missing.length
         ? `Still missing: <span class="mono">${missing.map(E).join(", ")}</span>`
         : "Every required section is present."
-    }</p><iframe class="console-preview" title="Output preview" sandbox srcdoc="${E(preview.html)}" style="width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe><p class="muted">Author HTML is shown as text and a non-http(s)/mailto link is inert; the public page would serve exactly this.</p></div>`;
+    }</p><iframe class="console-preview" title="Output preview" sandbox srcdoc="${E(preview.html)}" style="width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:#FBF9F3"></iframe><p class="muted">Author HTML is shown as text and a non-http(s)/mailto link is inert; the public page would serve exactly this.</p></div>`;
     openDialog("Preview", body, btn("Close", "close-dialog"), true);
   }
 

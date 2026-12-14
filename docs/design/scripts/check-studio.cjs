@@ -64,8 +64,74 @@ let browser;
   };
   const has = async (t) =>
     (await page.locator("#main").innerText()).includes(t);
+  // The identity palette's computed values and WCAG contrast, read from the rendered page.
+  const palette = () =>
+    page.evaluate(() => {
+      const rgb = (value) => {
+        const m = (value || "").match(/rgba?\(([^)]+)\)/);
+        if (!m) return null;
+        return m[1].split(",").slice(0, 3).map((v) => Number.parseFloat(v));
+      };
+      const luminance = (c) => {
+        const [r, g, b] = c.map((v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (a, b) => {
+        const [hi, lo] =
+          luminance(a) > luminance(b)
+            ? [luminance(a), luminance(b)]
+            : [luminance(b), luminance(a)];
+        return (hi + 0.05) / (lo + 0.05);
+      };
+      const style = (selector) =>
+        getComputedStyle(document.querySelector(selector));
+      const body = getComputedStyle(document.body);
+      const muted = style(".page-head p");
+      const primary = style(".btn.primary");
+      return {
+        bg: body.backgroundColor,
+        fg: body.color,
+        muted: muted.color,
+        primaryBg: primary.backgroundColor,
+        mutedContrast: contrast(rgb(muted.color), rgb(body.backgroundColor)),
+        primaryContrast: contrast(rgb(primary.color), rgb(primary.backgroundColor)),
+      };
+    });
   await nav("overview");
   await page.evaluate(() => document.fonts.ready);
+  // RESTYLE.1: the light palette is the homepage identity — paper, ink and a rust accent — and
+  // the muted text and primary button meet WCAG AA on their own backgrounds.
+  const light = await palette();
+  ok(light.bg === "rgb(251, 249, 243)", "RESTYLE.1 light body paper is #FBF9F3");
+  ok(light.fg === "rgb(28, 30, 25)", "RESTYLE.1 light body ink is #1C1E19");
+  ok(light.muted === "rgb(90, 93, 82)", "RESTYLE.1 light muted text is #5A5D52");
+  ok(
+    light.primaryBg === "rgb(181, 67, 43)",
+    "RESTYLE.1 primary button is rust #B5432B",
+  );
+  ok(
+    light.mutedContrast >= 4.5,
+    "RESTYLE.1 muted on paper meets AA (" +
+      light.mutedContrast.toFixed(2) +
+      ":1)",
+  );
+  ok(
+    light.primaryContrast >= 4.5,
+    "RESTYLE.1 primary text meets AA (" +
+      light.primaryContrast.toFixed(2) +
+      ":1)",
+  );
+  for (const [width, name] of [
+    [1280, "conveyor-restyle-light-1280.png"],
+    [390, "conveyor-restyle-light-390.png"],
+  ]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.screenshot({ path: shot(name), fullPage: true });
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   ok(
     (await page.locator(".e-programme").count()) === 3,
     "three concurrent programmes",
@@ -540,6 +606,30 @@ let browser;
     (await page.locator("html").getAttribute("data-theme")) === "dark",
     "dark theme remains available",
   );
+  // RESTYLE.2: the authored dark palette — deep paper, warm ink, rust-light accent — keeps the
+  // primary button's text at AA on its own fill.
+  await nav("overview");
+  const dark = await palette();
+  ok(dark.bg === "rgb(20, 23, 15)", "RESTYLE.2 dark body paper is #14170F");
+  ok(dark.fg === "rgb(243, 239, 228)", "RESTYLE.2 dark body ink is #F3EFE4");
+  ok(
+    dark.primaryBg === "rgb(233, 201, 188)",
+    "RESTYLE.2 dark primary button is #E9C9BC",
+  );
+  ok(
+    dark.primaryContrast >= 4.5,
+    "RESTYLE.2 dark primary text meets AA (" +
+      dark.primaryContrast.toFixed(2) +
+      ":1)",
+  );
+  for (const [width, name] of [
+    [1280, "conveyor-restyle-dark-1280.png"],
+    [390, "conveyor-restyle-dark-390.png"],
+  ]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.screenshot({ path: shot(name), fullPage: true });
+  }
+  await page.setViewportSize({ width: 1600, height: 1100 });
   await page.screenshot({
     path: shot("conveyor-enterprise-dark.png"),
     fullPage: true,
