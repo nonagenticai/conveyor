@@ -194,8 +194,10 @@ is enforced by the engine, not remembered by the session.
 ## 8. Acceptance
 
 - The definition set is published as documents on P0: the P0 class carries **21 categories**
-  (`seed/output-standard.json`, #221/#262). Measured 2026-11-17: 20 are published; `tranche-review`
-  (the first-tranche authorisation above) is the owner's act. The architecture-principles,
+  (`seed/output-standard.json`, #221/#262). Measured 2026-11-17: 20 were published; `tranche-review`
+  (the first-tranche authorisation above) was the owner's act and is recorded: #503 closed 2026-11-20
+  authorises tranche 1 after the continue review, and the seed marks P0 closed (corrected 2026-12-14).
+  The architecture-principles,
   artefact-standard, ADM-profile, maturity and skills categories (§12 T9) were published by #122's
   A7 as "proposed for P0 acceptance"; the typed rows behind them are T9's (#81).
 - The programme plan lists 50 projects (P0 + 49) with tranches and dependencies.
