@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# @verify=THR.P2.1 — media.render_timeline renders at the dispatcher's 512 MiB default on the DEPLOYED media image and succeeds without a memcg OOM (#2464).
+# @verify=THR.P2.1 — media.render_timeline renders on the DEPLOYED media image and succeeds without a memcg OOM (#2464).
 #
-# What a pass proves. The script sets no memory limit, so the dispatcher's 512 MiB default applies
-# to the job. The encoder's ffmpeg thread pools follow the job's CPU quota (one thread per 500m,
-# #2464), so this one-segment render stays inside that limit. A succeeded job IS the no-OOM
-# evidence: a memcg OOM kills ffmpeg and fails the job. The check is only meaningful against
-# a DEPLOYED media image that carries this fix; a pre-fix image at this cap is expected to OOM.
+# What a pass proves. The script sets no memory limit, so the job runs at the cap its kind
+# declares. #2464's ffmpeg thread pools follow the job's CPU quota (one thread per 500m); since
+# #2462 the render kinds declare 2 GiB / 2000m / 1800 s instead of the dispatcher's 512 MiB
+# default, so this script no longer exercises the 512 MiB fit for this kind (that proof was
+# measured under #2464 before #2462 and is historical). A succeeded job IS the no-OOM evidence:
+# a memcg OOM kills ffmpeg and fails the job. The check is only meaningful against a DEPLOYED
+# media image; a pre-fix image at this cap is expected to OOM.
 #
 # The live half needs a deployment and a bearer, so without them this check is a named SKIP and
 # never a pass. Run it as:
