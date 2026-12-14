@@ -403,7 +403,7 @@ pub async fn provision(
     let total_capabilities: i64 =
         sqlx::query_scalar("SELECT count(*)::bigint FROM capability WHERE tenant_id = $1")
             .bind(tenant.as_uuid())
-            .fetch_one(&mut tx)
+            .fetch_one(&mut *tx)
             .await?;
     let total_capabilities = usize::try_from(total_capabilities).unwrap_or(0);
 
