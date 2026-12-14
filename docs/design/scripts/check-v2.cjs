@@ -4289,6 +4289,254 @@ const controlStaleFixture = {
       }
     }
 
+    // @verify=STUDIOF.11 — Outputs filters from the record route and project views link back to it
+    {
+      const PROJECT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
+      const PROJECT_B = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2";
+      const projectRow = (id, key, name) => ({
+        id,
+        key,
+        name,
+        description: "",
+        status: "active",
+        meta: { plan: "docs/plans/x.md", issues: [], depends_on: [] },
+        version: 1,
+      });
+      const c8Snapshot = {
+        schema: "design-snapshot/v1",
+        tenant: "nonagentic",
+        generated_at: "2026-11-16T00:00:00Z",
+        deployed_at: "2026-11-16T06:00:00Z",
+        git_sha: "a".repeat(40),
+        payload_sha256: "b".repeat(64),
+        programme: {
+          feedback: [],
+          projects: [
+            projectRow(PROJECT_A, "PA", "Project alpha"),
+            projectRow(PROJECT_B, "PB", "Project beta"),
+          ],
+        },
+        work: {
+          boards: [],
+          lists: [],
+          cards: [],
+          runs: [],
+          approvals: [],
+          approval_decisions: [],
+        },
+        msp: {
+          wbs_nodes: [],
+          programme_baselines: [],
+          project_baselines: [],
+          register_items: [],
+          project_dependencies: [],
+        },
+        organisation: {},
+        measure: {},
+        ops: {},
+        config: { procedures: [], processes: [], process_steps: [] },
+      };
+      const outputRow = (id, title, projectId, key, name) => ({
+        id,
+        title,
+        project_id: projectId,
+        project_key: key,
+        project_name: name,
+        path: "docs/output-" + id + ".html",
+        updated_at: "2026-11-16T00:00:00Z",
+      });
+      const c8Outputs = {
+        schema: "design-outputs/v1",
+        generated_at: "2026-11-16T00:00:00Z",
+        outputs: [
+          outputRow("o-a1", "Alpha brief", PROJECT_A, "PA", "Project alpha"),
+          outputRow("o-a2", "Alpha evidence", PROJECT_A, "PA", "Project alpha"),
+          outputRow("o-b1", "Beta brief", PROJECT_B, "PB", "Project beta"),
+        ],
+      };
+      const context = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+      try {
+        const page = await context.newPage();
+        const c8Errors = [];
+        const c8Failed = [];
+        const c8External = [];
+        page.on("pageerror", (error) => c8Errors.push(error.message));
+        page.on("requestfailed", (request) => {
+          if (request.failure()?.errorText === "net::ERR_ABORTED") return;
+          try {
+            const pathname = new URL(request.url()).pathname;
+            if (
+              pathname.endsWith("/data/standards.json") ||
+              pathname.endsWith("/data/assessment.json") ||
+              pathname.endsWith("/data/manifest.json")
+            )
+              return;
+          } catch {
+            // An unparseable URL is a real failure; fall through to the report below.
+          }
+          c8Failed.push(request.url() + ": " + request.failure()?.errorText);
+        });
+        page.on("request", (request) => {
+          if (!/^(file:|data:|blob:)/.test(request.url())) c8External.push(request.url());
+        });
+        await page.addInitScript(
+          (fixtures) => {
+            window.CONVEYOR_QA_NO_SNAPSHOT = false;
+            Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+              configurable: true,
+              set() {},
+              get() {
+                return fixtures.snapshot;
+              },
+            });
+            Object.defineProperty(window, "CONVEYOR_OUTPUTS", {
+              configurable: true,
+              set() {},
+              get() {
+                return fixtures.outputs;
+              },
+            });
+          },
+          { snapshot: c8Snapshot, outputs: c8Outputs },
+        );
+        const go = async (hash) => {
+          await page.goto(`${base}#${hash}`);
+          await page.reload();
+          await page.waitForSelector("#main h1");
+        };
+        const mainText = () => page.locator("#main").innerText();
+        const hashIs = (expected) =>
+          page.waitForFunction((h) => location.hash === h, "#" + expected);
+        const headingIs = (title) =>
+          page.waitForFunction(
+            (t) => (document.querySelector("#main h1")?.innerText || "") === t,
+            title,
+          );
+
+        // 1. The route filters the register to the named project and offers a clearable chip.
+        await go("outputs/" + PROJECT_A);
+        await headingIs("Outputs");
+        const scoped = await mainText();
+        check(scoped.includes("Alpha brief"), "the project route lists its own Alpha brief");
+        check(scoped.includes("Alpha evidence"), "the project route lists its own Alpha evidence");
+        check(!scoped.includes("Beta brief"), "the project route hides another project's output");
+        const chipText = await page.locator(".rail-chip").innerText();
+        check(chipText.includes("PA · Project alpha"), "the route filter names PA · Project alpha");
+        check(
+          (await page.locator('[data-v2="outputs-clear-project"]').count()) === 1,
+          "the route filter carries one Clear control",
+        );
+
+        // 2. Clear returns to the unfiltered register and drops the chip.
+        await page.click('[data-v2="outputs-clear-project"]');
+        await hashIs("outputs");
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("Beta brief"),
+        );
+        const cleared = await mainText();
+        check(
+          cleared.includes("Alpha brief") &&
+            cleared.includes("Alpha evidence") &&
+            cleared.includes("Beta brief"),
+          "Clear shows every output",
+        );
+        check(
+          (await page.locator(".rail-chip").count()) === 0 &&
+            (await page.locator('[data-v2="outputs-clear-project"]').count()) === 0,
+          "Clear removes the project chip",
+        );
+
+        // 3. An unknown project id is named and shows every output rather than an empty page.
+        await go("outputs/not-a-project");
+        await headingIs("Outputs");
+        const unknown = await mainText();
+        check(unknown.includes("Unknown project"), "an unknown project route says Unknown project");
+        check(unknown.includes("not-a-project"), "the unknown note names the id that missed");
+        check(
+          unknown.includes("showing every output"),
+          "the unknown note says every output is shown",
+        );
+        check(
+          unknown.includes("Alpha brief") &&
+            unknown.includes("Alpha evidence") &&
+            unknown.includes("Beta brief"),
+          "the unknown project route shows every output",
+        );
+        check(
+          (await page.locator(".rail-chip").count()) === 0 &&
+            (await page.locator('[data-v2="outputs-clear-project"]').count()) === 0,
+          "an unknown project route renders no chip",
+        );
+
+        // 4. A project view links its Outputs route, Delivery project level and Plan.
+        await go("projects/" + PROJECT_A);
+        await headingIs("Projects");
+        check(
+          (await page.locator(`#main a[href="#outputs/${PROJECT_A}"]`).count()) >= 1,
+          "the project view links its Outputs route",
+        );
+        check(
+          (await page.locator(`#main a[href="#delivery/project/${PROJECT_A}"]`).count()) >= 1,
+          "the project view links its Delivery project level",
+        );
+        check(
+          (await page.locator('#main a[href="#plan"]').count()) >= 1,
+          "the project view links Plan",
+        );
+        await page.locator(`#main a[href="#outputs/${PROJECT_A}"]`).first().click();
+        await hashIs("outputs/" + PROJECT_A);
+        await headingIs("Outputs");
+        const fromProject = await mainText();
+        check(
+          fromProject.includes("Alpha brief") &&
+            fromProject.includes("Alpha evidence") &&
+            !fromProject.includes("Beta brief"),
+          "the project's Outputs link opens its filtered register",
+        );
+        await page.goBack();
+        await hashIs("projects/" + PROJECT_A);
+        await headingIs("Projects");
+        await page.locator(`#main a[href="#delivery/project/${PROJECT_A}"]`).first().click();
+        await hashIs("delivery/project/" + PROJECT_A);
+        await headingIs("Delivery");
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("PA"),
+        );
+        const deliveryText = await mainText();
+        check(deliveryText.includes("PA"), "the Delivery project route names PA");
+        check(
+          (await page.locator(`#main a[href="#delivery/project/${PROJECT_A}"].on`).count()) >= 1,
+          "the Delivery picker selects the linked project",
+        );
+        await page.goBack();
+        await hashIs("projects/" + PROJECT_A);
+        await headingIs("Projects");
+        await page.locator('#main a[href="#plan"]').first().click();
+        await hashIs("plan");
+        await headingIs("Plan & WBS");
+        check(
+          (await page.locator("#main h1").innerText()) === "Plan & WBS",
+          "the project's Plan link opens Plan & WBS",
+        );
+
+        // 5. The walk stays offline and error-free.
+        check(
+          c8Errors.length === 0,
+          "no page error across the deep-link walk: " + c8Errors.join(" | "),
+        );
+        check(
+          c8Failed.length === 0,
+          "no failed asset across the deep-link walk: " + c8Failed.join(" | "),
+        );
+        check(
+          c8External.length === 0,
+          "no external request across the deep-link walk: " + c8External.join(" | "),
+        );
+      } finally {
+        await context.close();
+      }
+    }
+
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
     check(failed.length === 0, "no failed assets: " + failed.join(" | "));
     check(external.length === 0, "no external network dependencies: " + external.join(" | "));

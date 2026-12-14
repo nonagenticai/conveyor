@@ -5512,6 +5512,97 @@ function readBody(req, done) {
         downloadEvent.suggestedFilename().startsWith("output-"),
         "the download names the output",
       );
+
+      // #2557 C8: the Outputs route filters to the record's own project, Clear returns to the
+      // unfiltered register, and an unknown id is named with every output shown.
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#outputs/p-s02`);
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2="output-publish"][data-id="d-1"]');
+      assert.match(
+        await page.locator("#main").innerText(),
+        /S02 design note/,
+        "the project route lists its own output",
+      );
+      assert.match(
+        await page.locator(".rail-chip").innerText(),
+        /S02 · Skeleton/,
+        "the project route renders its project chip",
+      );
+      assert.equal(
+        await page.locator('[data-v2="outputs-clear-project"]').count(),
+        1,
+        "the project route offers Clear",
+      );
+      assert.equal(
+        await page
+          .locator('[data-v2-input="outputs-filter"][data-key="outputsProject"]')
+          .inputValue(),
+        "p-s02",
+        "the project select reflects the route filter",
+      );
+      consoleState.documents.push({
+        id: "d-noboard",
+        project_id: "p-noboard",
+        kind: "document",
+        title: "X1 brief",
+        status: "active",
+        category: "project-brief",
+        unit: "X1",
+        publishable: false,
+        version: 1,
+        meta: {},
+      });
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#outputs/p-s02`);
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2="output-publish"][data-id="d-1"]');
+      await page.waitForTimeout(300);
+      const scopedText = await page.locator("#main").innerText();
+      assert.match(scopedText, /S02 design note/, "the project route keeps its own output");
+      assert.ok(
+        !scopedText.includes("X1 brief"),
+        "the project route hides another project's output",
+      );
+      await page.click('[data-v2="outputs-clear-project"]');
+      await page.waitForFunction(() => location.hash === "#outputs");
+      await page.waitForFunction(() =>
+        document.querySelector("#main").innerText.includes("X1 brief"),
+      );
+      assert.ok(
+        (await page.locator("#main").innerText()).includes("X1 brief"),
+        "Clear returns to the unfiltered register",
+      );
+      assert.equal(
+        await page.locator('[data-v2="outputs-clear-project"]').count(),
+        0,
+        "Clear removes the project chip",
+      );
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#outputs/no-such`);
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Unknown project"),
+      );
+      const unknownText = await page.locator("#main").innerText();
+      assert.match(unknownText, /Unknown project/, "an unknown project route is named");
+      assert.match(
+        unknownText,
+        /showing every output/,
+        "the unknown route says every output shows",
+      );
+      assert.ok(unknownText.includes("X1 brief"), "the unknown route lists every output");
+      assert.equal(
+        await page.locator('[data-v2="outputs-clear-project"]').count(),
+        0,
+        "an unknown project route renders no chip",
+      );
+      consoleState.documents = consoleState.documents.filter((row) => row.id !== "d-noboard");
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#outputs`);
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2="output-publish"][data-id="d-1"]');
+
       await page.click('[data-v2="output-delete"][data-id="d-1"]');
       await page.waitForSelector('[data-v2="output-delete-confirm"]');
       await page.click('[data-v2="output-delete-confirm"]');
@@ -5541,6 +5632,23 @@ function readBody(req, done) {
       assert.ok(
         !(await page.locator("#main").innerText()).includes("A deleted row must not render"),
         "a soft-deleted row is hidden from the register",
+      );
+
+      // #2557 C8: the signed-in project view carries the three outbound deep links.
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects/p-s02`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2-input="project-page"]');
+      assert.ok(
+        (await page.locator('#main a[href="#outputs/p-s02"]').count()) >= 1,
+        "the signed-in project view links its Outputs route",
+      );
+      assert.ok(
+        (await page.locator('#main a[href="#delivery/project/p-s02"]').count()) >= 1,
+        "the signed-in project view links the Delivery project level",
+      );
+      assert.ok(
+        (await page.locator('#main a[href="#plan"]').count()) >= 1,
+        "the signed-in project view links Plan",
       );
 
       // ── a new project's plan reaches projects.update (create has no meta) ───────────

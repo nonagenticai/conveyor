@@ -2971,6 +2971,10 @@ window.installV2 = function (api, enterprise) {
         ],
         ["Repository", repo],
         ["Plan", plan ? `<a class="e-project-link" href="${E(plan)}">${E((current.meta || {}).plan)} ↗</a>` : `<span class="muted">—</span>`],
+        [
+          "Views",
+          `<a class="e-project-link" href="#outputs/${E(encodeURIComponent(current.id))}">Outputs</a> · <a class="e-project-link" href="#delivery/project/${E(encodeURIComponent(current.id))}">Delivery</a> · <a class="e-project-link" href="#plan">Plan &amp; WBS</a>`,
+        ],
         ["Linked issues", `${projectIssues(current).length}`],
         ["Download", downloads],
       ])}${
@@ -3201,7 +3205,24 @@ window.installV2 = function (api, enterprise) {
     const all = signed
       ? cs.register.items
       : list(pack.outputs).map((row) => ({ ...row, publishable: true }));
-    const projectFilter = v.outputsProject || "";
+    // #2557 C8: `#outputs/<projectId>` filters the register to that project. The route segment
+    // is user input, matched against the loaded rows by exact equality, never a selector; an id
+    // that is not loaded shows every output with a named note instead of an empty page.
+    const routeProjectId = routeSegments()[1] || "";
+    const projectRows = signed ? consoleProjects() : snapshotProjects();
+    const projectsLoaded = signed ? cs.loaded : true;
+    const routeProject = routeProjectId
+      ? projectRows.find((row) => row.id === routeProjectId) || null
+      : null;
+    const unknownRoute =
+      Boolean(routeProjectId) && !routeProject && projectsLoaded;
+    const projectFilter = unknownRoute
+      ? ""
+      : routeProject
+        ? routeProject.id
+        : v.outputsProject || "";
+    const activeProject =
+      routeProject || projectRows.find((row) => row.id === projectFilter) || null;
     const stateFilter = v.outputsState || "";
     const categoryFilter = v.outputsCategory || "";
     const unitFilter = v.outputsUnit || "";
@@ -3248,6 +3269,15 @@ window.installV2 = function (api, enterprise) {
           <span class="mono muted">${rows.length} of ${all.length} loaded</span>
         </div>`
       : "";
+    const projectChip = activeProject
+      ? `<div class="rail-chips"><span class="rail-chip"><b>Project</b> ${E(activeProject.key)} · ${E(activeProject.name)}</span><button type="button" class="btn small" data-v2="outputs-clear-project">Clear</button></div>`
+      : "";
+    const projectBanner = unknownRoute
+      ? note(
+          `<strong>Unknown project</strong> · <code>${E(routeProjectId)}</code> is not a loaded project; showing every output.`,
+          "bad",
+        )
+      : projectChip;
     const signedRows = rows.map((doc) => {
       const actions = [
         C.can("documents.get")
@@ -3329,7 +3359,7 @@ window.installV2 = function (api, enterprise) {
         ? "Documents read from the platform's own rows. Publishing is the output's own publishable flag; the public page follows on the next request."
         : "Published outputs only, read from the live outputs.js index.",
       signed ? true : list(pack.outputs).length > 0,
-    )}${filters}${signed ? reviewRequestsPanel() : ""}${
+    )}${projectBanner}${filters}${signed ? reviewRequestsPanel() : ""}${
       signed && cs.register.error
         ? note(`<strong>Read refused</strong> · ${E(consoleError(cs.register.error))}`, "bad")
         : ""
@@ -11159,6 +11189,12 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     const outputsFilter = event.target.closest('[data-v2-input="outputs-filter"]');
     if (outputsFilter) {
       v[outputsFilter.dataset.key] = outputsFilter.value;
+      if (outputsFilter.dataset.key === "outputsProject") {
+        const target = outputsFilter.value
+          ? `#outputs/${encodeURIComponent(outputsFilter.value)}`
+          : "#outputs";
+        if (location.hash !== target) history.replaceState(null, "", target);
+      }
       render();
       return;
     }
@@ -11368,6 +11404,11 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         break;
       case "outputs-more":
         consoleLoadRegister(true);
+        break;
+      case "outputs-clear-project":
+        v.outputsProject = "";
+        if (location.hash !== "#outputs") history.replaceState(null, "", "#outputs");
+        render();
         break;
       case "output-new-register":
         consoleOutputNew();
