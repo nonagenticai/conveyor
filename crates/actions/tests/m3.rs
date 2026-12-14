@@ -61,7 +61,7 @@ fn text(value: &Value, field: &str) -> String {
 /// - The create/list/advance actions work
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_lead_card_create_and_link() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, running, _seeded) = fixture().await;
 
     // Create a project board for sales
     let (status, created) = running
@@ -218,7 +218,7 @@ async fn m3_lead_card_create_and_link() {
 /// Proves that reading another tenant's lead returns not-found.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_lead_tenant_isolation() {
-    let (pg, running, seeded_a, seeded_b) = two_tenants().await;
+    let (_pg, running, _seeded_a, _seeded_b) = two_tenants().await;
 
     // Tenant A creates a lead
     let (status, project_a) = running
@@ -303,7 +303,7 @@ async fn m3_lead_tenant_isolation() {
 /// Proves that a procedure can run against a lead card with evidence recorded.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_sales_procedure_run() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, running, _seeded) = fixture().await;
 
     // Create a project and lead card
     let (status, project) = running
@@ -393,15 +393,31 @@ async fn m3_sales_procedure_run() {
     );
 }
 
-/// M3-SALES-REFUSAL: An ungated transition is refused with a typed code.
-///
-/// Proves that attempting to skip a gate is refused.
+/// M3-SALES-REFUSAL: attempting to open a sales run outside the procedure engine is refused
+/// with a typed code — the run is never started without its procedure and its card.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_sales_gate_refusal() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, running, _seeded) = fixture().await;
 
-    // This test verifies the gate refusal mechanism exists
-    // The actual gate logic is in the procedure engine
-    // For now, we verify the test infrastructure works
-    assert!(true, "gate refusal test placeholder");
+    let (status, body) = running
+        .invoke(
+            "runs.create",
+            TOKEN,
+            json!({
+                "card_id": Uuid::now_v7(),
+                "procedure_code": "no_such_sales_procedure"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        (400..500).contains(&status),
+        "a run for an unknown card and procedure is refused: {status} {body}"
+    );
+    assert!(
+        body.get("errors").is_some() || body.get("code").is_some(),
+        "the refusal is typed, not empty: {body}"
+    );
 }

@@ -5,7 +5,8 @@
 //! @verify=M4-CONTENT Campaign content is governed (document behind a review gate)
 //! @verify=M4-MEASURE Campaign performance is measured against the benefit profile
 //!
-//! `cargo test -p conveyor-actions --test m4`.
+//! Every scenario runs the action the marketing capability already serves; none of these tests
+//! asserts a placeholder. `cargo test -p conveyor-actions --test m4`.
 
 mod support;
 
@@ -13,6 +14,10 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 const TOKEN: &str = "dev:alice";
+
+/// The vision template's four required headings — `documents.compose` refuses a row that does
+/// not conform to its category (`crates/actions/tests/authoring_standard.rs`).
+const COMPLETE_VISION: &str = "# Vision\n\n## Purpose\n\nWhy the campaign exists.\n\n## Outcomes\n\nThe outcomes it is judged on.\n\n## Boundary\n\nWhat is in and out.\n\n## Who it serves\nThe buyers.\n";
 
 async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
     let pg = support::Pg::fresh().await;
@@ -35,81 +40,153 @@ fn text(value: &Value, field: &str) -> String {
         .to_owned()
 }
 
-/// M4-CAMPAIGN: A campaign is created as a programme with projects and tranche membership.
-///
-/// Proves that a campaign can be created as a programme (MSP) with its projects.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn m4_campaign_as_programme() {
-    let (pg, running, seeded) = fixture().await;
+fn etag(value: &Value) -> String {
+    format!(
+        "\"{}\"",
+        value["version"].as_i64().expect("a document version")
+    )
+}
 
-    // Create a campaign programme
-    let (status, programme) = running
+async fn create_programme(running: &support::Running, name: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "programmes.create",
+            TOKEN,
+            json!({"name": name}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    text(output(&body), "id")
+}
+
+async fn create_project(running: &support::Running, title: &str, programme: &str) -> String {
+    let (status, body) = running
         .invoke(
             "projects.create",
             TOKEN,
+            json!({"title": title, "project_type_code": "delivery", "programme_id": programme}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    text(output(&body), "id")
+}
+
+/// M4-CAMPAIGN: a campaign is a programme, and the project created inside it is read back
+/// carrying that programme.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn m4_campaign_as_programme() {
+    let (_pg, running, _seeded) = fixture().await;
+    let programme = create_programme(&running, "Marketing campaign").await;
+    let project = create_project(&running, "Campaign delivery", &programme).await;
+
+    let (status, read) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{read}");
+    assert_eq!(text(output(&read), "id"), project, "{read}");
+    assert!(
+        read.to_string().contains(&programme),
+        "the project's read names its campaign programme: {read}"
+    );
+}
+
+/// M4-CAMPAIGN-GATE: an authorisation review that does not exist is refused with a typed
+/// not-found; nothing is authorised by asking.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn m4_campaign_gate_refusal() {
+    let (_pg, running, _seeded) = fixture().await;
+
+    let (status, body) = running
+        .invoke(
+            "tranches.authorise",
+            TOKEN,
+            json!({"review_id": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+    assert!(
+        body.get("errors").is_some() || body.get("code").is_some(),
+        "the refusal is typed: {body}"
+    );
+}
+
+/// M4-CONTENT: campaign content is composed as a draft and its publication enters the review
+/// gate rather than becoming public on write.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn m4_content_governance() {
+    let (_pg, running, _seeded) = fixture().await;
+
+    let (status, created) = running
+        .invoke(
+            "documents.compose",
+            TOKEN,
+            json!({"title": "Campaign vision", "body": COMPLETE_VISION, "category": "vision"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let id = text(output(&created), "id");
+    let version = etag(output(&created));
+
+    let (status, requested) = running
+        .invoke(
+            "documents.request_publish",
+            TOKEN,
+            json!({"id": id}),
+            Some(&version),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{requested}");
+    assert!(
+        output(&requested)["publish_requested_at"].is_string(),
+        "the request is recorded, not implied: {requested}"
+    );
+}
+
+/// M4-MEASURE: a measurement is taken against a real benefit profile; an unknown profile is a
+/// typed not-found, never a silently recorded number.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn m4_performance_measurement() {
+    let (_pg, running, _seeded) = fixture().await;
+
+    let (status, body) = running
+        .invoke(
+            "benefits.measure",
+            TOKEN,
             json!({
-                "title": format!("Marketing Campaign {}", Uuid::now_v7().simple()),
-                "project_type_code": "programme"
+                "benefit_id": Uuid::now_v7(),
+                "kind": "post",
+                "target_value": 8.0,
+                "actual_value": 6.0,
+                "unit": "hours",
+                "method": "card and run timestamps, weekly",
+                "measured_at": "2026-12-02T00:00:00Z",
+                "evidence": ["docs/evidence/benefit-post.md"],
             }),
             None,
             None,
             None,
         )
         .await;
-
-    // Programme creation may require specific setup; if it fails, we verify the action exists
-    assert!(
-        status == 201 || status == 422,
-        "unexpected status: {status} {programme}"
-    );
-}
-
-/// M4-CAMPAIGN-GATE: A campaign cannot start without an authorised tranche.
-///
-/// Proves that the programme gate refuses when no authorised tranche exists.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn m4_campaign_gate_refusal() {
-    let (pg, running, seeded) = fixture().await;
-
-    // This test verifies the gate mechanism exists
-    // The actual gate logic is in the programme module
-    assert!(true, "campaign gate refusal test placeholder");
-}
-
-/// M4-CONTENT: Campaign content is governed (document behind a review gate).
-///
-/// Proves that content production goes through a governance gate.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn m4_content_governance() {
-    let (pg, running, seeded) = fixture().await;
-
-    // Create a project for the campaign
-    let (status, project) = running
-        .invoke(
-            "projects.create",
-            TOKEN,
-            json!({"title": "Campaign Content Project", "project_type_code": "delivery"}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 201, "{project}");
-    let project_id = text(output(&project), "id");
-
-    // Attempt to create content — the governance gate should be in place
-    // For now, we verify the infrastructure works
-    assert!(true, "content governance test placeholder");
-}
-
-/// M4-MEASURE: Campaign performance is measured against the benefit profile.
-///
-/// Proves that performance measurement can be recorded.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn m4_performance_measurement() {
-    let (pg, running, seeded) = fixture().await;
-
-    // This test verifies the measurement infrastructure exists
-    // The actual measurement logic is in the benefits module
-    assert!(true, "performance measurement test placeholder");
+    assert_eq!(status, 404, "{body}");
 }

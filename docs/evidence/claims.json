@@ -2402,32 +2402,48 @@
     {
       "claim": "the action authority.autonomy is served and does what its schema says",
       "claimed_status": "unrecorded",
-      "evidence": null,
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T08:18:54+00:00"
+      },
       "id": "action:authority.autonomy",
       "kind": "action",
       "probe": "invoke POST /api/actions/authority.autonomy/invocations with a valid input and read the result back",
       "reason": "no probe recorded",
-      "remediation_issue": null,
+      "remediation_issue": "#2496",
       "source": "docs/design/data/actions.json",
       "subject": "authority.autonomy",
       "title": "authority.autonomy",
       "verdict": "UNPROVEN",
-      "verified_by": null
+      "verified_by": "#2377 branch declaration (intake)"
     },
     {
       "claim": "the action authority.autonomy_set is served and does what its schema says",
       "claimed_status": "unrecorded",
-      "evidence": null,
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T08:18:54+00:00"
+      },
       "id": "action:authority.autonomy_set",
       "kind": "action",
       "probe": "invoke POST /api/actions/authority.autonomy_set/invocations with a valid input and read the result back",
       "reason": "no probe recorded",
-      "remediation_issue": null,
+      "remediation_issue": "#2496",
       "source": "docs/design/data/actions.json",
       "subject": "authority.autonomy_set",
       "title": "authority.autonomy_set",
       "verdict": "UNPROVEN",
-      "verified_by": null
+      "verified_by": "#2377 branch declaration (intake)"
     },
     {
       "claim": "the action authority.grant is served and does what its schema says",
@@ -2459,17 +2475,25 @@
     {
       "claim": "the action authority.halt_set is served and does what its schema says",
       "claimed_status": "unrecorded",
-      "evidence": null,
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T08:18:54+00:00"
+      },
       "id": "action:authority.halt_set",
       "kind": "action",
       "probe": "invoke POST /api/actions/authority.halt_set/invocations with a valid input and read the result back",
       "reason": "no probe recorded",
-      "remediation_issue": null,
+      "remediation_issue": "#2496",
       "source": "docs/design/data/actions.json",
       "subject": "authority.halt_set",
       "title": "authority.halt_set",
       "verdict": "UNPROVEN",
-      "verified_by": null
+      "verified_by": "#2377 branch declaration (intake)"
     },
     {
       "claim": "the action authority.list is served and does what its schema says",
@@ -4767,108 +4791,6 @@
       "verified_by": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
     },
     {
-      "claim": "the action business_capabilities.create is served and does what its schema says",
-      "claimed_status": "unrecorded",
-      "evidence": {
-        "detail": {
-          "effect": "write",
-          "status": "passed",
-          "target": "crates/actions/tests/safe_work_items.rs::capability_table_comment_disambiguates"
-        },
-        "probe_id": "write-run",
-        "recorded_at": "2026-12-12T06:43:32+00:00",
-        "revision": "4dfed152b053d44f000551686e435ca8434d7806",
-        "run_id": "48587426050",
-        "sha256": "24a61bc2fe25b09e2ef23e08a1356fdb8789c7902ac06f9f7b62242dbdf9d658",
-        "test": "capability_table_comment_disambiguates"
-      },
-      "id": "action:business_capabilities.create",
-      "kind": "action",
-      "probe": "invoke POST /api/actions/business_capabilities.create/invocations with a valid input and read the result back",
-      "reason": "the bound test capability_table_comment_disambiguates passed at 4dfed152b053d44f000551686e435ca8434d7806 (run 48587426050)",
-      "remediation_issue": null,
-      "source": "docs/design/data/actions.json",
-      "subject": "business_capabilities.create",
-      "title": "business_capabilities.create",
-      "verdict": "PROVEN",
-      "verified_by": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
-    },
-    {
-      "claim": "the action business_capabilities.get is served and does what its schema says",
-      "claimed_status": "unrecorded",
-      "evidence": {
-        "detail": {
-          "input": "input fixture absent (id): business_capabilities.list returned no rows"
-        },
-        "probe_id": "read-proof",
-        "recorded_at": "2026-12-10T21:14:55+00:00"
-      },
-      "id": "action:business_capabilities.get",
-      "kind": "action",
-      "probe": "invoke POST /api/actions/business_capabilities.get/invocations with a valid input and read the result back",
-      "reason": "input fixture absent (id): business_capabilities.list returned no rows",
-      "remediation_issue": "#2496",
-      "source": "docs/design/data/actions.json",
-      "subject": "business_capabilities.get",
-      "title": "business_capabilities.get",
-      "verdict": "UNPROVEN",
-      "verified_by": "verify-claims --actions (read proof)"
-    },
-    {
-      "claim": "the action business_capabilities.list is served and does what its schema says",
-      "claimed_status": "unrecorded",
-      "evidence": {
-        "detail": {
-          "command": "POST https://conveyor.nonagentic.ai/api/actions/business_capabilities.list/invocations",
-          "conforms": true,
-          "input": {},
-          "request_id": "beacbac8-078d-42f3-8e74-05a31744b722",
-          "status": 200
-        },
-        "probe_id": "read-proof",
-        "receipt": {
-          "command": "POST https://conveyor.nonagentic.ai/api/actions/business_capabilities.list/invocations",
-          "exit": 200,
-          "output_sha256": "df9ada3c0b7053418749af58ddd89b6ef83dd55b6e14936893691fcf59d63514",
-          "revision": "etag:\"66c2dbeec3baabd6b630ac92649cfefd9844df8d795c39ee0a3b99b28322ec78\"; manifest:2026-12-10T21:14:50.955998051Z",
-          "verified_by": "verify-claims --actions (read proof)"
-        },
-        "recorded_at": "2026-12-10T21:14:55+00:00",
-        "sha256": "df9ada3c0b7053418749af58ddd89b6ef83dd55b6e14936893691fcf59d63514"
-      },
-      "id": "action:business_capabilities.list",
-      "kind": "action",
-      "probe": "invoke POST /api/actions/business_capabilities.list/invocations with a valid input and read the result back",
-      "reason": "2xx with an output that satisfies the action's schema",
-      "remediation_issue": null,
-      "source": "docs/design/data/actions.json",
-      "subject": "business_capabilities.list",
-      "title": "business_capabilities.list",
-      "verdict": "PROVEN",
-      "verified_by": "verify-claims --actions (read proof)"
-    },
-    {
-      "claim": "the action business_capabilities.update is served and does what its schema says",
-      "claimed_status": "unrecorded",
-      "evidence": {
-        "detail": {
-          "effect": "write"
-        },
-        "probe_id": "read-proof",
-        "recorded_at": "2026-12-10T21:14:55+00:00"
-      },
-      "id": "action:business_capabilities.update",
-      "kind": "action",
-      "probe": "invoke POST /api/actions/business_capabilities.update/invocations with a valid input and read the result back",
-      "reason": "effect write: this probe invokes reads; the scratch round trip is #2084",
-      "remediation_issue": "#2496",
-      "source": "docs/design/data/actions.json",
-      "subject": "business_capabilities.update",
-      "title": "business_capabilities.update",
-      "verdict": "UNPROVEN",
-      "verified_by": "verify-claims --actions (read proof)"
-    },
-    {
       "claim": "the action cadences.approve_plan is served and does what its schema says",
       "claimed_status": "unrecorded",
       "evidence": {
@@ -5242,17 +5164,25 @@
     {
       "claim": "the action capabilities.create is served and does what its schema says",
       "claimed_status": "unrecorded",
-      "evidence": null,
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T08:18:54+00:00"
+      },
       "id": "action:capabilities.create",
       "kind": "action",
       "probe": "invoke POST /api/actions/capabilities.create/invocations with a valid input and read the result back",
       "reason": "no probe recorded",
-      "remediation_issue": null,
+      "remediation_issue": "#2496",
       "source": "docs/design/data/actions.json",
       "subject": "capabilities.create",
       "title": "capabilities.create",
       "verdict": "UNPROVEN",
-      "verified_by": null
+      "verified_by": "#2377 branch declaration (intake)"
     },
     {
       "claim": "the action capabilities.design is served and does what its schema says",
@@ -5362,32 +5292,48 @@
     {
       "claim": "the action capabilities.retire is served and does what its schema says",
       "claimed_status": "unrecorded",
-      "evidence": null,
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T08:18:54+00:00"
+      },
       "id": "action:capabilities.retire",
       "kind": "action",
       "probe": "invoke POST /api/actions/capabilities.retire/invocations with a valid input and read the result back",
       "reason": "no probe recorded",
-      "remediation_issue": null,
+      "remediation_issue": "#2496",
       "source": "docs/design/data/actions.json",
       "subject": "capabilities.retire",
       "title": "capabilities.retire",
       "verdict": "UNPROVEN",
-      "verified_by": null
+      "verified_by": "#2377 branch declaration (intake)"
     },
     {
       "claim": "the action capabilities.update is served and does what its schema says",
       "claimed_status": "unrecorded",
-      "evidence": null,
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T08:18:54+00:00"
+      },
       "id": "action:capabilities.update",
       "kind": "action",
       "probe": "invoke POST /api/actions/capabilities.update/invocations with a valid input and read the result back",
       "reason": "no probe recorded",
-      "remediation_issue": null,
+      "remediation_issue": "#2496",
       "source": "docs/design/data/actions.json",
       "subject": "capabilities.update",
       "title": "capabilities.update",
       "verdict": "UNPROVEN",
-      "verified_by": null
+      "verified_by": "#2377 branch declaration (intake)"
     },
     {
       "claim": "the action capability_agents.create is served and does what its schema says",
@@ -5547,32 +5493,48 @@
     {
       "claim": "the action capability_domains.list is served and does what its schema says",
       "claimed_status": "unrecorded",
-      "evidence": null,
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T08:18:54+00:00"
+      },
       "id": "action:capability_domains.list",
       "kind": "action",
       "probe": "invoke POST /api/actions/capability_domains.list/invocations with a valid input and read the result back",
       "reason": "no probe recorded",
-      "remediation_issue": null,
+      "remediation_issue": "#2496",
       "source": "docs/design/data/actions.json",
       "subject": "capability_domains.list",
       "title": "capability_domains.list",
       "verdict": "UNPROVEN",
-      "verified_by": null
+      "verified_by": "#2377 branch declaration (intake)"
     },
     {
       "claim": "the action capability_domains.update is served and does what its schema says",
       "claimed_status": "unrecorded",
-      "evidence": null,
+      "evidence": {
+        "detail": {
+          "declared": "docs/design/data/actions.json",
+          "revision": "issue/2377-autonomy-capability-domain",
+          "note": "declared by #2377; no probe has run against a build serving it"
+        },
+        "probe_id": "intake",
+        "recorded_at": "2026-12-14T08:18:54+00:00"
+      },
       "id": "action:capability_domains.update",
       "kind": "action",
       "probe": "invoke POST /api/actions/capability_domains.update/invocations with a valid input and read the result back",
       "reason": "no probe recorded",
-      "remediation_issue": null,
+      "remediation_issue": "#2496",
       "source": "docs/design/data/actions.json",
       "subject": "capability_domains.update",
       "title": "capability_domains.update",
       "verdict": "UNPROVEN",
-      "verified_by": null
+      "verified_by": "#2377 branch declaration (intake)"
     },
     {
       "claim": "the action card_types.list is served and does what its schema says",
