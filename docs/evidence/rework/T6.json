@@ -151,7 +151,7 @@
   ],
   "failures": [],
   "gate": "T6 is NOT built, and its acceptance \u2014 `SPEC_V2` \u00a712: 'a real feature lands: lane \u2192 PR \u2192 CI \u2192 review \u2192 merge \u2192 deploy \u2192 live verify; the project cannot change its own gates; rollback tested' \u2014 is the condition on which it may be closed, not a claim that it is met.",
-  "generated_at": "2026-12-13T12:45:35.961894+00:00",
+  "generated_at": "2026-12-14T20:39:52.865469+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T6.toml",
   "name": "Development project",

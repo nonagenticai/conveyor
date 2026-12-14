@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.",
-  "generated_at": "2026-12-13T12:45:40.421559+00:00",
+  "generated_at": "2026-12-14T20:39:55.046318+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T7.toml",
   "name": "Operations",

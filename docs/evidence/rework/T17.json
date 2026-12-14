@@ -151,7 +151,7 @@
   ],
   "failures": [],
   "gate": "A tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant.",
-  "generated_at": "2026-12-13T12:44:32.291745+00:00",
+  "generated_at": "2026-12-14T20:38:13.752250+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T17.toml",
   "name": "Tenant asset authoring",

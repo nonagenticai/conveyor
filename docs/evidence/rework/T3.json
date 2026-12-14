@@ -172,7 +172,7 @@
     "gate (P0): the gate check 'T3-project' did not pass"
   ],
   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
-  "generated_at": "2026-12-13T12:45:22.474518+00:00",
+  "generated_at": "2026-12-14T20:39:46.361831+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T3.toml",
   "name": "PM job",

@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-13T12:44:44.162757+00:00",
+  "generated_at": "2026-12-14T20:39:07.646858+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",

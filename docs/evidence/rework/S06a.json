@@ -64,7 +64,7 @@
   ],
   "failures": [],
   "gate": "S06a is a recorded supersession, not a build: its plan says nothing here is built or to be built, S06b's agent interface is the successor and its receipt is green, no mcp_server component is in the path, and the retirement decision is published.",
-  "generated_at": "2026-12-13T12:41:33.000551+00:00",
+  "generated_at": "2026-12-14T20:37:10.888051+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06a.toml",
   "name": "mcp_server signed channel \u2014 both directions",

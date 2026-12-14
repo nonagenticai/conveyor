@@ -142,7 +142,7 @@
   ],
   "failures": [],
   "gate": "The A\u2013D set is approved; the project re-closes through the one gate.",
-  "generated_at": "2026-12-13T12:43:51.285484+00:00",
+  "generated_at": "2026-12-14T20:37:54.526496+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T0.toml",
   "name": "Model and contracts",

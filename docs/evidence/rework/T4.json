@@ -182,7 +182,7 @@
   ],
   "failures": [],
   "gate": "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata",
-  "generated_at": "2026-12-13T12:45:26.974131+00:00",
+  "generated_at": "2026-12-14T20:39:48.571990+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T4.toml",
   "name": "Kanban coach",

@@ -151,7 +151,7 @@
   ],
   "failures": [],
   "gate": "S14 is accepted when the native gate passes \u2014 every used id in `parity/native.tsv` resolves to an `action:`, `test:`, `replacement:` or `dropped:` disposition and the check refuses a missing or unknown row \u2014 and the R0\u2013R7 cutover receipts exist; the plan records `docs/cutover/` as absent at HEAD.",
-  "generated_at": "2026-12-13T12:42:10.126691+00:00",
+  "generated_at": "2026-12-14T20:37:35.378886+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S14.toml",
   "name": "Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka",

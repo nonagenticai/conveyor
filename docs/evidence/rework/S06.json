@@ -151,7 +151,7 @@
   ],
   "failures": [],
   "gate": "S06's gate is the golden card-type\u00d7list path, dual-control approval and retry.",
-  "generated_at": "2026-12-13T12:41:31.269756+00:00",
+  "generated_at": "2026-12-14T20:37:09.099008+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06.toml",
   "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",

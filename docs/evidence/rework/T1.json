@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "The A\u2013D artefacts, the delivery contract, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-13T12:43:55.627066+00:00",
+  "generated_at": "2026-12-14T20:37:56.615636+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T1.toml",
   "name": "Plan spine \u2014 WBS, baselines, registers, cadence, tranches, benefits",

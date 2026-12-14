@@ -151,7 +151,7 @@
   ],
   "failures": [],
   "gate": "T15 is closed on delivered acceptance \u2014 `SPEC_V2` \u00a712: 'a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling' \u2014 delivered by PR #666 (merge `a2ef9194eb2c`) and recorded by the published closure review `01a2121b-2e58-7407-84a3-3329dc2c1a8c`; the record row is closed and measured built.",
-  "generated_at": "2026-12-13T12:44:22.766524+00:00",
+  "generated_at": "2026-12-14T20:38:09.585335+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T15.toml",
   "name": "Tool authoring and BYO",

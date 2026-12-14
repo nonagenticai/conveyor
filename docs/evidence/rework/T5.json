@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "T5 is accepted when `SPEC_V2` \u00a712's T5 acceptance is met: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened.",
-  "generated_at": "2026-12-13T12:45:31.444800+00:00",
+  "generated_at": "2026-12-14T20:39:50.774283+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T5.toml",
   "name": "Kata",

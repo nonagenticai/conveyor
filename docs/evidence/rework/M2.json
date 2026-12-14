@@ -70,7 +70,7 @@
     "M2.2 (P0): exit 1: FAIL: the plan misses the model lifecycle: ['models.create', 'model_elements.create', 'models.validate', 'models.publish', 'models.render', 'architecture.artifacts_create']"
   ],
   "gate": "M2 is accepted when one live architecture contract and its typed artefacts exist for the whole merqi capability, every capability screen reuses an existing destination, the four input repositories stay read-only, and a fresh agent has validated the design before the owner's implementation decision. The checks below are exactly the brief's five Verify lines (docs/plans/merqi/M0/briefs/M2-target-architecture.md, Acceptance).",
-  "generated_at": "2026-12-13T13:15:50.508968+00:00",
+  "generated_at": "2026-12-14T20:36:50.897265+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M2.toml",
   "name": "Full capability design \u2014 content workspace and fabric orchestration",

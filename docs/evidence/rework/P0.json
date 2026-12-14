@@ -178,7 +178,7 @@
   ],
   "failures": [],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-13T12:43:22.471525+00:00",
+  "generated_at": "2026-12-14T20:36:52.968716+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",

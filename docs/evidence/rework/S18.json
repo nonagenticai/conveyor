@@ -151,7 +151,7 @@
   ],
   "failures": [],
   "gate": "The end-to-end proof is one real katas-tenant iteration: a candidate `capability_agent` version, one run, a comparison against the promoted baseline under a metric declared on the run before it starts (`graded` or `all_cases`), and a recorded keep/revert \u2014 with the screen showing the same numbers.",
-  "generated_at": "2026-12-13T12:42:31.953220+00:00",
+  "generated_at": "2026-12-14T20:37:43.570954+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S18.toml",
   "name": "Kata continuous improvement",

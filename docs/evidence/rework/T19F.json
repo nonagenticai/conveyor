@@ -164,7 +164,7 @@
   ],
   "failures": [],
   "gate": "A policy change is authored through the tenant's authoring route and published as a new immutable meeting_type version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a board sitting with one approval_decision row per qualifying seat carrying via='meeting'; a cadence row names its meeting type and materialises exactly one meeting; the direct architecture.board_decide path is unchanged; and the project's closure review defers closure to the tranche-6 review.",
-  "generated_at": "2026-12-13T12:43:11.576773+00:00",
+  "generated_at": "2026-12-14T20:39:05.583301+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T19F.toml",
   "name": "Decision-forum governance (follow-on)",

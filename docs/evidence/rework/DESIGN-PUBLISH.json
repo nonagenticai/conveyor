@@ -142,7 +142,7 @@
   ],
   "failures": [],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-13T12:43:17.367805+00:00",
+  "generated_at": "2026-12-14T20:36:42.644031+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",

@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "The A\u2013D artefacts, the delivery contract, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-13T12:44:04.589914+00:00",
+  "generated_at": "2026-12-14T20:38:00.918325+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T11.toml",
   "name": "Metrics, metering and maturity",

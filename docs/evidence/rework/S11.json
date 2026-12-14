@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "S11's gate is author \u2192 publish \u2192 execute a procedure run; \u00a77 adds the gate, refusal, retry and publish-time proofs.",
-  "generated_at": "2026-12-13T12:41:55.349765+00:00",
+  "generated_at": "2026-12-14T20:37:28.854526+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S11.toml",
   "name": "Processes, steps and SOPs \u2014 executable documentation",

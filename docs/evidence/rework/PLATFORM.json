@@ -52,10 +52,10 @@
     {
       "check": "demo_credits",
       "description": "every accepted deliverable has a demo credit carrying its evidence",
-      "detail": "4 accepted deliverable(s) have no demo credit with real evidence: 01a1fdd8-cdf3-7108-aac5-0cec790e988d: no evidence, 01a1fdd8-ce5c-70c8-87be-2dd12bf61cb0: no evidence, 01a1fdd8-cedd-74c2-bad5-a22aa9918c87: no evidence, 01a1fdd8-cf24-737d-a364-b0bdc88eac00: no evidence",
+      "detail": "1 accepted deliverable(s), each with a demo credit",
       "id": "PLATFORM-demo-credits",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -70,7 +70,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
+      "detail": "1 mandatory artefact package(s) open: adr_rows_complete:programme",
       "id": "PLATFORM-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -88,7 +88,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'PLATFORM-demo-credits' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass",
+      "detail": "the gate check 'PLATFORM-artefact-standard' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -105,13 +105,12 @@
     }
   ],
   "failures": [
-    "PLATFORM-demo-credits (P0): 4 accepted deliverable(s) have no demo credit with real evidence: 01a1fdd8-cdf3-7108-aac5-0cec790e988d: no evidence, 01a1fdd8-ce5c-70c8-87be-2dd12bf61cb0: no evidence, 01a1fdd8-cedd-74c2-bad5-a22aa9918c87: no evidence, 01a1fdd8-cf24-737d-a364-b0bdc88eac00: no evidence",
-    "PLATFORM-artefact-standard (P1): 1 mandatory artefact package(s) open: std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
-    "gate (P0): the gate check 'PLATFORM-demo-credits' did not pass; the gate check 'PLATFORM-artefact-standard' did not pass",
+    "PLATFORM-artefact-standard (P1): 1 mandatory artefact package(s) open: adr_rows_complete:programme",
+    "gate (P0): the gate check 'PLATFORM-artefact-standard' did not pass",
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "The standing platform row carries an approved charter and a baseline; it does not close.",
-  "generated_at": "2026-12-13T12:43:27.594854+00:00",
+  "generated_at": "2026-12-14T20:36:55.236229+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/PLATFORM.toml",
   "name": "CI, runners and platform",

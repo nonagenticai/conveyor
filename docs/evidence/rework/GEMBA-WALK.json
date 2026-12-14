@@ -1,0 +1,89 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "GEMBA-WALK is closed in the live record",
+      "detail": "project GEMBA-WALK is closed",
+      "id": "GEMBA-WALK-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/walk_coverage.sh",
+      "description": "the walk coverage instrument, the frozen census and the claims integrity gate pass",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "GEMBA-WALK-walk-coverage",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: self-test exits 0\nok: self-test reports 0 failing\nok: self-test printed no FAIL line\nok: output is deterministic\nok: the committed census is the generator's fresh output\nok: the report accounts for every route and action; the census matches the live sources\nok: --check exits 0 (claims integrity)\nok: the guard refuses the report-less record\nok: the guard accepts a 59/59 record\nok: the guard accepts 57/57 with 2 absent routes\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/walk_grounding.sh",
+      "description": "every census route and served action is grounded in a walk scenario",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "GEMBA-WALK-walk-grounding",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: the corpus grounds the census\nok: the action map grounds the served spec\nok: a record route without a scenario is unmapped\nok: a scenario outside the record is an orphan\nok: a second scenario for one route is a duplicate\nok: a scenario without a negative assertion is not observable\nok: the navigation path must match the route pattern\nok: a missing record ref names the fetch\nok: Background is refused\nok: Scenario Outline is refused\nok: a scenario without @route is named\nok: the action map grounds every served action\nok: an app-only action with no exclusion is named\nok: an approved exclusion grounds the action\nok: an expired exclusion is not approved\nok: an unsigned exclusion is not approved\nok: a grant to a missing scenario is named\nok: a grant step that is not committed is named\nok: a grant outside the served spec is an orphan\nok: a duplicate grant is named\nok: a served spec with no operations fails closed\nok: a served spec with no invocations fails closed\nok: a served action outside the census is named\nwalk_grounding: all cases passed\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/walk_gate_decision.sh",
+      "description": "the walk-gate decision names the census and never vetoes the suite",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "GEMBA-WALK-walk-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: classify failure refuses\nok: no walk change passes\nok: census failure is named\nok: census failure with skipped suite blames the census\nok: suite failure is named\nok: green passes\n\nwalk-gate decision: 6/6 passing\n"
+    },
+    {
+      "check": null,
+      "command": "bash scripts/ci/tests/gemba_walk_motivation.sh",
+      "description": "the motivation skill edges and the recorded operator proof pass",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "GEMBA-WALK-motivation",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "== f1-model-check: the model is profile-legal offline\ncheck GEMBA-WALK: ok\n== f1-model-content: the eight changed elements carry \u00a7A1/\u00a7A4\ncontent ok\n== f1-model-edges: the relationships are the canonical edges\nedges ok\n== f1-skill-edges: the three motivation keys name their edge kinds and directions\n== f1-skill-direction: the direction rule is stated\n== f1-skill-governed: the governed asset is conditional\n== f1-live-apply / f1-live-verify: operator-path only\n   The apply and the verify need CONVEYOR_SSH_KEY and CONVEYOR_HOST; their result at the\n   unit's head is recorded in docs/evidence/asset-authoring/gemba-walk/ (journal, views,\n   verify-final.txt: OK x4, 'verify GEMBA-WALK: ok').\ngemba-walk motivation: all offline checks passed\n"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "gate discharged by executable checks: GEMBA-WALK-project, GEMBA-WALK-walk-coverage, GEMBA-WALK-walk-grounding, GEMBA-WALK-walk-gate, GEMBA-WALK-motivation",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "pass",
+      "severity": "P0"
+    }
+  ],
+  "failures": [],
+  "gate": "every \u00a710.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; accessibility and performance budgets are met; the building map assigns every census route a home room",
+  "generated_at": "2026-12-14T20:36:50.607102+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/GEMBA-WALK.toml",
+  "name": "The Gemba Walk \u2014 a separate game-style client",
+  "project": "GEMBA-WALK",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-13T12:36:18.572809+00:00",
+    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+  },
+  "verdict": "green",
+  "warnings": []
+}
