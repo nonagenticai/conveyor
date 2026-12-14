@@ -2014,9 +2014,10 @@ processes:
           slug: "{{run.inputs.slug}}"
           body: "{{steps.4.output.child_output.body}}"
           dossier_toml: "{{steps.1.output.child_output.dossier.toml}}"
+          # The per-beat slice document ids the research child stored; the review fixer gets only
+          # the derived beat's slice, never the whole dossier.
+          beat_slices: "{{steps.1.output.child_output.beat_slices}}"
           writer_run: "{{steps.4.output.child_run_id}}"
-          failing_beat: transfer
-          dossier_slice: "{{steps.1.output.child_output.dossier.toml}}"
           sections: "{{steps.4.output.child_output.sections}}"
           contract: "{{steps.3.output}}"
           questions: "{{steps.4.output.child_output.questions}}"

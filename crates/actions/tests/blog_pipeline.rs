@@ -1882,6 +1882,58 @@ async fn rendered_contract_passes_the_real_checkers() {
         "the rendered article passes the contract check: {corpus}"
     );
 
+    // Warning/error alignment: `require_clean` blocks on errors only. A warning-only article
+    // (a short share-text) still passes the gate and returns its warn finding.
+    let warning_html = html.replace(
+        "share-text: A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput",
+        "share-text: Short copy. #throughput",
+    );
+    assert_ne!(
+        warning_html, html,
+        "the short share-text tamper changed the html"
+    );
+    let warned = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_check",
+            fixture.seeded.user_id,
+            json!({
+                "vocabulary": vocabulary.clone(),
+                "require_clean": true,
+                "articles": [{
+                    "slug": slug,
+                    "source": warning_html,
+                    "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png)
+                }]
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "a warning-only article must pass require_clean: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(warned.status, 200, "{}", warned.body);
+    let findings = warned.body["output"]["articles"][0]["findings"]
+        .as_array()
+        .expect("findings array");
+    assert!(
+        findings
+            .iter()
+            .any(|finding| finding["rule"] == "share.short" && finding["level"] == "warn"),
+        "the warn finding is still reported: {}",
+        warned.body
+    );
+    assert!(
+        findings.iter().all(|finding| finding["level"] != "error"),
+        "warnings do not become errors: {}",
+        warned.body
+    );
+
     // -- contract_build refuses the invalid brief/manifest inputs with their own codes ---------
     let mut bad_description = build_input.clone();
     bad_description["manifest"]["description"] = json!("too short");
@@ -2335,6 +2387,14 @@ async fn review_sees_the_authored_draft() {
     );
     assert_eq!(inputs["body"], json!(rendered_body));
     assert_eq!(inputs["dossier_toml"], json!(dossier_toml));
+    assert_eq!(
+        inputs["beat_slices"], research_output["beat_slices"],
+        "the review child receives the research child's per-beat slice ids: {inputs}"
+    );
+    assert!(
+        inputs.get("failing_beat").is_none() && inputs.get("dossier_slice").is_none(),
+        "the review child carries no constant failing beat and no whole-dossier slice: {inputs}"
+    );
     assert_eq!(inputs["vocabulary"], vocabulary);
     assert_eq!(inputs["slug"], json!(slug));
     assert_eq!(inputs["writer_run"], json!(authoring.to_string()));
@@ -2742,6 +2802,48 @@ async fn review_recheck_refusals_and_legacy_attempt_path() {
             .any(|error| error.code == "recheck_exhausted"),
         "{exhausted:?}"
     );
+
+    // A clean mechanical check with a failing editor verdict is NOT Passed: B06 re-runs the L2
+    // editor on the fixed article, so the fresh verdict blocks the pass.
+    let clean_check = json!({
+        "slug": "recheck",
+        "ok": true,
+        "findings": [],
+        "evidence": {
+            "words": 10,
+            "sections": [],
+            "first_40_words": "the first words",
+            "beats_present": [],
+            "claim": "a claim",
+            "generated": false
+        }
+    });
+    let l2_fail = call(json!({
+        "state": {},
+        "check": clean_check,
+        "verdict": "{\"row\":\"evidence\",\"verdict\":\"fail\",\"quote\":\"a quoted sentence\",\"reason\":\"row 6 is unmet\"}"
+    }))
+    .await
+    .expect("the check reports StillFailing");
+    assert_eq!(l2_fail.status, 200, "{}", l2_fail.body);
+    assert_eq!(
+        l2_fail.body["output"]["decision"],
+        json!("Recheck"),
+        "a clean check with a failing editor verdict needs another attempt: {}",
+        l2_fail.body
+    );
+    assert_eq!(l2_fail.body["output"]["state"]["last"], json!("fail"));
+
+    // A clean check AND a clearing editor verdict is Passed.
+    let both_pass = call(json!({
+        "state": {},
+        "check": clean_check,
+        "verdict": "{\"row\":\"evidence\",\"verdict\":\"pass\",\"quote\":\"a quoted sentence\",\"reason\":\"row 6 is met\"}"
+    }))
+    .await
+    .expect("the check reports Passed");
+    assert_eq!(both_pass.status, 200, "{}", both_pass.body);
+    assert_eq!(both_pass.body["output"]["decision"], json!("Passed"));
 }
 
 // ── Phase 4 P4.8: the whole chain replays identically ──────────────────────────────────────────

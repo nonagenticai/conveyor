@@ -28,6 +28,8 @@ struct Answers {
     /// research questions, sources registry and build.py).
     files: BTreeMap<String, String>,
     branches: Vec<String>,
+    /// Named ref → commit SHA answers for `/commits/<ref>` (a branch resolves to its commit).
+    ref_shas: BTreeMap<String, String>,
     prs: Vec<PullAnswer>,
     commits: Vec<CommitAnswer>,
     paths: Vec<String>,
@@ -111,6 +113,16 @@ impl BlogStub {
     /// Serve the pinned taxonomy at `docs/blog/taxonomy.json`.
     pub fn set_taxonomy(&self, json: impl Into<String>) -> &Self {
         self.answers.lock().expect("stub").taxonomy = json.into();
+        self
+    }
+
+    /// Pin a named ref (branch/tag) to the commit SHA the transport resolves it to.
+    pub fn set_ref(&self, name: impl Into<String>, sha: impl Into<String>) -> &Self {
+        self.answers
+            .lock()
+            .expect("stub")
+            .ref_shas
+            .insert(name.into(), sha.into());
         self
     }
 
@@ -285,14 +297,29 @@ async fn handler(
                     .collect::<Vec<_>>(),
             })
         }
-        "/repos/nonagenticai/nonagentic_homepage/commits/main" => {
-            json!({"sha": "pinned-commit"})
-        }
         other if other.starts_with("/repos/nonagenticai/nonagentic_homepage/commits/") => {
-            // A pinned commit SHA resolves to a commit object as a branch does.
-            json!({"sha": "pinned-commit"})
+            if fail("refs") {
+                return server_error();
+            }
+            let reference = other
+                .strip_prefix("/repos/nonagenticai/nonagentic_homepage/commits/")
+                .expect("the guard matched the prefix");
+            let pinned = "1111111111111111111111111111111111111111";
+            let sha = if let Some(sha) = answers.ref_shas.get(reference) {
+                sha.clone()
+            } else if reference.len() == 40
+                && reference.bytes().all(|byte| byte.is_ascii_hexdigit())
+            {
+                // A pinned commit SHA resolves to itself.
+                reference.to_owned()
+            } else if reference == "main" {
+                pinned.to_owned()
+            } else {
+                return not_found();
+            };
+            json!({"sha": sha})
         }
-        "/repos/nonagenticai/nonagentic_homepage/git/commits/pinned-commit" => {
+        other if other.starts_with("/repos/nonagenticai/nonagentic_homepage/git/commits/") => {
             json!({"tree": {"sha": "pinned-tree"}})
         }
         "/repos/nonagenticai/nonagentic_homepage/git/trees/pinned-tree" => {

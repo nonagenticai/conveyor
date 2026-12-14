@@ -20,7 +20,8 @@ const ROW: &str = "B-042";
 const SLUG: &str = "rework-is-the-only-measure-that-matters";
 const OTHER_ROW: &str = "B-043";
 const OTHER_SLUG: &str = "what-we-do-not-know-about-scale";
-
+/// The fake transport's default `main` commit SHA (40 hex).
+const DEFAULT_PINNED_SHA: &str = "1111111111111111111111111111111111111111";
 struct Fixture {
     pg: support::Pg,
     seeded: support::Seeded,
@@ -513,11 +514,10 @@ async fn brief_document_attached() {
     assert_eq!(inputs["audience"], json!("leader"), "{inputs}");
     assert_eq!(inputs["word_target"], json!(1500), "{inputs}");
     assert_eq!(inputs["claim_batches"], json!(2), "{inputs}");
-    assert!(
-        inputs["source_ref"]
-            .as_str()
-            .is_some_and(|reference| !reference.is_empty()),
-        "the pinned source_ref travels into the article process: {inputs}"
+    assert_eq!(
+        inputs["source_ref"],
+        json!(DEFAULT_PINNED_SHA),
+        "blog.start resolves the default main ref to its 40-hex commit and freezes the SHA: {inputs}"
     );
     assert!(
         inputs["published"]
@@ -615,4 +615,71 @@ async fn needs_split_without_run() {
             "the card records the reason: {meta}"
         );
     }
+}
+
+/// P4.8: `blog.start` resolves a named ref to a 40-hex commit SHA at commission time and freezes
+/// that SHA in the run inputs; an unresolvable ref is a typed refusal before any row is written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn source_ref_is_pinned_to_a_commit() {
+    let branch = "release-2026";
+    let pinned = "abcdef0123456789abcdef0123456789abcdef01";
+    let ok_fixture = fixture(true, true).await;
+    register_one_row(&ok_fixture.stub);
+    ok_fixture.stub.set_ref(branch, pinned);
+
+    let started = call(
+        &ok_fixture,
+        "blog.start",
+        json!({
+            "backlog_row": ROW,
+            "slug": SLUG,
+            "series": "research",
+            "claim_batches": 1,
+            "source_ref": branch
+        }),
+    )
+    .await
+    .expect("a resolvable branch commissions");
+    assert_eq!(started.status, 201, "{}", started.body);
+    let run_id =
+        Uuid::parse_str(output(&started)["run_id"].as_str().expect("run id")).expect("run uuid");
+    let inputs: Value =
+        sqlx::query_scalar("SELECT inputs FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(ok_fixture.seeded.tenant_id)
+            .bind(run_id)
+            .fetch_one(&ok_fixture.pg.super_pool)
+            .await
+            .expect("the run's inputs");
+    assert_eq!(
+        inputs["source_ref"],
+        json!(pinned),
+        "the branch ref is resolved and the frozen input is the commit SHA: {inputs}"
+    );
+    assert_eq!(
+        inputs["source_ref"].as_str().map(str::len),
+        Some(40),
+        "the frozen source_ref is a full commit SHA: {inputs}"
+    );
+
+    // An unresolvable ref refuses typed and writes no project, card or run.
+    let fresh_fixture = fixture(false, false).await;
+    register_one_row(&fresh_fixture.stub);
+    let refused = call(
+        &fresh_fixture,
+        "blog.start",
+        json!({
+            "backlog_row": ROW,
+            "slug": SLUG,
+            "series": "research",
+            "claim_batches": 1,
+            "source_ref": "no-such-branch"
+        }),
+    )
+    .await
+    .expect_err("an unresolvable ref refuses the commission");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "source_ref_unresolved", "{refused:?}");
+    assert_eq!(count(&fresh_fixture, "project").await, 0);
+    assert_eq!(count(&fresh_fixture, "card").await, 0);
+    assert_eq!(count(&fresh_fixture, "run").await, 0);
 }

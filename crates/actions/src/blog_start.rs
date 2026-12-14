@@ -602,6 +602,21 @@ async fn blog_start(
             "GitHub is not configured, so the claim cannot be proven unclaimed",
         ));
     };
+    // P4.8: freeze the ref to its immutable 40-hex commit at commission time. Every read below
+    // (register, taxonomy, claim signals) and every later child uses this pinned SHA, so a
+    // commission and its replay read the same homepage bytes.
+    let reference = blog_commission::resolve_source_ref(&github, &reference)
+        .await
+        .map_err(|error| {
+            ActionError::new(
+                422,
+                "source_ref_unresolved",
+                format!(
+                    "source_ref {:?} could not be resolved to a 40-hex commit SHA: {error}",
+                    reference
+                ),
+            )
+        })?;
     let check = blog_commission::run_commission(&github, &backlog_row, &slug, &reference).await;
     if check.verdict != VERDICT_UNCLAIMED {
         debug_assert!(

@@ -203,7 +203,7 @@ use serde_json::{Value, json};
 /// `media.inspect_app` action, and #2574's four internal `blog.beat_slices`, `blog.contract_build`,
 /// `blog.vocabulary_fetch` and `blog.verify_start` actions: **936 actions, 898 internal + 38
 /// external**.
-const EXPECTED: [&str; 936] = [
+const EXPECTED: [&str; 937] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -357,6 +357,7 @@ const EXPECTED: [&str; 936] = [
     "blog.review_fix",
     "blog.review_plan",
     "blog.review_recheck",
+    "blog.review_target",
     "blog.rq",
     "blog.spec_bundle",
     "blog.split_refuse",
@@ -1307,7 +1308,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // lane's internal `media.inspect_app` action at the 2026-12-13 merge, and #2574's four
     // internal `blog.beat_slices`, `blog.contract_build`, `blog.vocabulary_fetch` and
     // `blog.verify_start` actions: 898 internal + 38 external = 936.
-    assert_eq!((internal, external), (898, 38));
+    assert_eq!((internal, external), (899, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

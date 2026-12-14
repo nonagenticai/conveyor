@@ -85,6 +85,23 @@ fn drive(writer_run: &str, verifier_run: &str, pass_at: Option<u32>) -> Driven {
                 Err(_) => engine.refused(&definition, &id, "self_certification_refused"),
             }
             .expect("the engine advances the certify node"),
+            // This driver models a failing article: certify returned accepted=false with the
+            // editor's fail verdict, so `clean` is false and `fixable` is true.
+            "clean" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(false)))
+                .expect("advance"),
+            "fixable" => engine
+                .succeeded(&definition, &id, Some(NodeOutcome::Condition(true)))
+                .expect("advance"),
+            id if id.starts_with("render_clean") => {
+                engine.succeeded(&definition, id, None).expect("advance")
+            }
+            id if id.starts_with("target") || id.starts_with("editor") => {
+                engine.succeeded(&definition, id, None).expect("advance")
+            }
+            "unaccepted_refuse" => engine
+                .failed(&definition, &id, "review_terminal_unverifiable")
+                .expect("advance"),
             id if id.starts_with("apply") => {
                 let sections = article_sections();
                 let request = FixerRequest {
@@ -273,9 +290,30 @@ fn the_review_graph_wires_the_gate_actions() {
         .expect("input json");
         assert!(
             recheck_input.contains(&format!("nodes.check{attempt}.output"))
-                && recheck_input.contains("nodes.editor.output.output")
+                && recheck_input.contains(&format!("nodes.editor{attempt}.output.output"))
+                && !recheck_input.contains("nodes.editor.output.output")
                 && !recheck_input.contains(&format!("nodes.fix{attempt}.output.output")),
-            "recheck{attempt} derives the attempt from the check result: {recheck_input}"
+            "recheck{attempt} derives the attempt from the check result and the fresh editor verdict: {recheck_input}"
+        );
+        // The fresh editor re-runs on the fixed article text, not the pre-fix body.
+        let editor_input = serde_json::to_string(
+            &definition
+                .node(&format!("editor{attempt}"))
+                .expect("the fresh editor node exists")
+                .input_template,
+        )
+        .expect("input json");
+        assert!(
+            editor_input.contains(&format!("nodes.render{attempt}.output.body"))
+                && editor_input.contains(&format!(
+                    "nodes.check{attempt}.output.evidence.first_40_words"
+                )),
+            "editor{attempt} judges the fixed article: {editor_input}"
+        );
+        assert_eq!(
+            action_of(&format!("target{attempt}")),
+            "blog.review_target",
+            "each attempt derives its failing beat and slice from the actual failure"
         );
         let passed = definition
             .node(&format!("passed{attempt}"))
@@ -303,16 +341,51 @@ fn the_review_graph_wires_the_gate_actions() {
             );
         }
     }
+    assert_eq!(action_of("render_clean"), "blog.render");
+    assert_eq!(action_of("unaccepted_refuse"), "blog.split_refuse");
     assert_eq!(
         agent_node_ids(&definition),
         vec![
             "verify".to_string(),
             "editor".to_string(),
             "fix1".to_string(),
+            "editor1".to_string(),
             "fix2".to_string(),
-            "fix3".to_string()
+            "editor2".to_string(),
+            "fix3".to_string(),
+            "editor3".to_string()
         ]
     );
+    // The clean branch renders the authored sections without any fixer.
+    let clean_render = serde_json::to_string(
+        &definition
+            .node("render_clean")
+            .expect("render_clean")
+            .input_template,
+    )
+    .expect("input json");
+    assert!(
+        clean_render.contains("run.inputs.sections.beats.transfer"),
+        "render_clean renders the authored sections: {clean_render}"
+    );
+    // The fixer prompt reads the derived beat and minimal slice, never the whole dossier input.
+    for attempt in 1..=3 {
+        let fix_input = serde_json::to_string(
+            &definition
+                .node(&format!("fix{attempt}"))
+                .expect("the fix node exists")
+                .input_template,
+        )
+        .expect("input json");
+        assert!(
+            fix_input.contains(&format!("nodes.target{attempt}.output.beat"))
+                && fix_input.contains(&format!("nodes.target{attempt}.output.dossier_slice"))
+                && !fix_input.contains("run.inputs.dossier_slice")
+                && !fix_input.contains("run.inputs.failing_beat")
+                && !fix_input.contains("dossier_toml"),
+            "fix{attempt} gets the derived beat and slice: {fix_input}"
+        );
+    }
 
     // The row-5 escalation has a real home: the deterministic `review_plan` filters the claim
     // map's sentences, and one fresh `verify` node sits inside the `sentences` loop bound to its

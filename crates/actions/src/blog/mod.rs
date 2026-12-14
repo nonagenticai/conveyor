@@ -168,8 +168,10 @@ pub struct ContractCheckIn {
     pub vocabulary: conveyor_blog::Vocabulary,
     /// The articles to check. One article is a one-element list; the corpus is the migration run.
     pub articles: Vec<ContractArticleIn>,
-    /// When `true`, any finding refuses the call with `422 contract_failed` instead of returning
-    /// the report. The process publish chain sets this so a bad article stops before transport.
+    /// When `true`, any **error** finding refuses the call with `422 contract_failed` instead of
+    /// returning the report; warnings do not block (the same rule `blog.review_recheck`'s
+    /// `CheckReport.ok` applies). The process publish chain sets this so a bad article stops
+    /// before transport.
     #[serde(default)]
     pub require_clean: bool,
 }
@@ -259,10 +261,20 @@ async fn blog_contract_check(
         .collect();
 
     let report = conveyor_blog::check_corpus(&articles, &input.vocabulary);
-    if input.require_clean && !report.affected.is_empty() {
+    // Aligned with `blog.review_recheck`'s `CheckReport.ok`: errors block, warnings do not.
+    let has_error = report.articles.iter().any(|article| {
+        article
+            .findings
+            .iter()
+            .any(|finding| finding.level == conveyor_blog::Severity::Error)
+    });
+    if input.require_clean && has_error {
         let mut detail = String::from("the article failed the contract check:");
         for article in &report.articles {
             for finding in &article.findings {
+                if finding.level != conveyor_blog::Severity::Error {
+                    continue;
+                }
                 use std::fmt::Write as _;
                 let _ = write!(
                     detail,
@@ -2484,12 +2496,13 @@ async fn blog_review_fix(
 ///   caller contract), or
 /// * `check` + `verdict` — the deterministic [`conveyor_blog::CheckReport`] on the re-rendered
 ///   fixed article and the editor's [`conveyor_blog::EditorVerdict`] (object or model JSON text).
-///   The attempt is derived deterministically: `check.ok` is [`conveyor_blog::Attempt::Passed`];
-///   otherwise the first error finding's message is the finding and the editor's verdict is the
-///   recorded verdict.
+///   The attempt is derived deterministically from BOTH checks: [`conveyor_blog::Attempt::Passed`]
+///   requires the check to be clean (`ok` — errors block, warnings do not) **and** the editor's
+///   verdict to clear; otherwise the attempt is `StillFailing`, carrying the editor's verdict and
+///   the first error finding's message (or the editor's reason when the mechanical check passed).
 ///
 /// Refusal codes (`422`): `action-invalid-input` (unreadable `attempt`), `attempt_required` (neither
-/// source supplied), `attempt_conflict` (both supplied), `verdict_required` (a failed `check` with
+/// source supplied), `attempt_conflict` (both supplied), `verdict_required` (a `check` result with
 /// no editor verdict), `verdict_unreadable` (the editor verdict is not an `EditorVerdict`), and
 /// `recheck_exhausted` (a fourth attempt is refused; the bound is three).
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -2505,8 +2518,9 @@ pub struct ReviewRecheckIn {
     /// attempt is derived from it; `attempt` must be absent.
     #[serde(default)]
     pub check: Option<conveyor_blog::CheckReport>,
-    /// The editor's verdict (`EditorVerdict` object or model JSON text), required when `check`
-    /// reports an error finding; the derived attempt carries this verdict.
+    /// The editor's verdict (`EditorVerdict` object or model JSON text), required whenever
+    /// `check` is supplied; B06 requires both the mechanical and the L2 check on the fixed
+    /// article, so a clean check with a failing editor verdict is `StillFailing`.
     #[serde(default)]
     pub verdict: Option<serde_json::Value>,
 }
@@ -2520,7 +2534,9 @@ pub struct ReviewRecheckOut {
     pub decision: conveyor_blog::Decision,
 }
 
-/// Derive one [`conveyor_blog::Attempt`] from the deterministic check result.
+/// Derive one [`conveyor_blog::Attempt`] from the deterministic check result and the editor's
+/// verdict. B06 re-runs both checks on the whole fixed article: `Passed` needs a clean check
+/// (errors block, warnings do not) AND an editor verdict that clears.
 fn attempt_from_check(
     report: &conveyor_blog::CheckReport,
     verdict: Option<&serde_json::Value>,
@@ -2529,16 +2545,10 @@ fn attempt_from_check(
         .findings
         .iter()
         .find(|finding| finding.level == conveyor_blog::Severity::Error);
-    if report.ok && first_error.is_none() {
-        return Ok(conveyor_blog::Attempt::Passed);
-    }
-    let finding = first_error
-        .map(|finding| finding.message.clone())
-        .unwrap_or_else(|| "the check failed without an error finding".to_owned());
     let raw = verdict.ok_or_else(|| {
         bad(
             "verdict_required",
-            "a failed check needs the editor's verdict to record the attempt".to_owned(),
+            "a check result needs the editor's verdict to record the attempt".to_owned(),
         )
     })?;
     let editor: conveyor_blog::EditorVerdict =
@@ -2548,6 +2558,20 @@ fn attempt_from_check(
                 format!("the editor's verdict did not parse: {}", error.detail),
             )
         })?;
+    if report.ok && first_error.is_none() && editor.verdict.clears() {
+        return Ok(conveyor_blog::Attempt::Passed);
+    }
+    let finding = if let Some(finding) = first_error {
+        finding.message.clone()
+    } else if !editor.verdict.clears() {
+        if editor.reason.trim().is_empty() {
+            format!("the editor returned {}", editor.verdict.publication_state())
+        } else {
+            editor.reason.clone()
+        }
+    } else {
+        "the check failed without an error finding".to_owned()
+    };
     Ok(conveyor_blog::Attempt::StillFailing {
         verdict: editor.verdict,
         finding,
@@ -2597,6 +2621,252 @@ async fn blog_review_recheck(
     })?;
     let decision = state.decision();
     Ok(ReviewRecheckOut { state, decision })
+}
+
+/// `blog.review_target` input: derive the structural beat a fixer may change and its minimal
+/// dossier slice from the actual failure.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewTargetIn {
+    /// The editor's verdict with its quoted evidence (`EditorVerdict` object or model JSON text).
+    pub verdict: serde_json::Value,
+    /// The deterministic convergence result; a failed sentence selects the beat that carries it.
+    #[serde(default)]
+    pub convergence: Option<conveyor_workflow::blog_review::ReviewConvergeOut>,
+    /// The deterministic `blog.check` report on the current article.
+    #[serde(default)]
+    pub check: Option<conveyor_blog::CheckReport>,
+    /// The current article sections the failing sentence is located in.
+    pub sections: conveyor_blog::ArticleSections,
+    /// The per-beat slice document ids the research child handed over (`beat` → document id).
+    #[serde(default)]
+    pub beat_slices: std::collections::BTreeMap<String, String>,
+    /// The merged dossier bytes, only to refuse a slice that equals the whole dossier.
+    #[serde(default)]
+    pub dossier_toml: Option<String>,
+}
+
+/// The derived fixer target and its minimal dossier slice.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct ReviewTargetOut {
+    /// The structural beat the fixer may change.
+    pub beat: String,
+    /// The minimal dossier slice TOML for that beat (never the whole dossier).
+    pub dossier_slice: String,
+    /// The stored slice document id.
+    pub slice_document_id: String,
+    /// How the beat was derived (`convergence`, `editor_row` or `check_finding`).
+    pub source: String,
+    /// The failing sentence, quote or finding the derivation used.
+    pub evidence: String,
+}
+
+/// Derive the failing beat and its minimal dossier slice, failing closed on anything underivable.
+///
+/// The derivation is deterministic and never guesses: a failed convergence sentence locates the
+/// beat that carries it; an editor `fail` maps its row structurally (row 3 → `transfer`, row 6 →
+/// `evidence`, row 12 → `claim`); a pass with a dirty deterministic check maps only a rule that
+/// names one beat. An unverifiable verdict, an unmappable finding, a sentence outside every beat
+/// or a missing/whole-dossier slice is a typed refusal.
+struct DerivedTarget {
+    beat: String,
+    source: &'static str,
+    evidence: String,
+}
+
+/// Derive the structural beat from the first actual failure, refusing typed when none maps.
+fn derive_review_target(
+    verdict: &conveyor_blog::EditorVerdict,
+    convergence: Option<&conveyor_workflow::blog_review::ReviewConvergeOut>,
+    check: Option<&conveyor_blog::CheckReport>,
+    sections: &conveyor_blog::ArticleSections,
+) -> Result<DerivedTarget, ActionError> {
+    if let Some(convergence) = convergence
+        && !convergence.ok
+    {
+        let failing = convergence.failing.first().ok_or_else(|| {
+            bad(
+                "review_target_underivable",
+                "the fact gate failed without naming a failing sentence".to_owned(),
+            )
+        })?;
+        let beat = conveyor_blog::beat_for_text(sections, &failing.sentence).ok_or_else(|| {
+            bad(
+                "review_target_underivable",
+                format!(
+                    "the failing sentence {:?} does not occur in any article beat",
+                    failing.sentence
+                ),
+            )
+        })?;
+        return Ok(DerivedTarget {
+            beat,
+            source: "convergence",
+            evidence: failing.sentence.clone(),
+        });
+    }
+    match verdict.verdict {
+        conveyor_blog::Verdict::Unverifiable => Err(bad(
+            "review_unverifiable",
+            "the editor returned unverifiable; no beat can be derived and no fixer runs".to_owned(),
+        )),
+        conveyor_blog::Verdict::Fail => {
+            let beat = verdict.row.structural_beat().to_owned();
+            if !sections.beats.contains_key(&beat) {
+                return Err(bad(
+                    "review_target_underivable",
+                    format!(
+                        "editor row {} maps to beat {beat:?}, which the article does not carry",
+                        verdict.row.checklist_row()
+                    ),
+                ));
+            }
+            Ok(DerivedTarget {
+                beat,
+                source: "editor_row",
+                evidence: verdict.quote.clone(),
+            })
+        }
+        conveyor_blog::Verdict::Pass => {
+            let finding = check.and_then(|report| {
+                report
+                    .findings
+                    .iter()
+                    .find(|finding| finding.level == conveyor_blog::Severity::Error)
+            });
+            let Some(finding) = finding else {
+                return Err(bad(
+                    "review_target_underivable",
+                    "the article passed the editor and the deterministic check; there is no \
+                     failing beat to fix"
+                        .to_owned(),
+                ));
+            };
+            let Some(beat) = conveyor_blog::beat_for_check_rule(&finding.rule) else {
+                return Err(bad(
+                    "review_target_underivable",
+                    format!(
+                        "the deterministic check rule {:?} names no single article beat",
+                        finding.rule
+                    ),
+                ));
+            };
+            if !sections.beats.contains_key(beat) {
+                return Err(bad(
+                    "review_target_underivable",
+                    format!(
+                        "check rule {:?} maps to beat {beat:?}, which the article does not carry",
+                        finding.rule
+                    ),
+                ));
+            }
+            Ok(DerivedTarget {
+                beat: beat.to_owned(),
+                source: "check_finding",
+                evidence: finding.message.clone(),
+            })
+        }
+    }
+}
+
+/// Read the minimal per-beat slice document and refuse a slice equal to the whole dossier.
+async fn load_review_slice(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    beat: &str,
+    beat_slices: &std::collections::BTreeMap<String, String>,
+    dossier_toml: Option<&str>,
+) -> Result<(String, String), ActionError> {
+    let slice_id = beat_slices.get(beat).ok_or_else(|| {
+        bad(
+            "review_slice_missing",
+            format!("no per-beat slice was handed over for beat {beat:?}"),
+        )
+    })?;
+    let slice_uuid = Uuid::parse_str(slice_id).map_err(|error| {
+        bad(
+            "review_slice_missing",
+            format!("the {beat:?} slice id {slice_id:?} is not a document id: {error}"),
+        )
+    })?;
+    let document = get_document_tx(&mut *tx, ctx.tenant, slice_uuid)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "blog.review_target: read the beat slice document");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            bad(
+                "review_slice_missing",
+                format!("the stored slice document {slice_uuid} for beat {beat:?} does not exist"),
+            )
+        })?;
+    let dossier_slice = document
+        .body
+        .filter(|body| !body.trim().is_empty())
+        .ok_or_else(|| {
+            bad(
+                "review_slice_missing",
+                format!("the stored slice document {slice_uuid} for beat {beat:?} has no body"),
+            )
+        })?;
+    if let Some(dossier) = dossier_toml
+        && dossier.trim() == dossier_slice.trim()
+    {
+        return Err(bad(
+            "review_slice_whole_dossier",
+            format!("the {beat:?} slice equals the whole dossier; the fixer may not see it"),
+        ));
+    }
+    Ok((dossier_slice, slice_uuid.to_string()))
+}
+
+/// Derive the failing beat and its minimal dossier slice, failing closed on anything underivable.
+///
+/// The derivation is deterministic and never guesses: a failed convergence sentence locates the
+/// beat that carries it; an editor `fail` maps its row structurally (row 3 → `transfer`, row 6 →
+/// `evidence`, row 12 → `claim`); a pass with a dirty deterministic check maps only a rule that
+/// names one beat. An unverifiable verdict, an unmappable finding, a sentence outside every beat
+/// or a missing/whole-dossier slice is a typed refusal.
+#[crate::action(
+    name = "blog.review_target",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_review_target(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ReviewTargetIn,
+) -> Result<ReviewTargetOut, ActionError> {
+    let verdict: conveyor_blog::EditorVerdict = parse_object_or_text(&input.verdict, "verdict")
+        .map_err(|error| bad("verdict_unreadable", error.detail))?;
+    let target = derive_review_target(
+        &verdict,
+        input.convergence.as_ref(),
+        input.check.as_ref(),
+        &input.sections,
+    )?;
+    let (dossier_slice, slice_document_id) = load_review_slice(
+        tx,
+        &ctx,
+        &target.beat,
+        &input.beat_slices,
+        input.dossier_toml.as_deref(),
+    )
+    .await?;
+    Ok(ReviewTargetOut {
+        beat: target.beat,
+        dossier_slice,
+        slice_document_id,
+        source: target.source.to_owned(),
+        evidence: target.evidence,
+    })
 }
 
 // ── R08 (#1979): the deterministic review fan-out ─────────────────────────────────────────────

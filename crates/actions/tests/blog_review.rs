@@ -374,3 +374,246 @@ async fn split_refuse_returns_the_named_typed_error() {
     assert_eq!(merge.status, 422, "{merge:?}");
     assert_eq!(merge.code, "merge_disqualified", "{merge:?}");
 }
+
+/// `blog.review_target`: the structural beat comes from the actual failure (a failed convergence
+/// sentence, the editor's row, or a beat-naming check rule) with its minimal per-beat slice; an
+/// unverifiable verdict, an underivable finding or a missing/whole-dossier slice refuses typed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_derives_the_failing_beat_and_minimal_slice() {
+    let fixture = fixture().await;
+
+    async fn slice_doc(fixture: &Fixture, beat: &str, body: &str) -> String {
+        let created = call(
+            fixture,
+            "documents.compose",
+            json!({
+                "title": format!("slice {beat}"),
+                "body": body,
+            }),
+        )
+        .await
+        .expect("the slice document is stored");
+        assert_eq!(created.status, 201, "{}", created.body);
+        created.body["output"]["id"]
+            .as_str()
+            .expect("document id")
+            .to_owned()
+    }
+
+    let evidence_body =
+        "[meta]\nslug = \"target\"\ntitle = \"slice evidence\"\n\n[[source]]\nid = \"s\"\n";
+    let frontier_body =
+        "[meta]\nslug = \"target\"\ntitle = \"slice frontier\"\n\n[[source]]\nid = \"s\"\n";
+    let claim_body =
+        "[meta]\nslug = \"target\"\ntitle = \"slice claim\"\n\n[[source]]\nid = \"s\"\n";
+    let evidence_id = slice_doc(&fixture, "evidence", evidence_body).await;
+    let frontier_id = slice_doc(&fixture, "frontier", frontier_body).await;
+    let claim_id = slice_doc(&fixture, "claim", claim_body).await;
+
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert("claim".to_owned(), "The claim sentence.".to_owned());
+    beats.insert("transfer".to_owned(), "The transfer sentence.".to_owned());
+    beats.insert(
+        "evidence".to_owned(),
+        "The measurement sentence.".to_owned(),
+    );
+    beats.insert(
+        "frontier".to_owned(),
+        "A shallower queue that still saturates would prove this wrong.".to_owned(),
+    );
+    let sections = conveyor_blog::ArticleSections {
+        order: vec![
+            "claim".to_owned(),
+            "transfer".to_owned(),
+            "evidence".to_owned(),
+            "frontier".to_owned(),
+        ],
+        beats,
+    };
+    let mut beat_slices = std::collections::BTreeMap::new();
+    beat_slices.insert("evidence".to_owned(), evidence_id);
+    beat_slices.insert("frontier".to_owned(), frontier_id);
+    beat_slices.insert("claim".to_owned(), claim_id);
+
+    // (1) An editor FAIL on row 6 derives the evidence beat and its slice.
+    let target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The measurement sentence.",
+                "reason": "row 6 is unmet"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections.clone(),
+            "beat_slices": beat_slices.clone(),
+            "dossier_toml": "[meta]\nslug = \"target\"\ntitle = \"whole dossier\"\n"
+        }),
+    )
+    .await
+    .expect("the target derives");
+    assert_eq!(target.status, 200, "{}", target.body);
+    assert_eq!(target.body["output"]["beat"], json!("evidence"));
+    assert_eq!(target.body["output"]["source"], json!("editor_row"));
+    assert_eq!(target.body["output"]["dossier_slice"], json!(evidence_body));
+
+    // (2) Row 12 (the first 40 words) derives the claim beat, not transfer.
+    let target_claim = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "first_forty_words",
+                "verdict": "fail",
+                "quote": "The claim sentence.",
+                "reason": "row 12 is unmet"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections.clone(),
+            "beat_slices": beat_slices.clone(),
+            "dossier_toml": null
+        }),
+    )
+    .await
+    .expect("row 12 derives the claim beat");
+    assert_eq!(target_claim.body["output"]["beat"], json!("claim"));
+
+    // (3) A failed convergence sentence locates the beat that carries it (frontier here).
+    let target_convergence = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The claim sentence.",
+                "reason": "pass"
+            },
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": "A shallower queue that still saturates would prove this wrong.",
+                    "reason": "no dated artefact"
+                }],
+                "resolved": 3
+            },
+            "check": {"slug": "target", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections.clone(),
+            "beat_slices": beat_slices.clone(),
+            "dossier_toml": null
+        }),
+    )
+    .await
+    .expect("convergence derives the frontier beat");
+    assert_eq!(target_convergence.body["output"]["beat"], json!("frontier"));
+    assert_eq!(
+        target_convergence.body["output"]["source"],
+        json!("convergence")
+    );
+    assert_eq!(
+        target_convergence.body["output"]["dossier_slice"],
+        json!(frontier_body)
+    );
+
+    // (4) Unverifiable fails closed.
+    let unverifiable = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "unverifiable",
+                "quote": "The transfer sentence.",
+                "reason": "cannot tell"
+            },
+            "sections": sections.clone(),
+            "beat_slices": beat_slices.clone()
+        }),
+    )
+    .await
+    .expect_err("unverifiable refuses");
+    assert_eq!(unverifiable.status, 422, "{unverifiable:?}");
+    assert_eq!(unverifiable.code, "review_unverifiable", "{unverifiable:?}");
+
+    // (5) A check rule naming no single beat fails closed.
+    let underivable = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The transfer sentence.",
+                "reason": "pass"
+            },
+            "check": {
+                "slug": "target",
+                "ok": false,
+                "findings": [{
+                    "rule": "title.range",
+                    "level": "error",
+                    "slug": "target",
+                    "message": "title is too short"
+                }],
+                "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}
+            },
+            "sections": sections.clone(),
+            "beat_slices": beat_slices.clone()
+        }),
+    )
+    .await
+    .expect_err("an unmappable finding refuses");
+    assert_eq!(underivable.status, 422, "{underivable:?}");
+    assert_eq!(
+        underivable.code, "review_target_underivable",
+        "{underivable:?}"
+    );
+
+    // (6) A missing beat slice fails closed rather than handing over the whole dossier.
+    let mut missing = beat_slices.clone();
+    missing.remove("evidence");
+    let slice_missing = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The measurement sentence.",
+                "reason": "row 6 is unmet"
+            },
+            "sections": sections.clone(),
+            "beat_slices": missing.clone()
+        }),
+    )
+    .await
+    .expect_err("a missing slice refuses");
+    assert_eq!(
+        slice_missing.code, "review_slice_missing",
+        "{slice_missing:?}"
+    );
+
+    // (7) A slice equal to the whole dossier is refused.
+    let whole = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The measurement sentence.",
+                "reason": "row 6 is unmet"
+            },
+            "sections": sections.clone(),
+            "beat_slices": beat_slices.clone(),
+            "dossier_toml": evidence_body
+        }),
+    )
+    .await
+    .expect_err("a whole-dossier slice refuses");
+    assert_eq!(whole.code, "review_slice_whole_dossier", "{whole:?}");
+}

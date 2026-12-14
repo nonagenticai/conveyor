@@ -420,6 +420,7 @@ fn the_seeded_blog_workflows_pass_publish_validation() {
         "blog.review_certify",
         "blog.review_fix",
         "blog.review_recheck",
+        "blog.review_target",
         "blog.split_refuse",
         "blog.framings_plan",
         "blog.cores_compose",

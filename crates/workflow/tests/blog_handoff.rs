@@ -577,10 +577,10 @@ struct ReviewDrive {
 
 /// Drive review to completion. `certify_ok` selects a passing certification or a refusal at
 /// `certify` (which must stop before the fixer chain and render). `pass_at` picks the attempt
-/// whose deterministic re-check reports `ok` (`None` fails all three attempts). The apply nodes
-/// call the real `conveyor_blog::apply_fixer` and the recheck stub derives the same `Attempt`
-/// from the typed `CheckReport` that `blog.review_recheck` derives, so the chained sections and
-/// the Decision branching are production-shaped.
+/// whose deterministic re-check and fresh editor verdict both clear (`None` fails all three
+/// attempts). The apply/target/recheck nodes model the production actions: each fix targets the
+/// derived `transfer` beat, each apply calls the real `conveyor_blog::apply_fixer`, and the
+/// recheck derives `Passed` only when the check is clean AND the fresh editor verdict clears.
 fn drive_review(certify_ok: bool, pass_at: Option<u32>) -> ReviewDrive {
     drive_review_sentences(
         certify_ok,
@@ -593,6 +593,7 @@ fn drive_review(certify_ok: bool, pass_at: Option<u32>) -> ReviewDrive {
             candidates: Vec::new(),
             reason: None,
         }],
+        false,
     )
 }
 
@@ -602,6 +603,7 @@ fn drive_review_sentences(
     certify_ok: bool,
     pass_at: Option<u32>,
     sentences: Vec<SentenceMapping>,
+    initial_editor_passes: bool,
 ) -> ReviewDrive {
     let map = ClaimMapResult {
         slug: "handoff-review".to_owned(),
@@ -635,6 +637,10 @@ fn drive_review_sentences(
     );
 
     let initial_sections = article_sections();
+    let beat_slices: BTreeMap<String, String> = DRAFT_BEATS
+        .iter()
+        .map(|beat| ((*beat).to_owned(), format!("slice-{beat}")))
+        .collect();
     let inputs = json!({
         "vocabulary": {},
         "article": {
@@ -646,9 +652,8 @@ fn drive_review_sentences(
         "slug": "handoff-review",
         "body": "The bounded queue sets the pace.",
         "dossier_toml": "unused by the host",
+        "beat_slices": beat_slices,
         "writer_run": "run-authoring-1",
-        "failing_beat": "transfer",
-        "dossier_slice": "the sliced dossier",
         "sections": initial_sections,
         "contract": contract(),
         "questions": questions(),
@@ -656,6 +661,7 @@ fn drive_review_sentences(
 
     let definition = review_definition();
     let mut apply_inputs: Vec<(String, Value)> = Vec::new();
+    let mut fix_inputs: Vec<(String, Value)> = Vec::new();
     let mut render_input: Option<Value> = None;
     let mut applied: BTreeMap<String, Value> = BTreeMap::new();
 
@@ -663,101 +669,18 @@ fn drive_review_sentences(
         &definition,
         conveyor_workflow::blog_review::WORKFLOW_KEY,
         &inputs,
-        |request| match request.node_id.as_str() {
-            "check" => Ok(json!({
-                "slug": "handoff-review",
-                "ok": true,
-                "findings": [],
-                "evidence": {
-                    "words": 40,
-                    "sections": DRAFT_BEATS,
-                    "first_40_words": "The bounded queue sets the pace.",
-                    "beats_present": DRAFT_BEATS,
-                    "claim": CLAIM,
-                    "generated": false
-                }
-            })),
-            "claim_map" => Ok(map_value.clone()),
-            "review_plan" => Ok(plan_value.clone()),
-            "verify" => Ok(agent_output(
-                r#"{"sentence":"The bounded queue sets the pace.","verdict":"pass","reason":"a dated artefact supports it","artefact":"c000000000001"}"#,
-            )),
-            "converge" => Ok(converge_value.clone()),
-            "editor" => {
-                // The editor's three-row verdict: pass on the passing first-attempt scenario,
-                // fail when the article needs the correction loop.
-                let verdict = if pass_at == Some(1) { "pass" } else { "fail" };
-                Ok(agent_output(&format!(
-                    r#"{{"row":"transfer","verdict":"{verdict}","quote":"The bounded queue sets the pace.","reason":"the boundary is judged"}}"#
-                )))
-            }
-            "certify" => {
-                if certify_ok {
-                    Ok(json!({"publication_state": "pass", "accepted": true}))
-                } else {
-                    Err("self_certification_refused".to_owned())
-                }
-            }
-            id if id.starts_with("fix") => {
-                let attempt = id.trim_start_matches("fix");
-                let fixer = FixerRequest {
-                    failing_beat: "transfer".to_owned(),
-                    replacement: format!("The transfer beat fixed at attempt {attempt}."),
-                    slice_claim_ids: vec!["c000000000001".to_owned()],
-                };
-                Ok(agent_output(
-                    &serde_json::to_string(&fixer).expect("fixer json"),
+        |request| {
+            let node = request.node_id.as_str();
+            let editor_verdict = |text: &str, verdict: &str| {
+                agent_output(&format!(
+                    r#"{{"row":"transfer","verdict":"{verdict}","quote":"{text}","reason":"the boundary is judged"}}"#
                 ))
-            }
-            id if id.starts_with("apply") => {
-                apply_inputs.push((id.to_owned(), request.input.clone()));
-                let sections: ArticleSections =
-                    serde_json::from_value(request.input["sections"].clone())
-                        .expect("the apply input carries ArticleSections");
-                let fixer: FixerRequest = match &request.input["request"] {
-                    Value::String(text) => {
-                        serde_json::from_str(text).expect("the fixer output is FixerRequest JSON")
-                    }
-                    other => serde_json::from_value(other.clone()).expect("FixerRequest"),
-                };
-                let next = apply_fixer(&sections, &fixer).expect("the failing beat exists");
-                let changed = changed_beats(&sections, &next);
-                let output = json!({"sections": next, "changed_beats": changed});
-                applied.insert(id.to_owned(), output.clone());
-                Ok(output)
-            }
-            id if id.starts_with("render") => {
-                assert_eq!(request.input["contract"], contract());
-                if id.starts_with("render_final") {
-                    render_input = Some(request.input.clone());
-                }
-                Ok(json!({
-                    "html": "<main id=\"main\">reviewed article</main>",
-                    "sha256": "sha-reviewed",
-                    "document_id": format!("doc-{id}")
-                }))
-            }
-            id if id.starts_with("check") => {
-                // The deterministic re-check on the rendered fixed article.
-                let attempt: u32 = id
-                    .trim_start_matches("check")
-                    .parse()
-                    .expect("checkN names its attempt");
-                let ok = pass_at == Some(attempt);
-                let findings = if ok {
-                    json!([])
-                } else {
-                    json!([{
-                        "rule": "transfer.boundary",
-                        "level": "error",
-                        "slug": "handoff-review",
-                        "message": "the transfer beat still needs a fix"
-                    }])
-                };
-                Ok(json!({
+            };
+            match node {
+                "check" => Ok(json!({
                     "slug": "handoff-review",
-                    "ok": ok,
-                    "findings": findings,
+                    "ok": true,
+                    "findings": [],
                     "evidence": {
                         "words": 40,
                         "sections": DRAFT_BEATS,
@@ -766,45 +689,178 @@ fn drive_review_sentences(
                         "claim": CLAIM,
                         "generated": false
                     }
-                }))
-            }
-            id if id.starts_with("recheck") => {
-                let mut state: RecheckLoop =
-                    serde_json::from_value(request.input["state"].clone()).unwrap_or_default();
-                let report: CheckReport = serde_json::from_value(request.input["check"].clone())
-                    .expect("the recheck input carries the typed CheckReport");
-                let attempt = if report.ok {
-                    Attempt::Passed
-                } else {
+                })),
+                "claim_map" => Ok(map_value.clone()),
+                "review_plan" => Ok(plan_value.clone()),
+                "verify" => Ok(agent_output(
+                    r#"{"sentence":"The bounded queue sets the pace.","verdict":"pass","reason":"a dated artefact supports it","artefact":"c000000000001"}"#,
+                )),
+                "converge" => Ok(converge_value.clone()),
+                "editor" => Ok(editor_verdict(
+                    "The bounded queue sets the pace.",
+                    if initial_editor_passes {
+                        "pass"
+                    } else {
+                        "fail"
+                    },
+                )),
+                "certify" => {
+                    if certify_ok {
+                        // A pass certifies clean; a fail is accepted=false with publication_state
+                        // "fail" (the action returns Ok, not an error).
+                        if initial_editor_passes {
+                            Ok(json!({"publication_state": "pass", "accepted": true}))
+                        } else {
+                            Ok(json!({"publication_state": "fail", "accepted": false}))
+                        }
+                    } else {
+                        Err("self_certification_refused".to_owned())
+                    }
+                }
+                id if id.starts_with("target") => {
+                    let source_node = match id {
+                        "target1" => "editor",
+                        "target2" => "editor1",
+                        _ => "editor2",
+                    };
+                    Ok(json!({
+                        "beat": "transfer",
+                        "dossier_slice": format!("the slice for {}", source_node),
+                        "slice_document_id": "slice-transfer",
+                        "source": "editor_row",
+                        "evidence": "the transfer sentence was judged",
+                    }))
+                }
+                id if id.starts_with("fix") => {
+                    let attempt = id.trim_start_matches("fix");
+                    fix_inputs.push((id.to_owned(), request.input.clone()));
+                    let fixer = FixerRequest {
+                        failing_beat: "transfer".to_owned(),
+                        replacement: format!("The transfer beat fixed at attempt {attempt}."),
+                        slice_claim_ids: vec!["c000000000001".to_owned()],
+                    };
+                    Ok(agent_output(
+                        &serde_json::to_string(&fixer).expect("fixer json"),
+                    ))
+                }
+                id if id.starts_with("apply") => {
+                    apply_inputs.push((id.to_owned(), request.input.clone()));
+                    let sections: ArticleSections =
+                        serde_json::from_value(request.input["sections"].clone())
+                            .expect("the apply input carries ArticleSections");
+                    let fixer: FixerRequest = match &request.input["request"] {
+                        Value::String(text) => serde_json::from_str(text)
+                            .expect("the fixer output is FixerRequest JSON"),
+                        other => serde_json::from_value(other.clone()).expect("FixerRequest"),
+                    };
+                    let next = apply_fixer(&sections, &fixer).expect("the failing beat exists");
+                    let changed = changed_beats(&sections, &next);
+                    let output = json!({"sections": next, "changed_beats": changed});
+                    applied.insert(id.to_owned(), output.clone());
+                    Ok(output)
+                }
+                id if id.starts_with("render") => {
+                    assert_eq!(request.input["contract"], contract());
+                    if id.starts_with("render_final") || id == "render_clean" {
+                        render_input = Some(request.input.clone());
+                    }
+                    Ok(json!({
+                        "html": "<main id=\"main\">reviewed article</main>",
+                        "sha256": "sha-reviewed",
+                        "document_id": format!("doc-{id}"),
+                        "body": "The bounded queue sets the pace.",
+                        "sections": article_sections(),
+                        "questions": questions()
+                    }))
+                }
+                id if id.starts_with("check") => {
+                    // The deterministic re-check on the rendered fixed article.
+                    let attempt: u32 = id
+                        .trim_start_matches("check")
+                        .parse()
+                        .expect("checkN names its attempt");
+                    let ok = pass_at == Some(attempt);
+                    let findings = if ok {
+                        json!([])
+                    } else {
+                        json!([{
+                            "rule": "transfer.boundary",
+                            "level": "error",
+                            "slug": "handoff-review",
+                            "message": "the transfer beat still needs a fix"
+                        }])
+                    };
+                    Ok(json!({
+                        "slug": "handoff-review",
+                        "ok": ok,
+                        "findings": findings,
+                        "evidence": {
+                            "words": 40,
+                            "sections": DRAFT_BEATS,
+                            "first_40_words": "The bounded queue sets the pace.",
+                            "beats_present": DRAFT_BEATS,
+                            "claim": CLAIM,
+                            "generated": false
+                        }
+                    }))
+                }
+                id if id.starts_with("editor") => {
+                    let attempt: u32 = id
+                        .trim_start_matches("editor")
+                        .parse()
+                        .expect("editorN names its attempt");
+                    let verdict = if pass_at == Some(attempt) {
+                        "pass"
+                    } else {
+                        "fail"
+                    };
+                    Ok(editor_verdict("The bounded queue sets the pace.", verdict))
+                }
+                id if id.starts_with("recheck") => {
+                    let mut state: RecheckLoop =
+                        serde_json::from_value(request.input["state"].clone()).unwrap_or_default();
+                    let report: CheckReport =
+                        serde_json::from_value(request.input["check"].clone())
+                            .expect("the recheck input carries the typed CheckReport");
                     let editor: EditorVerdict = match &request.input["verdict"] {
                         Value::String(text) => serde_json::from_str(text)
                             .expect("the editor output is EditorVerdict JSON text"),
                         other => serde_json::from_value(other.clone()).expect("EditorVerdict"),
                     };
-                    let finding = report
-                        .findings
-                        .iter()
-                        .find(|finding| finding.level == Severity::Error)
-                        .map(|finding| finding.message.clone())
-                        .unwrap_or_default();
-                    Attempt::StillFailing {
-                        verdict: editor.verdict,
-                        finding,
-                    }
-                };
-                state
-                    .record(attempt)
-                    .expect("within the three-attempt bound");
-                let decision = state.decision();
-                Ok(json!({"state": state, "decision": decision}))
+                    let attempt = if report.ok && editor.verdict.clears() {
+                        Attempt::Passed
+                    } else {
+                        let finding = report
+                            .findings
+                            .iter()
+                            .find(|finding| finding.level == Severity::Error)
+                            .map(|finding| finding.message.clone())
+                            .unwrap_or_else(|| editor.reason.clone());
+                        Attempt::StillFailing {
+                            verdict: editor.verdict,
+                            finding,
+                        }
+                    };
+                    state
+                        .record(attempt)
+                        .expect("within the three-attempt bound");
+                    let decision = state.decision();
+                    Ok(json!({"state": state, "decision": decision}))
+                }
+                id if id.starts_with("terminal_refuse") || id == "unaccepted_refuse" => {
+                    Err("review_terminal_fail".to_owned())
+                }
+                other => panic!("unexpected review node {other}"),
             }
-            id if id.starts_with("terminal_refuse") => Err("review_terminal_fail".to_owned()),
-            other => panic!("unexpected review node {other}"),
         },
     );
 
     if certify_ok {
-        let expected = pass_at.map_or(3, |attempt| attempt as usize);
+        let expected = if initial_editor_passes {
+            0
+        } else {
+            pass_at.map_or(3, |attempt| attempt as usize)
+        };
         assert_eq!(apply_inputs.len(), expected, "one apply per attempt ran");
         if expected >= 2 {
             assert_eq!(
@@ -816,6 +872,23 @@ fn drive_review_sentences(
             assert_eq!(
                 apply_inputs[2].1["sections"], applied["apply2"]["sections"],
                 "apply3 consumes apply2's corrected sections"
+            );
+        }
+        for (id, input) in &fix_inputs {
+            let prompt = input["messages"][1]["content"]
+                .as_str()
+                .expect("the fixer user prompt");
+            assert!(
+                prompt.contains("Failing beat: transfer"),
+                "{id} prompt names the derived beat: {prompt}"
+            );
+            assert!(
+                prompt.contains("the slice for editor"),
+                "{id} prompt carries the derived minimal slice: {prompt}"
+            );
+            assert!(
+                !prompt.contains("dossier_toml") && !prompt.contains("unused by the host"),
+                "{id} prompt never carries the whole dossier: {prompt}"
             );
         }
     } else {
@@ -950,6 +1023,42 @@ fn review_passes_at_the_first_recheck_and_skips_later_fixes() {
     assert_eq!(last.output["document_id"], json!("doc-render_final1"));
 }
 
+/// A clean article (check ok + editor pass) goes straight to the terminal render with zero
+/// fixer runs.
+#[test]
+fn clean_article_renders_without_any_fixer() {
+    let run = drive_review_sentences(true, Some(1), Vec::new(), true);
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    assert!(run.emitted.contains(&"editor".to_string()));
+    assert!(run.emitted.contains(&"certify".to_string()));
+    assert!(run.emitted.contains(&"render_clean".to_string()));
+    for skipped in [
+        "target1",
+        "fix1",
+        "apply1",
+        "render1",
+        "check1",
+        "editor1",
+        "recheck1",
+        "render_final1",
+    ] {
+        assert!(
+            !run.emitted.iter().any(|id| id == skipped),
+            "a clean article runs no {skipped}: {:?}",
+            run.emitted
+        );
+    }
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "render_clean");
+    assert_eq!(last.output["document_id"], json!("doc-render_clean"));
+    let render_input = run.render_input.expect("the clean terminal render ran");
+    assert_eq!(
+        render_input["draft"]["sections"][0]["text"],
+        json!(CLAIM),
+        "the clean render draws the authored sections"
+    );
+}
+
 /// @verify=B06.4 — three failing re-checks end at the typed Terminal refusal and no hand-off
 /// render runs.
 #[test]
@@ -987,7 +1096,7 @@ fn three_failing_rechecks_stop_at_the_terminal_refusal() {
 /// render instead of faulting at template resolution.
 #[test]
 fn zero_unresolved_sentences_reaches_the_editor_and_terminal_render() {
-    let run = drive_review_sentences(true, Some(1), Vec::new());
+    let run = drive_review_sentences(true, Some(1), Vec::new(), false);
     assert_eq!(
         run.status,
         RunStatus::Succeeded,

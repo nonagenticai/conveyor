@@ -117,6 +117,10 @@ fn one_verifier_per_sentence() {
         .iter()
         .map(|beat| ((*beat).to_owned(), json!(format!("the {beat} beat"))))
         .collect();
+    let beat_slices: serde_json::Map<String, Value> = DRAFT_BEATS
+        .iter()
+        .map(|beat| ((*beat).to_owned(), json!(format!("slice-{beat}"))))
+        .collect();
     let inputs = json!({
         "vocabulary": {},
         "article": {
@@ -130,8 +134,7 @@ fn one_verifier_per_sentence() {
         "dossier_toml": "unused by the host",
         "writer_run": "run-authoring-1",
         "sections": {"order": DRAFT_BEATS, "beats": Value::Object(beat_map)},
-        "failing_beat": "transfer",
-        "dossier_slice": "the sliced dossier",
+        "beat_slices": beat_slices,
         "contract": {},
         "questions": [
             {"question": "Q1?", "answer": "A1."},
@@ -159,9 +162,24 @@ fn one_verifier_per_sentence() {
         match plan {
             Plan::Execute(request) => {
                 let output = match request.node_id.as_str() {
-                    "check" => json!({"evidence": {"first_40_words": "the first forty words"}}),
+                    "check" => json!({
+                        "slug": "r08",
+                        "ok": true,
+                        "findings": [],
+                        "evidence": {"first_40_words": "the first forty words"}
+                    }),
                     "claim_map" => map_value.clone(),
                     "review_plan" => plan_value.clone(),
+                    "editor" => json!({
+                        "output": serde_json::to_string(&json!({
+                            "row": "transfer",
+                            "verdict": "pass",
+                            "quote": "a judged sentence",
+                            "reason": "the row is met"
+                        }))
+                        .expect("editor verdict")
+                    }),
+                    "certify" => json!({"publication_state": "pass", "accepted": true}),
                     "verify" => {
                         let iteration = request
                             .iteration
