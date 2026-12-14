@@ -9,11 +9,12 @@
 #   @verify=DR.7               the published snapshot is the live store: every seed row is present
 #   @verify=DR.8               the checker reports no missing row and no content mismatch
 #   @verify=PACK.1             conveyor#1641: adr-0028's source resolves in this file's checks and
-#                              the register is the 33-source / 88-row pack (ADR 0029–0033 landed
-#                              with #2178's accepted set, #2190); the ledger's due filter is proved
-#                              by its own --self-test under gate-affected
+#                              the register is the 33-source / 95-row pack (ADR 0029–0033 landed
+#                              with #2178's accepted set, #2190; D80–D86 added the 7 spec rows,
+#                              conveyor#2450); the ledger's due filter is proved by its own
+#                              --self-test under gate-affected
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
-#                              passes at 33 sources / 88 rows, and the published pack carries it
+#                              passes at 33 sources / 95 rows, and the published pack carries it
 #
 # #2190 — the estate repair's scenarios; the design-pack data list (which runs this file) witnesses
 # all six, and this file runs the register/ADR checks they name:
@@ -41,20 +42,20 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 # P3.1 — the offline check is clean at the measured register.
 check="$("$py" -I scripts/seed-adr-register.py --check)"
 printf '%s\n' "$check" | grep -q "ADR sources: 33 "
-printf '%s\n' "$check" | grep -q "rows: 88 (33 adr + 55 spec)"
+printf '%s\n' "$check" | grep -q "rows: 95 (33 adr + 62 spec)"
 printf '%s\n' "$check" | grep -q "check: OK"
 
 pack="${1:-docs/design/data}"
 
 # P4.1 — the published snapshot is a snapshot of the live store, so the live register must carry
-# at least the 88 seed rows (the 7 carried narrative rows are #1481's to re-home).
+# at least the 95 seed rows (the 7 carried narrative rows are #1481's to re-home).
 "$py" - "$pack/artefacts.json" <<'PY'
 import json
 import sys
 
 rows = json.load(open(sys.argv[1])).get("governed_assets", [])
 adr = [row for row in rows if row.get("kind") == "adr"]
-assert len(adr) >= 88, f"the live record carries {len(adr)} adr rows, fewer than the 88 seed rows"
+assert len(adr) >= 95, f"the live record carries {len(adr)} adr rows, fewer than the 95 seed rows"
 PY
 
 # P5.1 — over the fetched pack the checker finds every source row and every content hash:
@@ -66,4 +67,4 @@ if printf '%s\n' "$reg" | grep -qE "adr_missing_row|adr_content_mismatch"; then
 fi
 printf '%s\n' "$reg" | grep -qE '"adr_rows": [0-9]+'
 
-echo "seed_adr_register: OK — 17 self-test checks, 88 seed rows, live adr rows >= 88, no missing/mismatch"
+echo "seed_adr_register: OK — 17 self-test checks, 95 seed rows, live adr rows >= 95, no missing/mismatch"
