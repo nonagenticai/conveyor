@@ -9,11 +9,11 @@
   "status_class": "2xx"
  },
  "image_gen": {
-  "destination_url": "https://api.nonagentic.ai/image-gen/",
+  "destination_url": "<redacted-internal-host>",
   "http_status": 200,
-  "latency_ms": 207,
+  "latency_ms": 42,
   "service": "image_gen",
-  "source": "tenant",
+  "source": "env",
   "state": "reachable",
   "status_class": "2xx"
  },
