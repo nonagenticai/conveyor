@@ -386,6 +386,39 @@ class Claims(unittest.TestCase):
             self.assertIn("gate", detail, row["id"])
             self.assertIn("author", detail, row["id"])
 
+    # @verify=CLM.R3
+    def test_a_ledger_missing_a_published_output_is_refused(self) -> None:
+        # A ledger that lost its output rows is internally consistent: every remaining row can
+        # pass `check_rows`. The check must compare the set against the published index — PR
+        # #2533 pruned 2,252 rows this way and `--check` stayed green (measured 2026-12-14).
+        index = {
+            "schema": "design-outputs/v1",
+            "outputs": [
+                {"id": "published-only", "path": "docs/output-published-only.html",
+                 "category": "closure-review"}
+            ],
+        }
+        path = pathlib.Path(tempfile.mkdtemp(prefix="claims-index-")) / "outputs.js"
+        path.write_text(
+            "window.CONVEYOR_OUTPUTS = " + json.dumps(index) + ";\n", encoding="utf-8"
+        )
+        result = run(
+            sys.executable, "-I", "scripts/verify-claims.py", "--check", "--outputs-file", path
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("output:published-only", result.stderr)
+
+        # The positive control: the committed ledger carries every output of its own index.
+        module = load_verify_claims()
+        complete = {
+            "outputs": [
+                {"id": row["subject"]}
+                for row in ledger()["rows"]
+                if row["kind"] == "output"
+            ]
+        }
+        self.assertEqual(module.missing_published_outputs(ledger(), complete), [])
+
     # @verify=CLAIM.10
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
     # @verify=CLAIM-P2.2 — an ungated output is UNPROVEN with a measurable reason
