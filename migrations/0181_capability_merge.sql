@@ -1,4 +1,4 @@
--- 0180_capability_merge.sql — one capability definition, one id space (#2377 P2; D12 ruling 2).
+-- 0181_capability_merge.sql — one capability definition, one id space (#2377 P2; D12 ruling 2).
 --
 -- Expand-only. `capability` gains the business identity it lacked: a portfolio, a parent and a
 -- domain. Every `business_capability` row is copied in with its id preserved, so a later release

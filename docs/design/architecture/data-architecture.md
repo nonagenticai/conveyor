@@ -347,8 +347,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `eval_version` | eval | force | append-only (created, never updated) | `0026_s19_eval.sql` |
 | `capability` | inference | force | mutable (updated in place) | `0020_capability.sql` |
 | `capability_agent` | inference | force | mutable (updated in place) | `0020_capability.sql` |
-| `capability_autonomy` | inference | force | mutable (updated in place) | `0182_capability_autonomy.sql` |
-| `capability_domain` | inference | force | mutable (updated in place) | `0181_capability_domain_patterns.sql` |
+| `capability_autonomy` | inference | force | mutable (updated in place) | `0183_capability_autonomy.sql` |
+| `capability_domain` | inference | force | mutable (updated in place) | `0182_capability_domain_patterns.sql` |
 | `capability_knowledge` | inference | force | mutable (updated in place) | `0020_capability.sql` |
 | `capability_relation` | inference | force | append-only (created, never updated) | `0020_capability.sql` |
 | `inference_call` | inference | force | append-only (created, never updated) | `0024_s16_inference_audit.sql` |
@@ -459,7 +459,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `schedule` | spine | force | mutable (updated in place) | `0001_platform.sql` |
 | `secret` | spine | force | mutable (updated in place) | `0013_documents.sql` |
 | `tenant` | spine | none | mutable (updated in place) | `0001_platform.sql` |
-| `tenant_halt` | spine | force | mutable (updated in place) | `0183_tenant_halt.sql` |
+| `tenant_halt` | spine | force | mutable (updated in place) | `0184_tenant_halt.sql` |
 | `tenant_role_scope` | spine | force | mutable (updated in place) | `0028_rbac_provisioning.sql` |
 | `webhook_subscription` | spine | force | mutable (updated in place) | `0004_board.sql` |
 | `app_review` | work | force | mutable (updated in place) | `0165_app_review.sql` |

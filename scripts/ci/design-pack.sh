@@ -35,6 +35,13 @@ DATA=(
   # statuses build-coverage publishes are taken from it, and a live/built row without proof is red.
   "python3 -I scripts/verify-claims.py --check"
   "python3 -I scripts/ci/tests/test_verify_claims.py"
+  # #2496: every non-PROVEN action row is proven or owned — the residual set is exact and every
+  # residual names a class, an owner and a review date. The self-test proves the pure rules (an
+  # unowned / PROVEN-as-residual / honest-empty-as-residual entry is refused) and the test proves
+  # the classifier, so the instrument cannot rot unnoticed.
+  "python3 -I scripts/claims/action-residuals.py --check"
+  "python3 -I scripts/claims/action-residuals.py --self-test"
+  "python3 -I scripts/ci/tests/test_action_residuals.py"
   "python3 scripts/build-coverage.py --check"
   "python3 scripts/build-v2-coverage.py --check"
   # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's
