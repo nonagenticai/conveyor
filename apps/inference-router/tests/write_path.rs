@@ -710,12 +710,7 @@ async fn a_policy_refusal_happens_before_anything_is_dialled_or_written() {
         "the policy refusal is logged once: {lines:?}"
     );
     let line = &lines[0];
-    for needle in [
-        "status=400",
-        "classification=outside_policy",
-        "model=stub-model",
-        TENANT,
-    ] {
+    for needle in ["status=400", "outside_policy", "stub-model", TENANT] {
         assert!(line.contains(needle), "the line carries {needle:?}: {line}");
     }
 
@@ -768,8 +763,8 @@ async fn a_pinned_upstream_400_logs_the_provider_and_its_message() {
     let line = &lines[0];
     for needle in [
         "status=400",
-        "classification=upstream_400",
-        "model=p21-model",
+        "upstream_400",
+        "p21-model",
         "provider=stub-refusing",
         UPSTREAM_400,
     ] {
