@@ -124,11 +124,17 @@ out="$(cd "$REPO" && PATH="$BIN:$PATH" CARGO_GUARD=/nonexistent GATE_REMOTE_INNE
 case "$out" in *"fake-remote-gate"*) bad "inner sentinel routed remotely" ;; *) ok "inner sentinel did not route" ;; esac
 case "$out" in *"gate-affected: OK"*) ok "inner sentinel reached the gate verdict" ;; *) bad "inner sentinel output: $out" ;; esac
 
-# 7. the fixture is registered in the shared data list.
+# 7. the fixture is registered in the shared data list, and the runner clears the host stamp
+# (a stamp left in the host repo makes the next run's guard fixture treat that repo as gated).
 if grep -Fq 'bash scripts/ci/tests/gate_remote.sh' "$TOP/scripts/ci/design-pack.sh"; then
   ok "gate_remote.sh is registered in design-pack.sh DATA"
 else
   bad "gate_remote.sh is not registered in scripts/ci/design-pack.sh"
+fi
+if grep -Fq 'rm -f "$GATE_DIR/.git/conveyor-gate-ok"' "$TOP/scripts/ci/gate-remote-runner.sh"; then
+  ok "runner clears the host-side gate stamp"
+else
+  bad "runner does not clear the host-side gate stamp"
 fi
 
 [ "$fail" -eq 0 ] && echo "gate_remote: all checks passed" || echo "gate_remote: FAILED"

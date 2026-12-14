@@ -53,6 +53,9 @@ cleanup() {
     [ -f "$RLOG/redis.pid" ] && kill "$(cat "$RLOG/redis.pid" 2>/dev/null || true)" 2>/dev/null || true
     rm -rf "$RLOG"
   fi
+  # The gate writes a stamp naming the host checkout's HEAD; left behind it makes the next run's
+  # guard fixture read this repo as already gated (`cd /tmp && gh pr create -R ...` allowed).
+  rm -f "$GATE_DIR/.git/conveyor-gate-ok"
   rm -rf "$LOCK"
   exit "$rc"
 }
@@ -71,6 +74,8 @@ fi
 git update-ref refs/remotes/origin/main "$MAIN_SHA" 2>/dev/null || true
 git checkout -f --quiet --detach "$HEAD_SHA" || { echo "gate-remote: cannot check out $HEAD_SHA" >&2; exit 69; }
 git clean -fdq
+# A stamp from a previous run must never be visible to this run's guard fixtures.
+rm -f "$GATE_DIR/.git/conveyor-gate-ok"
 
 PGDIR=$(mktemp -d /tmp/gate-pg.XXXXXX)
 RLOG=$(mktemp -d /tmp/gate-redis.XXXXXX)
