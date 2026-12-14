@@ -496,6 +496,11 @@ gh pr create --base main --head issue/N-<slug> \
 - **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
   a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
   never a probe.
+- **The live required set is nine contexts.** Classic branch protection on `main` requires
+  no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
+  (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and
+  `scripts/ci/tests/ci_wiring.sh` name the same set; `pr_state.py` reads classic protection and
+  the ruleset together.
 - **A docs-only PR skips the checks and the build.** When every changed path is documentation
   (`docs/**`, any `*.md`, `.claude/**`), the public CI's `classify` job marks the change as
   non-code and `checks`, `image` and `service-image` are **created and skipped** — a job-level
