@@ -1693,6 +1693,7 @@
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
         "proofs.attest",
+        "proofs.catalogue",
         "proofs.get",
         "proofs.list",
         "proofs.record",
