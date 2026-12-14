@@ -1437,6 +1437,9 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
             bytes.starts_with(b"ID3")
                 || matches!(bytes.first(), Some(0xff) if bytes.get(1).is_some_and(|b| b & 0xe0 == 0xe0))
         }
+        // Ogg capture pattern and the native FLAC stream marker (conveyor#2434).
+        "audio/ogg" => bytes.starts_with(b"OggS"),
+        "audio/flac" => bytes.starts_with(b"fLaC"),
         // OOXML: a ZIP container. `pptx`/`docx` share the magic, so — exactly as with the
         // ISO-BMFF and RIFF cases above — the declared type is the claim and the container is
         // the proof.

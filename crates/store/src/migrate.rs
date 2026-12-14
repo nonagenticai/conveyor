@@ -770,6 +770,10 @@ mod tests {
                 // redacted, capped input the agent sent (0180_tool_call_refused_input.sql;
                 // renumbered from 0179 at this merge over main's usage event).
                 (180, "tool call refused input".to_owned()),
+                // conveyor#2434: the tenant music library's lifecycle — category, description,
+                // sniffed container, duration/bytes, attestor and soft retire
+                // (0181_music_library_lifecycle.sql).
+                (181, "music library lifecycle".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

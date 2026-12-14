@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-14",
-    "git_sha": "fe5fea6bd546cd5077d18986f382f2873454d4e9",
+    "git_sha": "08a4d91c1a7d47e5e5c137056d099a8b8c93a236",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 932,
-    "attrs": 886,
+    "actions": 936,
+    "attrs": 890,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "5f8bcd8fc4c8eb1e825f11da6127e15043b9a20d782f80bf4c3e9a441f2f9f6b",
-    "actions_json_sha256": "82d4e6abd3eae205af1f001d1c520c643a2cccc110846c5f2e39cebdd41b504f",
+    "actions_sha256": "7b19eaf3775b4b66553e0e6f3aa14a05af0f1f03f0404748d08733f5f98e15e1",
+    "actions_json_sha256": "805df15d5be382325be91cc31c190312e1d4382776bf8e9f57c6112b47a6262e",
     "scope_map_entries": 83
   },
   "routes": [
@@ -8460,6 +8460,36 @@
       "status": "absent"
     },
     {
+      "name": "music.content",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.delete",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "music.list",
       "source": "attr",
       "kind": "internal",
@@ -8483,6 +8513,36 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.upload",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
       "scopes": [
         "capabilities:write"
       ],

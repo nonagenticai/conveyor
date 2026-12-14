@@ -200,8 +200,9 @@ use serde_json::{Value, json};
 /// #2359 lane's internal `run.gate` and `tools.progress` actions, the #2418 lane's three
 /// internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), and this lane's internal
-/// `media.inspect_app` action: **932 actions, 894 internal + 38 external**.
-const EXPECTED: [&str; 932] = [
+/// `media.inspect_app` action, then **#2434's four internal music library actions**
+/// (`music.upload|update|delete|content`): **936 actions, 898 internal + 38 external**.
+const EXPECTED: [&str; 936] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -724,8 +725,12 @@ const EXPECTED: [&str; 932] = [
     "models.update",
     "models.validate",
     "music.attach",
+    "music.content",
+    "music.delete",
     "music.list",
     "music.register",
+    "music.update",
+    "music.upload",
     "nonfunctional_requirements.create",
     "nonfunctional_requirements.get",
     "nonfunctional_requirements.list",
@@ -1298,9 +1303,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, the #2359 lane's
     // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
     // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), and this
-    // lane's internal `media.inspect_app` action at the 2026-12-13 merge:
-    // 894 internal + 38 external = 932.
-    assert_eq!((internal, external), (894, 38));
+    // lane's internal `media.inspect_app` action at the 2026-12-13 merge: 894 internal + 38
+    // external = 932. #2434 adds four internal music library actions (`music.upload|update|
+    // delete|content`): 898 internal + 38 external = 936.
+    assert_eq!((internal, external), (898, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
