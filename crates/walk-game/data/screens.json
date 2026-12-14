@@ -48,6 +48,10 @@
       "title": "Today",
       "lede": "Programmes the tenant holds. Reads and writes go through the action registry.",
       "level": 5,
+      "actions": [
+        {"action": "programmes.create", "label": "New programme", "input": {}},
+        {"action": "portfolios.create", "label": "New portfolio", "input": {}}
+      ],
       "reads": [
         {
           "action": "portfolios.list",
@@ -92,6 +96,18 @@
             {
               "label": "Updated",
               "key": "updated_at"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "programmes.update",
+              "label": "Edit",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "prefill_from_row": [["name", "name"], ["status", "status"], ["owner_user_id", "owner_user_id"]],
+              "input": {},
+              "destructive": false
             }
           ],
           "row_route": "/portfolio/:programme_id"
@@ -433,6 +449,9 @@
       "title": "Boards",
       "lede": "The tenant's projects, each with its boards. A board opens its lanes and cards.",
       "level": 4,
+      "actions": [
+        {"action": "projects.create", "label": "New project", "input": {}}
+      ],
       "reads": [
         {
           "get": "/api/projects?limit=50&include=boards",
@@ -702,6 +721,12 @@
       "title": "Card",
       "lede": "The card, its runs and the gates that wait on it.",
       "level": 5,
+      "actions": [
+        {"action": "cards.update", "label": "Edit", "input": {"id": "@0:/id", "name": "@0:/name"}, "if_match_key": "version"},
+        {"action": "cards.release", "label": "Release", "input": {"card_id": "@0:/id"}},
+        {"action": "cards.claim", "label": "Claim", "input": {"card_id": "@0:/id"}, "if_match_key": "version"},
+        {"action": "runs.create", "label": "New run", "input": {"card_id": "@0:/id"}}
+      ],
       "reads": [
         {
           "get": "/api/cards/$card_id",
@@ -747,6 +772,16 @@
               "key": "attempt"
             }
           ],
+          "row_actions": [
+            {
+              "action": "runs.start",
+              "label": "Start run",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": false
+            }
+          ],
           "row_route": "/runs/:run_id"
         },
         {
@@ -768,6 +803,16 @@
             {
               "label": "Target",
               "key": "target"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "approvals.decide",
+              "label": "Decide",
+              "field": "id",
+              "key": "approval_id",
+              "input": {},
+              "destructive": false
             }
           ]
         }
@@ -3232,7 +3277,8 @@
               "label": "Phase",
               "key": "meta.phase"
             }
-          ]
+          ],
+          "row_route": "/projects/:project_id"
         }
       ],
       "write": {
@@ -3315,6 +3361,10 @@
       "title": "Portfolio",
       "lede": "Programmes the tenant holds. Reads and writes go through the action registry.",
       "level": 2,
+      "actions": [
+        {"action": "programmes.create", "label": "New programme", "input": {}},
+        {"action": "portfolios.create", "label": "New portfolio", "input": {}}
+      ],
       "reads": [
         {
           "action": "portfolios.list",
@@ -3359,6 +3409,18 @@
             {
               "label": "Updated",
               "key": "updated_at"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "programmes.update",
+              "label": "Edit",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "prefill_from_row": [["name", "name"], ["status", "status"], ["owner_user_id", "owner_user_id"]],
+              "input": {},
+              "destructive": false
             }
           ],
           "row_route": "/portfolio/:programme_id"
@@ -3698,6 +3760,12 @@
       "title": "Project",
       "lede": "One project's deliverables register, WBS work packages and boards.",
       "level": 4,
+      "actions": [
+        {"action": "changes.request", "label": "Request change", "input": {"project_id": "$project_id"}},
+        {"action": "wbs.create", "label": "Create WBS item", "input": {"project_id": "$project_id"}},
+        {"action": "registers.create", "label": "Create register item", "input": {"project_id": "$project_id"}},
+        {"action": "baselines.take", "label": "Take baseline", "input": {"project_id": "$project_id"}}
+      ],
       "reads": [
         {
           "get": "/api/projects/$project_id",

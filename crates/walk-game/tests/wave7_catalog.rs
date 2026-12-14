@@ -1,0 +1,235 @@
+//! @verify=W7.1 — the portfolio, plan and card surfaces' ordered action surfaces, their row
+//! routes and their versioned row actions parse from the catalog in parity order.
+//!
+//! Wave 7 of the GEMBA-WALK rollout. `data/screens.json` is the only place a destination's
+//! action surface is declared, so a wrong order, a lost if-match key or an invented prefill is
+//! caught here, natively, before any browser runs.
+
+use walk_game::destinations::screens;
+
+/// The screen a catalog path names, or a panic naming the missing path.
+fn screen<'a>(catalog: &'a [screens::ScreenSpec], path: &str) -> &'a screens::ScreenSpec {
+    catalog
+        .iter()
+        .find(|screen| screen.path == path)
+        .unwrap_or_else(|| panic!("the catalog has a {path} screen"))
+}
+
+/// The ordered action names a screen draws.
+fn action_order(screen: &screens::ScreenSpec) -> Vec<&str> {
+    screen
+        .actions
+        .iter()
+        .map(|action| action.action.as_str())
+        .collect()
+}
+
+/// The ordered action names a read's row action cell draws.
+fn row_action_order(read: &screens::ReadSpec) -> Vec<&str> {
+    read.row_actions
+        .iter()
+        .map(|action| action.action.as_str())
+        .collect()
+}
+
+#[test]
+fn the_wave7_portfolio_and_plan_surfaces_parse_in_order() {
+    let catalog = screens::load();
+
+    // `/` and `/portfolio` share the same programme table: two create actions, and a
+    // programmes.list read whose row action edits the programme by its own id and version.
+    for path in ["/", "/portfolio"] {
+        let surface = screen(&catalog, path);
+        assert_eq!(
+            action_order(surface),
+            ["programmes.create", "portfolios.create"],
+            "{path}: the parity client's order"
+        );
+        let reads = surface.read_specs();
+        assert_eq!(
+            reads.len(),
+            2,
+            "{path}: two reads (portfolios then programmes)"
+        );
+        assert_eq!(
+            reads[1].action, "programmes.list",
+            "{path}: the second read is the programmes list"
+        );
+        assert_eq!(
+            row_action_order(&reads[1]),
+            ["programmes.update"],
+            "{path}: the programme row action"
+        );
+        let update = &reads[1].row_actions[0];
+        assert_eq!(
+            update.field, "id",
+            "{path}: update fills key from the row id"
+        );
+        assert_eq!(
+            update.key, "id",
+            "{path}: update takes the row id as its key"
+        );
+        assert_eq!(
+            update.if_match_key.as_deref(),
+            Some("version"),
+            "{path}: programmes.update sends the row version as If-Match"
+        );
+        assert_eq!(
+            update.prefill_from_row,
+            vec![
+                ("name".to_string(), "name".to_string()),
+                ("status".to_string(), "status".to_string()),
+                ("owner_user_id".to_string(), "owner_user_id".to_string()),
+            ],
+            "{path}: programmes.update prefills name, status and owner from the row"
+        );
+        assert!(
+            !update.destructive,
+            "{path}: programmes.update is not destructive"
+        );
+        assert_eq!(
+            reads[1].row_route.as_deref(),
+            Some("/portfolio/:programme_id"),
+            "{path}: a programme row opens the portfolio"
+        );
+    }
+
+    // /boards: one create action.
+    let boards = screen(&catalog, "/boards");
+    assert_eq!(
+        action_order(boards),
+        ["projects.create"],
+        "/boards: the parity client's order"
+    );
+
+    // /plan: no actions of its own; its projects table opens each project by row id.
+    let plan = screen(&catalog, "/plan");
+    assert!(plan.actions.is_empty(), "/plan: no screen actions");
+    let reads = plan.read_specs();
+    assert_eq!(reads.len(), 1, "/plan: one read");
+    assert_eq!(
+        reads[0].row_route.as_deref(),
+        Some("/projects/:project_id"),
+        "/plan: a project row opens the project"
+    );
+
+    // /projects/:project_id: the four actions, in catalog order, each keyed by the path param.
+    let project = screen(&catalog, "/projects/:project_id");
+    assert_eq!(
+        action_order(project),
+        [
+            "changes.request",
+            "wbs.create",
+            "registers.create",
+            "baselines.take",
+        ],
+        "/projects/:project_id: the parity client's order"
+    );
+    for action in &project.actions {
+        assert_eq!(
+            action.input,
+            serde_json::json!({"project_id": "$project_id"}),
+            "/projects/:project_id: {} carries the path project id",
+            action.action
+        );
+    }
+}
+
+#[test]
+fn the_wave7_card_surface_parses() {
+    let catalog = screens::load();
+    let card = screen(&catalog, "/card/:card_id");
+
+    // The four card actions, in catalog order, all driven from read 0 (the card itself).
+    assert_eq!(
+        action_order(card),
+        [
+            "cards.update",
+            "cards.release",
+            "cards.claim",
+            "runs.create"
+        ],
+        "/card/:card_id: the parity client's order"
+    );
+    let update = &card.actions[0];
+    assert_eq!(
+        update.input,
+        serde_json::json!({"id": "@0:/id", "name": "@0:/name"}),
+        "cards.update: fills id and name from the card read"
+    );
+    assert_eq!(
+        update.if_match_key.as_deref(),
+        Some("version"),
+        "cards.update: sends the card version as If-Match"
+    );
+    let release = &card.actions[1];
+    assert_eq!(
+        release.input,
+        serde_json::json!({"card_id": "@0:/id"}),
+        "cards.release: fills card_id from the card read"
+    );
+    assert_eq!(release.if_match_key, None, "cards.release: no If-Match");
+    let claim = &card.actions[2];
+    assert_eq!(
+        claim.input,
+        serde_json::json!({"card_id": "@0:/id"}),
+        "cards.claim: fills card_id from the card read"
+    );
+    assert_eq!(
+        claim.if_match_key.as_deref(),
+        Some("version"),
+        "cards.claim: sends the card version as If-Match"
+    );
+    let run_create = &card.actions[3];
+    assert_eq!(
+        run_create.input,
+        serde_json::json!({"card_id": "@0:/id"}),
+        "runs.create: fills card_id from the card read"
+    );
+    assert_eq!(run_create.if_match_key, None, "runs.create: no If-Match");
+
+    // Read 1: the runs table offers Start run keyed by the row id and opens each run.
+    let reads = card.read_specs();
+    assert_eq!(reads.len(), 3, "/card/:card_id: three reads");
+    assert_eq!(
+        reads[1].action, "runs.list",
+        "/card/:card_id: the runs read"
+    );
+    assert_eq!(
+        row_action_order(&reads[1]),
+        ["runs.start"],
+        "/card/:card_id: the runs row action"
+    );
+    let start = &reads[1].row_actions[0];
+    assert_eq!(start.field, "id", "runs.start: fills key from the row id");
+    assert_eq!(start.key, "id", "runs.start: takes the row id as its key");
+    assert_eq!(start.if_match_key, None, "runs.start: no If-Match");
+    assert!(!start.destructive, "runs.start is not destructive");
+    assert_eq!(
+        reads[1].row_route.as_deref(),
+        Some("/runs/:run_id"),
+        "/card/:card_id: a run row opens the run"
+    );
+
+    // Read 2: the approvals table offers Decide keyed by the approval id.
+    assert_eq!(
+        reads[2].action, "approvals.list",
+        "/card/:card_id: the approvals read"
+    );
+    assert_eq!(
+        row_action_order(&reads[2]),
+        ["approvals.decide"],
+        "/card/:card_id: the approvals row action"
+    );
+    let decide = &reads[2].row_actions[0];
+    assert_eq!(
+        decide.field, "id",
+        "approvals.decide: fills key from the row id"
+    );
+    assert_eq!(
+        decide.key, "approval_id",
+        "approvals.decide: takes the row id as approval_id"
+    );
+    assert_eq!(decide.if_match_key, None, "approvals.decide: no If-Match");
+    assert!(!decide.destructive, "approvals.decide is not destructive");
+}
