@@ -222,7 +222,7 @@ async fn approved(pg: &support::Pg, seeded: &support::Seeded, action: &str, targ
         correlation_id: None,
         meta: json!({ "target": target }),
     };
-    let approval = store::approval::insert_approval_tx(&mut *tx, seeded.tenant, &new)
+    let approval = store::approval::insert_approval_tx(&mut tx, seeded.tenant, &new)
         .await
         .expect("insert the gate");
     sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
@@ -594,7 +594,7 @@ async fn a_cannot_read_b_or_c_console_data() {
         correlation_id: None,
         meta: json!({ "target": "project-b" }),
     };
-    store::approval::insert_approval_tx(&mut *tx, b.tenant, &new)
+    store::approval::insert_approval_tx(&mut tx, b.tenant, &new)
         .await
         .expect("insert B's gate");
     tx.commit().await.expect("commit B's gate");
@@ -894,7 +894,7 @@ async fn provisioning_three_tenants_twice_is_idempotent() {
         let mut tx = begin_scoped(&pg.runtime, tenant)
             .await
             .expect("scope the secret read");
-        let opened = store::secret::open_named_tx(&mut *tx, tenant, "licence.token")
+        let opened = store::secret::open_named_tx(&mut tx, tenant, "licence.token")
             .await
             .expect("open the sealed licence bearer");
         tx.commit().await.expect("commit the read");
