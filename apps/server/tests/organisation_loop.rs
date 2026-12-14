@@ -11,6 +11,7 @@
 //! mitigation) are recorded on the issue after this PR merges, on the deployed digest.
 //!
 //! `cargo test -p conveyor-server --test organisation_loop`.
+// @verify=MAIN-RED.3 the buildout capability test seeds and runs
 
 #[path = "../../../crates/actions/tests/support/mod.rs"]
 mod support;
