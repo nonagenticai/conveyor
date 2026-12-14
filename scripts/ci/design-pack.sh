@@ -35,6 +35,11 @@ DATA=(
   # statuses build-coverage publishes are taken from it, and a live/built row without proof is red.
   "python3 -I scripts/verify-claims.py --check"
   "python3 -I scripts/ci/tests/test_verify_claims.py"
+  # #2414: the output record's re-authoring batch, decision driver and publish driver —
+  # classification buckets, owner resolution, worklist seal/validate, refusal mutations.
+  "python3 -I scripts/ci/tests/test_reauthor_outputs.py"
+  "python3 -I scripts/ci/tests/test_decide_gates.py"
+  "python3 -I scripts/ci/tests/test_publish_reauth.py"
   # #2496: every non-PROVEN action row is proven or owned — the residual set is exact and every
   # residual names a class, an owner and a review date. The self-test proves the pure rules (an
   # unowned / PROVEN-as-residual / honest-empty-as-residual entry is refused) and the test proves

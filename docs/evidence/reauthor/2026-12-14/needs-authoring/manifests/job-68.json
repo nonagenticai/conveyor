@@ -1,0 +1,68 @@
+{
+  "01a23fa3-95b9-7384-8799-ae41083ef458": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23fa3-95b9-7384-8799-ae41083ef458.md",
+    "category": "waiver",
+    "sha256": "3f595461ff9a8e2aa549b036470f67a5bae3934d61e8d7138194cc78a34392f5",
+    "source_id": "01a23fa3-95b9-7384-8799-ae41083ef458"
+  },
+  "01a23fa3-bb18-75a2-b476-157623c29345": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23fa3-bb18-75a2-b476-157623c29345.md",
+    "category": "waiver",
+    "sha256": "a310a78701590e67c4a13eecdde0a1ee731d1b852083d7de89730238bd26fbf5",
+    "source_id": "01a23fa3-bb18-75a2-b476-157623c29345"
+  },
+  "01a23fa4-0446-71d8-878f-546ac9dc07a9": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23fa4-0446-71d8-878f-546ac9dc07a9.md",
+    "category": "waiver",
+    "sha256": "5ea3a61a58d3644f451a9f971797b16229f2ddaa51b4f97fa9ed6af83726bcf7",
+    "source_id": "01a23fa4-0446-71d8-878f-546ac9dc07a9"
+  },
+  "01a23fa7-36c4-7455-9b1e-d3d7769bf7b2": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23fa7-36c4-7455-9b1e-d3d7769bf7b2.md",
+    "category": "waiver",
+    "sha256": "40cea72be64785e22149ff31d98f086fead21374dded8481dbb7d47fcc8e447b",
+    "source_id": "01a23fa7-36c4-7455-9b1e-d3d7769bf7b2"
+  },
+  "01a23fa8-cbb3-7285-a084-48667aa03b59": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23fa8-cbb3-7285-a084-48667aa03b59.md",
+    "category": "waiver",
+    "sha256": "692894cc70577eb7da7d63d3126e05fb0840ccc322cf29ee4ea2a643b241ba05",
+    "source_id": "01a23fa8-cbb3-7285-a084-48667aa03b59"
+  },
+  "01a23fa8-f04b-74d0-ae40-f486b9c40803": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23fa8-f04b-74d0-ae40-f486b9c40803.md",
+    "category": "waiver",
+    "sha256": "c71e10121d0cc95002915d1e388889b1b8cf3d548644d6095d6d6827ee7a4aaf",
+    "source_id": "01a23fa8-f04b-74d0-ae40-f486b9c40803"
+  },
+  "01a23fa9-397e-72f1-a42a-d8b74fd34a25": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23fa9-397e-72f1-a42a-d8b74fd34a25.md",
+    "category": "waiver",
+    "sha256": "422e1318cc6f6bf2a292fb157a55d7b0bd9daa2b894e9c9deb0375265b31bcd2",
+    "source_id": "01a23fa9-397e-72f1-a42a-d8b74fd34a25"
+  },
+  "01a26900-a1f2-77ec-a12c-94909f5df378": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a26900-a1f2-77ec-a12c-94909f5df378.md",
+    "category": "waiver",
+    "sha256": "cd1534c8a0bf0a79a8394d81e0dbf6f7e09cafe4091c2040ecc81fc07b09fad2",
+    "source_id": "01a26900-a1f2-77ec-a12c-94909f5df378"
+  },
+  "01a26900-a425-7143-88f2-1840ca7bbb2a": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a26900-a425-7143-88f2-1840ca7bbb2a.md",
+    "category": "waiver",
+    "sha256": "2f2ce88185d206e103fcc0806f7e8b7828e9e407fc1db31342a304dc1b8dcd63",
+    "source_id": "01a26900-a425-7143-88f2-1840ca7bbb2a"
+  },
+  "01a26900-a5e4-76f0-b35e-8faee08894a5": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a26900-a5e4-76f0-b35e-8faee08894a5.md",
+    "category": "waiver",
+    "sha256": "7720e56d77bdc564b995df973a8fd7e19e354037c1828c72ea062597f26b3cad",
+    "source_id": "01a26900-a5e4-76f0-b35e-8faee08894a5"
+  },
+  "01a26900-ab87-73e6-902c-fef47d31881c": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a26900-ab87-73e6-902c-fef47d31881c.md",
+    "category": "waiver",
+    "sha256": "e70a5e0e100e5ec6470f1fd56187061cac85965cb1515a5e4c35b56baabb302d",
+    "source_id": "01a26900-ab87-73e6-902c-fef47d31881c"
+  }
+}

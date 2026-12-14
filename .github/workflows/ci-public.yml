@@ -898,6 +898,12 @@ jobs:
       # #1056/#1057/#1058 all passed their local gate and failed `design-pack` here).
       - name: the pack's data and claims
         env:
+          # #2414: the rolling design-pack-live ref can lag the live record while a record PR is
+          # in flight, making the ledger fail against old output ids. Validate against the
+          # database-derived bundle (the same ref the publisher installs on dispatch) so the
+          # check compares the ledger to the live snapshot, not a stale shared snapshot. Push
+          # main also uses this bundle so a merge cannot red on a lagging live ref.
+          PACK_DATA_REF: refs/heads/design-pack-data
           # #1675: report every failing gate, not only the first, so one PR-time run names all
           # of them. The publish and local gates keep the fail-fast default.
           DESIGN_PACK_REPORT_ALL: "1"

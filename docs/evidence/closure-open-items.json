@@ -2536,6 +2536,102 @@
           "evidence": "the review's item texts match committed ledger row output-01a1ff8f-7245-70e2-9235-97f45bd0196b; carrier reused (issue #2094's table References name output-01a1ff8f-7245-70e2-9235-97f45bd0196b)"
         }
       ]
+    },
+    {
+      "review": "output-01a275a9-f0c1-770e-9ac3-ecdc8a489491",
+      "title": "Closure review — S00 usage inventory",
+      "items": [
+        {
+          "text": "The samples are dated 2026-11-07/08 and the live sources have moved on; a re-measurement is not recoverable from the estate and is not claimed.",
+          "carrier": "historical:The samples are dated 2026-11-07/08 and the live sources have moved on; a re-measurement is not recoverable from the estate and is not claimed (review text).",
+          "evidence": "the review text records no actionable carrier"
+        },
+        {
+          "text": "The review therefore leaves the dated samples as the recorded state of the inventory rather than claiming fresh counts against sources that have since changed. The closure records the dated samples and their 2026-11-07/08 provenance as the final measurement rather than presenting a later count.",
+          "carrier": "historical:The review therefore leaves the dated samples as the recorded state of the inventory rather than claiming fresh counts against sources that have since changed.",
+          "evidence": "the review text records no actionable carrier; authored closure-review explanatory text (#2414)"
+        }
+      ]
+    },
+    {
+      "review": "output-01a275aa-ea6e-7400-8b57-d2c609ee08f2",
+      "title": "T16 — Closure review (record completed, 2026-11-23)",
+      "items": [
+        {
+          "text": "None owned by T16. The tranche-4 review and the programme-level benefits are recorded separately.",
+          "carrier": "historical:None owned by T16; the tranche-4 review and the programme-level benefits are recorded separately (review text).",
+          "evidence": "the review text records no actionable carrier"
+        },
+        {
+          "text": "No further T16 work is pending at closure: the executed acceptance tests cover the lane head, and the tranche-4 review together with the programme-level benefits remain tracked outside this project. Both are tracked outside T16 and do not alter the closed state of the project.",
+          "carrier": "historical:No further T16 work is pending at closure: the executed acceptance tests cover the lane head, and the tranche-4 review together with the programme-level benefit",
+          "evidence": "the review text records no actionable carrier; authored closure-review explanatory text (#2414)"
+        }
+      ]
+    },
+    {
+      "review": "output-01a275b1-ff4c-766e-94e1-4b3211ca1da2",
+      "title": "Closure Review — S05 Board",
+      "items": [
+        {
+          "text": "None.",
+          "carrier": "historical:None. states no open item (review text).",
+          "evidence": "the review text records no actionable carrier; authored closure-review explanatory text (#2414)"
+        },
+        {
+          "text": "No open items are recorded against the S05 closure: the board aggregate meets its functional gates, the architecture contracts and Phase-G review are live, and the rework register is zero. The Decision below notes the load-gate receipt is carried to release acceptance rather than held as a closure failure.",
+          "carrier": "historical:No open items are recorded against the S05 closure: the board aggregate meets its functional gates, the architecture contracts and Phase-G review are live, and",
+          "evidence": "the review text records no actionable carrier; authored closure-review explanatory text (#2414)"
+        }
+      ]
+    },
+    {
+      "review": "output-01a275b2-000a-704a-b3a8-d8ad281a92e8",
+      "title": "Closure Review — S06 Control plane",
+      "items": [
+        {
+          "text": "None.",
+          "carrier": "historical:None. states no open item (review text).",
+          "evidence": "the review text records no actionable carrier; authored closure-review explanatory text (#2414)"
+        },
+        {
+          "text": "No open items are recorded against the S06 closure. The ten test gates are checked in and run in CI, the architecture contracts and Phase-G review are live, and the rework register is zero; the Decision below records the no-timers receipt and the stale frontmatter against the functional closure, not as a failure of it.",
+          "carrier": "historical:No open items are recorded against the S06 closure. The ten test gates are checked in and run in CI, the architecture contracts and Phase-G review are live, and",
+          "evidence": "the review text records no actionable carrier; authored closure-review explanatory text (#2414)"
+        }
+      ]
+    },
+    {
+      "review": "output-01a275b2-005c-743c-9a8b-d7b45842416d",
+      "title": "Closure Review — S19 Eval builder",
+      "items": [
+        {
+          "text": "None.",
+          "carrier": "historical:None. states no open item (review text).",
+          "evidence": "the review text records no actionable carrier; authored closure-review explanatory text (#2414)"
+        },
+        {
+          "text": "No open items are recorded against the S19 closure. Every gate item is a checked-in test that runs in CI or a CI-resident lock check; the architecture contracts and Phase-G review are live and the rework register is zero, while the stale frontmatter and retired `rbuild` wrapper are noted in the Decision as open items rather than a failure of the functional closure.",
+          "carrier": "historical:No open items are recorded against the S19 closure. Every gate item is a checked-in test that runs in CI or a CI-resident lock check; the architecture contracts",
+          "evidence": "the review text records no actionable carrier; authored closure-review explanatory text (#2414)"
+        }
+      ]
+    },
+    {
+      "review": "output-01a275b2-050d-7440-90fa-798c3126adaa",
+      "title": "Closure Review — T18 The real V2 UI",
+      "items": [
+        {
+          "text": "None.",
+          "carrier": "historical:None. states no open item (review text).",
+          "evidence": "the review text records no actionable carrier; authored closure-review explanatory text (#2414)"
+        },
+        {
+          "text": "No open items are recorded against the T18 closure. The five units are merged, every destination route and spec exists, the coverage record reports 11 of 11 destination rows `exists`, and the T12 loop has its UI acceptance; the Decision notes the non-uniform four-state coverage, partial no-fixture check and stale measured snapshot as recorded open items rather than fabricated passes.",
+          "carrier": "historical:No open items are recorded against the T18 closure. The five units are merged, every destination route and spec exists, the coverage record reports 11 of 11 des",
+          "evidence": "the review text records no actionable carrier; authored closure-review explanatory text (#2414)"
+        }
+      ]
     }
   ]
 }
