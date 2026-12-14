@@ -8,8 +8,10 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-# The dependency-free decision function (`Step::requires`) the proof extractor translates.
-conveyor-proof-core = { path = "../proof-core" }
+# The dependency-free decision functions (`Step::requires`, the run lifecycle, the approval
+# decision and the version tolerance) the proof extractor translates. `serde` is enabled here
+# only: the extractor reads the crate with default features off.
+conveyor-proof-core = { path = "../proof-core", features = ["serde"] }
 # `timestamptz` and `numeric` in the aggregates' value types. This is a type dependency
 # only: the crate still performs no IO, and `sqlx` is not a dependency (CONTRACT §1).
 chrono = { workspace = true }

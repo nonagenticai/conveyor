@@ -207,6 +207,9 @@ fn the_six_measured_read_actions_send_no_credential() {
 /// @verify=CODET.1 (#2334): `input` is typed. It was `serde_json::Value`, which served an
 /// untyped schema; the broker validated nothing, the model sent `input` as a quoted JSON string,
 /// and the coding service answered 422.
+///
+/// @verify=CODET.6 (#2410): the served schema types `read` as the destination's closed
+/// `ReadSpec` (repo, ref, path, prefix, limit) and the kind enum names the two read kinds.
 #[test]
 fn the_coding_actions_document_the_body_a_caller_sends() {
     let registry = conveyor_actions::registry::registry();
@@ -248,13 +251,20 @@ fn the_coding_actions_document_the_body_a_caller_sends() {
         kinds.iter().any(|kind| kind == "check") && kinds.iter().any(|kind| kind == "github_op"),
         "kind is the coding service's JobKind: {kind}"
     );
+    // CODET.6: the read kinds are part of the enum the model sees.
+    for read_kind in ["repo_tree", "repo_file"] {
+        assert!(
+            kinds.iter().any(|kind| kind == read_kind),
+            "kind names the read kind {read_kind}: {kind}"
+        );
+    }
 
     let input = deref(&schema, &schema["properties"]["input"]);
     assert_eq!(
         input["type"], "object",
         "input is a typed object, not any value: {input}"
     );
-    for field in ["profile", "source", "sources", "output", "parity"] {
+    for field in ["profile", "source", "sources", "output", "parity", "read"] {
         assert!(
             input["properties"].get(field).is_some(),
             "input.{field} is documented: {input}"
@@ -279,6 +289,32 @@ fn the_coding_actions_document_the_body_a_caller_sends() {
         kinds,
         vec!["git", "inline", "upload"],
         "source is discriminated by kind: {source}"
+    );
+
+    // CODET.6: `read` mirrors the destination's `ReadSpec` — a closed object the broker can
+    // validate — rather than an unconstrained value.
+    let read = non_null(&schema, &input["properties"]["read"]);
+    assert_eq!(read["type"], "object", "read is a typed object: {read}");
+    for field in ["repo", "ref", "path", "prefix", "limit"] {
+        assert!(
+            read["properties"].get(field).is_some(),
+            "read.{field} is documented: {read}"
+        );
+    }
+    assert_eq!(
+        read["additionalProperties"],
+        json!(false),
+        "read is closed, as the destination's deny_unknown_fields is: {read}"
+    );
+    let read_required: Vec<&str> = read["required"]
+        .as_array()
+        .expect("read required")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(
+        read_required.contains(&"repo") && read_required.contains(&"ref"),
+        "read requires repo and ref: {read}"
     );
 
     let get = registry.get("coding_jobs.get").expect("declared");
@@ -394,5 +430,40 @@ fn an_object_coding_input_with_a_git_source_validates() {
     assert!(
         !errors.is_empty(),
         "an unknown input field is refused by the copied deny_unknown_fields"
+    );
+}
+
+/// @verify=CODET.7 (#2410): the repo read body validates at the broker, and a typo inside `read`
+/// is refused there — before any coding call — because the copied `ReadSpec` is closed.
+#[test]
+fn a_repo_read_body_validates_and_a_typo_is_refused() {
+    let registry = conveyor_actions::registry::registry();
+    let schema = registry
+        .get("coding_jobs.create")
+        .expect("declared")
+        .input_schema();
+    let body = json!({
+        "kind": "repo_tree",
+        "input": {
+            "read": {
+                "repo": "nonagenticai/conveyor",
+                "ref": "main"
+            }
+        }
+    });
+    let errors = conveyor_actions::spec::validate_input(&schema, &body);
+    assert!(
+        errors.is_empty(),
+        "the repo_tree read body validates: {errors:?}"
+    );
+
+    // The destination refuses an unknown member inside `read`; the broker must too, at the same
+    // boundary, so a mis-shaped read never reaches the service.
+    let mut typo = body.clone();
+    typo["input"]["read"]["typo"] = json!(true);
+    let errors = conveyor_actions::spec::validate_input(&schema, &typo);
+    assert!(
+        errors.iter().any(|error| error.field == "input.read"),
+        "the unknown read field is refused at input.read: {errors:?}"
     );
 }

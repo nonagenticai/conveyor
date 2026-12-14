@@ -130,8 +130,14 @@ fn no_handler_calls_a_service_directly() {
     //     (a compiled `&'static str` route) can carry it. The transport owns its own 2 s deadline,
     //     fails closed with a typed `503 gate_unavailable` on any non-verdict answer, reads no
     //     credential and is reachable only from the agent loop. Added 2026-12-12.
+    //   * `usage.rs` — #2443 P1's usage-ledger drain: it POSTs un-drained `usage_event` rows to the
+    //     billing shim (`/api/usage/rollup`, `CONVEYOR_EXTERNAL_BILLING_SHIM_URL`) and marks each
+    //     drained in the same `FOR UPDATE SKIP LOCKED` transaction. The send and the mark are local
+    //     ledger surgery no `HandlerRef::External` passthrough can express; a refused send rolls
+    //     the transaction back, so a failed call is retried with the row still un-drained.
+    //     Added 2026-12-13.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 20] = [
+    const ALLOWED: [&str; 21] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -152,6 +158,7 @@ fn no_handler_calls_a_service_directly() {
         "video.rs",
         "providers.rs",
         "run_gate.rs",
+        "usage.rs",
     ];
 
     let mut offenders = Vec::new();

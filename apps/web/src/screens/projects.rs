@@ -20,7 +20,9 @@ use crate::components::{Empty, ErrorPanel, StatusPill};
 use crate::models::{ProgrammeOut, ProjectOut, ProjectView};
 use crate::screens::outputs::ProjectDeliverables;
 use crate::screens::v2::load_projects;
+use crate::screens::v2_data::read_rows;
 use crate::screens::work_package::WorkPackagePanel;
+use crate::sheet::{ActionSheet, RecordBinding};
 use crate::state::AppCtx;
 
 fn options() -> InvokeOptions {
@@ -200,10 +202,12 @@ pub fn ProjectsIndex() -> impl IntoView {
 
 // ── the workspace ─────────────────────────────────────────────────────────────────────────
 
-const TABS: [(&str, &str); 3] = [
+const TABS: [(&str, &str); 5] = [
     ("overview", "Overview"),
     ("deliverables", "Deliverables"),
     ("work-packages", "Work packages"),
+    ("governance", "Governance"),
+    ("registers", "Registers"),
 ];
 
 #[component]
@@ -242,6 +246,7 @@ pub fn ProjectWorkspace() -> impl IntoView {
         let client = ctx.client();
         let read_programmes = ctx.has_action("programmes.list");
         let read_wbs = ctx.has_action("wbs.list");
+        let read_pm = ctx.has_action("pm.get");
         async move {
             if id.is_empty() {
                 return Err(ApiError::NotFound("no project id in the route".to_owned()));
@@ -286,7 +291,20 @@ pub fn ProjectWorkspace() -> impl IntoView {
             } else {
                 Vec::new()
             };
-            Ok::<_, ApiError>((view, programmes, wbs))
+            // The PM's own view: the charter, the gates and the baselines. Absent from the
+            // manifest, the tab and the overview strip name that rather than render nothing.
+            let pm = if read_pm {
+                match client
+                    .invoke("pm.get", json!({ "project_id": id.clone() }), options())
+                    .await
+                {
+                    Ok(invocation) => Some(Ok(invocation.output)),
+                    Err(error) => Some(Err(error.to_string())),
+                }
+            } else {
+                None
+            };
+            Ok::<_, ApiError>((view, programmes, wbs, pm))
         }
     });
     let retry = Callback::new(move |_| data.refetch());
@@ -302,7 +320,7 @@ pub fn ProjectWorkspace() -> impl IntoView {
                         <button class="btn" on:click=move |_| retry.run(())>"Try again"</button>
                     </div>
                 }.into_any(),
-                Some(Ok((view, programmes, wbs))) => {
+                Some(Ok((view, programmes, wbs, pm))) => {
                     let project = view.project;
                     let programme_name = project
                         .programme_id
@@ -314,6 +332,8 @@ pub fn ProjectWorkspace() -> impl IntoView {
                     let wbs_for_overview = wbs.clone();
                     let wbs_for_packages = wbs.clone();
                     let project_for_header = project.clone();
+                    let pm_for_overview = pm.clone();
+                    let pm_for_governance = pm.clone();
                     view! {
                         <div class="page-head">
                             <div>
@@ -358,8 +378,14 @@ pub fn ProjectWorkspace() -> impl IntoView {
                             "work-packages" => view! {
                                 <WorkPackages nodes=wbs_for_packages.clone() selected=selected_wp/>
                             }.into_any(),
+                            "governance" => view! {
+                                <Governance pm=pm_for_governance.clone()/>
+                            }.into_any(),
+                            "registers" => view! {
+                                <Registers project_id=project.id.clone()/>
+                            }.into_any(),
                             _ => view! {
-                                <Overview project=project.clone() boards=boards.clone() nodes=wbs_for_overview.clone()/>
+                                <Overview project=project.clone() boards=boards.clone() nodes=wbs_for_overview.clone() pm=pm_for_overview.clone()/>
                             }.into_any(),
                         }}
                     }.into_any()
@@ -374,6 +400,7 @@ fn Overview(
     project: ProjectOut,
     boards: Vec<crate::models::BoardOut>,
     nodes: Vec<WbsRow>,
+    pm: Option<Result<Value, String>>,
 ) -> impl IntoView {
     let phases = nodes.iter().filter(|node| node.kind == "phase").count();
     let deliverables = nodes
@@ -396,6 +423,7 @@ fn Overview(
         .to_owned();
     let outcome = string(&project.meta, "desired_outcome");
     let repo = project.repo_url.clone().unwrap_or_default();
+    let readiness = gate_readiness(&pm);
 
     view! {
         <div class="grid two">
@@ -445,6 +473,10 @@ fn Overview(
                 </div>
             </section>
         </div>
+        <section class="panel" data-testid="project-gate-readiness">
+            <div class="panel-head"><h2>"Gate readiness"</h2></div>
+            <div class="panel-body">{readiness}</div>
+        </section>
     }
 }
 
@@ -513,5 +545,439 @@ fn WorkPackages(nodes: Vec<WbsRow>, selected: RwSignal<String>) -> impl IntoView
                 <div class="panel-body">{view_body}</div>
             </section>
         </div>
+    }
+}
+
+// ── the governance tab ─────────────────────────────────────────────────────────────────────
+
+/// `pm.get`'s pending gates and baseline state, as the overview strip names them.
+fn gate_readiness(pm: &Option<Result<Value, String>>) -> AnyView {
+    match pm {
+        None => view! {
+            <p class="muted" data-testid="gate-readiness-unavailable">
+                "pm.get is not in this role's manifest, so the gate and baseline state is unavailable."
+            </p>
+        }
+        .into_any(),
+        Some(Err(error)) => view! {
+            <p class="problem" role="alert" data-testid="gate-readiness-failed">
+                {format!("The gate and baseline state did not load: {error}")}
+            </p>
+        }
+        .into_any(),
+        Some(Ok(value)) => {
+            let gates = value
+                .get("gates")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            let pending: Vec<String> = gates
+                .iter()
+                .filter(|gate| string(gate, "status") == "pending")
+                .map(|gate| string(gate, "gate"))
+                .collect();
+            let pending_line = if pending.is_empty() {
+                "No gate is pending.".to_owned()
+            } else {
+                format!("Pending gates: {}", pending.join(", "))
+            };
+            let baselines = value
+                .get("baselines")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            let baseline_line = if baselines.is_empty() {
+                "No baseline is recorded.".to_owned()
+            } else {
+                let items: Vec<String> = baselines
+                    .iter()
+                    .map(|baseline| {
+                        let kind = string(baseline, "kind");
+                        let approved = baseline
+                            .get("approved_by")
+                            .and_then(Value::as_str)
+                            .is_some();
+                        format!(
+                            "{kind} · {}",
+                            if approved { "approved" } else { "not approved" }
+                        )
+                    })
+                    .collect();
+                format!("Baselines: {}", items.join(", "))
+            };
+            view! {
+                <dl class="kv">
+                    <dt>"Gates"</dt>
+                    <dd data-testid="gate-readiness-gates">{pending_line}</dd>
+                    <dt>"Baselines"</dt>
+                    <dd data-testid="gate-readiness-baselines">{baseline_line}</dd>
+                </dl>
+            }
+            .into_any()
+        }
+    }
+}
+
+/// The Governance tab: the charter, the gate rail and the baselines from `pm.get`.
+#[component]
+fn Governance(pm: Option<Result<Value, String>>) -> impl IntoView {
+    let body = match pm {
+        None => view! {
+            <p class="muted" role="note" data-testid="governance-unavailable">
+                "pm.get is not in this role's manifest, so the charter, gates and baselines are unavailable to your role."
+            </p>
+        }
+        .into_any(),
+        Some(Err(error)) => view! {
+            <p class="problem" role="alert" data-testid="governance-failed">
+                {format!("The charter, gates and baselines did not load: {error}")}
+            </p>
+        }
+        .into_any(),
+        Some(Ok(value)) => {
+            let charter = value
+                .get("charter_asset_id")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            let charter_view = match charter {
+                Some(id) => view! {
+                    <section class="panel" data-testid="project-charter">
+                        <div class="panel-head"><h2>"Charter"</h2></div>
+                        <div class="panel-body">
+                            <p><strong>"Charter recorded"</strong></p>
+                            <p class="mono muted">{format!("asset {id}")}</p>
+                            <A href="/approvals">"Open the charter's gate in Approvals ↗"</A>
+                        </div>
+                    </section>
+                }
+                .into_any(),
+                None => view! {
+                    <section class="panel" data-testid="project-charter">
+                        <div class="panel-head"><h2>"Charter"</h2></div>
+                        <div class="panel-body">
+                            <p class="muted">"No charter is recorded for this project."</p>
+                        </div>
+                    </section>
+                }
+                .into_any(),
+            };
+
+            let gates = value
+                .get("gates")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            let gate_rows = gates
+                .iter()
+                .map(|gate| {
+                    let name = string(gate, "gate");
+                    let status = string(gate, "status");
+                    let name_attr = name.clone();
+                    let status_attr = status.clone();
+                    let name_cell = name.clone();
+                    let status_cell = status.clone();
+                    view! {
+                        <tr data-testid="project-gate-row" data-gate=name_attr data-status=status_attr>
+                            <td><strong>{name_cell}</strong></td>
+                            <td><StatusPill status=status_cell/></td>
+                        </tr>
+                    }
+                })
+                .collect_view();
+            let gates_view = if gates.is_empty() {
+                view! {
+                    <p class="muted" data-testid="project-gates-empty">
+                        "No gate is recorded for this project."
+                    </p>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <table class="table" data-testid="project-gates">
+                        <thead><tr><th>"Gate"</th><th>"Status"</th></tr></thead>
+                        <tbody>{gate_rows}</tbody>
+                    </table>
+                }
+                .into_any()
+            };
+
+            let baselines = value
+                .get("baselines")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            let baseline_rows = baselines
+                .iter()
+                .map(|baseline| {
+                    let kind = string(baseline, "kind");
+                    let approved = baseline
+                        .get("approved_by")
+                        .and_then(Value::as_str)
+                        .is_some();
+                    let state = if approved {
+                        "approved".to_owned()
+                    } else {
+                        "not approved".to_owned()
+                    };
+                    let kind_attr = kind.clone();
+                    let kind_cell = kind.clone();
+                    let state_cell = state.clone();
+                    view! {
+                        <tr data-testid="project-baseline-row" data-kind=kind_attr data-approved=approved.to_string()>
+                            <td><StatusPill status=kind_cell/></td>
+                            <td><StatusPill status=state_cell/></td>
+                        </tr>
+                    }
+                })
+                .collect_view();
+            let baselines_view = if baselines.is_empty() {
+                view! {
+                    <p class="muted" data-testid="project-baselines-empty">
+                        "No baseline is recorded for this project."
+                    </p>
+                }
+                .into_any()
+            } else {
+                view! {
+                    <table class="table" data-testid="project-baselines">
+                        <thead><tr><th>"Kind"</th><th>"Approval"</th></tr></thead>
+                        <tbody>{baseline_rows}</tbody>
+                    </table>
+                }
+                .into_any()
+            };
+
+            view! {
+                <div class="grid two">
+                    {charter_view}
+                    <section class="panel" data-testid="project-governance-gates">
+                        <div class="panel-head">
+                            <h2>"Gates"</h2>
+                            <span class="badge">{gates.len()}</span>
+                        </div>
+                        <div class="panel-body">{gates_view}</div>
+                    </section>
+                    <section class="panel" data-testid="project-governance-baselines">
+                        <div class="panel-head">
+                            <h2>"Baselines"</h2>
+                            <span class="badge">{baselines.len()}</span>
+                        </div>
+                        <div class="panel-body">{baselines_view}</div>
+                    </section>
+                </div>
+            }
+            .into_any()
+        }
+    };
+    view! { <div data-testid="project-governance">{body}</div> }
+}
+
+// ── the registers tab ──────────────────────────────────────────────────────────────────────
+
+/// The register kinds, in the order the tab groups them.
+const REGISTER_KINDS: [(&str, &str); 6] = [
+    ("risk", "Risks"),
+    ("issue", "Issues"),
+    ("assumption", "Assumptions"),
+    ("dependency", "Dependencies"),
+    ("benefit", "Benefits"),
+    ("change", "Changes"),
+];
+
+fn kind_label(kind: &str) -> &'static str {
+    REGISTER_KINDS
+        .iter()
+        .find(|(key, _)| *key == kind)
+        .map(|(_, label)| *label)
+        .unwrap_or("Register items")
+}
+
+/// Group the rows by kind, in [`REGISTER_KINDS`] order; an unknown kind still renders.
+fn group_registers(rows: &[Value]) -> Vec<(String, Vec<Value>)> {
+    let mut groups: Vec<(String, Vec<Value>)> = Vec::new();
+    for (kind, _label) in REGISTER_KINDS {
+        let items: Vec<Value> = rows
+            .iter()
+            .filter(|row| string(row, "kind").as_str() == kind)
+            .cloned()
+            .collect();
+        if !items.is_empty() {
+            groups.push((kind.to_owned(), items));
+        }
+    }
+    for row in rows {
+        let kind = string(row, "kind");
+        if REGISTER_KINDS.iter().any(|(known, _)| *known == kind) {
+            continue;
+        }
+        if let Some(group) = groups.iter_mut().find(|(seen, _)| *seen == kind) {
+            group.1.push(row.clone());
+        } else {
+            groups.push((kind, vec![row.clone()]));
+        }
+    }
+    groups
+}
+
+/// A register field, or `—` when the server answered null.
+fn dash(row: &Value, key: &str) -> String {
+    let value = string(row, key);
+    if value.is_empty() {
+        "—".to_owned()
+    } else {
+        value
+    }
+}
+
+/// A sheet opened from the Registers tab.
+#[derive(Clone)]
+struct RegisterSheet {
+    action: String,
+    binding: Option<RecordBinding>,
+}
+
+/// The Registers tab: the project's register rows grouped by kind, with the create sheet.
+#[component]
+fn Registers(project_id: String) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let can_read = ctx.has_action("registers.list");
+    let can_write = ctx.has_action("registers.create");
+    let refresh = RwSignal::new(0u32);
+    let resource_id = project_id.clone();
+    let register = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        let id = resource_id.clone();
+        async move {
+            if !can_read {
+                return Ok::<_, ApiError>(Vec::new());
+            }
+            read_rows(&client, "registers.list", json!({ "project_id": id })).await
+        }
+    });
+    let retry = Callback::new(move |_| register.refetch());
+
+    let sheet = RwSignal::new(Option::<RegisterSheet>::None);
+    let open_sheet = Callback::new(move |open: RegisterSheet| sheet.set(Some(open)));
+    let refresh_sheet = Callback::new(move |_| refresh.update(|count| *count += 1));
+
+    let create_view = if can_write {
+        let binding_id = project_id.clone();
+        view! {
+            <div class="row" data-testid="project-register-create-row">
+                <button
+                    class="btn"
+                    data-testid="project-register-create"
+                    on:click=move |_| open_sheet.run(RegisterSheet {
+                        action: "registers.create".to_owned(),
+                        binding: Some(RecordBinding {
+                            fields: vec![("project_id".to_owned(), binding_id.clone())],
+                            version: Signal::derive(|| None),
+                        }),
+                    })
+                >
+                    "Add a register item"
+                </button>
+            </div>
+        }
+        .into_any()
+    } else {
+        view! {
+            <p class="muted" role="note" data-testid="registers-write-unavailable">
+                "registers.create is not in this role's manifest, so a register item cannot be created here."
+            </p>
+        }
+        .into_any()
+    };
+
+    let body = move || {
+        if !can_read {
+            return view! {
+                <p class="muted" role="note" data-testid="registers-unavailable">
+                    "registers.list is not in this role's manifest, so the registers are unavailable to your role."
+                </p>
+            }
+            .into_any();
+        }
+        match register.get() {
+            None => view! { <p class="muted">"Reading the registers…"</p> }.into_any(),
+            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+            Some(Ok(rows)) => {
+                if rows.is_empty() {
+                    return view! {
+                        <Empty message="This project has no register item yet.".to_owned()/>
+                    }
+                    .into_any();
+                }
+                let groups = group_registers(&rows);
+                view! {
+                    <div>
+                        {groups.into_iter().map(|(kind, items)| {
+                            let label = kind_label(&kind);
+                            let testid = format!("project-register-{kind}");
+                            let row_kind = kind.clone();
+                            let count = items.len();
+                            view! {
+                                <section class="panel" data-testid=testid>
+                                    <div class="panel-head">
+                                        <h2>{label}</h2>
+                                        <span class="badge">{count}</span>
+                                    </div>
+                                    <div class="panel-body">
+                                        <table class="table">
+                                            <thead><tr><th>"Code"</th><th>"Title"</th><th>"Severity"</th><th>"Status"</th></tr></thead>
+                                            <tbody>
+                                                {items.into_iter().map(|row| {
+                                                    let kind = row_kind.clone();
+                                                    view! {
+                                                        <tr data-testid="project-register-row" data-kind=kind>
+                                                            <td class="mono">{dash(&row, "code")}</td>
+                                                            <td><strong>{dash(&row, "title")}</strong></td>
+                                                            <td>{dash(&row, "severity")}</td>
+                                                            <td><StatusPill status=dash(&row, "status")/></td>
+                                                        </tr>
+                                                    }
+                                                }).collect_view()}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </section>
+                            }
+                        }).collect_view()}
+                    </div>
+                }
+                .into_any()
+            }
+        }
+    };
+
+    let sheet_view = move || {
+        sheet.get().map(|open| {
+            let close = Callback::new(move |_| sheet.set(None));
+            view! {
+                <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
+                    <div class="palette sheet-modal" on:click=move |event| event.stop_propagation()>
+                        <ActionSheet
+                            action=open.action
+                            binding=open.binding
+                            on_refresh=Some(refresh_sheet)
+                            on_close=close
+                        />
+                    </div>
+                </div>
+            }
+        })
+    };
+
+    view! {
+        <section class="panel" data-testid="project-registers">
+            <div class="panel-head"><h2>"Registers"</h2></div>
+            <div class="panel-body">
+                {create_view}
+                {body}
+            </div>
+        </section>
+        {sheet_view}
     }
 }

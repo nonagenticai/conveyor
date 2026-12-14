@@ -4264,6 +4264,21 @@
       ]
     },
     {
+      "table": "usage_event",
+      "context": "licensing",
+      "created_in": "0179_usage_event.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "value_stream",
       "context": "delivery",
       "created_in": "0144_safe_levels.sql",

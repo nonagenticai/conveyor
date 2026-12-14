@@ -1381,17 +1381,23 @@ fn spawn_read(
             // Each row's action cell: one control per row action the read names. The widget
             // keys the drawn button `dest.row.<read>.<cell>.<row>.<slug>` and hands the pair
             // back through the callback, so a click lands on this read's own action.
+            // The key's cell index is the drawn ordinal, so a filtered-out grant never leaves a
+            // gap; the callback keeps the spec's own index, which is what `row_action_open` looks
+            // up, and what must stay stable when another action is ungranted.
             let row_actions: Vec<table::RowActionCell> = read
                 .row_actions
                 .iter()
                 .enumerate()
                 .filter(|(_, row_action)| action_available(&row_action.action))
-                .map(|(cell_index, row_action)| table::RowActionCell {
-                    label: row_action.label.clone(),
-                    key: format!("dest.row.{index}.{cell_index}"),
-                    action_index: cell_index,
-                    slug: action_slug(&row_action.action),
-                })
+                .enumerate()
+                .map(
+                    |(cell_index, (action_index, row_action))| table::RowActionCell {
+                        label: row_action.label.clone(),
+                        key: format!("dest.row.{index}.{cell_index}"),
+                        action_index,
+                        slug: action_slug(&row_action.action),
+                    },
+                )
                 .collect();
             let row_action = std::sync::Arc::new(move |row_index: usize, action_index: usize| {
                 state::row_action_open(index, row_index, action_index);
