@@ -197,7 +197,8 @@ async fn m3_lead_card_create_and_link() {
             TOKEN,
             json!({
                 "id": lead_id,
-                "list_id": list_id
+                "list_id": list_id,
+                "_version": 1
             }),
             None,
             None,
