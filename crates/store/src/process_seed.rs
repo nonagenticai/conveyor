@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! The **default process catalogue** (`seed/processes/**`, SPEC D29/D30): parse, validate, apply.
 //!
-//! The catalogue is *content*, not behaviour: the 284-process default (71 card types × the four
+//! The catalogue is *content*, not behaviour: the 288-process default (72 card types × the four
 //! list stages) plus the named `cap.*`/`ask_fr`/`kata.open` processes. A tenant may override or
 //! design its own (D29), so the loader never revisits a key that is already published — it only
 //! fills the gaps a fresh tenant has.
@@ -358,7 +358,7 @@ pub struct ProcessCatalogue {
 ///
 /// Every validation error names the `file` it came from and, where the violation is inside a
 /// process, the `process` key and the `step` position — a message that says only "bad YAML" sends
-/// its reader back to a 284-file haystack.
+/// its reader back to a 288-file haystack.
 #[derive(Debug, thiserror::Error)]
 pub enum ProcessSeedError {
     /// The file is not valid YAML, or does not match the documented schema.
@@ -1354,7 +1354,7 @@ fn path_of(path: &std::path::Path) -> String {
 
 // ── apply ────────────────────────────────────────────────────────────────────────────────────
 
-/// The rows resolved during one [`apply_all`], cached so a 284-process catalogue does not issue a
+/// The rows resolved during one [`apply_all`], cached so a 288-process catalogue does not issue a
 /// look-up per step.
 struct State {
     /// The card-type labels from `seed/catalogue.json`.
@@ -1453,7 +1453,7 @@ pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, Pr
 
 /// Apply ONE embedded type file to one tenant.
 ///
-/// The shared dev fixture needs the start card's process without importing the whole 284;
+/// The shared dev fixture needs the start card's process without importing the whole 288;
 /// `seed::catalogue` (this crate) calls this for `project_start_request_analysis`. The file is
 /// found by its declared `card_type`, so a caller never names a path.
 pub async fn apply_type(

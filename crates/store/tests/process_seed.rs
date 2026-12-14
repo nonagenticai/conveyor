@@ -923,7 +923,7 @@ fn a_step_whose_kind_and_fields_disagree_is_refused_at_parse_time() {
     }
 }
 
-/// The generated `manifest.yaml` is the reviewed index of the 284 — and nothing else asserts it.
+/// The generated `manifest.yaml` is the reviewed index of the 288 — and nothing else asserts it.
 /// A hand-added or hand-deleted entry, or a file renamed without regenerating, would leave the
 /// index lying about what the loader will apply.
 #[test]
@@ -960,8 +960,8 @@ fn the_manifest_matches_the_type_files_exactly() {
 
     assert_eq!(
         expected.len(),
-        284,
-        "four processes for each of the 71 types"
+        288,
+        "four processes for each of the 72 types"
     );
     assert_eq!(manifest.processes, expected, "the manifest is stale");
 }
@@ -1003,8 +1003,8 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
                 assert_eq!(manifest.version, 1);
                 assert_eq!(
                     manifest.processes.len(),
-                    284,
-                    "the reviewed index of the 284"
+                    288,
+                    "the reviewed index of the 288"
                 );
                 for process in &manifest.processes {
                     assert!(!process.key.is_empty(), "a manifest entry has no key");
@@ -1035,21 +1035,21 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
     }
     assert_eq!(
         files.len(),
-        75,
-        "three top-level, 71 type and one workflow file"
+        76,
+        "three top-level, 72 type and one workflow file"
     );
-    assert_eq!(manifests, 284, "the manifest indexes the 284");
+    assert_eq!(manifests, 288, "the manifest indexes the 288");
 
     let catalogue = process_seed::catalogue().expect("the embedded catalogue builds");
-    assert_eq!(catalogue.types.len(), 71, "one file per card type");
+    assert_eq!(catalogue.types.len(), 72, "one file per card type");
     assert_eq!(
         catalogue
             .types
             .iter()
             .map(|file| file.processes.len())
             .sum::<usize>(),
-        284,
-        "four processes for each of the 71 types"
+        288,
+        "four processes for each of the 72 types"
     );
 }
 
