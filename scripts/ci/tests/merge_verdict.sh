@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Fixture matrix for the merge verdict (conveyor#1475). Three claims, offline:
+# Fixture matrix for the merge verdict (conveyor#1475, extended #2635). Three claims, offline:
 #   1. a red `checks-shard` job at the merge SHA makes the verdict red and names the shard + run;
 #   2. an aggregate `checks` that is green because the test job was skipped is not green;
 #   3. every shard `success` is green.
+# #2635: a push to main skips `checks-shard`; with `--push-main-skip` the verdict verifies the
+# `merge_group` `ci` run at the same head SHA — its four shards (or the generated-only skip) and
+# its `checks-merge` aggregate — and is red when that queue verdict is missing or red.
 # The flattening and shard selection live in scripts/ci/gh_shards.py; its `--self-test` case table
 # is run here, so the verdict and this harness read the same rules (#1656 P4 re-delivery).
 # No network, no clock: the live half is the `merge-verdict` job on the push to main.
@@ -163,24 +166,131 @@ else
   bad "a docs-only skipped shard expected exit 0 green, got exit $rc: $out"
 fi
 
+# ── #2635 P2: push-main skip verifies the merge-queue verdict at the same head SHA ──────────────
+write_mq() {
+  local out="$1" id="$2" shard1="$3" shard2="$4" shard3="$5" shard4="$6" merge="$7"
+  cat >"$out" <<EOF
+{
+  "id": $id,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "$merge"},
+    {"name": "checks-shard (1)", "conclusion": "$shard1"},
+    {"name": "checks-shard (2)", "conclusion": "$shard2"},
+    {"name": "checks-shard (3)", "conclusion": "$shard3"},
+    {"name": "checks-shard (4)", "conclusion": "$shard4"}
+  ]
+}
+EOF
+}
+
+push_skip="$tmp/push-skip.json"
+write_run "$push_skip" 9007 skipped skipped skipped skipped success
+mq_green="$tmp/mq-green.json"
+write_mq "$mq_green" 8001 success success success success success
+mq_red="$tmp/mq-red.json"
+write_mq "$mq_red" 8002 success failure success success failure
+mq_merge_red="$tmp/mq-merge-red.json"
+write_mq "$mq_merge_red" 8003 success success success success failure
+mq_generated="$tmp/mq-generated.json"
+write_mq "$mq_generated" 8004 skipped skipped skipped skipped success
+
+rc=0
+out=$($P --run-json "$push_skip" --push-main-skip --merge-group-run-json "$mq_green" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == *"GREEN"* ]] && [[ "$out" == *"8001"* ]]; then
+  ok "#2635 a push-main skip is green when the merge-queue shards and checks-merge passed"
+else
+  bad "#2635 push-main skip + green merge queue expected exit 0 GREEN via 8001, got exit $rc: $out"
+fi
+
+rc=0
+out=$($P --run-json "$push_skip" --push-main-skip 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"no merge-queue verdict"* ]]; then
+  ok "#2635 a push-main skip with no merge-queue verdict is red and names the gap"
+else
+  bad "#2635 push-main skip without a merge queue expected exit 1 naming no merge-queue verdict, got exit $rc: $out"
+fi
+
+rc=0
+out=$($P --run-json "$push_skip" --push-main-skip --merge-group-run-json "$mq_red" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-shard (2)"* ]] && [[ "$out" == *"8002"* ]]; then
+  ok "#2635 a red merge-queue shard is red and names the shard and merge-queue run"
+else
+  bad "#2635 red merge queue expected exit 1 naming checks-shard (2) and 8002, got exit $rc: $out"
+fi
+
+rc=0
+out=$($P --run-json "$push_skip" --push-main-skip --merge-group-run-json "$mq_merge_red" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-merge"* ]] && [[ "$out" == *"8003"* ]]; then
+  ok "#2635 a merge-queue checks-merge failure is red and names it"
+else
+  bad "#2635 merge-queue checks-merge failure expected exit 1 naming checks-merge and 8003, got exit $rc: $out"
+fi
+
+rc=0
+out=$($P --run-json "$push_skip" --push-main-skip --merge-group-run-json "$mq_generated" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == *"GREEN"* ]]; then
+  ok "#2635 a generated-only merge-queue run (skipped shards, checks-merge green) is green"
+else
+  bad "#2635 generated-only merge queue expected exit 0 GREEN, got exit $rc: $out"
+fi
+
+# A failed shard in the push run is still red even when a merge-queue run passed.
+push_red="$tmp/push-red.json"
+write_run "$push_red" 9008 failure success success success failure
+rc=0
+out=$($P --run-json "$push_red" --push-main-skip --merge-group-run-json "$mq_green" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-shard (1)"* ]] && [[ "$out" == *"9008"* ]]; then
+  ok "#2635 a red shard in the push run is not masked by a green merge queue"
+else
+  bad "#2635 push shard failure expected exit 1 naming checks-shard (1) and 9008, got exit $rc: $out"
+fi
+
+# A partial skip in the push run is not the push-main skip path and stays red.
+push_partial="$tmp/push-partial.json"
+write_run "$push_partial" 9009 success skipped success success success
+rc=0
+out=$($P --run-json "$push_partial" --push-main-skip --merge-group-run-json "$mq_green" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-shard (2)"* ]] && [[ "$out" == *"skipped"* ]]; then
+  ok "#2635 a partial shard skip in the push run is still red"
+else
+  bad "#2635 partial push skip expected exit 1 naming checks-shard (2) skipped, got exit $rc: $out"
+fi
+
+# The JSON verdict record names the merge-queue source and its run.
+mq_json="$tmp/mq-verdict.json"
+if $P --run-json "$push_skip" --push-main-skip --merge-group-run-json "$mq_green" \
+    --json-out "$mq_json" >/dev/null 2>&1 \
+  && python3 - "$mq_json" <<'PY'
+import json, sys
+record = json.load(open(sys.argv[1], encoding="utf-8"))
+assert record["verdict"] == "green", record
+assert record["source"] == "merge_queue", record
+assert record["merge_queue"]["run"] == 8001, record["merge_queue"]
+assert len(record["shards"]) == 4, record["shards"]
+PY
+then
+  ok "#2635 the verdict record names the merge-queue source and run"
+else
+  bad "#2635 the merge-queue verdict record is missing its source, run or file"
+fi
+
 # The JSON verdict record is written when asked.
 run="$tmp/green.json"
 json="$tmp/verdict.json"
-if $P --run-json "$run" --json-out "$json" >/dev/null 2>&1; then
-  python3 - "$json" <<'PY'
+if $P --run-json "$run" --json-out "$json" >/dev/null 2>&1 \
+  && python3 - "$json" <<'PY'
 import json, sys
 record = json.load(open(sys.argv[1], encoding="utf-8"))
 assert record["verdict"] == "green", record
 assert len(record["shards"]) == 4, record["shards"]
 assert record["schema"] == "conveyor.merge-verdict/1", record["schema"]
 PY
-  if [ "$?" -eq 0 ]; then
-    ok "the verdict record names every shard and the run"
-  else
-    bad "the verdict record is missing a shard or the schema"
-  fi
+then
+  ok "the verdict record names every shard and the run"
 else
-  bad "the verdict record was not written"
+  bad "the verdict record is missing a shard or the schema"
 fi
 
 if [ "$fail" -ne 0 ]; then

@@ -116,6 +116,17 @@ pub(crate) fn wav_duration_secs(bytes: &[u8]) -> Option<rust_decimal::Decimal> {
     Some(rust_decimal::Decimal::from(data_len) / rust_decimal::Decimal::from(byte_rate))
 }
 
+/// One accepted pronunciation: the term as written and the respelling the synthesiser reads
+/// (conveyor#2416). Only accepted lexicon entries reach the speech input.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Pronunciation {
+    /// The term as the narration text spells it.
+    pub term: String,
+    /// The respelling the synthesiser should say.
+    pub pronunciation: String,
+}
+
 /// `produce.speech`: text in, one stored WAV document out.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -128,6 +139,12 @@ pub struct SpeechIn {
     /// Speaking rate; the route accepts 0.5–2.0 and refuses anything else.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<f64>,
+    /// The performance direction for this span (`audiobook.direction`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice_acting: Option<String>,
+    /// The project's accepted pronunciation entries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lexicon: Option<Vec<Pronunciation>>,
 }
 
 /// `media.transcribe`: one stored audio document in, a transcript document out.
@@ -162,6 +179,23 @@ fn speech_input() -> Schema {
                 "minimum": 0.5,
                 "maximum": 2.0,
                 "description": "Speaking rate. Outside 0.5–2.0 the service refuses the request."
+            },
+            "voice_acting": {
+                "type": "string",
+                "description": "The performance direction for this span (`audiobook.direction`)."
+            },
+            "lexicon": {
+                "type": "array",
+                "description": "The project's accepted pronunciations; an unaccepted proposal is never sent.",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["term", "pronunciation"],
+                    "properties": {
+                        "term": {"type": "string"},
+                        "pronunciation": {"type": "string"}
+                    }
+                }
             }
         }
     })
