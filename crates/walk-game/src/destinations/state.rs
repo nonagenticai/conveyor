@@ -1046,12 +1046,36 @@ pub fn action_open(index: usize) {
     }) else {
         return;
     };
-    action_open_spec(spec, None);
+    action_open_spec(spec);
 }
 
 /// Resolves an action's prefill against the screen's reads and opens its form. Shared by a
 /// catalog action (`action_open`) and a table row's action (`row_action_open`).
-fn action_open_spec(spec: ActionSpec, if_match: Option<i64>) {
+fn action_open_spec(spec: ActionSpec) {
+    action_open_spec_with(spec, None);
+}
+
+/// The row property's value sent as `If-Match`: the first row that carries it, across the
+/// screen's reads in catalog order. A screen action names the property (`version`) and the
+/// screen's reads carry the record it is about, so the first carrying row is its subject; a
+/// row action supplies the clicked row's value directly.
+fn resolve_if_match(key: Option<&str>, reads: &[ReadStatus]) -> Option<i64> {
+    let key = key?;
+    for read in reads {
+        if let ReadStatus::Ready(value) = read {
+            for row in screens::rows(value) {
+                if let Some(version) = row.get(key).and_then(Value::as_i64) {
+                    return Some(version);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// The shared open path: `explicit_if_match` carries a clicked row's version; a screen action
+/// resolves it from the reads through `ActionSpec::if_match_key`.
+fn action_open_spec_with(spec: ActionSpec, explicit_if_match: Option<i64>) {
     if with(|state| state.open.is_none()) {
         return;
     }
@@ -1066,9 +1090,12 @@ fn action_open_spec(spec: ActionSpec, if_match: Option<i64>) {
                 _ => None,
             })
             .collect();
-        screens::resolve_input(&spec.input, &open.params, &borrowed)
+        let input = screens::resolve_input(&spec.input, &open.params, &borrowed)?;
+        let if_match = explicit_if_match
+            .or_else(|| resolve_if_match(spec.if_match_key.as_deref(), &state.reads));
+        Some((input, if_match))
     });
-    let Some(input) = resolved else {
+    let Some((input, if_match)) = resolved else {
         // The record the prefill points at has not loaded: keep the form open and say so.
         let mut form = action_form(&spec.action);
         form.describe =
@@ -1077,8 +1104,8 @@ fn action_open_spec(spec: ActionSpec, if_match: Option<i64>) {
             state.action = Some(ActionFormState {
                 spec,
                 input: Value::Null,
-                if_match,
                 form,
+                if_match: explicit_if_match,
             });
             state.revision += 1;
         });
@@ -1107,8 +1134,8 @@ fn action_open_spec(spec: ActionSpec, if_match: Option<i64>) {
             state.action = Some(ActionFormState {
                 spec,
                 input,
-                if_match,
                 form,
+                if_match,
             });
             state.revision += 1;
         });
@@ -1127,6 +1154,7 @@ fn action_open_spec(spec: ActionSpec, if_match: Option<i64>) {
             input,
             if_match,
             form: action_form(&action),
+            if_match,
         });
         state.revision += 1;
     });
@@ -1225,13 +1253,13 @@ pub fn row_action_open(read_index: usize, row_index: usize, action_index: usize)
             }
         }
     }
-    action_open_spec(
+    action_open_spec_with(
         ActionSpec {
             action: row_spec.action,
             label: row_spec.label,
             destructive: row_spec.destructive,
             input: prefill,
-            if_match_key: None,
+            if_match_key: row_spec.if_match_key,
             move_to: None,
             prefill_from_row: Vec::new(),
             autofill: Vec::new(),
