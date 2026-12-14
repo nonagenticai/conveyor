@@ -133,14 +133,15 @@ project starts before it.
 ## 8. Registration and the design gate
 
 - **M0 is registered** in `seed/programme.json` with `meta.issues: [1513]`, `meta.track: "merqi"`,
-  `meta.tranche: 14`, `meta.measured_status: "proposed"` and the `merqi-definition` output class.
-- **M1–M4, M5A–M5C, M6–M7 are dossier candidates.** They are registered when their first unit is
-  opened, because `docs/design/scripts/check-coverage.cjs` refuses a non-built project with no open
-  unit. Recording a project with no queue would either fail the pack or require a placeholder issue;
-  both are worse than registering it when it becomes work.
-- The seed test's frozen counts move 53 → 55 projects (54 → 56 created rows): M0 adds one and M5T
-  (#1725) another; `docs/design/scripts/check-coverage.cjs` reports the same 55. M5V's seed row
-  lands with the #1749 lane.
+  `meta.tranche: 14` and the `merqi-definition` output class. The definition set was published and
+  adopted, so the row is `closed` with `measured_status: "built"` (updated 2026-12-13 by #2450).
+- **M1–M7 are registered rows** (2026-12-13, #2450). M1 (#2079) and M2 (#2104) are delivered and
+  closed; M3, M4, M6 and M7 carry their first units (#2453–#2456); M5A–M5C carry the in-flight
+  content units. The earlier staging — register a project only when its first unit opens — was
+  replaced because the queue now carries a unit for every planned project and the design-pack gate's
+  "no non-built project without an open unit" rule still holds.
+- The seed's frozen counts are **70 projects / 71 created rows** at this registration (#2450);
+  `crates/store/tests/seed_programme.rs` states the same numbers.
 
 ## 9. Acceptance
 
