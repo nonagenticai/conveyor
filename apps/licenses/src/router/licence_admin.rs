@@ -836,7 +836,7 @@ pub async fn change_license_plan(
 
 /// Schedule the billing mirror re-push for ONE licence after a plan change. Spawned, never
 /// awaited: a billing outage can neither delay nor fail the edit.
-fn spawn_plan_metering_push(state: &AppState, license_id: Uuid) {
+fn spawn_plan_metering_push(state: &AppState, license_id: uuid::Uuid) {
     let Some(metering) = state.metering.clone() else {
         tracing::warn!(
             license = %license_id,
@@ -862,7 +862,7 @@ async fn push_plan_metering(
     pool: sqlx::PgPool,
     metering: Arc<MeteringProvisioner>,
     billing: Option<Arc<crate::billing::BillingTeardown>>,
-    license_id: Uuid,
+    license_id: uuid::Uuid,
 ) {
     let row = match licence_admin::live_plan_metering_for_push(&pool, license_id).await {
         Ok(Some(row)) => row,
