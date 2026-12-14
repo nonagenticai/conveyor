@@ -1,0 +1,274 @@
+/* Capability scope — the programme envelope from SPEC_V2 §0 and D80–D86.
+
+   One public destination that answers "what is this framework for, and where does its edge lie":
+   the four-layer outcome chain, the three interaction surfaces, the product applications it
+   serves, the capability domains with the projects that deliver them, the CMMI-5 improvement
+   loop, and the non-goals.
+
+   The data is authored here (tracked source) because `data/` is a build output. A project's
+   status is never claimed by this file: when the published coverage record is loaded
+   (`data/coverage.js` → `window.CONVEYOR_COVERAGE`) the page shows its measured status; with no
+   record it says so, and names the gate. No fetch, no fixture rows. */
+"use strict";
+window.ScopePack = (function () {
+  const esc = (value) =>
+    String(value == null ? "" : value).replace(
+      /[&<>"']/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+    );
+
+  const SCOPE = {
+    schema: "design-scope/v1",
+    measured_at: "2026-12-13",
+    spec: "docs/SPEC_V2.md",
+    decisions: ["D80", "D81", "D82", "D83", "D84", "D85", "D86"],
+    layers: [
+      {
+        name: "Strategy",
+        purpose: "Mandate, portfolio, programme, benefits and tranches — the objectives and the money.",
+        rows: "programme, portfolio, benefit_profile, programme_tranche",
+        projects: ["P0", "T1", "T10", "T11"],
+      },
+      {
+        name: "Tactical programme and architecture management",
+        purpose: "Blueprint, ADM phases and plateaus, contracts, compliance, change and the chain of command.",
+        rows: "architecture_artifact, architecture_contract, governance_body",
+        projects: ["T9", "T16", "T20"],
+      },
+      {
+        name: "Operational project execution",
+        purpose: "Charter, WBS, baseline, gates, meetings and closure — projects that start and finish on evidence.",
+        rows: "project, wbs_node, project_baseline, approval",
+        projects: ["T3", "T4", "T6", "T7", "T19", "T19F"],
+      },
+      {
+        name: "Operational work-package completion",
+        purpose: "Story, scenarios, DoR/DoD, card, run and proof — the work itself, measured.",
+        rows: "card, run, action_invocation, event",
+        projects: ["T0", "T2", "T5", "T8", "T12", "T13", "T14", "T15"],
+      },
+    ],
+    surfaces: [
+      {
+        name: "Leptos web UI",
+        where: "apps/web",
+        stack: "Leptos CSR, the same binary on :8930",
+        contract: "tenant session + the action registry",
+      },
+      {
+        name: "Bevy Gemba Walk",
+        where: "apps/walk",
+        stack: "Bevy / bevy_ecs, a wasm world layer",
+        contract: "the same registry and the P6 parity gate",
+      },
+      {
+        name: "MCP",
+        where: "/mcp",
+        stack: "JSON-RPC, task-level",
+        contract: "projects.execute; approvals as task input requests",
+      },
+    ],
+    products: [
+      {
+        name: "conveyor",
+        role: "the framework's own estate",
+        scope: "self-development (T6), operations (T7), the public programme site",
+        note: "the first tenant; it builds and runs itself under its own gates",
+      },
+      {
+        name: "merqi.nl",
+        role: "marketing application",
+        scope: "M3/M4 campaigns, M5A–M5C content, W1 website content",
+        note: "a read-only input; no runtime dependency (D4)",
+      },
+      {
+        name: "raisemytickets.com",
+        role: "ticketing sales",
+        scope: "M3 sales work and W1 website content",
+        note: "the separate agent platform runs its customer conversation (D81)",
+      },
+      {
+        name: "w2v",
+        role: "media estate",
+        scope: "M5A/M5T/M5V content production toolset",
+        note: "the toolset is absorbed as conveyor tools and projects",
+      },
+      {
+        name: "future tenants",
+        role: "any application",
+        scope: "the same projects, per tenant",
+        note: "tenant configuration, not code (P11)",
+      },
+    ],
+    domains: [
+      {
+        name: "Organisational management",
+        projects: ["T0", "T1", "T2", "T3", "T4", "T7", "T8", "T9", "T10", "T11", "T12", "T19", "T19F", "T20"],
+      },
+      {
+        name: "Software delivery",
+        projects: ["T6", "T13", "T14", "T15", "T16", "T17"],
+      },
+      {
+        name: "Marketing and sales",
+        projects: ["M0", "M1", "M2", "M3", "M4", "M6", "M7"],
+      },
+      {
+        name: "Content, web and media",
+        projects: ["M5A", "M5B", "M5C", "M5T", "M5V", "W1", "BLOG-PROGRAMME", "ASSET"],
+      },
+      {
+        name: "Measurement and improvement",
+        projects: ["T11", "S17", "S18", "S19", "S20", "S21", "C1"],
+      },
+    ],
+    loop: [
+      {
+        step: "Baseline",
+        records: "run, approval, eval*, benchmark*, inference_call",
+        note: "the process-performance baseline the change is measured against",
+      },
+      {
+        step: "Causal analysis",
+        records: "kata, coach card, decision",
+        note: "the measured deviation, its cause and the candidate change",
+      },
+      {
+        step: "Configuration change",
+        records: "procedure, prompt, job and tool versions",
+        note: "versioned, never an edit in place",
+      },
+      {
+        step: "Adoption",
+        records: "decision + instrument evidence",
+        note: "a person adopts; the change is kept only while the measurement holds",
+      },
+    ],
+    non_goals: [
+      "Video and render production stay deferred (D84); the content scope is text/documents, stills, audio and website content.",
+      "The agent platform is not absorbed — a separate product and MCP consumer (D81, D59).",
+      "Customer care remains the agent platform's product (D48).",
+      "Tenant provisioning stays with the estate's provisioning automation.",
+    ],
+  };
+
+  // The architecture and analysis set, published as rendered documents beside the diagrams on the
+  // System architecture page. Each row links to the build-time render; a missing render is the
+  // build's failure, not this page's claim.
+  const ASSESSMENTS = [
+    ["Programme architecture", "The programme-level target architecture across the layers", "docs/plans/architecture/programme-architecture.html"],
+    ["Capability model", "Capabilities C-01…C-17, their resources and the layered service map", "docs/plans/architecture/capability-model.html"],
+    ["Resource-gap analysis", "The ranked resource gaps against the updated plans, with the plan-impact table", "docs/plans/architecture/resource-gap-analysis.html"],
+    ["Service catalogue and BDD", "The layered services, their contracts and the per-service BDD handoff", "docs/plans/architecture/service-catalogue.html"],
+    ["Current state (TOGAF B–D)", "The measured as-is across business, application, data and technology", "docs/plans/architecture/current-state.html"],
+    ["Future state (TOGAF E)", "The target across the same four domains and the gap-closure matrix", "docs/plans/architecture/future-state.html"],
+    ["State by tranche and project", "Every tranche 0–16 and every project's current → future state", "docs/plans/architecture/state-by-tranche.html"],
+    ["Plateau plan", "The programme, tranche and project plateaus and their transitions", "docs/plans/architecture/plateau-plan.html"],
+  ];
+
+  const TONE = {
+    built: "green",
+    live: "green",
+    partial: "amber",
+    planned: "purple",
+    proposed: "purple",
+    unproven: "orange",
+    absent: "red",
+    archived: "",
+    standing: "",
+  };
+
+  const coverage = () => {
+    const data = window.CONVEYOR_COVERAGE;
+    return data && Array.isArray(data.projects) ? data : null;
+  };
+
+  function statusOf(key) {
+    const record = coverage();
+    if (!record) return null;
+    const row = record.projects.find((item) => item.key === key);
+    return row ? row.status : null;
+  }
+
+  function statusBadge(key) {
+    const status = statusOf(key);
+    if (!status) return `<span class="muted">see the gate</span>`;
+    return `<span class="badge ${TONE[status] || ""}">${esc(status)}</span>`;
+  }
+
+  function nameOf(key) {
+    const record = coverage();
+    const row = record && record.projects.find((item) => item.key === key);
+    return row && row.name ? row.name : key;
+  }
+
+  function layerCard(layer) {
+    const projects = layer.projects
+      .map(
+        (key) =>
+          `<tr><td class="mono">${esc(key)}</td><td>${esc(nameOf(key))}</td><td>${statusBadge(key)}</td></tr>`,
+      )
+      .join("");
+    return `<article class="panel"><div class="panel-head"><h2>${esc(layer.name)}</h2></div><div class="panel-body"><p>${esc(layer.purpose)}</p><p class="muted mono">${esc(layer.rows)}</p><table><thead><tr><th>Key</th><th>Project</th><th>Status</th></tr></thead><tbody>${projects}</tbody></table></div></article>`;
+  }
+
+  function domainTable() {
+    const rows = SCOPE.domains
+      .map((domain) => {
+        const projects = domain.projects
+          .map(
+            (key) =>
+              `<tr><td class="mono">${esc(key)}</td><td>${esc(nameOf(key))}</td><td>${statusBadge(key)}</td></tr>`,
+          )
+          .join("");
+        return `<tr><th colspan="3">${esc(domain.name)}</th></tr>${projects}`;
+      })
+      .join("");
+    return `<table><thead><tr><th>Key</th><th>Project</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function page(api) {
+    const loaded = coverage();
+    const ribbon = loaded
+      ? `<span class="v2-src">coverage record loaded — ${esc(SCOPE.measured_at)}</span>`
+      : `<span class="v2-src">no coverage record in this checkout — the gate owns every status</span>`;
+    const surfaces = SCOPE.surfaces
+      .map(
+        (surface) =>
+          `<tr><td><strong>${esc(surface.name)}</strong><div class="muted mono">${esc(surface.where)}</div></td><td>${esc(surface.stack)}</td><td>${esc(surface.contract)}</td></tr>`,
+      )
+      .join("");
+    const products = SCOPE.products
+      .map(
+        (product) =>
+          `<tr><td><strong>${esc(product.name)}</strong><div class="muted">${esc(product.role)}</div></td><td>${esc(product.scope)}</td><td>${esc(product.note)}</td></tr>`,
+      )
+      .join("");
+    const loop = SCOPE.loop
+      .map(
+        (step, index) =>
+          `<tr><td class="mono">${index + 1}. ${esc(step.step)}</td><td class="mono">${esc(step.records)}</td><td>${esc(step.note)}</td></tr>`,
+      )
+      .join("");
+    const nonGoals = SCOPE.non_goals.map((line) => `<li>${esc(line)}</li>`).join("");
+    const layers = SCOPE.layers.map(layerCard).join("");
+    return `<div class="page enterprise">
+${api.header(
+  "Capability scope",
+  "The programme envelope: one multi-agent framework carrying an outcome from strategy to completed work package, and the product applications it serves. SPEC_V2 §0 states it; D80–D86 are its decisions.",
+  "",
+  "PROGRAMME / CAPABILITY SCOPE",
+)}
+<div class="v2-ribbon" role="note"><strong>ENVELOPE</strong><span>Every capability here is a governed project with a plan and an owner; its status is the measured coverage record, never this page's prose.</span>${ribbon}</div>
+<section class="docs-group"><h2>The outcome chain<span class="docs-count">4 layers</span></h2>${layers}</section>
+<section class="docs-group"><h2>Interaction surfaces<span class="docs-count">3</span></h2><table><thead><tr><th>Surface</th><th>What it is</th><th>Contract</th></tr></thead><tbody>${surfaces}</tbody></table><p class="muted">A conversation product is an MCP client, not a fourth surface (D83).</p></section>
+<section class="docs-group"><h2>Product applications<span class="docs-count">${SCOPE.products.length}</span></h2><table><thead><tr><th>Application</th><th>Conveyor authors</th><th>Boundary</th></tr></thead><tbody>${products}</tbody></table></section>
+<section class="docs-group"><h2>Capability domains and their projects<span class="docs-count">${SCOPE.domains.length}</span></h2>${domainTable()}</section>
+<section class="docs-group"><h2>The measurement and improvement loop<span class="docs-count">CMMI-5</span></h2><table><thead><tr><th>Step</th><th>Rows</th><th>What it means</th></tr></thead><tbody>${loop}</tbody></table><p class="muted">A configuration change without an instrument is refused (P5, D85–D86).</p></section>
+<section class="docs-group"><h2>Architecture and analysis<span class="docs-count">${ASSESSMENTS.length}</span></h2><table><thead><tr><th>Document</th><th>What it answers</th><th>Read</th></tr></thead><tbody>${ASSESSMENTS.map(([name, what, href]) => `<tr><td><strong>${esc(name)}</strong></td><td>${esc(what)}</td><td><a href="${esc(href)}">open</a></td></tr>`).join("")}</tbody></table><p class="muted">The diagrams — capability→resource, layered services, current/future state and the transition — are on the <button class="link" data-page="architecture">System architecture</button> page's Capability envelope tab.</p></section>
+<section class="docs-group"><h2>Non-goals<span class="docs-count">${SCOPE.non_goals.length}</span></h2><ul class="docs-list">${nonGoals}</ul></section>
+</div>`;
+  }
+
+  return { page };
+})();

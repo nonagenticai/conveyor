@@ -200,6 +200,12 @@ pub struct RowActionSpec {
     pub field: String,
     /// The input key the row field's value fills.
     pub key: String,
+    /// The row field holding the record's version, sent as `If-Match` when present.
+    #[serde(default)]
+    pub if_match_key: Option<String>,
+    /// Further input fields filled from the row: (input key, row field) pairs.
+    #[serde(default)]
+    pub prefill_from_row: Vec<(String, String)>,
     /// Other fixed input values, merged under the row value.
     #[serde(default)]
     pub input: Value,

@@ -599,7 +599,14 @@ def check_demo_credits(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     row = snapshot.project(key)
-    accepted = [node for node in _wbs_nodes(snapshot, row) if node.get("status") == "accepted"]
+    # #2411: only a `deliverable` can be credited — `credit_demo_tx` selects
+    # `kind = 'deliverable'`, and the conformance audit's own demo rule filters the same way.
+    # Counting an accepted `work_package` here demanded a credit no legal action could write.
+    accepted = [
+        node
+        for node in _wbs_nodes(snapshot, row)
+        if node.get("kind") == "deliverable" and node.get("status") == "accepted"
+    ]
     if not accepted:
         return False, "no accepted deliverable to demo"
     credits = {

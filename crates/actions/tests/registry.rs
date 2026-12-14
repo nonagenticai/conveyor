@@ -196,8 +196,12 @@ use serde_json::{Value, json};
 /// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
-/// actions at the 2026-12-13 merge: **925 actions, 887 internal + 38 external**.
-const EXPECTED: [&str; 925] = [
+/// actions at the 2026-12-13 merge, together with #2423's internal `proofs.catalogue`, the
+/// #2359 lane's internal `run.gate` and `tools.progress` actions, the #2418 lane's three
+/// internal per-clip studio operations
+/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), and this lane's internal
+/// `media.inspect_app` action: **932 actions, 894 internal + 38 external**.
+const EXPECTED: [&str; 932] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -638,6 +642,7 @@ const EXPECTED: [&str; 925] = [
     "media.generate_image",
     "media.generate_svg",
     "media.generate_video",
+    "media.inspect_app",
     "media.mux_video",
     "media.ocr",
     "media.probe_video",
@@ -883,6 +888,7 @@ const EXPECTED: [&str; 925] = [
     "prompt_recipes.list",
     "prompt_recipes.retire",
     "proofs.attest",
+    "proofs.catalogue",
     "proofs.get",
     "proofs.list",
     "proofs.record",
@@ -940,6 +946,7 @@ const EXPECTED: [&str; 925] = [
     "roles.policy_get",
     "roles.policy_reset",
     "roles.policy_set",
+    "run.gate",
     "runbooks.list",
     "runbooks.mark",
     "runs.cancel",
@@ -999,6 +1006,9 @@ const EXPECTED: [&str; 925] = [
     "strategic_themes.update",
     "studio.caption_transcribe",
     "studio.caption_update",
+    "studio.clip_regenerate",
+    "studio.clip_renarrate",
+    "studio.clip_voiceover",
     "studio.media_generate",
     "studio.media_import",
     "studio.media_list",
@@ -1052,6 +1062,7 @@ const EXPECTED: [&str; 925] = [
     "tools.get",
     "tools.list",
     "tools.probe",
+    "tools.progress",
     "tools.publish",
     "tools.resume",
     "tools.retire",
@@ -1283,9 +1294,13 @@ fn the_registry_is_exactly_the_declared_set() {
     // architecture.types_create and architecture.artifacts_delete at the 2026-12-12 merge:
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
-    // external = 913. #2276, #2345 and main's decks additions land together here:
-    // 885 internal + 38 external = 923.
-    assert_eq!((internal, external), (887, 38));
+    // external = 913. #2276, #2345 and main's decks additions land together here, then #2347's
+    // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, the #2359 lane's
+    // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
+    // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), and this
+    // lane's internal `media.inspect_app` action at the 2026-12-13 merge:
+    // 894 internal + 38 external = 932.
+    assert_eq!((internal, external), (894, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

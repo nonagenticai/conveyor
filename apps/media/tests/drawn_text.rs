@@ -2,8 +2,7 @@
 //!
 //! @verify=MED.P2.2 — a solid card draws its `description`, a shot's `overlays` draw at their
 //!   declared time and anchor, and the captured callouts (`badge`/`label`) draw at their declared
-//!   onset and mapped position; a request that still asks for the out-of-v1 karaoke caption
-//!   variant is refused by name.
+//!   onset and mapped position; a request carrying the karaoke flag with no captions is a no-op.
 //!
 //! The compile renders one card shot whose description, overlay title and two callouts all draw
 //! into the same encode, so a frame before an element's onset and a frame after it differ only by
@@ -192,16 +191,16 @@ async fn a_text_card_overlay_and_callout_render() {
         "the label must draw at its declared position (found {label_during})"
     );
 
-    // A request that still asks for the unimplemented karaoke variant keeps its named refusal.
+    // Karaoke is burned-in-only and needs captions: with neither, the flag is a no-op rather
+    // than a refusal.
     let karaoke = json!({
+        "name": "karaoke-noop.mp4",
         "shots": [{"id": "s1", "seconds": 1.0}],
         "captions_karaoke": true
     });
-    let error = compile(&karaoke, &config)
+    let result = compile(&karaoke, &config)
         .await
-        .expect_err("karaoke is declared out of v1");
-    assert!(
-        error.to_string().contains("captions_not_supported"),
-        "the unimplemented caption variant is refused by name: {error}"
-    );
+        .expect("karaoke without captions is a no-op");
+    assert_eq!(result["status"], json!("completed"));
+    assert!(config.out_dir.join("karaoke-noop.mp4").is_file());
 }

@@ -665,3 +665,33 @@ body{padding:0}
 .editor-comment-row:first-child{border-top:0;padding-top:0}
 .editor-comment-text{flex:1 1 240px;min-width:0}
 .editor-comment-input{flex:1 1 320px;min-height:44px;font:inherit;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);color:var(--ink)}
+
+/* The Outputs workbench: a scope rail beside the register, stacking under 900px. */
+.workbench{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+.workbench-main{min-width:0}
+.scope-tree{background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);padding:10px;box-shadow:var(--shadow-soft)}
+.scope-tree-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.scope-tree-head h2{font-size:13px;margin:0}
+.scope-tree-body{max-height:70vh;overflow:auto}
+.tree-list{list-style:none;margin:0;padding:0}
+.tree-root{padding-left:0}
+.tree-children{padding-left:14px}
+.tree-children.hidden{display:none}
+.tree-row{display:flex;align-items:center;gap:4px;border-radius:6px;padding:1px 2px}
+.tree-row:hover{background:var(--surface-2)}
+.tree-row.current{background:var(--accent-soft)}
+.tree-caret,.tree-spacer{width:18px;min-width:18px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:10px;padding:0}
+.tree-label{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:2px 4px;min-width:0;flex:1 1 auto}
+.tree-title{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.tree-sub{font:10px/1.2 var(--mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.tree-count{font:10px/1 var(--mono);color:var(--ink-2);border:1px solid var(--rule-2);border-radius:999px;padding:2px 5px;white-space:nowrap}
+.tree-missing{font:10px/1 var(--mono);color:var(--bad);white-space:nowrap}
+.tree-note{margin:2px 0 4px 22px;font-size:10.5px;color:var(--ink-3)}
+button.metric{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+button.metric:hover{background:var(--surface-2)}
+tr.group-row th{background:var(--surface-2);font:600 10px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);text-align:left}
+tr.group-row .badge{margin-left:6px}
+@media (max-width:900px){
+  .workbench{grid-template-columns:minmax(0,1fr)}
+  .scope-tree-body{max-height:260px}
+}

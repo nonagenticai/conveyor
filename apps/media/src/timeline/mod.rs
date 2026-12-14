@@ -217,8 +217,8 @@ pub async fn render_segment(params: &Value, config: &Config) -> Result<Value, Ca
         .out_dir
         .join(segment::segment_name(request.segment.index));
     match request.quality {
-        // A preview segment composes overlays, which the final segment path does not yet draw;
-        // `preview::compose` is the picture a scrub shows (§6.4/§7.6).
+        // A preview segment composes the overlays for a scrub (§6.4/§7.6); the final segment path
+        // draws the same overlay tracks in `segment::encode_film`.
         Quality::Preview => {
             preview::compose(&request.segment, &request.settings, config, &output).await?;
         }

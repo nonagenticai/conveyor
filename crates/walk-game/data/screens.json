@@ -244,6 +244,13 @@
       "title": "Authoring",
       "lede": "An intake is the brief a source arrives in; the assets drafted from it are reviewed against an approval and published into the procedure, standards or knowledge families.",
       "level": 3,
+      "actions": [
+        {
+          "action": "authoring.intake",
+          "label": "New intake",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "authoring.intakes",
@@ -267,6 +274,16 @@
             {
               "label": "Created",
               "key": "created_at"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "authoring.draft",
+              "label": "Draft",
+              "field": "id",
+              "key": "intake_id",
+              "input": {},
+              "destructive": false
             }
           ]
         },
@@ -292,6 +309,24 @@
             {
               "label": "Version",
               "key": "version"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "authoring.review",
+              "label": "Send for review",
+              "field": "id",
+              "key": "asset_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "authoring.publish",
+              "label": "Publish",
+              "field": "id",
+              "key": "asset_id",
+              "input": {},
+              "destructive": false
             }
           ]
         }
@@ -449,6 +484,13 @@
       "title": "Process map",
       "lede": "Every process map a card type can run, its ordered steps, and its draft/published state.",
       "level": 3,
+      "actions": [
+        {
+          "action": "process_maps.create",
+          "label": "New map",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "process_maps.list",
@@ -489,6 +531,23 @@
       "title": "Process map",
       "lede": "The process a card type runs, drawn as its ordered steps.",
       "level": 3,
+      "actions": [
+        {
+          "action": "process_maps.update",
+          "label": "Edit",
+          "if_match_key": "lock_version",
+          "input": {
+            "map_id": "$map_id"
+          }
+        },
+        {
+          "action": "process_maps.publish",
+          "label": "Publish",
+          "input": {
+            "map_id": "$map_id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "process_maps.get",
@@ -523,6 +582,13 @@
       "title": "Processes",
       "lede": "The process definitions a card type runs, their drafts and published versions, and the run each one starts.",
       "level": 3,
+      "actions": [
+        {
+          "action": "processes.create",
+          "label": "New process",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "processes.list",
@@ -547,6 +613,24 @@
               "label": "Version",
               "key": "version"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "processes.publish",
+              "label": "Publish",
+              "field": "id",
+              "key": "process_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "processes.retire",
+              "label": "Retire",
+              "field": "id",
+              "key": "process_id",
+              "input": {},
+              "destructive": true
+            }
           ]
         }
       ],
@@ -560,6 +644,23 @@
       "path": "/build/processes/:process_id",
       "title": "Process",
       "level": 3,
+      "actions": [
+        {
+          "action": "process_runs.start",
+          "label": "Start a run",
+          "input": {
+            "process_id": "$process_id"
+          }
+        },
+        {
+          "action": "processes.update",
+          "label": "Edit",
+          "if_match_key": "lock_version",
+          "input": {
+            "process_id": "$process_id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "processes.get",
@@ -750,6 +851,15 @@
       "title": "ADM",
       "lede": "The adopted ADM profile, the Board's decisions and the delivery contracts awaiting a signature. Every act below is an engine action; the Board decides its own gates.",
       "level": 1,
+      "actions": [
+        {"action": "architecture.phases_advance", "label": "Advance a phase", "input": {}},
+        {"action": "architecture.artifacts_create", "label": "New artefact", "input": {}},
+        {"action": "architecture.contracts_request", "label": "Request a contract", "input": {}},
+        {"action": "architecture.reviews_record", "label": "Record a review", "input": {}},
+        {"action": "architecture.board_open", "label": "Open the Board", "input": {}},
+        {"action": "architecture.maturity_assess", "label": "Assess maturity", "input": {}},
+        {"action": "architecture.profile_tailor", "label": "Tailor the profile", "input": {}}
+      ],
       "reads": [
         {
           "action": "architecture.profile_get",
@@ -832,6 +942,10 @@
       "title": "Models",
       "lede": "The architecture models, their languages and revisions.",
       "level": 1,
+      "actions": [
+        {"action": "models.create", "label": "New model", "input": {}},
+        {"action": "models.import_xmi", "label": "Import XMI", "input": {}}
+      ],
       "reads": [
         {
           "action": "models.list",
@@ -871,6 +985,11 @@
       "title": "Model",
       "lede": "The model's identity and the views generated from it.",
       "level": 1,
+      "actions": [
+        {"action": "models.update", "label": "Edit", "input": {"id": "$model_id"}, "if_match_key": "version"},
+        {"action": "models.validate", "label": "Validate", "input": {"id": "$model_id"}},
+        {"action": "models.publish", "label": "Publish", "input": {"id": "$model_id"}, "if_match_key": "version"}
+      ],
       "reads": [
         {
           "action": "models.get",
@@ -916,6 +1035,9 @@
               "label": "Status",
               "key": "status"
             }
+          ],
+          "row_actions": [
+            {"action": "model_views.generate", "label": "Generate", "field": "id", "key": "view_id", "if_match_key": "version"}
           ]
         }
       ],
@@ -930,6 +1052,9 @@
       "title": "Requirements",
       "lede": "The requirements the architecture answers, each with its status, version and phase.",
       "level": 1,
+      "actions": [
+        {"action": "requirements.create", "label": "New requirement", "input": {}}
+      ],
       "reads": [
         {
           "action": "requirements.list",
@@ -971,6 +1096,11 @@
       "path": "/design/requirements/:id",
       "title": "Requirement",
       "level": 1,
+      "actions": [
+        {"action": "requirements.update", "label": "Edit", "input": {"id": "$id"}, "if_match_key": "version"},
+        {"action": "requirements.transition", "label": "Transition", "input": {"id": "$id"}},
+        {"action": "requirements.compare", "label": "Compare revisions", "input": {"id": "$id"}}
+      ],
       "reads": [
         {
           "action": "requirements.get",
@@ -1030,6 +1160,13 @@
       "title": "Evals",
       "lede": "One flow per eval: its cases, its frozen versions, its runs and the health audit over each frozen instrument.",
       "level": 2,
+      "actions": [
+        {
+          "action": "evals.create",
+          "label": "New eval",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "evals.list",
@@ -1054,7 +1191,8 @@
               "label": "Status",
               "key": "status"
             }
-          ]
+          ],
+          "row_route": "/evals/:eval_id"
         }
       ],
       "write": {
@@ -1067,6 +1205,63 @@
       "path": "/evals/:eval_id",
       "title": "Eval",
       "level": 2,
+      "actions": [
+        {
+          "action": "eval_versions.create",
+          "label": "New version",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "evals.draw_split",
+          "label": "Draw split",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "eval_climbs.start",
+          "label": "Start a climb",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.request",
+          "label": "Request sign-off",
+          "input": {
+            "eval_id": "@0:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.decide",
+          "label": "Decide sign-off",
+          "input": {}
+        },
+        {
+          "action": "evals.retire",
+          "label": "Retire",
+          "input": {
+            "id": "@0:/id"
+          },
+          "destructive": true
+        },
+        {
+          "action": "eval_cases.create",
+          "label": "New case",
+          "input": {
+            "version_id": "@0:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_cases.import",
+          "label": "Import cases",
+          "input": {
+            "version_id": "@0:/current_version_id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "evals.get",
@@ -1083,8 +1278,61 @@
               "key": "status"
             },
             {
-              "label": "Version",
-              "key": "version"
+              "label": "Current version",
+              "key": "current_version_id"
+            }
+          ]
+        },
+        {
+          "action": "eval_cases.list",
+          "input": {
+            "version_id": "@0:/current_version_id",
+            "limit": 100
+          },
+          "title": "Cases",
+          "columns": [
+            {
+              "label": "#",
+              "key": "ordinal"
+            },
+            {
+              "label": "Case",
+              "key": "input"
+            },
+            {
+              "label": "Tags",
+              "key": "tags"
+            },
+            {
+              "label": "Split",
+              "key": "split"
+            },
+            {
+              "label": "Source",
+              "key": "source"
+            },
+            {
+              "label": "Gold",
+              "key": "gold_provenance"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "eval_cases.update",
+              "label": "Edit",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_cases.delete",
+              "label": "Delete",
+              "field": "id",
+              "key": "id",
+              "prefill_from_row": [["version_id", "version_id"]],
+              "input": {},
+              "destructive": true
             }
           ]
         }
@@ -1100,6 +1348,79 @@
       "title": "Eval",
       "lede": "The eval's runs, audits and cases.",
       "level": 2,
+      "actions": [
+        {
+          "action": "eval_versions.create",
+          "label": "New version",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "evals.draw_split",
+          "label": "Draw split",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "eval_climbs.start",
+          "label": "Start a climb",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.request",
+          "label": "Request sign-off",
+          "input": {
+            "eval_id": "@2:/id"
+          }
+        },
+        {
+          "action": "eval_signoffs.decide",
+          "label": "Decide sign-off",
+          "input": {}
+        },
+        {
+          "action": "evals.retire",
+          "label": "Retire",
+          "input": {
+            "id": "@2:/id"
+          },
+          "destructive": true
+        },
+        {
+          "action": "eval_runs.start",
+          "label": "Start a run",
+          "input": {
+            "eval_id": "@2:/id",
+            "version_id": "@2:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_audits.start",
+          "label": "Audit",
+          "input": {
+            "eval_id": "@2:/id",
+            "version_id": "@2:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_cases.create",
+          "label": "New case",
+          "input": {
+            "version_id": "@2:/current_version_id"
+          }
+        },
+        {
+          "action": "eval_cases.import",
+          "label": "Import cases",
+          "input": {
+            "version_id": "@2:/current_version_id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "eval_runs.list",
@@ -1129,6 +1450,40 @@
               "label": "Cases",
               "key": "case_count"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "eval_runs.cancel",
+              "label": "Cancel",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_runs.regrade",
+              "label": "Regrade",
+              "field": "id",
+              "key": "source_run_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_runs.export",
+              "label": "Export",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_runs.report",
+              "label": "Report",
+              "field": "id",
+              "key": "run_id",
+              "input": {},
+              "destructive": false
+            }
           ]
         },
         {
@@ -1156,6 +1511,80 @@
               "key": "null_score"
             }
           ]
+        },
+        {
+          "action": "evals.get",
+          "input": {
+            "id": "$eval_id"
+          },
+          "title": "Eval",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Current version",
+              "key": "current_version_id"
+            }
+          ]
+        },
+        {
+          "action": "eval_cases.list",
+          "input": {
+            "version_id": "@2:/current_version_id",
+            "limit": 100
+          },
+          "title": "Cases",
+          "columns": [
+            {
+              "label": "#",
+              "key": "ordinal"
+            },
+            {
+              "label": "Case",
+              "key": "input"
+            },
+            {
+              "label": "Tags",
+              "key": "tags"
+            },
+            {
+              "label": "Split",
+              "key": "split"
+            },
+            {
+              "label": "Source",
+              "key": "source"
+            },
+            {
+              "label": "Gold",
+              "key": "gold_provenance"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "eval_cases.update",
+              "label": "Edit",
+              "field": "id",
+              "key": "id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "eval_cases.delete",
+              "label": "Delete",
+              "field": "id",
+              "key": "id",
+              "prefill_from_row": [["version_id", "version_id"]],
+              "input": {},
+              "destructive": true
+            }
+          ]
         }
       ],
       "write": {
@@ -1169,6 +1598,13 @@
       "title": "Benchmarks",
       "lede": "A suite fixes the task set; a run measures one arm against it. Gold and empty control the suite, conveyor measures a capability agent, and a comparison is exact or refused.",
       "level": 2,
+      "actions": [
+        {
+          "action": "benchmark_runs.start",
+          "label": "Start a run",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "benchmark_suites.list",
@@ -1214,7 +1650,8 @@
               "label": "Status",
               "key": "status"
             }
-          ]
+          ],
+          "row_route": "/evals/benchmarks/run/:run_id"
         }
       ],
       "write": {
@@ -1227,6 +1664,36 @@
       "path": "/evals/benchmarks/run/:run_id",
       "title": "Benchmark run",
       "level": 2,
+      "actions": [
+        {
+          "action": "benchmark_runs.compare",
+          "label": "Compare",
+          "input": {
+            "a_run_id": "@0:/id"
+          }
+        },
+        {
+          "action": "benchmark_runs.trend",
+          "label": "Trend",
+          "input": {
+            "suite_id": "@0:/suite_id"
+          }
+        },
+        {
+          "action": "benchmark_runs.promote",
+          "label": "Promote baseline",
+          "input": {
+            "id": "@0:/id"
+          }
+        },
+        {
+          "action": "benchmark_runs.cancel",
+          "label": "Cancel run",
+          "input": {
+            "id": "@0:/id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "benchmark_runs.get",
@@ -1255,6 +1722,166 @@
       "title": "Improve",
       "lede": "The kata that measures a systemic finding: its Gets, the held-out measurement and a person's adoption.",
       "level": 2,
+      "actions": [
+        {
+          "action": "kata.open",
+          "label": "Open an improvement",
+          "input": {}
+        },
+        {
+          "action": "lessons.propose",
+          "label": "Propose a lesson",
+          "input": {}
+        },
+        {
+          "action": "coach.interrupt",
+          "label": "Record an interruption",
+          "input": {}
+        },
+        {
+          "action": "kata.observe",
+          "label": "Observe",
+          "input": {}
+        },
+        {
+          "action": "kata.analyse",
+          "label": "Analyse",
+          "input": {}
+        },
+        {
+          "action": "kata.hypothesise",
+          "label": "Hypothesise",
+          "input": {}
+        },
+        {
+          "action": "kata.propose",
+          "label": "Propose",
+          "input": {}
+        },
+        {
+          "action": "kata.measure",
+          "label": "Measure",
+          "input": {}
+        },
+        {
+          "action": "kata.standardise",
+          "label": "Standardise",
+          "input": {}
+        },
+        {
+          "action": "kata.sustain",
+          "label": "Sustain",
+          "input": {}
+        },
+        {
+          "action": "kata.stretch",
+          "label": "Stretch",
+          "input": {}
+        },
+        {
+          "action": "kata.adopt",
+          "label": "Adopt",
+          "input": {}
+        }
+      ],
+      "reads": [
+        {
+          "action": "coach.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Coach queue",
+          "columns": [
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Signature",
+              "key": "signature"
+            },
+            {
+              "label": "Triaged",
+              "key": "triage_class"
+            },
+            {
+              "label": "Remedy",
+              "key": "remedy.remedy_class"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "coach.triage",
+              "label": "Triage",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "coach.remedy",
+              "label": "Remedy",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "coach.escalate",
+              "label": "Escalate",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            }
+          ]
+        },
+        {
+          "action": "lessons.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Lessons",
+          "columns": [
+            {
+              "label": "Statement",
+              "key": "statement"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Independent",
+              "key": "independent_count"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "lessons.review",
+              "label": "Review",
+              "field": "id",
+              "key": "lesson_id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "lessons.promote",
+              "label": "Promote",
+              "field": "id",
+              "key": "lesson_id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            }
+          ]
+        }
+      ],
       "write": {
         "action": "kata.open",
         "label": "Open an improvement",
@@ -1386,6 +2013,166 @@
       "title": "Improve",
       "lede": "The kata that measures a systemic finding: its Gets, the held-out measurement and a person's adoption.",
       "level": 2,
+      "actions": [
+        {
+          "action": "kata.open",
+          "label": "Open an improvement",
+          "input": {}
+        },
+        {
+          "action": "lessons.propose",
+          "label": "Propose a lesson",
+          "input": {}
+        },
+        {
+          "action": "coach.interrupt",
+          "label": "Record an interruption",
+          "input": {}
+        },
+        {
+          "action": "kata.observe",
+          "label": "Observe",
+          "input": {}
+        },
+        {
+          "action": "kata.analyse",
+          "label": "Analyse",
+          "input": {}
+        },
+        {
+          "action": "kata.hypothesise",
+          "label": "Hypothesise",
+          "input": {}
+        },
+        {
+          "action": "kata.propose",
+          "label": "Propose",
+          "input": {}
+        },
+        {
+          "action": "kata.measure",
+          "label": "Measure",
+          "input": {}
+        },
+        {
+          "action": "kata.standardise",
+          "label": "Standardise",
+          "input": {}
+        },
+        {
+          "action": "kata.sustain",
+          "label": "Sustain",
+          "input": {}
+        },
+        {
+          "action": "kata.stretch",
+          "label": "Stretch",
+          "input": {}
+        },
+        {
+          "action": "kata.adopt",
+          "label": "Adopt",
+          "input": {}
+        }
+      ],
+      "reads": [
+        {
+          "action": "coach.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Coach queue",
+          "columns": [
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Signature",
+              "key": "signature"
+            },
+            {
+              "label": "Triaged",
+              "key": "triage_class"
+            },
+            {
+              "label": "Remedy",
+              "key": "remedy.remedy_class"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "coach.triage",
+              "label": "Triage",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "coach.remedy",
+              "label": "Remedy",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "coach.escalate",
+              "label": "Escalate",
+              "field": "id",
+              "key": "interruption_id",
+              "input": {},
+              "destructive": false
+            }
+          ]
+        },
+        {
+          "action": "lessons.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Lessons",
+          "columns": [
+            {
+              "label": "Statement",
+              "key": "statement"
+            },
+            {
+              "label": "State",
+              "key": "state"
+            },
+            {
+              "label": "Independent",
+              "key": "independent_count"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "lessons.review",
+              "label": "Review",
+              "field": "id",
+              "key": "lesson_id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "lessons.promote",
+              "label": "Promote",
+              "field": "id",
+              "key": "lesson_id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            }
+          ]
+        }
+      ],
       "write": {
         "action": "kata.open",
         "label": "Open an improvement",
@@ -1644,6 +2431,18 @@
       "title": "Prompt audit",
       "lede": "The audit scans the selected surfaces for obsolete prompt text, keeps a finding for each, and records the decision a person makes about it.",
       "level": 3,
+      "actions": [
+        {
+          "action": "prompt_audits.start",
+          "label": "Start an audit",
+          "input": {}
+        },
+        {
+          "action": "prompt_audits.check",
+          "label": "Check a draft for obsolete prompt text",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "prompt_audits.list",
@@ -1700,6 +2499,16 @@
             {
               "label": "Status",
               "key": "status"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "prompt_findings.decide",
+              "label": "Decide",
+              "field": "id",
+              "key": "finding_id",
+              "input": {},
+              "destructive": false
             }
           ]
         }
@@ -2074,6 +2883,11 @@
       "title": "Organisation",
       "lede": "The tenant's industries, departments, positions, policies and ladder.",
       "level": 2,
+      "actions": [
+        {"action": "departments.create", "label": "Create department", "input": {}},
+        {"action": "job_catalogue.create", "label": "Create position", "input": {}},
+        {"action": "approval_policies.set", "label": "Set approval policy", "input": {}}
+      ],
       "reads": [
         {
           "action": "industries.list",
@@ -2226,6 +3040,9 @@
       "title": "RACI",
       "lede": "A row is a subject, a cell is a seat. The letters assign; only an approval decides.",
       "level": 2,
+      "actions": [
+        {"action": "raci.assign", "label": "Assign a RACI letter", "input": {}}
+      ],
       "reads": [
         {
           "action": "raci.matrix",
@@ -2257,6 +3074,9 @@
               "label": "Version",
               "key": "version"
             }
+          ],
+          "row_actions": [
+            {"action": "raci.revoke", "label": "Revoke", "field": "id", "key": "id", "if_match_key": "version", "input": {}, "destructive": false}
           ]
         }
       ],
@@ -2595,6 +3415,28 @@
       "title": "Procedures",
       "lede": "The procedure families, their drafts and published versions, the capabilities they bind, the gates they wait on, and the ingest paths that convert an existing source into a draft.",
       "level": 3,
+      "actions": [
+        {
+          "action": "procedures.create",
+          "label": "New procedure",
+          "input": {}
+        },
+        {
+          "action": "procedures.ingest_sop",
+          "label": "Ingest SOP",
+          "input": {}
+        },
+        {
+          "action": "procedures.ingest_process",
+          "label": "Ingest process",
+          "input": {}
+        },
+        {
+          "action": "procedures.ingest_rdf",
+          "label": "Ingest RDF",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "procedures.list",
@@ -2619,6 +3461,33 @@
               "label": "Version",
               "key": "version"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "procedures.update",
+              "label": "Edit",
+              "field": "id",
+              "key": "procedure_id",
+              "if_match_key": "lock_version",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "procedures.publish",
+              "label": "Publish",
+              "field": "id",
+              "key": "procedure_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "procedures.retire",
+              "label": "Retire",
+              "field": "id",
+              "key": "procedure_id",
+              "input": {},
+              "destructive": true
+            }
           ]
         },
         {
@@ -2640,6 +3509,16 @@
               "label": "Status",
               "key": "status"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "procedures.validate",
+              "label": "Validate",
+              "field": "id",
+              "key": "process_id",
+              "input": {},
+              "destructive": false
+            }
           ]
         },
         {
@@ -2656,6 +3535,27 @@
             {
               "label": "Name",
               "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "approvals.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Approvals",
+          "columns": [
+            {
+              "label": "Gate",
+              "key": "gate"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
             },
             {
               "label": "Status",
@@ -3110,6 +4010,20 @@
       "title": "Tools",
       "lede": "The published catalogue, its versions and probes, the grants that bind a toolkit to a job or run, the call ledger and the path that brings a new tool in.",
       "level": 2,
+      "actions": [
+        {"action": "toolkits.publish", "label": "Publish toolkit", "input": {}},
+        {"action": "toolkits.register_mcp", "label": "Register MCP toolkit", "input": {}},
+        {"action": "toolkits.import_openapi", "label": "Import OpenAPI", "input": {}},
+        {"action": "tools.probe", "label": "Probe toolkits", "input": {}},
+        {"action": "tools.call", "label": "Call a tool", "input": {}},
+        {"action": "tools.retire", "label": "Retire a toolkit", "input": {}, "destructive": true},
+        {"action": "tool_authoring.draft", "label": "Draft a tool", "input": {}},
+        {"action": "tool_authoring.review", "label": "Review a draft", "input": {}},
+        {"action": "tools.publish", "label": "Publish a draft", "input": {}},
+        {"action": "tool_authoring.test", "label": "Test a draft", "input": {}},
+        {"action": "tool_authoring.validate", "label": "Validate a draft", "input": {}},
+        {"action": "tool_authoring.promote", "label": "Promote a draft", "input": {}}
+      ],
       "reads": [
         {
           "action": "tools.list",
@@ -3171,6 +4085,11 @@
               "label": "Enabled",
               "key": "enabled"
             }
+          ],
+          "row_actions": [
+            {"action": "tool_bindings.update", "label": "Edit grant", "field": "id", "key": "id", "if_match_key": "version",
+             "prefill_from_row": [["effect_ceiling", "effect_ceiling"], ["credential_alias", "credential_alias"]], "input": {}, "destructive": true},
+            {"action": "tool_bindings.retire", "label": "Retire grant", "field": "id", "key": "id", "if_match_key": "version", "input": {}, "destructive": true}
           ]
         },
         {

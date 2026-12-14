@@ -394,6 +394,7 @@ const controlStaleFixture = {
       "documents",
       "contribute",
       "architecture",
+      "scope",
     ])
       check(
         (await page.locator(`#sidebar [data-page="${id}"]`).count()) === 1,
@@ -435,6 +436,7 @@ const controlStaleFixture = {
       ["documents", "Documents"],
       ["contribute", "Contribute"],
       ["architecture", "System architecture"],
+      ["scope", "Capability scope"],
     ]) {
       await nav(id);
       check((await page.locator("h1").innerText()) === title, `${id} renders its title`);
@@ -776,8 +778,8 @@ const controlStaleFixture = {
           const name = String(url);
           if (name.includes("data/assessment.json")) return json(fixtures.assessment);
           if (name.includes("data/manifest.json")) {
-            // The pack's own index names its pages; the fixture manifest lists 2,131 of them so
-            // the band reports coverage (2,131 of 2,180), never a fabricated dead link.
+            // The pack's own index names its pages; the fixture manifest lists its first 2,131
+            // so the band reports coverage, never a fabricated dead link.
             const outputs = ((window.CONVEYOR_OUTPUTS || {}).outputs || [])
               .slice(0, 2131)
               .map((row) => ({ path: row && row.path }));
@@ -813,8 +815,22 @@ const controlStaleFixture = {
         /NOT MEASURED/.test(measuredBand) && /delivery\.units is empty/.test(measuredBand),
         "BUILDSTATE.1 verified is NOT MEASURED with its reason",
       );
+      // #2570: the served index grows between packs (2,180 when the fixture was written, 2,248
+      // from bundle 27a9ea13). The listed slice stays exact; the denominator is the index's own
+      // row count, so a grown pack cannot turn this red — and neither number is a snapshot claim.
+      const indexedOutputs = await bandPage.evaluate(() => {
+        const norm = (value) =>
+          String(value == null ? "" : value)
+            .replace(/\\/g, "/")
+            .replace(/^(\.\.\/|\.\/)+/, "");
+        return ((window.CONVEYOR_OUTPUTS || {}).outputs || [])
+          .map((row) => norm(row && row.path))
+          .filter(Boolean).length;
+      });
       check(
-        /lists 2,131 of 2,180/.test(measuredBand) && !/name no page/.test(measuredBand),
+        indexedOutputs > 2131 &&
+          new RegExp(`lists 2,131 of ${indexedOutputs.toLocaleString("en-US")}`).test(measuredBand) &&
+          !/name no page/.test(measuredBand),
         "BUILDSTATE.4 manifest coverage is provenance, not a dead-link claim",
       );
       check(
@@ -1048,6 +1064,7 @@ const controlStaleFixture = {
       "documents",
       "contribute",
       "architecture",
+      "scope",
     ]) {
       await nav(id);
       const text = await content();

@@ -18,8 +18,8 @@ use crate::components::{Empty, ErrorPanel, StatusPill, age};
 use crate::models::ProjectOut;
 use crate::screens::models::Diagram;
 use crate::screens::outputs_data::{
-    Caps, CoverageState, IdName, OutputKind, OutputRow, Register, Scope, SourceState, coverage,
-    coverage_counts, expected_categories, load_register, matrix,
+    Caps, CoverageState, IdName, OutputKind, OutputRow, Register, Scope, SourceState, TreeNode,
+    TreeNodeKind, coverage, coverage_counts, expected_categories, load_register, matrix, tree,
 };
 use crate::screens::work_package::WorkPackagePanel;
 use crate::sheet::{ActionSheet, RecordBinding};
@@ -106,6 +106,8 @@ struct Filters {
     view: RwSignal<String>,
     doc: RwSignal<String>,
     search: RwSignal<String>,
+    /// How the register sections its rows: `none | type | state | project | wp`.
+    group: RwSignal<String>,
 }
 
 impl Filters {
@@ -136,6 +138,14 @@ impl Filters {
             }),
             doc: RwSignal::new(value("doc")),
             search: RwSignal::new(String::new()),
+            group: RwSignal::new({
+                let group = value("group");
+                if matches!(group.as_str(), "type" | "state" | "project" | "wp") {
+                    group
+                } else {
+                    "none".to_owned()
+                }
+            }),
         }
     }
 
@@ -153,6 +163,10 @@ impl Filters {
             if !value.is_empty() {
                 pairs.push(format!("{key}={value}"));
             }
+        }
+        let group = self.group.get_untracked();
+        if group != "none" && !group.is_empty() {
+            pairs.push(format!("group={group}"));
         }
         let view = self.view.get_untracked();
         if view != "register" && !view.is_empty() {
@@ -221,8 +235,51 @@ pub fn OutputsScreen() -> impl IntoView {
         }
     });
     let retry = Callback::new(move |_| register.refetch());
+    // Work packages read for an earlier scope stay in the hierarchy: selecting one project must
+    // not blank its siblings' children. Keyed by project id; a refresh clears it, because a spec
+    // edit makes the cached rows stale.
+    let seen_wbs = StoredValue::new(std::collections::HashMap::<String, Vec<OutputRow>>::new());
+    Effect::new(move |_| {
+        if let Some(Ok(register)) = register.get() {
+            seen_wbs.update_value(|cache| {
+                for row in register
+                    .all_rows
+                    .iter()
+                    .filter(|row| row.kind == OutputKind::Bdd)
+                {
+                    let Some(project) = row.project_id.clone() else {
+                        continue;
+                    };
+                    let rows = cache.entry(project).or_default();
+                    if !rows.iter().any(|seen| seen.id == row.id) {
+                        rows.push(row.clone());
+                    }
+                }
+            });
+        }
+    });
+    let tree_rows = Signal::derive(move || {
+        let mut rows: Vec<OutputRow> = match register.get() {
+            Some(Ok(register)) => register.all_rows.clone(),
+            _ => Vec::new(),
+        };
+        seen_wbs.with_value(|cache| {
+            for seen in cache.values() {
+                for row in seen {
+                    if !rows
+                        .iter()
+                        .any(|held| held.kind == row.kind && held.id == row.id)
+                    {
+                        rows.push(row.clone());
+                    }
+                }
+            }
+        });
+        rows
+    });
     let refresh_all = Callback::new(move |_| {
         refresh.update(|value| *value += 1);
+        seen_wbs.update_value(|cache| cache.clear());
         register.refetch();
     });
 
@@ -254,19 +311,28 @@ pub fn OutputsScreen() -> impl IntoView {
                 Some(Ok(data)) => {
                     let data_for_scope = data.clone();
                     let data_for_tabs = data.clone();
+                    let data_for_tree = data.clone();
                     view! {
+                      <div class="workbench" data-testid="outputs-workbench">
+                        <ScopeTree
+                            data=Signal::derive(move || data_for_tree.clone())
+                            rows=tree_rows
+                            filters=filters
+                            go=go
+                        />
+                        <div class="workbench-main">
                         <ScopeBar
                             data=Signal::derive(move || data_for_scope.clone())
                             filters=filters
                             go=go
                         />
-                        <Metrics data=Signal::derive(move || data_for_tabs.clone())/>
+                        <Metrics data=Signal::derive(move || data_for_tabs.clone()) filters=filters go=go/>
                         <nav class="tabs" aria-label="Output views">
                             {[
                                 ("register", "Register"),
                                 ("matrix", "Matrix"),
                                 ("coverage", "Coverage"),
-                                ("review", "Review"),
+                                ("review", "Open items"),
                             ]
                                 .into_iter()
                                 .map(|(key, label)| {
@@ -319,6 +385,11 @@ pub fn OutputsScreen() -> impl IntoView {
                                 <ReviewTab
                                     refresh=refresh
                                     open_sheet=open_sheet
+                                    register_data=Signal::derive(move || {
+                                        register.get().and_then(|value| value.ok())
+                                    })
+                                    filters=filters
+                                    go=go
                                 />
                             }.into_any(),
                             _ => view! {
@@ -332,6 +403,8 @@ pub fn OutputsScreen() -> impl IntoView {
                                 />
                             }.into_any(),
                         }}
+                        </div>
+                      </div>
                     }.into_any()
                 }
             }}
@@ -354,6 +427,216 @@ pub fn OutputsScreen() -> impl IntoView {
             })}
         </div>
     }
+}
+
+// ── the scope hierarchy ───────────────────────────────────────────────────────────────────
+
+/// The programme → project → work-package rail. Every count is a roll-up of the rows the
+/// register already loaded (the work packages read earlier in this view included), so no click
+/// issues a read; a project whose WBS this view has not read says so instead of drawing a zero.
+#[component]
+fn ScopeTree(
+    data: Signal<Register>,
+    rows: Signal<Vec<OutputRow>>,
+    filters: Filters,
+    go: Callback<()>,
+) -> impl IntoView {
+    let expanded = RwSignal::new(std::collections::HashSet::<String>::new());
+    expanded.update(|open| {
+        open.insert("tenant".to_owned());
+    });
+    // The selected path is always open, so a deep link shows where it stands.
+    Effect::new(move |_| {
+        let programme = filters.programme.get();
+        let project = filters.project.get();
+        let inherited = data
+            .get()
+            .projects
+            .iter()
+            .find(|candidate| candidate.id == project)
+            .and_then(|candidate| candidate.programme_id.clone())
+            .unwrap_or_default();
+        expanded.update(|open| {
+            open.insert("tenant".to_owned());
+            if !programme.is_empty() {
+                open.insert(format!("programme:{programme}"));
+            }
+            if !inherited.is_empty() {
+                open.insert(format!("programme:{inherited}"));
+            }
+            if !project.is_empty() {
+                open.insert(format!("project:{project}"));
+            }
+        });
+    });
+    let root = Signal::derive(move || tree(&data.get(), &rows.get()));
+    let select_all = move |_| {
+        filters.programme.set(String::new());
+        filters.project.set(String::new());
+        filters.wp.set(String::new());
+        filters.doc.set(String::new());
+        go.run(());
+    };
+    view! {
+        <aside class="scope-tree" data-testid="outputs-tree" aria-label="Output scope">
+            <div class="scope-tree-head">
+                <h2>"Scope"</h2>
+                <button
+                    type="button"
+                    class="btn small"
+                    data-testid="outputs-tree-clear"
+                    on:click=select_all
+                >
+                    "All"</button>
+            </div>
+            <div class="scope-tree-body">
+                {move || render_tree_node(root.get(), expanded, filters, go, 0)}
+            </div>
+            {move || (!data.get().truncated.is_empty()).then(|| view! {
+                <p class="tree-note" data-testid="outputs-tree-truncated">
+                    "counts are loaded, not the tenant total — narrow the scope"
+                </p>
+            })}
+        </aside>
+    }
+}
+
+/// One hierarchy node and its children. Plain buttons in nested lists: every node is focusable,
+/// the caret carries `aria-expanded`, and the label carries `aria-current` when it is the scope.
+fn render_tree_node(
+    node: TreeNode,
+    expanded: RwSignal<std::collections::HashSet<String>>,
+    filters: Filters,
+    go: Callback<()>,
+    depth: usize,
+) -> AnyView {
+    let node_key = node.key.clone();
+    let kind = node.kind;
+    let label = node.label.clone();
+    let sub = node.sub.clone();
+    let counts = node.counts;
+    let wbs_loaded = node.wbs_loaded;
+    let has_children = !node.children.is_empty();
+    let programme_id = node.programme_id.clone().unwrap_or_default();
+    let project_id = node.project_id.clone().unwrap_or_default();
+    let wp_id = node.wp_id.clone().unwrap_or_default();
+
+    let toggle_key = node.key.clone();
+    let is_open = Signal::derive(move || expanded.get().contains(&toggle_key));
+    let current = Signal::derive({
+        let kind = node.kind;
+        let programme_id = node.programme_id.clone().unwrap_or_default();
+        let project_id = node.project_id.clone().unwrap_or_default();
+        let wp_id = node.wp_id.clone().unwrap_or_default();
+        move || match kind {
+            TreeNodeKind::Tenant => {
+                filters.programme.get().is_empty()
+                    && filters.project.get().is_empty()
+                    && filters.wp.get().is_empty()
+            }
+            TreeNodeKind::Programme => {
+                filters.programme.get() == programme_id
+                    && filters.project.get().is_empty()
+                    && filters.wp.get().is_empty()
+            }
+            TreeNodeKind::Project => {
+                filters.project.get() == project_id && filters.wp.get().is_empty()
+            }
+            TreeNodeKind::WorkPackage => !filters.wp.get().is_empty() && filters.wp.get() == wp_id,
+            TreeNodeKind::Unassigned => false,
+        }
+    });
+
+    let (select_programme, select_project, select_wp) = match kind {
+        TreeNodeKind::Tenant | TreeNodeKind::Unassigned => {
+            (String::new(), String::new(), String::new())
+        }
+        TreeNodeKind::Programme => (programme_id.clone(), String::new(), String::new()),
+        TreeNodeKind::Project => (programme_id.clone(), project_id.clone(), String::new()),
+        TreeNodeKind::WorkPackage => (programme_id.clone(), project_id.clone(), wp_id.clone()),
+    };
+    let select = move |_| {
+        filters.programme.set(select_programme.clone());
+        filters.project.set(select_project.clone());
+        filters.wp.set(select_wp.clone());
+        filters.doc.set(String::new());
+        go.run(());
+    };
+    let toggle_key = node.key.clone();
+    let toggle = move |_| {
+        expanded.update(|open| {
+            if !open.remove(&toggle_key) {
+                open.insert(toggle_key.clone());
+            }
+        });
+    };
+
+    let aria_label = format!("Toggle {label}");
+    let caret = has_children.then(|| {
+        view! {
+            <button
+                type="button"
+                class="tree-caret"
+                data-testid="outputs-tree-toggle"
+                aria-expanded=move || is_open.get().to_string()
+                aria-label=aria_label
+                on:click=toggle
+            >
+                {move || if is_open.get() { "▾" } else { "▸" }}
+            </button>
+        }
+    });
+    let spacer =
+        (!has_children).then(|| view! { <span class="tree-spacer" aria-hidden="true"></span> });
+    let missing = (counts.missing > 0).then(|| {
+        view! {
+            <span class="tree-missing" data-testid="outputs-tree-missing">
+                {format!("{} missing", counts.missing)}
+            </span>
+        }
+    });
+    let unloaded = (kind == TreeNodeKind::Project && !wbs_loaded).then(|| {
+        view! {
+            <p class="tree-note" data-testid="outputs-tree-wbs-unloaded">
+                "work packages not loaded"
+            </p>
+        }
+    });
+    let children = node
+        .children
+        .into_iter()
+        .map(|child| render_tree_node(child, expanded, filters, go, depth + 1))
+        .collect_view();
+
+    view! {
+        <ul class="tree-list" class:tree-root=move || depth == 0 role="list">
+            <li class="tree-item" data-node=node_key data-kind=kind.key()>
+                <div class="tree-row" class:current=move || current.get()>
+                    {caret}
+                    {spacer}
+                    <button
+                        type="button"
+                        class="tree-label"
+                        data-testid="outputs-tree-node"
+                        aria-current=move || current.get().then_some("true")
+                        on:click=select
+                    >
+                        <span class="tree-title">{label}</span>
+                        <span class="tree-sub">{sub}</span>
+                    </button>
+                    <span class="tree-count" data-testid="outputs-tree-count" title="open / total">
+                        {format!("{}/{}", counts.open, counts.total)}
+                    </span>
+                    {missing}
+                </div>
+                <div class="tree-children" class:hidden=move || !is_open.get()>
+                    {children}
+                </div>
+                {unloaded}
+            </li>
+        </ul>
+    }
+    .into_any()
 }
 
 // ── the scope picker ───────────────────────────────────────────────────────────────────────
@@ -492,28 +775,63 @@ fn ScopeBar(data: Signal<Register>, filters: Filters, go: Callback<()>) -> impl 
 // ── metrics ───────────────────────────────────────────────────────────────────────────────
 
 #[component]
-fn Metrics(data: Signal<Register>) -> impl IntoView {
+fn Metrics(data: Signal<Register>, filters: Filters, go: Callback<()>) -> impl IntoView {
     let total = Signal::derive(move || data.get().rows.len());
     let open = Signal::derive(move || data.get().rows.iter().filter(|row| row.open).count());
     let published = Signal::derive(move || data.get().rows.iter().filter(|row| !row.open).count());
+    let missing = Signal::derive(move || {
+        let register = data.get();
+        coverage_counts(&register.projects, &register.all_rows)
+            .into_iter()
+            .map(|(_, count)| count.missing)
+            .sum::<usize>()
+    });
+    let to_register = Callback::new(move |_| {
+        filters.view.set("register".to_owned());
+        go.run(());
+    });
+    let to_open = Callback::new(move |_| {
+        filters.view.set("register".to_owned());
+        filters.state.set("open".to_owned());
+        go.run(());
+    });
+    let to_published = Callback::new(move |_| {
+        filters.view.set("register".to_owned());
+        filters.state.set("published".to_owned());
+        go.run(());
+    });
+    let to_coverage = Callback::new(move |_| {
+        filters.view.set("coverage".to_owned());
+        go.run(());
+    });
     view! {
         <div class="metrics" data-testid="outputs-metrics">
-            <div class="metric">
+            <button type="button" class="metric" data-testid="outputs-tile-total" on:click=move |_| to_register.run(())>
                 <div class="label"><i class="dot"></i>"Outputs"</div>
                 <div class="metric-number" data-testid="outputs-total">{move || total.get()}</div>
                 <small>"Rows loaded from the four reads"</small>
-            </div>
-            <div class="metric">
+            </button>
+            <button type="button" class="metric" data-testid="outputs-tile-open" on:click=move |_| to_open.run(())>
                 <div class="label"><i class="dot orange"></i>"Open"</div>
                 <div class="metric-number" data-testid="outputs-open">{move || open.get()}</div>
                 <small>"Drafts, unpublished models and open nodes"</small>
-            </div>
-            <div class="metric">
+            </button>
+            <button type="button" class="metric" data-testid="outputs-tile-published" on:click=move |_| to_published.run(())>
                 <div class="label"><i class="dot green"></i>"Published"</div>
                 <div class="metric-number" data-testid="outputs-published">{move || published.get()}</div>
                 <small>"Public or approved"</small>
-            </div>
+            </button>
+            <button type="button" class="metric" data-testid="outputs-tile-missing" on:click=move |_| to_coverage.run(())>
+                <div class="label"><i class="dot red"></i>"Missing"</div>
+                <div class="metric-number" data-testid="outputs-missing">{move || missing.get()}</div>
+                <small>"Expected categories with no output"</small>
+            </button>
         </div>
+        {move || (!data.get().truncated.is_empty()).then(|| view! {
+            <p class="muted" data-testid="outputs-loaded">
+                "Counts are loaded: a source hit its read cap. Narrow the scope to see every row."
+            </p>
+        })}
     }
 }
 
@@ -557,6 +875,94 @@ fn filtered(rows: &[OutputRow], filters: &Filters) -> Vec<OutputRow> {
         .collect()
 }
 
+/// Section the visible rows by the chosen facet. `none` is one unnamed group, so the table keeps
+/// its single body; every other group carries the label and count its header shows.
+fn grouped_rows(
+    rows: &[OutputRow],
+    group: &str,
+    register: &Register,
+) -> Vec<(String, Vec<OutputRow>)> {
+    if group.is_empty() || group == "none" {
+        return vec![(String::new(), rows.to_vec())];
+    }
+    let mut groups: Vec<(String, Vec<OutputRow>)> = Vec::new();
+    for row in rows {
+        let label = match group {
+            "type" => row.kind.short().to_owned(),
+            "state" => row.bucket().to_owned(),
+            "project" => row
+                .project_id
+                .as_deref()
+                .map(|id| project_label(register, id))
+                .unwrap_or_else(|| "No project".to_owned()),
+            "wp" => match row.card_id.as_deref() {
+                None | Some("") => "No work package".to_owned(),
+                Some(card) => register
+                    .all_rows
+                    .iter()
+                    .find(|candidate| {
+                        candidate.kind == OutputKind::Bdd
+                            && candidate.card_id.as_deref() == Some(card)
+                    })
+                    .map(|candidate| candidate.title.clone())
+                    .unwrap_or_else(|| {
+                        format!("Card {}", card.chars().take(8).collect::<String>())
+                    }),
+            },
+            _ => String::new(),
+        };
+        match groups.iter_mut().find(|(seen, _)| seen == &label) {
+            Some((_, seen)) => seen.push(row.clone()),
+            None => groups.push((label, vec![row.clone()])),
+        }
+    }
+    groups.sort_by(|left, right| left.0.cmp(&right.0));
+    groups
+}
+
+/// One register row, shared by the plain and grouped bodies.
+fn register_row(
+    row: OutputRow,
+    register: &Register,
+    filters: Filters,
+    go: Callback<()>,
+) -> AnyView {
+    let id = row.id.clone();
+    let select = move |_| {
+        filters.doc.set(id.clone());
+        go.run(());
+    };
+    let select_row = select.clone();
+    let badge = format!("badge {}", row.kind.tone());
+    let project = row
+        .project_id
+        .as_deref()
+        .map(|id| project_label(register, id))
+        .unwrap_or_else(|| "—".to_owned());
+    view! {
+        <tr
+            class:selected=move || filters.doc.get() == row.id
+            data-testid="outputs-row"
+            data-kind=row.kind.key()
+            data-open=row.open.to_string()
+            data-project=row.project_id.clone().unwrap_or_default()
+            on:click=select_row
+        >
+            <td><strong>{row.title.clone()}</strong></td>
+            <td><span class=badge>{row.kind.short()}</span></td>
+            <td>{project}</td>
+            <td><small class="muted">{row.detail.clone()}</small></td>
+            <td><StatusPill status=row.state.clone()/></td>
+            <td><small>{row.owner.clone().unwrap_or_else(|| "—".to_owned())}</small></td>
+            <td><small>{age(row.updated_at.as_deref().and_then(|value| value.parse::<chrono::DateTime<chrono::Utc>>().ok()))}</small></td>
+            <td>
+                <button class="btn small" on:click=select>"Open"</button>
+            </td>
+        </tr>
+    }
+    .into_any()
+}
+
 #[component]
 fn RegisterTab(
     data: Signal<Option<Register>>,
@@ -589,6 +995,10 @@ fn RegisterTab(
         filters.state.set(event_target_value(&event));
         go.run(());
     };
+    let on_group = move |event| {
+        filters.group.set(event_target_value(&event));
+        go.run(());
+    };
 
     view! {
         <div class="split" data-testid="outputs-register-panel">
@@ -618,6 +1028,16 @@ fn RegisterTab(
                         </select>
                     </label>
                     <label class="field">
+                        <span>"Group by"</span>
+                        <select data-testid="outputs-group" prop:value=move || filters.group.get() on:change=on_group>
+                            <option value="none">"None"</option>
+                            <option value="type">"Type"</option>
+                            <option value="state">"State"</option>
+                            <option value="project">"Project"</option>
+                            <option value="wp">"Work package"</option>
+                        </select>
+                    </label>
+                    <label class="field">
                         <span>"Search"</span>
                         <input
                             type="text"
@@ -639,6 +1059,8 @@ fn RegisterTab(
                                 <Empty message="No output matches these filters.".to_owned()/>
                             }.into_any();
                         }
+                        let register = data.get().unwrap_or_default();
+                        let groups = grouped_rows(&rows, &filters.group.get(), &register);
                         view! {
                             <table class="table" data-testid="outputs-table">
                                 <thead>
@@ -653,43 +1075,29 @@ fn RegisterTab(
                                         <th>""</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    {rows.into_iter().map(|row| {
-                                        let id = row.id.clone();
-                                        let select = move |_| {
-                                            filters.doc.set(id.clone());
-                                            go.run(());
-                                        };
-                                        let select_row = select.clone();
-                                        let badge = format!("badge {}", row.kind.tone());
-                                        let project = data.get().map(|register| {
-                                            row.project_id.as_deref()
-                                                .map(|id| project_label(&register, id))
-                                                .unwrap_or_else(|| "—".to_owned())
-                                        }).unwrap_or_else(|| "—".to_owned());
+                                {groups
+                                    .into_iter()
+                                    .map(|(label, group_rows)| {
+                                        let count = group_rows.len();
+                                        let body = group_rows
+                                            .into_iter()
+                                            .map(|row| register_row(row, &register, filters, go))
+                                            .collect_view();
                                         view! {
-                                            <tr
-                                                class:selected=move || filters.doc.get() == row.id
-                                                data-testid="outputs-row"
-                                                data-kind=row.kind.key()
-                                                data-open=row.open.to_string()
-                                                data-project=row.project_id.clone().unwrap_or_default()
-                                                on:click=select_row
-                                            >
-                                                <td><strong>{row.title.clone()}</strong></td>
-                                                <td><span class=badge>{row.kind.short()}</span></td>
-                                                <td>{project}</td>
-                                                <td><small class="muted">{row.detail.clone()}</small></td>
-                                                <td><StatusPill status=row.state.clone()/></td>
-                                                <td><small>{row.owner.clone().unwrap_or_else(|| "—".to_owned())}</small></td>
-                                                <td><small>{age(row.updated_at.as_deref().and_then(|value| value.parse::<chrono::DateTime<chrono::Utc>>().ok()))}</small></td>
-                                                <td>
-                                                    <button class="btn small" on:click=select>"Open"</button>
-                                                </td>
-                                            </tr>
+                                            <tbody data-group=label.clone()>
+                                                {(!label.is_empty()).then(|| view! {
+                                                    <tr class="group-row">
+                                                        <th colspan="8">
+                                                            <span>{label.clone()}</span>
+                                                            <span class="badge" data-testid="outputs-group-count">{count}</span>
+                                                        </th>
+                                                    </tr>
+                                                })}
+                                                {body}
+                                            </tbody>
                                         }
-                                    }).collect_view()}
-                                </tbody>
+                                    })
+                                    .collect_view()}
                             </table>
                         }.into_any()
                     }}
@@ -1255,7 +1663,13 @@ fn CoverageTab(
 // ── review ────────────────────────────────────────────────────────────────────────────────
 
 #[component]
-fn ReviewTab(refresh: RwSignal<u32>, open_sheet: Callback<ActionOpen>) -> impl IntoView {
+fn ReviewTab(
+    refresh: RwSignal<u32>,
+    open_sheet: Callback<ActionOpen>,
+    register_data: Signal<Option<Register>>,
+    filters: Filters,
+    go: Callback<()>,
+) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let data = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
@@ -1423,6 +1837,48 @@ fn ReviewTab(refresh: RwSignal<u32>, open_sheet: Callback<ActionOpen>) -> impl I
         }
     };
 
+    // The other half of "what is open here": every unpublished output in the scope, and every
+    // expected category its projects have not produced. Both derive from the same register load.
+    let open_outputs = Signal::derive(move || {
+        register_data
+            .get()
+            .map(|register| {
+                register
+                    .rows
+                    .into_iter()
+                    .filter(|row| row.open)
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default()
+    });
+    let missing_rows = Signal::derive(move || {
+        let register = register_data.get().unwrap_or_default();
+        let project_filter = filters.project.get();
+        let programme_filter = filters.programme.get();
+        let mut rows: Vec<(String, String)> = Vec::new();
+        for project in register.projects.iter().filter(|project| {
+            (project_filter.is_empty() || project.id == project_filter)
+                && (programme_filter.is_empty()
+                    || project.programme_id.as_deref() == Some(programme_filter.as_str()))
+        }) {
+            for row in coverage(project, &register.all_rows) {
+                if row.state == CoverageState::Missing {
+                    rows.push((project_label(&register, project.id.as_str()), row.category));
+                }
+            }
+        }
+        rows
+    });
+    let open_selected = Callback::new(move |id: String| {
+        filters.doc.set(id);
+        filters.view.set("register".to_owned());
+        go.run(());
+    });
+    let to_coverage = Callback::new(move |_: ()| {
+        filters.view.set("coverage".to_owned());
+        go.run(());
+    });
+
     view! {
         <div class="grid two">
             <section class="panel" data-testid="outputs-review">
@@ -1444,6 +1900,99 @@ fn ReviewTab(refresh: RwSignal<u32>, open_sheet: Callback<ActionOpen>) -> impl I
                 <div class="panel-body">{inbox_panel}</div>
             </section>
         </div>
+        <div class="grid two">
+            <section class="panel" data-testid="outputs-open-outputs">
+                <div class="panel-head">
+                    <h2>"Open outputs"</h2>
+                    <span class="badge">{move || open_outputs.get().len()}</span>
+                </div>
+                <div class="panel-body">
+                    {move || {
+                        let rows = open_outputs.get();
+                        if rows.is_empty() {
+                            return view! {
+                                <Empty message="No output in this scope is open.".to_owned()/>
+                            }.into_any();
+                        }
+                        let register = register_data.get().unwrap_or_default();
+                        view! {
+                            <table class="table" data-testid="outputs-open-table">
+                                <thead>
+                                    <tr>
+                                        <th>"Output"</th>
+                                        <th>"Type"</th>
+                                        <th>"Project"</th>
+                                        <th>"State"</th>
+                                        <th>""</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rows.into_iter().map(|row| {
+                                        let id = row.id.clone();
+                                        let open = move |_| open_selected.run(id.clone());
+                                        let project = row
+                                            .project_id
+                                            .as_deref()
+                                            .map(|project| project_label(&register, project))
+                                            .unwrap_or_else(|| "—".to_owned());
+                                        view! {
+                                            <tr data-testid="outputs-open-row" data-kind=row.kind.key()>
+                                                <td><strong>{row.title.clone()}</strong></td>
+                                                <td><span class="badge">{row.kind.short()}</span></td>
+                                                <td><small>{project}</small></td>
+                                                <td><StatusPill status=row.state.clone()/></td>
+                                                <td>
+                                                    <button class="btn small" data-testid="outputs-open-goto" on:click=open>
+                                                        "Open"
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        }.into_any()
+                    }}
+                </div>
+            </section>
+            <section class="panel" data-testid="outputs-missing-panel">
+                <div class="panel-head">
+                    <h2>"Missing expected outputs"</h2>
+                    <span class="badge">{move || missing_rows.get().len()}</span>
+                    <button class="btn small" on:click=move |_| to_coverage.run(())>"Coverage"</button>
+                </div>
+                <div class="panel-body">
+                    {move || {
+                        let rows = missing_rows.get();
+                        if rows.is_empty() {
+                            return view! {
+                                <Empty message="No expected output is missing in this scope.".to_owned()/>
+                            }.into_any();
+                        }
+                        view! {
+                            <table class="table" data-testid="outputs-missing-table">
+                                <thead>
+                                    <tr>
+                                        <th>"Project"</th>
+                                        <th>"Expected category"</th>
+                                        <th>"State"</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rows.into_iter().map(|(project, category)| view! {
+                                        <tr data-testid="outputs-missing-row">
+                                            <td><small>{project}</small></td>
+                                            <td>{category}</td>
+                                            <td><span class="badge red">"missing"</span></td>
+                                        </tr>
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        }.into_any()
+                    }}
+                </div>
+            </section>
+        </div>
     }
 }
 
@@ -1457,6 +2006,7 @@ pub fn ProjectDeliverables(project_id: String) -> impl IntoView {
     let kind = RwSignal::new(String::new());
     let state = RwSignal::new(String::new());
     let resource_id = project_id.clone();
+    let project_id_for_rows = project_id.clone();
     let register = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let client = ctx.client();
@@ -1510,38 +2060,113 @@ pub fn ProjectDeliverables(project_id: String) -> impl IntoView {
                     None => view! { <p class="muted">"Reading the project's outputs…"</p> }.into_any(),
                     Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                     Some(Ok(data)) => {
+                        let expected = expected_outputs_block(&project_id_for_rows, &data);
                         let rows: Vec<OutputRow> = data
                             .rows
                             .into_iter()
                             .filter(|row| kind.get().is_empty() || row.kind.key() == kind.get())
                             .filter(|row| state.get().is_empty() || row.bucket() == state.get())
                             .collect();
-                        if rows.is_empty() {
-                            return view! {
+                        let table = if rows.is_empty() {
+                            view! {
                                 <Empty message="No output of this project matches the filters.".to_owned()/>
-                            }.into_any();
-                        }
+                            }.into_any()
+                        } else {
+                            view! {
+                                <table class="table" data-testid="project-deliverables-table">
+                                    <thead>
+                                        <tr><th>"Output"</th><th>"Type"</th><th>"Detail"</th><th>"State"</th><th>"Updated"</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {rows.into_iter().map(|row| view! {
+                                            <tr data-kind=row.kind.key() data-open=row.open.to_string()>
+                                                <td><strong>{row.title.clone()}</strong></td>
+                                                <td><span class=format!("badge {}", row.kind.tone())>{row.kind.short()}</span></td>
+                                                <td><small class="muted">{row.detail.clone()}</small></td>
+                                                <td><StatusPill status=row.state.clone()/></td>
+                                                <td><small>{row.updated_at.clone().unwrap_or_else(|| "—".to_owned())}</small></td>
+                                            </tr>
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any()
+                        };
                         view! {
-                            <table class="table" data-testid="project-deliverables-table">
-                                <thead>
-                                    <tr><th>"Output"</th><th>"Type"</th><th>"Detail"</th><th>"State"</th><th>"Updated"</th></tr>
-                                </thead>
-                                <tbody>
-                                    {rows.into_iter().map(|row| view! {
-                                        <tr data-kind=row.kind.key() data-open=row.open.to_string()>
-                                            <td><strong>{row.title.clone()}</strong></td>
-                                            <td><span class=format!("badge {}", row.kind.tone())>{row.kind.short()}</span></td>
-                                            <td><small class="muted">{row.detail.clone()}</small></td>
-                                            <td><StatusPill status=row.state.clone()/></td>
-                                            <td><small>{row.updated_at.clone().unwrap_or_else(|| "—".to_owned())}</small></td>
-                                        </tr>
-                                    }).collect_view()}
-                                </tbody>
-                            </table>
+                            <div>
+                                {table}
+                                {expected}
+                            </div>
                         }.into_any()
                     }
                 }}
             </div>
         </section>
     }
+}
+
+/// The project's expected outputs, compared with what exists: the Deliverables tab names each
+/// expected category `published`/`present, private`/`missing`, or says the set is empty.
+fn expected_outputs_block(project_id: &str, data: &Register) -> AnyView {
+    let Some(project) = data
+        .projects
+        .iter()
+        .find(|project| project.id == project_id)
+    else {
+        return view! { <div></div> }.into_any();
+    };
+    let categories = coverage(project, &data.rows);
+    if categories.is_empty() {
+        return view! {
+            <div data-testid="project-expected-outputs">
+                <h3>"Expected outputs"</h3>
+                <p class="muted" data-testid="project-expected-none">
+                    "This project records no expected output: meta.expected_outputs and closure_outputs are both empty."
+                </p>
+            </div>
+        }
+        .into_any();
+    }
+    let count = coverage_counts(std::slice::from_ref(project), &data.rows)
+        .into_iter()
+        .find(|(id, _)| id == &project.id)
+        .map(|(_, count)| count);
+    let rows = categories
+        .iter()
+        .map(|row| {
+            let state = row.state.label();
+            let tone = row.state.tone();
+            let titles = if row.titles.is_empty() {
+                "—".to_owned()
+            } else {
+                row.titles.join(", ")
+            };
+            view! {
+                <tr data-testid="project-expected-row" data-category=row.category.clone() data-state=state>
+                    <td><strong>{row.category.clone()}</strong></td>
+                    <td><span class=format!("badge {tone}")>{state}</span></td>
+                    <td><small class="muted">{titles}</small></td>
+                </tr>
+            }
+        })
+        .collect_view();
+    view! {
+        <div data-testid="project-expected-outputs">
+            <h3>"Expected outputs"</h3>
+            {count.map(|count| view! {
+                <p class="muted" data-testid="project-expected-counts">
+                    {format!(
+                        "{} expected · {} present · {} published · {} missing",
+                        count.expected, count.present, count.published, count.missing
+                    )}
+                </p>
+            })}
+            <table class="table" data-testid="project-expected-table">
+                <thead>
+                    <tr><th>"Expected category"</th><th>"State"</th><th>"Present as"</th></tr>
+                </thead>
+                <tbody>{rows}</tbody>
+            </table>
+        </div>
+    }
+    .into_any()
 }

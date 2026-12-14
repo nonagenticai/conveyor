@@ -3,16 +3,17 @@
 #
 # Three halves, all offline and read from the workflow at the head:
 #   1. the `checks-shard` job condition selects a code pull request, skips docs-only and
-#      generated-only PRs, still selects push and workflow_dispatch, and now
-#      EXPECTS `merge_group` to be false (the queue runs `checks-merge`); it must NOT wait on
-#      `pr-contract` (#1910: a red contract once skipped the shards, so a DoD citing CI-produced
-#      evidence deadlocked — PR #1909);
+#      generated-only PRs and a generated-only merge_group, and selects push,
+#      workflow_dispatch and `merge_group` (#2575: the queue runs the same package-partitioned
+#      four shards); it must NOT wait on `pr-contract` (#1910: a red contract once skipped the
+#      shards, so a DoD citing CI-produced evidence deadlocked — PR #1909);
 #   2. the `checks-merge` job condition selects a `merge_group` on a public repository and
-#      nothing else;
+#      nothing else, and the job is a thin aggregate over `checks-shard` (no compile);
 #   3. the extracted `checks` aggregate refuses a pull-request run whose shards were skipped
 #      without a docs-only/generated-only classification, passes the same run with the shards
-#      successful, and on `merge_group` requires `checks-merge` success while allowing the
-#      shards to be skipped.
+#      successful, and on `merge_group` requires `checks-merge` success while tolerating a
+#      shard skip only where classify short-circuits. The extracted `checks-merge` aggregate
+#      reds unless checks-shard succeeded (or the diff is generated-only).
 #
 # The live half of P1.1 is the delivering PR's own job list:
 #   gh run view <run-id> --json jobs --jq '[.jobs[]|select(.name|startswith("checks-merge"))|.name]'
@@ -89,6 +90,17 @@ def job_condition(job: str, *, require_if: bool = True) -> tuple[str | None, int
 shard_condition, shard_end = job_condition("checks-shard")
 merge_condition, _merge_end = job_condition("checks-merge")
 
+# #2575: `checks-merge` is the queue's thin aggregate over the four `checks-shard` jobs.
+merge_start = next(
+    i for i, line in enumerate(lines) if line.strip() == "checks-merge:"
+)
+merge_block = lines[merge_start:_merge_end]
+merge_text = "\n".join(merge_block)
+if "needs: [classify, policy, checks-shard]" not in merge_text:
+    fail("checks-merge does not depend on checks-shard")
+if "gate-affected.sh" in merge_text or "nextest" in merge_text or "cargo " in merge_text:
+    fail("checks-merge still carries a compile/gate step; it must be a thin aggregate")
+
 # No `if:` inside the shard job may re-introduce a pull_request exemption: a step that skips the
 # suite on a PR would make the job's selection a lie. The job ends at the next two-space key.
 shard_start = next(
@@ -131,6 +143,32 @@ if not block:
     encoding="utf-8",
 )
 (outdir / "aggregate.sh").write_text("\n".join(block) + "\n", encoding="utf-8")
+
+# The queue aggregate's run block, by its exact step name, same dedent rule.
+merge_names = [
+    i
+    for i, line in enumerate(lines)
+    if line.strip() == "- name: the queue's package-partitioned shards passed"
+]
+if len(merge_names) != 1:
+    fail(f"expected one checks-merge aggregate step, found {len(merge_names)}")
+merge_runs = [
+    i
+    for i in range(merge_names[0], min(merge_names[0] + 20, len(lines)))
+    if lines[i].strip() == "run: |"
+]
+if not merge_runs:
+    fail("the checks-merge aggregate step has no `run: |` block")
+merge_block_lines = []
+for line in lines[merge_runs[0] + 1 :]:
+    if line.strip() and not line.startswith("          "):
+        break
+    merge_block_lines.append(line[10:] if len(line) >= 10 else "")
+if not merge_block_lines:
+    fail("the checks-merge aggregate `run:` block is empty")
+(outdir / "merge_aggregate.sh").write_text(
+    "\n".join(merge_block_lines) + "\n", encoding="utf-8"
+)
 
 # A token evaluator for the GitHub condition subset the workflow uses. No `eval`: the workflow
 # is data, and an unknown token is a failure rather than a Python expression.
@@ -257,8 +295,18 @@ CASES = [
         False,
     ),
     ("checks-shard", "a push still selects checks-shard", False, "false", "true", "push", True),
-    # #1885: the queue no longer runs the four shards; `checks-merge` replaces them there.
-    ("checks-shard", "a merge_group skips checks-shard", False, "false", "false", "merge_group", False),
+    # #2575: the queue runs the SAME package-partitioned four shards as a PR; a generated-only
+    # merged diff still skips them (classify computes generated_only on merge_group).
+    ("checks-shard", "a merge_group selects checks-shard", False, "false", "false", "merge_group", True),
+    (
+        "checks-shard",
+        "a generated-only merge_group skips checks-shard",
+        False,
+        "false",
+        "true",
+        "merge_group",
+        False,
+    ),
     (
         "checks-shard",
         "a workflow_dispatch still selects checks-shard",
@@ -298,7 +346,8 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         "needs.classify.outputs.docs_only": docs,
         "needs.classify.outputs.generated_only": gen,
         "github.event_name": event,
-        # The shard waits on the fast gates (#B3) — `lint` and `no-private-refs` only.
+        # The shard waits on the fast gates (#B3) — `policy` and `no-private-refs` only;
+        # #2470 folded lint, dco, the ratchet and the governance gate into `policy`.
         # `pr-contract` is deliberately NOT a need (#1910, the PR #1909 deadlock), so a red
         # contract must leave the shard's selection alone. The value is still modelled, with the
         # per-event default, so the matrix would fail if the clause were ever re-added.
@@ -307,7 +356,7 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         # the shards, because `checks` is already red for those PRs through the skipped-shard
         # branch.
         "needs.design-pack.result": contract[1] if len(contract) > 1 else "success",
-        "needs.lint.result": "success",
+        "needs.policy.result": "success",
         "needs.no-private-refs.result": "success",
     }
     actual = evaluate(conditions[job], case)
@@ -320,7 +369,7 @@ if problems:
     raise SystemExit(1)
 PY
 then
-  ok "the condition matrix: the PR/push select the shards, the queue selects the compile-once gate"
+  ok "the condition matrix: the PR/push/queue select the shards, the queue selects the aggregate"
 else
   bad "the condition matrix (P1.1/P3.1/merge-gate) -- see the FAIL lines above"
 fi
@@ -330,12 +379,12 @@ fi
 # @verify=merge-gate.1
 # @verify=merge-gate.2
 # @verify=shard-no-deadlock.2
-run_case() {
-  local expected_rc=$1 name=$2 expect_text=$3
-  shift 3
+run_script_case() {
+  local script=$1 expected_rc=$2 name=$3 expect_text=$4
+  shift 4
   local rc out
   set +e
-  out=$(env "$@" bash "$tmp/aggregate.sh" 2>&1)
+  out=$(env "$@" bash "$script" 2>&1)
   rc=$?
   set -e
   if [ "$rc" -ne "$expected_rc" ]; then
@@ -348,34 +397,47 @@ run_case() {
   fi
   ok "$name"
 }
+run_case() {
+  local expected_rc=$1 name=$2 expect_text=$3
+  shift 3
+  run_script_case "$tmp/aggregate.sh" "$expected_rc" "$name" "$expect_text" "$@"
+}
 
 BASE=(
   FAST_RESULT=success
   SHARD_RESULT=skipped
+  SCENARIO_RESULT=success
   CHECKS_MERGE_RESULT=skipped
-  RATCHET_RESULT=success
-  GOVERNANCE_RESULT=success
+  POLICY_RESULT=success
   PR_CONTRACT_RESULT=success
   LEAN_RESULT=success
   DOCS_ONLY=false
   GENERATED_ONLY=false
   EVENT_NAME=pull_request
-  LINT_RESULT=success
   NO_PRIVATE_REFS_RESULT=success
+  DESIGN_PACK_RESULT=success
 )
 
 run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
 # The shard now waits on the fast gates (#B3), so a skip must name the upstream cause.
 # @verify=ci-throughput.3
-run_case 1 "a skipped shard names the failed fast gate" "lint=failure" \
-  "${BASE[@]}" LINT_RESULT=failure
+run_case 1 "a skipped shard names the failed fast gate" "policy failed and its report could not be read" \
+  "${BASE[@]}" POLICY_RESULT=failure
 run_case 0 "a PR whose shards passed is green" "" "${BASE[@]}" SHARD_RESULT=success
+# The attestation is a pull_request gate (#2472): a failed one is red, a skipped one is tolerated
+# only where the event does not run it (the merge queue, a push to main).
+run_case 1 "a PR whose scenario attestation failed is red" "scenario-attest" \
+  "${BASE[@]}" SHARD_RESULT=success SCENARIO_RESULT=failure
 run_case 0 "a docs-only PR still passes on the classify short-circuit" "" \
   "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped
 run_case 0 "a generated-only PR still passes on the classify short-circuit" "" \
   "${BASE[@]}" GENERATED_ONLY=true FAST_RESULT=skipped
-run_case 1 "a docs-only PR still fails a red ratchet" "evidence-ratchet" \
-  "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped RATCHET_RESULT=failure
+run_case 1 "a docs-only PR still fails a red policy job" "policy" \
+  "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped POLICY_RESULT=failure
+# #2470: `policy` is not advisory. A skipped job would leave lint, dco, the ratchet and the
+# governance gate unrun, so it is a red aggregate, never a pass.
+run_case 1 "a skipped policy job is red, not a pass" "policy" \
+  "${BASE[@]}" POLICY_RESULT=skipped
 # #1885: the queue's verdict is `checks-merge`; the shards are skipped there by design.
 run_case 0 "a merge_group with checks-merge successful is green" "merge queue" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped
@@ -385,6 +447,18 @@ run_case 1 "a merge_group whose checks-merge failed is red" "checks-merge" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=failure PR_CONTRACT_RESULT=skipped
 run_case 1 "a merge_group whose shards ran and failed is red" "checks-shard" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success SHARD_RESULT=failure PR_CONTRACT_RESULT=skipped
+run_case 0 "a merge_group with the attestation skipped is green" "merge queue" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped
+# `design-pack` is path-gated, so a skip is legitimate on any event; a failure is not,
+# including on merge_group where the shards skip by design (#789/#2101).
+run_case 0 "a merge_group with design-pack skipped is green" "merge queue" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped DESIGN_PACK_RESULT=skipped
+run_case 1 "a merge_group whose design-pack failed is red" "design-pack" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped DESIGN_PACK_RESULT=failure
+run_case 1 "a pull request whose design-pack failed is red" "design-pack" \
+  "${BASE[@]}" SHARD_RESULT=success DESIGN_PACK_RESULT=failure
+run_case 1 "a merge_group whose attestation ran and failed is red" "scenario-attest" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=failure
 run_case 1 "a push whose shards were skipped is red" "checks-shard" \
   "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped
 run_case 1 "a generated-only push whose shards were skipped is red" "checks-shard" \
@@ -394,7 +468,17 @@ run_case 1 "a failed fast gate is red" "checks-fast" \
 run_case 1 "a failed lean-model aggregate is red" "lean-model" \
   "${BASE[@]}" LEAN_RESULT=failure
 run_case 0 "a superseded need cancelled is not a verdict" "" \
-  "${BASE[@]}" RATCHET_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled
+  "${BASE[@]}" POLICY_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled
+
+# #2575: the queue's thin aggregate requires the four package-partitioned shards to pass.
+run_script_case "$tmp/merge_aggregate.sh" 0 "a merge_group whose shards passed is green" "" \
+  SHARD_RESULT=success GENERATED_ONLY=false
+run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose shards failed is red" "checks-shard" \
+  SHARD_RESULT=failure GENERATED_ONLY=false
+run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose shards were skipped is red" "checks-shard" \
+  SHARD_RESULT=skipped GENERATED_ONLY=false
+run_script_case "$tmp/merge_aggregate.sh" 0 "a generated-only merge_group passes with skipped shards" "" \
+  SHARD_RESULT=skipped GENERATED_ONLY=true
 
 if [ "$fail" -ne 0 ]; then
   echo "ci_shard_contract: FAILED"

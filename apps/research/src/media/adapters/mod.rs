@@ -5,8 +5,9 @@
 //! credential is configured — a source with no credential is not listed at all, which is what
 //! tells `GET /api/search/sources` the truth instead of offering a source that can only fail.
 //!
-//! Two adapters ship: YouTube Data API v3 (`youtube`, credential-gated) and Openverse image search
-//! (`openverse`, credential-free). `scoring.rs` carries both names and the media types they return.
+//! Three adapters ship: YouTube Data API v3 (`youtube`, credential-gated), Openverse image
+//! search (`openverse`, credential-free) and Wikimedia Commons (`commons`, credential-free).
+//! `scoring.rs` carries all three names and the media types they return.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -17,6 +18,7 @@ use serde_json::Value;
 use super::Config;
 use super::models::SourceStatus;
 
+pub mod commons;
 pub mod openverse;
 pub mod youtube;
 
@@ -116,7 +118,11 @@ impl Registry {
         // Openverse needs no credential: `Config::from_env` always sets a base, so a real boot
         // always registers it. A hand-built test config may leave the base unset to reproduce the
         // reference's zero-adapter baseline (the capture-parity harness).
-        if let Some(adapter) = openverse::Openverse::from_config(config, http) {
+        if let Some(adapter) = openverse::Openverse::from_config(config, http.clone()) {
+            adapters.push(Box::new(adapter));
+        }
+        // Commons is credential-free too, so a real boot always registers it.
+        if let Some(adapter) = commons::Commons::from_config(config, http) {
             adapters.push(Box::new(adapter));
         }
         Self { adapters }
